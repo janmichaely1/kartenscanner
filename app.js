@@ -50,16 +50,34 @@ async function getSets(lang) {
 }
 const setIdOf = id => id.slice(0, id.lastIndexOf('-'));
 
-async function lookup(num, total, ocrName, lang) {
-  const sets = await getSets(lang);
-  const ids = [...new Set([String(num).padStart(3, '0'), String(num).padStart(2, '0'), String(num)])];
-  const list = await getJSON(API + lang + '/cards?localId=' + encodeURIComponent('eq:' + ids.join('|')));
-  const cands = (Array.isArray(list) ? list : []).map(c => {
+// Alle Karten einer Sprache einmal laden (id, localId, name, image) und auf dem Handy abgleichen
+const allCache = {};
+function getAllCards(lang) {
+  if (!allCache[lang]) allCache[lang] = getJSON(API + lang + '/cards').then(list => {
+    const byName = new Map();
+    for (const c of list) { const k = c.name; if (!byName.has(k)) byName.set(k, []); byName.get(k).push(c); }
+    return { list, byName };
+  }).catch(e => { delete allCache[lang]; throw e; });
+  return allCache[lang];
+}
+
+async function lookup(ocrName, hyps, lang) {
+  const [sets, all] = await Promise.all([getSets(lang), getAllCards(lang)]);
+  const pool = new Map();
+  let names = [];
+  if (ocrName) {
+    for (const n of all.byName.keys()) { const s = Recog.nameScore(n, ocrName); if (s >= 0.6) names.push([n, s]); }
+    names.sort((a, b) => b[1] - a[1]); names = names.slice(0, 6);
+    for (const [n] of names) for (const c of all.byName.get(n)) pool.set(c.id, c);
+  }
+  const nums = new Set(hyps.map(h => h.num));
+  if (nums.size) for (const c of all.list) if (nums.has(parseInt(c.localId, 10))) pool.set(c.id, c);
+  const cands = [...pool.values()].map(c => {
     const s = sets[setIdOf(c.id)] || {};
-    return { id: c.id, name: c.name, img: c.image || '', setTotal: s.official ?? s.total };
+    return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total };
   });
-  lastLookup = cands.length + ' Karten mit Nr. ' + num + ', davon ' + cands.filter(c => c.setTotal === total).length + ' in Sets mit ' + total;
-  return Recog.choose(cands, total, ocrName);
+  lastLookup = 'Namen: ' + (names.map(([n, s]) => n + ' ' + s.toFixed(2)).join(', ') || 'keine') + ' · ' + cands.length + ' Kandidaten';
+  return Recog.choose2(cands, ocrName, hyps);
 }
 let lastLookup = '';
 
@@ -109,7 +127,7 @@ function getWorker() {
 }
 
 // Ausschnitt einer Karte (Bruchteile) in eine vergrößerte, kontrastreiche Leinwand
-function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW) {
+function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW, bin) {
   const x0 = Math.max(0, card.x + card.w * fx0), y0 = Math.max(0, card.y + card.h * fy0);
   const x1 = Math.min(sw, card.x + card.w * fx1), y1 = Math.min(sh, card.y + card.h * fy1);
   const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
@@ -123,7 +141,12 @@ function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW) {
   let lo = 255, hi = 0;
   for (let i = 0; i < p.length; i += 4) { const v = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000; p[i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
   const span = Math.max(1, hi - lo);
-  for (let i = 0; i < p.length; i += 4) { const v = (p[i] - lo) * 255 / span; p[i] = p[i + 1] = p[i + 2] = v; }
+  for (let i = 0; i < p.length; i += 4) {
+    let v = (p[i] - lo) * 255 / span;
+    if (bin?.dark) v = v < bin.dark ? 0 : 255;        // nur dunkle Schrift behalten
+    else if (bin?.light) v = v > bin.light ? 0 : 255; // helle Schrift, als dunkel ausgeben
+    p[i] = p[i + 1] = p[i + 2] = v;
+  }
   g.putImageData(d, 0, 0);
   return c;
 }
@@ -149,14 +172,33 @@ async function readCard(src, sw, sh, card) {
   const w = await getWorker();
   const t0 = performance.now();
   D = { res: sw + '×' + sh, cardPx: Math.round(card.w) + '×' + Math.round(card.h), steps: [] };
-  const step = async (label, mk) => { D.at = label + ': Ausschnitt'; const c = mk(); D.at = label + ': Texterkennung'; const r = await w.recognize(c); D.steps.push({ label, text: r.data.text, img: diagOn ? dShot(c) : '' }); return r.data.text; };
-  let parsed = Recog.parseNumber(await step('Nummer unten', () => crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400)));
-  if (!parsed) parsed = Recog.parseNumber(await step('Nummer (höher)', () => crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400)));
-  D.parsed = parsed ? parsed.num + '/' + parsed.total : 'nicht gefunden';
-  if (!parsed) { D.ms = Math.round(performance.now() - t0); renderDiag(); return null; }
-  const name = Recog.cleanName(await step('Name oben', () => crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000)));
-  D.name = name; D.ms = Math.round(performance.now() - t0);
-  return { ...parsed, name };
+  const step = async (label, mk, params) => {
+    D.at = label + ': Ausschnitt'; const c = mk();
+    D.at = label + ': Texterkennung';
+    await w.setParameters(params);
+    const r = await w.recognize(c);
+    D.steps.push({ label, text: r.data.text, img: diagOn ? dShot(c) : '' });
+    return r.data.text;
+  };
+  const TXT = { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' };
+  const NUM = { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789/' };
+  const nameBox = (bin, lbl) => step(lbl, () => crop(src, sw, sh, card, 0.0, 0.0, 0.85, 0.13, 1200, bin), TXT);
+  const numBox = (x0, x1, bin, lbl) => step(lbl, () => crop(src, sw, sh, card, x0, 0.84, x1, 1.0, 1600, bin), NUM);
+  // Name: groß gedruckt, zuverlässigster Hinweis. Zwei Schwellen, Texte zusammen auswerten.
+  let name = Recog.cleanAll((await nameBox({ dark: 70 }, 'Name dunkel 1')) + '\n' + (await nameBox({ dark: 100 }, 'Name dunkel 2')));
+  if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameBox({ light: 170 }, 'Name hell'));
+  // Nummer unten links (neue Karten), sonst Varianten und unten rechts (alte Karten)
+  let hyps = [];
+  for (const [x0, x1, bin, lbl] of [[0, 0.6, { dark: 100 }, 'Nummer links'], [0, 0.6, { dark: 70 }, 'Nummer links 2'], [0, 0.6, { light: 170 }, 'Nummer links hell'], [0.4, 1, { dark: 100 }, 'Nummer rechts']]) {
+    hyps = Recog.numberHyps(await numBox(x0, x1, bin, lbl));
+    if (hyps.length) break;
+  }
+  D.parsed = hyps.length ? hyps.map(h => h.num + '/' + h.total).join(' oder ') : 'nicht gefunden';
+  D.name = name || 'nicht gefunden';
+  D.ms = Math.round(performance.now() - t0);
+  renderDiag();
+  if (name.length < 4 && !hyps.length) return null;
+  return { name, hyps };
 }
 
 // ---------- Scannen ----------
@@ -190,7 +232,7 @@ async function startCamera() {
   photoMode = false;
   $('btnShot').textContent = 'Jetzt scannen';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
     video.srcObject = stream;
     await video.play().catch(() => { });
     try { const tr = stream.getVideoTracks()[0]; const cap = tr.getCapabilities?.(); if (cap?.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { }
@@ -198,6 +240,7 @@ async function startCamera() {
     setStatus('Texterkennung wird geladen …');
     await getWorker().catch(() => setStatus('Texterkennung konnte nicht geladen werden. Internet prüfen.'));
     if (worker) setStatus('Karte in den Rahmen halten');
+    getAllCards(cur.lang).catch(() => setStatus('Kartendatenbank nicht erreichbar. Internet prüfen.'));
     state = 'armed'; prevSig = null; lockSig = null; failSig = null; fails = 0;
     clearInterval(loopT); loopT = setInterval(tick, 200);
   } catch (e) {
@@ -238,24 +281,24 @@ async function attempt(src, sw, sh, rect, sig) {
     const res = await readCard(src, sw, sh, rect);
     if (!res) {
       fails++; failSig = sig; guideClass('');
-      setStatus(fails > 2 ? 'Nummer nicht lesbar: näher ran, mehr Licht, Karte gerade halten' : 'Karte in den Rahmen halten');
-      if (photoMode) { beep(false); toastMsg('Nummer nicht lesbar. Bitte noch ein Foto, Karte bildfüllend und scharf.'); }
+      setStatus(fails > 2 ? 'Karte nicht lesbar: näher ran, mehr Licht, Karte gerade halten' : 'Karte in den Rahmen halten');
+      if (photoMode) { beep(false); toastMsg('Karte nicht lesbar. Bitte noch ein Foto, Karte bildfüllend und scharf.'); }
       return;
     }
     fails = 0; failSig = null;
     const lang = cur.lang;
     let pick = null, sure = false, ranked = [];
     try {
-      ({ pick, sure, ranked } = await lookup(res.num, res.total, res.name, lang));
+      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang));
       D.db = lastLookup + ' · ' + (ranked.length ? ranked.slice(0, 3).map(c => c.name + ' ' + c.id + ' (' + c.score.toFixed(2) + ')').join(', ') : 'keine Treffer') + (sure ? ' · sicher' : ' · unsicher');
     }
     catch (e) { D.db = 'Fehler: ' + e.message; setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
     renderDiag();
     const scan = {
-      id: uid(), t: Date.now(), cardId: pick?.id || null, num: res.num + '/' + res.total, ocr: res.name,
+      id: uid(), t: Date.now(), cardId: pick?.id || null, num: pick && pick.setTotal ? parseInt(pick.localId, 10) + '/' + pick.setTotal : (res.hyps[0] ? res.hyps[0].num + '/' + res.hyps[0].total : '?'), ocr: res.name,
       flagged: !sure, cands: ranked.map(c => ({ id: c.id, name: c.name, img: c.img ? c.img + '/low.webp' : '' }))
     };
-    if (pick && !cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: String(res.num), total: res.total };
+    if (pick && !cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: pick.localId, total: pick.setTotal };
     cur.scans.push(scan); save();
     state = 'locked'; lockSig = sig;
     guideClass(sure ? 'ok' : 'warn'); beep(sure);

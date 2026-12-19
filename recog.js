@@ -30,6 +30,12 @@
       .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  // Alle brauchbaren Wörter (für unscharfen Abgleich mit Kartennamen)
+  function cleanAll(text) {
+    const words = norm(text).split(' ').filter(w => w.length > 2 && !/\d/.test(w) && !STOP.has(w));
+    return [...new Set(words)].join(' ');
+  }
+
   // Den wahrscheinlichen Kartennamen aus dem oberen Bildstreifen ziehen.
   function cleanName(text) {
     const lines = (text || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -101,7 +107,67 @@
     return (name || '').replace(/[\s-]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X)\b.*$/, '').trim() || name;
   }
 
-  const api = { parseNumber, cleanName, nameScore, choose, speciesName, norm, lev };
+  // Alle plausiblen Lesarten {num,total} aus einem Nummern-Text, auch wenn der
+  // Schrägstrich als 7, 1, ( o. ä. gelesen wurde ("467128" -> 46/128, ...).
+  function numberHyps(text) {
+    const out = [], seen = new Set();
+    const add = (n, t) => {
+      if (!(n >= 1 && t >= 10 && t <= 400 && n <= t + 150)) return;
+      const k = n + '/' + t; if (!seen.has(k)) { seen.add(k); out.push({ num: n, total: t }); }
+    };
+    const strict = parseNumber(text); if (strict) add(strict.num, strict.total);
+    const joined = (text || '').replace(/(\d)\s+(?=\d)/g, '$1');
+    const tokens = (text + ' ' + joined).split(/\s+/).map(t => fixDigits(t).replace(/[^0-9\/]/g, '')).filter(t => t.length >= 3);
+    for (const tok of tokens) {
+      if (tok.includes('/')) { const [a, b] = tok.split('/'); if (a && b) add(+a.slice(-3), +b.slice(0, 3)); continue; }
+      // ein Zeichen war vermutlich der Schrägstrich
+      for (let i = 1; i < tok.length - 1; i++) {
+        if (!'71'.includes(tok[i])) continue;
+        const a = tok.slice(0, i), b = tok.slice(i + 1);
+        if (b.length >= 2 && b.length <= 3 && a.length <= 3) add(+a, +b);
+        if (b.length >= 2 && b.length <= 3 && a.length === 2) add(+('1' + a), +b); // führende 1 verloren
+      }
+      // Schrägstrich ganz verloren: 3+3 oder 2+3 Ziffern
+      if (tok.length === 6) add(+tok.slice(0, 3), +tok.slice(3));
+      if (tok.length === 5) add(+tok.slice(0, 2), +tok.slice(2));
+    }
+    return out;
+  }
+
+  // Kandidat bewerten: Name zählt am meisten, Gesamtzahl und Nummer helfen bei der Druckversion.
+  function scoreCand(c, ocrName, hyps) {
+    const ns = ocrName ? nameScore(c.name, ocrName) : 0;
+    const local = parseInt(c.localId, 10);
+    let tot = 0, num = 0;
+    for (const h of hyps || []) {
+      if (c.setTotal === h.total) tot = 1;
+      if (local === h.num) num = Math.max(num, c.setTotal === h.total ? 1 : 0.6);
+    }
+    return { ns, tot, num, score: ns * 0.6 + tot * 0.2 + num * 0.3 };
+  }
+
+  function choose2(cands, ocrName, hyps) {
+    const ranked = cands.map(c => ({ ...c, ...scoreCand(c, ocrName, hyps) })).sort((a, b) => b.score - a.score);
+    if (!ranked.length) return { pick: null, sure: false, ranked };
+    const top = ranked[0], second = ranked[1];
+    const margin = second ? top.score - second.score : 1;
+    const sure = (top.ns >= 0.7 && top.num === 1 && margin >= 0.08) ||
+      (top.ns >= 0.7 && top.tot === 1 && top.num >= 0.6 && margin >= 0.15) ||
+      (!ocrName && top.num === 1 && margin >= 0.3);
+    return { pick: top, sure, ranked: ranked.slice(0, 8) };
+  }
+
+  // Suchwörter für die Datenbank aus dem gelesenen Namen (robust gegen falschen ersten Buchstaben)
+  function nameQueries(ocrName) {
+    const w = norm(ocrName).split(' ').filter(x => x.length >= 4).sort((a, b) => b.length - a.length)[0];
+    if (!w) return [];
+    const q = [w.slice(0, 4)];
+    if (w.length >= 5) q.push(w.slice(1, 5));
+    if (w.length >= 7) q.push(w.slice(-4));
+    return [...new Set(q)];
+  }
+
+  const api = { parseNumber, numberHyps, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Recog = api;
 })(typeof self !== 'undefined' ? self : this);
