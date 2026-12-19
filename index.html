@@ -156,11 +156,13 @@ a{color:var(--acc)}
 #rank .head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:8px 0 16px}
 #rank .head .grow{flex:1}
 #rank h2{font-size:30px;font-weight:900}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;text-align:left}
-.stat.wt{display:flex;gap:10px;align-items:center;border:1px solid var(--acc)}
-.stat.wt img{width:38px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;background:#222;flex:none}
-.stat.wt b{font-size:11px;letter-spacing:.12em}
-.stat.wt .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.05fr;grid-template-areas:"t u w" "v v w";gap:8px;margin-bottom:14px;text-align:left}
+.stats>:nth-child(1){grid-area:t}.stats>:nth-child(2){grid-area:u}.stats>:nth-child(3){grid-area:v}
+.stat.wt{grid-area:w;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:1px solid var(--acc);text-align:center;min-width:0}
+.stat.wt img{width:100%;max-width:120px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#222}
+.stat.wt b{font-size:10px;letter-spacing:.14em}
+.stat.wt .nm{font-size:11px;font-weight:700;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.wt span{font-size:10px;line-height:1.2}
 .stat{background:var(--panel);border-radius:14px;padding:12px}
 .stat b{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1}
 .stat span{font-size:13px;color:var(--mute)}
@@ -241,6 +243,6 @@ a{color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
