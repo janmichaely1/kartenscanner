@@ -182,7 +182,8 @@
 
   // Schwarz-Weiß-Bild (bin[i]=1 für Schrift) aufräumen: nur die Zeile mit der größten Schrift behalten.
   // Gibt {bin, box:{x0,y0,x1,y1}, h} oder null. Entfernt Bildflächen, Linien und Krümel.
-  function nameLine(bin, w, h) {
+  function nameLine(bin, w, h, opt) {
+    const minH = opt?.minH ?? 0.12, maxH = opt?.maxH ?? 0.7, gap = opt?.gap ?? 1.2;
     const lab = new Int32Array(w * h), comps = [];
     const stack = new Int32Array(w * h);
     for (let s = 0; s < w * h; s++) {
@@ -201,7 +202,7 @@
       comps.push({ id, n, x0, y0, x1, y1, cw: x1 - x0 + 1, ch: y1 - y0 + 1 });
     }
     // Buchstabenähnlich: nicht zu groß, nicht zu flach, nicht zu dünn besetzt, nicht am Rand links/rechts
-    const letters = comps.filter(c => c.ch >= h * 0.12 && c.ch <= h * 0.7 && c.cw <= c.ch * 2.2 && c.n >= 0.12 * c.cw * c.ch && c.n <= 0.9 * c.cw * c.ch && c.x0 > 0 && c.x1 < w - 1);
+    const letters = comps.filter(c => c.ch >= h * minH && c.ch <= h * maxH && c.cw <= c.ch * 2.2 && c.n >= 0.12 * c.cw * c.ch && c.n <= 0.9 * c.cw * c.ch && c.x0 > 0 && c.x1 < w - 1);
     let best = null;
     for (const s of letters) {
       const cy = (s.y0 + s.y1) / 2;
@@ -211,8 +212,8 @@
       // Zusammenhängende Kette um s (Lücken bis 1,2 Buchstabenhöhen)
       row.sort((a, b) => a.x0 - b.x0);
       const i = row.indexOf(s); let lo = i, hi = i;
-      while (lo > 0 && row[lo].x0 - row[lo - 1].x1 < s.ch * 1.2) lo--;
-      while (hi < row.length - 1 && row[hi + 1].x0 - row[hi].x1 < s.ch * 1.2) hi++;
+      while (lo > 0 && row[lo].x0 - row[lo - 1].x1 < s.ch * gap) lo--;
+      while (hi < row.length - 1 && row[hi + 1].x0 - row[hi].x1 < s.ch * gap) hi++;
       const chain = row.slice(lo, hi + 1);
       if (chain.length < 3) continue;
       const med = chain.map(c => c.ch).sort((a, b) => a - b)[chain.length >> 1];
@@ -230,7 +231,80 @@
     return { bin: out, box: { x0, y0, x1, y1 }, h: best.med };
   }
 
-  const api = { nameLine, parseNumber, numberHyps, looseNums, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
+  // Nur schriftähnliche Teile behalten (Bildflächen, Linien, Krümel weg). Für die Nummer auf Full-Art-Karten.
+  function textOnly(bin, w, h) {
+    const lab = new Int32Array(w * h), stack = new Int32Array(w * h), keep = [0];
+    let id = 0;
+    for (let s = 0; s < w * h; s++) {
+      if (!bin[s] || lab[s]) continue;
+      id++;
+      let sp = 0, n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      stack[sp++] = s; lab[s] = id;
+      while (sp) {
+        const p = stack[--sp], x = p % w, y = (p - x) / w; n++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && bin[p - 1] && !lab[p - 1]) { lab[p - 1] = id; stack[sp++] = p - 1; }
+        if (x < w - 1 && bin[p + 1] && !lab[p + 1]) { lab[p + 1] = id; stack[sp++] = p + 1; }
+        if (y > 0 && bin[p - w] && !lab[p - w]) { lab[p - w] = id; stack[sp++] = p - w; }
+        if (y < h - 1 && bin[p + w] && !lab[p + w]) { lab[p + w] = id; stack[sp++] = p + w; }
+      }
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, fill = n / (cw * ch);
+      // Ziffern: 6–45 % der Höhe, nicht breiter als 1,6× Höhe (Schrägstrich ist schmal), weder Klecks noch Rahmen
+      keep[id] = ch >= h * 0.06 && ch <= h * 0.45 && cw <= ch * 1.6 && fill >= 0.1 && fill <= 0.85 && n >= 12 && x0 > 0 && x1 < w - 1 && y0 > 0 && y1 < h - 1 ? 1 : 0;
+    }
+    const out = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) if (lab[p] && keep[lab[p]]) out[p] = 1;
+    return out;
+  }
+
+  // Wie gut passen gelesene Ziffern zur Kartennummer des Kandidaten (0..1)? Teiltreffer zählen.
+  function digitScore(c, texts) {
+    const local = String(parseInt(String(c.localId).replace(/^\D+/, ''), 10));
+    if (local === 'NaN') return 0;
+    const full = c.setTotal ? local + '/' + c.setTotal : local;
+    const padded = c.setTotal ? local.padStart(3, '0') + '/' + c.setTotal : '';
+    const per = [];
+    const sim = (t, o) => {
+      if (!o || o.length < 2) return 0;
+      let b = 0;
+      for (let len = Math.max(2, t.length - 2); len <= t.length + 1; len++)
+        for (let i = 0; i + len <= o.length; i++) {
+          const sub = o.slice(i, i + len);
+          b = Math.max(b, 1 - lev(t, sub) / Math.max(t.length, sub.length));
+        }
+      return b;
+    };
+    for (const raw of texts || []) {
+      const o = fixDigits(String(raw)).replace(/[^0-9\/]/g, '');
+      per.push(Math.max(sim(full, o), padded ? sim(padded, o) : 0, local.length >= 2 ? 0.9 * sim(local, o.split('/')[0]) : 0));
+    }
+    // Mittel der drei besten Lesungen: ein einzelner Zufallstreffer entscheidet nicht allein
+    per.sort((a, b) => b - a);
+    const top = per.slice(0, 3);
+    while (top.length < Math.min(3, per.length)) top.push(0);
+    return top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
+  }
+
+  // Mehrere Karten mit gleichem Namen (z. B. normale Karte und Secret Rare): Nummer entscheidet.
+  // fullArt: Bild wirkt wie Full Art → Karten über der Setgröße leicht bevorzugen.
+  function resolveSameName(ranked, texts, fullArt) {
+    if (!ranked.length) return null;
+    const top = ranked[0];
+    const same = ranked.filter(c => c.name === top.name && c.ns >= top.ns - 0.05);
+    if (same.length < 2) return null;
+    const sc = same.map(c => {
+      const ds = digitScore(c, texts);
+      const local = parseInt(String(c.localId).replace(/^\D+/, ''), 10);
+      const secret = c.setTotal && local > c.setTotal ? 1 : 0;
+      const exact = c.num === 1 ? 1 : 0; // Nummer und Setgröße direkt gelesen
+      return { ...c, ds, secret, exact, score2: ds + 0.3 * exact + (fullArt ? 0.08 * secret : -0.04 * secret) };
+    }).sort((a, b) => b.score2 - a.score2);
+    const margin = sc[1] ? sc[0].score2 - sc[1].score2 : 1;
+    const sure = (sc[0].ds >= 0.7 && margin >= 0.12) || (sc[0].exact && !sc.slice(1).some(c => c.exact) && sc[0].ds >= 0.5);
+    return { pick: sc[0], sure, scored: sc };
+  }
+
+  const api = { textOnly, digitScore, resolveSameName, nameLine, parseNumber, numberHyps, looseNums, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Recog = api;
 })(typeof self !== 'undefined' ? self : this);

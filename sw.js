@@ -1,5 +1,5 @@
 // Netz zuerst, Cache als Rückfall: Updates kommen sofort, offline startet die App trotzdem.
-const C = 'kartenscanner-v7';
+const C = 'kartenscanner-v9';
 const SHELL = ['./', 'index.html', 'app.js', 'recog.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });

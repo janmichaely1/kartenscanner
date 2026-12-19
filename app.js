@@ -99,7 +99,7 @@ async function lookup(ocrName, hyps, lang, setIds) {
     const wide = await lookup(ocrName, hyps.filter(h => h.loose !== true), lang, null);
     if (wide.pick && (wide.pick.ns >= 0.7 || !res.pick)) {
       lastLookup = 'nicht im Set → alle Sets · ' + lastLookup;
-      return { ...wide, sure: false };
+      return { ...wide, sure: false, wide: true };
     }
     lastLookup = inSetInfo;
   }
@@ -178,11 +178,11 @@ function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW, bin) {
 }
 
 // Schwarz-Weiß-Ausschnitt: größte Textzeile freistellen, Rest weiß. Gibt neue Leinwand oder null.
-function isolateLine(c) {
+function isolateLine(c, opt) {
   const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
   const bin = new Uint8Array(W * H);
   for (let i = 0; i < bin.length; i++) bin[i] = d[i * 4] < 128 ? 1 : 0;
-  const L = Recog.nameLine(bin, W, H);
+  const L = Recog.nameLine(bin, W, H, opt);
   if (!L) return null;
   const { x0, y0, x1, y1 } = L.box, pad = Math.round(L.h * 0.6);
   const o = document.createElement('canvas');
@@ -210,6 +210,7 @@ function renderDiag() {
   el.innerHTML =
     '<p><b>Kamera</b> ' + t(D.res) + ' · Karte im Bild ' + t(D.cardPx) + ' · ' + t(D.ms) + ' ms</p>' +
     D.steps.map(s => '<p><b>' + esc(s.label) + '</b> → ' + t(s.text) + '</p>' + (s.img ? '<img alt="" src="' + s.img + '">' : '')).join('') +
+    (D.fullArt ? '<p><b>Bunt-Wert</b> ' + t(D.fullArt) + '</p>' : '') +
     '<p><b>Nummer</b> ' + t(D.parsed) + ' · <b>Name</b> ' + t(D.name) + '</p>' +
     '<p><b>Datenbank</b> ' + t(D.db) + '</p>';
 }
@@ -242,7 +243,7 @@ async function readCard(src, sw, sh, card) {
     D.steps.push({ label: lbl, text: r.data.text, img: diagOn ? dShot(line) : '' });
     return r.data.text;
   };
-  const numBox = (x0, x1, bin, lbl) => step(lbl, () => crop(src, sw, sh, card, x0, 0.84, x1, 1.0, 1600, bin), NUM);
+  const numBox = (x0, x1, bin, lbl, post, psm) => step(lbl, () => { const c = crop(src, sw, sh, card, x0, 0.84, x1, 1.0, 1600, bin); return post ? post(c) : c; }, psm ? { ...NUM, tessedit_pageseg_mode: psm } : NUM);
   // Name: groß gedruckt, zuverlässigster Hinweis. Zwei Schwellen, Texte zusammen auswerten.
   let name = Recog.cleanAll((await nameLineRead({ dark: 70 }, 'Name 1')) + '\n' + (await nameLineRead({ dark: 100 }, 'Name 2')));
   if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameLineRead({ light: 170 }, 'Name hell'));
@@ -253,8 +254,18 @@ async function readCard(src, sw, sh, card) {
   const chosenSets = setsOf(cur);
   const setMap = chosenSets.length ? await getSets(cur.lang).catch(() => ({})) : {};
   const setTotals = [...new Set(chosenSets.map(x => setMap[x.id]?.official).filter(Boolean))];
-  for (const [x0, x1, bin, lbl] of [[0, 0.6, { dark: 100 }, 'Nummer links'], [0, 0.6, { dark: 70 }, 'Nummer links 2'], [0, 0.6, { light: 170 }, 'Nummer links hell'], [0.4, 1, { dark: 100 }, 'Nummer rechts']]) {
+  const numTexts = [];
+  const fa = fullArtScore(src, sw, sh, card);
+  D.fullArt = fa.toFixed(0) + (fa >= FULLART_MIN ? ' → Full Art, genauer Modus' : '');
+  if (fa >= FULLART_MIN) {
+    numTexts.push(...await carefulNumbers(src, sw, sh, card, numBox));
+    const votes = new Map();
+    for (const txt of numTexts) for (const h of Recog.numberHyps(txt)) { const k = h.num + '/' + h.total; votes.set(k, { h, n: (votes.get(k)?.n || 0) + 1 }); }
+    hyps = [...votes.values()].sort((a, b) => b.n - a.n).map(v => v.h);
+    if (!hyps.length) for (const txt of numTexts) for (const t of setTotals) loose.push(...Recog.looseNums(txt, t));
+  } else for (const [x0, x1, bin, lbl] of [[0, 0.6, { dark: 100 }, 'Nummer links'], [0, 0.6, { dark: 70 }, 'Nummer links 2'], [0, 0.6, { light: 170 }, 'Nummer links hell'], [0.4, 1, { dark: 100 }, 'Nummer rechts']]) {
     const txt = await numBox(x0, x1, bin, lbl);
+    numTexts.push(txt);
     hyps = Recog.numberHyps(txt);
     if (hyps.length) break;
     for (const t of setTotals) loose.push(...Recog.looseNums(txt, t));
@@ -266,7 +277,48 @@ async function readCard(src, sw, sh, card) {
   D.ms = Math.round(performance.now() - t0);
   renderDiag();
   if (name.length < 4 && !hyps.length) return null;
-  return { name, hyps };
+  return { name, hyps, numTexts, fullArt: fa >= FULLART_MIN, careful: fa >= FULLART_MIN, numBox };
+}
+
+// Wie bunt ist das Feld, wo bei normalen Karten der helle Attackentext steht? Hoch = Full Art.
+const FULLART_MIN = 30;
+const faC = document.createElement('canvas'); faC.width = 48; faC.height = 24;
+function fullArtScore(src, sw, sh, card) {
+  const g = faC.getContext('2d', { willReadFrequently: true });
+  const x0 = Math.max(0, card.x + card.w * 0.1), y0 = Math.max(0, card.y + card.h * 0.6);
+  const x1 = Math.min(sw, card.x + card.w * 0.9), y1 = Math.min(sh, card.y + card.h * 0.8);
+  g.drawImage(src, x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0), 0, 0, 48, 24);
+  const p = g.getImageData(0, 0, 48, 24).data;
+  // Farbigkeit nach Hasler/Süsstrunk plus Helligkeitsschwankung
+  let n = 0, mrg = 0, myb = 0, srg = 0, syb = 0, ml = 0, sl = 0;
+  for (let i = 0; i < p.length; i += 4) {
+    const rg = p[i] - p[i + 1], yb = (p[i] + p[i + 1]) / 2 - p[i + 2], l = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000;
+    n++; mrg += rg; myb += yb; srg += rg * rg; syb += yb * yb; ml += l; sl += l * l;
+  }
+  mrg /= n; myb /= n; ml /= n;
+  const sdrg = Math.sqrt(Math.max(0, srg / n - mrg * mrg)), sdyb = Math.sqrt(Math.max(0, syb / n - myb * myb)), sdl = Math.sqrt(Math.max(0, sl / n - ml * ml));
+  return Math.hypot(sdrg, sdyb) + 0.3 * Math.hypot(mrg, myb) + 0.5 * sdl;
+}
+
+// Genauer Modus für die Nummer: viele Schwellen, Bildflecken entfernt, alle Texte sammeln
+async function carefulNumbers(src, sw, sh, card, numBox) {
+  const out = [];
+  const clean = c => { // nur Schriftteile behalten
+    const W = c.width, H = c.height, g = c.getContext('2d'), d = g.getImageData(0, 0, W, H);
+    const bin = new Uint8Array(W * H);
+    for (let i = 0; i < bin.length; i++) bin[i] = d.data[i * 4] < 128 ? 1 : 0;
+    const t = Recog.textOnly(bin, W, H);
+    for (let i = 0; i < t.length; i++) { const v = t[i] ? 0 : 255; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; }
+    g.putImageData(d, 0, 0); return c;
+  };
+  // Ziffernzeile freistellen (Bildflecken weg), dann einzeilig lesen
+  const line = c => isolateLine(clean(c), { minH: 0.05, maxH: 0.4, gap: 1.0 }) || c;
+  for (const [bin, lbl] of [[{ dark: 100 }, 'G dunkel 100'], [{ dark: 70 }, 'G dunkel 70'], [{ dark: 130 }, 'G dunkel 130'], [{ light: 170 }, 'G hell 170'], [{ light: 200 }, 'G hell 200']]) {
+    out.push(await numBox(0, 0.6, bin, lbl));
+    out.push(await numBox(0, 0.6, bin, lbl + ' Zeile', line, '7'));
+  }
+  out.push(await numBox(0.4, 1, { dark: 100 }, 'G rechts'));
+  return out;
 }
 
 // ---------- Scannen ----------
@@ -355,9 +407,19 @@ async function attempt(src, sw, sh, rect, sig) {
     }
     fails = 0; failSig = null;
     const lang = cur.lang;
-    let pick = null, sure = false, ranked = [];
+    let pick = null, sure = false, ranked = [], wide = false;
     try {
-      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang, setsOf(cur).map(x => x.id)));
+      ({ pick, sure, ranked, wide } = await lookup(res.name, res.hyps, lang, setsOf(cur).map(x => x.id)));
+      // Gleicher Name bei mehreren Karten: Nummer genauer prüfen
+      if (pick && ranked.filter(c => c.name === pick.name).length > 1) {
+        if (!res.careful) { setStatus('Gleicher Name, prüfe Nummer genauer …'); res.numTexts.push(...await carefulNumbers(src, sw, sh, rect, res.numBox)); }
+        const r = Recog.resolveSameName(ranked, res.numTexts, res.fullArt);
+        if (r) {
+          pick = r.pick; sure = r.sure && !wide; // außerhalb der gewählten Sets immer prüfen
+          ranked = [r.pick, ...ranked.filter(c => c.id !== r.pick.id)];
+          lastLookup += ' · gleicher Name, Nummernabgleich: ' + r.scored.map(c => c.localId + ' ' + c.ds.toFixed(2)).join(', ');
+        }
+      }
       D.db = lastLookup + ' · ' + (ranked.length ? ranked.slice(0, 3).map(c => c.name + ' ' + c.id + ' (' + c.score.toFixed(2) + ')').join(', ') : 'keine Treffer') + (sure ? ' · sicher' : ' · unsicher');
     }
     catch (e) { D.db = 'Fehler: ' + e.message; setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
