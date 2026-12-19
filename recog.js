@@ -134,6 +134,17 @@
     return out;
   }
 
+  // Bei bekanntem Set: einzelne Zahlen (1–3 Ziffern) als Kartennummer nehmen
+  function looseNums(text, setTotal) {
+    const out = [], seen = new Set();
+    for (const g of fixDigits(text || '').split(/[^0-9]+/)) {
+      if (!g || g.length > 3) continue;
+      const n = parseInt(g, 10);
+      if (n >= 1 && n <= setTotal + 150 && !seen.has(n)) { seen.add(n); out.push({ num: n, total: setTotal, loose: true }); }
+    }
+    return out;
+  }
+
   // Kandidat bewerten: Name zählt am meisten, Gesamtzahl und Nummer helfen bei der Druckversion.
   function scoreCand(c, ocrName, hyps) {
     const ns = ocrName ? nameScore(c.name, ocrName) : 0;
@@ -146,14 +157,16 @@
     return { ns, tot, num, score: ns * 0.6 + tot * 0.2 + num * 0.3 };
   }
 
-  function choose2(cands, ocrName, hyps) {
+  function choose2(cands, ocrName, hyps, setMode) {
     const ranked = cands.map(c => ({ ...c, ...scoreCand(c, ocrName, hyps) })).sort((a, b) => b.score - a.score);
     if (!ranked.length) return { pick: null, sure: false, ranked };
     const top = ranked[0], second = ranked[1];
     const margin = second ? top.score - second.score : 1;
     const sure = (top.ns >= 0.7 && top.num === 1 && margin >= 0.08) ||
       (top.ns >= 0.7 && top.tot === 1 && top.num >= 0.6 && margin >= 0.15) ||
-      (!ocrName && top.num === 1 && margin >= 0.3);
+      (!ocrName && top.num === 1 && margin >= 0.3) ||
+      (setMode && top.ns >= 0.7 && (top.num === 1 || ranked.filter(c => c.name === top.name).length === 1) && margin >= 0.05) ||
+      (setMode && top.num === 1 && top.ns >= 0.5 && !(hyps || []).every(h => h.loose) );
     return { pick: top, sure, ranked: ranked.slice(0, 8) };
   }
 
@@ -167,7 +180,7 @@
     return [...new Set(q)];
   }
 
-  const api = { parseNumber, numberHyps, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
+  const api = { parseNumber, numberHyps, looseNums, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Recog = api;
 })(typeof self !== 'undefined' ? self : this);

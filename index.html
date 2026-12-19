@@ -66,7 +66,10 @@ a{color:var(--acc)}
         <option value="it">Italienisch</option><option value="es">Spanisch</option><option value="pt">Portugiesisch</option>
       </select>
     </label>
-    <label>&nbsp;<button class="pri" type="submit">Neue Session</button></label>
+    <label>Set (optional)
+      <select id="sSet"><option value="">Alle Sets</option></select>
+    </label>
+    <button class="pri full" type="submit">Neue Session</button>
   </form>
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
@@ -195,7 +198,7 @@ a{color:var(--acc)}
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="recog.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="recog.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

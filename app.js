@@ -61,23 +61,36 @@ function getAllCards(lang) {
   return allCache[lang];
 }
 
-async function lookup(ocrName, hyps, lang) {
+async function lookup(ocrName, hyps, lang, setId) {
   const [sets, all] = await Promise.all([getSets(lang), getAllCards(lang)]);
+  const inSet = setId ? c => setIdOf(c.id) === setId : () => true;
   const pool = new Map();
   let names = [];
   if (ocrName) {
-    for (const n of all.byName.keys()) { const s = Recog.nameScore(n, ocrName); if (s >= 0.6) names.push([n, s]); }
+    const keys = setId ? [...new Set(all.list.filter(inSet).map(c => c.name))] : [...all.byName.keys()];
+    for (const n of keys) { const s = Recog.nameScore(n, ocrName); if (s >= 0.6) names.push([n, s]); }
     names.sort((a, b) => b[1] - a[1]); names = names.slice(0, 6);
-    for (const [n] of names) for (const c of all.byName.get(n)) pool.set(c.id, c);
+    for (const [n] of names) for (const c of all.byName.get(n)) if (inSet(c)) pool.set(c.id, c);
   }
   const nums = new Set(hyps.map(h => h.num));
-  if (nums.size) for (const c of all.list) if (nums.has(parseInt(c.localId, 10))) pool.set(c.id, c);
+  if (nums.size) for (const c of all.list) if (inSet(c) && nums.has(parseInt(c.localId, 10))) pool.set(c.id, c);
   const cands = [...pool.values()].map(c => {
     const s = sets[setIdOf(c.id)] || {};
     return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total };
   });
-  lastLookup = 'Namen: ' + (names.map(([n, s]) => n + ' ' + s.toFixed(2)).join(', ') || 'keine') + ' · ' + cands.length + ' Kandidaten';
-  return Recog.choose2(cands, ocrName, hyps);
+  lastLookup = (setId ? 'Set ' + setId + ' · ' : '') + 'Namen: ' + (names.map(([n, s]) => n + ' ' + s.toFixed(2)).join(', ') || 'keine') + ' · ' + cands.length + ' Kandidaten';
+  const res = Recog.choose2(cands, ocrName, hyps, !!setId);
+  // Nichts Passendes im gewählten Set (z. B. Promo): in allen Sets suchen, aber zum Prüfen vormerken
+  if (setId && (!res.pick || res.pick.ns < 0.6)) {
+    const inSetInfo = lastLookup;
+    const wide = await lookup(ocrName, hyps.filter(h => h.loose !== true), lang, null);
+    if (wide.pick && (wide.pick.ns >= 0.7 || !res.pick)) {
+      lastLookup = 'nicht im Set → alle Sets · ' + lastLookup;
+      return { ...wide, sure: false };
+    }
+    lastLookup = inSetInfo;
+  }
+  return res;
 }
 let lastLookup = '';
 
@@ -189,10 +202,16 @@ async function readCard(src, sw, sh, card) {
   if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameBox({ light: 170 }, 'Name hell'));
   // Nummer unten links (neue Karten), sonst Varianten und unten rechts (alte Karten)
   let hyps = [];
+  const loose = [];
+  const setTotal = cur?.set ? (await getSets(cur.lang))[cur.set.id]?.official : null;
   for (const [x0, x1, bin, lbl] of [[0, 0.6, { dark: 100 }, 'Nummer links'], [0, 0.6, { dark: 70 }, 'Nummer links 2'], [0, 0.6, { light: 170 }, 'Nummer links hell'], [0.4, 1, { dark: 100 }, 'Nummer rechts']]) {
-    hyps = Recog.numberHyps(await numBox(x0, x1, bin, lbl));
+    const txt = await numBox(x0, x1, bin, lbl);
+    hyps = Recog.numberHyps(txt);
     if (hyps.length) break;
+    if (setTotal) loose.push(...Recog.looseNums(txt, setTotal));
   }
+  // Notlösung bei bekanntem Set: einzelne gelesene Zahlen
+  if (!hyps.length && loose.length) hyps = loose.filter((h, i) => loose.findIndex(x => x.num === h.num) === i);
   D.parsed = hyps.length ? hyps.map(h => h.num + '/' + h.total).join(' oder ') : 'nicht gefunden';
   D.name = name || 'nicht gefunden';
   D.ms = Math.round(performance.now() - t0);
@@ -289,7 +308,7 @@ async function attempt(src, sw, sh, rect, sig) {
     const lang = cur.lang;
     let pick = null, sure = false, ranked = [];
     try {
-      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang));
+      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang, cur.set?.id || null));
       D.db = lastLookup + ' · ' + (ranked.length ? ranked.slice(0, 3).map(c => c.name + ' ' + c.id + ' (' + c.score.toFixed(2) + ')').join(', ') : 'keine Treffer') + (sure ? ' · sicher' : ' · unsicher');
     }
     catch (e) { D.db = 'Fehler: ' + e.message; setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
@@ -355,7 +374,7 @@ document.addEventListener('visibilitychange', () => {
 
 function openScan(s) {
   cur = s; unlockAudio();
-  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang);
+  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang) + (s.set ? ' · ' + s.set.name : '');
   $('count').textContent = s.scans.length;
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
   guideClass(''); show('scan'); renderDiag(); startCamera();
@@ -433,7 +452,7 @@ function cmLink(c) {
 }
 function renderRank() {
   $('rkTitle').textContent = cur.name;
-  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang);
+  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (cur.set ? ' · ' + cur.set.name : '');
   const scans = cur.scans;
   $('stTotal').textContent = scans.length;
   $('stUnique').textContent = new Set(scans.map(s => s.cardId || '?' + s.num)).size;
@@ -530,13 +549,29 @@ $('sessList').onclick = e => {
 $('newForm').onsubmit = e => {
   e.preventDefault(); unlockAudio();
   const name = $('sName').value.trim() || 'Session ' + fmtDate(Date.now());
-  const s = { id: uid(), name, lang: $('sLang').value, created: Date.now(), scans: [], cards: {} };
+  const setId = $('sSet').value;
+  const setName = setId ? ($('sSet').selectedOptions[0]?.textContent || setId).replace(/ \(\d+\)$/, '') : '';
+  const s = { id: uid(), name, lang: $('sLang').value, set: setId ? { id: setId, name: setName } : null, created: Date.now(), scans: [], cards: {} };
   db.sessions.push(s); save(); $('sName').value = '';
   getSets(s.lang).catch(() => { });
   openScan(s);
 };
+async function fillSets() {
+  const lang = $('sLang').value, sel = $('sSet'), keep = sel.value;
+  sel.innerHTML = '<option value="">Alle Sets (lädt …)</option>';
+  try {
+    const m = await getSets(lang);
+    const opts = Object.entries(m).reverse() // neueste zuerst
+      .map(([id, s]) => '<option value="' + esc(id) + '">' + esc(s.name) + (s.official ? ' (' + s.official + ')' : '') + '</option>').join('');
+    sel.innerHTML = '<option value="">Alle Sets</option>' + opts;
+    if (keep && m[keep]) sel.value = keep;
+  } catch (e) { sel.innerHTML = '<option value="">Alle Sets (Liste nicht ladbar)</option>'; }
+}
 try { const last = localStorage.getItem(KEY + '.lang'); if (last) $('sLang').value = last; } catch (e) { }
-$('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang').value); } catch (e) { } };
+$('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang').value); } catch (e) { } fillSets(); };
+try { const ls = localStorage.getItem(KEY + '.set'); if (ls) $('sSet').innerHTML += '<option value="' + esc(ls) + '" selected>…</option>'; } catch (e) { }
+$('sSet').onchange = () => { try { localStorage.setItem(KEY + '.set', $('sSet').value); } catch (e) { } };
+fillSets();
 renderHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
