@@ -86,18 +86,30 @@ a{color:var(--acc)}
 #guide.ok{border-color:var(--ok)}
 #guide.warn{border-color:var(--hot)}
 #guide::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;border-top:1px dashed rgba(255,255,255,.5)}
-#scanTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--safe-t)) 12px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(#000c,#0000)}
+#scanTop{position:absolute;left:0;right:0;top:0;padding:calc(6px + var(--safe-t)) 10px 6px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000);font-size:12px;line-height:1.25}
+#scanTop button{min-height:32px;padding:0 10px;font-size:13px;border-radius:9px}
+#scanName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wanted{position:absolute;left:10px;top:calc(48px + var(--safe-t));display:none;align-items:center;gap:8px;padding:5px 10px 5px 5px;background:#000a;border:1px solid var(--acc);border-radius:10px;max-width:58vw;z-index:2}
+#wanted.on{display:flex}
+#wanted img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;background:#222;flex:none}
+#wanted b{display:block;font-size:10px;letter-spacing:.12em;color:var(--acc)}
+#wanted span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wanted button{min-height:26px;padding:0 6px;font-size:14px;background:transparent;border:0;color:#fff9}
+#wantedPop{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;z-index:10;text-align:center}
+#wantedPop.on{display:flex}
+#wantedPop img{width:min(60vw,260px);aspect-ratio:63/88;object-fit:cover;border-radius:12px;border:3px solid var(--acc);box-shadow:0 0 40px #ffcc3366}
+#wantedPop h2{margin:0;font-size:28px;color:var(--acc)}
 #scanTop .grow{flex:1}
-#count{font-size:28px;font-weight:900;color:var(--acc)}
+#count{font-size:18px;font-weight:900;color:var(--acc)}
 #toast{position:absolute;left:12px;right:12px;bottom:calc(92px + var(--safe-b));background:rgba(16,24,40,.92);border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;min-height:64px}
 #toast img{width:44px;height:61px;object-fit:cover;border-radius:4px;background:#222}
 #toast .grow{flex:1}
 #toast b{display:block;font-size:17px}
 #scanBot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--safe-b));display:flex;gap:10px;background:linear-gradient(#0000,#000c)}
 #scanBot button{flex:1}
-#status{position:absolute;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
+#status{position:absolute;left:0;right:0;top:calc(112px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 #photoIn{display:none}
-#diag{display:none;position:absolute;left:8px;right:8px;top:calc(88px + var(--safe-t));max-height:44vh;overflow:auto;background:rgba(0,0,0,.85);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;z-index:2}
+#diag{display:none;position:absolute;left:8px;right:8px;top:calc(110px + var(--safe-t));max-height:44vh;overflow:auto;background:rgba(0,0,0,.85);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;z-index:2}
 #diag p{margin:4px 0;overflow-wrap:anywhere}
 #diag img{display:block;width:100%;border-radius:4px;margin:2px 0 6px}
 #btnDiag[aria-pressed=true]{background:var(--acc);color:#1b1400}
@@ -110,6 +122,7 @@ a{color:var(--acc)}
     <button id="btnDiag" class="ghost" aria-pressed="false">Diagnose</button>
     <button id="btnDone" class="pri">Fertig</button>
   </div>
+  <div id="wanted"><img id="wImg" alt=""><div style="min-width:0"><b>WANTED</b><span id="wName"></span></div><button id="wNext" aria-label="Andere Wanted-Karte">↻</button></div>
   <div id="status">Kamera wird gestartet …</div>
   <div id="diag"></div>
   <div id="toast"><div class="grow muted">Karte in den Rahmen halten, Nummer unten gut sichtbar.</div></div>
@@ -213,10 +226,11 @@ a{color:var(--acc)}
   <p id="setCount" class="muted" style="margin:0"></p>
   <div class="row"><button id="setClear" type="button" class="ghost">Alle abwählen</button><button id="setDone" type="button" class="pri">Fertig</button></div>
 </div></div>
+<div id="wantedPop" role="dialog" aria-modal="true"><h2>Wanted gefunden!</h2><img id="wpImg" alt=""><p id="wpName" style="margin:0;font-weight:700"></p><p id="wpCount" class="muted" style="margin:0"></p><button id="wpOk" class="pri" style="min-width:200px">Weiter, neue Karte</button></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="recog.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="recog.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

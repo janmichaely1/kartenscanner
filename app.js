@@ -380,7 +380,7 @@ function stopCamera() {
 }
 
 async function tick() {
-  if (!stream || busy || !worker || document.hidden) return;
+  if (!stream || busy || popOpen || !worker || document.hidden) return;
   const rect = guideRectInVideo(); if (!rect) return;
   const sig = signature(rect);
   const motion = diff(sig, prevSig); prevSig = sig;
@@ -435,6 +435,7 @@ async function attempt(src, sw, sh, rect, sig) {
     renderToast(scan);
     $('count').textContent = cur.scans.length;
     setStatus(sure ? 'Erkannt. Nächste Karte' : 'Unsicher, zum Prüfen vorgemerkt. Nächste Karte');
+    wantedHit(pick);
     if (pick) ensureCard(pick.id, lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
   } catch (e) {
     if (D) { D.db = 'FEHLER: ' + (e?.name || '') + ' ' + (e?.message || String(e)) + ' | bei ' + (D.at || '?') + ' | ' + String(e?.stack || '').split('\n').slice(0, 3).join(' / ') + ' | ' + navigator.userAgent; renderDiag(); }
@@ -489,7 +490,54 @@ function openScan(s) {
   $('count').textContent = s.scans.length;
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
   guideClass(''); show('scan'); renderDiag(); startCamera();
+  renderWanted(); if (!s.wanted) pickWanted(s);
 }
+
+// ---------- Wanted-Karte ----------
+// Zufällige Karte normaler Seltenheit aus den gewählten Sets (ohne Auswahl: alle Sets)
+const NORMAL_RARITY = new Set(['Common', 'Uncommon', 'Rare']);
+let wantedBusy = false, popOpen = false;
+function renderWanted() {
+  const w = cur?.wanted;
+  $('wanted').classList.toggle('on', !!w);
+  if (!w) return;
+  $('wImg').src = w.img ? w.img + '/low.webp' : '';
+  $('wName').textContent = w.name + (w.localId ? ' · ' + w.localId : '');
+}
+async function pickWanted(s) {
+  if (wantedBusy) return; wantedBusy = true;
+  try {
+    const [sets, all] = await Promise.all([getSets(s.lang), getAllCards(s.lang)]);
+    const ids = new Set(expandSets(setsOf(s).map(x => x.id), sets));
+    const done = new Set(s.wantedFound || []);
+    let pool = all.list.filter(c => (!ids.size || ids.has(setIdOf(c.id))) && !done.has(c.id) && c.id !== s.wanted?.id && c.image);
+    // Nummer innerhalb der Setgröße = keine Secret Rare
+    pool = pool.filter(c => { const o = sets[setIdOf(c.id)]?.official, n = parseInt(c.localId, 10); return o && n >= 1 && n <= o; });
+    for (let tries = 0; tries < 15 && pool.length; tries++) {
+      const c = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      let d = null;
+      try { d = await getJSON(API + 'en/cards/' + encodeURIComponent(c.id)); } catch (e) { }
+      if (!d || !NORMAL_RARITY.has(d.rarity) || d.category === 'Energy') continue;
+      s.wanted = { id: c.id, name: c.name, img: c.image, localId: c.localId + '/' + sets[setIdOf(c.id)].official };
+      save(); if (cur === s) renderWanted();
+      return;
+    }
+  } catch (e) { } finally { wantedBusy = false; }
+}
+function wantedHit(pick) {
+  if (!cur?.wanted || pick?.id !== cur.wanted.id) return;
+  const w = cur.wanted;
+  (cur.wantedFound = cur.wantedFound || []).push(w.id);
+  cur.wanted = null; save(); renderWanted();
+  $('wpImg').src = w.img ? w.img + '/high.webp' : '';
+  $('wpName').textContent = w.name + ' · ' + w.localId;
+  $('wpCount').textContent = 'Wanted gefunden in dieser Session: ' + cur.wantedFound.length;
+  $('wantedPop').classList.add('on'); popOpen = true;
+  try { navigator.vibrate?.([80, 60, 80, 60, 200]); } catch (e) { }
+  pickWanted(cur);
+}
+$('wpOk').onclick = () => { $('wantedPop').classList.remove('on'); popOpen = false; };
+$('wNext').onclick = () => { if (cur) { const old = cur.wanted; pickWanted(cur).then(() => { if (cur.wanted === old) toastMsg('Keine andere Karte gefunden.'); }); } };
 function afterScan() {
   // Details für alle Karten nachladen (z. B. nach Offline-Phase)
   Promise.all(Object.keys(cur.cards).map(id => ensureCard(id, cur.lang))).then(() => { if ($('rank').classList.contains('on')) renderRank(); });
