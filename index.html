@@ -64,6 +64,16 @@ a{color:var(--acc)}
 #newForm .full{grid-column:1/-1}
 #newForm label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 #sessList{display:grid;gap:10px;margin-top:12px}
+[hidden]{display:none!important}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:#ffcc33;flex:none}
+.who{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.who:empty{display:none}
+.who button,#jPlayers button{min-height:34px;padding:0 12px;border-radius:17px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.who button[aria-pressed=true],#jPlayers button[aria-pressed=true]{background:var(--acc);color:#1b1400;border-color:var(--acc)}
+#jPlayers{display:flex;gap:6px;flex-wrap:wrap}
+#jPlayers:empty{display:none}
+.live{display:inline-block;font-size:11px;font-weight:800;color:#1b1400;background:var(--ok,#3ddc84);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .sess{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:12px 14px}
 .sess .grow{flex:1}
 .sess b{display:block}
@@ -84,7 +94,10 @@ a{color:var(--acc)}
     <label>Sets (optional)
       <button type="button" id="sSetBtn" class="ghost setBtn">Alle Sets</button>
     </label>
-    <button class="pri full" type="submit">Neue Session</button>
+    <label class="full chk"><input type="checkbox" id="sShared"> Gemeinsam mit anderen (Link zum Mitmachen)</label>
+    <label class="full" id="sMeWrap" hidden>Dein Name in der Session<input id="sMe" autocomplete="off" maxlength="30" placeholder="z. B. Jan"></label>
+    <button class="pri full" type="submit" id="sGo">Neue Session</button>
+    <p id="sErr" class="full" role="alert" style="color:#ff8a8a;margin:0"></p>
   </form>
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
@@ -159,6 +172,21 @@ a{color:var(--acc)}
 .rv .srch{display:flex;gap:8px;margin-top:8px}
 .rv .srch button{flex:none}
 </style>
+<!-- Beitreten -->
+<section id="join" class="screen"><div class="wrap">
+  <p class="muted" style="margin:24px 0 4px">Gemeinsame Session</p>
+  <h2 id="jTitle" style="margin:0 0 4px">Lädt …</h2>
+  <p id="jMeta" class="muted" style="margin:0 0 18px"></p>
+  <form id="jForm" class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div id="jPlayers"></div>
+    <label>Dein Name<input id="jName" autocomplete="off" maxlength="30" placeholder="Name eingeben oder oben antippen"></label>
+    <p id="jHint" class="muted" style="margin:0;font-size:13px">Mit demselben Namen kommst du später wieder in die Session, auch von einem anderen Handy.</p>
+    <button class="pri" type="submit" id="jGo" disabled>Beitreten</button>
+    <p id="jErr" role="alert" style="color:#ff8a8a;margin:0"></p>
+  </form>
+  <button id="jCancel" class="ghost" style="margin-top:12px;width:100%">Abbrechen</button>
+</div></section>
+
 <section id="review" class="screen"><div class="wrap">
   <h2>Karten prüfen</h2>
   <p class="muted">Bei diesen Karten war die Erkennung unsicher. Tippe auf die richtige Karte, suche nach dem Namen oder lösche den Scan.</p>
@@ -210,6 +238,7 @@ a{color:var(--acc)}
     <div class="stat wt" id="stWanted"></div>
   </div>
   <div id="rkFlag"></div>
+  <div id="rkWho" class="who"></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-v="cards" aria-selected="true">Karten</button>
     <button role="tab" data-v="species" aria-selected="false">Pokémon</button>
@@ -220,6 +249,7 @@ a{color:var(--acc)}
   <p class="muted">Richtwert = Cardmarket-Trend über alle Sprachen (TCGdex), nur zur Orientierung. Den genauen Preis in deiner Sprache zeigt „Cardmarket“.</p>
   <div id="rankAct">
     <button id="btnMore" class="pri">Weiter scannen</button>
+    <button id="btnInvite" class="pri" hidden>Leute einladen</button>
     <button id="btnShare">Teilen</button>
     <button id="btnCsv">Export (CSV)</button>
     <button id="btnDel" class="ghost">Session löschen</button>
@@ -258,6 +288,7 @@ a{color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="app.js?v=14"></script>
+<script src="shared.js?v=1"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

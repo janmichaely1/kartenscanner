@@ -40,6 +40,63 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
+// ---------- Gemeinsame Session: Änderungen an Scans auch hochladen ----------
+const persons = n => n + (n === 1 ? ' Person' : ' Personen');
+const isShared = s => !!s?.shared && !s.shared.ended;
+const myScan = s => !isShared(cur) || s.player === cur.shared.me;
+function cardInfo(id) {
+  const c = id && cur.cards[id];
+  return c ? { name: c.name || '', img: c.img || '', localId: c.localId || '', total: c.total || '', setName: c.setName || '' } : null;
+}
+function syncErr(e) { console.warn(e); toastMsg('Nicht hochgeladen (offline?). Wird nachgeholt, sobald Internet da ist.'); }
+function pushScan(scan) {
+  if (isShared(cur)) scan.player = cur.shared.me;
+  cur.scans.push(scan); save();
+  if (isShared(cur)) Shared.addScan(cur.shared.code, { ...scan, card: cardInfo(scan.cardId) }).catch(syncErr);
+}
+function dropScan(id) {
+  const i = cur.scans.findIndex(s => s.id === id); if (i < 0) return null;
+  const g = cur.scans.splice(i, 1)[0];
+  if (g.cardId && !cur.scans.some(s => s.cardId === g.cardId)) delete cur.cards[g.cardId];
+  save();
+  if (isShared(cur)) Shared.delScan(cur.shared.code, id).catch(syncErr);
+  return g;
+}
+function patchScan(s, fields) {
+  Object.assign(s, fields); save();
+  if (isShared(cur)) Shared.patchScan(cur.shared.code, s.id, { ...fields, card: cardInfo(s.cardId) }).catch(syncErr);
+}
+let unwatch = null, watching = null;
+function ensureWatch(s) {
+  if (!isShared(s) || watching === s) return;
+  if (unwatch) unwatch();
+  watching = s;
+  unwatch = Shared.watch(s.shared.code, {
+    onScans(list) {
+      const fresh = [];
+      s.scans = list.map(({ uid, card, ...x }) => {
+        if (x.cardId && !s.cards[x.cardId]) { s.cards[x.cardId] = card ? { ...card } : { name: '?' }; fresh.push(x.cardId); }
+        return x;
+      }).sort((a, b) => a.t - b.t);
+      save(); refreshViews(s);
+      if (fresh.length) Promise.all(fresh.map(id => ensureCard(id, s.lang))).then(() => refreshViews(s));
+    },
+    onPlayers(names) { s.shared.players = names; save(); refreshViews(s); },
+    onGone() {
+      s.shared.ended = true; save();
+      if (unwatch) unwatch(); unwatch = null; watching = null;
+      if (cur === s) { toastMsg('Diese gemeinsame Session wurde beendet. Die Karten bleiben auf diesem Handy.'); refreshViews(s); }
+    },
+    onError(e) { console.warn(e); }
+  });
+}
+function refreshViews(s) {
+  if (cur !== s) return;
+  if ($('rank').classList.contains('on')) renderRank();
+  if ($('review').classList.contains('on') && !$('review').contains(document.activeElement)) renderReview();
+  if ($('scan').classList.contains('on')) $('count').textContent = s.scans.length;
+}
+
 // ---------- Kartendaten (TCGdex) ----------
 const mem = {};
 async function getJSON(url) {
@@ -445,7 +502,7 @@ async function attempt(src, sw, sh, rect, sig) {
       flagged: !sure, cands: ranked.map(c => ({ id: c.id, name: c.name, img: c.img ? c.img + '/low.webp' : '' }))
     };
     if (pick && !cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: pick.localId, total: pick.setTotal };
-    cur.scans.push(scan); save();
+    pushScan(scan);
     state = 'locked'; lockSig = sig;
     guideClass(sure ? 'ok' : 'warn'); beep(sure);
     renderToast(scan);
@@ -487,11 +544,13 @@ $('photoIn').onchange = async e => {
   } catch (err) { toastMsg('Foto konnte nicht gelesen werden.'); }
 };
 $('btnUndo').onclick = () => {
-  if (!cur?.scans.length) return;
-  const s = cur.scans.pop(); save();
+  const last = cur ? [...cur.scans].reverse().find(myScan) : null;
+  if (!last) return;
+  const name = last.cardId && cur.cards[last.cardId] ? cur.cards[last.cardId].name : '';
+  const s = dropScan(last.id) || last;
   $('count').textContent = cur.scans.length;
   state = 'armed'; lockSig = null; guideClass('');
-  toastMsg('Letzter Scan entfernt' + (s.cardId && cur.cards[s.cardId] ? ': ' + cur.cards[s.cardId].name : '') + '.');
+  toastMsg('Letzter Scan entfernt' + (name ? ': ' + name : '') + '.');
 };
 $('btnDone').onclick = () => { stopCamera(); afterScan(); };
 $('btnDiag').onclick = () => { diagOn = !diagOn; try { localStorage.setItem(KEY + '.diag', diagOn ? '1' : '0'); } catch (e) { } renderDiag(); };
@@ -501,8 +560,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function openScan(s) {
-  cur = s; unlockAudio();
-  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
+  cur = s; unlockAudio(); ensureWatch(s);
+  $('scanName').textContent = s.name + (isShared(s) ? ' · gemeinsam' : '') + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
   $('count').textContent = s.scans.length;
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
   guideClass(''); show('scan'); renderDiag(); startCamera();
@@ -578,11 +637,11 @@ $('rvList').addEventListener('click', e => {
   const find = id => cur.scans.find(x => x.id === id);
   if (b.dataset.c) {
     const s = find(b.dataset.s), c = s.cands.find(x => x.id === b.dataset.c);
-    s.cardId = c.id; s.flagged = false;
     if (!cur.cards[c.id]) cur.cards[c.id] = { name: c.name, img: c.img };
-    save(); ensureCard(c.id, cur.lang); renderReview();
-  } else if (b.dataset.keep) { const s = find(b.dataset.keep); s.flagged = false; save(); renderReview(); }
-  else if (b.dataset.del) { cur.scans = cur.scans.filter(x => x.id !== b.dataset.del); save(); renderReview(); }
+    patchScan(s, { cardId: c.id, flagged: false });
+    ensureCard(c.id, cur.lang); renderReview();
+  } else if (b.dataset.keep) { patchScan(find(b.dataset.keep), { flagged: false }); renderReview(); }
+  else if (b.dataset.del) { dropScan(b.dataset.del); renderReview(); }
 });
 $('rvList').addEventListener('submit', async e => {
   e.preventDefault();
@@ -605,10 +664,11 @@ $('rvList').addEventListener('submit', async e => {
 $('btnRvDone').onclick = () => { renderRank(); show('rank'); };
 
 // ---------- Rangliste ----------
-let view = 'cards';
+let view = 'cards', who = '';
+const visibleScans = () => who && cur.shared ? cur.scans.filter(s => s.player === who) : cur.scans;
 function groups() {
   const g = new Map();
-  for (const s of cur.scans) {
+  for (const s of visibleScans()) {
     const c = s.cardId ? cur.cards[s.cardId] : null;
     let key, label;
     if (view === 'cards') { key = s.cardId || '?' + s.num; label = c?.name || 'Unbekannt'; }
@@ -627,8 +687,13 @@ function cmLink(c) {
 }
 function renderRank() {
   $('rkTitle').textContent = cur.name;
-  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (setsOf(cur).length ? ' · ' + setLabel(setsOf(cur)) : '');
-  const scans = cur.scans;
+  $('rkMeta').innerHTML = esc(fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (setsOf(cur).length ? ' · ' + setLabel(setsOf(cur)) : '')) +
+    (isShared(cur) ? ' <span class="live">LIVE</span> ' + esc(persons((cur.shared.players || []).length) + ' · du bist ' + cur.shared.me) : cur.shared ? ' · gemeinsame Session beendet' : '');
+  $('btnInvite').hidden = !isShared(cur);
+  $('btnDel').textContent = isShared(cur) && !cur.shared.owner ? 'Session verlassen' : 'Session löschen';
+  if (isShared(cur)) ensureWatch(cur);
+  const scans = visibleScans();
+  renderWho();
   $('stTotal').textContent = scans.length;
   $('stUnique').textContent = new Set(scans.map(s => s.cardId || '?' + s.num)).size;
   let sum = 0, any = false;
@@ -659,10 +724,27 @@ function renderRank() {
       '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
   }).join('');
 }
+// Filter pro Person (nur gemeinsame Sessions)
+function renderWho() {
+  if (!cur.shared) { $('rkWho').innerHTML = ''; who = ''; return; }
+  const names = [...new Set([...(cur.shared.players || []), ...cur.scans.map(s => s.player).filter(Boolean)])];
+  if (who && !names.includes(who)) who = '';
+  const n = p => cur.scans.filter(s => s.player === p).length;
+  $('rkWho').innerHTML = '<button data-who="" aria-pressed="' + (!who) + '">Alle · ' + cur.scans.length + '</button>' +
+    names.sort((a, b) => n(b) - n(a)).map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (who === p) + '">' + esc(p) + ' · ' + n(p) + '</button>').join('');
+}
+$('rkWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { who = b.dataset.who; renderRank(); } };
+const inviteLink = s => location.origin + location.pathname + '?s=' + encodeURIComponent(s.shared.code);
+$('btnInvite').onclick = async () => {
+  const url = inviteLink(cur), text = 'Mach mit bei „' + cur.name + '“ im Kartenscanner: ' + url;
+  try { if (navigator.share) { await navigator.share({ title: cur.name, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); showCopy(url, 'Link kopiert. Schick ihn an die anderen:'); } catch (e) { showCopy(url, 'Link markieren und kopieren:'); }
+};
+
 // Zuletzt hinzugefügt: jeder Scan einzeln, neueste oben, mit Mülleimer
 const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
 function renderRecent() {
-  const list = cur.scans.slice().reverse();
+  const list = visibleScans().slice().reverse();
   if (!list.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
   $('rkList').innerHTML = list.map(s => {
     const c = s.cardId ? cur.cards[s.cardId] : null;
@@ -671,16 +753,13 @@ function renderRecent() {
     const time = new Date(s.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     return '<div class="rk">' + (c?.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<img alt="">') +
       '<div class="grow"><div class="nm">' + esc(name) + '</div><div class="muted" style="font-size:13px">' + esc(num + (c?.setName ? ' · ' + c.setName : '')) + '</div>' +
-      '<div class="tm">' + esc(time) + ' Uhr' + (s.flagged ? ' · <span class="flag">unsicher</span>' : '') + '</div></div>' +
+      '<div class="tm">' + esc(time) + ' Uhr' + (s.player ? ' · ' + esc(s.player) : '') + (s.flagged ? ' · <span class="flag">unsicher</span>' : '') + '</div></div>' +
       '<button class="del" data-delscan="' + esc(s.id) + '" aria-label="' + esc(name) + ' entfernen">' + TRASH + '</button></div>';
   }).join('');
 }
 $('rkList').addEventListener('click', e => {
   const b = e.target.closest('[data-delscan]'); if (!b || !cur) return;
-  const i = cur.scans.findIndex(s => s.id === b.dataset.delscan); if (i < 0) return;
-  const gone = cur.scans.splice(i, 1)[0];
-  if (gone.cardId && !cur.scans.some(s => s.cardId === gone.cardId)) delete cur.cards[gone.cardId];
-  save(); renderRank();
+  dropScan(b.dataset.delscan); renderRank();
 });
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
@@ -690,7 +769,7 @@ $('btnHome').onclick = () => { renderHome(); show('home'); };
 function shareText() {
   const prevView = view; view = "cards";
   const gs = groups(); view = prevView;
-  return '🃏 ' + cur.name + ' – ' + cur.scans.length + ' Karten\n' +
+  return '🃏 ' + cur.name + (who ? ' (' + who + ')' : '') + ' – ' + visibleScans().length + ' Karten\n' +
     gs.slice(0, 15).map((e, i) => (i + 1) + '. ' + e.label + ' (' + (e.card?.localId ? e.card.localId + '/' + (e.card.total || '') : e.num) + ') – ' + e.n + '×').join('\n');
 }
 function csvText() {
@@ -731,33 +810,102 @@ function ask(text, yes) {
   $('dlgYes').onclick = () => { $('dlg').classList.remove('on'); yes(); };
   $('dlgNo').onclick = () => $('dlg').classList.remove('on');
 }
-$('btnDel').onclick = () => ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', () => {
+function forgetCur() {
+  if (watching === cur && unwatch) { unwatch(); unwatch = null; watching = null; }
   db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
-});
+}
+$('btnDel').onclick = () => {
+  if (isShared(cur) && !cur.shared.owner)
+    return ask('Session „' + cur.name + '“ auf diesem Handy entfernen? Die anderen behalten sie. Mit dem Link und deinem Namen kommst du wieder rein.', forgetCur);
+  if (isShared(cur)) return ask('Gemeinsame Session „' + cur.name + '“ für ALLE löschen? ' + cur.scans.length + ' Karten von allen Personen gehen verloren.', async () => {
+    try { await Shared.delSession(cur.shared.code); forgetCur(); } catch (e) { toastMsg('Löschen ging nicht (Internet?).'); alert('Löschen ging nicht. Bitte mit Internet erneut versuchen.'); }
+  });
+  ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
+};
 
 // ---------- Start ----------
 function renderHome() {
   const list = [...db.sessions].sort((a, b) => b.created - a.created);
   $('sessList').innerHTML = list.length ? list.map(s =>
-    '<div class="sess"><div class="grow"><b>' + esc(s.name) + '</b><span class="muted">' + fmtDate(s.created) + ' · ' + s.scans.length + ' Karten · ' + esc(LANG_NAME[s.lang] || s.lang) + '</span></div>' +
+    '<div class="sess"><div class="grow"><b>' + esc(s.name) + '</b><span class="muted">' + fmtDate(s.created) + ' · ' + s.scans.length + ' Karten · ' + esc(LANG_NAME[s.lang] || s.lang) + (isShared(s) ? ' · gemeinsam' : '') + '</span></div>' +
     '<button data-open="' + esc(s.id) + '">Rangliste</button><button class="pri" data-scan="' + esc(s.id) + '">Scannen</button></div>').join('')
     : '<p class="muted">Noch keine Sessions.</p>';
 }
 $('sessList').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const s = db.sessions.find(x => x.id === (b.dataset.open || b.dataset.scan)); if (!s) return;
-  cur = s;
+  cur = s; who = ''; ensureWatch(s);
   if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s) renderRank(); }); }
 };
-$('newForm').onsubmit = e => {
-  e.preventDefault(); unlockAudio();
+$('sShared').onchange = () => { $('sMeWrap').hidden = !$('sShared').checked; if ($('sShared').checked && !$('sMe').value) try { $('sMe').value = localStorage.getItem(KEY + '.me') || ''; } catch (e) { } };
+$('newForm').onsubmit = async e => {
+  e.preventDefault(); unlockAudio(); $('sErr').textContent = '';
   const name = $('sName').value.trim() || 'Session ' + fmtDate(Date.now());
   const chosen = [...pickedSets.values()];
   const s = { id: uid(), name, lang: $('sLang').value, sets: chosen, created: Date.now(), scans: [], cards: {} };
+  if ($('sShared').checked) {
+    const me = $('sMe').value.trim();
+    if (!me) { $('sErr').textContent = 'Bitte deinen Namen eingeben.'; $('sMe').focus(); return; }
+    $('sGo').disabled = true; $('sGo').textContent = 'Erstelle gemeinsame Session …';
+    try {
+      const code = await Shared.create(s, me);
+      s.id = 'sh-' + code; s.shared = { code, me, owner: true, players: [me] };
+      try { localStorage.setItem(KEY + '.me', me); } catch (e) { }
+    } catch (err) {
+      console.warn(err); $('sErr').textContent = 'Gemeinsame Session ging nicht (Internet? Firebase eingerichtet?). ' + (err?.code || err?.message || '');
+      return;
+    } finally { $('sGo').disabled = false; $('sGo').textContent = 'Neue Session'; }
+  }
   db.sessions.push(s); save(); $('sName').value = '';
   getSets(s.lang).catch(() => { });
-  openScan(s);
+  cur = s; who = ''; ensureWatch(s);
+  if (s.shared) { renderRank(); show('rank'); toastMsg(''); } else openScan(s);
 };
+
+// ---------- Beitreten per Link (?s=CODE) ----------
+let joinCode = null, joinInfo = null;
+async function startJoin(code) {
+  const have = db.sessions.find(x => x.shared?.code === code);
+  if (have) { cur = have; who = ''; ensureWatch(have); renderRank(); show('rank'); return; }
+  joinCode = code; joinInfo = null;
+  $('jTitle').textContent = 'Lädt …'; $('jMeta').textContent = ''; $('jPlayers').innerHTML = ''; $('jErr').textContent = ''; $('jGo').disabled = true;
+  try { $('jName').value = localStorage.getItem(KEY + '.me') || ''; } catch (e) { }
+  show('join');
+  try {
+    joinInfo = await Shared.info(code);
+    if (!joinInfo) { $('jTitle').textContent = 'Session nicht gefunden'; $('jErr').textContent = 'Der Link ist falsch oder die Session wurde gelöscht.'; return; }
+    $('jTitle').textContent = joinInfo.name;
+    $('jMeta').textContent = (LANG_NAME[joinInfo.lang] || joinInfo.lang) + (joinInfo.sets?.length ? ' · ' + setLabel(joinInfo.sets) : '') + ' · ' + persons(joinInfo.players.length);
+    $('jPlayers').innerHTML = joinInfo.players.map(p => '<button type="button" data-p="' + esc(p) + '">' + esc(p) + '</button>').join('');
+    $('jGo').disabled = false; joinHint();
+  } catch (e) { console.warn(e); $('jTitle').textContent = 'Keine Verbindung'; $('jErr').textContent = 'Bitte mit Internet erneut öffnen. ' + (e?.code || e?.message || ''); }
+}
+function joinHint() {
+  const n = $('jName').value.trim().toLowerCase(), back = joinInfo?.players.some(p => p.toLowerCase() === n);
+  $('jGo').textContent = back ? 'Wieder beitreten' : 'Beitreten';
+  $('jPlayers').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p.toLowerCase() === n)));
+}
+$('jName').oninput = joinHint;
+$('jPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { $('jName').value = b.dataset.p; joinHint(); } };
+$('jCancel').onclick = () => { renderHome(); show('home'); };
+$('jForm').onsubmit = async e => {
+  e.preventDefault();
+  let me = $('jName').value.trim();
+  if (!me) { $('jErr').textContent = 'Bitte deinen Namen eingeben.'; return; }
+  const same = joinInfo.players.find(p => p.toLowerCase() === me.toLowerCase()); if (same) me = same;
+  $('jGo').disabled = true; $('jErr').textContent = '';
+  try {
+    await Shared.join(joinCode, me);
+    try { localStorage.setItem(KEY + '.me', me); } catch (e) { }
+    const s = { id: 'sh-' + joinCode, name: joinInfo.name, lang: joinInfo.lang, sets: joinInfo.sets || [], created: joinInfo.created, scans: [], cards: {},
+      shared: { code: joinCode, me, owner: !!joinInfo.mine, players: [...new Set([...joinInfo.players, me])] } };
+    db.sessions.push(s); save();
+    cur = s; who = ''; ensureWatch(s); renderRank(); show('rank');
+  } catch (err) { console.warn(err); $('jErr').textContent = 'Beitreten ging nicht. ' + (err?.code || err?.message || ''); $('jGo').disabled = false; }
+};
+// Gemeinsame Sessions nach 30 Tagen auf dem Server aufräumen (macht das Handy, das sie erstellt hat)
+for (const s of db.sessions) if (isShared(s) && s.shared.owner && Date.now() - s.created > 30 * 864e5)
+  Shared.delSession(s.shared.code).then(() => { s.shared.ended = true; save(); renderHome(); }).catch(() => { });
 // Set-Auswahl: mehrere Sets, leer = alle
 let pickedSets = new Map(), setMapUI = {};
 function setBtnText() {
@@ -802,5 +950,6 @@ try { for (const x of JSON.parse(localStorage.getItem(KEY + '.sets') || '[]')) p
 setBtnText();
 fillSets();
 renderHome();
+{ const code = new URLSearchParams(location.search).get('s'); if (code) { history.replaceState(null, '', location.pathname); startJoin(code.trim()); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }

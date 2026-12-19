@@ -1,0 +1,89 @@
+// Gemeinsame Sessions über Firebase (Firestore + anonyme Anmeldung).
+// Wird erst geladen, wenn eine gemeinsame Session gebraucht wird.
+(function (root) {
+  'use strict';
+  const CFG = {
+    apiKey: 'AIzaSyCdB-tpelvsTKNDqeTCNF0wClJCbVdzoKI',
+    authDomain: 'kartenscanner-4eea1.firebaseapp.com',
+    projectId: 'kartenscanner-4eea1',
+    storageBucket: 'kartenscanner-4eea1.firebasestorage.app',
+    messagingSenderId: '415699793915',
+    appId: '1:415699793915:web:e628e83a9cddc44dd9bd5e'
+  };
+  const BASE = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  let ready = null, S = null, db = null, uid = null;
+
+  function init() {
+    if (!ready) ready = (async () => {
+      const [app, auth, store] = await Promise.all([
+        import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-firestore.js')]);
+      const a = app.initializeApp(CFG);
+      try {
+        // Offline-Speicher: Scans ohne Netz werden später automatisch hochgeladen
+        db = store.initializeFirestore(a, { localCache: store.persistentLocalCache({ tabManager: store.persistentMultipleTabManager() }) });
+      } catch (e) { db = store.getFirestore(a); }
+      const au = auth.getAuth(a);
+      uid = au.currentUser?.uid || (await auth.signInAnonymously(au)).user.uid;
+      S = store;
+    })().catch(e => { ready = null; throw e; });
+    return ready;
+  }
+
+  const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+  function newCode() {
+    const r = crypto.getRandomValues(new Uint8Array(8));
+    return [...r].map(x => ALPHA[x % ALPHA.length]).join('');
+  }
+  // Name als Dokument-ID (Groß/klein egal)
+  const pkey = name => 'p_' + String(name).trim().toLowerCase().replace(/[\/\s.#$\[\]]+/g, '_').slice(0, 40);
+  const ref = (...p) => S.doc(db, 'shared', ...p);
+  const col = (...p) => S.collection(db, 'shared', ...p);
+  const clean = o => JSON.parse(JSON.stringify(o)); // keine undefined-Werte
+
+  async function create(meta, me) {
+    await init();
+    const code = newCode();
+    await S.setDoc(ref(code), clean({ name: meta.name, lang: meta.lang, sets: meta.sets || [], created: Date.now(), owner: uid }));
+    await S.setDoc(ref(code, 'players', pkey(me)), { name: me.trim(), uid, joined: Date.now() });
+    return code;
+  }
+  async function info(code) {
+    await init();
+    const d = await S.getDoc(ref(code));
+    if (!d.exists()) return null;
+    const ps = await S.getDocs(col(code, 'players'));
+    return { ...d.data(), players: ps.docs.map(x => x.data().name), mine: d.data().owner === uid };
+  }
+  async function join(code, me) {
+    await init();
+    await S.setDoc(ref(code, 'players', pkey(me)), { name: me.trim(), uid, joined: Date.now() });
+  }
+  // Live-Daten: onScans(liste), onPlayers(namen), onGone()
+  function watch(code, h) {
+    let stop = [], dead = false;
+    init().then(() => {
+      if (dead) return;
+      stop.push(S.onSnapshot(col(code, 'scans'), snap => h.onScans(snap.docs.map(d => d.data())), e => h.onError?.(e)));
+      stop.push(S.onSnapshot(col(code, 'players'), snap => h.onPlayers(snap.docs.map(d => d.data().name)), e => h.onError?.(e)));
+      stop.push(S.onSnapshot(ref(code), d => { if (!d.exists() && !d.metadata?.fromCache) h.onGone?.(); }, e => h.onError?.(e)));
+    }).catch(e => h.onError?.(e));
+    return () => { dead = true; stop.forEach(f => f()); };
+  }
+  async function addScan(code, scan) { await init(); await S.setDoc(ref(code, 'scans', scan.id), clean({ ...scan, uid })); }
+  async function patchScan(code, id, fields) { await init(); await S.updateDoc(ref(code, 'scans', id), clean(fields)); }
+  async function delScan(code, id) { await init(); await S.deleteDoc(ref(code, 'scans', id)); }
+  async function delSession(code) {
+    await init();
+    for (const sub of ['scans', 'players']) {
+      const all = (await S.getDocs(col(code, sub))).docs;
+      for (let i = 0; i < all.length; i += 400) {
+        const b = S.writeBatch(db);
+        all.slice(i, i + 400).forEach(d => b.delete(d.ref));
+        await b.commit();
+      }
+    }
+    await S.deleteDoc(ref(code));
+  }
+
+  root.Shared = { init, create, info, join, watch, addScan, patchScan, delScan, delSession, pkey, get uid() { return uid; } };
+})(self);
