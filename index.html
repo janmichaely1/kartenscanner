@@ -66,8 +66,8 @@ a{color:var(--acc)}
         <option value="it">Italienisch</option><option value="es">Spanisch</option><option value="pt">Portugiesisch</option>
       </select>
     </label>
-    <label>Set (optional)
-      <select id="sSet"><option value="">Alle Sets</option></select>
+    <label>Sets (optional)
+      <button type="button" id="sSetBtn" class="ghost setBtn">Alle Sets</button>
     </label>
     <button class="pri full" type="submit">Neue Session</button>
   </form>
@@ -195,10 +195,28 @@ a{color:var(--acc)}
 #dlg p{margin:0 0 16px}
 #dlg .row button{flex:1}
 </style>
+<style>
+#setDlg{position:fixed;inset:0;background:#000a;display:none;align-items:stretch;justify-content:center;padding:16px;z-index:9}
+#setDlg.on{display:flex}
+#setDlg .card{max-width:480px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:100%}
+#setDlg input[type=search]{width:100%}
+#setList{overflow:auto;flex:1;min-height:120px;margin:0 -6px}
+.setRow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid #ffffff14;font-size:16px;cursor:pointer}
+.setRow input{width:22px;height:22px;flex:none;accent-color:#ffcc33}
+.setRow span{flex:1}
+.setRow small{color:#9aa4b8;white-space:nowrap}
+.setBtn{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<div id="setDlg" role="dialog" aria-modal="true" aria-label="Sets wählen"><div class="card">
+  <input id="setQ" type="search" placeholder="Set suchen, z. B. Prismatische" autocomplete="off">
+  <div id="setList"></div>
+  <p id="setCount" class="muted" style="margin:0"></p>
+  <div class="row"><button id="setClear" type="button" class="ghost">Alle abwählen</button><button id="setDone" type="button" class="pri">Fertig</button></div>
+</div></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="recog.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="recog.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

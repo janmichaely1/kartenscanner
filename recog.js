@@ -180,7 +180,57 @@
     return [...new Set(q)];
   }
 
-  const api = { parseNumber, numberHyps, looseNums, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
+  // Schwarz-Weiß-Bild (bin[i]=1 für Schrift) aufräumen: nur die Zeile mit der größten Schrift behalten.
+  // Gibt {bin, box:{x0,y0,x1,y1}, h} oder null. Entfernt Bildflächen, Linien und Krümel.
+  function nameLine(bin, w, h) {
+    const lab = new Int32Array(w * h), comps = [];
+    const stack = new Int32Array(w * h);
+    for (let s = 0; s < w * h; s++) {
+      if (!bin[s] || lab[s]) continue;
+      const id = comps.length + 1;
+      let sp = 0, n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      stack[sp++] = s; lab[s] = id;
+      while (sp) {
+        const p = stack[--sp], x = p % w, y = (p - x) / w; n++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && bin[p - 1] && !lab[p - 1]) { lab[p - 1] = id; stack[sp++] = p - 1; }
+        if (x < w - 1 && bin[p + 1] && !lab[p + 1]) { lab[p + 1] = id; stack[sp++] = p + 1; }
+        if (y > 0 && bin[p - w] && !lab[p - w]) { lab[p - w] = id; stack[sp++] = p - w; }
+        if (y < h - 1 && bin[p + w] && !lab[p + w]) { lab[p + w] = id; stack[sp++] = p + w; }
+      }
+      comps.push({ id, n, x0, y0, x1, y1, cw: x1 - x0 + 1, ch: y1 - y0 + 1 });
+    }
+    // Buchstabenähnlich: nicht zu groß, nicht zu flach, nicht zu dünn besetzt, nicht am Rand links/rechts
+    const letters = comps.filter(c => c.ch >= h * 0.12 && c.ch <= h * 0.7 && c.cw <= c.ch * 2.2 && c.n >= 0.12 * c.cw * c.ch && c.n <= 0.9 * c.cw * c.ch && c.x0 > 0 && c.x1 < w - 1);
+    let best = null;
+    for (const s of letters) {
+      const cy = (s.y0 + s.y1) / 2;
+      // Gleiche Zeile: Mitte ähnlich, Höhe ähnlich (Unterlängen erlaubt)
+      const row = letters.filter(c => Math.abs((c.y0 + c.y1) / 2 - cy) < s.ch * 0.45 && c.ch >= s.ch * 0.55 && c.ch <= s.ch * 1.8);
+      if (row.length < 3) continue;
+      // Zusammenhängende Kette um s (Lücken bis 1,2 Buchstabenhöhen)
+      row.sort((a, b) => a.x0 - b.x0);
+      const i = row.indexOf(s); let lo = i, hi = i;
+      while (lo > 0 && row[lo].x0 - row[lo - 1].x1 < s.ch * 1.2) lo--;
+      while (hi < row.length - 1 && row[hi + 1].x0 - row[hi].x1 < s.ch * 1.2) hi++;
+      const chain = row.slice(lo, hi + 1);
+      if (chain.length < 3) continue;
+      const med = chain.map(c => c.ch).sort((a, b) => a - b)[chain.length >> 1];
+      const score = chain.length * med; // viele, große Buchstaben = Kartenname
+      if (!best || score > best.score) best = { score, chain, med };
+    }
+    if (!best) return null;
+    const ids = new Set(best.chain.map(c => c.id));
+    let x0 = Math.min(...best.chain.map(c => c.x0)), x1 = Math.max(...best.chain.map(c => c.x1));
+    let y0 = Math.min(...best.chain.map(c => c.y0)), y1 = Math.max(...best.chain.map(c => c.y1));
+    // Kleine Teile in der Zeile dazunehmen (i-Punkte, Umlaute, Bindestriche)
+    for (const c of comps) if (!ids.has(c.id) && c.x0 >= x0 - best.med && c.x1 <= x1 + best.med && c.y0 >= y0 - best.med * 0.5 && c.y1 <= y1 + best.med * 0.3 && c.ch < best.med * 1.3) ids.add(c.id);
+    const out = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) if (lab[p] && ids.has(lab[p])) out[p] = 1;
+    return { bin: out, box: { x0, y0, x1, y1 }, h: best.med };
+  }
+
+  const api = { nameLine, parseNumber, numberHyps, looseNums, cleanName, cleanAll, nameScore, choose, choose2, scoreCand, nameQueries, speciesName, norm, lev };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Recog = api;
 })(typeof self !== 'undefined' ? self : this);

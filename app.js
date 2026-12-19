@@ -61,9 +61,11 @@ function getAllCards(lang) {
   return allCache[lang];
 }
 
-async function lookup(ocrName, hyps, lang, setId) {
+const setsOf = s => s?.sets || (s?.set ? [s.set] : []);
+async function lookup(ocrName, hyps, lang, setIds) {
   const [sets, all] = await Promise.all([getSets(lang), getAllCards(lang)]);
-  const inSet = setId ? c => setIdOf(c.id) === setId : () => true;
+  const chosen = new Set(setIds || []), setId = chosen.size > 0;
+  const inSet = setId ? c => chosen.has(setIdOf(c.id)) : () => true;
   const pool = new Map();
   let names = [];
   if (ocrName) {
@@ -78,8 +80,8 @@ async function lookup(ocrName, hyps, lang, setId) {
     const s = sets[setIdOf(c.id)] || {};
     return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total };
   });
-  lastLookup = (setId ? 'Set ' + setId + ' · ' : '') + 'Namen: ' + (names.map(([n, s]) => n + ' ' + s.toFixed(2)).join(', ') || 'keine') + ' · ' + cands.length + ' Kandidaten';
-  const res = Recog.choose2(cands, ocrName, hyps, !!setId);
+  lastLookup = (setId ? 'Sets ' + [...chosen].join(',') + ' · ' : '') + 'Namen: ' + (names.map(([n, s]) => n + ' ' + s.toFixed(2)).join(', ') || 'keine') + ' · ' + cands.length + ' Kandidaten';
+  const res = Recog.choose2(cands, ocrName, hyps, setId);
   // Nichts Passendes im gewählten Set (z. B. Promo): in allen Sets suchen, aber zum Prüfen vormerken
   if (setId && (!res.pick || res.pick.ns < 0.6)) {
     const inSetInfo = lastLookup;
@@ -164,6 +166,26 @@ function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW, bin) {
   return c;
 }
 
+// Schwarz-Weiß-Ausschnitt: größte Textzeile freistellen, Rest weiß. Gibt neue Leinwand oder null.
+function isolateLine(c) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+  const bin = new Uint8Array(W * H);
+  for (let i = 0; i < bin.length; i++) bin[i] = d[i * 4] < 128 ? 1 : 0;
+  const L = Recog.nameLine(bin, W, H);
+  if (!L) return null;
+  const { x0, y0, x1, y1 } = L.box, pad = Math.round(L.h * 0.6);
+  const o = document.createElement('canvas');
+  o.width = x1 - x0 + 1 + 2 * pad; o.height = y1 - y0 + 1 + 2 * pad;
+  const g = o.getContext('2d'), od = g.createImageData(o.width, o.height), p = od.data;
+  p.fill(255);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (L.bin[y * W + x]) {
+    const k = ((y - y0 + pad) * o.width + (x - x0 + pad)) * 4; p[k] = p[k + 1] = p[k + 2] = 0;
+  }
+  g.putImageData(od, 0, 0);
+  return o;
+}
+const setLabel = list => list.length === 1 ? list[0].name : list.length + ' Sets';
+
 // ---------- Diagnose ----------
 let diagOn = false;
 try { diagOn = localStorage.getItem(KEY + '.diag') === '1'; } catch (e) { }
@@ -195,23 +217,39 @@ async function readCard(src, sw, sh, card) {
   };
   const TXT = { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' };
   const NUM = { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789/' };
+  const LINE = { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '' };
   const nameBox = (bin, lbl) => step(lbl, () => crop(src, sw, sh, card, 0.0, 0.0, 0.85, 0.13, 1200, bin), TXT);
+  // Größte Textzeile oben (= Kartenname) freistellen und einzeilig lesen
+  const nameLineRead = async (bin, lbl) => {
+    D.at = lbl + ': Ausschnitt';
+    const c = crop(src, sw, sh, card, 0.0, -0.02, 0.8, 0.13, 1000, bin);
+    const line = isolateLine(c);
+    if (!line) { D.steps.push({ label: lbl, text: '(keine Zeile gefunden)', img: diagOn ? dShot(c) : '' }); return ''; }
+    D.at = lbl + ': Texterkennung';
+    await w.setParameters(LINE);
+    const r = await w.recognize(line);
+    D.steps.push({ label: lbl, text: r.data.text, img: diagOn ? dShot(line) : '' });
+    return r.data.text;
+  };
   const numBox = (x0, x1, bin, lbl) => step(lbl, () => crop(src, sw, sh, card, x0, 0.84, x1, 1.0, 1600, bin), NUM);
   // Name: groß gedruckt, zuverlässigster Hinweis. Zwei Schwellen, Texte zusammen auswerten.
-  let name = Recog.cleanAll((await nameBox({ dark: 70 }, 'Name dunkel 1')) + '\n' + (await nameBox({ dark: 100 }, 'Name dunkel 2')));
-  if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameBox({ light: 170 }, 'Name hell'));
+  let name = Recog.cleanAll((await nameLineRead({ dark: 70 }, 'Name 1')) + '\n' + (await nameLineRead({ dark: 100 }, 'Name 2')));
+  if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameLineRead({ light: 170 }, 'Name hell'));
+  if (name.replace(/ /g, '').length < 4) name = Recog.cleanAll(await nameBox({ dark: 70 }, 'Name Feld'));
   // Nummer unten links (neue Karten), sonst Varianten und unten rechts (alte Karten)
   let hyps = [];
   const loose = [];
-  const setTotal = cur?.set ? (await getSets(cur.lang))[cur.set.id]?.official : null;
+  const chosenSets = setsOf(cur);
+  const setMap = chosenSets.length ? await getSets(cur.lang).catch(() => ({})) : {};
+  const setTotals = [...new Set(chosenSets.map(x => setMap[x.id]?.official).filter(Boolean))];
   for (const [x0, x1, bin, lbl] of [[0, 0.6, { dark: 100 }, 'Nummer links'], [0, 0.6, { dark: 70 }, 'Nummer links 2'], [0, 0.6, { light: 170 }, 'Nummer links hell'], [0.4, 1, { dark: 100 }, 'Nummer rechts']]) {
     const txt = await numBox(x0, x1, bin, lbl);
     hyps = Recog.numberHyps(txt);
     if (hyps.length) break;
-    if (setTotal) loose.push(...Recog.looseNums(txt, setTotal));
+    for (const t of setTotals) loose.push(...Recog.looseNums(txt, t));
   }
   // Notlösung bei bekanntem Set: einzelne gelesene Zahlen
-  if (!hyps.length && loose.length) hyps = loose.filter((h, i) => loose.findIndex(x => x.num === h.num) === i);
+  if (!hyps.length && loose.length) hyps = loose.filter((h, i) => loose.findIndex(x => x.num === h.num && x.total === h.total) === i);
   D.parsed = hyps.length ? hyps.map(h => h.num + '/' + h.total).join(' oder ') : 'nicht gefunden';
   D.name = name || 'nicht gefunden';
   D.ms = Math.round(performance.now() - t0);
@@ -308,7 +346,7 @@ async function attempt(src, sw, sh, rect, sig) {
     const lang = cur.lang;
     let pick = null, sure = false, ranked = [];
     try {
-      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang, cur.set?.id || null));
+      ({ pick, sure, ranked } = await lookup(res.name, res.hyps, lang, setsOf(cur).map(x => x.id)));
       D.db = lastLookup + ' · ' + (ranked.length ? ranked.slice(0, 3).map(c => c.name + ' ' + c.id + ' (' + c.score.toFixed(2) + ')').join(', ') : 'keine Treffer') + (sure ? ' · sicher' : ' · unsicher');
     }
     catch (e) { D.db = 'Fehler: ' + e.message; setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
@@ -374,7 +412,7 @@ document.addEventListener('visibilitychange', () => {
 
 function openScan(s) {
   cur = s; unlockAudio();
-  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang) + (s.set ? ' · ' + s.set.name : '');
+  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
   $('count').textContent = s.scans.length;
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
   guideClass(''); show('scan'); renderDiag(); startCamera();
@@ -452,7 +490,7 @@ function cmLink(c) {
 }
 function renderRank() {
   $('rkTitle').textContent = cur.name;
-  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (cur.set ? ' · ' + cur.set.name : '');
+  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (setsOf(cur).length ? ' · ' + setLabel(setsOf(cur)) : '');
   const scans = cur.scans;
   $('stTotal').textContent = scans.length;
   $('stUnique').textContent = new Set(scans.map(s => s.cardId || '?' + s.num)).size;
@@ -549,28 +587,49 @@ $('sessList').onclick = e => {
 $('newForm').onsubmit = e => {
   e.preventDefault(); unlockAudio();
   const name = $('sName').value.trim() || 'Session ' + fmtDate(Date.now());
-  const setId = $('sSet').value;
-  const setName = setId ? ($('sSet').selectedOptions[0]?.textContent || setId).replace(/ \(\d+\)$/, '') : '';
-  const s = { id: uid(), name, lang: $('sLang').value, set: setId ? { id: setId, name: setName } : null, created: Date.now(), scans: [], cards: {} };
+  const chosen = [...pickedSets.values()];
+  const s = { id: uid(), name, lang: $('sLang').value, sets: chosen, created: Date.now(), scans: [], cards: {} };
   db.sessions.push(s); save(); $('sName').value = '';
   getSets(s.lang).catch(() => { });
   openScan(s);
 };
+// Set-Auswahl: mehrere Sets, leer = alle
+let pickedSets = new Map(), setMapUI = {};
+function setBtnText() {
+  const list = [...pickedSets.values()];
+  $('sSetBtn').textContent = !list.length ? 'Alle Sets' : list.length === 1 ? list[0].name : list.length + ' Sets: ' + list.map(x => x.name).join(', ');
+}
+function savePicked() { try { localStorage.setItem(KEY + '.sets', JSON.stringify([...pickedSets.values()])); } catch (e) { } setBtnText(); }
+function renderSetList() {
+  const q = Recog.norm($('setQ').value || '');
+  const rows = Object.entries(setMapUI).reverse().filter(([id, x]) => !q || Recog.norm(x.name + ' ' + id).includes(q));
+  $('setList').innerHTML = rows.length ? rows.map(([id, x]) =>
+    '<label class="setRow"><input type="checkbox" value="' + esc(id) + '"' + (pickedSets.has(id) ? ' checked' : '') + '><span>' + esc(x.name) + '</span><small>' + (x.official ? x.official + ' Karten' : '') + '</small></label>').join('')
+    : '<p class="muted">Kein Set gefunden.</p>';
+  $('setCount').textContent = pickedSets.size ? pickedSets.size + ' gewählt' : 'Keins gewählt = alle Sets';
+}
+$('setList').onchange = e => {
+  const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
+  if (cb.checked) pickedSets.set(cb.value, { id: cb.value, name: setMapUI[cb.value]?.name || cb.value }); else pickedSets.delete(cb.value);
+  savePicked(); renderSetList();
+};
+$('setQ').oninput = renderSetList;
+$('sSetBtn').onclick = () => { $('setQ').value = ''; renderSetList(); $('setDlg').classList.add('on'); };
+$('setDone').onclick = () => $('setDlg').classList.remove('on');
+$('setClear').onclick = () => { pickedSets.clear(); savePicked(); renderSetList(); };
 async function fillSets() {
-  const lang = $('sLang').value, sel = $('sSet'), keep = sel.value;
-  sel.innerHTML = '<option value="">Alle Sets (lädt …)</option>';
+  const lang = $('sLang').value;
+  $('setList').innerHTML = '<p class="muted">Sets laden …</p>';
   try {
-    const m = await getSets(lang);
-    const opts = Object.entries(m).reverse() // neueste zuerst
-      .map(([id, s]) => '<option value="' + esc(id) + '">' + esc(s.name) + (s.official ? ' (' + s.official + ')' : '') + '</option>').join('');
-    sel.innerHTML = '<option value="">Alle Sets</option>' + opts;
-    if (keep && m[keep]) sel.value = keep;
-  } catch (e) { sel.innerHTML = '<option value="">Alle Sets (Liste nicht ladbar)</option>'; }
+    setMapUI = await getSets(lang);
+    for (const id of [...pickedSets.keys()]) if (!setMapUI[id]) pickedSets.delete(id); // andere Sprache
+    savePicked(); renderSetList();
+  } catch (e) { setMapUI = {}; $('setList').innerHTML = '<p class="muted">Set-Liste nicht ladbar. Ohne Auswahl wird in allen Sets gesucht.</p>'; }
 }
 try { const last = localStorage.getItem(KEY + '.lang'); if (last) $('sLang').value = last; } catch (e) { }
 $('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang').value); } catch (e) { } fillSets(); };
-try { const ls = localStorage.getItem(KEY + '.set'); if (ls) $('sSet').innerHTML += '<option value="' + esc(ls) + '" selected>…</option>'; } catch (e) { }
-$('sSet').onchange = () => { try { localStorage.setItem(KEY + '.set', $('sSet').value); } catch (e) { } };
+try { for (const x of JSON.parse(localStorage.getItem(KEY + '.sets') || '[]')) pickedSets.set(x.id, x); } catch (e) { }
+setBtnText();
 fillSets();
 renderHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
