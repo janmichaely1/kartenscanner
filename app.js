@@ -1,0 +1,475 @@
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const API = 'https://api.tcgdex.net/v2/';
+const KEY = 'kartenscanner.v1';
+const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, pt: 8 };
+const LANG_NAME = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch' };
+
+// ---------- Speicher ----------
+let db = { sessions: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch (e) { }
+if (!Array.isArray(db.sessions)) db.sessions = [];
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { } }
+try { navigator.storage?.persist?.(); } catch (e) { }
+let cur = null; // aktuelle Session
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const euro = v => v == null ? '–' : v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+
+// ---------- Screens ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo(0, 0);
+}
+
+// ---------- Kartendaten (TCGdex) ----------
+const mem = {};
+async function getJSON(url) {
+  if (mem[url]) return mem[url];
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  mem[url] = j;
+  return j;
+}
+const setsCache = {};
+async function getSets(lang) {
+  if (setsCache[lang]) return setsCache[lang];
+  const k = KEY + '.sets.' + lang;
+  try {
+    const c = JSON.parse(localStorage.getItem(k) || 'null');
+    if (c && Date.now() - c.t < 7 * 864e5) return (setsCache[lang] = c.m);
+  } catch (e) { }
+  const list = await getJSON(API + lang + '/sets');
+  const m = {};
+  for (const s of list) m[s.id] = { name: s.name, official: s.cardCount?.official, total: s.cardCount?.total };
+  try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), m })); } catch (e) { }
+  return (setsCache[lang] = m);
+}
+const setIdOf = id => id.slice(0, id.lastIndexOf('-'));
+
+async function lookup(num, total, ocrName, lang) {
+  const sets = await getSets(lang);
+  const ids = [...new Set([String(num).padStart(3, '0'), String(num).padStart(2, '0'), String(num)])];
+  const list = await getJSON(API + lang + '/cards?localId=' + encodeURIComponent('eq:' + ids.join('|')));
+  const cands = (Array.isArray(list) ? list : []).map(c => {
+    const s = sets[setIdOf(c.id)] || {};
+    return { id: c.id, name: c.name, img: c.image || '', setTotal: s.official ?? s.total };
+  });
+  return Recog.choose(cands, total, ocrName);
+}
+
+async function ensureCard(id, lang) {
+  if (!id || !cur) return;
+  const have = cur.cards[id];
+  if (have && have.full) return;
+  try {
+    const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
+    const cm = c.pricing?.cardmarket || {};
+    const price = cm.trend ?? cm.avg ?? cm['trend-holo'] ?? cm['avg-holo'] ?? null;
+    let en = c.name;
+    if (lang !== 'en') { try { en = (await getJSON(API + 'en/cards/' + encodeURIComponent(id))).name || c.name; } catch (e) { } }
+    cur.cards[id] = {
+      full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
+      setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '',
+      img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null
+    };
+    save();
+  } catch (e) { /* offline: später erneut */ }
+}
+
+// ---------- Ton & Vibration ----------
+let ac = null;
+function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch (e) { } }
+function beep(ok) {
+  try {
+    if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = ok ? 1320 : 440; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (ok ? 0.12 : 0.35));
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.4);
+  } catch (e) { }
+  try { navigator.vibrate?.(ok ? 40 : [60, 60, 60]); } catch (e) { }
+}
+
+// ---------- Texterkennung ----------
+let worker = null, workerP = null;
+function getWorker() {
+  if (worker) return Promise.resolve(worker);
+  if (!workerP) {
+    workerP = Tesseract.createWorker('eng', 1).then(w => (worker = w)).catch(e => { workerP = null; throw e; });
+  }
+  return workerP;
+}
+
+// Ausschnitt einer Karte (Bruchteile) in eine vergrößerte, kontrastreiche Leinwand
+function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW) {
+  const x0 = Math.max(0, card.x + card.w * fx0), y0 = Math.max(0, card.y + card.h * fy0);
+  const x1 = Math.min(sw, card.x + card.w * fx1), y1 = Math.min(sh, card.y + card.h * fy1);
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const k = outW / w;
+  const c = document.createElement('canvas');
+  c.width = Math.round(outW); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  let lo = 255, hi = 0;
+  for (let i = 0; i < p.length; i += 4) { const v = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000; p[i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+  const span = Math.max(1, hi - lo);
+  for (let i = 0; i < p.length; i += 4) { const v = (p[i] - lo) * 255 / span; p[i] = p[i + 1] = p[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+async function readCard(src, sw, sh, card) {
+  const w = await getWorker();
+  const numC = crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400);
+  const r1 = await w.recognize(numC);
+  let parsed = Recog.parseNumber(r1.data.text);
+  if (!parsed) { // zweiter Versuch: etwas höher (Karte kleiner als Rahmen)
+    const r1b = await w.recognize(crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400));
+    parsed = Recog.parseNumber(r1b.data.text);
+  }
+  if (!parsed) return null;
+  const nameC = crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000);
+  const r2 = await w.recognize(nameC);
+  return { ...parsed, name: Recog.cleanName(r2.data.text) };
+}
+
+// ---------- Scannen ----------
+const video = $('video'), guide = $('guide'), statusEl = $('status');
+let stream = null, loopT = null, busy = false, photoMode = false, wake = null;
+let state = 'armed', prevSig = null, stableSince = 0, lockSig = null, failSig = null, fails = 0;
+
+function setStatus(t) { statusEl.textContent = t; }
+function guideClass(c) { guide.className = c || ''; }
+
+function guideRectInVideo() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  const r = video.getBoundingClientRect(), g = guide.getBoundingClientRect();
+  const s = Math.max(r.width / vw, r.height / vh);
+  const ox = (r.width - vw * s) / 2, oy = (r.height - vh * s) / 2;
+  return { x: (g.left - r.left - ox) / s, y: (g.top - r.top - oy) / s, w: g.width / s, h: g.height / s };
+}
+
+const sigC = document.createElement('canvas'); sigC.width = 24; sigC.height = 34;
+const sigG = sigC.getContext('2d', { willReadFrequently: true });
+function signature(rect) {
+  sigG.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, 24, 34);
+  const p = sigG.getImageData(0, 0, 24, 34).data, out = new Uint8Array(24 * 34);
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) out[j] = (p[i] + p[i + 1] + p[i + 2]) / 3;
+  return out;
+}
+function diff(a, b) { if (!a || !b) return 255; let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+
+async function startCamera() {
+  photoMode = false;
+  $('btnShot').textContent = 'Jetzt scannen';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    video.srcObject = stream;
+    await video.play().catch(() => { });
+    try { const tr = stream.getVideoTracks()[0]; const cap = tr.getCapabilities?.(); if (cap?.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { }
+    try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { }
+    setStatus('Texterkennung wird geladen …');
+    await getWorker().catch(() => setStatus('Texterkennung konnte nicht geladen werden. Internet prüfen.'));
+    if (worker) setStatus('Karte in den Rahmen halten');
+    state = 'armed'; prevSig = null; lockSig = null; failSig = null; fails = 0;
+    clearInterval(loopT); loopT = setInterval(tick, 200);
+  } catch (e) {
+    photoMode = true;
+    guide.style.display = 'none';
+    $('btnShot').textContent = 'Foto aufnehmen';
+    setStatus('Keine Live-Kamera verfügbar. Foto-Modus: pro Karte ein Foto, Karte bildfüllend.');
+    getWorker().catch(() => { });
+  }
+}
+function stopCamera() {
+  clearInterval(loopT); loopT = null;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+  try { wake?.release(); } catch (e) { } wake = null;
+  guide.style.display = '';
+}
+
+async function tick() {
+  if (!stream || busy || !worker || document.hidden) return;
+  const rect = guideRectInVideo(); if (!rect) return;
+  const sig = signature(rect);
+  const motion = diff(sig, prevSig); prevSig = sig;
+  const now = performance.now();
+  if (state === 'locked') {
+    if (diff(sig, lockSig) > 16) { state = 'armed'; stableSince = now; guideClass(''); setStatus('Nächste Karte'); }
+    return;
+  }
+  if (motion > 6) { stableSince = now; return; }
+  if (now - stableSince < 450) return;
+  if (failSig && diff(sig, failSig) < 10) return; // unverändert seit letztem Fehlversuch
+  await attempt(video, video.videoWidth, video.videoHeight, rect, sig);
+}
+
+async function attempt(src, sw, sh, rect, sig) {
+  busy = true; guideClass('busy'); setStatus('Lese Karte …');
+  try {
+    const res = await readCard(src, sw, sh, rect);
+    if (!res) {
+      fails++; failSig = sig; guideClass('');
+      setStatus(fails > 2 ? 'Nummer nicht lesbar: näher ran, mehr Licht, Karte gerade halten' : 'Karte in den Rahmen halten');
+      if (photoMode) { beep(false); toastMsg('Nummer nicht lesbar. Bitte noch ein Foto, Karte bildfüllend und scharf.'); }
+      return;
+    }
+    fails = 0; failSig = null;
+    const lang = cur.lang;
+    let pick = null, sure = false, ranked = [];
+    try { ({ pick, sure, ranked } = await lookup(res.num, res.total, res.name, lang)); }
+    catch (e) { setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
+    const scan = {
+      id: uid(), t: Date.now(), cardId: pick?.id || null, num: res.num + '/' + res.total, ocr: res.name,
+      flagged: !sure, cands: ranked.map(c => ({ id: c.id, name: c.name, img: c.img ? c.img + '/low.webp' : '' }))
+    };
+    if (pick && !cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: String(res.num), total: res.total };
+    cur.scans.push(scan); save();
+    state = 'locked'; lockSig = sig;
+    guideClass(sure ? 'ok' : 'warn'); beep(sure);
+    renderToast(scan);
+    $('count').textContent = cur.scans.length;
+    setStatus(sure ? 'Erkannt. Nächste Karte' : 'Unsicher, zum Prüfen vorgemerkt. Nächste Karte');
+    if (pick) ensureCard(pick.id, lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
+  } catch (e) {
+    guideClass(''); setStatus('Fehler bei der Erkennung, bitte erneut');
+  } finally { busy = false; }
+}
+
+function toastMsg(t) { $('toast').innerHTML = '<div class="grow muted">' + esc(t) + '</div>'; }
+function renderToast(scan) {
+  const c = scan.cardId ? cur.cards[scan.cardId] : null;
+  const name = c?.name || 'Unbekannte Karte';
+  $('toast').innerHTML = (c?.img ? '<img alt="" src="' + esc(c.img) + '">' : '') +
+    '<div class="grow"><b>' + esc(name) + '</b><span class="muted">' + esc(scan.num) + (c?.setName ? ' · ' + esc(c.setName) : '') + '</span>' +
+    (scan.flagged ? '<div class="flag">zum Prüfen vorgemerkt</div>' : '') + '</div>';
+}
+
+$('btnShot').onclick = () => {
+  unlockAudio();
+  if (photoMode) { $('photoIn').click(); return; }
+  if (busy || !stream) return;
+  const rect = guideRectInVideo(); if (!rect) return;
+  failSig = null; attempt(video, video.videoWidth, video.videoHeight, rect, signature(rect));
+};
+$('photoIn').onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const img = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const W = img.width, H = img.height, ar = 63 / 88;
+    let w = W, h = H;
+    if (W / H > ar) w = H * ar; else h = W / ar;
+    await attempt(img, W, H, { x: (W - w) / 2, y: (H - h) / 2, w, h }, null);
+  } catch (err) { toastMsg('Foto konnte nicht gelesen werden.'); }
+};
+$('btnUndo').onclick = () => {
+  if (!cur?.scans.length) return;
+  const s = cur.scans.pop(); save();
+  $('count').textContent = cur.scans.length;
+  state = 'armed'; lockSig = null; guideClass('');
+  toastMsg('Letzter Scan entfernt' + (s.cardId && cur.cards[s.cardId] ? ': ' + cur.cards[s.cardId].name : '') + '.');
+};
+$('btnDone').onclick = () => { stopCamera(); afterScan(); };
+document.addEventListener('visibilitychange', () => {
+  if (!$('scan').classList.contains('on') || photoMode) return;
+  if (document.hidden) stopCamera(); else startCamera();
+});
+
+function openScan(s) {
+  cur = s; unlockAudio();
+  $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang);
+  $('count').textContent = s.scans.length;
+  toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
+  guideClass(''); show('scan'); startCamera();
+}
+function afterScan() {
+  // Details für alle Karten nachladen (z. B. nach Offline-Phase)
+  Promise.all(Object.keys(cur.cards).map(id => ensureCard(id, cur.lang))).then(() => { if ($('rank').classList.contains('on')) renderRank(); });
+  if (cur.scans.some(s => s.flagged)) { renderReview(); show('review'); } else { renderRank(); show('rank'); }
+}
+
+// ---------- Prüfen ----------
+function renderReview() {
+  const list = cur.scans.filter(s => s.flagged);
+  if (!list.length) { $('rvList').innerHTML = '<p class="muted">Alles geprüft.</p>'; return; }
+  $('rvList').innerHTML = list.map(s => {
+    const opts = s.cands.map(c => '<button class="opt' + (c.id === s.cardId ? ' sel' : '') + '" data-s="' + esc(s.id) + '" data-c="' + esc(c.id) + '">' +
+      (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<span style="display:block;aspect-ratio:63/88"></span>') + esc(c.name) + '<br><span class="muted">' + esc(c.id) + '</span></button>').join('');
+    return '<div class="rv" id="rv-' + esc(s.id) + '"><b>Nummer ' + esc(s.num) + '</b> <span class="muted">gelesen: „' + esc(s.ocr || '–') + '“</span>' +
+      '<div class="opts">' + (opts || '<span class="muted">Keine Vorschläge, bitte suchen.</span>') + '</div>' +
+      '<form class="srch" data-s="' + esc(s.id) + '"><input name="q" placeholder="Kartenname suchen" autocomplete="off"><button>Suchen</button></form>' +
+      '<div class="row" style="margin-top:8px"><button class="ghost" data-keep="' + esc(s.id) + '"' + (s.cardId ? '' : ' disabled') + '>Auswahl passt</button><button class="ghost" data-del="' + esc(s.id) + '">Scan löschen</button></div></div>';
+  }).join('');
+}
+$('rvList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const find = id => cur.scans.find(x => x.id === id);
+  if (b.dataset.c) {
+    const s = find(b.dataset.s), c = s.cands.find(x => x.id === b.dataset.c);
+    s.cardId = c.id; s.flagged = false;
+    if (!cur.cards[c.id]) cur.cards[c.id] = { name: c.name, img: c.img };
+    save(); ensureCard(c.id, cur.lang); renderReview();
+  } else if (b.dataset.keep) { const s = find(b.dataset.keep); s.flagged = false; save(); renderReview(); }
+  else if (b.dataset.del) { cur.scans = cur.scans.filter(x => x.id !== b.dataset.del); save(); renderReview(); }
+});
+$('rvList').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, s = cur.scans.find(x => x.id === f.dataset.s), q = f.q.value.trim();
+  if (!q) return;
+  f.querySelector('button').textContent = '…';
+  try {
+    const sets = await getSets(cur.lang);
+    const list = await getJSON(API + cur.lang + '/cards?name=' + encodeURIComponent(q) + '&pagination:itemsPerPage=40&pagination:page=1');
+    const n = s.num.split('/');
+    const res = (Array.isArray(list) ? list : []).map(c => {
+      const st = sets[setIdOf(c.id)] || {};
+      const hit = String(parseInt(c.localId, 10)) === n[0] && String(st.official) === n[1];
+      return { id: c.id, name: c.name, img: c.image ? c.image + '/low.webp' : '', hit };
+    }).sort((a, b) => b.hit - a.hit);
+    s.cands = res.map(({ id, name, img }) => ({ id, name, img }));
+    save(); renderReview();
+  } catch (err) { f.querySelector('button').textContent = 'Fehler'; }
+});
+$('btnRvDone').onclick = () => { renderRank(); show('rank'); };
+
+// ---------- Rangliste ----------
+let view = 'cards';
+function groups() {
+  const g = new Map();
+  for (const s of cur.scans) {
+    const c = s.cardId ? cur.cards[s.cardId] : null;
+    let key, label;
+    if (view === 'cards') { key = s.cardId || '?' + s.num; label = c?.name || 'Unbekannt'; }
+    else if (view === 'species') {
+      if (c && c.category && !/^pok/i.test(c.category)) continue;
+      label = c ? Recog.speciesName(c.name) : 'Unbekannt'; key = label.toLowerCase();
+    } else { label = c?.rarity || 'Unbekannt'; key = label; }
+    if (!g.has(key)) g.set(key, { key, label, n: 0, card: c, id: s.cardId, num: s.num, flagged: 0 });
+    const e = g.get(key); e.n++; if (s.flagged) e.flagged++;
+  }
+  return [...g.values()].sort((a, b) => b.n - a.n || (b.card?.price ?? 0) - (a.card?.price ?? 0));
+}
+function cmLink(c) {
+  const q = c.en || c.name;
+  return 'https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(q) + '&language=' + (CM_LANG[cur.lang] || 1);
+}
+function renderRank() {
+  $('rkTitle').textContent = cur.name;
+  $('rkMeta').textContent = fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang);
+  const scans = cur.scans;
+  $('stTotal').textContent = scans.length;
+  $('stUnique').textContent = new Set(scans.map(s => s.cardId || '?' + s.num)).size;
+  let sum = 0, any = false;
+  for (const s of scans) { const p = s.cardId ? cur.cards[s.cardId]?.price : null; if (p != null) { sum += p; any = true; } }
+  $('stValue').textContent = any ? euro(sum) : '–';
+  const fl = scans.filter(s => s.flagged).length;
+  $('rkFlag').innerHTML = fl ? '<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><span class="grow flag" style="flex:1">' + fl + ' Karte' + (fl > 1 ? 'n' : '') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button></div>' : '';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
+  const gs = groups();
+  if (!gs.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
+  const max = gs[0].n;
+  $('rkList').innerHTML = gs.map((e, i) => {
+    const c = e.card;
+    const sub = view === 'cards'
+      ? esc((c?.localId ? c.localId + '/' + (c.total || e.num.split('/')[1]) : e.num) + (c?.setName ? ' · ' + c.setName : '')) +
+        (c?.price != null ? ' · ~' + esc(euro(c.price)) : '') +
+        (c ? ' · <a href="' + esc(cmLink(c)) + '" target="_blank" rel="noopener">Auf Cardmarket ansehen</a>' : '')
+      : '';
+    const img = view === 'cards' && c?.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '';
+    return '<div class="rk"><span class="pos">' + (i + 1) + '</span>' + img + '<div class="grow"><div class="nm">' + esc(e.label) + '</div>' +
+      (sub ? '<div class="muted" style="font-size:13px">' + sub + '</div>' : '') +
+      (e.flagged ? '<div class="flag">' + e.flagged + '× unsicher</div>' : '') +
+      '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
+  }).join('');
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; renderRank(); } };
+$('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
+$('btnMore').onclick = () => openScan(cur);
+$('btnHome').onclick = () => { renderHome(); show('home'); };
+
+function shareText() {
+  const prevView = view; view = "cards";
+  const gs = groups(); view = prevView;
+  return '🃏 ' + cur.name + ' – ' + cur.scans.length + ' Karten\n' +
+    gs.slice(0, 15).map((e, i) => (i + 1) + '. ' + e.label + ' (' + (e.card?.localId ? e.card.localId + '/' + (e.card.total || '') : e.num) + ') – ' + e.n + '×').join('\n');
+}
+function csvText() {
+  const rows = [['Rang', 'Karte', 'Nummer', 'Set', 'Seltenheit', 'Anzahl', 'Richtwert EUR', 'Karten-ID', 'unsicher']];
+  const prevView = view; view = "cards"; const gs = groups(); view = prevView;
+  gs.forEach((e, i) => {
+    const c = e.card || {};
+    rows.push([i + 1, e.label, c.localId ? c.localId + '/' + (c.total || '') : e.num, c.setName || '', c.rarity || '', e.n, c.price != null ? String(c.price).replace('.', ',') : '', e.id || '', e.flagged || '']);
+  });
+  return rows.map(r => r.map(v => { const s = String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n');
+}
+function showCopy(text, hint) {
+  $('copyBox').style.display = 'block'; $('copyHint').textContent = hint; $('copyText').value = text;
+  $('copyText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('btnShare').onclick = async () => {
+  const text = shareText();
+  try { if (navigator.share) { await navigator.share({ title: cur.name, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); showCopy(text, 'In die Zwischenablage kopiert.'); } catch (e) { showCopy(text, 'Text markieren und kopieren:'); }
+};
+$('btnCsv').onclick = async () => {
+  const text = '\ufeff' + csvText();
+  const fname = (cur.name || 'session').replace(/[^\w\- äöüÄÖÜß]+/g, '').trim() + '.csv';
+  try {
+    const file = new File([text], fname, { type: 'text/csv' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: fname }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { showCopy(text, 'Tabelle markieren und kopieren:'); }
+};
+
+// ---------- Dialog ----------
+function ask(text, yes) {
+  $('dlgText').textContent = text; $('dlg').classList.add('on');
+  $('dlgYes').onclick = () => { $('dlg').classList.remove('on'); yes(); };
+  $('dlgNo').onclick = () => $('dlg').classList.remove('on');
+}
+$('btnDel').onclick = () => ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', () => {
+  db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
+});
+
+// ---------- Start ----------
+function renderHome() {
+  const list = [...db.sessions].sort((a, b) => b.created - a.created);
+  $('sessList').innerHTML = list.length ? list.map(s =>
+    '<div class="sess"><div class="grow"><b>' + esc(s.name) + '</b><span class="muted">' + fmtDate(s.created) + ' · ' + s.scans.length + ' Karten · ' + esc(LANG_NAME[s.lang] || s.lang) + '</span></div>' +
+    '<button data-open="' + esc(s.id) + '">Rangliste</button><button class="pri" data-scan="' + esc(s.id) + '">Scannen</button></div>').join('')
+    : '<p class="muted">Noch keine Sessions.</p>';
+}
+$('sessList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = db.sessions.find(x => x.id === (b.dataset.open || b.dataset.scan)); if (!s) return;
+  cur = s;
+  if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s) renderRank(); }); }
+};
+$('newForm').onsubmit = e => {
+  e.preventDefault(); unlockAudio();
+  const name = $('sName').value.trim() || 'Session ' + fmtDate(Date.now());
+  const s = { id: uid(), name, lang: $('sLang').value, created: Date.now(), scans: [], cards: {} };
+  db.sessions.push(s); save(); $('sName').value = '';
+  getSets(s.lang).catch(() => { });
+  openScan(s);
+};
+try { const last = localStorage.getItem(KEY + '.lang'); if (last) $('sLang').value = last; } catch (e) { }
+$('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang').value); } catch (e) { } };
+renderHome();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+}
