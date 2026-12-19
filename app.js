@@ -621,6 +621,7 @@ function renderRank() {
   const fl = scans.filter(s => s.flagged).length;
   $('rkFlag').innerHTML = fl ? '<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><span class="grow flag" style="flex:1">' + fl + ' Karte' + (fl > 1 ? 'n' : '') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button></div>' : '';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
+  if (view === 'recent') return renderRecent();
   const gs = groups();
   if (!gs.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
   const max = gs[0].n;
@@ -638,6 +639,29 @@ function renderRank() {
       '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
   }).join('');
 }
+// Zuletzt hinzugefügt: jeder Scan einzeln, neueste oben, mit Mülleimer
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+function renderRecent() {
+  const list = cur.scans.slice().reverse();
+  if (!list.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
+  $('rkList').innerHTML = list.map(s => {
+    const c = s.cardId ? cur.cards[s.cardId] : null;
+    const name = c?.name || 'Unbekannt';
+    const num = c?.localId ? c.localId + '/' + (c.total || String(s.num).split('/')[1] || '') : s.num;
+    const time = new Date(s.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return '<div class="rk">' + (c?.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<img alt="">') +
+      '<div class="grow"><div class="nm">' + esc(name) + '</div><div class="muted" style="font-size:13px">' + esc(num + (c?.setName ? ' · ' + c.setName : '')) + '</div>' +
+      '<div class="tm">' + esc(time) + ' Uhr' + (s.flagged ? ' · <span class="flag">unsicher</span>' : '') + '</div></div>' +
+      '<button class="del" data-delscan="' + esc(s.id) + '" aria-label="' + esc(name) + ' entfernen">' + TRASH + '</button></div>';
+  }).join('');
+}
+$('rkList').addEventListener('click', e => {
+  const b = e.target.closest('[data-delscan]'); if (!b || !cur) return;
+  const i = cur.scans.findIndex(s => s.id === b.dataset.delscan); if (i < 0) return;
+  const gone = cur.scans.splice(i, 1)[0];
+  if (gone.cardId && !cur.scans.some(s => s.cardId === gone.cardId)) delete cur.cards[gone.cardId];
+  save(); renderRank();
+});
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
 $('btnMore').onclick = () => openScan(cur);
