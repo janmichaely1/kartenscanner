@@ -149,12 +149,12 @@ async function readCard(src, sw, sh, card) {
   const w = await getWorker();
   const t0 = performance.now();
   D = { res: sw + '×' + sh, cardPx: Math.round(card.w) + '×' + Math.round(card.h), steps: [] };
-  const step = async (label, c) => { const r = await w.recognize(c); D.steps.push({ label, text: r.data.text, img: diagOn ? dShot(c) : '' }); return r.data.text; };
-  let parsed = Recog.parseNumber(await step('Nummer unten', crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400)));
-  if (!parsed) parsed = Recog.parseNumber(await step('Nummer (höher)', crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400)));
+  const step = async (label, mk) => { D.at = label + ': Ausschnitt'; const c = mk(); D.at = label + ': Texterkennung'; const r = await w.recognize(c); D.steps.push({ label, text: r.data.text, img: diagOn ? dShot(c) : '' }); return r.data.text; };
+  let parsed = Recog.parseNumber(await step('Nummer unten', () => crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400)));
+  if (!parsed) parsed = Recog.parseNumber(await step('Nummer (höher)', () => crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400)));
   D.parsed = parsed ? parsed.num + '/' + parsed.total : 'nicht gefunden';
   if (!parsed) { D.ms = Math.round(performance.now() - t0); renderDiag(); return null; }
-  const name = Recog.cleanName(await step('Name oben', crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000)));
+  const name = Recog.cleanName(await step('Name oben', () => crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000)));
   D.name = name; D.ms = Math.round(performance.now() - t0);
   return { ...parsed, name };
 }
@@ -264,6 +264,7 @@ async function attempt(src, sw, sh, rect, sig) {
     setStatus(sure ? 'Erkannt. Nächste Karte' : 'Unsicher, zum Prüfen vorgemerkt. Nächste Karte');
     if (pick) ensureCard(pick.id, lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
   } catch (e) {
+    if (D) { D.db = 'FEHLER: ' + (e?.name || '') + ' ' + (e?.message || String(e)) + ' | bei ' + (D.at || '?') + ' | ' + String(e?.stack || '').split('\n').slice(0, 3).join(' / ') + ' | ' + navigator.userAgent; renderDiag(); }
     guideClass(''); setStatus('Fehler bei der Erkennung, bitte erneut');
   } finally { busy = false; }
 }
