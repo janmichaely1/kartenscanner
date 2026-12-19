@@ -156,7 +156,11 @@ a{color:var(--acc)}
 #rank .head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:8px 0 16px}
 #rank .head .grow{flex:1}
 #rank h2{font-size:30px;font-weight:900}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;text-align:left}
+.stat.wt{display:flex;gap:10px;align-items:center;border:1px solid var(--acc)}
+.stat.wt img{width:38px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;background:#222;flex:none}
+.stat.wt b{font-size:11px;letter-spacing:.12em}
+.stat.wt .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat{background:var(--panel);border-radius:14px;padding:12px}
 .stat b{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1}
 .stat span{font-size:13px;color:var(--mute)}
@@ -186,6 +190,7 @@ a{color:var(--acc)}
     <div class="stat"><b id="stTotal">0</b><span>Karten</span></div>
     <div class="stat"><b id="stUnique">0</b><span>verschiedene</span></div>
     <div class="stat"><b id="stValue">–</b><span>Richtwert gesamt</span></div>
+    <div class="stat wt" id="stWanted"></div>
   </div>
   <div id="rkFlag"></div>
   <div class="tabs" role="tablist">
@@ -236,6 +241,6 @@ a{color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

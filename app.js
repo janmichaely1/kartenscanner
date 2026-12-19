@@ -618,6 +618,10 @@ function renderRank() {
   let sum = 0, any = false;
   for (const s of scans) { const p = s.cardId ? cur.cards[s.cardId]?.price : null; if (p != null) { sum += p; any = true; } }
   $('stValue').textContent = any ? euro(sum) : '–';
+  const w = cur.wanted, nf = (cur.wantedFound || []).length;
+  $('stWanted').innerHTML = (w?.img ? '<img alt="" src="' + esc(w.img + '/low.webp') + '">' : '') +
+    '<div style="min-width:0"><b>WANTED</b><div class="nm">' + esc(w ? w.name : 'noch keine') + '</div>' +
+    '<span>' + esc(w?.localId || '') + (nf ? (w ? ' · ' : '') + nf + '× gefunden' : '') + '</span></div>';
   const fl = scans.filter(s => s.flagged).length;
   $('rkFlag').innerHTML = fl ? '<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><span class="grow flag" style="flex:1">' + fl + ' Karte' + (fl > 1 ? 'n' : '') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button></div>' : '';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
