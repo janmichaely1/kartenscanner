@@ -58,8 +58,10 @@ async function lookup(num, total, ocrName, lang) {
     const s = sets[setIdOf(c.id)] || {};
     return { id: c.id, name: c.name, img: c.image || '', setTotal: s.official ?? s.total };
   });
+  lastLookup = cands.length + ' Karten mit Nr. ' + num + ', davon ' + cands.filter(c => c.setTotal === total).length + ' in Sets mit ' + total;
   return Recog.choose(cands, total, ocrName);
 }
+let lastLookup = '';
 
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
@@ -126,19 +128,35 @@ function crop(src, sw, sh, card, fx0, fy0, fx1, fy1, outW) {
   return c;
 }
 
+// ---------- Diagnose ----------
+let diagOn = false;
+try { diagOn = localStorage.getItem(KEY + '.diag') === '1'; } catch (e) { }
+let D = null; // Daten des letzten Versuchs
+function dShot(c) { try { return c.toDataURL('image/jpeg', 0.7); } catch (e) { return ''; } }
+function renderDiag() {
+  const el = $('diag'); el.style.display = diagOn ? 'block' : 'none';
+  $('btnDiag').setAttribute('aria-pressed', String(diagOn));
+  if (!diagOn || !D) { if (diagOn) el.innerHTML = '<p>Diagnose an. Karte scannen, dann Screenshot schicken.</p>'; return; }
+  const t = s => esc(String(s ?? '').replace(/\s+/g, ' ').trim() || '(leer)');
+  el.innerHTML =
+    '<p><b>Kamera</b> ' + t(D.res) + ' · Karte im Bild ' + t(D.cardPx) + ' · ' + t(D.ms) + ' ms</p>' +
+    D.steps.map(s => '<p><b>' + esc(s.label) + '</b> → ' + t(s.text) + '</p>' + (s.img ? '<img alt="" src="' + s.img + '">' : '')).join('') +
+    '<p><b>Nummer</b> ' + t(D.parsed) + ' · <b>Name</b> ' + t(D.name) + '</p>' +
+    '<p><b>Datenbank</b> ' + t(D.db) + '</p>';
+}
+
 async function readCard(src, sw, sh, card) {
   const w = await getWorker();
-  const numC = crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400);
-  const r1 = await w.recognize(numC);
-  let parsed = Recog.parseNumber(r1.data.text);
-  if (!parsed) { // zweiter Versuch: etwas höher (Karte kleiner als Rahmen)
-    const r1b = await w.recognize(crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400));
-    parsed = Recog.parseNumber(r1b.data.text);
-  }
-  if (!parsed) return null;
-  const nameC = crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000);
-  const r2 = await w.recognize(nameC);
-  return { ...parsed, name: Recog.cleanName(r2.data.text) };
+  const t0 = performance.now();
+  D = { res: sw + '×' + sh, cardPx: Math.round(card.w) + '×' + Math.round(card.h), steps: [] };
+  const step = async (label, c) => { const r = await w.recognize(c); D.steps.push({ label, text: r.data.text, img: diagOn ? dShot(c) : '' }); return r.data.text; };
+  let parsed = Recog.parseNumber(await step('Nummer unten', crop(src, sw, sh, card, -0.02, 0.84, 1.02, 1.02, 1400)));
+  if (!parsed) parsed = Recog.parseNumber(await step('Nummer (höher)', crop(src, sw, sh, card, 0.0, 0.72, 1.0, 0.92, 1400)));
+  D.parsed = parsed ? parsed.num + '/' + parsed.total : 'nicht gefunden';
+  if (!parsed) { D.ms = Math.round(performance.now() - t0); renderDiag(); return null; }
+  const name = Recog.cleanName(await step('Name oben', crop(src, sw, sh, card, 0.0, 0.0, 0.8, 0.14, 1000)));
+  D.name = name; D.ms = Math.round(performance.now() - t0);
+  return { ...parsed, name };
 }
 
 // ---------- Scannen ----------
@@ -227,8 +245,12 @@ async function attempt(src, sw, sh, rect, sig) {
     fails = 0; failSig = null;
     const lang = cur.lang;
     let pick = null, sure = false, ranked = [];
-    try { ({ pick, sure, ranked } = await lookup(res.num, res.total, res.name, lang)); }
-    catch (e) { setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
+    try {
+      ({ pick, sure, ranked } = await lookup(res.num, res.total, res.name, lang));
+      D.db = lastLookup + ' · ' + (ranked.length ? ranked.slice(0, 3).map(c => c.name + ' ' + c.id + ' (' + c.score.toFixed(2) + ')').join(', ') : 'keine Treffer') + (sure ? ' · sicher' : ' · unsicher');
+    }
+    catch (e) { D.db = 'Fehler: ' + e.message; setStatus('Kartendatenbank nicht erreichbar, Scan wird zum Prüfen vorgemerkt'); }
+    renderDiag();
     const scan = {
       id: uid(), t: Date.now(), cardId: pick?.id || null, num: res.num + '/' + res.total, ocr: res.name,
       flagged: !sure, cands: ranked.map(c => ({ id: c.id, name: c.name, img: c.img ? c.img + '/low.webp' : '' }))
@@ -281,6 +303,7 @@ $('btnUndo').onclick = () => {
   toastMsg('Letzter Scan entfernt' + (s.cardId && cur.cards[s.cardId] ? ': ' + cur.cards[s.cardId].name : '') + '.');
 };
 $('btnDone').onclick = () => { stopCamera(); afterScan(); };
+$('btnDiag').onclick = () => { diagOn = !diagOn; try { localStorage.setItem(KEY + '.diag', diagOn ? '1' : '0'); } catch (e) { } renderDiag(); };
 document.addEventListener('visibilitychange', () => {
   if (!$('scan').classList.contains('on') || photoMode) return;
   if (document.hidden) stopCamera(); else startCamera();
@@ -291,7 +314,7 @@ function openScan(s) {
   $('scanName').textContent = s.name + ' · ' + (LANG_NAME[s.lang] || s.lang);
   $('count').textContent = s.scans.length;
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
-  guideClass(''); show('scan'); startCamera();
+  guideClass(''); show('scan'); renderDiag(); startCamera();
 }
 function afterScan() {
   // Details für alle Karten nachladen (z. B. nach Offline-Phase)

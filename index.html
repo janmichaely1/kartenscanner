@@ -94,15 +94,21 @@ a{color:var(--acc)}
 #scanBot button{flex:1}
 #status{position:absolute;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 #photoIn{display:none}
+#diag{display:none;position:absolute;left:8px;right:8px;top:calc(88px + var(--safe-t));max-height:44vh;overflow:auto;background:rgba(0,0,0,.85);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;z-index:2}
+#diag p{margin:4px 0;overflow-wrap:anywhere}
+#diag img{display:block;width:100%;border-radius:4px;margin:2px 0 6px}
+#btnDiag[aria-pressed=true]{background:var(--acc);color:#1b1400}
 </style>
 <section id="scan" class="screen">
   <video id="video" playsinline muted autoplay></video>
   <div id="guide"></div>
   <div id="scanTop">
     <div class="grow"><div id="scanName" class="muted"></div><div><span id="count">0</span> <span class="muted">Karten</span></div></div>
+    <button id="btnDiag" class="ghost" aria-pressed="false">Diagnose</button>
     <button id="btnDone" class="pri">Fertig</button>
   </div>
   <div id="status">Kamera wird gestartet …</div>
+  <div id="diag"></div>
   <div id="toast"><div class="grow muted">Karte in den Rahmen halten, Nummer unten gut sichtbar.</div></div>
   <div id="scanBot">
     <button id="btnUndo" class="ghost">Rückgängig</button>
@@ -189,7 +195,7 @@ a{color:var(--acc)}
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="recog.js"></script>
-<script src="app.js"></script>
+<script src="recog.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
