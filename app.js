@@ -7,6 +7,22 @@ const KEY = 'kartenscanner.v1';
 const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, pt: 8 };
 const LANG_NAME = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch' };
 
+// ---------- Passwortsperre (nur Sichtschutz; die Seite selbst ist öffentlich) ----------
+const PW_HASH = '6606166f416fb2c919e024f11b79f9f31bef745488036af2609b472692e8df71';
+async function pwHash(t) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim().toLowerCase()));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+try { if (localStorage.getItem(KEY + '.unlock') === PW_HASH) $('lock').classList.add('off'); } catch (e) { }
+if (!$('lock').classList.contains('off')) setTimeout(() => $('lockPw').focus(), 50);
+$('lockForm').onsubmit = async e => {
+  e.preventDefault();
+  if (await pwHash($('lockPw').value) === PW_HASH) {
+    try { localStorage.setItem(KEY + '.unlock', PW_HASH); } catch (e) { }
+    $('lock').classList.add('off'); $('lockPw').value = ''; $('lockErr').textContent = '';
+  } else { $('lockErr').textContent = 'Falsches Passwort.'; $('lockPw').select(); }
+};
+
 // ---------- Speicher ----------
 let db = { sessions: [] };
 try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch (e) { }

@@ -39,6 +39,21 @@ a{color:var(--acc)}
 </style>
 </head>
 <body>
+<style>
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg,#101828);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock.off{display:none}
+#lock form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+#lock h1{margin:0;font-size:28px}
+#lock input{min-height:48px;border-radius:12px;border:1px solid var(--line,#333);background:var(--panel,#1a2233);padding:0 14px;font-size:18px}
+#lockErr{color:#ff8a8a;min-height:1.3em;margin:0}
+</style>
+<div id="lock"><form id="lockForm" autocomplete="off">
+  <h1>Kartenscanner</h1>
+  <label for="lockPw" class="muted">Passwort</label>
+  <input id="lockPw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <p id="lockErr" role="alert"></p>
+  <button class="pri" type="submit">Öffnen</button>
+</form></div>
 
 <!-- Start -->
 <style>
@@ -243,6 +258,6 @@ a{color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
