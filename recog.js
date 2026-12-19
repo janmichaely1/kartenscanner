@@ -148,7 +148,7 @@
   // Kandidat bewerten: Name zählt am meisten, Gesamtzahl und Nummer helfen bei der Druckversion.
   function scoreCand(c, ocrName, hyps) {
     const ns = ocrName ? nameScore(c.name, ocrName) : 0;
-    const local = parseInt(c.localId, 10);
+    const local = parseInt(String(c.localId).replace(/^\D+/, ''), 10);
     let tot = 0, num = 0;
     for (const h of hyps || []) {
       if (c.setTotal === h.total) tot = 1;

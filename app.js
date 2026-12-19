@@ -61,10 +61,21 @@ function getAllCards(lang) {
   return allCache[lang];
 }
 
+// Zu einem Set gehörende Extra-Sets (Trainer Gallery, Galarian Gallery, Shiny Vault …) mitnehmen.
+// Neue Sets (Karmesin & Purpur) führen Secret Rares, SAR und Gold-Karten ohnehin im selben Set (Nummer über der Setgröße).
+const EXTRA = { 'sm11.5': ['sma'], 'cel25': ['cel25c'], 'swsh4.5': ['swsh4.5sv'] };
+function expandSets(ids, map) {
+  const out = new Set(ids);
+  for (const id of ids) {
+    for (const x of EXTRA[id] || []) if (map[x]) out.add(x);
+    for (const other of Object.keys(map)) if (other !== id && other.startsWith(id) && /^[a-z]+$/i.test(other.slice(id.length))) out.add(other);
+  }
+  return [...out];
+}
 const setsOf = s => s?.sets || (s?.set ? [s.set] : []);
 async function lookup(ocrName, hyps, lang, setIds) {
   const [sets, all] = await Promise.all([getSets(lang), getAllCards(lang)]);
-  const chosen = new Set(setIds || []), setId = chosen.size > 0;
+  const chosen = new Set(expandSets(setIds || [], sets)), setId = chosen.size > 0;
   const inSet = setId ? c => chosen.has(setIdOf(c.id)) : () => true;
   const pool = new Map();
   let names = [];
@@ -75,7 +86,7 @@ async function lookup(ocrName, hyps, lang, setIds) {
     for (const [n] of names) for (const c of all.byName.get(n)) if (inSet(c)) pool.set(c.id, c);
   }
   const nums = new Set(hyps.map(h => h.num));
-  if (nums.size) for (const c of all.list) if (inSet(c) && nums.has(parseInt(c.localId, 10))) pool.set(c.id, c);
+  if (nums.size) for (const c of all.list) if (inSet(c) && nums.has(parseInt(String(c.localId).replace(/^\D+/, ''), 10))) pool.set(c.id, c);
   const cands = [...pool.values()].map(c => {
     const s = sets[setIdOf(c.id)] || {};
     return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total };
@@ -600,11 +611,16 @@ function setBtnText() {
   $('sSetBtn').textContent = !list.length ? 'Alle Sets' : list.length === 1 ? list[0].name : list.length + ' Sets: ' + list.map(x => x.name).join(', ');
 }
 function savePicked() { try { localStorage.setItem(KEY + '.sets', JSON.stringify([...pickedSets.values()])); } catch (e) { } setBtnText(); }
+function setCountText(x) {
+  const n = x.total || x.official;
+  if (!n) return '';
+  return x.total > x.official ? x.official + ' + ' + (x.total - x.official) + ' Secret' : n + ' Karten';
+}
 function renderSetList() {
   const q = Recog.norm($('setQ').value || '');
   const rows = Object.entries(setMapUI).reverse().filter(([id, x]) => !q || Recog.norm(x.name + ' ' + id).includes(q));
   $('setList').innerHTML = rows.length ? rows.map(([id, x]) =>
-    '<label class="setRow"><input type="checkbox" value="' + esc(id) + '"' + (pickedSets.has(id) ? ' checked' : '') + '><span>' + esc(x.name) + '</span><small>' + (x.official ? x.official + ' Karten' : '') + '</small></label>').join('')
+    '<label class="setRow"><input type="checkbox" value="' + esc(id) + '"' + (pickedSets.has(id) ? ' checked' : '') + '><span>' + esc(x.name) + '</span><small>' + setCountText(x) + '</small></label>').join('')
     : '<p class="muted">Kein Set gefunden.</p>';
   $('setCount').textContent = pickedSets.size ? pickedSets.size + ' gewählt' : 'Keins gewählt = alle Sets';
 }
