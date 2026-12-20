@@ -140,7 +140,7 @@
 
   // ---------- Arena (Renderer) ----------
   const W = 216, H = 288, CX = 108, CY = 196, RX = 106, RY = 84;
-  const SLOT_RX = 74, SLOT_RY = 56;
+  const SLOT_RX = 74, SLOT_RY = 60;
   const slotPos = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / SLOTS; return { x: Math.round(CX + SLOT_RX * Math.cos(a)), y: Math.round(CY + 12 + SLOT_RY * Math.sin(a)) }; };
   const PILLARS = [8, 54, 152, 198];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -206,8 +206,12 @@
 
   class Arena {
     constructor(canvas, sim, opts = {}) {
-      this.cv = canvas; this.ctx = canvas.getContext('2d'); canvas.width = W; canvas.height = H;
-      this.ctx.imageSmoothingEnabled = true;
+      this.cv = canvas; this.ctx = canvas.getContext('2d');
+      // Logisch 216×288 Pixelart, gezeichnet in Bildschirmauflösung (Kartenbilder scharf)
+      const cssW = canvas.clientWidth || 400;
+      this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / W)));
+      canvas.width = W * this.S; canvas.height = H * this.S;
+      this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = buildStatic();
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.shakeUntil = 0; this.flashUntil = 0; this.running = false;
@@ -215,7 +219,7 @@
     }
     img(f) {
       if (this.imgs.has(f.id)) return this.imgs.get(f.id);
-      const im = new Image(); im.decoding = 'async'; im.src = f.img || ''; this.imgs.set(f.id, im); return im;
+      const im = new Image(); im.decoding = 'async'; im.src = String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
     }
     start() {
       this.running = true; let last = performance.now();
@@ -231,7 +235,7 @@
       requestAnimationFrame(loop);
     }
     stop() { this.running = false; }
-    center(f) { const p = slotPos(f.slot); return { x: p.x, y: p.y - 11 }; }
+    center(f) { const p = slotPos(f.slot); return { x: p.x, y: p.y - 14 }; }
     // ---- Partikel ----
     part(x, y, vx, vy, life, c, s = 1, g = 0) { this.parts.push({ x, y, vx, vy, life, max: life, c, s, g }); }
     burst(x, y, n, cols, sp = 40, life = 0.5, g = 0, s = 1) {
@@ -307,7 +311,7 @@
     // ---- Zeichnen ----
     draw() {
       const ctx = this.ctx, t = this.sim.t;
-      ctx.save();
+      ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, 0, 0); ctx.imageSmoothingEnabled = false;
       if (t < this.shakeUntil) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
       ctx.drawImage(this.bg, 0, 0);
       this.drawTorches(t); this.drawRunes(t);
@@ -351,43 +355,42 @@
       ctx.globalAlpha = 1;
     }
     drawFighter(f, t) {
-      const ctx = this.ctx, P = slotPos(f.slot);
-      let x = P.x - 14, y = P.y - 22;
+      // Kartenfenster 15 % größer (32×25), Bild in hoher Auflösung, Rest Pixelart
+      const ctx = this.ctx, P = slotPos(f.slot), FW = 32, FH = 25, IW = FW - 2, IH = FH - 2;
+      let x = P.x - FW / 2, y = P.y - FH - 2;
       const ent = t - f.enterT; if (ent < 0.5) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); }
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
-      if (f.lungeT && t - f.lungeT < 0.18) { const c = { x: CX, y: CY }; x += Math.round(Math.sign(c.x - P.x) * 2); y += Math.round(Math.sign(c.y - P.y) * 2); }
+      if (f.lungeT && t - f.lungeT < 0.18) { x += Math.round(Math.sign(CX - P.x) * 2); y += Math.round(Math.sign(CY - P.y) * 2); }
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       let ko = 0;
       if (!f.alive) { ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return; y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
-      // Schatten
-      ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 11, P.y + 1, 22, 2); ctx.fillRect(P.x - 8, P.y + 3, 16, 1);
-      // Rahmen + Bild
-      ctx.fillStyle = f.alive ? COL[f.k] : '#666'; ctx.fillRect(x, y, 28, 22);
-      ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, 26, 20);
+      ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
+      ctx.fillStyle = f.alive ? COL[f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
+      ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
-      if (im.complete && im.naturalWidth) { try { ctx.drawImage(im, im.naturalWidth * 0.09, im.naturalHeight * 0.11, im.naturalWidth * 0.82, im.naturalHeight * 0.38, x + 1, y + 1, 26, 20); } catch (e) { } }
-      else { ctx.fillStyle = COL[f.k]; ctx.globalAlpha *= 0.5; ctx.fillRect(x + 1, y + 1, 26, 20); ctx.globalAlpha = f.alive ? 1 : 1 - ko; text(ctx, f.name.slice(0, 1), x + 12, y + 8, '#fff'); }
-      if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, 26, 20); }
-      if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, 26, 20); }
-      if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, 26, 20); }
-      if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, 32, 1); ctx.fillRect(x - 2, y + 23, 32, 1); ctx.fillRect(x - 2, y - 2, 1, 26); ctx.fillRect(x + 29, y - 2, 1, 26); }
-      if (f.alive && f.st.para > t) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(Math.random() * 28), y + Math.floor(Math.random() * 22), 1, 1); }
-      if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + 14 + Math.cos(a) * 7), Math.round(y - 3 + Math.sin(a) * 2), 1, 1); } }
-      // KP-Balken
+      if (im.complete && im.naturalWidth) {
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        try { ctx.drawImage(im, im.naturalWidth * 0.09, im.naturalHeight * 0.11, im.naturalWidth * 0.82, im.naturalHeight * 0.38, x + 1, y + 1, IW, IH); } catch (e) { }
+        ctx.imageSmoothingEnabled = false;
+      } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
+      if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
+      if (f.alive && f.st.para > t) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(Math.random() * FW), y + Math.floor(Math.random() * FH), 1, 1); }
+      if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - 3 + Math.sin(a) * 2), 1, 1); } }
       const r = f.hp / f.maxHp;
-      ctx.fillStyle = '#000'; ctx.fillRect(x, y + 23, 28, 4);
-      ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, y + 24, 26, 2);
-      ctx.fillStyle = r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, y + 24, Math.max(0, Math.round(26 * r)), 2);
-      // Level + Besitzer
+      ctx.fillStyle = '#000'; ctx.fillRect(x, y + FH + 1, FW, 4);
+      ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, y + FH + 2, FW - 2, 2);
+      ctx.fillStyle = r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, y + FH + 2, Math.max(0, Math.round((FW - 2) * r)), 2);
       const lbl = (f.level > 1 ? 'LV' + f.level : '') + (f.owner ? (f.level > 1 ? ' ' : '') + f.owner.slice(0, 4) : '');
-      if (lbl) text(ctx, lbl, x + 14 - textW(lbl) / 2, y - 7, f.level > 1 ? '#ffe14d' : '#d0d0e0');
-      // Goldene Sterne unten am Rahmen (wie auf der Karte)
+      if (lbl) text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7, f.level > 1 ? '#ffe14d' : '#d0d0e0');
       for (let i = 0; i < (f.stars || 0); i++) {
-        const sx = x + 21 - i * 7, sy = y + 15;
-        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (STAR[r][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + r + oy, 1, 1); }
-        for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (STAR[r][q] === '1') { ctx.fillStyle = r < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + r, 1, 1); }
+        const sx = x + FW - 7 - i * 7, sy = y + FH - 7;
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
+        for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
       }
-      if (!f.alive) text(ctx, 'K.O.', x + 14 - textW('K.O.') / 2, y + 8, '#ff4d4d');
+      if (!f.alive) text(ctx, 'K.O.', x + FW / 2 - textW('K.O.') / 2, y + 10, '#ff4d4d');
       ctx.globalAlpha = 1;
     }
     drawFx(f, t) {
