@@ -265,7 +265,12 @@
   // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante)
   const atk = (k, tier, v) => (v ? VAR[k] : ATTACKS[k])?.[tier - 1];
   // Variante einer Karte: fest nach Karten-ID
-  function varOf(c) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return (h >>> 3) & 1; }
+  // Fallen-Varianten sind selten: nur TRAP_P statt 50 % der Karten/Würfe bekommen sie
+  const TRAP_P = 0.15;
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (d && d.arch === 'trap' ? TRAP_P : 0.5) ? 1 : 0; }
+  function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const bit = (h >>> 3) & 1; if (!k) return bit;
+    return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
   const PARA_DUR = 10, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung 10 s; Projektilschild platzt mit 50 % Schaden
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
@@ -436,7 +441,7 @@
     const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c)) }, cdBase = cd;
+    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c, k, tier)) }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.pika ? 0.75 : 1); // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
@@ -649,7 +654,7 @@
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
-      f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...atk(k, ti + 1, this.rnd() < 0.5 ? 1 : 0) }, k, f.item);
+      f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...atk(k, ti + 1, pickV(k, ti + 1, this.rnd())) }, k, f.item);
       f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = trigOf(f.def, k); f.mewReady = true;
     }
     attack(a) {
@@ -2812,7 +2817,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

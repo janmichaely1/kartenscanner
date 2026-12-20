@@ -132,7 +132,7 @@
     const c = curve(run.stage);
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
-      const mv = { k: pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), tier: 3 + Math.floor(rnd() * 3), v: rnd() < 0.5 ? 1 : 0 }; // zweite, starke Attacke
+      const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
       return [{ id: e.id, level: eliteLevel(c.lvl), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
     }
     if (run.gym) {
@@ -264,7 +264,7 @@
     m.id = targetId; run.bag[type]--; if (!run.bag[type]) delete run.bag[type];
     return true;
   }
-  function randomMove(rnd) { return { k: pickOne(ATK_KEYS, rnd), tier: 1 + Math.floor(rnd() * 5), v: rnd() < 0.5 ? 1 : 0 }; } // v: Variante (10 Angriffe je Typ)
+  function randomMove(rnd) { const k = pickOne(ATK_KEYS, rnd), tier = 1 + Math.floor(rnd() * 5); return { k, tier, v: B.pickV(k, tier, rnd()) }; } // v: Variante (10 Angriffe je Typ)
   // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
   const isMew = c => /^mew(\s|$)/i.test(String(c?.en || '').trim());
   function canLearn(run, idx, poolMap) { const m = run.team[idx]; return !!m && !(poolMap && isMew(poolMap[m.id])); } // Mew nutzt immer zufällige Attacken
@@ -294,7 +294,7 @@
     while (out.length < 2 && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
       if (k === 'energy') { const ts = [...new Set(types || [])].filter(t => STONES[t]); out.push({ k, t: pickOne(ts.length ? ts : Object.keys(STONES), rnd) }); }
-      else if (k === 'tm') out.push({ k, move: { k: pickOne(ATK_KEYS, rnd), tier: 3 + Math.floor(rnd() * 3), v: rnd() < 0.5 ? 1 : 0 } }); // mindestens 3 Sterne
+      else if (k === 'tm') { const mk = pickOne(ATK_KEYS, rnd), mt = 3 + Math.floor(rnd() * 3); out.push({ k, move: { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) } }); } // mindestens 3 Sterne
       else out.push({ k });
     }
     return out;
