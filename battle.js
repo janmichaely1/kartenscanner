@@ -53,7 +53,7 @@
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.85, delay: 0.15, vis: 'chain' },
       { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
-      { n: 'Gewittersturm', arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.17, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.92 }
+      { n: 'Gewittersturm', arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.92 }
     ],
     psychic: [
       { n: 'Psystrahl', arch: 'proj' },
