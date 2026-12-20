@@ -71,7 +71,7 @@
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.85, delay: 0.15, vis: 'chain' },
       { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
-      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.92 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
     ],
     psychic: [
       { n: 'Psystrahl', arch: 'proj' },
@@ -124,6 +124,69 @@
     ]
   };
   // Stufe aus dem stärksten Angriff der echten Karte
+  // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
+  // Passt das Pokémon zu einer Aussehen-Liste und der Kartentyp zur Attacke, ersetzt sie die Stufen-Attacke.
+  // Stärke bleibt an den Kartenschaden gebunden (mult), schwere Attacken laden länger (cdMul).
+  // leap: Angreifer springt aufs Ziel · Optik angelehnt an Pixel-Effektpakete (Slashes, Impacts, Staub) von itch.io
+  const SIG = {
+    fireMane: { k: 'fire', n: 'Flammenmähne', arch: 'dashline', range: 70, len: 72, w: 12, delay: 0.35, mult: 0.95, knock: 16, vis: 'fireDash' },
+    phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
+    hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'aoe', range: 110, r: 22, delay: 0.7, mult: 1.1, knock: 24, from: 'proj', vis: 'boom', shake: 0.25, cdMul: 1.2 },
+    tentacle: { k: 'water', n: 'Tentakelgriff', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
+    bloom: { k: 'grass', n: 'Riesenblüte', arch: 'aoe', self: true, r: 34, delay: 0.5, mult: 0.85, knock: 14, heal: 0.1, from: 'self', vis: 'bloom' },
+    woodHammer: { k: 'grass', n: 'Holzhammer', arch: 'aoe', range: 50, r: 26, delay: 1.0, mult: 1.35, knock: 26, from: 'sky', fall: 'log', vis: 'quake', shake: 0.35, cdMul: 1.6 },
+    magnet: { k: 'electric', n: 'Magnetfeld', arch: 'zone', range: 100, r: 26, dur: 2.6, tick: 0.4, mult: 0.9, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet' },
+    thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
+    psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1.15, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdMul: 2.3, shake: 0.35, flash: true },
+    dreamMist: { k: 'psychic', n: 'Traumnebel', arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
+    spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
+    pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7 },
+    crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 7, sr: 12, gap: 0.09, fall: 0.35, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'claws' },
+    illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash' },
+    kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 40, mult: 1.3, knock: 18, vis: 'bigSlash', cdMul: 1.2 },
+    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
+    tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 30, from: 'self', vis: 'tailSweep' },
+    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 1.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3 },
+    bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 0.9, mult: 1.25, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdMul: 1.3 },
+    featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
+    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'beam', range: 90, w: 8, delay: 0.45, mult: 0.9, knock: -18, vis: 'ribbons' },
+    sugarRain: { k: 'fairy', n: 'Zuckerregen', arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
+  };
+  // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
+  const LOOKS = {
+    fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
+    phoenix: 'moltres ho-oh fletchling fletchinder talonflame torchic combusken blaziken oricorio',
+    hydroCannon: 'squirtle wartortle blastoise clauncher clawitzer remoraid octillery horsea seadra kingdra',
+    tentacle: 'tentacool tentacruel frillish jellicent mareanie toxapex grapploct clobbopus',
+    bloom: 'bulbasaur ivysaur venusaur oddish gloom vileplume bellossom chikorita bayleef meganium budew roselia roserade petilil lilligant sunkern sunflora cherubi cherrim shaymin comfey florges floette flabébé',
+    woodHammer: 'trevenant phantump turtwig grotle torterra exeggutor tropius grookey thwackey rillaboom seedot nuzleaf shiftry sudowoodo bonsly skiddo gogoat',
+    magnet: 'magnemite magneton magnezone voltorb electrode klink klang klinklang rotom regieleki tynamo eelektrik eelektross',
+    thunderFang: 'raikou electrike manectric shinx luxio luxray jolteon yamper boltund zeraora pawmi pawmo pawmot blitzle zebstrika',
+    psyHammer: 'golett golurk hattrem hatterene bronzor bronzong baltoy claydol',
+    dreamMist: 'drowzee hypno munna musharna cresselia darkrai',
+    spinKick: 'hitmonlee hitmontop tyrogue mienfoo mienshao hawlucha meditite medicham scraggy scrafty',
+    pillar: 'timburr gurdurr conkeldurr machop machoke machamp geodude graveler golem onix rhyhorn rhydon rhyperior regirock sudowoodo bonsly',
+    crows: 'murkrow honchkrow vullaby mandibuzz yveltal rookidee corvisquire corviknight bombirdier',
+    illusion: 'zorua zoroark purrloin liepard sneasel weavile meowth persian nickit thievul',
+    kingBlade: 'honedge doublade aegislash pawniard bisharp kingambit scizor escavalier cobalion zacian',
+    ram: 'aron lairon aggron steelix shieldon bastiodon cufant copperajah probopass forretress beldum metang metagross registeel',
+    tailSweep: 'dratini dragonair rayquaza axew fraxure haxorus gible gabite garchomp trapinch vibrava flygon goomy sliggoo goodra dragalge dracozolt dracovish',
+    skyDive: 'dragonite bagon shelgon salamence noibat noivern swablu altaria latias latios deino zweilous hydreigon druddigon reshiram zekrom charizard',
+    bellyFlop: 'snorlax munchlax jigglypuff wigglytuff chansey blissey happiny slakoth vigoroth slaking lickitung lickilicky wooloo dubwool regigigas miltank skwovet greedent',
+    featherGale: 'pidgey pidgeotto pidgeot spearow fearow doduo dodrio hoothoot noctowl taillow swellow starly staravia staraptor pidove tranquill unfezant rufflet braviary tornadus chatot squawkabilly',
+    ribbons: 'sylveon flabébé floette florges spritzee aromatisse',
+    sugarRain: 'milcery alcremie swirlix slurpuff cleffa clefairy clefable togepi togetic togekiss cottonee whimsicott igglybuff jigglypuff wigglytuff'
+  };
+  const LOOK = new Map(), LOOK_COUNT = {};
+  for (const [id, list] of Object.entries(LOOKS)) for (const sp of list.split(' ')) { LOOK.set(sp, [...(LOOK.get(sp) || []), id]); LOOK_COUNT[id] = (LOOK_COUNT[id] || 0) + 1; }
+  // Art aus dem englischen Kartennamen: ohne Besitzer, Mega/Radiant …, ohne ex/V/GX …
+  function speciesKey(name) {
+    return String(name || '').toLowerCase().replace(/^.*['’]s\s+/, '').replace(/^(mega|radiant|dark|light|shining|ancient)\s+/, '').replace(/[\s-]+(ex|gx|v|vmax|vstar|v-union|break|lv\.x|prime|legend|star|δ)\b.*$/i, '').trim();
+  }
+  function sigFor(c, k) {
+    const sp = speciesKey(c.en || c.name), ids = LOOK.get(sp) || LOOK.get(sp.replace(/^(alolan|galarian|hisuian|paldean)\s+/, '')) || [];
+    return ids.find(id => SIG[id].k === k) || null;
+  }
   const tierOf = dmg => dmg >= 180 ? 5 : dmg >= 120 ? 4 : dmg >= 70 ? 3 : dmg >= 30 ? 2 : 1;
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
@@ -142,7 +205,7 @@
     let dmg = (c.dmg > 0 ? c.dmg : 20) * mul * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(c.dmg || 0), def = { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
+    const tier = tierOf(c.dmg || 0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = c.shiny ? SHINY_CD : 1;
     cd = cdFor(cdBase, def, c.retreat) * sh;
@@ -332,6 +395,7 @@
       else delay = d.delay || 0.3;
       if (d.dash) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 16); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + Math.min(delay, 0.28) }; }
       if (d.lift && b) { b.liftUntil = Math.max(b.liftUntil || 0, t + delay); }
+      if (d.leap) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 10); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + delay }; a.leapT0 = t; a.leapT1 = t + delay; } // Sprung aufs Ziel
       let ex, ey;
       if (d.arch === 'dashline') { // durch das Ziel hindurch rasen, im Ring bleiben
         ex = a.x + ux * d.len; ey = a.y + uy * d.len;
@@ -655,6 +719,10 @@
   };
   const BOULDER = ['....bbbbb.....', '..bbaaaabbb...', '.baaaeaaaaab..', 'baaaaaaacaabb.', 'baacaaaaaaaab.', 'baaaacaaaeaabb', 'bbaaaaaaaaaabb', '.bbaaacaaabbb.', '..bbbbbbbbbb..'];
   const BCOL = { a: '#8a7a6a', b: '#4e4036', c: '#2e241e', e: '#b8a894' };
+  // Signatur-Attacken: kleine Pixel-Sprites
+  const CROW = ['..aa....', '.abaa...', 'aaaaaaa.', '..aaaaaa', '...a.a..'];
+  const CANDY = ['.a.....a.', 'aabbbbbaa', '.bcbcbcb.', 'aabbbbbaa', '.a.....a.'];
+  const PHOENIX = ['a.......a', 'ab.....ba', 'abb...bba', '.abbcbba.', '..bcdcb..', '...cdc...', '....c....'];
   const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
 
   class Arena {
@@ -887,6 +955,7 @@
         this.ringPx(P.x, P.y + 1, 11 + Math.sin(t * 8) * 1.5, 4.5, '#d45bff'); this.ringPx(P.x, y + FH + 3, 14, 4, '#f5a3ff', 0.7);
         if (Math.random() < 0.3) this.part(P.x + (Math.random() - 0.5) * 30, y + FH + 2, 0, -12 - Math.random() * 10, 0.6, Math.random() < 0.5 ? '#f5a3ff' : '#ffe0ff', 1);
       } else if (f.alive && f.liftUntil > t) y -= Math.round(Math.min(14, (14 - (f.liftUntil - t) * 10)) + Math.sin(t * 20));
+      if (f.alive && f.leapT1 > t && t >= f.leapT0) y -= Math.round(Math.sin((t - f.leapT0) / (f.leapT1 - f.leapT0) * Math.PI) * 34); // Bauchplatscher: Sprung
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
@@ -948,6 +1017,14 @@
       for (let i = 1; i < pts.length; i++) this.linePx(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], P[0], thick);
     }
     sprite(pat, x, y, cols, sc = 1) { for (let r = 0; r < pat.length; r++) for (let q = 0; q < pat[r].length; q++) { const ch = pat[r][q]; if (ch !== '.' && ch !== '0' && cols[ch]) this.R(cols[ch], x + q * sc, y + r * sc, sc, sc); } }
+    // Psycho-Hammer: Stiel + großer Kopf mit Psycho-Glühen, ang = Winkel, len = Stiellänge
+    psyHammerPx(x, y, ang, len, P, t, glow) {
+      const ux = Math.cos(ang), uy = Math.sin(ang) * 0.75, hx = x + ux * len, hy = y + uy * len;
+      this.linePx(x, y, hx, hy, '#4a3a2a', 3); this.linePx(x, y, hx, hy, '#a8906a', 1);
+      if (glow) { const g = this.ctx, ga = g.globalAlpha; g.globalAlpha = ga * (0.35 + 0.15 * Math.sin(t * 20)); this.disc(hx, hy, 20, P[1], 15); g.globalAlpha = ga; }
+      const px = -uy, py = ux; // Kopf quer zum Stiel
+      for (let j = -14; j <= 14; j++) for (let k = -8; k <= 8; k++) { const cx = hx + px * j + ux * k, cy = hy + py * j * 0.75 + uy * k; this.R(Math.abs(j) > 12 || Math.abs(k) > 6 ? P[3] : Math.abs(j) > 10 ? '#6a5a4a' : (j * 3 + k) % 7 === 0 ? P[0] : P[2], cx, cy, 2, 2); }
+    }
     marker(x, y, r, P, t, p) { // blinkender Zielkreis am Boden
       if (Math.floor(t * 10) % 2 && p < 0.85) return;
       this.ringPx(x, y, r, r * 0.6, P[2]); this.ringPx(x, y, r * (1 - p * 0.7), r * 0.6 * (1 - p * 0.7), P[1]);
@@ -1046,7 +1123,12 @@
           this.shakeAmp = Math.max(this.shakeAmp, 1 + p * 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.05); if (d.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.05);
           break;
         }
-        case 'self': this.ringPx(c.a.x, c.a.y - 4, (d.r || 20) * (1 - p) + 4, ((d.r || 20) * (1 - p) + 4) * 0.6, P[1]); break;
+        case 'self':
+          this.ringPx(c.a.x, c.a.y - 4, (d.r || 20) * (1 - p) + 4, ((d.r || 20) * (1 - p) + 4) * 0.6, P[1]);
+          if (d.vis === 'psyHammer') this.psyHammerPx(c.a.x, c.a.y - 22, -1.9 - p * 0.9, 10 + p * 18, P, t, 1); // Hammer wird hoch über den Kopf gehoben
+          if (d.vis === 'bloom') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t * 2; this.R(P[1], c.a.x + Math.cos(a) * 8 * p, c.a.y - 14 + Math.sin(a) * 4 * p, 2, 2); }
+          break;
+        case 'leap': this.marker(bx, by, d.r, P, t, p); break;
         case 'lift': if (c.b && c.b.alive) { const r = 14 + Math.sin(t * 20) * 2; this.ringPx(c.b.x, c.b.y - 14 - p * 12, r, r * 0.7, P[2]); this.ringPx(c.b.x, c.b.y + 2, 10, 4, P[1]); } break;
       }
     }
@@ -1120,6 +1202,34 @@
         case 'moon': { const sy = 20 + (y - 60) * q * 0.3; this.disc(x, sy, 7, '#fff6c8'); this.disc(x + 3, sy - 2, 6, '#0a0a22'); break; }
         case 'claw': { this.ringPx(x, y, 6, 3, P[1]); break; }
         case 'boulder': { const sy = y - 17 - 200 * (1 - q); this.sprite(BOULDER, x - 14, sy, BCOL, 2); for (let i = 1; i < 4; i++) this.R('#8a7a6a', x - 6 + i * 3, sy - i * 6); break; }
+        case 'phoenix': { // Feuervogel stürzt im Sturzflug herab
+          const fx = x - 70 * (1 - q), fy = y - 14 - 180 * (1 - q);
+          for (let i = 1; i < 7; i++) this.disc(fx - i * 4 * 70 / 180 * 2.2, fy - i * 9, Math.max(1, 4 - i * 0.5), i % 2 ? '#ff6a1f' : '#ffb02e');
+          this.sprite(PHOENIX, fx - 9, fy - 7, { a: '#a8240f', b: '#ff6a1f', c: '#ffb02e', d: '#fff36b' }, 2);
+          break;
+        }
+        case 'log': { // Baumstamm als Holzhammer
+          const sy = y - 30 - 200 * (1 - q), w = 26, h = 12;
+          this.R('#3a2418', x - w / 2 - 1, sy - 1, w + 2, h + 2); this.R('#7a4a26', x - w / 2, sy, w, h); this.R('#a8723e', x - w / 2, sy + 2, w, 2); this.R('#5a3418', x - w / 2, sy + h - 3, w, 2);
+          this.disc(x + w / 2, sy + h / 2, 4, '#c89a60', 6); this.ringPx(x + w / 2, sy + h / 2, 2, 3, '#7a4a26'); this.R('#2e9b3c', x - 6, sy - 3, 4, 3); this.R('#4ccf4c', x - 5, sy - 4, 2, 2);
+          break;
+        }
+        case 'pillar': { // Betonpfeiler
+          const sy = y - 44 - 200 * (1 - q);
+          this.R('#4a4652', x - 7, sy - 1, 14, 46); this.R('#8a8694', x - 6, sy, 12, 44); this.R('#b4b0bc', x - 6, sy, 3, 44);
+          for (let k = 6; k < 44; k += 9) this.R('#6a6674', x - 6, sy + k, 12, 1);
+          this.R('#c87a3a', x - 3, sy + 40, 2, 4); this.R('#c87a3a', x + 2, sy + 40, 2, 4);
+          break;
+        }
+        case 'crow': { const cx = x - 30 * (1 - q), cy = y - 10 - 120 * (1 - q), fl = Math.floor(t * 18) % 2; this.sprite(CROW, cx - 8, cy - 5, { a: '#150820', b: '#ff4d4d' }, 2); if (fl) { this.R('#2b1240', cx - 6, cy - 8, 6, 2); } break; }
+        case 'candy': { const sy = y - 160 * (1 - q); this.sprite(CANDY, x - 9, sy - 5, { a: '#ffc2e8', b: '#ff8fd0', c: '#ffffff' }, 2); break; }
+        case 'dragonDive': { // geflügelter Drache im Sturzflug
+          const fx = x - 60 * (1 - q), fy = y - 16 - 190 * (1 - q);
+          for (let i = 1; i < 6; i++) this.R(i % 2 ? '#8a4dff' : '#ff9a3c', fx - i * 5, fy - i * 9, 2, 2);
+          this.disc(fx, fy, 5, '#3a1a7a', 4); this.disc(fx, fy, 4, '#ff9a3c', 3);
+          const wf = Math.sin(t * 30) * 3; this.linePx(fx - 3, fy - 2, fx - 14, fy - 9 + wf, '#8a4dff', 2); this.linePx(fx + 3, fy - 2, fx + 14, fy - 9 + wf, '#8a4dff', 2); this.R('#ffd27a', fx - 1, fy + 3, 3, 3);
+          break;
+        }
         case 'spear': { // riesiger Eisspeer stürzt senkrecht herab
           const tip = y - 210 * (1 - q) - 2, L = 46;
           for (let k = 0; k < L; k++) { const yy = tip - k, w = k < 8 ? 1 + k * 0.6 : k > L - 6 ? 2 : 5; this.R('#3a8ab8', x - w, yy, 1, 1); this.R('#3a8ab8', x + w, yy, 1, 1); this.R(k < 8 ? '#ffffff' : '#9fe7ff', x - w + 1, yy, Math.max(1, w * 2 - 1), 1); this.R('#ffffff', x - 1, yy, 1, 1); }
@@ -1131,14 +1241,14 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0 };
+      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2;
       if (!['shieldUp', 'chain'].includes(ev.vis)) {
-        if (ev.vis && ev.vis.startsWith('beam') || ev.vis === 'wave' || ev.vis === 'dashLine') { // Linie: Spuren entlang des Strahls
+        if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'ribbons'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
           this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ev.big);
         } else {
@@ -1164,6 +1274,15 @@
         case 'sound': case 'mindRing': this.burst(x, y - 6, 8, [P[0], P[1]], 50, 0.4); break;
         case 'pillar': this.burst(x, y - 6, n, [P[0], P[1], P[2]], 50, 0.6, -40); break;
         case 'punch': case 'tackle': case 'triSlash': this.burst(x, y - 12, 10, [P[0], P[1], '#ffffff'], 55, 0.35); break;
+        case 'fireDash': for (let i = 0; i < 24; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 4 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 20, -20 - Math.random() * 30, 0.6, ['#fff36b', '#ffb02e', '#ff6a1f'][i % 3], 1, -10); } break;
+        case 'ramDash': this.burst(ev.x2, ev.y2 - 10, 20, ['#ffffff', '#fff3b0', '#c8d0e0', '#8c94a8'], 90, 0.35, 60); break;
+        case 'phantomDash': this.burst(ev.x2, ev.y2 - 12, 14, ['#c9a8ff', '#8a4dff', '#150820'], 45, 0.45); break;
+        case 'psyHammer': for (let i = 0; i < 50; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.5 - 20, 0.7, ['#ffe0ff', '#f5a3ff', '#d45bff', '#6a5a4a'][i % 4], i % 3 ? 1 : 2, 120); } break;
+        case 'bloom': for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 15, 1.0, ['#ffc2e8', '#ff8fd0', '#ffffff', '#a6f08a'][i % 4], 1, 25); } break;
+        case 'tentacles': this.burst(x, y, 18, ['#3fa7ff', '#8fd3ff', '#1f4fa8'], 40, 0.5, 80); break;
+        case 'spinKick': case 'tailSweep': for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; this.part(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.35, Math.cos(a) * 80, Math.sin(a) * 45, 0.35, i % 2 ? P[0] : '#d8d0c0', 1, 20); } break;
+        case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
+        case 'ribbons': this.burst(ev.x2, ev.y2 - 12, 10, ['#ffffff', '#ffc2e8', '#ff8fd0'], 40, 0.5, -10); break;
         case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
         case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
@@ -1280,6 +1399,59 @@
           }
           break;
         }
+        case 'fireDash': case 'phantomDash': case 'ramDash': { // Sturmangriff: Spur, Nachbilder, Speedlines
+          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, fade = 1 - p;
+          if (s.vis === 'fireDash') for (let k = 0; k < L; k += 2) { const h = (6 + Math.sin(k * 0.5 + t * 30) * 3) * fade * (0.4 + 0.6 * k / L); for (let j = 0; j < h; j++) this.R(j < h * 0.3 ? '#ffb02e' : j < h * 0.7 ? '#ff6a1f' : '#a8240f', s.x + ux * k - uy * Math.sin(k + j) * 2, s.y + uy * k - j, 1, 1); }
+          if (s.vis === 'phantomDash') for (let i = 0; i < 4; i++) { const q = (i + 1) / 5, gx = s.x + ux * L * q, gy = s.y - 12 + uy * L * q; const g2 = this.ctx; g2.globalAlpha = 0.45 * fade * (1 - i * 0.15); this.R('#8a4dff', gx - 15, gy - 12, 30, 24); this.R('#150820', gx - 13, gy - 10, 26, 20); g2.globalAlpha = 1; }
+          if (s.vis === 'ramDash') { for (let k = 0; k < L; k += 3) this.R(k % 6 ? '#8c94a8' : '#ffffff', s.x + ux * k, s.y + uy * k + 1, 2, 1); this.ringPx(s.x2, s.y2 - 10, 6 + p * 16, (6 + p * 16) * 0.7, '#ffffff', 1.2); }
+          for (let i = 0; i < 7; i++) { const q = (i * 0.143 + p * 0.6) % 1, off = (i % 3 - 1) * s.w, cx = s.x + ux * L * q - uy * off, cy = s.y - 12 + uy * L * q + ux * off; this.linePx(cx, cy, cx - ux * 12, cy - uy * 12, s.vis === 'phantomDash' ? '#c9a8ff' : '#ffffff'); }
+          break;
+        }
+        case 'tentacles': { // Tentakel schießen aus dem Boden und umschlingen
+          const rise = p < 0.25 ? p / 0.25 : p > 0.8 ? (1 - p) / 0.2 : 1;
+          this.disc(x, y, r * 0.8, '#1f4fa8', r * 0.4);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, bx = x + Math.cos(a) * r * 0.7, by = y + Math.sin(a) * r * 0.35, h = rise * (16 + (i % 3) * 5);
+            for (let k = 0; k < h; k++) { const sw = Math.sin(k * 0.3 + t * 8 + i) * (3 + k * 0.15) * (1 - k / (h + 1) * 0.3), tx = bx + sw - Math.cos(a) * k * 0.25, ty = by - k; this.R('#1f4fa8', tx - 1, ty, 4, 1); this.R(k % 4 < 2 ? '#3fa7ff' : '#8fd3ff', tx, ty, 2, 1); if (k % 5 === 2) this.R('#e6f7ff', tx + 2, ty); } }
+          break;
+        }
+        case 'bloom': { // Riesenblüte öffnet sich
+          const o = Math.min(1, p / 0.35), wil = p > 0.75 ? (1 - p) / 0.25 : 1, R0 = r * 0.75 * o;
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + p * 0.6; for (let k = 0; k < R0; k++) { const w = Math.sin(k / R0 * Math.PI) * 5 * wil; for (let j = -w; j <= w; j++) this.R(k > R0 * 0.7 ? '#ffc2e8' : '#ff8fd0', x + Math.cos(a) * k - Math.sin(a) * j, y - 6 + (Math.sin(a) * k + Math.cos(a) * j) * 0.55); } }
+          this.disc(x, y - 6, 5 * o, '#fff36b', 3 * o); this.disc(x, y - 6, 2 * o, '#ffb02e', 1.5 * o);
+          break;
+        }
+        case 'psyHammer': { // riesiger Psycho-Hammer schwingt einmal ringsum und kracht auf den Boden
+          const sw = Math.min(1, p / 0.45), ang = -2.8 + sw * Math.PI * 2.1, len = 14 + r * 0.8;
+          if (p < 0.55) { this.psyHammerPx(x, y - 16, ang, len, P, t, 1); for (let k = 1; k < 6; k++) { const g2 = this.ctx; g2.globalAlpha = 0.18 * (6 - k) / 6; this.psyHammerPx(x, y - 16, ang - k * 0.22, len, P, t, 0); g2.globalAlpha = 1; } }
+          else { const q = (p - 0.55) / 0.45; this.psyHammerPx(x, y - 16, 0.25, len, P, t, 1); this.ringPx(x + len * 0.9, y + 2, 6 + q * r, (6 + q * r) * 0.55, q < 0.5 ? '#ffffff' : P[2], 1.4); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + s.seed; this.linePx(x + len * 0.9, y + 2, x + len * 0.9 + Math.cos(a) * 14 * q, y + 2 + Math.sin(a) * 7 * q, '#4a3a2a'); } }
+          this.ringPx(x, y, r * sw, r * sw * 0.6, P[1], 0.8);
+          break;
+        }
+        case 'fangs': { // Kiefer aus Blitzen schnappen zu
+          const c = Math.min(1, p / 0.4), gap = 10 * (1 - c);
+          for (let i = -3; i <= 3; i++) { const fx = x + i * 3; this.linePx(fx, y - 24 - gap, fx + (i % 2), y - 18 - gap, '#fff8b0'); this.linePx(fx, y - 4 + gap, fx + (i % 2), y - 10 + gap, '#fff8b0'); }
+          this.R('#ffe14d', x - 11, y - 25 - gap, 22, 2); this.R('#ffe14d', x - 11, y - 4 + gap, 22, 2);
+          if (c >= 1) this.boltPx(x - 12, y - 14, x + 12, y - 14, PAL.electric, 1, s.seed);
+          break;
+        }
+        case 'spinKick': case 'tailSweep': { // Drehkick bzw. Schweif fegt im Kreis, Speedlines
+          const a = s.seed + p * Math.PI * 3, rr = r * 0.7, col = s.vis === 'tailSweep' ? ['#ff9a3c', '#8a4dff'] : ['#ffffff', '#c8843f'];
+          for (let k = 0; k < 16; k++) { const b = a - k * 0.09, q = 1 - k / 16; this.R(k < 3 ? col[0] : col[1], x + Math.cos(b) * rr, y - 6 + Math.sin(b) * rr * 0.45, q > 0.5 ? 3 : 2, 2); }
+          this.ringPx(x, y, rr, rr * 0.45, '#ffffff55', 0.7);
+          if (s.vis === 'tailSweep') { const tx = x + Math.cos(a) * rr, ty = y - 6 + Math.sin(a) * rr * 0.45; this.disc(tx, ty, 3, '#ff9a3c'); this.R('#ffd27a', tx - 1, ty - 1, 2, 2); }
+          break;
+        }
+        case 'bigSlash': { // riesiger Halbmond-Schnitt (wie Slash-VFX)
+          const c = Math.min(1, p / 0.3), fade = p > 0.5 ? (1 - p) / 0.5 : 1;
+          for (let k = 0; k < 30 * c; k++) { const b = -2.4 + k / 30 * 2.8, w = Math.sin(k / 30 * Math.PI) * 4 * fade; for (let j = 0; j <= w; j++) this.R(j < w * 0.4 ? '#ffffff' : j < w * 0.8 ? '#d8dde8' : '#8c94a8', x + Math.cos(b) * (18 - j), y - 12 + Math.sin(b) * (14 - j)); }
+          break;
+        }
+        case 'ribbons': { // Schleifenbänder wickeln sich ums Ziel und ziehen es heran
+          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), q = Math.min(1, p * 2);
+          for (let b = 0; b < 2; b++) for (let k = 4; k < L * q; k++) { const w = Math.sin(k * 0.25 + t * 12 + b * Math.PI) * 4; this.R(b ? '#ffc2e8' : '#ff8fd0', s.x + s.ux * k - s.uy * w, s.y - 12 + s.uy * k + s.ux * w, 2, 1); }
+          if (q >= 1) { const ex = s.x2, ey = s.y2 - 12; this.R('#ff8fd0', ex - 5, ey - 3, 4, 3); this.R('#ff8fd0', ex + 1, ey - 3, 4, 3); this.R('#ffffff', ex - 1, ey - 2, 2, 2); }
+          break;
+        }
         case 'beamIce': { // Eisspeer fliegt die Linie entlang, Frostspur dahinter
           const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, q = Math.min(1, p * 1.7), hx = s.x + ux * L * q, hy = s.y - 12 + uy * L * q;
           for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
@@ -1383,6 +1555,24 @@
         }
         case 'zBlades': { for (let i = 0; i < 4; i++) { const a = t * 9 + i * Math.PI / 2, bx = x + Math.cos(a) * r * 0.85, by = y - 8 + Math.sin(a) * r * 0.5; this.sprite(SWORD_S, bx - 5, by - 5, { a: '#ffffff', b: '#c8d0e0', c: '#6a7088' }, 2); } this.ringPx(x, y, r * 0.85, r * 0.5, '#8c94a8'); break; }
         case 'zWind': { for (let arm = 0; arm < 5; arm++) for (let q = 0.2; q < 1; q += 0.05) { const a = t * 8 + arm * 1.26 + q * 3, rr = r * q; this.R(q > 0.7 ? '#ffffff' : '#c8c8d0', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5 - q * 6); } break; }
+        case 'zMagnet': { // Magnetfeld: Feldlinien ziehen nach innen, Funken kreisen
+          this.ringPx(x, y, r, r * 0.6, '#ffe14d', 0.6);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, q = (t * 1.6 + i * 0.13) % 1, rr = r * (1 - q); this.R(i % 2 ? '#ff4d4d' : '#3fa7ff', x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6 - 4, 2, 2); }
+          for (let i = 0; i < 4; i++) { const a = t * 4 + i * Math.PI / 2; this.R('#ffffff', x + Math.cos(a) * r * 0.5, y - 6 + Math.sin(a) * r * 0.3, 1, 1); }
+          this.sprite(['aab.bcc', 'a.....c', 'a.....c'], x - 7, y - 16 + Math.sin(t * 6), { a: '#ff4d4d', b: '#c8d0e0', c: '#3fa7ff' }, 2);
+          break;
+        }
+        case 'zDream': { // Traumnebel: rosa Nebel, Blasen, Zzz
+          g.globalAlpha *= 0.35; this.disc(x, y - 2, r, '#f5a3ff', r * 0.6); g.globalAlpha = Math.max(0.2, life);
+          for (let i = 0; i < 7; i++) { const q = (t * 0.5 + i * 0.143) % 1, bx = x + Math.sin(i * 2.1 + t) * r * 0.6, by = y - q * 26; this.ringPx(bx, by, 2 + i % 3, 2 + i % 3, '#ffe0ff'); }
+          const zq = (t * 0.7) % 1; text(this.ctx, 'Z', x + 4 + zq * 6, y - 16 - zq * 12, '#ffffff'); text(this.ctx, 'Z', x - 6 + ((zq + 0.5) % 1) * 6, y - 12 - ((zq + 0.5) % 1) * 12, '#ffe0ff');
+          break;
+        }
+        case 'zFeathers': { // Orkanfedern: Wind drückt nach außen, Federn wirbeln
+          for (let arm = 0; arm < 4; arm++) for (let q = 0.15; q < 1; q += 0.07) { const a = -t * 7 + arm * 1.57 + q * 2.5, rr = r * q; this.R(q > 0.75 ? '#ffffff' : '#d8d4e8', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5); }
+          for (let i = 0; i < 6; i++) { const a = t * 3 + i * 1.05, rr = r * (0.4 + (i % 3) * 0.25), fx = x + Math.cos(a) * rr, fy = y - 8 + Math.sin(a) * rr * 0.5; this.R('#c8843f', fx, fy, 3, 1); this.R('#f0d0a0', fx + 1, fy - 1, 2, 1); }
+          break;
+        }
         case 'zSnow': { // Pulverschnee: Frostfläche, wirbelnde Flocken
           g.globalAlpha *= 0.35; this.disc(x, y, r, '#d4f6ff', r * 0.6); g.globalAlpha = Math.max(0.2, life);
           this.ringPx(x, y, r, r * 0.6, '#9fe7ff', 0.7);
@@ -1456,7 +1646,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
