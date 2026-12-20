@@ -5,7 +5,7 @@
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 2, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -266,7 +266,7 @@
   }
 
   const api = {
-    eventChance, gymChance, ELITE_FROM, ELITE_RATE, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, ELITE_FROM, ELITE_RATE, ELITE_LV, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

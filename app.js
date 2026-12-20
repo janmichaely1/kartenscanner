@@ -1259,7 +1259,7 @@ function clRender() {
   } else if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   else if (r.phase === 'fight') {
     if (r.gymNext) { CL.chooseGym(r, clRanked, Math.random); save(); }
-    const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? Math.min(CL.MAX_FOES, c.n + 1) : c.n, lv = r.elite ? c.lvl + 2 : r.gym ? c.lvl + 1 : c.lvl;
+    const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? Math.min(CL.MAX_FOES, c.n + 1) : c.n, lv = r.elite ? c.lvl + CL.ELITE_LV : r.gym ? c.lvl + 1 : c.lvl;
     if (r.elite) h += '<div class="clGym clElite"><div class="em">👹</div><div class="muted">Stufe ' + r.stage + '</div><h3>Elite-Pokémon!</h3><p class="muted">1 Gegner · Level ' + lv + ' · doppelte KP</p></div>';
     else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
