@@ -155,7 +155,7 @@
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
     const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickOne(EVENTS, rnd) : null;
-    if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +1 %
+    if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +3 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
     run.elite = !gymNext && run.stage >= ELITE_FROM && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
@@ -173,7 +173,7 @@
     }
     run.arenaSince = since + 1; return null;
   }
-  const eventChance = run => EVENT_RATE + 0.01 * (run.evSince || 0); // 7,5 % plus 1 % pro Stufe ohne Event
+  const eventChance = run => EVENT_RATE + 0.03 * (run.evSince || 0); // 7,5 % plus 3 % pro Stufe ohne Event, nach Event zurück auf 7,5 %
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 0,5 % plus 0,5 % pro Stufe ohne Arenaleiter
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);

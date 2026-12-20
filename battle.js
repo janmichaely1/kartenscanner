@@ -1143,35 +1143,72 @@
       }
       return K.cv;
     },
-    // Himmelsbrücke am Tag: Haufenwolken mit Schatten, ferne Inseln, Holzbrücke mit Maserung, Nägeln, Seilen und Pfosten
+    // Himmelsbrücke: Morgenhimmel mit Sonnenstrahlen und Regenbogen, ferne und nahe Schwebeinseln mit Wasserfällen, Wolkenmeer unten,
+    // Holzbrücke mit Maserung, Moos, Eisenbeschlägen, doppelten Seilen, geschnitzten Pfosten und Ranken darunter
     bridge() {
       const def = ARENAS.bridge, V = def.view, K = canvasKit(V.w, V.h), top = 146, bot = 232, X0 = V.x, X1 = V.x + V.w; // Bild in Weltkoordinaten (herausgezoomt)
-      const SKY = ['#3a7ae8', '#5a96f0', '#7ab0f4', '#a8ccfa', '#cfe4ff'].map(hex);
+      const SKY = ['#2a5ad0', '#3a74e0', '#5a92ee', '#80b2f6', '#a8d0fc', '#d0e8ff', '#f4e8d8'].map(hex), SEA = 262;
       for (let sy = 0; sy < V.h; sy++) for (let sx = 0; sx < V.w; sx++) {
-        const x = sx + V.x, y = sy + V.y, b = BAYER[(sy % 4) * 4 + (sx % 4)] / 16;
-        if (y >= top && y <= bot) { // Bohlen quer, Maserung, Nägel, Fugen
-          const pl = Math.floor(x / 9), fx = ((x % 9) + 9) % 9, shade = hash(pl + 50, 1);
-          let c = fx === 0 ? hex('#3a2410') : pick(0.3 + shade * 0.5 + 0.2 * Math.sin(y * 0.5 + pl * 3 + Math.sin(y * 0.11) * 3), b, ['#6a4424', '#7a5230', '#8a5e36', '#9a6c40'].map(hex));
-          if (fx === 1) c = mixC(c, hex('#000000'), 0.25);
-          if ((fx === 4) && (y === top + 5 || y === bot - 5)) c = hex('#c8c8d0'); // Nägel
-          if (y < top + 3 || y > bot - 3) c = hex('#4a2e18'); // Längsbalken
+        const x = sx + V.x, y = sy + V.y, b = BAYER[(sy % 4) * 4 + (sx % 4)] / 16, h = hash(sx, sy);
+        if (y >= top && y <= bot) { // Bohlen quer, Maserung, Moos, Eisenbänder, Nägel
+          const pl = Math.floor(x / 9), fx = ((x % 9) + 9) % 9, shade = hash(pl + 50, 1), py = y - top;
+          let c = fx === 0 ? hex('#2e1c0c') : pick(0.3 + shade * 0.5 + 0.2 * Math.sin(y * 0.5 + pl * 3 + Math.sin(y * 0.11) * 3), b, ['#5e3c1e', '#6e4828', '#7e5430', '#8e6038', '#9e6c42'].map(hex));
+          if (fx === 1) c = mixC(c, hex('#000000'), 0.28); if (fx === 8) c = mixC(c, hex('#ffe0b0'), 0.12);
+          if (Math.abs(Math.sin(y * 0.9 + pl * 7)) > 0.985 && fx > 1) c = mixC(c, hex('#2e1c0c'), 0.5); // Maserlinien
+          if (nz(x, y, 6) > 0.55 && (py < 14 || py > bot - top - 14) && h > 0.35) c = h > 0.75 ? hex('#6a9a3a') : hex('#4a7a2a'); // Moos an den Rändern
+          if (py === 12 || py === bot - top - 12) c = fx === 4 ? hex('#d8d8e0') : hex('#3a3a46'); // Eisenband quer
+          if (py === 13 || py === bot - top - 11) c = hex('#1c1c24');
           if (hash(pl + 50, Math.floor(y / 30)) > 0.93 && Math.abs(fx - 4) < 2 && (y % 30) < 3) c = hex('#2a1a0c'); // Astloch
+          if (y < top + 4 || y > bot - 4) c = y === top || y === bot ? hex('#1c1008') : (y === top + 1 ? hex('#8a6038') : hex('#4a2e18')); // Längsbalken
           K.set(sx, sy, c); continue;
         }
-        if (y > bot && y < bot + 8) { K.set(sx, sy, (((x % 9) + 9) % 9) < 7 ? mixC(hex('#2a5ac8'), hex('#3a2410'), 0.5) : hex('#6a9ae8')); continue; } // Schatten unter der Brücke
-        const v = Math.min(3.999, (sy / V.h) * 4), i = Math.floor(v), f = v - i;
-        K.set(sx, sy, f > b ? SKY[i + 1] : SKY[i]);
+        if (y > bot && y < bot + 10) { K.set(sx, sy, mixC(hex('#2a3a7a'), hex('#1c1008'), 0.6 - (y - bot) * 0.05)); continue; } // Unterseite der Brücke
+        let c;
+        if (y < SEA) { const v = Math.max(0, Math.min(5.999, ((y - V.y) / (SEA - V.y)) * 6)), i = Math.floor(v); c = v - i > b ? SKY[i + 1] : SKY[i]; }
+        else { // Wolkenmeer: Wolkenballen mit Licht oben, Schatten unten
+          const n = nz(x, y * 1.6, 11) + nz(x * 0.5, y, 5) * 0.4 + (y - SEA) / 70, sun = Math.max(0, 1 - Math.hypot((x - 200) / 90, (y - 300) / 40));
+          c = n + b * 0.25 > 0.75 ? hex('#ffffff') : n + b * 0.25 > 0.45 ? hex('#f0f4ff') : n + b * 0.25 > 0.2 ? hex('#d4def8') : hex('#b8c8f0');
+          if (sun > 0.3 && n > 0.3) c = mixC(c, hex('#ffe8c0'), sun * 0.6);
+        }
+        if (y < 60 && h > 0.997) c = hex('#ffffff');
+        K.set(sx, sy, c);
       }
       K.flush(); K.ctx.translate(-V.x, -V.y); // ab hier in Weltkoordinaten zeichnen
-      const { R, blob } = K;
-      const cloud = (x, y, r) => { blob(x, y + r * 0.35, r * 1.1, '#b8d0f0', r * 0.45); for (const [dx, dy, f] of [[-r * 0.7, 0, 0.6], [0, -r * 0.25, 0.8], [r * 0.7, 0, 0.6], [r * 0.3, -r * 0.4, 0.5]]) blob(x + dx, y + dy, r * f, '#eef6ff', r * f * 0.75); blob(x - r * 0.2, y - r * 0.35, r * 0.4, '#ffffff', r * 0.3); };
-      blob(186, 8, 10, '#fff8d8'); blob(186, 8, 7, '#ffffff');
-      for (const [x, y, r] of [[34, 6, 16], [120, -12, 12], [226, 50, 14], [70, 84, 12], [-6, 108, 12], [160, 110, 14], [-16, 30, 10], [236, 120, 10]]) cloud(x, y, r);
-      for (const [x, y, w] of [[96, 46, 30], [-4, 66, 20], [200, 86, 16]]) { for (let j = 0; j < 6; j++) R(j < 2 ? '#6ab84a' : '#7a6a5a', x + j, y + j, w - j * 2, 1); R('#3a7a3a', x + 4, y - 6, 3, 6); blob(x + 5, y - 7, 4, '#4a9a3a', 3); }
-      for (const [x, y, r] of [[4, 270, 20], [74, 290, 16], [150, 262, 22], [224, 284, 16], [44, 312, 14], [190, 312, 18], [-14, 300, 12], [118, 318, 14]]) cloud(x, y, r);
-      for (const yy of [top - 6, bot + 2]) { // Seile und Pfosten
-        for (let x = X0; x < X1; x++) R('#c8a46a', x, yy + Math.round(Math.sin(((((x - 6) % 36) + 36) % 36 / 36) * Math.PI) * 3), 1, 1);
-        for (let x = 6 - 36; x < X1; x += 36) { R('#4a2e18', x, yy - 4, 4, 12); R('#6a4424', x, yy - 4, 1, 12); R('#2a1a0c', x - 1, yy - 5, 6, 2); }
+      const { R, blob, ctx } = K;
+      // Sonne mit Strahlen und Regenbogen
+      ctx.globalAlpha = 0.08; for (let i = 0; i < 9; i++) { const a = 0.4 + i * 0.32; ctx.beginPath(); ctx.moveTo(206, -6); ctx.lineTo(206 + Math.cos(a) * 340, -6 + Math.sin(a) * 340); ctx.lineTo(206 + Math.cos(a + 0.09) * 340, -6 + Math.sin(a + 0.09) * 340); ctx.closePath(); ctx.fillStyle = '#fff8d0'; ctx.fill(); } ctx.globalAlpha = 1;
+      for (const [r, c] of [[22, '#fff4d0'], [16, '#fff8e0'], [11, '#ffffff']]) { ctx.globalAlpha = r > 15 ? 0.35 : 1; blob(206, -6, r, c); } ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.18; for (const [i, c] of ['#ff5a5a', '#ffa84a', '#ffe84a', '#6ad85a', '#4aa8ff', '#8a6aff'].entries()) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(40, 150, 120 - i * 2, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke(); } ctx.globalAlpha = 1;
+      const cloud = (x, y, r, sh = '#b8cce8', mid = '#eef6ff') => { blob(x, y + r * 0.35, r * 1.1, sh, r * 0.45); for (const [dx, dy, f] of [[-r * 0.7, 0, 0.6], [0, -r * 0.25, 0.8], [r * 0.7, 0, 0.6], [r * 0.3, -r * 0.4, 0.5]]) blob(x + dx, y + dy, r * f, mid, r * f * 0.75); blob(x - r * 0.2, y - r * 0.35, r * 0.4, '#ffffff', r * 0.3); };
+      // ferne Inseln (blass), Wolkenbänder
+      const island = (x, y, w, far) => { // Schwebeinsel: Grasdecke, Felskegel mit Wurzeln, Baum, Wasserfall
+        const G = far ? ['#8ab8d8', '#9ac4e0'] : ['#4aa83a', '#6ac84a'], Rk = far ? ['#a0b4d4', '#8a9ec4', '#7a8eb8'] : ['#7a5a4a', '#5a4038', '#3e2c28'];
+        for (let j = 0; j < w * 0.6; j++) { const ww = w - j * 1.7; if (ww <= 2) break; R(Rk[Math.min(2, Math.floor(j / (w * 0.2)))], x - ww / 2 + Math.sin(j) * 1.5, y + 3 + j, ww, 1); }
+        if (!far) { for (let k = 0; k < 5; k++) { const rx = x - w / 3 + k * w / 6; for (let j = 0; j < 6 + k % 3 * 3; j++) R('#5a3a24', rx + Math.round(Math.sin(j * 0.7 + k)), y + w * 0.35 + j, 1, 1); } }
+        blob(x, y + 1, w / 2 + 1, G[0], 3); blob(x - 1, y, w / 2 - 1, G[1], 2);
+        if (!far) { R('#5a3a1e', x + w / 5, y - 9, 2, 9); blob(x + w / 5 + 1, y - 11, 5, '#2a7a30', 4); blob(x + w / 5, y - 12, 3, '#4aa03a', 2); R('#d8c8a8', x - w / 4, y - 7, 3, 7); R('#d8c8a8', x - w / 4 + 7, y - 7, 3, 7); R('#e8dcc0', x - w / 4 - 1, y - 9, 12, 2); } // Baum, Ruinenbogen
+        for (let j = 0; j < (far ? 30 : 70); j++) { ctx.globalAlpha = (far ? 0.4 : 0.7) * (1 - j / (far ? 30 : 70)); R('#e8f6ff', x - w / 2 + 3 + Math.round(Math.sin(j * 0.4)), y + 2 + j, 2, 1); } ctx.globalAlpha = 1; // Wasserfall
+      };
+      island(8, 52, 26, true); island(150, 34, 30, true); island(232, 70, 22, true);
+      for (const [x, y, r] of [[-10, 96, 14], [60, 110, 12], [120, 100, 16], [196, 118, 14], [250, 104, 12]]) cloud(x, y, r, '#c4d6f0', '#f4f9ff');
+      island(42, 76, 40, false); island(208, 112, 32, false);
+      for (const [x, y, r] of [[34, 6, 16], [110, -14, 12], [-16, 30, 10], [150, 70, 9]]) cloud(x, y, r);
+      // Vögel-Silhouetten in der Ferne
+      for (const [x, y] of [[96, 40], [104, 36], [110, 42], [170, 8]]) { R('#5a6a9a', x - 2, y, 2, 1); R('#5a6a9a', x + 1, y, 2, 1); R('#5a6a9a', x, y + 1, 1, 1); }
+      // Ranken und Seile unter der Brücke
+      for (let x = X0 + 4; x < X1; x += 13) { const L = 6 + Math.round(hash(x + 99, 2) * 18); for (let j = 0; j < L; j++) { R(j % 4 === 3 ? '#6ac84a' : '#2a7a2a', x + Math.round(Math.sin(j * 0.5 + x) * 1.2), bot + 6 + j, 1, 1); if (j % 5 === 2) R('#4aa83a', x + 1, bot + 6 + j, 2, 1); } }
+      for (let x = X0 + 18; x < X1; x += 36) for (let j = 0; j < 40; j++) R('#a8844a', x + Math.round(j * 0.15), bot + 8 + j, 1, 1); // Haltetaue in die Tiefe
+      // Wolken unten über dem Wolkenmeer
+      for (const [x, y, r] of [[4, 268, 20], [74, 286, 16], [150, 266, 22], [224, 282, 16], [44, 308, 14], [190, 306, 18], [-14, 296, 12], [118, 316, 14]]) cloud(x, y, r);
+      // Seile (doppelt, durchhängend) und geschnitzte Pfosten mit Goldkappe, an beiden Seiten
+      for (const yy of [top - 7, bot + 3]) {
+        for (const [dy, col] of [[0, '#c8a46a'], [5, '#a8844a']]) for (let x = X0; x < X1; x++) { const q = ((((x - 6) % 36) + 36) % 36) / 36, sag = Math.round(Math.sin(q * Math.PI) * (dy ? 2 : 3)); R(col, x, yy + dy + sag, 1, 1); if (x % 3 === 0) R('#7a5a30', x, yy + dy + sag + 1, 1, 1); }
+        for (let x = 6 - 36; x < X1; x += 36) {
+          R('#2a1a0c', x - 1, yy - 7, 6, 16); R('#5a3a1e', x, yy - 6, 4, 14); R('#7a5030', x, yy - 6, 1, 14); R('#3a2410', x + 3, yy - 6, 1, 14);
+          R('#3a2410', x, yy - 2, 4, 1); R('#3a2410', x, yy + 3, 4, 1); // Kerben
+          R('#8a6a1a', x - 1, yy - 9, 6, 3); R('#ffd04d', x, yy - 10, 4, 2); R('#fff4a0', x, yy - 10, 2, 1); // Goldkappe
+          R('#d8c890', x - 1, yy, 6, 2); R('#d8c890', x - 1, yy + 5, 6, 2); // Knoten
+        }
       }
       return K.cv;
     },
@@ -2036,6 +2073,13 @@
         for (let i = 0; i < 5; i++) { const x = Math.round(hash(i * 3 + 1, 21) * W), ph = (t * 0.5 + hash(i, 51)) % 1; if (Math.abs(x - 109) < 16) continue; this.R('#8ab8e0', x, Math.round(20 + ph * 150), 1, 2); }
         ctx.globalAlpha = 0.6; for (let i = 0; i < 10; i++) { const x = 108 + Math.sin(t * 0.4 + i * 1.7) * (10 + i * 2), y = (hash(i, 61) * 170 + t * 4) % 175; this.R('#fff4c8', Math.round(x), Math.round(y), 1, 1); } ctx.globalAlpha = 1;
         for (const [x, y, c] of [[12, 128, '#b07aff'], [204, 116, '#7ad0ff'], [198, 246, '#b07aff'], [18, 256, '#7ad0ff'], [160, 64, '#b07aff']]) { ctx.globalAlpha = 0.12 + 0.1 * Math.sin(t * 2 + x); this.disc(x, y, 9, c, 8); } ctx.globalAlpha = 1;
+      }
+      if (id === 'bridge') { // Wimpel auf den Pfosten, Blätter im Wind, Funkeln
+        const top = 146, cols = ['#e83a3a', '#3a7ae8', '#ffd04d'];
+        for (let x = 6 - 36 * 1, k = 0; x < V.x + V.w; x += 72, k++) { const px = x + 1, py = top - 17; this.R('#3a2410', px, py - 8, 1, 9);
+          for (let j = 0; j < 9; j++) { const wv = Math.round(Math.sin(t * 6 - j * 0.6 + k) * (j / 4)), hh = Math.max(1, 5 - Math.floor(j / 2)); this.R(cols[k % 3], px + 1 + j, py - 8 + wv, 1, hh); if (j < 2) this.R('#ffffff', px + 1 + j, py - 8 + wv, 1, 1); } }
+        for (let i = 0; i < 6; i++) { const x = ((t * (26 + i * 5) + i * 61) % (V.w + 40)) - 20 + V.x, y = 120 + i * 24 + Math.sin(t * 2.2 + i * 2) * 8, r = Math.floor(t * 6 + i) % 2; this.R(i % 2 ? '#6ac84a' : '#c8a43a', Math.round(x), Math.round(y), r ? 2 : 1, r ? 1 : 2); }
+        for (let i = 0; i < 8; i++) { const ph = (t * 0.5 + hash(i, 81)) % 1, x = V.x + hash(i, Math.floor(t * 0.5 + hash(i, 81))) * V.w, y = V.y + 10 + hash(i + 3, Math.floor(t * 0.5 + hash(i, 81))) * 120; if (ph > 0.3) continue; ctx.globalAlpha = 1 - ph / 0.3; this.R('#ffffff', Math.round(x), Math.round(y) - 1, 1, 3); this.R('#ffffff', Math.round(x) - 1, Math.round(y), 3, 1); } ctx.globalAlpha = 1;
       }
       if (id === 'bridge') for (let i = 0; i < 7; i++) { const x = ((t * (5 + i * 2) + i * 55) % (V.w + 50)) - 25 + V.x, y = 244 + i * 11; ctx.globalAlpha = 0.75; this.disc(x, y, 12 + i * 2, '#ffffff', 4); this.disc(x + 6, y - 2, 7, '#ffffff', 3); ctx.globalAlpha = 1; }
     }
