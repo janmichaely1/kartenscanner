@@ -1190,12 +1190,13 @@ function clOverview(s) {
   const bank = r.bank || [];
   h += '<div class="clBank"><h3 class="btH">' + ClArt.ball('ballHead') + ' ' + bank.length + '/' + CL.MAX_BANK + ' <span class="muted">· ruht, kämpft nicht</span></h3>';
   if (!bank.length) h += '<p class="muted" style="font-size:12px">Leer. Tippe beim Pokémon auf den Pokéball, um es hier aufzuheben.</p>';
-  bank.forEach((m, bi) => {
+  h += '<div class="bankGrid">' + bank.map((m, bi) => { // kleine Kacheln, alle nebeneinander
     const c = P[m.id] || { name: m.id };
-    h += '<div class="clRow">' + clImgItem(c, m) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨' : '') + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span>' +
-      (clFightOn ? '' : clBankSwap === bi ? '<div class="muted" style="font-size:12px">Wähle oben die Karte, die auf die Bank geht.</div><button class="bankBtn" data-swapcancel="1">Abbrechen</button>'
-        : '<button class="bankBtn" data-frombank="' + bi + '">' + (r.team.length < CL.MAX_TEAM ? '→ Team' : '⇄ Tauschen') + '</button>') + '</div></div>';
-  });
+    return '<div class="bankTile">' + clImgItem(c, m) + '<b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + (m.shiny ? ' ✨' : '') + '</span>' +
+      (clFightOn ? '' : clBankSwap === bi ? '<button class="bankBtn" data-swapcancel="1">Abbrechen</button>'
+        : '<button class="bankBtn" data-frombank="' + bi + '">' + (r.team.length < CL.MAX_TEAM ? '↑ Team' : '⇄ Tausch') + '</button>') + '</div>';
+  }).join('') + '</div>';
+  if (clBankSwap != null && !clFightOn) h += '<div class="muted" style="font-size:12px;margin-top:4px">Wähle oben „⇄ hier tauschen“ bei der Karte, die in den Pokéball geht.</div>';
   h += '</div>';
   const ld = r.lastDmg;
   if (!clFightOn && ld?.list?.length) { // Schaden deiner Karten im letzten Kampf
@@ -1238,7 +1239,10 @@ function clRender() {
     let p = ''; // Kartenwahl als Pop-up über dem Kampffeld
     if (clPick != null) {
       const o = r.offer[clPick];
+      const bk = r.bank || [];
       p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') +
+        (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList">' +
+          bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' ✨' : '') + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
         ((r.bank || []).length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + (r.bank || []).length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       p = '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
@@ -1387,6 +1391,9 @@ $('clPanel').onclick = e => {
   } else if (d.rel != null && clPick != null) {
     const o = r.offer[clPick], old = P[r.team[+d.rel].id]?.name || '';
     CL.applyPick(r, o, +d.rel); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt ins Team.' };
+  } else if (d.relbank != null && clPick != null) {
+    const o = r.offer[clPick], old = P[(r.bank || [])[+d.relbank]?.id]?.name || '';
+    CL.applyPick(r, o, null, false, +d.relbank); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt in den Pokéball.' };
   } else if (b.id === 'clToBank' && clPick != null) {
     const o = r.offer[clPick]; CL.applyPick(r, o, null, true); clPick = null; clMsg = { html: esc(P[o.id].name) + ' liegt jetzt auf der Bank.' };
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; }

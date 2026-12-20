@@ -5,7 +5,7 @@
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 3, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -107,11 +107,12 @@
   const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
   function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd), sonst neu ins Team
-  function applyPick(run, pick, releaseIdx, toBankNew) {
+  function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
     run.bank = run.bank || [];
     const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id); // auch Bank-Karten steigen auf
     if (have) { have.level++; if (pick.shiny) have.shiny = true; nextPhase(run); return 'levelup'; }
     if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, run.team.length || run.wins ? 1 : START_LEVEL, pick.shiny)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
+    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
     if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
     run.team[releaseIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replaced';
@@ -147,7 +148,8 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
-    const event = won >= EVENT_FROM && rnd() < EVENT_RATE ? pickOne(EVENTS, rnd) : null;
+    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickOne(EVENTS, rnd) : null;
+    if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +1 %
     const gymNext = won >= GYM_FROM && rnd() < GYM_RATE;
     run.event = event ? { type: event } : null; run.gymNext = gymNext;
     const arenaChanged = rollArena(run, rnd);
@@ -163,6 +165,7 @@
     }
     run.arenaSince = since + 1; return null;
   }
+  const eventChance = run => EVENT_RATE + 0.01 * (run.evSince || 0); // 7,5 % plus 1 % pro Stufe ohne Event
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
     run.gym = null; run.gymNext = false; run.event = null;
@@ -254,7 +257,7 @@
   }
 
   const api = {
-    rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
