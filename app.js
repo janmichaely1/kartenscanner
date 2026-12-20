@@ -1144,6 +1144,7 @@ function clOverview(s) {
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + '</div>' +
       '<div>' + f.moves.map(clMv).join('') + '</div></div></div>';
   }
+  if (!clFightOn) h += '<button id="clReset" class="ghost" style="margin-top:14px;width:100%">Cardlocke-Fortschritt löschen</button>';
   $('clOver').innerHTML = h;
 }
 function clCardBtn(c, attr, tag, shiny, sub) {
@@ -1295,6 +1296,10 @@ $('clPanel').onclick = e => {
   save(); clRender();
 };
 $('clOver').onclick = e => {
+  if (e.target.id === 'clReset' && cur?.cardlocke && !clFightOn) { // Run löschen (Rekord bleibt)
+    if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord bleibt.')) return;
+    delete cur.cardlocke; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; save(); return clRender();
+  }
   const s = cur, r = s?.cardlocke, b = e.target.closest('button[data-stone]'); if (!b || !r || clFightOn) return;
   const [t, j] = b.dataset.stone.split(':'), P = clPoolMap(s), ts = CL.stoneTargets(r, +j, P); if (!ts.length) return;
   const from = P[r.team[+j].id]?.name || '', to = ts[Math.floor(Math.random() * ts.length)];
