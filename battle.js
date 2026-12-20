@@ -33,7 +33,7 @@
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.35, mult: 0.9, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 20, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
-      { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.0, knock: 26, from: 'volcano', vis: 'erupt', dur: 4, cnt: 14, gap: 0.17, fall: 0.6, sr: 11, bomb: 0.35, aim: 0.35, spread: 52, lava: 0.8, lr: 20, cdMul: 1.6, shake: 0.5, flash: true }
+      { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.6, cnt: 14, gap: 0.195, fall: 0.6, sr: 11, bomb: 0.4, aim: 0.35, spread: 52, lava: 1.06, lr: 20, cdMul: 2.08, shake: 0.5, flash: true }
     ],
     water: [
       { n: 'Aquaknarre', arch: 'proj' },
