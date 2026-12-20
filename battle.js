@@ -943,10 +943,83 @@
     for (const [x, y] of [[36, 278], [182, 92], [204, 180], [12, 186]]) { R('#6a7488', x - 4, y - 3, 9, 4); R('#8a94a8', x - 3, y - 4, 6, 1); R('#ffffff', x - 4, y - 5, 8, 2); }
     return cv;
   }
+
+  // Waldlichtung am Nachmittag: gestaffelter Wald, Sonnenstrahlen, Blumenwiese, Bach, Pfad, Pilze
+  function paintForest() {
+    const def = ARENAS.forest, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
+    const set = (x, y, c) => { const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+    const [cx, cy, rx0, ry0] = def.feet.e;
+    const noise = (x, y, s) => (Math.sin(x / s + Math.sin(y / (s * 1.7))) + Math.sin(y / (s * 0.8) - x / (s * 2.3)) + Math.sin((x + y) / (s * 1.3))) / 3;
+    const brook = y => 150 + Math.sin(y * 0.045) * 26 + Math.sin(y * 0.11) * 6; // Bach schlängelt sich rechts durch die Lichtung
+    const GR = ['#2f7a2a', '#3a8a30', '#48a03a', '#5ab446', '#74c856'].map(hex);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+      const ang = Math.atan2(y - cy, x - cx), edgeN = 1 + 0.05 * Math.sin(ang * 9 + 2) + 0.03 * Math.sin(ang * 17), r = Math.hypot((x - cx) / (rx0 + 10), (y - cy) / (ry0 + 9));
+      if (y > 74 && r < edgeN) { // Lichtung
+        const bx = brook(y);
+        if (Math.abs(x - bx) < 5 && y > 150) { // Bach mit Glanz und Ufer
+          const d = Math.abs(x - bx); let c = d > 3.5 ? hex('#6a5a3a') : (Math.sin(y * 0.5 + x * 0.3) > 0.7 ? hex('#cfefff') : d < 1.5 ? hex('#5ab8e8') : hex('#3a90c8'));
+          if (d < 3.5 && (y % 17 === 0 || y % 17 === 1) && Math.abs(x - bx) < 2.5) c = hex('#8a8a92'); // Trittsteine
+          set(x, y, c); continue;
+        }
+        const path = Math.abs(x - (60 + (y - 100) * 0.35 + Math.sin(y * 0.06) * 8)) < 6 + Math.sin(y * 0.2) * 1.5; // Trampelpfad
+        if (path) { set(x, y, h > 0.7 ? hex('#a8845a') : h > 0.3 ? hex('#b8946a') : hex('#c8a47a')); continue; }
+        const n = noise(x, y, 7), sun = noise(x + 40, y - 10, 22) > 0.25; // Lichtflecken
+        let i = Math.max(0, Math.min(4, Math.floor((0.5 + 0.5 * n) * 3.2 + b * 0.9 + (sun ? 1.2 : 0))));
+        let c = GR[i];
+        if ((x + Math.floor(y * 0.5)) % 4 === 0 && h > 0.6) c = GR[Math.min(4, i + 1)]; // Grashalme
+        const fp = noise(x - 90, y + 30, 11); // Blumenwiesen
+        if (fp > 0.55 && h > 0.86) c = hex(['#ff5a6a', '#ffd84a', '#ffffff', '#b56bff'][Math.floor(hash(x >> 3, y >> 3) * 4)]);
+        if (r > edgeN - 0.05) c = hex('#2a6a26');
+        set(x, y, c); continue;
+      }
+      if (y > 74 && r < edgeN + 0.12) { // Buschrand: Blätterbüschel
+        const leaf = hash(x >> 1, y >> 1), top = y < cy;
+        set(x, y, leaf > 0.75 ? hex('#5ab446') : leaf > 0.45 ? hex(top ? '#2f7a2a' : '#245e22') : leaf > 0.2 ? hex('#1f5220') : hex('#173e18')); continue;
+      }
+      if (y >= 74) { // Waldboden außerhalb: dunkler, Farne, Laub
+        const n = noise(x, y, 6), l = hash(x >> 1, y >> 1);
+        let c = n > 0.3 ? hex('#1f4a1c') : n > -0.2 ? hex('#173a16') : hex('#10280f');
+        if (l > 0.985) c = hex('#8a6a2a'); else if (l > 0.975) c = hex('#a8742a'); // vereinzeltes Laub
+        set(x, y, c); continue;
+      }
+      // Hintergrund: Himmel durch die Kronen, gestaffelte Baumreihen
+      const sky = mixC(hex('#e8f4c8'), hex('#9ad0e8'), y / 74);
+      const far = 38 + Math.sin(x * 0.12) * 6 + Math.sin(x * 0.31) * 3, mid = 50 + Math.sin(x * 0.09 + 1) * 8 + Math.abs(Math.sin(x * 0.23)) * 6;
+      let c = sky;
+      if (y > far) c = (b + noise(x, y, 4) * 0.3 > 0.5) ? hex('#8ab88a') : hex('#7aa87e');
+      if (y > mid) c = (b + noise(x, y, 3) * 0.4 > 0.5) ? hex('#3a7a3a') : hex('#2f6a30');
+      if (y > 68) c = hex('#1f4a1c');
+      set(x, y, c);
+    }
+    ctx.putImageData(im, 0, 0);
+    const R = (c, x, y, w = 1, hh = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, hh); };
+    const blob = (x, y, r, c, ry = r) => { ctx.fillStyle = c; for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); ctx.fillRect(Math.round(x - w), Math.round(y + j), w * 2 + 1, 1); } };
+    // große Stämme im Vordergrund des Hintergrunds, mit Rinde und Wurzeln
+    for (const [x, w] of [[14, 10], [58, 7], [96, 6], [170, 9], [204, 12]]) {
+      R('#3a2414', x - w / 2, 0, w, 76); R('#5a3a22', x - w / 2, 0, Math.max(2, w / 3), 76); R('#24160c', x + w / 2 - 2, 0, 2, 76);
+      for (let y = 6; y < 72; y += 7) R('#24160c', x - w / 2 + 1 + (y % 3), y, 2, 3);
+      R('#3a2414', x - w / 2 - 4, 72, w + 8, 4); R('#3a2414', x - w / 2 - 7, 75, 4, 3); R('#3a2414', x + w / 2 + 3, 75, 4, 3);
+    }
+    // Blätterdach oben
+    for (let i = 0; i < 40; i++) blob(hash(i, 1) * W, hash(i, 2) * 14 - 2, 7 + hash(i, 3) * 9, ['#1f5a22', '#2a6e28', '#3a8a30'][i % 3], 4 + hash(i, 4) * 5);
+    // Farne außerhalb, Baumstumpf, Moossteine, Pilze in der Lichtung
+    const fern = (x, y, s) => { for (let k = -2; k <= 2; k++) for (let j = 0; j < 7 * s; j++) R(j % 2 ? '#3a8a30' : '#2a6e28', x + k * j * 0.5, y - j * (1.1 - Math.abs(k) * 0.15), 1, 1); };
+    for (const [x, y] of [[10, 120], [24, 106], [200, 112], [190, 96], [8, 250], [204, 256], [30, 278], [186, 282], [100, 284], [140, 280]]) fern(x, y, 1.2);
+    R('#5a3a22', 36, 186, 12, 7); R('#8a6a42', 36, 185, 12, 2); R('#c8a87a', 39, 185, 6, 1); R('#2a6e28', 34, 192, 3, 2); // Stumpf
+    for (const [x, y] of [[178, 252], [44, 252], [128, 116]]) { blob(x, y, 6, '#6a6a72', 4); blob(x - 1, y - 2, 5, '#8a8a92', 3); blob(x - 2, y - 4, 4, '#4aa03a', 2); }
+    for (const [x, y, c] of [[80, 128, '#d83a3a'], [86, 131, '#d83a3a'], [140, 250, '#e8a03a'], [70, 256, '#d83a3a'], [176, 166, '#e8a03a']]) { R('#f4ecd8', x, y, 2, 3); blob(x + 0.5, y - 1, 3, c, 2); R('#ffffff', x - 1, y - 2, 1, 1); R('#ffffff', x + 2, y - 1, 1, 1); }
+    // Sonnenstrahlen
+    ctx.globalAlpha = 0.09; for (const [x0, w] of [[40, 16], [92, 10], [150, 20]]) for (let y = 0; y < H; y++) R('#fff6c0', x0 + y * 0.45, y, w, 1); ctx.globalAlpha = 1;
+    return cv;
+  }
+  const mixC = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   const bgCache = {};
   function buildArenaBg(id) {
     if (bgCache[id]) return bgCache[id];
     if (id === 'glacier') return (bgCache[id] = paintSnow());
+    if (id === 'forest') return (bgCache[id] = paintForest());
     const def = ARENAS[id], T = THEME[id];
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
@@ -1481,9 +1554,16 @@
         if (hz.k === 'lava' && Math.random() < 0.3) this.part(hz.x + (Math.random() - 0.5) * hz.rx * 1.6, hz.y + (Math.random() - 0.5) * hz.ry, (Math.random() - 0.5) * 6, -16 - Math.random() * 10, 0.9, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1);
       }
       if (id === 'volcano' && Math.random() < 0.25) this.part(Math.random() * W, H, (Math.random() - 0.5) * 8, -30 - Math.random() * 20, 2.5, '#ff6a1f', 1);
-      if (id === 'forest' || id === 'graveyard') for (let i = 0; i < 7; i++) { // Glühwürmchen / Irrlichter
+      if (id === 'forest') { // schimmernde Strahlen, Schmetterlinge, fallende Blätter, Pollen
+        ctx.globalAlpha = 0.05 + 0.04 * Math.sin(t * 0.8); for (const [x0, w] of [[40, 16], [150, 20]]) for (let y = 0; y < H; y += 2) this.R('#fff6c0', x0 + y * 0.45 + Math.sin(t * 0.5) * 3, y, w, 2); ctx.globalAlpha = 1;
+        for (let i = 0; i < 3; i++) { const x = 108 + Math.sin(t * 0.31 + i * 2.2) * 80, y = 130 + Math.sin(t * 0.47 + i * 1.3) * 60 + Math.sin(t * 6 + i) * 2, open = Math.sin(t * 14 + i * 3) > 0, c = ['#ffd84a', '#ff8ad8', '#8ad8ff'][i];
+          this.R(c, Math.round(x) - (open ? 2 : 1), Math.round(y) - 1, open ? 2 : 1, 2); this.R(c, Math.round(x) + 1, Math.round(y) - 1, open ? 2 : 1, 2); this.R('#2a1a10', Math.round(x), Math.round(y) - 1, 1, 3); }
+        for (let i = 0; i < 6; i++) { const y = (hash(i, 9) * H + t * (9 + i)) % H, x = (hash(i, 8) * W + Math.sin(t * 1.5 + i) * 10) % W; this.R(['#c8a02a', '#d8782a', '#8ab83a'][i % 3], Math.round(x), Math.round(y), 2, 1); }
+        for (let i = 0; i < 12; i++) { const x = (hash(i, 5) * W + Math.sin(t * 0.4 + i) * 12) % W, y = 80 + (hash(i, 6) * 200 + Math.sin(t * 0.6 + i * 2) * 8); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 2 + i); this.R('#fff6c0', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
+      }
+      if (id === 'graveyard') for (let i = 0; i < 7; i++) { // Glühwürmchen / Irrlichter
         const x = 108 + Math.sin(t * 0.37 + i * 1.9) * 96, y = 150 + Math.sin(t * 0.53 + i * 2.7) * 100, on = Math.sin(t * 3 + i * 2) > 0.2;
-        if (on) { ctx.globalAlpha = 0.85; this.R(id === 'forest' ? '#e8ff6a' : '#8ad8ff', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 0.25; this.disc(x, y, 2, id === 'forest' ? '#e8ff6a' : '#8ad8ff', 2); ctx.globalAlpha = 1; } }
+        if (on) { ctx.globalAlpha = 0.85; this.R('#8ad8ff', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 0.25; this.disc(x, y, 2, '#8ad8ff', 2); ctx.globalAlpha = 1; } }
       if (id === 'glacier') { // Schneefall mit Wind, Glitzern, Rauch aus der Hütte
         for (let i = 0; i < 46; i++) { const big = i % 5 === 0, sp = big ? 22 : 12 + hash(i, 3) * 8, x = ((hash(i, 1) * W + t * (8 + hash(i, 4) * 6) + Math.sin(t * 1.3 + i) * 5) % (W + 4) + W + 4) % (W + 4) - 2, y = (hash(i, 2) * H + t * sp) % H;
           ctx.globalAlpha = big ? 0.95 : 0.7; this.R('#ffffff', Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1); }
@@ -1500,7 +1580,10 @@
       const ctx = this.ctx, hit = o.hitT != null && t - o.hitT < 0.15, x = Math.round(o.x) + (hit ? Math.round(Math.sin(t * 80) * 1.5) : 0), y = Math.round(o.y), R = (c, a, b, w = 1, h = 1) => this.R(c, x + a, y + b, w, h);
       this.disc(o.x, o.y + 1, o.r + 3, this.sim.arenaId === 'glacier' ? '#7a90c055' : '#0007', 3); // auf Schnee weicher, bläulicher Schatten
       const k = o.kind;
-      if (k === 'tree') { R('#5a3a1c', -2, -12, 4, 12); R('#3a2410', 1, -12, 1, 12); for (const [cx, cy, r, c] of [[0, -20, 10, '#1f5a1c'], [-5, -17, 7, '#2a6e24'], [5, -18, 7, '#2a6e24'], [0, -25, 7, '#3a8a2e'], [-2, -27, 3, '#5aaa3a']]) this.disc(x + cx, y + cy, r, c, r * 0.85); }
+      if (k === 'tree') { // Laubbaum: Stamm mit Wurzeln, Krone in Schichten, Licht von links oben
+        R('#4a2e16', -3, -14, 6, 14); R('#6a4424', -3, -14, 2, 14); R('#2a1a0c', 2, -14, 1, 14); R('#4a2e16', -5, -2, 2, 2); R('#4a2e16', 3, -2, 3, 2); R('#2a1a0c', -1, -9, 1, 2);
+        for (const [cx, cy, r, c] of [[0, -22, 12, '#1a4a18'], [-7, -19, 8, '#1f5a1c'], [7, -20, 8, '#1f5a1c'], [-3, -27, 9, '#2a6e24'], [4, -26, 8, '#2a6e24'], [-4, -30, 6, '#3a8a2e'], [1, -33, 4, '#4aa03a'], [-6, -29, 3, '#5ab446']]) this.disc(x + cx, y + cy, r, c, r * 0.8);
+        R('#74c856', -6, -32, 2, 1); R('#74c856', -2, -35, 2, 1); R('#d83a3a', 5, -24, 1, 1); R('#d83a3a', -8, -21, 1, 1); }
       else if (k === 'basalt') { R('#1e1a1c', -6, -20, 12, 20); R('#3a3436', -5, -20, 4, 20); R('#2a2426', -1, -20, 3, 20); R('#4a4244', -6, -22, 12, 2); R('#c8401a', 2, -14, 1, 5); R('#ff7a1f', 2, -12, 1, 2); }
       else if (k === 'statue') { R('#6a6270', -7, -6, 14, 6); R('#8a8290', -7, -7, 14, 1); R('#9a92a0', -3, -22, 6, 16); R('#b8b0c0', -3, -22, 2, 16); this.disc(x, y - 25, 4, '#9a92a0', 4); R('#b8b0c0', -6, -18, 3, 2); R('#b8b0c0', 3, -16, 4, 2); }
       else if (k === 'pillar') { R('#8a7a5a', -6, -30, 12, 3); R('#b89a6a', -4, -27, 8, 25); R('#d8c08a', -4, -27, 2, 25); R('#8a7048', 2, -27, 2, 25); R('#8a7a5a', -6, -3, 12, 3); }
