@@ -570,13 +570,13 @@ $('btnDone').onclick = () => { stopCamera(); afterScan(); };
 // Genau ein Treffer: direkt hinzufügen. Mehrere: Auswahl anzeigen.
 let findHits = [], findMode = false;
 const numKey = v => { const m = /^([A-Z]*)0*(\d+)$/i.exec(String(v).trim()); return m ? m[1].toUpperCase() + m[2] : String(v).trim().toUpperCase(); };
-// Umschalter: Kamera-Scan <-> Nummerneingabe. Die Kamera läuft weiter, nur das automatische Erkennen pausiert.
+// Umschalter: Kamera-Scan <-> Nummerneingabe. Im Nummernmodus ist die Kamera aus (spart Akku).
 function setFindMode(on) {
   findMode = on;
   $('btnFind').textContent = on ? 'Kamera' : 'Nummer';
   $('btnFind').setAttribute('aria-pressed', String(on));
   $('btnShot').hidden = on;
-  if (on) openFind(); else closeFind();
+  if (on) { stopCamera(); openFind(); } else closeFind();
 }
 function openFind() {
   if (!cur) return;
@@ -630,7 +630,7 @@ function addFound(pick) {
 $('btnDiag').onclick = () => { diagOn = !diagOn; try { localStorage.setItem(KEY + '.diag', diagOn ? '1' : '0'); } catch (e) { } renderDiag(); };
 document.addEventListener('visibilitychange', () => {
   if (!$('scan').classList.contains('on') || photoMode) return;
-  if (document.hidden) stopCamera(); else startCamera();
+  if (document.hidden) stopCamera(); else if (!findMode) startCamera();
 });
 
 function openScan(s) {
