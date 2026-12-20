@@ -3,7 +3,7 @@
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0' };
-  const SLOTS = 10, DMG_SCALE = 0.42, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
+  const SLOTS = 10, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
 
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2)}
   function makeFighter(c) {
