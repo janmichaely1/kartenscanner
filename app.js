@@ -71,6 +71,7 @@ function ensureWatch(s) {
   if (!isShared(s) || watching === s) return;
   if (unwatch) unwatch();
   watching = s;
+  pushOrden(s);
   unwatch = Shared.watch(s.shared.code, {
     onScans(list) {
       const fresh = [];
@@ -81,7 +82,15 @@ function ensureWatch(s) {
       save(); refreshViews(s);
       if (fresh.length) Promise.all(fresh.map(id => ensureCard(id, s.lang))).then(() => refreshViews(s));
     },
-    onPlayers(names) { s.shared.players = names; save(); refreshViews(s); },
+    onPlayers(ps) {
+      s.shared.players = ps.map(p => p.name).filter(Boolean);
+      s.shared.orden = Object.fromEntries(ps.filter(p => p.name && p.orden).map(p => [p.name, p.orden]));
+      // Gleicher Name auf mehreren Handys: Orden zusammenführen statt überschreiben
+      const got = (db.orden = db.orden || { got: {} }).got, remote = s.shared.orden[s.shared.me] || {};
+      for (const [id, t] of Object.entries(remote)) if (!got[id]) got[id] = t;
+      if (Object.keys(got).some(id => !remote[id])) pushOrden(s);
+      save(); refreshViews(s);
+    },
     onGone() {
       s.shared.ended = true; save();
       if (unwatch) unwatch(); unwatch = null; watching = null;
@@ -95,6 +104,7 @@ function refreshViews(s) {
   if ($('rank').classList.contains('on')) renderRank();
   if ($('review').classList.contains('on') && !$('review').contains(document.activeElement)) renderReview();
   if ($('scan').classList.contains('on')) $('count').textContent = s.scans.length;
+  if ($('case').classList.contains('on')) renderCase();
 }
 
 // ---------- Kartendaten (TCGdex) ----------
@@ -183,19 +193,19 @@ let lastLookup = '';
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
   const have = cur.cards[id];
-  if (have && have.full) return;
+  if (have && have.full && have.types) return;
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
     const cm = c.pricing?.cardmarket || {};
     const price = cm.trend ?? cm.avg ?? cm['trend-holo'] ?? cm['avg-holo'] ?? null;
-    let en = c.name;
-    if (lang !== 'en') { try { en = (await getJSON(API + 'en/cards/' + encodeURIComponent(id))).name || c.name; } catch (e) { } }
+    let en = c.name, types = c.types || [], catEn = c.category || '';
+    if (lang !== 'en') { try { const e = await getJSON(API + 'en/cards/' + encodeURIComponent(id)); en = e.name || c.name; types = e.types || []; catEn = e.category || catEn; } catch (e) { types = null; } }
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
-      setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '',
+      setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
       img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null
     };
-    save();
+    save(); checkOrden();
   } catch (e) { /* offline: später erneut */ }
 }
 
@@ -509,6 +519,7 @@ async function attempt(src, sw, sh, rect, sig) {
     $('count').textContent = cur.scans.length;
     setStatus(sure ? 'Erkannt. Nächste Karte' : 'Unsicher, zum Prüfen vorgemerkt. Nächste Karte');
     wantedHit(pick);
+    checkOrden();
     if (pick) ensureCard(pick.id, lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
   } catch (e) {
     if (D) { D.db = 'FEHLER: ' + (e?.name || '') + ' ' + (e?.message || String(e)) + ' | bei ' + (D.at || '?') + ' | ' + String(e?.stack || '').split('\n').slice(0, 3).join(' / ') + ' | ' + navigator.userAgent; renderDiag(); }
@@ -611,7 +622,53 @@ function wantedHit(pick) {
   try { navigator.vibrate?.([80, 60, 80, 60, 200]); } catch (e) { }
   pickWanted(cur);
 }
-$('wpOk').onclick = () => { $('wantedPop').classList.remove('on'); popOpen = false; };
+$('wpOk').onclick = () => { $('wantedPop').classList.remove('on'); popOpen = false; nextOrden(); };
+
+// ---------- Orden ----------
+// Dauerhaft und pro Person: zählt nur eigene Scans aller Sessions auf diesem Gerät.
+// Einmal verdient bleibt verdient, auch wenn Scans gelöscht werden.
+const ordenMine = s => x => !s.shared || x.player === s.shared.me;
+const ordenQ = [];
+function checkOrden(silent) {
+  const got = (db.orden = db.orden || { got: {} }).got;
+  const fresh = Orden.earned(db.sessions, ordenMine).filter(id => !got[id]);
+  if (!fresh.length) return;
+  const t = Date.now();
+  for (const id of fresh) got[id] = t;
+  save();
+  if (!silent) { ordenQ.push(...fresh); nextOrden(); }
+  if (cur && isShared(cur)) pushOrden(cur);
+  if ($('case').classList.contains('on')) renderCase();
+}
+function pushOrden(s) { if (isShared(s)) Shared.setOrden(s.shared.code, s.shared.me, db.orden?.got || {}).catch(e => console.warn(e)); }
+function nextOrden() {
+  if (popOpen || !ordenQ.length) return;
+  const o = Orden.byId(ordenQ.shift()); if (!o) return nextOrden();
+  $('opIcon').textContent = o.icon; $('opTitle').textContent = o.title; $('opText').textContent = o.text;
+  $('ordenPop').classList.add('on'); popOpen = true;
+  beep(true); try { navigator.vibrate?.([60, 40, 60, 40, 60]); } catch (e) { }
+}
+$('opOk').onclick = () => { $('ordenPop').classList.remove('on'); popOpen = false; nextOrden(); };
+// Orden-Schatulle: eigene immer, in gemeinsamer Session auch die der anderen
+let caseWho = '', caseBack = 'home';
+function openCase(from) { caseBack = from; caseWho = ''; renderCase(); show('case'); }
+function renderCase() {
+  const sh = cur && cur.shared && caseBack === 'rank' ? cur.shared : null;
+  const others = sh ? Object.keys(sh.orden || {}).filter(n => n !== sh.me) : [];
+  if (caseWho && !others.includes(caseWho)) caseWho = '';
+  $('caseWho').innerHTML = others.length ? ['', ...others].map(n => '<button data-who="' + esc(n) + '" aria-pressed="' + (n === caseWho) + '">' + esc(n || (sh.me + ' (du)')) + '</button>').join('') : '';
+  const got = caseWho ? sh.orden[caseWho] || {} : db.orden?.got || {};
+  const fixed = Orden.LIST.filter(o => got[o.id]).length;
+  const wanted = Object.keys(got).filter(id => /^wanted\d+$/.test(id)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
+  $('caseMeta').textContent = (caseWho ? caseWho + ': ' : '') + fixed + ' von ' + Orden.LIST.length + ' Orden' + (wanted.length ? ' + ' + wanted.length + '× Kopfgeld' : '') + (caseWho ? '' : ' · zählt deine Scans aus allen Sessions');
+  const tile = (o, t) => t ? '<div class="medal on" title="' + esc(o.text) + '"><div class="mi">' + o.icon + '</div><b>' + esc(o.title) + '</b><span>' + esc(o.text) + '</span><i>' + esc(fmtDate(t)) + '</i></div>'
+    : '<div class="medal"><div class="mi">?</div><b>???</b><span>verborgen</span></div>';
+  $('caseGrid').innerHTML = Orden.LIST.map(o => tile(o, got[o.id])).join('') + wanted.map(id => tile(Orden.byId(id), got[id])).join('');
+}
+$('caseWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { caseWho = b.dataset.who; renderCase(); } };
+$('btnCaseBack').onclick = () => { if (caseBack === 'rank' && cur) { renderRank(); show('rank'); } else { renderHome(); show('home'); } };
+$('btnCaseHome').onclick = () => openCase('home');
+$('btnCase').onclick = () => openCase('rank');
 $('wNext').onclick = () => { if (cur) { const old = cur.wanted; pickWanted(cur).then(() => { if (cur.wanted === old) toastMsg('Keine andere Karte gefunden.'); }); } };
 function afterScan() {
   // Details für alle Karten nachladen (z. B. nach Offline-Phase)
@@ -949,6 +1006,7 @@ $('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang
 try { for (const x of JSON.parse(localStorage.getItem(KEY + '.sets') || '[]')) pickedSets.set(x.id, x); } catch (e) { }
 setBtnText();
 fillSets();
+checkOrden(!db.orden); // beim ersten Start still nachtragen, ohne Popup-Flut
 renderHome();
 { const code = new URLSearchParams(location.search).get('s'); if (code) { history.replaceState(null, '', location.pathname); startJoin(code.trim()); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });

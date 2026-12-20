@@ -64,13 +64,15 @@
     init().then(() => {
       if (dead) return;
       stop.push(S.onSnapshot(col(code, 'scans'), snap => h.onScans(snap.docs.map(d => d.data())), e => h.onError?.(e)));
-      stop.push(S.onSnapshot(col(code, 'players'), snap => h.onPlayers(snap.docs.map(d => d.data().name)), e => h.onError?.(e)));
+      stop.push(S.onSnapshot(col(code, 'players'), snap => h.onPlayers(snap.docs.map(d => d.data())), e => h.onError?.(e)));
       stop.push(S.onSnapshot(ref(code), d => { if (!d.exists() && !d.metadata?.fromCache) h.onGone?.(); }, e => h.onError?.(e)));
     }).catch(e => h.onError?.(e));
     return () => { dead = true; stop.forEach(f => f()); };
   }
   async function addScan(code, scan) { await init(); await S.setDoc(ref(code, 'scans', scan.id), clean({ ...scan, uid })); }
   async function patchScan(code, id, fields) { await init(); await S.updateDoc(ref(code, 'scans', id), clean(fields)); }
+  // Eigene Orden für die anderen sichtbar machen (im eigenen Spieler-Eintrag)
+  async function setOrden(code, me, got) { await init(); await S.updateDoc(ref(code, 'players', pkey(me)), { orden: got, uid }); }
   async function delScan(code, id) { await init(); await S.deleteDoc(ref(code, 'scans', id)); }
   async function delSession(code) {
     await init();
@@ -85,5 +87,5 @@
     await S.deleteDoc(ref(code));
   }
 
-  root.Shared = { init, create, info, join, watch, addScan, patchScan, delScan, delSession, pkey, get uid() { return uid; } };
+  root.Shared = { init, create, info, join, watch, addScan, patchScan, delScan, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);

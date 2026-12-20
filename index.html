@@ -83,6 +83,7 @@ a{color:var(--acc)}
     <h1>Kartenscanner</h1>
     <p>Karten nacheinander vor die Kamera halten. Am Ende siehst du, was am häufigsten gezogen wurde.</p>
   </div>
+  <button id="btnCaseHome" class="ghost caseBtn">🏅 Orden-Schatulle</button>
   <form id="newForm" class="card">
     <label class="full">Name der Session<input id="sName" autocomplete="off" placeholder="z. B. Booster-Abend"></label>
     <label>Kartensprache
@@ -126,6 +127,20 @@ a{color:var(--acc)}
 #wantedPop{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;z-index:10;text-align:center}
 #wantedPop.on{display:flex}
 #wantedPop img{width:min(60vw,260px);aspect-ratio:63/88;object-fit:cover;border-radius:12px;border:3px solid var(--acc);box-shadow:0 0 40px #ffcc3366}
+#ordenPop{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;z-index:11;text-align:center}
+#ordenPop.on{display:flex}
+#ordenPop .big{font-size:84px;line-height:1;width:140px;height:140px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffcc3344,#0000 70%);border:3px solid var(--acc);animation:opIn .5s ease-out}
+@keyframes opIn{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+.caseBtn{width:100%;margin:0 0 12px}
+#caseGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:16px;background:linear-gradient(#3a2414,#24160c);border:3px solid #6b4423;box-shadow:inset 0 2px 12px #0008}
+.medal{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 4px;border-radius:12px;background:#0003;min-height:118px}
+.medal .mi{width:54px;height:54px;display:grid;place-items:center;font-size:30px;border-radius:50%;border:2px dashed #fff3;color:#fff4;font-weight:700}
+.medal b{font-size:12px;line-height:1.2;color:#fff6}
+.medal span{font-size:11px;line-height:1.2;color:#fff5}
+.medal i{font-size:10px;color:#fff6;font-style:normal}
+.medal.on .mi{border:2px solid var(--acc);background:radial-gradient(#ffcc3355,#0000 75%);color:inherit}
+.medal.on b{color:var(--acc)}
+.medal.on span{color:#fffc}
 #wantedPop h2{margin:0;font-size:28px;color:var(--acc)}
 #scanTop .grow{flex:1}
 #count{font-size:18px;font-weight:900;color:var(--acc)}
@@ -229,8 +244,14 @@ a{color:var(--acc)}
 #copyBox{display:none;margin-top:12px}
 #copyBox textarea{width:100%;min-height:160px;background:#0c1320;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,monospace}
 </style>
+<section id="case" class="screen"><div class="wrap">
+  <div class="head"><div class="grow"><div id="caseMeta" class="muted"></div><h2>Orden-Schatulle</h2></div><button id="btnCaseBack" class="ghost">Zurück</button></div>
+  <div id="caseWho" class="who"></div>
+  <div id="caseGrid"></div>
+</div></section>
+
 <section id="rank" class="screen"><div class="wrap">
-  <div class="head"><div class="grow"><div id="rkMeta" class="muted"></div><h2 id="rkTitle">Rangliste</h2></div><button id="btnHome" class="ghost">Alle Sessions</button></div>
+  <div class="head"><div class="grow"><div id="rkMeta" class="muted"></div><h2 id="rkTitle">Rangliste</h2></div><button id="btnCase" class="ghost" aria-label="Orden-Schatulle">🏅</button><button id="btnHome" class="ghost">Alle Sessions</button></div>
   <div class="stats">
     <div class="stat"><b id="stTotal">0</b><span>Karten</span></div>
     <div class="stat"><b id="stUnique">0</b><span>verschiedene</span></div>
@@ -283,12 +304,14 @@ a{color:var(--acc)}
   <p id="setCount" class="muted" style="margin:0"></p>
   <div class="row"><button id="setClear" type="button" class="ghost">Alle abwählen</button><button id="setDone" type="button" class="pri">Fertig</button></div>
 </div></div>
+<div id="ordenPop" role="dialog" aria-modal="true"><p class="muted" style="margin:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px">Neuer Orden</p><div class="big" id="opIcon"></div><h2 id="opTitle" style="margin:0;font-size:26px;color:var(--acc)"></h2><p id="opText" style="margin:0"></p><button id="opOk" class="pri" style="min-width:200px">Weiter</button></div>
 <div id="wantedPop" role="dialog" aria-modal="true"><h2>Wanted gefunden!</h2><img id="wpImg" alt=""><p id="wpName" style="margin:0;font-weight:700"></p><p id="wpCount" class="muted" style="margin:0"></p><button id="wpOk" class="pri" style="min-width:200px">Weiter, neue Karte</button></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="shared.js?v=1"></script>
-<script src="app.js?v=16"></script>
+<script src="shared.js?v=2"></script>
+<script src="orden.js?v=1"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
