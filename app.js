@@ -1064,7 +1064,7 @@ function clPoolMap(s) {
   return out;
 }
 // Testzugang (Browser-Tests), sonst ungenutzt
-window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; }, get arena() { return arena; }, render: () => { clRanked = clRank(cur); clRender(); } };
+window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; }, get arena() { return arena; }, render: () => { clRanked = clRank(cur); clRender(); }, fightEnd: sm => clFightEnd(cur, sm) };
 
 // ---------- Kampf-Menü: Free for all oder Cardlocke ----------
 function battleUi(mode) { // 'menu' | 'ffa' | 'cl'
@@ -1125,7 +1125,7 @@ function clLives(r) { return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' +
 function clOverview(s) {
   const r = s.cardlocke, P = clPoolMap(s);
   if (!r) { $('clOver').innerHTML = clLoadInfo ? '<p class="muted">' + esc(clLoadInfo) + '</p>' : ''; return; }
-  let h = '<h3 class="btH">Dein Team <span class="muted">· Stufe ' + r.stage + ' · ' + clLives(r) + ' · Rekord ' + Math.max(s.clBest || 0, r.best) + '</span></h3>';
+  let h = '<h3 class="btH">Dein Team <span class="muted">· Stufe ' + r.stage + ' · ' + clLives(r) + ' · Rekord ' + Math.max(s.clBest || 0, r.best) + (r.rerolls > 0 ? ' · 🎲 ' + r.rerolls : '') + '</span></h3>';
   if (r.badges?.length) h += '<div class="muted">Arenaorden: ' + r.badges.map(t => CL.GYMS[t]?.emoji || '🏅').join(' ') + '</div>';
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
   const bag = Object.entries(r.bag || {}).filter(([, n]) => n > 0);
@@ -1190,6 +1190,7 @@ function clRender() {
     } else {
       p = '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
         r.offer.map((o, i) => clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, o.shiny ? '✨ schillernd' : '')).join('') + '</div>' +
+        (r.rerolls > 0 ? '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>' : '') +
         (r.team.length ? '<button id="clSkip">Überspringen</button>' : '');
     }
     $('clPanel').innerHTML = h; clPopSet(p); return;
@@ -1271,9 +1272,11 @@ function clFightEnd(s, sm) {
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     CL.afterWin(r, { ko: lost, kills }, Math.random);
+    const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
     clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>Du bekommst den ' + esc(gym.badge) + '. Alle deine Karten steigen ein Level.' : '') +
-      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
+      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
+      (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') };
   } else {
     const out = CL.afterLoss(r);
     clMsg = { cls: 'lose', html: '<b>Niederlage auf Stufe ' + stage + '.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.lose) + '“' : '') +
@@ -1301,6 +1304,7 @@ $('clPanel').onclick = e => {
     CL.applyPick(r, o, +d.rel); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt ins Team.' };
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; }
   else if (b.id === 'clSkip') CL.skipPick(r);
+  else if (b.id === 'clReroll') CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)));
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' }; CL.endEvent(r); }
   else if (b.id === 'clNo' || b.id === 'clNext') { CL.endEvent(r); clLearn = null; }
   else if (d.learn != null && r.event?.move) {

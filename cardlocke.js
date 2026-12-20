@@ -94,6 +94,20 @@
     run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
     return run.offer;
   }
+  // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set; ungenutzte bleiben, jede Zehnerstufe nur einmal
+  function grantRerolls(run, nSets) {
+    const tens = Math.floor(run.stage / 10), had = run.rrTens || 0;
+    if (tens <= had) return 0;
+    const add = (tens - had) * Math.max(1, nSets | 0);
+    run.rrTens = tens; run.rerolls = (run.rerolls || 0) + add; return add;
+  }
+  function reroll(run, ranked, rnd, boost) {
+    if (run.phase !== 'pick' || !(run.rerolls > 0)) return false;
+    const old = new Set((run.offer || []).map(o => o.id));
+    let best = null;
+    for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
+    run.offer = best; run.rerolls--; return true;
+  }
   const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
   function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd), sonst neu ins Team
@@ -187,7 +201,7 @@
   }
 
   const api = {
-    rarTier, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    rarTier, grantRerolls, reroll, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
