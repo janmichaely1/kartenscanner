@@ -171,6 +171,102 @@
       { n: 'Sternenregen', arch: 'multi', range: 100, r: 36, cnt: 8, sr: 12, gap: 0.09, fall: 0.35, delay: 0.35, mult: 0.45, knock: 8, heal: 0.15, drop: 'star', vis: 'glitter', shake: 0.2 }
     ]
   };
+
+  // Zweite Variante je Typ und Stufe (zusammen 10 Angriffe pro Typ). Jede Karte hat fest eine der beiden (varOf).
+  // allyHeal: heilt dein nächstes Pokémon um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
+  // trap: Stachelfalle, trifft Gegner beim Hineinlaufen · para: Lähmungschance (10 s: 30 % langsamer, 30 % längere Abklingzeit)
+  const VAR = {
+    fire: [
+      { n: 'Glutfalle', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.56, from: 'proj' },
+      { n: 'Hitzewelle', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 1.04, knock: 14, from: 'self', vis: 'nova' },
+      { n: 'Glutschild', arch: 'aoe', self: true, r: 34, delay: 0.3, mult: 0.7, knock: 10, from: 'self', vis: 'boom', bubble: 8, cdMul: 0.75 },
+      { n: 'Flammensäule', arch: 'aoe', range: 100, r: 20, delay: 0.75, mult: 1.69, knock: 18, from: 'ground', vis: 'erupt', shake: 0.3 },
+      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 34, dur: 3.6, tick: 0.4, mult: 0.44, pull: 18, from: 'proj', delay: 0.4, vis: 'zFire', cdMul: 1.7 }
+    ],
+    water: [
+      { n: 'Blasenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.45 },
+      { n: 'Heilwasser', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.5, allyHeal: 0.07, vis: 'beamBubble', cdMul: 0.98 },
+      { n: 'Wasserfalle', arch: 'trap', range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
+      { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.6, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
+      { n: 'Hydropumpe', quake: true, arch: 'beam', range: 130, w: 13, delay: 0.7, mult: 1.49, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
+    ],
+    ice: [
+      { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
+      { n: 'Eisschild', arch: 'proj', mult: 0.8, bubble: 8, cdMul: 0.9 },
+      { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
+      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 32, cnt: 7, sr: 12, gap: 0.1, fall: 0.3, delay: 0.35, mult: 0.91, knock: 6, drop: 'comet', vis: 'shatter' },
+      { n: 'Eiszeit', quake: true, arch: 'zone', range: 100, r: 36, dur: 4, tick: 0.5, mult: 1.29, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8 }
+    ],
+    grass: [
+      { n: 'Dornensaat', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.58, root: 0.6, from: 'proj' },
+      { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, allyHeal: 0.07, vis: 'beamSolar', cdMul: 0.55 },
+      { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.7, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdMul: 1.34 },
+      { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain' },
+      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 34, dur: 4, tick: 0.5, mult: 1.54, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdMul: 1.8 }
+    ],
+    electric: [
+      { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
+      { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
+      { n: 'Lähmfeld', arch: 'zone', range: 100, r: 26, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
+      { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdMul: 1.13 },
+      { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, delay: 0.8, mult: 1.48, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6 }
+    ],
+    psychic: [
+      { n: 'Barriere', arch: 'proj', mult: 0.6, bubble: 8, cdMul: 1.38 },
+      { n: 'Heilwunsch', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.77 },
+      { n: 'Psychofalle', arch: 'trap', range: 100, r: 18, dur: 7, mult: 1.1, from: 'proj' },
+      { n: 'Gedankenheilung', arch: 'aoe', range: 110, r: 26, delay: 0.6, mult: 0.6, allyHeal: 0.14, from: 'rune', vis: 'mindRing', cdMul: 1.11 },
+      { n: 'Psychosturm', quake: true, arch: 'multi', range: 110, r: 36, cnt: 7, sr: 13, gap: 0.1, fall: 0.25, delay: 0.4, mult: 0.52, knock: 10, drop: 'star', vis: 'mindRing', final: { r: 34, mult: 0.62, knock: 18, vis: 'pillar' }, flash: true, shake: 0.3 }
+    ],
+    fighting: [
+      { n: 'Spitzsteine', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.5, from: 'proj' },
+      { n: 'Abwehrhaltung', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.7, knock: 18, from: 'self', vis: 'spinKick', bubble: 8, cdMul: 1.3 },
+      { n: 'Sprungkick', arch: 'aoe', range: 70, r: 22, delay: 0.7, mult: 1.14, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.25 },
+      { n: 'Kreuzhieb', arch: 'melee', range: 36, mult: 0.72, knock: 22, vis: 'punch', shake: 0.2 },
+      { n: 'Bergsturz', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 2.26, knock: 26, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.45, boulder: 3, flash: true, cdMul: 1.4 },
+    ],
+    dark: [
+      { n: 'Giftspitzen', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.6, from: 'proj' },
+      { n: 'Schattenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 2.55 },
+      { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.97, knock: 12, vis: 'phantomDash' },
+      { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
+      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 34, dur: 3.6, tick: 0.4, mult: 0.85, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
+    ],
+    metal: [
+      { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
+      { n: 'Krähenfüße', arch: 'trap', range: 85, r: 16, dur: 8, mult: 0.86, from: 'proj' },
+      { n: 'Magnetbombe', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
+      { n: 'Stahlstrahl', arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.34, knock: 12, vis: 'beamHyper' },
+      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'hammerHit', bubble: 8, shake: 0.45, flash: true, cdMul: 1.39 }
+    ],
+    dragon: [
+      { n: 'Drachenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.59 },
+      { n: 'Schuppenfalle', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
+      { n: 'Drachenstoß', arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
+      { n: 'Drachenodem', arch: 'beam', range: 110, w: 12, delay: 0.5, mult: 1.98, knock: 14, vis: 'beamFlame' },
+      { n: 'Drachenzorn', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 0.79, knock: 28, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.45, flash: true, cdMul: 1.4 }
+    ],
+    normal: [
+      { n: 'Fürsorge', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.78 },
+      { n: 'Schutzschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.21 },
+      { n: 'Lähmblick', arch: 'aoe', range: 90, r: 22, delay: 0.5, mult: 0.49, para: 0.7, from: 'proj', vis: 'sound' },
+      { n: 'Krawall', arch: 'multi', range: 90, r: 28, cnt: 6, sr: 12, gap: 0.1, fall: 0.25, delay: 0.3, mult: 0.51, knock: 10, drop: 'star', vis: 'boom' },
+      { n: 'Riesenstampfer', quake: true, arch: 'aoe', range: 70, r: 34, delay: 1.0, mult: 1.21, knock: 28, from: 'leap', leap: true, vis: 'quake', shake: 0.5, flash: true, cdMul: 1.5 }
+    ],
+    fairy: [
+      { n: 'Sanftkuss', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.72 },
+      { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.69 },
+      { n: 'Feenfalle', arch: 'trap', range: 90, r: 17, dur: 7, mult: 0.46, slow: true, from: 'proj' },
+      { n: 'Heilglocke', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.5, knock: 8, allyHeal: 0.15, from: 'self', vis: 'sound', cdMul: 0.56 },
+      { n: 'Mondsegen', arch: 'multi', range: 100, r: 34, cnt: 7, sr: 12, gap: 0.1, fall: 0.35, delay: 0.35, mult: 0.45, knock: 6, allyHeal: 0.1, drop: 'star', vis: 'glitter', shake: 0.2, cdMul: 0.88 }
+    ]
+  };
+  for (const k in VAR) for (const d of VAR[k]) { if (d.arch === 'trap') d.vis = 'zSpikes'; if (d.bubble && !d.cdMul) d.cdMul = 1.5; } // Schild-Attacken laden länger
+  // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante)
+  const atk = (k, tier, v) => (v ? VAR[k] : ATTACKS[k])?.[tier - 1];
+  // Variante einer Karte: fest nach Karten-ID
+  function varOf(c) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return (h >>> 3) & 1; }
+  const PARA_DUR = 10, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung 10 s; Projektilschild platzt mit 50 % Schaden
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
   // Passt das Pokémon zu einer Aussehen-Liste und der Kartentyp zur Attacke, ersetzt sie die Stufen-Attacke.
@@ -247,22 +343,23 @@
   const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
   const TYPE_FX = { fire: 'Kann Gegner verbrennen: 5 % ihrer max. KP pro Sekunde, stapelt nicht', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
-    grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner kurz lähmen', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
+    grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner lähmen: 10 s lang 30 % langsamer und 30 % längere Abklingzeit', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
     dark: 'Kann Gegner vergiften: 2 Schaden pro Giftstapel und Sekunde, stapelt', metal: 'Gibt dir bei Treffer kurz einen Schild (−30 % Schaden)', fairy: 'Heilt dich bei Treffer ein wenig' };
   const pct = x => Math.round(x * 100) + ' %';
   function describe(d) {
     if (!d) return [];
+    if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
       proj: 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
-      dashline: 'Rast in einer Linie durch alle Gegner hindurch', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
+      dashline: 'Rast in einer Linie durch alle Gegner hindurch', trap: 'Legt eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
-    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.ride) out.push('Du reitest auf der Welle mit');
     if (d.knock > 0) out.push('Stößt Gegner zurück' + (d.knock >= 26 ? ' (stark)' : ''));
     if (d.knock < 0) out.push('Zieht Gegner zu dir heran');
@@ -274,6 +371,9 @@
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
+    if (d.allyHeal) out.push('Heilt dein nächstes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
+    if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
+    if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
     if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
     if (d.cdMul && d.cdMul > 1.3) out.push('Sehr langsam: lange Abklingzeit');
@@ -336,14 +436,14 @@
     const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
+    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c)) }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.pika ? 0.75 : 1); // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
     const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
-      if (!m || !ATTACKS[m.k]) return { own: true, k, def: scoped(def, k, c.item), cd };
-      const d2 = scoped({ tier: m.tier, k: m.k, ...ATTACKS[m.k][m.tier - 1] }, m.k, c.item);
+      if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c.item), n: 'Metronom', metronome: true } : scoped(def, k, c.item), cd }; // Mew: Metronom
+      const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c.item);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite: doppelte KP
@@ -427,7 +527,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (this.offEdge(f)) this.ringOut(f, f.kb.src); else if (!this.arena.fall) this.clamp(f); f.moving = true; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
-      if (f.st.para > t || f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
+      if (f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
       if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
       let vx = 0, vy = 0;
       const b = f.tgt;
@@ -449,7 +549,7 @@
         const hx = (f.x - h.x) / (h.rx + 8), hy = (f.y - h.y) / (h.ry + 8), hd = Math.hypot(hx, hy) || 0.01, nx = hx / hd, ny = hy / hd;
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
-      const sp = f.mspd * (f.st.slow > t ? 0.55 : 1);
+      const sp = f.mspd * (f.st.slow > t ? 0.55 : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f); this.clamp(f);
       f.moving = Math.hypot(vx, vy) > 0.2;
     }
@@ -493,6 +593,18 @@
         const z = this.zones[i], d = z.def, a = z.a;
         if (t > z.until || (z.attach && !a.alive)) { this.zones.splice(i, 1); continue; }
         if (z.attach) { z.x = a.x; z.y = a.y; }
+        if (z.trap) {
+          for (const f of this.foesOf(a)) {
+            const inn = ell(f.x, f.y, z.x, z.y) <= z.r;
+            if (inn && !z.inside.has(f)) {
+              z.inside.add(f); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
+              this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+              if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
+              if (d.slow) f.st.slow = Math.max(f.st.slow || 0, t + 3);
+            } else if (!inn) z.inside.delete(f);
+          }
+          continue;
+        }
         if (d.move && a.tgt && a.tgt.alive) { const dx = a.tgt.x - z.x, dy = a.tgt.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * d.move * dt; z.y += dy / l * d.move * dt; }
         const foes = this.foesOf(a);
         if (d.pull) for (const f of foes) {
@@ -537,17 +649,16 @@
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
-      f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...ATTACKS[k][ti] }, k, f.item);
+      f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...atk(k, ti + 1, this.rnd() < 0.5 ? 1 : 0) }, k, f.item);
       f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = trigOf(f.def, k); f.mewReady = true;
     }
     attack(a) {
       const t = this.t, rnd = this.rnd;
-      if (a.st.para > t) { a.next = a.st.para; return; }
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
       const d = a.def;
       let b = a.tgt;
-      a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (0.85 + rnd() * 0.3);
+      a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
       a.lungeT = t;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       const aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y, dd = Math.hypot(aimX - a.x, aimY - a.y);
@@ -567,6 +678,7 @@
         a.dash = { x: ex, y: ey, until: t + delay };
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
+      if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       this.pending.push({ at: t + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
@@ -587,6 +699,11 @@
     hitUnit(a, b, base, def, o = {}) {
       if (!b.alive) return 0;
       const t = this.t, rnd = this.rnd;
+      if (!o.self && !o.pop && a !== b && b.st.bubble > t) { // Projektilschild blockt den Angriff ganz und platzt
+        b.st.bubble = 0; this.events.push({ e: 'pop', f: b, t, x: b.x, y: b.y });
+        for (const f of this.foesOf(b)) if (ell(f.x, f.y, b.x, b.y) <= POP_R) this.hitUnit(b, f, b.dmg * POP_MUL, { k: b.k, tier: 1 }, { pop: true, small: true });
+        return 0;
+      }
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
@@ -599,8 +716,17 @@
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k);
+      if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
+    }
+    paralyze(b) { const t = this.t; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = t + PARA_DUR; }
+    // Heilt das nächste eigene Pokémon (ohne Verbündete: dich selbst)
+    allyHeal(a, pct) {
+      const al = this.alive().filter(f => f !== a && (this.teams ? f.team === a.team : false));
+      const f = al.length ? al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m) : a;
+      if (f !== a) this.events.push({ e: 'allyHeal', a, f, t: this.t });
+      this.heal(f, Math.round(f.maxHp * pct));
     }
     typeEffect(a, b, d, ch, k = a.k) {
       const t = this.t, rnd = this.rnd;
@@ -609,7 +735,7 @@
         case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
         case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
-        case 'electric': if (b.alive && rnd() < 0.3 * ch) { b.st.para = t + 1; b.next = Math.max(b.next, t + 1); } break; // Lähmung 1 s
+        case 'electric': if (b.alive && rnd() < 0.3 * ch) this.paralyze(b); break; // Lähmung 10 s
         case 'psychic': if (rnd() < 0.35 * ch) b.st.conf = true; break;
         case 'dark': if (b.alive && rnd() < ch) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
         case 'metal': a.st.shield = t + 4; break;
@@ -656,7 +782,7 @@
           const rock = this.rocks.find(o => { const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); this.hitObst(rock, a.dmg); return; }
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
-          this.hitUnit(a, b, a.dmg, d, { fx: 1 }); return;
+          this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1; break;
         }
         case 'melee': {
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
@@ -714,6 +840,7 @@
           }
           if (d.final) this.pending.push({ final: true, at: t + d.cnt * d.gap + d.fall + 0.12, a, def: d, x: p.x, y: p.y });
           if (d.heal && !d.final) this.heal(a, Math.round(a.maxHp * d.heal));
+          if (d.allyHeal) this.allyHeal(a, d.allyHeal);
           return;
         }
         case 'volcano': {
@@ -741,6 +868,13 @@
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           return;
         }
+        case 'trap': { // Stachelfalle: bleibt liegen, trifft Gegner beim Hineinlaufen
+          const mine = this.zones.filter(o => o.trap && o.a === a); // höchstens 2 Fallen je Pokémon: die älteste verschwindet
+          if (mine.length >= 2) this.zones.splice(this.zones.indexOf(mine[0]), 1);
+          const z = { def: d, a, x: p.x, y: p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, inside: new Set() };
+          this.zones.push(z); this.events.push({ e: 'zone', z, t });
+          return;
+        }
         case 'chain': {
           const pts = [{ x: a.x, y: a.y }], done = new Set([a]);
           let cur = b, m = d.mult;
@@ -755,6 +889,7 @@
         }
       }
       if (d.heal && hits) this.heal(a, Math.round(a.maxHp * d.heal));
+      if (d.allyHeal && hits && a.alive) this.allyHeal(a, d.allyHeal);
       if (d.selfShield && hits && a.alive) { a.st.shield = t + d.selfShield; this.events.push({ e: 'shield', f: a, t }); }
     }
     hurt(b, d, kind, a) {
@@ -1593,6 +1728,12 @@
           const A = this.center(ev.a); this.num(A.x + 6, A.y - 8, String(ev.d), '#c8b48a'); this.burst(A.x, A.y, 6, ['#c8b48a', '#8a7a5a'], 24, 0.35, 0);
         } else if (ev.e === 'barrier') {
           const A = this.center(ev.f); this.num(A.x - 4, A.y - 8, '◇' + ev.d, '#9fe7ff');
+        } else if (ev.e === 'pop') { // Projektilschild platzt
+          const A = this.center(ev.f); this.num(A.x, A.y - 22, 'PLOPP!', '#bfefff'); this.burst(A.x, A.y - 4, 18, ['#e8fbff', '#9fe7ff', '#ffffff'], 55, 0.45, 0);
+          this.strikes.push({ vis: 'shieldUp', k: ev.f.k, x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
+        } else if (ev.e === 'trap') { const P = this.P(ev.z.def.k); this.burst(ev.x, ev.y - 3, 10, [P[0], P[1], '#ffffff'], 34, 0.4, 40);
+        } else if (ev.e === 'allyHeal') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 9, ['#6dff7a', '#c8ffc8', '#ffffff'], 22, 0.6, -30);
+        } else if (ev.e === 'para') { const A = this.center(ev.f); this.num(A.x, A.y - 24, 'GELÄHMT', '#ffe14d'); this.burst(A.x, A.y - 4, 8, ['#ffe14d', '#ffffff'], 30, 0.35, 0);
         } else if (ev.e === 'heal') {
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
@@ -1837,6 +1978,11 @@
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
+      if (f.alive && f.st.bubble > t) { // Projektilschild: schillernde Blase um die Karte
+        const cx = x + FW / 2, cy = y + FH / 2, rx = FW / 2 + 5 + Math.sin(t * 5) * 0.6, ry = FH / 2 + 5; const a0 = ctx.globalAlpha;
+        ctx.globalAlpha = a0 * 0.16; ctx.fillStyle = '#9fe7ff'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = a0 * 0.85; this.ringPx(cx, cy, rx, ry, '#d8f6ff', 0.6); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx - rx * 0.55), Math.round(cy - ry * 0.7), 3, 1); ctx.fillRect(Math.round(cx - rx * 0.65), Math.round(cy - ry * 0.55), 1, 2); ctx.globalAlpha = a0;
+      }
       if (f.alive && f.barrier > 0) { // Panzerschutz: blaue Hülle, dünner je weniger übrig
         ctx.fillStyle = '#9fe7ff'; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.35 + 0.5 * f.barrier / (f.barrierMax || 1));
         ctx.fillRect(x - 3, y - 3, FW + 6, 1); ctx.fillRect(x - 3, y + FH + 2, FW + 6, 1); ctx.fillRect(x - 3, y - 3, 1, FH + 6); ctx.fillRect(x + FW + 2, y - 3, 1, FH + 6); ctx.globalAlpha = a0;
@@ -2554,6 +2700,13 @@
           if (d.vis === 'zWhirl') for (let i = 0; i < 6; i++) { const a = -t * 6 + i; this.R('#ffffff', x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.5); }
           break;
         }
+        case 'zSpikes': { // Stachelfalle: spitze Zacken in Typfarbe (Eis: weiß-blau)
+          const ice = d.k === 'ice', c1 = ice ? '#e8fbff' : P[0], c2 = ice ? '#7fd4ff' : P[1], c3 = ice ? '#3a7ab8' : P[3];
+          g.globalAlpha *= 0.3; this.disc(x, y, r, c3, r * 0.6); g.globalAlpha = Math.max(0.2, life);
+          for (let i = 0; i < 16; i++) { const a = i * 2.4 + z.t0 * 3, rr = r * 0.9 * Math.sqrt((i + 1) / 16), sx = Math.round(x + Math.cos(a) * rr), sy = Math.round(y + Math.sin(a) * rr * 0.6), h = 4 + (i % 3) * 2 + (t - z.t0 < 0.25 ? -4 * (1 - (t - z.t0) / 0.25) : 0);
+            if (h <= 0) continue; for (let j = 0; j < h; j++) { const w = Math.max(0, Math.round((h - j) / h * 2)); this.R(j > h * 0.6 ? c1 : c2, sx - w, sy - j, w * 2 + 1, 1); } this.R(c3, sx - 2, sy, 5, 1); if ((i + Math.floor(t * 4)) % 9 === 0) this.R('#ffffff', sx, sy - h); }
+          break;
+        }
         case 'zThorn': {
           g.globalAlpha *= 0.35; this.disc(x, y, r, P[3], r * 0.6); g.globalAlpha = Math.max(0.2, life);
           for (let i = 0; i < 20; i++) { const a = i * 2.4 + z.t0, rr = r * Math.sqrt((i + 1) / 20), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.6, h = 5 + Math.abs(Math.sin(t * 6 + i)) * 10; this.R(P[3], sx - 1, sy - h * 0.5, 3, h * 0.5); this.R(P[3], sx, sy - h, 1, h); this.R(P[2], sx - 1, sy - h * 0.6); this.R(P[2], sx + 1, sy - h * 0.3); this.R('#f0e0a0', sx, sy - h - 1); }
@@ -2658,7 +2811,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
+  const api = { VAR, atk, varOf, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

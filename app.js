@@ -1156,13 +1156,13 @@ let clDead = new Set(); // Nuzlocke: im laufenden Kampf gefallene eigene Karten
 let clMvOpen = null, clBankSwap = null; // offene Attacken-Info (Karte:Attacke); Bank-Karte, die gegen eine Team-Karte getauscht wird
 const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
-  (mew && m.own ? '<li>Mew: nutzt jedes Mal eine zufällige Attacke irgendeines Typs</li>' : '') + Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-const clMvName = mv => { const d = Battle.ATTACKS[mv.k]?.[mv.tier - 1]; return d ? d.n : '?'; };
+Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+const clMvName = mv => { const d = Battle.atk(mv.k, mv.tier, mv.v); return d ? d.n : '?'; };
 // Teambooster: Name, Erklärung, Symbol
 const clIsPika = c => /^pikachu$/i.test(Recog.speciesName(String(c?.en || c?.name || '')).trim());
 const clBoostName = b => b.k === 'energy' ? (TYPE_DE[b.t] || b.t) + '-Energie' : b.k === 'tm' ? 'TM: ' + clMvName(b.move) : CL.BOOSTS[b.k]?.n || b.k;
 const clBoostDesc = b => b.k === 'energy' ? 'Attacken vom Typ ' + (TYPE_DE[b.t] || b.t) + (b.t === 'Water' ? ' (auch Eis)' : '') + ' machen 10 % mehr Schaden. Mehrere Energien addieren sich.'
-  : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.ATTACKS[b.move.k][b.move.tier - 1] }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
+  : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v) }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
 function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
@@ -1272,7 +1272,7 @@ function clRender() {
     const bs = r.boost, first = !bs.seen; let p = '';
     if (bs.candy) p = '<div class="boostHead">' + clBoostIcon({ k: 'candy' }, 'boostBig') + '</div><h3>Sonderbonbons: noch ' + bs.candy + '</h3><p class="muted">Tippe eine Karte an: +1 Level pro Bonbon. Du kannst auch mehrere an dieselbe geben.</p>' + clTeamList(s, 'data-candy');
     else if (bs.tm) {
-      const d = Battle.ATTACKS[bs.tm.k][bs.tm.tier - 1];
+      const d = Battle.atk(bs.tm.k, bs.tm.tier, bs.tm.v);
       p = '<div class="boostHead">' + clBoostIcon({ k: 'tm', move: bs.tm }, 'boostBig') + '</div><h3>TM: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[bs.tm.k] + '"></i>' + esc(KEY_DE[bs.tm.k] || bs.tm.k) + ' · ' + '★'.repeat(bs.tm.tier) + '</span></p>' +
         '<ul class="mvInfo">' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (clTmRepl != null && r.team[clTmRepl]) { const m = r.team[clTmRepl];
@@ -1333,7 +1333,7 @@ function clEventHtml(s, r, P) {
     h += '<h3>' + esc(CL.STONES[e.stone]) + ' gefunden!</h3><p class="muted">Er liegt jetzt in deinem Beutel. Damit entwickelst du eine ' + esc(TYPE_DE[e.stone]) + '-Karte normaler Seltenheit zur nächsten Stufe, wenn es die in deinen Sets gibt. Einsetzen kannst du ihn unten in der Übersicht.</p><button class="pri" id="clNext">Weiter</button>';
   } else if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
-    const d = Battle.ATTACKS[e.move.k][e.move.tier - 1];
+    const d = Battle.atk(e.move.k, e.move.tier, e.move.v);
     h += '<h3>📜 Neue Attacke: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[e.move.k] + '"></i>' + esc(KEY_DE[e.move.k] || e.move.k) + ' · Stufe ' + '★'.repeat(e.move.tier) + '</span></p>' +
       '<ul class="mvInfo">' + Battle.describe({ k: e.move.k, tier: e.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     if (clLearn != null && r.team[clLearn]) {
