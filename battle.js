@@ -338,7 +338,7 @@
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1); // Elite: −10 % Abklingzeit
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.pika ? 0.75 : 1); // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
     const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
@@ -592,6 +592,7 @@
         if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
         if (b.resist.includes(a.type)) d *= 0.8;
         if ((def.k || a.k) === 'fighting' && rnd() < 0.2) { d *= 1.6; crit = true; }
+        if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (b.st.shield > t) d *= 0.7;
       d = Math.max(1, Math.round(d));

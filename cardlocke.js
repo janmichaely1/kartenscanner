@@ -87,7 +87,7 @@
   }
   function makeOffer(run, ranked, rnd, boost) {
     const w = offerWindow(run.stage);
-    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
+    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => ({ id: c.id, shiny: rnd() < shinyRate(run) }));
     return run.offer;
   }
   // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set; ungenutzte bleiben, jede Zehnerstufe nur einmal
@@ -145,7 +145,7 @@
   const kosNeeded = (level, shiny) => Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}}
   function afterWin(run, res, rnd) {
-    const won = run.stage, wasGym = !!run.gym;
+    const won = run.stage, wasGym = !!run.gym, wasElite = !!run.elite;
     const levelUps = [];
     for (const m of run.team) { // K.O.s zählen; genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
@@ -163,14 +163,23 @@
     run.event = event ? { type: event } : null; run.gymNext = gymNext;
     const arenaChanged = rollArena(run, rnd);
     run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
-    return { event, gymNext, elite: run.elite, levelUps, arenaChanged };
+    let boost = null;
+    if (wasGym || wasElite) { // Teambooster: 2 zur Wahl, danach geht es normal weiter
+      boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost';
+    }
+    return { event, gymNext, elite: run.elite, levelUps, arenaChanged, boost };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
     const since = run.arenaSince || 0;
     if (rnd() < 0.03 + 0.01 * since) {
       const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic'));
-      run.arena = pickOne(ids, rnd); run.arenaSince = 0; return run.arena;
+      run.arenaSince = 0;
+      if (hasBoost(run, 'cross') && ids.length > 1) { // Wegekreuz: 2 Arenen zur Wahl
+        const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
+        run.arenaChoice = [a, b]; return a;
+      }
+      run.arena = pickOne(ids, rnd); return run.arena;
     }
     run.arenaSince = since + 1; return null;
   }
@@ -237,7 +246,7 @@
   function wonder(run, idx, ranked, rnd) {
     const old = run.team[idx]; if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    run.team[idx] = member(pickOne(cand, rnd).id, old.level, rnd() < SHINY_RATE);
+    run.team[idx] = member(pickOne(cand, rnd).id, old.level, rnd() < shinyRate(run));
     return run.team[idx];
   }
   function addStone(run, type) { run.bag[type] = (run.bag[type] || 0) + 1; }
@@ -267,7 +276,55 @@
     m.moves[replaceIdx] = move; return true;
   }
 
+  // Teambooster (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
+  const BOOSTS = {
+    energy: { n: 'Energie', d: 'Attacken dieses Typs machen 10 % mehr Schaden (stapelbar).' },
+    candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
+    pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
+    tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
+    pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
+    cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
+  };
+  const ENERGY_PCT = 0.1, PIN_MUL = 4;
+  const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
+  const shinyRate = run => SHINY_RATE * (hasBoost(run, 'pin') ? PIN_MUL : 1);
+  function boostOffer(run, rnd, pikaPool, types) { // types: Kartentypen im Team (Energie passt dazu)
+    const kinds = Object.keys(BOOSTS).filter(k => !(BOOSTS[k].once && hasBoost(run, k)) && (k !== 'pika' || pikaPool) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const out = [];
+    while (out.length < 2 && kinds.length) {
+      const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
+      if (k === 'energy') { const ts = [...new Set(types || [])].filter(t => STONES[t]); out.push({ k, t: pickOne(ts.length ? ts : Object.keys(STONES), rnd) }); }
+      else if (k === 'tm') out.push({ k, move: { k: pickOne(ATK_KEYS, rnd), tier: 3 + Math.floor(rnd() * 3) } }); // mindestens 3 Sterne
+      else out.push({ k });
+    }
+    return out;
+  }
+  function endBoost(run) { const nx = run.boost ? run.boost.next : 'pick'; run.boost = null; run.phase = nx === 'fight' && !run.team.length ? 'pick' : nx; }
+  function chooseBoost(run, i) {
+    const o = run.boost && run.boost.offer[i]; if (!o) return false;
+    run.boosts = run.boosts || []; run.boosts.push(o);
+    if (o.k === 'candy') { run.boost.candy = 3; run.boost.offer = []; return true; }
+    if (o.k === 'tm') { run.boost.tm = o.move; run.boost.offer = []; return true; }
+    endBoost(run); return true;
+  }
+  function useCandy(run, idx) {
+    const m = run.team[idx]; if (!run.boost || !run.boost.candy || !m) return false;
+    m.level++; if (--run.boost.candy <= 0) endBoost(run); return true;
+  }
+  function useTm(run, idx, replaceIdx, poolMap) {
+    if (!run.boost || !run.boost.tm || !learn(run, idx, run.boost.tm, replaceIdx, poolMap)) return false;
+    endBoost(run); return true;
+  }
+  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; return true; }
+  // Energie-Bonus je Attackentyp: {fire: 0.2, …}; Wasser-Energie gilt auch für Eis-Attacken
+  function energyBoost(run) {
+    const out = {};
+    for (const b of run.boosts || []) if (b.k === 'energy') { const k = B.TYPE_KEY[b.t]; if (!k) continue; out[k] = (out[k] || 0) + ENERGY_PCT; if (k === 'water') out.ice = (out.ice || 0) + ENERGY_PCT; }
+    return out;
+  }
+
   const api = {
+    BOOSTS, hasBoost, shinyRate, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn

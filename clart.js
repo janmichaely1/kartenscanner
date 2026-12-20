@@ -127,5 +127,37 @@
   }
   const stone = (t, cls) => svg('0 0 24 24', stoneSvg(t), cls || 'stoneIco');
 
-  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
+
+  // Teambooster-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Schillerpin, Wegekreuz
+  const EN_COL = { Fire: '#e8502a', Water: '#2f8fe6', Grass: '#3daa3d', Lightning: '#f4c81e', Psychic: '#9b4fcf', Fighting: '#c46a2c', Darkness: '#33404c', Metal: '#9ea7b1', Dragon: '#b89a26', Colorless: '#ececec', Fairy: '#ec7fbe' };
+  const EN_SYM = {
+    Fire: '<path d="M12 5c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 2 1.6 2.2C10.6 9.5 11 7.4 12 5z"/>',
+    Water: '<path d="M12 5.5c2.2 3.2 4 5.4 4 7.6a4 4 0 0 1-8 0c0-2.2 1.8-4.4 4-7.6z"/>',
+    Grass: '<path d="M7 16.5C7 10 11 7 17 6.5c.2 6-3.2 10-9 10z"/><path d="M7.5 17 13 11" stroke="' + '#3daa3d' + '" stroke-width="1.2" fill="none"/>',
+    Lightning: '<path d="M13.5 5 8 13h3.4L10 19l6-8.4h-3.4z"/>',
+    Psychic: '<path d="M5.5 12C7.5 8.7 9.7 7.5 12 7.5s4.5 1.2 6.5 4.5c-2 3.3-4.2 4.5-6.5 4.5S7.5 15.3 5.5 12z"/><circle cx="12" cy="12" r="2.2" fill="' + '#9b4fcf' + '"/>',
+    Fighting: '<rect x="7" y="8" width="10" height="9" rx="2.6"/><path d="M9.6 8v3.6M12 8v3.6M14.4 8v3.6" stroke="' + '#c46a2c' + '" stroke-width="1.1"/><rect x="6" y="10.6" width="3" height="4.4" rx="1.4"/>',
+    Darkness: '<path d="M14.5 6.2a6 6 0 1 0 3.3 10.3A5 5 0 0 1 14.5 6.2z"/>',
+    Metal: '<path d="M12 5.6 17.6 9v6L12 18.4 6.4 15V9z"/><circle cx="12" cy="12" r="2.3" fill="' + '#9ea7b1' + '"/>',
+    Dragon: '<path d="M6 16c1.5-5 4.5-8.5 11-10-1.6 1.8-2.2 3.4-2 5 1-.6 2-.8 3-.6-2.8 1.4-5 3.6-6.6 6.6-1.4-1.2-3.4-1.6-5.4-1z"/>',
+    Colorless: '<path d="m12 5.8 1.9 4 4.3.5-3.2 2.9.9 4.3L12 15.3l-3.9 2.2.9-4.3-3.2-2.9 4.3-.5z"/>',
+    Fairy: '<path d="M12 5.5c.6 3.3 1.8 5.1 5 6.5-3.2 1.4-4.4 3.2-5 6.5-.6-3.3-1.8-5.1-5-6.5 3.2-1.4 4.4-3.2 5-6.5z"/>'
+  };
+  const energy = (t, cls) => { const c = EN_COL[t] || EN_COL.Colorless, dark = t === 'Darkness';
+    return svg('0 0 24 24', '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="12" cy="12" r="8.6" fill="' + c + '"/><circle cx="9" cy="8.6" r="3" fill="#fff" opacity=".22"/><g fill="' + (dark ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>', cls || 'boostIco'); };
+  const BOOST_ICON = {
+    candy: '<path d="M3 8.5 6.5 12 3 15.5l2.6-.2L7.4 12 5.6 8.7zM21 8.5 17.5 12l3.5 3.5-2.6-.2L16.6 12l1.8-3.3z" fill="#8ad3ff" stroke="#1d5f8a" stroke-width=".8"/><ellipse cx="12" cy="12" rx="5.6" ry="4.6" fill="#4fa8f0" stroke="#1d5f8a" stroke-width="1"/><path d="M8.4 10.6c1.6-1.6 5.6-1.6 7.2 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".75"/><path d="M9 13.6h6" stroke="#ffe066" stroke-width="1.4"/>',
+    pika: '<circle cx="12" cy="12" r="9" fill="#ffe14a" stroke="#a37c00" stroke-width="1.2"/><circle cx="9.2" cy="8.8" r="2.8" fill="#fff" opacity=".45"/><path d="M13.6 4.8 8.6 12.6h3.3l-1.5 6.6 5.5-8.3H12.6z" fill="#d43b1f" stroke="#7a1c0c" stroke-width=".7"/><path d="M3.4 9.4 1.8 8.4M3 14.6l-1.6 1M20.6 9.4l1.6-1M21 14.6l1.6 1" stroke="#e8b400" stroke-width="1.2" stroke-linecap="round"/>',
+    pin: '<path d="M12 2.8 14.4 8l5.4.6-4 3.8 1.1 5.4L12 15l-4.9 2.8 1.1-5.4-4-3.8L9.6 8z" fill="#ffd84a" stroke="#9a6a00" stroke-width="1"/><path d="M12 15v6.4" stroke="#777" stroke-width="1.6" stroke-linecap="round"/><path d="M10.4 7.4 12 4.6" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"/><path d="M19.6 2.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5zM4.4 16l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z" fill="#fff6c0" stroke="#c9a000" stroke-width=".4"/>',
+    cross: '<rect x="11" y="4" width="2" height="17" rx=".8" fill="#7a4a24"/><path d="M4 6.2h9.2l2.4 2.3-2.4 2.3H4z" fill="#e8b45a" stroke="#6b3d16" stroke-width=".9"/><path d="M20 11.6h-9.2l-2.4 2.3 2.4 2.3H20z" fill="#d8954a" stroke="#6b3d16" stroke-width=".9"/><ellipse cx="12" cy="21" rx="4.5" ry="1.2" fill="#000" opacity=".25"/>'
+  };
+  const tmDisc = (col, cls) => svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="' + (col || '#8a8a8a') + '" stroke="#222" stroke-width="1"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12z" fill="#fff" opacity=".35"/><path d="M12 22a10 10 0 0 1-8.7-5L12 12z" fill="#fff" opacity=".18"/><circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width=".6" opacity=".5"/><circle cx="12" cy="12" r="3.2" fill="#d9d9d9" stroke="#222" stroke-width=".8"/><circle cx="12" cy="12" r="1.3" fill="#1b1b1b"/><text x="12" y="20.6" font-size="4.2" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">TM</text>', cls || 'boostIco');
+  // b: {k, t?, move?}; moveCol: Farbe der Attacke für die TM-Scheibe
+  function boostIcon(b, cls, moveCol) {
+    if (!b) return '';
+    if (b.k === 'energy') return energy(b.t, cls);
+    if (b.k === 'tm') return tmDisc(moveCol, cls);
+    return BOOST_ICON[b.k] ? svg('0 0 24 24', BOOST_ICON[b.k], cls || 'boostIco') : '';
+  }
+  root.ClArt = { boostIcon, energy, EN_COL, ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);
