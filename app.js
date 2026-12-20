@@ -1002,6 +1002,68 @@ $('btEnd').onclick = e => {
   if (e.target.id === 'btAgain') openBattle();
   else if (e.target.id === 'btRank') $('btBack').click();
 };
+// ---------- Cardlocke: Kartenpool ----------
+// Pool = Karten der Session-Sets (sonst der Sets der gescannten Karten). Werte einmal von TCGdex (englisch) laden
+// und geräteweit je Sprache zwischenspeichern; Name und Bild aus der Kartenliste der Sessionsprache.
+const POOL_KEY = KEY + '.pool';
+let clPool = (() => { try { return JSON.parse(localStorage.getItem(POOL_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+let clActiveFor = null; // Session, für die der Lader gerade laufen darf (Cardlocke-Bildschirm offen)
+function savePool() { try { localStorage.setItem(POOL_KEY, JSON.stringify(clPool)); } catch (e) { } }
+async function clPoolIds(s) {
+  const [sets, all] = await Promise.all([getSets(s.lang), getAllCards(s.lang)]);
+  let ids = new Set(expandSets(setsOf(s).map(x => x.id), sets));
+  if (!ids.size) ids = new Set(expandSets([...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))], sets));
+  const brief = new Map();
+  for (const c of all.list) if (ids.has(setIdOf(c.id))) brief.set(c.id, c);
+  return brief;
+}
+function poolRec(id, b, E) {
+  if (!E || !/^pok/i.test(E.category || '') || !(parseInt(E.hp, 10) > 0)) return { skip: true };
+  const img = b?.image ? b.image + '/low.webp' : E.image ? E.image + '/low.webp' : '';
+  if (!img) return { skip: true };
+  const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
+  const atks = (E.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((x, y) => y.d - x.d);
+  const en = String(E.name || '');
+  return {
+    id, name: b?.name || en, en, img, type: (E.types || [])[0] || 'Colorless', hp: parseInt(E.hp, 10), dmg: atks[0]?.d || 0, atk: atks[0]?.name || '',
+    retreat: E.retreat ?? 1, weak: (E.weaknesses || []).map(w => w.type), resist: (E.resistances || []).map(w => w.type), rarEn: E.rarity || '',
+    stage: E.stage || '', evolveFrom: E.evolveFrom || '', stars: artStars(E.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/.test(en.trim())
+  };
+}
+// Fehlende Kartenwerte laden (4 gleichzeitig), solange clActiveFor === s; liefert alle Pool-IDs
+async function clLoad(s, onProg) {
+  const P = (clPool[s.lang] = clPool[s.lang] || {});
+  const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id]);
+  let i = 0, done = ids.length - todo.length, dirty = 0;
+  onProg?.(done, ids.length);
+  const worker = async () => {
+    while (i < todo.length && clActiveFor === s) {
+      const id = todo[i++];
+      try {
+        const r = await fetch(API + 'en/cards/' + encodeURIComponent(id));
+        if (r.status === 404) P[id] = { skip: true };
+        else if (r.ok) P[id] = poolRec(id, brief.get(id), await r.json());
+        else continue;
+      } catch (e) { continue; } // offline: beim nächsten Mal
+      done++; if (++dirty >= 10) { dirty = 0; savePool(); }
+      onProg?.(done, ids.length);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  savePool();
+  clPoolIdCache.set(s, ids);
+  return ids;
+}
+const clPoolIdCache = new WeakMap();
+// Bekannte Pool-Karten dieser Session: {id: Datensatz}
+function clPoolMap(s) {
+  const P = clPool[s.lang] || {}, out = {};
+  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip) out[id] = { ...P[id], id };
+  return out;
+}
+// Testzugang (Browser-Tests), sonst ungenutzt
+window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; } };
+
 $('btnHome').onclick = () => { renderHome(); show('home'); };
 
 function shareText() {
