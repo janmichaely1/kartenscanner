@@ -564,6 +564,55 @@ $('btnUndo').onclick = () => {
   toastMsg('Letzter Scan entfernt' + (name ? ': ' + name : '') + '.');
 };
 $('btnDone').onclick = () => { stopCamera(); afterScan(); };
+
+// ---------- Suche per Nummer ----------
+// Nummer vor dem Schrägstrich reicht. Gesucht wird in den gewählten Sets (samt Gallery-Subsets).
+// Genau ein Treffer: direkt hinzufügen. Mehrere: Auswahl anzeigen.
+let findHits = [];
+const numKey = v => { const m = /^([A-Z]*)0*(\d+)$/i.exec(String(v).trim()); return m ? m[1].toUpperCase() + m[2] : String(v).trim().toUpperCase(); };
+function openFind() {
+  if (!cur) return;
+  $('findDlg').classList.add('on'); popOpen = true;
+  $('findNum').value = ''; $('findList').innerHTML = ''; findHits = [];
+  $('findHint').textContent = setsOf(cur).length ? 'Sucht in: ' + setLabel(setsOf(cur)) : 'Keine Sets gewählt, es wird in allen Sets gesucht.';
+  setTimeout(() => $('findNum').focus(), 50);
+}
+function closeFind() { $('findDlg').classList.remove('on'); popOpen = false; $('findNum').blur(); nextOrden(); }
+$('btnFind').onclick = () => { unlockAudio(); openFind(); };
+$('findClose').onclick = closeFind;
+$('findForm').onsubmit = async e => {
+  e.preventDefault();
+  const raw = $('findNum').value.split('/')[0].trim(); if (!raw) return;
+  const q = numKey(raw), lettered = /[A-Z]/i.test(raw), n = parseInt(raw.replace(/^\D+/, ''), 10);
+  $('findHint').textContent = 'Suche …'; $('findList').innerHTML = '';
+  try {
+    const [sets, all] = await Promise.all([getSets(cur.lang), getAllCards(cur.lang)]);
+    const chosen = new Set(expandSets(setsOf(cur).map(x => x.id), sets));
+    const order = Object.keys(sets);
+    findHits = all.list.filter(c => (!chosen.size || chosen.has(setIdOf(c.id))) &&
+      (lettered ? numKey(c.localId) === q : parseInt(String(c.localId).replace(/^\D+/, ''), 10) === n))
+      .sort((a, b) => order.indexOf(setIdOf(b.id)) - order.indexOf(setIdOf(a.id))).slice(0, 60)
+      .map(c => { const s = sets[setIdOf(c.id)] || {}; return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total, setName: s.name || setIdOf(c.id) }; });
+  } catch (err) { $('findHint').textContent = 'Kartendatenbank nicht erreichbar.'; return; }
+  if (!findHits.length) { $('findHint').textContent = 'Keine Karte mit Nummer ' + raw + (setsOf(cur).length ? ' in den gewählten Sets.' : '.'); return; }
+  if (findHits.length === 1) { closeFind(); addFound(findHits[0]); return; }
+  $('findHint').textContent = findHits.length + ' Karten mit Nummer ' + raw + '. Tippe die richtige an:';
+  $('findList').innerHTML = findHits.map((c, i) => '<button type="button" data-i="' + i + '">' + (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img + '/low.webp') + '">' : '<img alt="">') +
+    '<b>' + esc(c.name) + '</b><span class="muted">' + esc(c.localId + (c.setTotal ? '/' + c.setTotal : '') + ' · ' + c.setName) + '</span></button>').join('');
+};
+$('findList').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const c = findHits[+b.dataset.i]; closeFind(); addFound(c); };
+function addFound(pick) {
+  const ln = parseInt(pick.localId, 10);
+  const scan = { id: uid(), t: Date.now(), cardId: pick.id, num: (isNaN(ln) ? pick.localId : ln) + '/' + (pick.setTotal || ''), ocr: '', manual: true, flagged: false, cands: [] };
+  if (!cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: pick.localId, total: pick.setTotal };
+  pushScan(scan);
+  beep(true); renderToast(scan);
+  $('count').textContent = cur.scans.length;
+  setStatus('Per Nummer hinzugefügt: ' + pick.name);
+  wantedHit(pick);
+  checkOrden();
+  ensureCard(pick.id, cur.lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
+}
 $('btnDiag').onclick = () => { diagOn = !diagOn; try { localStorage.setItem(KEY + '.diag', diagOn ? '1' : '0'); } catch (e) { } renderDiag(); };
 document.addEventListener('visibilitychange', () => {
   if (!$('scan').classList.contains('on') || photoMode) return;
