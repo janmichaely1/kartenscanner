@@ -921,7 +921,7 @@
         if (y - r2 > 9) c = mix(c, hex('#6a7aa8'), Math.min(1, (y - r2 - 9) / 10)); set(x, y, c); continue;
       }
       if (y >= r1) { const slope = Math.cos(x * 0.035 + 0.6); let c = slope > 0 ? hex('#b8c4e4') : hex('#6a74a8'); if (y - r1 < 4) c = hex('#f4f6ff'); set(x, y, mix(c, hex('#5a5a9a'), 0.25)); continue; }
-      const v = Math.min(4.999, (y / HOR) * 5), i = Math.floor(v), f = v - i;
+      const v = Math.min(3.999, (y / HOR) * 4), i = Math.floor(v), f = v - i;
       let c = f > b ? SKY[i + 1] : SKY[i];
       if (y < 34 && h > 0.994) c = hex('#ffffff');
       set(x, y, c);
@@ -1015,11 +1015,191 @@
     return cv;
   }
   const mixC = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+
+  // Gemeinsame Malhilfen für die detaillierten Arenen
+  function canvasKit() {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
+    const set = (x, y, c) => { const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+    const R = (c, x, y, w = 1, hh = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, hh); };
+    const blob = (x, y, r, c, ry = r) => { ctx.fillStyle = c; for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); ctx.fillRect(Math.round(x - w), Math.round(y + j), w * 2 + 1, 1); } };
+    return { cv, ctx, im, set, R, blob, flush: () => ctx.putImageData(im, 0, 0) };
+  }
+  const nz = (x, y, s) => (Math.sin(x / s + Math.sin(y / (s * 1.7))) + Math.sin(y / (s * 0.8) - x / (s * 2.3)) + Math.sin((x + y) / (s * 1.3))) / 3;
+  const pick = (v, b, cols) => cols[Math.max(0, Math.min(cols.length - 1, Math.floor(v * cols.length + (b - 0.5) * 0.9)))];
+  const PAINT = {
+    // Vulkankrater bei Nacht: ausbrechender Vulkan, Aschewolken, Basaltplatten mit glühenden Fugen, Magmasee außen
+    volcano() {
+      const K = canvasKit(), def = ARENAS.volcano, lv = def.haz[0], HOR = 72;
+      const SKY = ['#120406', '#2a0808', '#4a1010', '#7a1e10', '#a8340f'].map(hex);
+      const cone = x => HOR - Math.max(0, 54 - Math.abs(x - 132) * 0.62) - 4;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        if (y >= 92 && inShape(def.feet, x, y)) { // Basalt-Sechsecke
+          if (Math.hypot((x - lv.x) / (lv.rx + 4), (y - lv.y) / (lv.ry + 3)) < 1) { K.set(x, y, hex('#3a1a10')); continue; }
+          const q = x / 11, rr = (y - x * 0.0) / 9.5, col = Math.floor(q), off = col % 2 ? 0.5 : 0, row = Math.floor(rr + off), fx = q - col, fy = rr + off - row;
+          const edge = fx < 0.08 || fx > 0.92 || fy < 0.1 || fy > 0.9, glow = hash(col, row) > 0.8 && nz(x, y, 14) > -0.1; // nur einzelne Fugen glühen
+          let c = edge ? (glow ? (h > 0.5 ? hex('#ff6a1f') : hex('#c8401a')) : hex('#141012')) : pick(0.5 + 0.5 * nz(x, y, 5) * 0.8 + (fy < 0.3 ? 0.15 : -0.05), b, ['#221c1e', '#2e2629', '#3a3134', '#463c3f'].map(hex));
+          if (!edge && hash(col * 3, row * 7) > 0.8 && h > 0.7) c = hex('#5a4a4c');
+          const scorch = nz(x + 30, y, 9) > 0.55; if (scorch && !edge) c = hex('#161012');
+          K.set(x, y, c); continue;
+        }
+        if (y >= 86 && inShape(growShape(def.feet, 8), x, y)) { K.set(x, y, y < 186 ? (h > 0.6 ? hex('#6a5a58') : hex('#54464a')) : (h > 0.6 ? hex('#3a2e2c') : hex('#2a2022'))); continue; } // Felsrand
+        if (y >= HOR) { // Magmasee mit Krustenschollen
+          const flow = nz(x * 0.8 + y * 0.3, y, 6), crust = nz(x, y * 1.3, 8) > 0.2;
+          let c = crust ? pick(0.5 + 0.5 * nz(x, y, 3), b, ['#1a1214', '#2a1a16', '#3a2018'].map(hex)) : pick(0.5 + 0.5 * flow, b, ['#8a1a0a', '#c8401a', '#ff6a1f', '#ffa82a', '#ffe36b'].map(hex));
+          if (crust && Math.abs(nz(x, y * 1.3, 8) - 0.2) < 0.03) c = hex('#ff7a1f');
+          K.set(x, y, c); continue;
+        }
+        if (y >= cone(x)) { // Vulkankegel mit Lavaströmen
+          const lava = Math.abs(x - 132 - Math.sin(y * 0.3) * 3 - (y - 20) * 0.15) < 1.4 || Math.abs(x - 118 + (y - 30) * 0.5 - Math.sin(y * 0.4) * 2) < 1.1;
+          let c = lava && y > 24 ? (h > 0.5 ? hex('#ff8a2a') : hex('#ffd04d')) : (x < 132 ? pick(0.5 + 0.4 * nz(x, y, 3), b, ['#2a1414', '#3a1c18'].map(hex)) : pick(0.5 + 0.4 * nz(x, y, 3), b, ['#180a0a', '#241010'].map(hex)));
+          K.set(x, y, c); continue;
+        }
+        const v = Math.min(3.999, (y / HOR) * 4), i = Math.floor(v), f = v - i, smoke = nz(x * 0.7 - y * 0.4, y, 7) > 0.3 && y < 50;
+        let c = f > b ? SKY[i + 1] : SKY[i];
+        if (smoke) c = mixC(c, hex('#3a2a2a'), 0.6);
+        if (h > 0.996 && y < 30) c = hex('#ffb070');
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      // Lavasee in der Mitte: helle Mitte, Krustenschollen
+      blob(lv.x, lv.y, lv.rx + 2, '#5a1a0c', lv.ry + 2); blob(lv.x, lv.y, lv.rx, '#c8401a', lv.ry); blob(lv.x, lv.y, lv.rx - 4, '#ff6a1f', lv.ry - 3); blob(lv.x - 3, lv.y - 2, lv.rx - 11, '#ffa82a', lv.ry - 8); blob(lv.x - 5, lv.y - 3, lv.rx - 19, '#ffe36b', lv.ry - 13);
+      for (const [x, y, w] of [[-14, 4, 6], [10, -6, 5], [16, 6, 4], [-8, -9, 3]]) { R('#2a1a16', lv.x + x, lv.y + y, w, 2); R('#3a2420', lv.x + x, lv.y + y, w, 1); }
+      // Gipfel glüht, Aschesäule
+      blob(132, 22, 6, '#ff6a1f', 2); blob(132, 21, 3, '#ffe36b', 1);
+      for (let i = 0; i < 9; i++) blob(132 + Math.sin(i * 1.7) * 6 + i * 2, 14 - i * 2.2, 5 + i, i % 2 ? '#2a1616' : '#3a1e1a', 3 + i * 0.6);
+      return K.cv;
+    },
+    // Schwebende Tempelruine bei Sonnenuntergang: Wolkenmeer, Sonnenscheibe, schwebende Inseln, Mosaik-Plattform mit Felsunterseite
+    temple() {
+      const K = canvasKit(), def = ARENAS.temple, plat = growShape(def.feet, 8), rim = growShape(def.feet, 12);
+      const SKY = ['#2a1440', '#5a2050', '#a83a4a', '#e8703a', '#ffb050', '#ffe0a0'].map(hex), [cx, cy] = shapeCenter(def.feet);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        if (inShape(plat, x, y)) { // Plattform: Steinplatten, Mosaik in der Mitte
+          const dx = x - cx, dy = (y - cy) * 1.15, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+          let c;
+          if (d < 34) { // Sonnenmosaik
+            const ring = d > 30 || (d > 18 && d < 20.5) || d < 6;
+            c = ring ? (h > 0.4 ? hex('#ffd04d') : hex('#e8a82a')) : (Math.floor((a + Math.PI) / (Math.PI / 8)) % 2 ? hex('#c8a87a') : hex('#a8865a'));
+            if (d >= 20.5 && d < 30 && Math.abs(Math.sin(a * 8)) < 0.12) c = hex('#ffd04d');
+          } else {
+            const tx = Math.floor((x + 3) / 13), ty = Math.floor((y + 1) / 10), ln = (x + 3) % 13 === 0 || (y + 1) % 10 === 0, wear = hash(tx, ty);
+            c = ln ? hex('#7a6040') : pick(0.5 + 0.5 * nz(x, y, 4) * 0.6 + (wear - 0.5) * 0.5, b, ['#a8865a', '#b8966a', '#c8a87a', '#d8bc8a'].map(hex));
+            if (ln && hash(x, y >> 1) > 0.6) c = hex('#4a8a3a'); // Moos in Fugen
+            if (wear > 0.9 && h > 0.5) c = hex('#8a6a48');
+          }
+          K.set(x, y, c); continue;
+        }
+        if (inShape(rim, x, y)) { K.set(x, y, y < cy ? (h > 0.5 ? hex('#e8c890') : hex('#d8b47a')) : (y % 3 === 0 ? hex('#ffd04d') : hex('#8a6a48'))); continue; }
+        // Felsunterseite der schwebenden Plattform
+        if (y > cy + 50 && y < cy + 50 + Math.max(0, 40 - Math.abs(x - cx) * 0.45) && Math.abs(x - cx) < 90) { K.set(x, y, pick(0.5 + 0.5 * nz(x, y, 3), b, ['#3a2a2a', '#4a3430', '#5a4038'].map(hex))); continue; }
+        // Himmel bis tief unten, Wolkenmeer unten
+        const v = Math.min(5.999, (Math.min(y, 120) / 120) * 6), i = Math.floor(v), f = v - i;
+        let c = f > b ? (SKY[i + 1] || SKY[5]) : SKY[i];
+        if (y > 200) { const cl = nz(x, y * 2, 8) + (y - 200) / 120; c = cl + b * 0.3 > 0.6 ? hex('#ffd8b0') : cl + b * 0.3 > 0.3 ? hex('#f0a888') : hex('#c87878'); }
+        if (y < 40 && h > 0.996) c = hex('#ffffff');
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      blob(108, 74, 18, '#ffe8b0', 18); blob(108, 74, 14, '#fff4d0', 14); // Sonne hinter der Plattform
+      for (const [x, y, w] of [[20, 60, 50], [150, 50, 60], [60, 34, 40], [180, 84, 40]]) { R('#ffb890', x, y, w, 2); R('#e88870', x + 6, y + 2, w - 12, 2); } // Wolkenbänder
+      for (const [x, y, w, hh] of [[26, 44, 26, 10], [178, 36, 30, 12]]) { // schwebende Inseln mit Säulenresten
+        for (let j = 0; j < hh; j++) R(j < 2 ? '#6aa04a' : '#5a4038', x + j * 0.9, y + j, w - j * 1.8, 1);
+        R('#d8bc8a', x + 5, y - 14, 4, 14); R('#d8bc8a', x + w - 9, y - 10, 4, 10); R('#e8c890', x + 3, y - 16, 8, 2);
+        ctx_fall(K, x + w / 2, y + hh, 70);
+      }
+      return K.cv;
+    },
+    // Himmelsbrücke am Tag: Haufenwolken mit Schatten, ferne Inseln, Holzbrücke mit Maserung, Nägeln, Seilen und Pfosten
+    bridge() {
+      const K = canvasKit(), def = ARENAS.bridge, top = 146, bot = 232;
+      const SKY = ['#3a7ae8', '#5a96f0', '#7ab0f4', '#a8ccfa', '#cfe4ff'].map(hex);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        if (y >= top && y <= bot) { // Bohlen quer, Maserung, Nägel, Fugen
+          const pl = Math.floor(x / 9), fx = x % 9, shade = hash(pl, 1);
+          let c = fx === 0 ? hex('#3a2410') : pick(0.3 + shade * 0.5 + 0.2 * Math.sin(y * 0.5 + pl * 3 + Math.sin(y * 0.11) * 3), b, ['#6a4424', '#7a5230', '#8a5e36', '#9a6c40'].map(hex));
+          if (fx === 1) c = mixC(c, hex('#000000'), 0.25);
+          if ((fx === 4) && (y === top + 5 || y === bot - 5)) c = hex('#c8c8d0'); // Nägel
+          if (y < top + 3 || y > bot - 3) c = hex('#4a2e18'); // Längsbalken
+          if (hash(pl, Math.floor(y / 30)) > 0.93 && Math.abs(fx - 4) < 2 && (y % 30) < 3) c = hex('#2a1a0c'); // Astloch
+          K.set(x, y, c); continue;
+        }
+        if (y > bot && y < bot + 8) { K.set(x, y, (x % 9) < 7 ? mixC(hex('#2a5ac8'), hex('#3a2410'), 0.5) : hex('#6a9ae8')); continue; } // Schatten unter der Brücke
+        const v = Math.min(3.999, (y / H) * 4), i = Math.floor(v), f = v - i;
+        let c = f > b ? SKY[i + 1] : SKY[i];
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      const cloud = (x, y, r) => { blob(x, y + r * 0.35, r * 1.1, '#b8d0f0', r * 0.45); for (const [dx, dy, f] of [[-r * 0.7, 0, 0.6], [0, -r * 0.25, 0.8], [r * 0.7, 0, 0.6], [r * 0.3, -r * 0.4, 0.5]]) blob(x + dx, y + dy, r * f, '#eef6ff', r * f * 0.75); blob(x - r * 0.2, y - r * 0.35, r * 0.4, '#ffffff', r * 0.3); };
+      blob(176, 30, 9, '#fff8d8'); blob(176, 30, 6, '#ffffff');
+      for (const [x, y, r] of [[40, 40, 16], [120, 22, 12], [196, 70, 14], [70, 100, 12], [16, 118, 10], [160, 116, 14]]) cloud(x, y, r);
+      for (const [x, y, w] of [[96, 60, 30], [12, 76, 20]]) { for (let j = 0; j < 6; j++) R(j < 2 ? '#6ab84a' : '#7a6a5a', x + j, y + j, w - j * 2, 1); R('#3a7a3a', x + 4, y - 6, 3, 6); blob(x + 5, y - 7, 4, '#4a9a3a', 3); }
+      for (const [x, y, r] of [[24, 262, 20], [90, 276, 16], [160, 258, 22], [210, 280, 14], [60, 250, 12]]) cloud(x, y, r);
+      for (const yy of [top - 6, bot + 2]) { // Seile und Pfosten
+        for (let x = 0; x < W; x++) R('#c8a46a', x, yy + Math.round(Math.sin(((x % 36) / 36) * Math.PI) * 3), 1, 1);
+        for (let x = 6; x < W; x += 36) { R('#4a2e18', x, yy - 4, 4, 12); R('#6a4424', x, yy - 4, 1, 12); R('#2a1a0c', x - 1, yy - 5, 6, 2); }
+      }
+      return K.cv;
+    },
+    // Geisterfriedhof bei Vollmond: Mausoleum mit Licht, knorrige Bäume, Eisenzaun, Kopfsteinweg, Sumpf mit Seerosen und Schilf
+    graveyard() {
+      const K = canvasKit(), def = ARENAS.graveyard, sw = def.haz[0], HOR = 66;
+      const SKY = ['#06060f', '#0e0c22', '#1a1636', '#2a2248', '#3a2e5a'].map(hex), floor = growShape(def.feet, 8);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        if (y > 90 && inShape(floor, x, y)) {
+          if (Math.hypot((x - sw.x) / (sw.rx + 3), (y - sw.y) / (sw.ry + 3)) < 1) { K.set(x, y, hex('#1a2414')); continue; }
+          const path = Math.abs(y - (186 + Math.sin(x * 0.05) * 10)) < 6; // Kopfsteinweg quer
+          if (path) { const st = hash(Math.floor(x / 4), Math.floor(y / 3)), e = x % 4 === 0 || y % 3 === 0; K.set(x, y, e ? hex('#2a2830') : st > 0.5 ? hex('#5a5866') : hex('#4a4856')); continue; }
+          let c = pick(0.5 + 0.5 * nz(x, y, 6), b, ['#1e2a1c', '#263424', '#2e3e2a', '#3a4a30'].map(hex));
+          if (nz(x + 50, y, 10) > 0.45) c = pick(0.5 + 0.5 * nz(x, y, 3), b, ['#2a2218', '#33291e'].map(hex)); // Erde
+          if (h > 0.985) c = hex('#6a5a3a'); if (h > 0.997) c = hex('#c8c0a8');
+          K.set(x, y, c); continue;
+        }
+        if (y > 86 && inShape(growShape(def.feet, 13), x, y)) { K.set(x, y, h > 0.5 ? hex('#1a1622') : hex('#14101a')); continue; }
+        if (y >= HOR) { const c = pick(0.5 + 0.5 * nz(x, y, 5), b, ['#0c0a12', '#120e18', '#18141f'].map(hex)); K.set(x, y, c); continue; }
+        const v = Math.min(3.999, (y / HOR) * 4), i = Math.floor(v), f = v - i;
+        let c = f > b ? SKY[i + 1] : SKY[i];
+        const dm = Math.hypot(x - 160, y - 24); if (dm < 22) c = mixC(c, hex('#5a5a8a'), (1 - dm / 22) * 0.6); // Mondhof
+        if (h > 0.994) c = hex('#d8d4ff');
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      blob(160, 24, 10, '#f4f0d8'); blob(157, 21, 3, '#dcd6b8'); blob(164, 28, 2, '#dcd6b8'); blob(162, 19, 1.5, '#dcd6b8');
+      // Mausoleum
+      R('#1a1626', 86, 34, 40, 32); for (let j = 0; j < 12; j++) R('#1a1626', 82 + j * 1.6, 34 - j, 48 - j * 3.2, 1); R('#22202e', 104, 14, 4, 10); R('#22202e', 100, 17, 12, 3);
+      R('#ffd46a', 102, 46, 8, 12); R('#ffb03a', 102, 52, 8, 6); R('#1a1626', 105, 46, 2, 12); R('#2a2638', 90, 40, 4, 26); R('#2a2638', 118, 40, 4, 26);
+      ctx_glow(K, 106, 52, 10, '#ffd46a');
+      // knorrige Bäume
+      const tree = (x, y, hh, dir) => { for (let j = 0; j < hh; j++) R('#0a0810', x + Math.round(Math.sin(j * 0.15) * 2 * dir), y - j, 3, 1); for (const [by, len, d] of [[0.55, 12, -1], [0.7, 10, 1], [0.85, 8, -1], [0.4, 9, 1]]) { const bx = x + Math.round(Math.sin(hh * by * 0.15) * 2 * dir); for (let k = 0; k < len; k++) R('#0a0810', bx + k * d * dir, y - hh * by - k * 0.6 - (k > len * 0.6 ? (k - len * 0.6) * 0.8 : 0), 1, 1); } };
+      tree(18, 66, 44, 1); tree(190, 66, 40, -1); tree(52, 66, 26, -1);
+      // Eisenzaun mit Spitzen
+      for (let x = 2; x < W; x += 7) { R('#2a2632', x, 52, 2, 14); R('#4a4658', x, 50, 2, 2); R('#4a4658', x + 0.5, 49, 1, 1); } R('#2a2632', 0, 55, W, 1); R('#2a2632', 0, 62, W, 1);
+      // Grabsteine draußen (Silhouetten)
+      for (const [x, y] of [[12, 120], [200, 128], [8, 238], [206, 222], [40, 284], [176, 286], [26, 104], [188, 100]]) { R('#22202c', x - 4, y - 10, 8, 10); blob(x, y - 10, 4, '#22202c', 2); R('#2e2c3a', x - 3, y - 9, 1, 8); }
+      // Sumpf mit Seerosen und Schilf
+      blob(sw.x, sw.y, sw.rx, '#2a4a22', sw.ry); blob(sw.x + 2, sw.y + 1, sw.rx - 4, '#3a5a2a', sw.ry - 3); blob(sw.x - 4, sw.y - 2, sw.rx - 12, '#4a6e30', sw.ry - 7);
+      for (const [x, y] of [[-10, -3], [8, 4], [14, -4], [-2, 6]]) { blob(sw.x + x, sw.y + y, 3, '#5a9a3a', 2); R('#ff9ad8', sw.x + x, sw.y + y - 1, 1, 1); }
+      for (const [x, y] of [[-22, -6], [-20, -4], [21, 2], [23, 0], [18, -8]]) { R('#4a6a2a', sw.x + x, sw.y + y - 8, 1, 9); R('#6a4a2a', sw.x + x, sw.y + y - 10, 1, 3); }
+      return K.cv;
+    }
+  };
+  // Wasserfall von einer schwebenden Insel, Lichtschein
+  function ctx_fall(K, x, y, len) { for (let j = 0; j < len; j++) { K.ctx.globalAlpha = 0.5 * (1 - j / len); K.R('#e8f4ff', x - 1 + Math.round(Math.sin(j * 0.5)), y + j, 2, 1); } K.ctx.globalAlpha = 1; }
+  function ctx_glow(K, x, y, r, c) { for (let k = r; k > 0; k -= 2) { K.ctx.globalAlpha = 0.06; K.blob(x, y, k, c, k * 0.8); } K.ctx.globalAlpha = 1; }
   const bgCache = {};
   function buildArenaBg(id) {
     if (bgCache[id]) return bgCache[id];
     if (id === 'glacier') return (bgCache[id] = paintSnow());
     if (id === 'forest') return (bgCache[id] = paintForest());
+    if (PAINT[id]) return (bgCache[id] = PAINT[id]());
     const def = ARENAS[id], T = THEME[id];
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
@@ -1553,7 +1733,21 @@
         ctx.globalAlpha = 1;
         if (hz.k === 'lava' && Math.random() < 0.3) this.part(hz.x + (Math.random() - 0.5) * hz.rx * 1.6, hz.y + (Math.random() - 0.5) * hz.ry, (Math.random() - 0.5) * 6, -16 - Math.random() * 10, 0.9, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1);
       }
-      if (id === 'volcano' && Math.random() < 0.25) this.part(Math.random() * W, H, (Math.random() - 0.5) * 8, -30 - Math.random() * 20, 2.5, '#ff6a1f', 1);
+      if (id === 'volcano') { // Glut steigt auf, Gipfel spuckt Funken, Magma pulsiert
+        if (Math.random() < 0.3) this.part(Math.random() * W, H, (Math.random() - 0.5) * 8, -30 - Math.random() * 20, 2.5, Math.random() < 0.5 ? '#ff6a1f' : '#ffb02e', 1);
+        if (Math.random() < 0.5) this.part(132 + (Math.random() - 0.5) * 6, 20, (Math.random() - 0.5) * 30, -20 - Math.random() * 30, 1.2, Math.random() < 0.5 ? '#ffe36b' : '#ff6a1f', 1, 40);
+        ctx.globalAlpha = 0.08 + 0.06 * Math.sin(t * 2.3); this.R('#ff6a1f', 0, 72, W, 20); this.R('#ff6a1f', 0, 270, W, 18); ctx.globalAlpha = 1;
+        for (let i = 0; i < 4; i++) { const ph = (t * 0.12 + i / 4) % 1; ctx.globalAlpha = 0.22 * Math.sin(ph * Math.PI); this.disc(132 + ph * 60 + i * 4, 18 - ph * 20, 6 + ph * 10, '#3a2222', 3 + ph * 5); } ctx.globalAlpha = 1;
+      }
+      if (id === 'temple') { // Wolkenfetzen ziehen unten durch, Vögel, Staub im Licht
+        for (let i = 0; i < 5; i++) { const x = ((t * (4 + i * 1.5) + i * 50) % (W + 60)) - 30, y = 236 + i * 10; ctx.globalAlpha = 0.5; this.disc(x, y, 14 + i * 2, '#ffe0c0', 3); ctx.globalAlpha = 1; }
+        for (let i = 0; i < 3; i++) { const x = ((t * 14 + i * 80) % (W + 30)) - 15, y = 46 + i * 8 + Math.sin(t * 2 + i) * 3, w = Math.sin(t * 10 + i) > 0; this.R('#3a1a2a', Math.round(x) - 2, Math.round(y) - (w ? 1 : 0), 2, 1); this.R('#3a1a2a', Math.round(x) + 1, Math.round(y) - (w ? 1 : 0), 2, 1); this.R('#3a1a2a', Math.round(x), Math.round(y), 1, 1); }
+      }
+      if (id === 'bridge') for (let i = 0; i < 3; i++) { const x = ((t * (10 + i * 3) + i * 70) % (W + 30)) - 15, y = 60 + i * 14 + Math.sin(t * 1.5 + i) * 4, w = Math.sin(t * 9 + i * 2) > 0; this.R('#2a2a3a', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x) + 1, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x), Math.round(y) - 1, 1, 2); }
+      if (id === 'graveyard') { // Nebelschwaden und Fledermäuse
+        for (let i = 0; i < 4; i++) { const x = ((t * (5 + i * 2) + i * 70) % (W + 80)) - 40, y = 120 + i * 40; ctx.globalAlpha = 0.12; this.disc(x, y, 40, '#b8b4d8', 6); ctx.globalAlpha = 1; }
+        for (let i = 0; i < 3; i++) { const x = 108 + Math.sin(t * 0.7 + i * 2) * 90, y = 30 + Math.sin(t * 1.3 + i) * 14 + i * 6, w = Math.sin(t * 16 + i) > 0; this.R('#06040a', Math.round(x) - 3, Math.round(y) - (w ? 1 : -1), 3, 1); this.R('#06040a', Math.round(x) + 1, Math.round(y) - (w ? 1 : -1), 3, 1); this.R('#06040a', Math.round(x), Math.round(y), 1, 2); }
+      }
       if (id === 'forest') { // schimmernde Strahlen, Schmetterlinge, fallende Blätter, Pollen
         ctx.globalAlpha = 0.05 + 0.04 * Math.sin(t * 0.8); for (const [x0, w] of [[40, 16], [150, 20]]) for (let y = 0; y < H; y += 2) this.R('#fff6c0', x0 + y * 0.45 + Math.sin(t * 0.5) * 3, y, w, 2); ctx.globalAlpha = 1;
         for (let i = 0; i < 3; i++) { const x = 108 + Math.sin(t * 0.31 + i * 2.2) * 80, y = 130 + Math.sin(t * 0.47 + i * 1.3) * 60 + Math.sin(t * 6 + i) * 2, open = Math.sin(t * 14 + i * 3) > 0, c = ['#ffd84a', '#ff8ad8', '#8ad8ff'][i];
@@ -1572,8 +1766,8 @@
         for (let i = 0; i < 5; i++) { const ph = (t * 0.25 + i / 5) % 1; ctx.globalAlpha = 0.35 * (1 - ph); this.disc(140 + Math.sin(ph * 6 + i) * 3 + ph * 8, 41 - ph * 26, 1.5 + ph * 3, '#e8e8f0', 1 + ph * 2); }
         ctx.globalAlpha = 1;
       }
-      if (id === 'temple') for (let i = 0; i < 10; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
-      if (id === 'bridge') for (let i = 0; i < 4; i++) { const x = ((t * (6 + i * 2) + i * 60) % (W + 40)) - 20, y = 244 + i * 9; ctx.globalAlpha = 0.7; this.disc(x, y, 10 + i * 2, '#ffffff', 4); ctx.globalAlpha = 1; }
+      if (id === 'temple') for (let i = 0; i < 14; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
+      if (id === 'bridge') for (let i = 0; i < 5; i++) { const x = ((t * (5 + i * 2) + i * 55) % (W + 50)) - 25, y = 240 + i * 9; ctx.globalAlpha = 0.75; this.disc(x, y, 12 + i * 2, '#ffffff', 4); this.disc(x + 6, y - 2, 7, '#ffffff', 3); ctx.globalAlpha = 1; }
     }
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
@@ -1584,9 +1778,16 @@
         R('#4a2e16', -3, -14, 6, 14); R('#6a4424', -3, -14, 2, 14); R('#2a1a0c', 2, -14, 1, 14); R('#4a2e16', -5, -2, 2, 2); R('#4a2e16', 3, -2, 3, 2); R('#2a1a0c', -1, -9, 1, 2);
         for (const [cx, cy, r, c] of [[0, -22, 12, '#1a4a18'], [-7, -19, 8, '#1f5a1c'], [7, -20, 8, '#1f5a1c'], [-3, -27, 9, '#2a6e24'], [4, -26, 8, '#2a6e24'], [-4, -30, 6, '#3a8a2e'], [1, -33, 4, '#4aa03a'], [-6, -29, 3, '#5ab446']]) this.disc(x + cx, y + cy, r, c, r * 0.8);
         R('#74c856', -6, -32, 2, 1); R('#74c856', -2, -35, 2, 1); R('#d83a3a', 5, -24, 1, 1); R('#d83a3a', -8, -21, 1, 1); }
-      else if (k === 'basalt') { R('#1e1a1c', -6, -20, 12, 20); R('#3a3436', -5, -20, 4, 20); R('#2a2426', -1, -20, 3, 20); R('#4a4244', -6, -22, 12, 2); R('#c8401a', 2, -14, 1, 5); R('#ff7a1f', 2, -12, 1, 2); }
-      else if (k === 'statue') { R('#6a6270', -7, -6, 14, 6); R('#8a8290', -7, -7, 14, 1); R('#9a92a0', -3, -22, 6, 16); R('#b8b0c0', -3, -22, 2, 16); this.disc(x, y - 25, 4, '#9a92a0', 4); R('#b8b0c0', -6, -18, 3, 2); R('#b8b0c0', 3, -16, 4, 2); }
-      else if (k === 'pillar') { R('#8a7a5a', -6, -30, 12, 3); R('#b89a6a', -4, -27, 8, 25); R('#d8c08a', -4, -27, 2, 25); R('#8a7048', 2, -27, 2, 25); R('#8a7a5a', -6, -3, 12, 3); }
+      else if (k === 'basalt') { // Basaltsäule mit glühenden Adern
+        R('#1a1416', -7, -24, 14, 24); R('#3a3134', -6, -24, 4, 24); R('#2a2224', -2, -24, 4, 24); R('#141012', 4, -24, 3, 24); R('#4a3f42', -7, -27, 14, 3); R('#5a4e50', -6, -27, 6, 1);
+        const gl = 0.6 + 0.4 * Math.sin(t * 3 + o.x); this.ctx.globalAlpha = gl; R('#ff6a1f', 1, -18, 1, 6); R('#ff6a1f', 2, -13, 1, 4); R('#ffb02e', 1, -16, 1, 2); R('#ff6a1f', -4, -9, 1, 5); this.ctx.globalAlpha = 1; }
+      else if (k === 'statue') { // Wächterstatue mit Speer auf Sockel, Gold-Akzenten
+        R('#8a7a5a', -8, -6, 16, 6); R('#b8a07a', -8, -7, 16, 1); R('#ffd04d', -8, -4, 16, 1);
+        R('#c8b89a', -4, -24, 8, 18); R('#e0d4b8', -4, -24, 2, 18); R('#9a8a6a', 3, -24, 1, 18); R('#b8a888', -5, -14, 10, 2);
+        this.disc(x, y - 27, 3, '#c8b89a', 3); R('#ffd04d', -3, -31, 6, 1); R('#5a4a3a', 6, -34, 1, 28); R('#ffd04d', 5, -36, 3, 2); R('#e0d4b8', -6, -21, 2, 6); R('#3a8a3a', -3, -2, 2, 1); }
+      else if (k === 'pillar') { // Säule mit Kannelierung, abgebrochener Kopf, Efeu
+        R('#9a8460', -7, -3, 14, 3); R('#b89a6a', -5, -28, 10, 25); for (let i = -4; i <= 4; i += 2) R('#d8c08a', i, -28, 1, 25); R('#8a7048', 4, -28, 1, 25);
+        R('#c8aa78', -6, -31, 12, 3); R('#c8aa78', -6, -33, 5, 2); R('#4a8a3a', -5, -20, 2, 3); R('#4a8a3a', -4, -15, 2, 4); R('#5aa04a', -3, -10, 2, 3); }
       else if (k === 'crystal') { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 3); this.disc(x, y - 10, 10, '#9fe7ff', 10); this.ctx.globalAlpha = g;
         for (const [a, b2, w, hh] of [[-7, -9, 3, 9], [-3, -20, 5, 20], [3, -14, 4, 14], [-1, -6, 3, 6]]) { R('#7ccbf0', a, b2, w, hh); R('#e6f8ff', a, b2, 1, hh); R('#2a7ab0', a + w - 1, b2 + 1, 1, hh - 1); R('#ffffff', a + (w >> 1), b2, 1, 1); }
         if (Math.floor(t * 2) % 3 === 0) R('#ffffff', 1, -19, 1, 1); }
@@ -1594,8 +1795,17 @@
       else if (k === 'snowman') { this.disc(x, y - 5, 7, '#dfe8f4', 6); this.disc(x - 1, y - 6, 6, '#ffffff', 5); this.disc(x, y - 15, 5, '#dfe8f4', 5); this.disc(x - 1, y - 16, 4, '#ffffff', 4); this.disc(x, y - 23, 4, '#ffffff', 4);
         R('#1a1a24', -2, -24, 1, 1); R('#1a1a24', 1, -24, 1, 1); R('#ff8a2a', 0, -23, 3, 1); R('#c83a3a', -4, -19, 9, 2); R('#c83a3a', 2, -17, 2, 3); R('#1a1a24', 0, -15, 1, 1); R('#1a1a24', 0, -12, 1, 1);
         R('#5a3a24', -9, -17, 4, 1); R('#5a3a24', 6, -16, 4, 1); R('#1a1a24', -4, -29, 8, 1); R('#1a1a24', -3, -33, 6, 4); }
-      else if (k === 'lantern') { R('#3a2a1a', -1, -22, 2, 22); R('#5a4a2a', -4, -26, 8, 2); R('#ffd04d', -3, -24, 6, 4); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); this.disc(x, y - 22, 7, '#ffd04d', 6); this.ctx.globalAlpha = g; }
-      else if (k === 'grave') { R('#4a4a56', -6, -14, 12, 14); R('#5a5a68', -5, -16, 10, 2); R('#6a6a78', -4, -17, 8, 1); R('#2a2a34', -1, -12, 2, 7); R('#2a2a34', -3, -10, 6, 2); R('#3a5a2a', -7, -1, 3, 1); R('#3a5a2a', 4, -1, 3, 1); }
+      else if (k === 'lantern') { // Holzpfosten mit Papierlaterne und Wimpel
+        R('#4a2e18', -1, -26, 3, 26); R('#6a4424', -1, -26, 1, 26); R('#4a2e18', 0, -27, 7, 2); R('#2a1a0c', 5, -25, 1, 2);
+        const sw = Math.round(Math.sin(t * 2 + o.x) * 1); R('#c83a3a', 3 + sw, -23, 5, 8); R('#ff6a5a', 3 + sw, -23, 2, 8); R('#ffd04d', 4 + sw, -21, 3, 4); R('#2a1a0c', 3 + sw, -24, 5, 1); R('#2a1a0c', 3 + sw, -15, 5, 1);
+        const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4); this.disc(x + 5 + sw, y - 19, 8, '#ffd04d', 7); this.ctx.globalAlpha = g;
+        R('#3a7ae8', -1, -26 + 0, 1, 1); for (let i = 0; i < 4; i++) R(i % 2 ? '#ffd04d' : '#3a7ae8', -2 - i, -25 + Math.round(Math.sin(t * 6 + i) * 0.8), 1, 2); }
+      else if (k === 'grave') { // verwitterter Grabstein: Kreuz oder Rundbogen, Moos, Kerze
+        const cross = o.x % 2 < 1;
+        if (cross) { R('#5a5a68', -2, -22, 4, 22); R('#5a5a68', -7, -17, 14, 4); R('#7a7a88', -2, -22, 1, 22); R('#7a7a88', -7, -17, 14, 1); R('#3a3a46', 1, -22, 1, 22); }
+        else { R('#4a4a56', -6, -14, 12, 14); this.disc(x, y - 14, 6, '#4a4a56', 4); R('#6a6a78', -6, -14, 2, 14); R('#2a2a34', -3, -11, 6, 1); R('#2a2a34', -3, -8, 6, 1); R('#2a2a34', -2, -5, 4, 1); }
+        R('#3a6a2a', -6, -2, 4, 2); R('#4a7a32', 3, -3, 3, 3); R('#3a6a2a', cross ? -2 : -6, -7, 2, 2);
+        R('#e8e0c8', 6, -4, 2, 4); R('#ffd46a', 6 + Math.round(Math.sin(t * 9)), -6, 2, 2); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.2; this.disc(x + 7, y - 5, 4, '#ffd46a', 3); this.ctx.globalAlpha = g; }
       if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
       if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
     }
