@@ -3,11 +3,13 @@
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0' };
-  const SLOTS = 10, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
+  const SLOTS = 10, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
 
-  // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk}
+  // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2)}
   function makeFighter(c) {
-    const lv = Math.max(1, c.level || 1), mul = 1 + LEVEL_BONUS * (lv - 1), k = TYPE_KEY[c.type] || 'normal';
+    const lv = Math.max(1, c.level || 1), k = TYPE_KEY[c.type] || 'normal';
+    // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level
+    const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1));
     let dmg = (c.dmg > 0 ? c.dmg : 20) * mul * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
@@ -199,6 +201,7 @@
   }
 
   const HEART = ['01010', '11111', '01110', '00100'];
+  const STAR = ['00100', '11111', '01110', '01010', '10001'];
   const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
 
   class Arena {
@@ -378,6 +381,12 @@
       // Level + Besitzer
       const lbl = (f.level > 1 ? 'LV' + f.level : '') + (f.owner ? (f.level > 1 ? ' ' : '') + f.owner.slice(0, 4) : '');
       if (lbl) text(ctx, lbl, x + 14 - textW(lbl) / 2, y - 7, f.level > 1 ? '#ffe14d' : '#d0d0e0');
+      // Goldene Sterne unten am Rahmen (wie auf der Karte)
+      for (let i = 0; i < (f.stars || 0); i++) {
+        const sx = x + 21 - i * 7, sy = y + 15;
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (STAR[r][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + r + oy, 1, 1); }
+        for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (STAR[r][q] === '1') { ctx.fillStyle = r < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + r, 1, 1); }
+      }
       if (!f.alive) text(ctx, 'K.O.', x + 14 - textW('K.O.') / 2, y + 8, '#ff4d4d');
       ctx.globalAlpha = 1;
     }
@@ -440,7 +449,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, LEVEL_BONUS };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, LEVEL_BONUS, STAR_BONUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

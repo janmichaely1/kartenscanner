@@ -193,7 +193,7 @@ let lastLookup = '';
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
   const have = cur.cards[id];
-  if (have && have.full && have.types && have.bt) return;
+  if (have && have.full && have.types && have.bt >= 2) return;
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
     const cm = c.pricing?.cardmarket || {};
@@ -203,13 +203,13 @@ async function ensureCard(id, lang) {
     // Kampfwerte: KP, stärkster Angriff, Rückzug, Schwäche/Resistenz (Typen englisch)
     const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
     const atks = (c.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d);
-    const bt = E ? 1 : 0;
+    const bt = E ? 2 : 0; // 2 = inkl. englischer Seltenheit
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
       img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null,
       hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
-      weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), bt
+      weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), rarEn: E?.rarity || '', bt
     };
     save(); checkOrden();
   } catch (e) { /* offline: später erneut */ }
@@ -910,14 +910,23 @@ function battleCards(s) {
     e.n++; if (x.player) e.who.set(x.player, (e.who.get(x.player) || 0) + 1);
     by.set(x.cardId, e);
   }
-  const out = [];
+  const out = []; let noImg = 0;
   for (const [id, e] of by) {
     const c = s.cards[id];
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
+    if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner });
+    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) });
   }
+  out.noImg = noImg;
   return out;
+}
+// Art Rare (1 goldener Stern) = Illustration Rare, Super Art Rare (2 Sterne) = Special Illustration Rare
+function artStars(r) {
+  r = String(r || '').toLowerCase();
+  if (/special illustration|spezial-?illustration|illustration spéciale|illustrazione speciale/.test(r)) return 2;
+  if (/illustration|illustrazione|ilustraci/.test(r)) return 1;
+  return 0;
 }
 function setSpeedBtn() { $('btSpeed').textContent = '×2'; $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); if (arena) arena.speed = btSpeed; }
 $('btSpeed').onclick = () => { btSpeed = btSpeed === 2 ? 1 : 2; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); };
@@ -928,7 +937,7 @@ async function openBattle() {
   if (arena) arena.stop(); arena = null;
   $('btEnd').hidden = true; $('btLog').textContent = ''; $('btCanvas').hidden = false; setSpeedBtn();
   show('battle');
-  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => !s.cards[id]?.bt);
+  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => !(s.cards[id]?.bt >= 2));
   for (let i = 0; i < ids.length; i += 4) {
     $('btInfo').textContent = 'Lade Kartenwerte … ' + i + '/' + ids.length;
     await Promise.all(ids.slice(i, i + 4).map(id => ensureCard(id, s.lang)));
@@ -938,10 +947,11 @@ async function openBattle() {
   if (cards.length < 2) {
     $('btInfo').textContent = ''; $('btCanvas').hidden = true;
     $('btEnd').hidden = false;
-    $('btEnd').innerHTML = '<p>Für einen Kampf braucht es mindestens 2 Pokémon-Karten mit Werten.' + (ids.length ? ' Einige Kartenwerte konnten nicht geladen werden (Internet?).' : '') + '</p><button class="pri" id="btRank">Zur Übersicht</button>';
+    $('btEnd').innerHTML = '<p>Für einen Kampf braucht es mindestens 2 Pokémon-Karten mit Bild und Werten.' + (ids.length ? ' Einige Kartenwerte konnten nicht geladen werden (Internet?).' : '') + '</p><button class="pri" id="btRank">Zur Übersicht</button>';
     return;
   }
   const sim = new Battle.Sim(cards);
+  $('btLog').textContent = cards.noImg ? cards.noImg + (cards.noImg === 1 ? ' Karte ohne Bild macht' : ' Karten ohne Bild machen') + ' noch nicht mit.' : '';
   let lastInfo = 0;
   arena = new Battle.Arena($('btCanvas'), sim, {
     onFrame(sm) {
@@ -958,7 +968,7 @@ function battleEnd(s, sm) {
   (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, img: w.img, player: w.owner || (s.shared ? s.shared.me : ''), level: w.level } });
   if (s.battles.length > 20) s.battles.splice(0, s.battles.length - 20);
   save();
-  const tag = f => (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
+  const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
   $('btEnd').hidden = false;
   $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? w.img.replace('/low.webp', '/high.webp') : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
     '<ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
