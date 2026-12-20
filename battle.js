@@ -40,7 +40,7 @@
     fire: [
       { n: 'Glut', arch: 'proj' },
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.35, mult: 0.9, vis: 'beamFlame' },
-      { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 20, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
+      { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdMul: 1.2, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
       { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.6, cnt: 14, gap: 0.195, fall: 0.6, sr: 11, bomb: 0.4, aim: 0.35, spread: 52, lava: 1.06, lr: 20, cdMul: 2.08, shake: 0.5, flash: true }
     ],
@@ -68,7 +68,7 @@
     ],
     electric: [
       { n: 'Funke', arch: 'proj' },
-      { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.85, delay: 0.15, vis: 'chain' },
+      { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
       { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
       { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
@@ -233,16 +233,41 @@
     return out;
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
+  // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
+  function rarTier(r) {
+    r = String(r || '').toLowerCase();
+    if (/special illustration|hyper|secret|rainbow|gold|futuristic|futuristisch/.test(r)) return 5;
+    if (/mega attack|illustration|ultra|shiny/.test(r)) return 4;
+    if (/double|ace spec|radiant|holo (v|ex|gx|lv|break|prime|star)|vmax|vstar|\bex\b|\bgx\b|amazing|prism|legend/.test(r)) return 3;
+    if (/rare/.test(r)) return 2;
+    if (/uncommon/.test(r)) return 1;
+    return 0;
+  }
+  // Zusatzbonus auf KP und Schaden: Mega Attack Rare +10 %, komplett goldene Karten (Hyper, Mega Hyper, Gold, Futuristic) +30 %
+  function rarBonus(r) {
+    r = String(r || '').toLowerCase();
+    if (/hyper|gold|futuristic|futuristisch/.test(r)) return 1.3;
+    if (/mega attack/.test(r)) return 1.1;
+    return 1;
+  }
+  // Karten ohne oder mit sehr wenig Schaden: Schaden passend zu KP und Seltenheit (unter 60 % des Erwartungswerts → Erwartungswert)
+  const DMG_RATIO = 0.45, TIER_DMG = [1, 1, 1.05, 1.1, 1.15, 1.2];
+  function effDmg(c) {
+    const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
+    return d < exp * 0.6 ? exp : d;
+  }
+  const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
     // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level; Art Rare macht zusätzlich +10 % Schaden
-    const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1));
-    let dmg = (c.dmg > 0 ? c.dmg : 20) * mul * (STAR_DMG[c.stars || 0] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
+    const rb = rarBonus(c.rar || c.rarEn || c.rarity), d0 = effDmg(c);
+    const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)) * rb;
+    let dmg = d0 * mul * (STAR_DMG[c.stars || 0] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(c.dmg || 0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
+    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = c.shiny ? SHINY_CD : 1;
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1);
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
     const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
@@ -251,7 +276,7 @@
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
-    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, maxHp, hp: maxHp, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -409,7 +434,7 @@
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
       f.k = k; f.tier = ti + 1; f.def = { tier: ti + 1, k, ...ATTACKS[k][ti] };
-      f.cd = cdFor(f.cdBase, f.def, f.retreat); f.trig = trigOf(f.def, k); f.mewReady = true;
+      f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = trigOf(f.def, k); f.mewReady = true;
     }
     attack(a) {
       const t = this.t, rnd = this.rnd;
@@ -1681,7 +1706,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf, rarTier, rarBonus, effDmg, cdFor, MEW_CD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

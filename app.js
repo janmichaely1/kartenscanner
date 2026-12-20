@@ -925,7 +925,7 @@ function battleCards(s) {
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
     if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
+    out.push({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, rar: c.rarEn || c.rarity || '', stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
   }
   out.noImg = noImg;
   return out;
@@ -1145,7 +1145,10 @@ function clFighter(s, m) {
   return Battle.makeFighter({ ...c, level: m.level, shiny: m.shiny, moves: m.moves, mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
 }
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity); // Rahmenfarbe nach Seltenheit
-const clImg = (c, shiny, frame) => '<img alt="" loading="lazy" src="' + esc(c?.img || '') + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
+const clImg = (c, shiny, frame) => { // schillernd: Glanz läuft über die Karte
+  const im = '<img alt="" loading="lazy" src="' + esc(c?.img || '') + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
+  return shiny ? '<span class="shineWrap">' + im + '</span>' : im;
+};
 let clMvOpen = null; // offene Attacken-Info in der Übersicht: 'Karte:Attacke'
 const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
@@ -1172,7 +1175,7 @@ function clOverview(s) {
     const c = P[m.id], f = clFighter(s, m);
     if (!c || !f) { h += '<div class="clRow"><div class="muted">Kartenwerte werden geladen …</div></div>'; continue; }
     h += '<div class="clRow">' + clImg(c, m.shiny, true) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
-      '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + '</div>' +
+      '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + ' · Level-up ' + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '</div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
       f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') + '</div></div>';
   }
@@ -1188,8 +1191,8 @@ function clOverview(s) {
   $('clOver').innerHTML = h;
 }
 function clCardBtn(c, attr, tag, shiny, sub) {
-  return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c) +
-    '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + c.hp + ' · ' + c.dmg + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</button>';
+  return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny) +
+    '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + c.hp + ' · ' + Battle.effDmg(c) + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</button>';
 }
 function clTeamList(s, attr, filter) {
   const P = clPoolMap(s), r = s.cardlocke;
@@ -1264,7 +1267,7 @@ function clEventHtml(s, r, P) {
       const m = r.team[clLearn];
       h += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' +
         m.moves.map((mv, i) => '<button data-repl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clCancel">Andere Karte</button>';
-    } else h += '<p>Welche Karte lernt sie? Jede Karte kann höchstens 2 Attacken.</p>' + clTeamList(s, 'data-learn') + '<button id="clNo">Ablehnen</button>';
+    } else h += '<p>Welche Karte lernt sie? Jede Karte kann höchstens 2 Attacken. Mew nutzt immer zufällige Attacken und lernt keine.</p>' + clTeamList(s, 'data-learn', (m, j) => CL.canLearn(r, j, P)) + '<button id="clNo">Ablehnen</button>';
   } else if (e.type === 'wonder') {
     if (e.result) {
       const c = P[e.result.id];
@@ -1303,11 +1306,12 @@ function clFightEnd(s, sm) {
     const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
-    CL.afterWin(r, { ko: lost, kills }, Math.random);
+    const wr = CL.afterWin(r, { ko: lost, kills }, Math.random), ups = {}; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
     clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>Du bekommst den ' + esc(gym.badge) + '. Alle deine Karten steigen ein Level.' : '') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
+      Object.entries(ups).map(([id, n]) => '<br>⬆️ ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.O.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + (r.team.find(m => m.id === id)?.level || '') + ').').join('') +
       (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') };
   } else {
     const out = CL.afterLoss(r);
@@ -1341,9 +1345,10 @@ $('clPanel').onclick = e => {
   else if (b.id === 'clNo' || b.id === 'clNext') { CL.endEvent(r); clLearn = null; }
   else if (d.learn != null && r.event?.move) {
     const j = +d.learn;
-    if (CL.learn(r, j, r.event.move)) { clMsg = { html: esc(P[r.team[j].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; CL.endEvent(r); } else clLearn = j;
+    if (!CL.canLearn(r, j, clPoolMap(s))) { /* Mew lernt nichts */ }
+    else if (CL.learn(r, j, r.event.move, null, clPoolMap(s))) { clMsg = { html: esc(P[r.team[j].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; CL.endEvent(r); } else clLearn = j;
   } else if (d.repl != null && clLearn != null && r.event?.move) {
-    CL.learn(r, clLearn, r.event.move, +d.repl); clMsg = { html: esc(P[r.team[clLearn].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; clLearn = null; CL.endEvent(r);
+    CL.learn(r, clLearn, r.event.move, +d.repl, clPoolMap(s)); clMsg = { html: esc(P[r.team[clLearn].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; clLearn = null; CL.endEvent(r);
   } else if (d.wonder != null && r.event?.type === 'wonder' && !r.event.result) {
     const nw = CL.wonder(r, +d.wonder, clRanked, Math.random); r.event.result = nw ? { ...nw } : null; if (!nw) CL.endEvent(r);
   }

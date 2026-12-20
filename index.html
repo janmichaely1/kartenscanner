@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 54</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 55</p>
 </div></section>
 
 <!-- Scan -->
@@ -154,6 +154,15 @@ a{color:var(--acc)}
 .modeBtn b{font-size:17px}
 #clPanel h3{margin:4px 0 8px;font-size:17px}
 #btField{position:relative}
+/* Schillernd: Glanz läuft über die Karte, dazu Funkeln */
+.shineWrap{position:relative;display:inline-block;flex:none;border-radius:6px;overflow:hidden;line-height:0}
+.clCard .shineWrap{display:block;width:100%}
+.shineWrap::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.0) 30%,rgba(255,240,170,.85) 42%,rgba(160,230,255,.8) 50%,rgba(255,170,240,.75) 58%,transparent 70%) no-repeat;
+  background-size:250% 100%;animation:shineSweep 2.2s ease-in-out infinite}
+.shineWrap::before{content:"✦";position:absolute;right:8%;top:6%;z-index:1;color:#fff8c0;font-size:12px;line-height:1;text-shadow:0 0 6px #fff,0 0 12px #ffe98a;animation:shineStar 1.6s ease-in-out infinite}
+@keyframes shineSweep{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
+@keyframes shineStar{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
 button.mv{min-height:30px;height:auto;padding:3px 8px;margin:3px 4px 0 0;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;display:inline-flex;align-items:center;gap:4px}
 button.mv.on{border-color:var(--acc)}
 .mvInfo{margin:6px 0 2px;padding:8px 10px 8px 24px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;font-size:12.5px;line-height:1.45}
@@ -435,8 +444,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
-<script src="battle.js?v=21"></script>
-<script src="cardlocke.js?v=9"></script>
-<script src="app.js?v=40"></script>
+<script src="battle.js?v=22"></script>
+<script src="cardlocke.js?v=10"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
 // Cardlocke: Spielregeln eines Runs (ohne DOM, in Node testbar).
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
+  const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
   const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
+  const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const STAR_BONUS = [1, 1.2, 1.35], STAR_DMG = [1, 1.1, 1], EX_MALUS = 0.8;
@@ -37,16 +39,8 @@
   }
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
-  function rarTier(r) {
-    r = String(r || '').toLowerCase();
-    if (/special illustration|hyper|secret|rainbow|gold/.test(r)) return 5;
-    if (/illustration|ultra|shiny/.test(r)) return 4;
-    if (/double|ace spec|radiant|holo (v|ex|gx|lv|break|prime|star)|vmax|vstar|\bex\b|\bgx\b|amazing|prism|legend/.test(r)) return 3;
-    if (/rare/.test(r)) return 2;
-    if (/uncommon/.test(r)) return 1;
-    return 0;
-  }
-  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * Math.max(c.dmg || 0, 20) * b * b * (STAR_DMG[c.stars || 0] || 1); }
+  const rarTier = r => B.rarTier(r);
+  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * B.rarBonus(c.rarEn || c.rar); return (c.hp || 60) * B.effDmg(c) * b * b * (STAR_DMG[c.stars || 0] || 1); }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
@@ -54,33 +48,34 @@
     return list;
   }
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.011, span: 0.25, nStep: 7, o0: 0.3, os: 0.02, lvFrom: 15, lvStep: 5 };
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, nStep: 12, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 8 }; // Gegner 40 % langsamer, Angebote halb so schnell
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
     return { n: s <= MAX_TEAM ? s : Math.min(MAX_FOES, MAX_TEAM + Math.floor((s - MAX_TEAM) / CFG.nStep)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
-  const GATE = { stage1: 8, stage2: 18, ex: 25, mega: 40 };
-  function minStage(c) {
+  // Ab welcher Stufe Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer
+  const GATE = { stage1: 16, stage2: 36, ex: 50, mega: 80 }, GATE_FOE = { stage1: 13, stage2: 30, ex: 42, mega: 67 };
+  function minStage(c, g = GATE) {
     const en = String(c.en || c.name || '');
-    if (/^mega\s/i.test(en)) return GATE.mega;
-    if (c.ex || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(en.trim())) return GATE.ex;
-    if (/stage\s*2/i.test(c.stage || '')) return GATE.stage2;
-    if (/stage\s*1/i.test(c.stage || '')) return GATE.stage1;
+    if (/^mega\s/i.test(en)) return g.mega;
+    if (c.ex || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(en.trim())) return g.ex;
+    if (/stage\s*2/i.test(c.stage || '')) return g.stage2;
+    if (/stage\s*1/i.test(c.stage || '')) return g.stage1;
     return 1;
   }
   function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (s - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
-  function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost, stage) {
+  function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost, stage, gate) {
     const ex = exclude || new Set(); let pool = [];
-    if (stage) { const al = list.filter(c => minStage(c) <= stage); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
+    if (stage) { const al = list.filter(c => minStage(c, gate) <= stage); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
     for (let w = 0; w <= 1.0001; w += 0.05) {
       pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
       if (pool.length >= k) break;
     }
     const out = [];
     // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
-    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (STAR_CHANCE[c.stars || 0] ?? 1);
+    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[rarTier(c.rarEn || c.rar)];
     while (out.length < k && pool.length) {
       let x = rnd() * pool.reduce((a, c) => a + w(c), 0), i = 0;
       while (i < pool.length - 1 && (x -= w(pool[i])) > 0) i++;
@@ -131,14 +126,21 @@
     const c = curve(run.stage);
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage).map(x => ({ id: x.id, level: c.lvl + 1 }));
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
     }
-    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage).map(x => ({ id: x.id, level: c.lvl }));
+    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
+  // K.O.s bis zum nächsten Level: 5 auf Level 1, +1 pro Level; schillernd 20 % weniger (aufgerundet)
+  const kosNeeded = (level, shiny) => Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}}
   function afterWin(run, res, rnd) {
     const won = run.stage, wasGym = !!run.gym;
-    for (const m of run.team) m.kos = (m.kos || 0) + ((res && res.kills && res.kills[m.id]) || 0);
+    const levelUps = [];
+    for (const m of run.team) { // K.O.s zählen; genug K.O.s = Level-up
+      const k = (res && res.kills && res.kills[m.id]) || 0;
+      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k;
+      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+    }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
@@ -146,7 +148,7 @@
     const gymNext = won >= GYM_FROM && rnd() < GYM_RATE;
     run.event = event ? { type: event } : null; run.gymNext = gymNext;
     run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
-    return { event, gymNext };
+    return { event, gymNext, levelUps };
   }
   function afterLoss(run) {
     run.gym = null; run.gymNext = false; run.event = null;
@@ -192,8 +194,10 @@
   }
   function randomMove(rnd) { return { k: pickOne(ATK_KEYS, rnd), tier: 1 + Math.floor(rnd() * 5) }; }
   // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
-  function learn(run, idx, move, replaceIdx) {
-    const m = run.team[idx]; if (!m) return false;
+  const isMew = c => /^mew(\s|$)/i.test(String(c?.en || '').trim());
+  function canLearn(run, idx, poolMap) { const m = run.team[idx]; return !!m && !(poolMap && isMew(poolMap[m.id])); } // Mew nutzt immer zufällige Attacken
+  function learn(run, idx, move, replaceIdx, poolMap) {
+    const m = run.team[idx]; if (!m || !canLearn(run, idx, poolMap)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (m.moves.length < 2) { m.moves.push(move); return true; }
     if (replaceIdx !== 0 && replaceIdx !== 1) return false;
@@ -201,7 +205,7 @@
   }
 
   const api = {
-    rarTier, grantRerolls, reroll, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    rarTier, grantRerolls, reroll, kosNeeded, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
