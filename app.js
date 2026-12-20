@@ -1246,7 +1246,7 @@ function clStartFight() {
   setTimeout(() => $('btCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
 function clFightEnd(s, sm) {
-  const r = s.cardlocke; clFightOn = false; arena = null;
+  const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; // Zeichenschleife beenden
   const mine = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
   if (sm.winTeam === 'p') {
     const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
