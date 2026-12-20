@@ -193,7 +193,7 @@ let lastLookup = '';
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
   const have = cur.cards[id];
-  if (have && have.full && have.types && have.bt >= 2) return;
+  if (have && have.full && have.types && have.bt >= 2 && (have.img || have.bt >= 3)) return; // ohne Bild einmal mit Ersatzbild-Suche neu laden
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
     const cm = c.pricing?.cardmarket || {};
@@ -203,11 +203,12 @@ async function ensureCard(id, lang) {
     // Kampfwerte: KP, stärkster Angriff, Rückzug, Schwäche/Resistenz (Typen englisch)
     const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
     const atks = (c.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d);
-    const bt = E ? 2 : 0; // 2 = inkl. englischer Seltenheit
+    const bt = E ? 3 : 0; // 2 = inkl. englischer Seltenheit, 3 = Ersatzbild gesucht
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
-      img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null,
+      // Bild: Kartensprache, sonst die englische Ausgabe (gleiches Motiv), sonst ein vorhandenes
+      img: c.image ? c.image + '/low.webp' : E?.image ? E.image + '/low.webp' : (have?.img || ''), imgEn: !c.image && !!E?.image, price: typeof price === 'number' ? price : null,
       hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
       weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), rarEn: E?.rarity || '', bt
     };
@@ -945,7 +946,7 @@ async function openBattle() {
   if (arena) arena.stop(); arena = null;
   $('btEnd').hidden = true; $('btLog').textContent = ''; $('btCanvas').hidden = false; setSpeedBtn();
   show('battle');
-  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => !(s.cards[id]?.bt >= 2));
+  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => { const c = s.cards[id]; return !(c?.bt >= 2 && (c.img || c.bt >= 3)); });
   for (let i = 0; i < ids.length; i += 4) {
     $('btInfo').textContent = 'Lade Kartenwerte … ' + i + '/' + ids.length;
     await Promise.all(ids.slice(i, i + 4).map(id => ensureCard(id, s.lang)));
