@@ -2,6 +2,7 @@
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
   const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
+  const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -69,7 +70,7 @@
     }
     const out = [];
     // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
-    const w = c => boost && boost.has(c.id) ? SCAN_BOOST : 1;
+    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (STAR_CHANCE[c.stars || 0] ?? 1);
     while (out.length < k && pool.length) {
       let x = rnd() * pool.reduce((a, c) => a + w(c), 0), i = 0;
       while (i < pool.length - 1 && (x -= w(pool[i])) > 0) i++;
