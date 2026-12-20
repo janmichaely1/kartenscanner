@@ -42,7 +42,8 @@
     { id: 'pika10', icon: '🐭', title: 'Pikachu-Fan', text: '10 verschiedene Pikachus', test: s => s.pika >= 10 },
     { id: 'pika20', icon: '🐭', title: 'Pikachu-Sammler', text: '20 verschiedene Pikachus', test: s => s.pika >= 20 },
     { id: 'pika30', icon: '👑', title: 'Pikachu-König', text: '30 verschiedene Pikachus', test: s => s.pika >= 30 },
-    { id: 'leg10', icon: '🐉', title: 'Legendär', text: '10 verschiedene legendäre Pokémon', test: s => s.legends >= 10 }
+    { id: 'leg10', icon: '🐉', title: 'Legendär', text: '10 verschiedene legendäre Pokémon', test: s => s.legends >= 10 },
+    { id: 'champ', icon: '🏆', title: 'Champion', text: 'Deine Karte hat einen Kampf gewonnen', test: s => s.champ }
   ];
   // Wanted: alle 5 Funde ein neuer Orden (5, 10, 15, …)
   function wantedOrden(k) { return { id: 'wanted' + k, icon: '🎯', title: 'Kopfgeldjäger ×' + k, text: k + ' Wanted-Karten gefunden' }; }
@@ -53,13 +54,14 @@
 
   // sessions: [{scans, cards, wantedFound, shared}], mine(session) -> filter(scan)
   function stats(sessions, mine) {
-    const st = { total: 0, maxSame: 0, maxType: 0, types: 0, secret: false, trainer: 0, speed: false, pika: 0, legends: 0, wanted: 0 };
+    const st = { total: 0, maxSame: 0, maxType: 0, types: 0, secret: false, champ: false, trainer: 0, speed: false, pika: 0, legends: 0, wanted: 0 };
     const typeN = new Map(), pika = new Set(), leg = new Set();
     for (const s of sessions || []) {
       const own = (s.scans || []).filter(mine(s));
       const cards = s.cards || {};
       st.total += own.length;
       st.wanted += (s.wantedFound || []).length;
+      if ((s.battles || []).some(b => b.winner && mine(s)({ player: b.winner.player }))) st.champ = true;
       const same = new Map();
       for (const x of own) {
         const c = x.cardId ? cards[x.cardId] : null; if (!c) continue;

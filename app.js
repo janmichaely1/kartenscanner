@@ -193,17 +193,23 @@ let lastLookup = '';
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
   const have = cur.cards[id];
-  if (have && have.full && have.types) return;
+  if (have && have.full && have.types && have.bt) return;
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
     const cm = c.pricing?.cardmarket || {};
     const price = cm.trend ?? cm.avg ?? cm['trend-holo'] ?? cm['avg-holo'] ?? null;
-    let en = c.name, types = c.types || [], catEn = c.category || '';
-    if (lang !== 'en') { try { const e = await getJSON(API + 'en/cards/' + encodeURIComponent(id)); en = e.name || c.name; types = e.types || []; catEn = e.category || catEn; } catch (e) { types = null; } }
+    let en = c.name, types = c.types || [], catEn = c.category || '', E = c;
+    if (lang !== 'en') { try { E = await getJSON(API + 'en/cards/' + encodeURIComponent(id)); en = E.name || c.name; types = E.types || []; catEn = E.category || catEn; } catch (e) { types = null; E = null; } }
+    // Kampfwerte: KP, stärkster Angriff, Rückzug, Schwäche/Resistenz (Typen englisch)
+    const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
+    const atks = (c.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d);
+    const bt = E ? 1 : 0;
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
-      img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null
+      img: c.image ? c.image + '/low.webp' : (have?.img || ''), price: typeof price === 'number' ? price : null,
+      hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
+      weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), bt
     };
     save(); checkOrden();
   } catch (e) { /* offline: später erneut */ }
@@ -818,6 +824,8 @@ function renderRank() {
   if (isShared(cur)) ensureWatch(cur);
   const scans = visibleScans();
   renderWho();
+  const lb = (cur.battles || []).at(-1)?.winner;
+  $('rkChamp').innerHTML = lb ? '🏆 Letzter Champion: <b>' + esc(lb.name) + '</b>' + esc((lb.level > 1 ? ' · Lv ' + lb.level : '') + (lb.player ? ' · ' + lb.player : '')) : '';
   $('stTotal').textContent = scans.length;
   $('stUnique').textContent = new Set(scans.map(s => s.cardId || '?' + s.num)).size;
   let sum = 0, any = false;
@@ -888,6 +896,80 @@ $('rkList').addEventListener('click', e => {
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
 $('btnMore').onclick = () => openScan(cur);
+$('btnBattle').onclick = () => openBattle();
+
+// ---------- Kampfmodus (Free for all) ----------
+// Jede verschiedene Pokémon-Karte der Session kämpft (in gemeinsamen Sessions die aller Spieler).
+// Doppelte Karten = Level (+5 % pro Level). Besitzer = wer die Karte am häufigsten gezogen hat.
+let arena = null, btSpeed = (() => { try { return localStorage.getItem(KEY + '.speed') === '2' ? 2 : 1; } catch (e) { return 1; } })();
+function battleCards(s) {
+  const by = new Map();
+  for (const x of s.scans) {
+    if (!x.cardId) continue;
+    const e = by.get(x.cardId) || { n: 0, who: new Map() };
+    e.n++; if (x.player) e.who.set(x.player, (e.who.get(x.player) || 0) + 1);
+    by.set(x.cardId, e);
+  }
+  const out = [];
+  for (const [id, e] of by) {
+    const c = s.cards[id];
+    if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
+    const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
+    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner });
+  }
+  return out;
+}
+function setSpeedBtn() { $('btSpeed').textContent = '×2'; $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); if (arena) arena.speed = btSpeed; }
+$('btSpeed').onclick = () => { btSpeed = btSpeed === 2 ? 1 : 2; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); };
+$('btBack').onclick = () => { if (arena) arena.stop(); arena = null; renderRank(); show('rank'); };
+async function openBattle() {
+  if (!cur) return;
+  const s = cur;
+  if (arena) arena.stop(); arena = null;
+  $('btEnd').hidden = true; $('btLog').textContent = ''; $('btCanvas').hidden = false; setSpeedBtn();
+  show('battle');
+  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => !s.cards[id]?.bt);
+  for (let i = 0; i < ids.length; i += 4) {
+    $('btInfo').textContent = 'Lade Kartenwerte … ' + i + '/' + ids.length;
+    await Promise.all(ids.slice(i, i + 4).map(id => ensureCard(id, s.lang)));
+    if (cur !== s || !$('battle').classList.contains('on')) return;
+  }
+  const cards = battleCards(s);
+  if (cards.length < 2) {
+    $('btInfo').textContent = ''; $('btCanvas').hidden = true;
+    $('btEnd').hidden = false;
+    $('btEnd').innerHTML = '<p>Für einen Kampf braucht es mindestens 2 Pokémon-Karten mit Werten.' + (ids.length ? ' Einige Kartenwerte konnten nicht geladen werden (Internet?).' : '') + '</p><button class="pri" id="btRank">Zur Übersicht</button>';
+    return;
+  }
+  const sim = new Battle.Sim(cards);
+  let lastInfo = 0;
+  arena = new Battle.Arena($('btCanvas'), sim, {
+    onFrame(sm) {
+      const now = performance.now(); if (now - lastInfo < 250) return; lastInfo = now;
+      $('btInfo').textContent = 'Im Ring ' + sm.alive().length + ' · Warteschlange ' + sm.queue.length + ' · K.o. ' + sm.ko.length + ' von ' + sm.total;
+    },
+    onKo(ev) { $('btLog').textContent = ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'; },
+    onEnd(sm) { if (cur === s) battleEnd(s, sm); }
+  });
+  arena.speed = btSpeed; arena.start();
+}
+function battleEnd(s, sm) {
+  const w = sm.ranking[0];
+  (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, img: w.img, player: w.owner || (s.shared ? s.shared.me : ''), level: w.level } });
+  if (s.battles.length > 20) s.battles.splice(0, s.battles.length - 20);
+  save();
+  const tag = f => (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
+  $('btEnd').hidden = false;
+  $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? w.img.replace('/low.webp', '/high.webp') : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
+    '<ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
+    '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btRank">Zur Übersicht</button></div>';
+  setTimeout(() => $('btEnd').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  checkOrden();
+}
+$('btEnd').onclick = e => {
+  if (e.target.id === 'btAgain') openBattle();
+  else if (e.target.id === 'btRank') $('btBack').click();
+};
 $('btnHome').onclick = () => { renderHome(); show('home'); };
 
 function shareText() {

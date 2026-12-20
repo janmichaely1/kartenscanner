@@ -130,6 +130,24 @@ a{color:var(--acc)}
 #ordenPop .big{font-size:84px;line-height:1;width:140px;height:140px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffcc3344,#0000 70%);border:3px solid var(--acc);animation:opIn .5s ease-out}
 @keyframes opIn{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 .caseBtn{width:100%;margin:0 0 12px}
+.bthead{display:flex;gap:8px;align-items:center;padding:0 0 8px}
+.bthead .grow{flex:1;min-width:0}
+.bthead b{font-size:15px}
+.bthead #btInfo{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bthead button{min-height:34px;padding:0 12px;flex:none}
+#btSpeed[aria-pressed=true]{background:var(--acc);color:#1b1400}
+#btCanvas{display:block;width:min(100%,calc(70vh * 0.75));margin:0 auto;aspect-ratio:3/4;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:10px;background:#0a0a22;border:2px solid #3a3452}
+#btCanvas[hidden]{display:none}
+#btLog{text-align:center;min-height:20px;margin:8px 0}
+.champ{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#3a2c08,#1c1a2e);border:2px solid var(--acc);border-radius:16px;padding:12px;margin:6px 0 12px}
+.champ img{width:96px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;box-shadow:0 0 24px #ffcc3366}
+.champ h3{margin:2px 0;font-size:22px;color:var(--acc)}
+.btRank{margin:0 0 12px;padding-left:28px}
+.btRank li{padding:5px 0;border-bottom:1px solid var(--line)}
+.btRank li span{margin-left:6px;font-size:13px}
+.btAct{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rkChamp{font-size:13px;margin:-4px 0 8px}
+#rkChamp:empty{display:none}
 #caseGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:16px;background:linear-gradient(#3a2414,#24160c);border:3px solid #6b4423;box-shadow:inset 0 2px 12px #0008}
 .medal{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 4px;border-radius:12px;background:#0003;min-height:118px}
 .medal .mi{width:54px;height:54px;display:grid;place-items:center;font-size:30px;border-radius:50%;border:2px dashed #fff3;color:#fff4;font-weight:700}
@@ -267,6 +285,13 @@ a{color:var(--acc)}
   <div id="caseGrid"></div>
 </div></section>
 
+<section id="battle" class="screen"><div class="wrap">
+  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b>⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button></div>
+  <canvas id="btCanvas" width="216" height="288" aria-label="Kampfarena"></canvas>
+  <p id="btLog" class="muted" aria-live="polite"></p>
+  <div id="btEnd" hidden></div>
+</div></section>
+
 <section id="rank" class="screen"><div class="wrap">
   <div class="head"><div class="grow"><div id="rkMeta" class="muted"></div><h2 id="rkTitle">Rangliste</h2></div><button id="btnCase" class="ghost" aria-label="Orden-Schatulle">🏅</button><button id="btnHome" class="ghost">Alle Sessions</button></div>
   <div class="stats">
@@ -276,6 +301,7 @@ a{color:var(--acc)}
     <div class="stat wt" id="stWanted"></div>
   </div>
   <div id="rkFlag"></div>
+  <div id="rkChamp" class="muted"></div>
   <div id="rkWho" class="who"></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-v="cards" aria-selected="true">Karten</button>
@@ -287,6 +313,7 @@ a{color:var(--acc)}
   <p class="muted">Richtwert = Cardmarket-Trend über alle Sprachen (TCGdex), nur zur Orientierung. Den genauen Preis in deiner Sprache zeigt „Cardmarket“.</p>
   <div id="rankAct">
     <button id="btnMore" class="pri">Weiter scannen</button>
+    <button id="btnBattle" class="pri">⚔️ Kampf</button>
     <button id="btnInvite" class="pri" hidden>Leute einladen</button>
     <button id="btnShare">Teilen</button>
     <button id="btnCsv">Export (CSV)</button>
@@ -328,7 +355,8 @@ a{color:var(--acc)}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
-<script src="orden.js?v=2"></script>
-<script src="app.js?v=22"></script>
+<script src="orden.js?v=3"></script>
+<script src="battle.js?v=1"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
