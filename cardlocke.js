@@ -1,7 +1,7 @@
 // Cardlocke: Spielregeln eines Runs (ohne DOM, in Node testbar).
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
-  const MAX_TEAM = 5, MAX_FOES = 10;
+  const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3;
   const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -72,7 +72,7 @@
   function applyPick(run, pick, releaseIdx) {
     const have = run.team.find(m => m.id === pick.id);
     if (have) { have.level++; if (pick.shiny) have.shiny = true; nextPhase(run); return 'levelup'; }
-    if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'add'; }
+    if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, run.team.length || run.wins ? 1 : START_LEVEL, pick.shiny)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
     run.team[releaseIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replaced';
   }
