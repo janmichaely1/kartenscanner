@@ -1261,6 +1261,8 @@ function clRender() {
       h += '<div class="clGym"><div class="em">' + g.emoji + '</div><div class="muted">Arenakampf · ' + esc(TYPE_DE[r.gym.type]) + '</div><h3>' + esc(g.name) + ', ' + esc(g.title) + '</h3><p>„' + esc(g.quote) + '“</p>' +
         '<p class="muted">' + n + ' Gegner · Level ' + lv + ' · Sieg: alle deine Karten +1 Level</p></div>';
     } else h += '<h3>Stufe ' + r.stage + '</h3><p class="muted">' + n + (n === 1 ? ' Gegner' : ' Gegner') + ' · Level ' + lv + '</p>';
+    const ar = Battle.ARENAS[r.arena || 'classic'];
+    h += '<p class="arenaTag">' + ar.em + ' Arena: <b>' + esc(ar.n) + '</b>' + (ar.fall ? ' · Absturz am Rand' : ' · Wände, kein Absturz') + ((ar.haz || []).some(z => z.k === 'lava') ? ' · Lava!' : (ar.haz || []).length ? ' · Sumpf' : '') + ((ar.obst || []).length ? ' · zerstörbare Hindernisse' : '') + (ar.kb ? ' · rutschig' : '') + '</p>';
     h += r.team.length ? '<button class="pri" id="clGo" style="width:100%">Kampf starten</button>' : '<p class="muted">Kein Pokémon mehr im Team.</p>';
   }
   $('clPanel').innerHTML = h; clPopSet('');
@@ -1327,7 +1329,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clRender();
   $('btCanvas').hidden = false; $('btLog').textContent = r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : '';
-  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true });
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic' });
   let lastInfo = 0;
   arena = new Battle.Arena($('btCanvas'), sim, {
     onFrame(sm) {
@@ -1352,17 +1354,18 @@ function clFightEnd(s, sm) {
     const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
-    const wr = CL.afterWin(r, { ko: lost, kills }, Math.random), ups = {}; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const wr = CL.afterWin(r, { ko: lost, kills }, Math.random), ups = {}, arNew = wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
     clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>Du bekommst den ' + esc(gym.badge) + '. Alle deine Karten steigen ein Level.' : '') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
       Object.entries(ups).map(([id, n]) => '<br>⬆️ ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.O.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + (r.team.find(m => m.id === id)?.level || '') + ').').join('') +
-      (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') };
+      (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') +
+      (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: <b>' + esc(arNew.n) + '</b>.' : '') };
   } else {
-    const out = CL.afterLoss(r);
+    const arOld = r.arena, out = CL.afterLoss(r, Math.random), arNew = r.arena !== arOld && Battle.ARENAS[r.arena];
     clMsg = { cls: 'lose', html: '<b>Niederlage auf Stufe ' + stage + '.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.lose) + '“' : '') +
-      (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') };
+      (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: <b>' + esc(arNew.n) + '</b>.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') };
   }
   save();
   $('btCanvas').hidden = true; $('btInfo').textContent = '';

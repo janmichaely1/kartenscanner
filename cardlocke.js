@@ -36,7 +36,7 @@
   const pickOne = (a, rnd) => a[Math.floor(rnd() * a.length)];
 
   function newRun(mode) {
-    return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
+    return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], arena: 'classic', arenaSince: 0, bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
   }
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
@@ -150,10 +150,21 @@
     const event = won >= EVENT_FROM && rnd() < EVENT_RATE ? pickOne(EVENTS, rnd) : null;
     const gymNext = won >= GYM_FROM && rnd() < GYM_RATE;
     run.event = event ? { type: event } : null; run.gymNext = gymNext;
+    const arenaChanged = rollArena(run, rnd);
     run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
-    return { event, gymNext, levelUps };
+    return { event, gymNext, levelUps, arenaChanged };
   }
-  function afterLoss(run) {
+  // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
+  function rollArena(run, rnd) {
+    const since = run.arenaSince || 0;
+    if (rnd() < 0.03 + 0.01 * since) {
+      const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic'));
+      run.arena = pickOne(ids, rnd); run.arenaSince = 0; return run.arena;
+    }
+    run.arenaSince = since + 1; return null;
+  }
+  function afterLoss(run, rnd) {
+    rollArena(run, rnd || Math.random);
     run.gym = null; run.gymNext = false; run.event = null;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
@@ -243,7 +254,7 @@
   }
 
   const api = {
-    MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

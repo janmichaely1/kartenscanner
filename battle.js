@@ -5,11 +5,45 @@
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0', ice: '#9fe7ff' };
   const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, EX_MALUS = 0.8;
 
-  // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
-  const AX = 108, AY = 188, ARX = 88, ARY = 74;
-  // Rand des Steinrings: wer per Rückstoß darüber hinaus fliegt, stürzt ab (Ring-out)
-  const EDGE_X = 108, EDGE_Y = 182, EDGE_RX = 104, EDGE_RY = 97;
-  const offEdge = f => Math.hypot((f.x - EDGE_X) / EDGE_RX, (f.y - EDGE_Y) / EDGE_RY) > 1;
+  // Arena-Geometrie: siehe ARENAS (Steinring = classic)
+
+  // ---- Arenen: Form der Kampffläche, Absturz ja/nein, Hindernisse (zerstörbar, halten Geschosse auf), Gefahrenzonen ----
+  // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall)
+  const ARENAS = {
+    classic: { n: 'Steinring', em: '🏛️', feet: { e: [108, 188, 88, 74] }, edge: { e: [108, 182, 104, 97] }, fall: true },
+    volcano: { n: 'Vulkankrater', em: '🌋', fall: false, feet: { p: [[28, 104], [188, 104], [204, 186], [188, 268], [28, 268], [12, 186]] },
+      haz: [{ k: 'lava', x: 108, y: 186, rx: 28, ry: 19, dps: 0.06 }],
+      obst: [{ x: 54, y: 138, r: 8, kind: 'basalt', hp: 170 }, { x: 162, y: 138, r: 8, kind: 'basalt', hp: 170 }, { x: 108, y: 246, r: 8, kind: 'basalt', hp: 170 }] },
+    forest: { n: 'Waldlichtung', em: '🌲', fall: false, feet: { e: [108, 186, 92, 80] },
+      obst: [{ x: 60, y: 150, r: 8, kind: 'tree', hp: 130 }, { x: 156, y: 150, r: 8, kind: 'tree', hp: 130 }, { x: 108, y: 200, r: 8, kind: 'tree', hp: 130 }, { x: 50, y: 232, r: 8, kind: 'tree', hp: 130 }, { x: 166, y: 232, r: 8, kind: 'tree', hp: 130 }] },
+    temple: { n: 'Tempelruine', em: '🗿', fall: true, feet: { p: [[58, 110], [158, 110], [194, 148], [194, 228], [158, 266], [58, 266], [22, 228], [22, 148]] },
+      edge: { p: [[52, 98], [164, 98], [206, 142], [206, 234], [164, 278], [52, 278], [10, 234], [10, 142]] },
+      obst: [{ x: 66, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 150, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 66, y: 226, r: 7, kind: 'pillar', hp: 120 }, { x: 150, y: 226, r: 7, kind: 'pillar', hp: 120 }] },
+    glacier: { n: 'Eisscholle', em: '🧊', fall: true, kb: 1.35, feet: { e: [108, 190, 84, 70] }, edge: { e: [108, 188, 96, 82] },
+      obst: [{ x: 72, y: 166, r: 7, kind: 'crystal', hp: 100 }, { x: 146, y: 210, r: 7, kind: 'crystal', hp: 100 }, { x: 116, y: 150, r: 6, kind: 'crystal', hp: 80 }] },
+    bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, feet: { p: [[10, 152], [206, 152], [206, 226], [10, 226]] }, edge: { p: [[-4, 140], [220, 140], [220, 238], [-4, 238]] },
+      obst: [{ x: 66, y: 189, r: 6, kind: 'lantern', hp: 90 }, { x: 150, y: 189, r: 6, kind: 'lantern', hp: 90 }] },
+    graveyard: { n: 'Geisterfriedhof', em: '🪦', fall: false, feet: { p: [[36, 106], [150, 100], [202, 150], [194, 262], [72, 272], [14, 196]] },
+      haz: [{ k: 'swamp', x: 146, y: 234, rx: 24, ry: 14, dps: 0.03, slow: true }],
+      obst: [{ x: 60, y: 142, r: 7, kind: 'grave', hp: 110 }, { x: 150, y: 140, r: 7, kind: 'grave', hp: 110 }, { x: 66, y: 232, r: 7, kind: 'grave', hp: 110 }, { x: 112, y: 184, r: 7, kind: 'grave', hp: 110 }] }
+  };
+  const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
+  const inHaz = (h, x, y) => Math.hypot((x - h.x) / h.rx, (y - h.y) / h.ry) < 1;
+  const shapeCenter = sh => sh.e ? [sh.e[0], sh.e[1]] : [sh.p.reduce((a, q) => a + q[0], 0) / sh.p.length, sh.p.reduce((a, q) => a + q[1], 0) / sh.p.length];
+  // Punkt in die Fläche ziehen (m < 1: etwas weiter nach innen)
+  function clampShape(sh, x, y, m = 1) {
+    if (sh.e) { const [cx, cy, rx, ry] = sh.e, e = Math.hypot((x - cx) / (rx * m), (y - cy) / (ry * m)); return e > 1 ? [cx + (x - cx) / e, cy + (y - cy) / e] : [x, y]; }
+    const [cx, cy] = shapeCenter(sh);
+    if (m < 1) { const q = clampShape(sh, x, y); const d = 1 - m; return [q[0] + (cx - q[0]) * d, q[1] + (cy - q[1]) * d]; }
+    if (inPoly(sh.p, x, y)) return [x, y];
+    let best = null, bd = 1e9;
+    for (let i = 0, j = sh.p.length - 1; i < sh.p.length; j = i++) {
+      const [ax, ay] = sh.p[j], [bx, by] = sh.p[i], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L));
+      const px = ax + vx * q, py = ay + vy * q, d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [px, py]; }
+    }
+    const l = Math.hypot(cx - best[0], cy - best[1]) || 1; return [best[0] + (cx - best[0]) / l * 0.6, best[1] + (cy - best[1]) / l * 0.6];
+  }
   // Wasser-Pokémon, die nach Eis aussehen (Eis-Typ in den Spielen): bekommen Eis-Attacken
   const ICE = new Set(['articuno', 'dewgong', 'cloyster', 'jynx', 'lapras', 'sneasel', 'swinub', 'piloswine', 'delibird', 'smoochum', 'snorunt', 'glalie', 'spheal', 'sealeo', 'walrein', 'regice',
     'snover', 'abomasnow', 'weavile', 'glaceon', 'mamoswine', 'froslass', 'vanillite', 'vanillish', 'vanilluxe', 'cubchoo', 'beartic', 'cryogonal', 'kyurem', 'amaura', 'aurorus', 'bergmite', 'avalugg',
@@ -308,6 +342,8 @@
     constructor(cards, rnd = Math.random, opts = {}) {
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.rocks = [];
       this.teams = !!opts.teams;
+      this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = ARENAS[this.arenaId];
+      for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.queue = cards.map(makeFighter);
       if (!this.teams) for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
       this.total = this.queue.length;
@@ -328,13 +364,34 @@
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
-      f.x = AX + Math.cos(ang) * ARX * rr; f.y = AY + Math.sin(ang) * ARY * rr;
+      [f.x, f.y] = this.spawnPos(ang, rr);
       if (f.mew) this.mewRoll(f);
       f.trig = trigOf(f.def, f.k);
       f.mspd = 26 * (2.4 / f.cd); f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
+    }
+    // Startplatz: auf einem Bogen der Fläche, nicht in Hindernissen oder Gefahrenzonen
+    spawnPos(ang, rr) {
+      const sh = this.arena.feet, [cx, cy] = shapeCenter(sh);
+      let rx = 88, ry = 74;
+      if (sh.e) { rx = sh.e[2]; ry = sh.e[3]; } else { const xs = sh.p.map(q => q[0]), ys = sh.p.map(q => q[1]); rx = (Math.max(...xs) - Math.min(...xs)) / 2; ry = (Math.max(...ys) - Math.min(...ys)) / 2; }
+      let [x, y] = clampShape(sh, cx + Math.cos(ang) * rx * rr, cy + Math.sin(ang) * ry * rr, 0.92);
+      for (let k = 0; k < 40; k++) {
+        const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = (this.arena.haz || []).find(h => Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1);
+        if (!o && !h) break;
+        const c = o || h, dx = x - c.x || 0.5, dy = y - c.y || 0.5, l = Math.hypot(dx, dy) || 1; x += dx / l * 3; y += dy / l * 3; [x, y] = clampShape(sh, x, y, 0.95);
+      }
+      return [x, y];
+    }
+    clampXY(x, y, m = 1) { return clampShape(this.arena.feet, x, y, m); }
+    offEdge(f) { return this.arena.fall && !inShape(this.arena.edge || this.arena.feet, f.x, f.y); }
+    // Hindernis nimmt Schaden; bei 0 KP bricht es (Felsgrab-Brocken ohne KP bleiben ganz)
+    hitObst(o, d) {
+      if (!(o.hp > 0) || o.until <= this.t) return;
+      o.hp -= Math.max(1, Math.round(d)); o.hitT = this.t; this.events.push({ e: 'ohit', o, t: this.t });
+      if (o.hp <= 0) { o.hp = 0; o.until = this.t; this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t }); }
     }
     alive() { return this.slots.filter(f => f && f.alive); }
     foesOf(a) { return this.alive().filter(x => x !== a && (!this.teams || x.team !== a.team)); }
@@ -347,12 +404,12 @@
     collide(f) {
       for (const o of this.rocks) { const dx = f.x - o.x, dy = (f.y - o.y) / 0.75, d = Math.hypot(dx, dy), m = o.r + 9; if (d < m) { const k = d ? m / d : 1; f.x = o.x + (d ? dx * k : m); f.y = o.y + (d ? dy * k : 0) * 0.75; } }
     }
-    clamp(f) { const ex = (f.x - AX) / ARX, ey = (f.y - AY) / ARY, e = Math.hypot(ex, ey); if (e > 1) { f.x = AX + ex / e * ARX; f.y = AY + ey / e * ARY; } }
+    clamp(f) { [f.x, f.y] = clampShape(this.arena.feet, f.x, f.y); }
     move(f, dt) {
       const t = this.t;
       if (t - f.enterT < 0.5) return;
       // Rückstoß und Sprung haben Vorrang
-      if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (offEdge(f)) this.ringOut(f, f.kb.src); f.moving = true; return; }
+      if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (this.offEdge(f)) this.ringOut(f, f.kb.src); else if (!this.arena.fall) this.clamp(f); f.moving = true; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.para > t || f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
       if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
@@ -372,6 +429,10 @@
         if (d < 1 && d > 0) { vx += dx / d * (1 - d) * 2.2; vy += dy / d * (1 - d) * 2.2; }
         else if (d === 0) vx += this.rnd() - 0.5;
       }
+      for (const h of this.arena.haz || []) { // Gefahrenzonen meiden: hinaus laufen, nicht hinein
+        const hx = (f.x - h.x) / (h.rx + 8), hy = (f.y - h.y) / (h.ry + 8), hd = Math.hypot(hx, hy) || 0.01, nx = hx / hd, ny = hy / hd;
+        if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
+      }
       const sp = f.mspd * (f.st.slow > t ? 0.55 : 1);
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f); this.clamp(f);
       f.moving = Math.hypot(vx, vy) > 0.2;
@@ -387,13 +448,17 @@
           if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, f.st.poison.dps, 'poison', f.st.poison.src);
           if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
+        for (const h of this.arena.haz || []) if (f.alive && inHaz(h, f.x, f.y)) { // Lava / Sumpf: Schaden alle 0,5 s
+          if (h.slow) f.st.slow = Math.max(f.st.slow || 0, t + 0.6);
+          f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
+        }
         if (!f.alive) continue;
         this.move(f, dt);
         if (f.moves.length > 1) this.pickMove(f);
         if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
       }
       this.updateZones(dt);
-      for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
+      for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
       const teamEnd = this.teams && new Set(this.alive().map(f => f.team)).size <= 1;
@@ -418,7 +483,7 @@
           const dd = ell(f.x, f.y, z.x, z.y); if (dd > z.r * 1.5 || dd < 2) continue;
           const ux = (z.x - f.x) / (Math.hypot(z.x - f.x, z.y - f.y) || 1), uy = (z.y - f.y) / (Math.hypot(z.x - f.x, z.y - f.y) || 1);
           f.x += ux * d.pull * dt; f.y += uy * d.pull * dt;
-          if (d.pull < 0 && offEdge(f)) this.ringOut(f, a); else if (!(f.kb && f.kb.until > t)) this.clamp(f);
+          if (d.pull < 0 && this.offEdge(f)) this.ringOut(f, a); else if (!(f.kb && f.kb.until > t)) this.clamp(f);
         }
         if (t >= z.next) {
           z.next += d.tick;
@@ -482,7 +547,7 @@
       let ex, ey;
       if (d.arch === 'dashline') { // durch das Ziel hindurch rasen, im Ring bleiben
         ex = a.x + ux * d.len; ey = a.y + uy * d.len;
-        const e = Math.hypot((ex - AX) / ARX, (ey - AY) / ARY); if (e > 1) { ex = AX + (ex - AX) / e; ey = AY + (ey - AY) / e; }
+        [ex, ey] = this.clampXY(ex, ey);
         a.dash = { x: ex, y: ey, until: t + delay };
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
@@ -495,7 +560,7 @@
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
     }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t || b.item === 'heavy') return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t || b.item === 'heavy') return; k *= this.arena.kb || 1; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     ringOut(f, src) {
       if (!f.alive) return;
       f.fallT = this.t; f.kb = null;
@@ -537,6 +602,7 @@
     // Fläche: alle Gegner im Radius, Schaden fällt zum Rand ab, Rückstoß nach außen
     area(a, x, y, r, mult, knock, def, extra = {}) {
       let n = 0;
+      for (const o of this.rocks) if (o.hp > 0 && Math.hypot(o.x - x, (o.y - y) / 0.75) <= r + o.r) this.hitObst(o, a.dmg * mult * 0.8); // Flächen beschädigen Hindernisse
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
         const fall = 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
@@ -571,7 +637,7 @@
       switch (d.arch) {
         case 'proj': {
           const rock = this.rocks.find(o => { const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
-          if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); return; }
+          if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); this.hitObst(rock, a.dmg); return; }
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           this.hitUnit(a, b, a.dmg, d, { fx: 1 }); return;
         }
@@ -582,7 +648,9 @@
           this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1; break;
         }
         case 'beam': {
-          const len = d.range, x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
+          let len = d.range; // Hindernisse stoppen den Strahl
+          for (const o of this.rocks) { if (!(o.hp > 0)) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w || 8) + o.r) { len = al; this.hitObst(o, a.dmg * (d.mult || 1)); } }
+          const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: p.ax, y: p.ay, x2, y2, w: d.w, ux: p.ux, uy: p.uy, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
           for (const f of this.foesOf(a)) {
             const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy, perp = Math.abs(rx * p.uy - ry * p.ux);
@@ -592,7 +660,7 @@
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           if (d.ride) { // Surfer: der Angreifer reitet auf der Welle mit (so schnell wie die Wellenfront)
             let ex = a.x + p.ux * d.ride, ey = a.y + p.uy * d.ride;
-            const e = Math.hypot((ex - AX) / ARX, (ey - AY) / ARY); if (e > 0.95) { ex = AX + (ex - AX) / e * 0.95; ey = AY + (ey - AY) / e * 0.95; }
+            [ex, ey] = this.clampXY(ex, ey, 0.95);
             const dur = 0.55 * Math.hypot(ex - a.x, ey - a.y) / len;
             a.dash = { x: ex, y: ey, until: t + dur }; a.surfUntil = t + dur + 0.1; a.kb = null;
           }
@@ -641,7 +709,7 @@
           for (let i = 0; i < d.cnt; i++) { // Lavabomben fliegen aus dem Krater, ein Teil gezielt auf Gegner in der Nähe
             const ang = this.rnd() * Math.PI * 2, rr = 14 + Math.sqrt(this.rnd()) * (d.spread - 14), f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
             let bx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, by = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
-            const e = Math.hypot((bx - AX) / ARX, (by - AY) / ARY); if (e > 0.98) { bx = AX + (bx - AX) / e * 0.98; by = AY + (by - AY) / e * 0.98; }
+            [bx, by] = this.clampXY(bx, by, 0.98);
             const t0 = t + 0.2 + i * d.gap, at = t0 + d.fall;
             this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26, x: bx, y: by, t0, t1: at });
             this.pending.push({ sub: true, at, a, def: d, x: bx, y: by, mult: d.bomb, knock: 6, vis: 'boom' });
@@ -681,7 +749,7 @@
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
       if (b.item === 'berry' && !b.berryUsed && b.hp > 0 && b.hp < b.maxHp * 0.3) { b.berryUsed = true; this.heal(b, Math.round(b.maxHp * 0.25)); this.events.push({ e: 'berry', f: b, t: this.t }); }
-      if (kind === 'burn' || kind === 'poison') this.events.push({ e: 'dot', b, d, kind, t: this.t });
+      if (kind === 'burn' || kind === 'poison' || kind === 'lava' || kind === 'swamp') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
@@ -786,6 +854,68 @@
     return cv;
   }
 
+
+  // ---- Arena-Hintergründe (einmal je Arena gemalt) ----
+  const growShape = (sh, g) => {
+    if (sh.e) return { e: [sh.e[0], sh.e[1], sh.e[2] + g, sh.e[3] + g] };
+    const [cx, cy] = shapeCenter(sh); return { p: sh.p.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / l * g, y + (y - cy) / l * g]; }) };
+  };
+  const THEME = {
+    volcano: { sky: ['#1a0606', '#3a0c08', '#6a1a0c', '#a8340f'], floorA: '#2e2a2c', floorB: '#383236', line: '#1e1a1c', crack: '#c8401a', rim: '#5a4a48', rimD: '#3a2e2c', out: '#1a1214', out2: '#2a1a16', outGlow: '#8a2a0a' },
+    forest: { sky: ['#06141a', '#0a2026', '#10302e', '#1a4032'], floorA: '#2f6a2a', floorB: '#3a7a30', line: '#2a5e26', crack: '#e8d84a', rim: '#1f4a1c', rimD: '#163a16', out: '#0f2a12', out2: '#173a18', outGlow: '#0a1e0c' },
+    temple: { sky: ['#2a1030', '#5a2040', '#a8482e', '#e8883a'], floorA: '#b89a6a', floorB: '#c8aa78', line: '#8a7048', crack: '#6a5434', rim: '#8a7048', rimD: '#5a4630', out: '#0a0812', out2: '#120e1c', outGlow: '#2a1a3a' },
+    glacier: { sky: ['#06102a', '#0e1e44', '#16305a', '#1e4a6a'], floorA: '#cfeeff', floorB: '#e6f8ff', line: '#9fd0ec', crack: '#7ab8de', rim: '#f4fcff', rimD: '#9fd0ec', out: '#0e3a5e', out2: '#164a72', outGlow: '#2a6a9a' },
+    bridge: { sky: ['#2a6ad8', '#4a8ae8', '#7ab0f4', '#a8d0ff'], floorA: '#8a5a30', floorB: '#9a6838', line: '#5a3a1c', crack: '#6a4626', rim: '#d8c8a8', rimD: '#8a7a5a', out: '#a8d0ff', out2: '#bcdcff', outGlow: '#ffffff' },
+    graveyard: { sky: ['#0a0816', '#16102a', '#24183e', '#342452'], floorA: '#2a3424', floorB: '#33402a', line: '#222a1c', crack: '#4a3a2a', rim: '#3a3a44', rimD: '#26262e', out: '#120e18', out2: '#1a1622', outGlow: '#2a2438' }
+  };
+  const bgCache = {};
+  function buildArenaBg(id) {
+    if (bgCache[id]) return bgCache[id];
+    const def = ARENAS[id], T = THEME[id];
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
+    const set = (x, y, c) => { const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+    const C = {}; for (const k of Object.keys(T)) if (k !== 'sky') C[k] = hex(T[k]);
+    const SKY = T.sky.map(hex), floor = growShape(def.feet, 9), rim = growShape(def.feet, 14), [fcx, fcy] = shapeCenter(def.feet);
+    const skyTo = id === 'bridge' ? H : 64;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+      if (inShape(floor, x, y)) { // Boden
+        let c;
+        if (id === 'bridge') { const pl = Math.floor(x / 7); c = x % 7 === 0 ? C.line : (hash(pl, 3) > 0.5 ? C.floorA : C.floorB); if (h > 0.985) c = C.crack; }
+        else if (id === 'forest' || id === 'graveyard') { c = h > 0.55 ? C.floorB : C.floorA; if (h > 0.985) c = C.crack; if (id === 'graveyard' && hash(x >> 2, y >> 2) > 0.8) c = C.line; }
+        else { const tx = Math.floor((x + 400) / 12), ty = Math.floor((y + 400) / 10), ln = (x + 400) % 12 === 0 || (y + 400) % 10 === 0; c = ln ? C.line : ((tx + ty) % 2 ? C.floorA : C.floorB); if (hash(tx, ty) > 0.86 && h > 0.6) c = C.crack; }
+        set(x, y, c); continue;
+      }
+      if (inShape(rim, x, y)) { set(x, y, y < fcy ? C.rim : C.rimD); continue; }
+      if (y < skyTo) { const v = Math.min(2.999, (y / skyTo) * 3), i = Math.floor(v), f = v - i; let c = f > b ? SKY[i + 1] : SKY[i]; if (id !== 'bridge' && h > 0.995) c = hex('#e8e4ff'); set(x, y, c); continue; }
+      // außerhalb der Kampffläche
+      let c = h > 0.8 ? C.out2 : C.out;
+      if (id === 'volcano' && Math.abs(Math.sin(x * 0.07 + y * 0.05) + Math.sin(x * 0.03 - y * 0.09)) < 0.06) c = C.outGlow;
+      if (id === 'glacier' && (y + Math.round(Math.sin(x * 0.2) * 2)) % 9 === 0) c = C.outGlow;
+      if (id === 'temple') { const v = Math.min(1, (y - 64) / 200); c = v + b * 0.3 > 0.7 ? C.out : C.out2; if (h > 0.997) c = hex('#8a7ab8'); }
+      if (id === 'bridge') { const v = Math.min(2.999, (y / H) * 3), i = Math.floor(v); c = SKY[i + 1] || SKY[3]; }
+      set(x, y, c);
+    }
+    ctx.putImageData(im, 0, 0);
+    const R = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+    const blob = (x, y, r, c, ry = r) => { ctx.fillStyle = c; for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); ctx.fillRect(Math.round(x - w), Math.round(y + j), w * 2 + 1, 1); } };
+    // Gefahrenzonen
+    for (const hz of def.haz || []) {
+      if (hz.k === 'lava') { blob(hz.x, hz.y, hz.rx + 3, '#3a1a10', hz.ry + 3); blob(hz.x, hz.y, hz.rx, '#c8401a', hz.ry); blob(hz.x, hz.y, hz.rx - 4, '#ff7a1f', hz.ry - 3); blob(hz.x - 4, hz.y - 2, hz.rx - 12, '#ffc83a', hz.ry - 8); }
+      else { blob(hz.x, hz.y, hz.rx + 2, '#1a2414', hz.ry + 2); blob(hz.x, hz.y, hz.rx, '#3a5a2a', hz.ry); blob(hz.x + 3, hz.y + 1, hz.rx - 6, '#4a6e30', hz.ry - 4); }
+    }
+    // Kulisse oben
+    if (id === 'volcano') { ctx.fillStyle = '#140808'; for (let x = 0; x < W; x++) { const hh = Math.max(0, 40 - Math.abs(x - 140) * 0.55) + 8 + Math.sin(x * 0.3) * 2; ctx.fillRect(x, 64 - hh, 1, hh); } R('#ff6a1f', 136, 24, 9, 2); R('#ffb02e', 138, 23, 5, 1); }
+    if (id === 'forest') { for (let i = 0; i < 18; i++) { const x = i * 13 - 4 + hash(i, 1) * 6, hh = 30 + hash(i, 2) * 22; ctx.fillStyle = i % 2 ? '#0a1a12' : '#0d2216'; for (let j = 0; j < hh; j++) ctx.fillRect(Math.round(x + 7 - j * 0.32), Math.round(64 - j), Math.max(1, Math.round(j * 0.64)), 1); } }
+    if (id === 'temple') { for (const [x, hh] of [[14, 36], [44, 22], [170, 30], [198, 40]]) { R('#3a2030', x - 6, 64 - hh, 12, hh); R('#4a2a3a', x - 8, 64 - hh - 3, 16, 3); } blob(108, 30, 10, '#ffd08a'); }
+    if (id === 'glacier') { for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.35; R(['#4affb0', '#8a6aff', '#4ac8ff'][i], 0, 14 + i * 7, W, 3); } ctx.globalAlpha = 1; for (const [x, w, hh] of [[30, 40, 20], [150, 54, 26], [98, 24, 12]]) { ctx.fillStyle = '#d4f0ff'; for (let j = 0; j < hh; j++) ctx.fillRect(x - w / 2 + j * 0.7, 64 - j, Math.max(1, w - j * 1.4), 1); } }
+    if (id === 'bridge') { for (const [x, y, r] of [[30, 30, 12], [52, 34, 9], [160, 20, 14], [184, 26, 9], [20, 262, 16], [64, 270, 12], [170, 258, 18], [200, 248, 10], [110, 120, 9], [180, 112, 8], [40, 118, 10]]) { blob(x, y + 2, r, '#d8ecff', r * 0.6); blob(x, y, r, '#ffffff', r * 0.55); }
+      for (const yy of [148, 228]) { R('#6a4626', 0, yy, W, 2); for (let x = 4; x < W; x += 24) { R('#4a2e18', x, yy - 6, 3, 9); R('#8a6a46', x, yy - 7, 3, 1); } } }
+    if (id === 'graveyard') { blob(160, 22, 9, '#e8e4c8'); blob(163, 20, 8, '#342452'); ctx.fillStyle = '#0c0a14'; for (const x0 of [20, 70, 196]) { R('#0c0a14', x0, 30, 3, 34); for (let j = 0; j < 4; j++) R('#0c0a14', x0 + (j % 2 ? 2 : -6 - j), 32 + j * 6, 7, 1); }
+      for (let x = 2; x < W; x += 9) { R('#2a2632', x, 54, 2, 10); R('#3a3644', x, 53, 2, 1); } R('#2a2632', 0, 57, W, 1); }
+    return (bgCache[id] = cv);
+  }
   const HEART = ['01010', '11111', '01110', '00100'];
   const STAR = ['00100', '11111', '01110', '01010', '10001'];
   // Farbpaletten je Typ: hell → dunkel
@@ -823,7 +953,7 @@
       this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / W)));
       canvas.width = W * this.S; canvas.height = H * this.S;
       this.ctx.imageSmoothingEnabled = false;
-      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = buildStatic(); this.ghosts = [];
+      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = sim.arenaId && sim.arenaId !== 'classic' ? buildArenaBg(sim.arenaId) : buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.casts = []; this.strikes = []; this.drops = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
@@ -883,7 +1013,12 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' ? '#ff9a3c' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : '#c77dff');
+        } else if (ev.e === 'break') { // Hindernis zerbricht
+          const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
+          this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
+        } else if (ev.e === 'ohit') {
+          if (Math.random() < 0.6) this.burst(ev.o.x, ev.o.y - 10, 4, ['#ffffff', '#bbbbbb'], 30, 0.3, 60);
         } else if (ev.e === 'focus') { // Items
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'FOKUSBAND!', '#ffd84a'); this.burst(A.x, A.y, 16, ['#ffffff', '#ffe98a', '#ffb300'], 40, 0.6, -20);
         } else if (ev.e === 'berry') {
@@ -979,7 +1114,7 @@
       ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, 0, 0); ctx.imageSmoothingEnabled = false;
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, 0, 0);
-      this.drawTorches(t); this.drawRunes(t);
+      if (this.sim.arenaId === 'classic' || !this.sim.arenaId) { this.drawTorches(t); this.drawRunes(t); } else this.drawArenaAnim(t);
       for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); }
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
@@ -1260,7 +1395,40 @@
         case 'lift': if (c.b && c.b.alive) { const r = 14 + Math.sin(t * 20) * 2; this.ringPx(c.b.x, c.b.y - 14 - p * 12, r, r * 0.7, P[2]); this.ringPx(c.b.x, c.b.y + 2, 10, 4, P[1]); } break;
       }
     }
+    // Belebte Kulisse der neuen Arenen
+    drawArenaAnim(t) {
+      const id = this.sim.arenaId, ctx = this.ctx, def = this.sim.arena;
+      for (const hz of def.haz || []) { // Lava blubbert, Sumpf brodelt
+        for (let i = 0; i < 6; i++) { const a = hash(i, Math.floor(t * 2 + i * 0.37)) * Math.PI * 2, rr = Math.sqrt(hash(i + 9, Math.floor(t * 2 + i * 0.37))), x = hz.x + Math.cos(a) * hz.rx * 0.8 * rr, y = hz.y + Math.sin(a) * hz.ry * 0.8 * rr, ph = (t * 2 + i * 0.37) % 1;
+          ctx.globalAlpha = 1 - ph; this.disc(x, y - ph * 3, 1 + ph * 2, hz.k === 'lava' ? '#ffe36b' : '#7a9a4a', (1 + ph * 2) * 0.7); }
+        ctx.globalAlpha = 1;
+        if (hz.k === 'lava' && Math.random() < 0.3) this.part(hz.x + (Math.random() - 0.5) * hz.rx * 1.6, hz.y + (Math.random() - 0.5) * hz.ry, (Math.random() - 0.5) * 6, -16 - Math.random() * 10, 0.9, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1);
+      }
+      if (id === 'volcano' && Math.random() < 0.25) this.part(Math.random() * W, H, (Math.random() - 0.5) * 8, -30 - Math.random() * 20, 2.5, '#ff6a1f', 1);
+      if (id === 'forest' || id === 'graveyard') for (let i = 0; i < 7; i++) { // Glühwürmchen / Irrlichter
+        const x = 108 + Math.sin(t * 0.37 + i * 1.9) * 96, y = 150 + Math.sin(t * 0.53 + i * 2.7) * 100, on = Math.sin(t * 3 + i * 2) > 0.2;
+        if (on) { ctx.globalAlpha = 0.85; this.R(id === 'forest' ? '#e8ff6a' : '#8ad8ff', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 0.25; this.disc(x, y, 2, id === 'forest' ? '#e8ff6a' : '#8ad8ff', 2); ctx.globalAlpha = 1; } }
+      if (id === 'glacier') for (let i = 0; i < 24; i++) { const x = (hash(i, 1) * W + t * 6 + Math.sin(t + i) * 4) % W, y = (hash(i, 2) * H + t * (14 + hash(i, 3) * 10)) % H; this.R('#ffffff', Math.round(x), Math.round(y), 1, 1); }
+      if (id === 'temple') for (let i = 0; i < 10; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
+      if (id === 'bridge') for (let i = 0; i < 4; i++) { const x = ((t * (6 + i * 2) + i * 60) % (W + 40)) - 20, y = 244 + i * 9; ctx.globalAlpha = 0.7; this.disc(x, y, 10 + i * 2, '#ffffff', 4); ctx.globalAlpha = 1; }
+    }
+    // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
+    drawObstacle(o, t) {
+      const ctx = this.ctx, hit = o.hitT != null && t - o.hitT < 0.15, x = Math.round(o.x) + (hit ? Math.round(Math.sin(t * 80) * 1.5) : 0), y = Math.round(o.y), R = (c, a, b, w = 1, h = 1) => this.R(c, x + a, y + b, w, h);
+      this.disc(o.x, o.y + 1, o.r + 3, '#0007', 3);
+      const k = o.kind;
+      if (k === 'tree') { R('#5a3a1c', -2, -12, 4, 12); R('#3a2410', 1, -12, 1, 12); for (const [cx, cy, r, c] of [[0, -20, 10, '#1f5a1c'], [-5, -17, 7, '#2a6e24'], [5, -18, 7, '#2a6e24'], [0, -25, 7, '#3a8a2e'], [-2, -27, 3, '#5aaa3a']]) this.disc(x + cx, y + cy, r, c, r * 0.85); }
+      else if (k === 'basalt') { R('#1e1a1c', -6, -20, 12, 20); R('#3a3436', -5, -20, 4, 20); R('#2a2426', -1, -20, 3, 20); R('#4a4244', -6, -22, 12, 2); R('#c8401a', 2, -14, 1, 5); R('#ff7a1f', 2, -12, 1, 2); }
+      else if (k === 'statue') { R('#6a6270', -7, -6, 14, 6); R('#8a8290', -7, -7, 14, 1); R('#9a92a0', -3, -22, 6, 16); R('#b8b0c0', -3, -22, 2, 16); this.disc(x, y - 25, 4, '#9a92a0', 4); R('#b8b0c0', -6, -18, 3, 2); R('#b8b0c0', 3, -16, 4, 2); }
+      else if (k === 'pillar') { R('#8a7a5a', -6, -30, 12, 3); R('#b89a6a', -4, -27, 8, 25); R('#d8c08a', -4, -27, 2, 25); R('#8a7048', 2, -27, 2, 25); R('#8a7a5a', -6, -3, 12, 3); }
+      else if (k === 'crystal') { for (const [a, b2, w, h] of [[-6, -10, 3, 10], [-2, -18, 4, 18], [3, -12, 3, 12]]) { R('#9fe7ff', a, b2, w, h); R('#e6f8ff', a, b2, 1, h); R('#3a8ab8', a + w - 1, b2, 1, h); } }
+      else if (k === 'lantern') { R('#3a2a1a', -1, -22, 2, 22); R('#5a4a2a', -4, -26, 8, 2); R('#ffd04d', -3, -24, 6, 4); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); this.disc(x, y - 22, 7, '#ffd04d', 6); this.ctx.globalAlpha = g; }
+      else if (k === 'grave') { R('#4a4a56', -6, -14, 12, 14); R('#5a5a68', -5, -16, 10, 2); R('#6a6a78', -4, -17, 8, 1); R('#2a2a34', -1, -12, 2, 7); R('#2a2a34', -3, -10, 6, 2); R('#3a5a2a', -7, -1, 3, 1); R('#3a5a2a', 4, -1, 3, 1); }
+      if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
+      if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
+    }
     drawRock(o, t) {
+      if (o.obst) return this.drawObstacle(o, t);
       if (o.kind === 'volcano') return this.drawVolcano(o, t);
       const drop = Math.min(1, (t - o.t0) / 0.12), left = o.until - t, x = Math.round(o.x), y = Math.round(o.y);
       if (left < 0.4 && Math.floor(t * 16) % 2) return; // blinkt kurz vor dem Zerfallen
@@ -1774,7 +1942,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
