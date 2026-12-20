@@ -981,7 +981,7 @@ function meterHtml(sm) {
   const max = Math.max(1, all[0]?.dealt || 0), kills = sm.ko.length;
   return '<h3 class="btH">Schadensmeter <span class="muted">· ' + kills + ' Pokémon besiegt · Kampfdauer ' + mmss(sm.t) + '</span></h3><div class="meter"><div class="mRow mHead"><span class="mN"></span><div class="mHd">Schaden</div><span class="mK">K.o.</span><span class="mT">im Ring</span></div>' +
     all.map((f, i) => '<div class="mRow"><span class="mN">' + (i + 1) + '</span><div class="mBar"><i style="width:' + Math.round((f.dealt || 0) / max * 100) + '%;background:' + Battle.COL[f.k] + '"></i>' +
-      '<b>' + esc(f.name) + '</b><span>' + Math.round(f.dealt || 0) + '</span></div><span class="mK" title="besiegt">⚔ ' + (f.kills || 0) + '</span><span class="mT" title="Zeit im Ring">⏱ ' + mmss(f.ringTime || 0) + '</span></div>').join('') + '</div>';
+      '<b>' + esc(f.name) + '</b><span>' + ClArt.statIcon('dmg') + Math.round(f.dealt || 0) + '</span></div><span class="mK" title="besiegt">' + ClArt.statIcon('ko') + (f.kills || 0) + '</span><span class="mT" title="Zeit im Ring">⏱ ' + mmss(f.ringTime || 0) + '</span></div>').join('') + '</div>';
 }
 function battleEnd(s, sm) {
   const w = sm.ranking[0];
@@ -1181,7 +1181,7 @@ function clOverview(s) {
     const dead = clFightOn && clDead.has(m.id);
     h += '<div class="clRow' + (dead ? ' dead' : '') + '"><span class="imgWrap">' + clImgItem(c, m) + (dead ? '<span class="deadSkull">💀</span>' : '') + '</span><div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
       (m.item && CL.ITEMS[m.item] ? '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<b>' + esc(CL.ITEMS[m.item].n) + '</b> <span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></div>' : '') +
-      '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + ' · Level-up ' + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '</div>' +
+      '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · <span class="cst" title="Schaden pro Angriff">' + ClArt.statIcon('dmg') + Math.round(f.dmg / Battle.DMG_SCALE) + '</span> <span class="cst" title="K.o.s insgesamt">' + ClArt.statIcon('ko') + (m.kos || 0) + '</span> <span class="cst" title="K.o.s bis zum nächsten Level">' + ClArt.statIcon('lvl') + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '<i class="lvBar"><i style="width:' + Math.min(100, Math.round((m.kp || 0) / CL.kosNeeded(m.level, m.shiny) * 100)) + '%"></i></i></span></div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
       f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') +
       (clFightOn ? '' : clBankSwap != null ? '<button class="bankBtn swap" data-swap="' + j + '">⇄ hier tauschen</button>' : (r.bank || []).length < CL.MAX_BANK && r.team.length > 1 ? '<button class="bankBtn ball" data-tobank="' + j + '" title="Auf die Bank legen" aria-label="Auf die Bank legen">' + ClArt.ball() + '</button>' : '') + '</div></div>';
@@ -1201,9 +1201,9 @@ function clOverview(s) {
   const ld = r.lastDmg;
   if (!clFightOn && ld?.list?.length) { // Schaden deiner Karten im letzten Kampf
     const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
-    h += '<div class="clDmg"><h3 class="btH">Schaden letzter Kampf <span class="muted">· Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</span></h3>' +
+    h += '<div class="clDmg"><h3 class="btH">' + ClArt.statIcon('dmg', 'statIco big') + ' Schaden letzter Kampf <span class="muted">· Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</span></h3>' +
       ld.list.map(x => { const c = P[x.id] || { name: x.id };
-        return '<div class="dmgRow">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">💀</span>' : '') + (x.k ? ' <span class="muted">· ' + x.k + ' K.o.</span>' : '') +
+        return '<div class="dmgRow">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">💀</span>' : '') + (x.k ? ' <span class="cst" title="besiegte Gegner">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
           '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
   }
   if (!clFightOn) h += '<button id="clReset" class="ghost" style="margin-top:14px;width:100%">Cardlocke-Fortschritt löschen</button>';
@@ -1310,7 +1310,7 @@ function clEventHtml(s, r, P) {
       clTeamList(s, 'data-wheel') + '<button id="clNo">Nicht drehen</button>';
     else {
       const sp = e.spin, nm = esc(sp.name || ''), spinNow = !e.spinShown;
-      const txt = { up1: '⬆️ +1 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', up2: '🌟 +2 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', down1: '⬇️ −1 Level. ' + nm + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + nm + ' verlässt deine Cardlocke.' }[sp.res];
+      const txt = { up1: ClArt.statIcon('lvl', 'msgIco') + ' +1 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', up2: ClArt.statIcon('lvl', 'msgIco') + ClArt.statIcon('lvl', 'msgIco') + ' +2 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', down1: '⬇️ −1 Level. ' + nm + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + nm + ' verlässt deine Cardlocke.' }[sp.res];
       h += '<h3>🎡 ' + nm + ' dreht das Rad …</h3>' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), spinNow) +
         '<div class="wheelRes ' + sp.res + (spinNow ? ' late' : '') + '"><p>' + txt + '</p><button class="pri" id="clNext">Weiter</button></div>';
       if (spinNow) { e.spinShown = true; save(); }
@@ -1364,7 +1364,7 @@ function clFightEnd(s, sm) {
     s.clBest = Math.max(s.clBest || 0, r.best);
     clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>Du bekommst den ' + esc(gym.badge) + '. Alle deine Karten steigen ein Level.' : '') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
-      Object.entries(ups).map(([id, n]) => '<br>⬆️ ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.O.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + (r.team.find(m => m.id === id)?.level || '') + ').').join('') +
+      Object.entries(ups).map(([id, n]) => '<br>' + ClArt.statIcon('lvl', 'msgIco') + ' ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.O.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + (r.team.find(m => m.id === id)?.level || '') + ').').join('') +
       (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') +
       (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: <b>' + esc(arNew.n) + '</b>.' : '') };
   } else {
@@ -1388,7 +1388,7 @@ $('clPanel').onclick = e => {
   if (d.pick != null) {
     const o = r.offer[+d.pick], res = CL.applyPick(r, o);
     if (res === 'needRelease') clPick = +d.pick;
-    else clMsg = { html: res === 'levelup' ? esc(P[o.id].name) + ' steigt auf Level ' + [...r.team, ...(r.bank || [])].find(m => m.id === o.id).level + (o.shiny ? ' und schillert jetzt ✨' : '') + '.' : esc(P[o.id].name) + ' ist jetzt in deinem Team.' };
+    else clMsg = { html: res === 'levelup' ? ClArt.statIcon('lvl', 'msgIco') + ' ' + esc(P[o.id].name) + ' steigt auf Level ' + [...r.team, ...(r.bank || [])].find(m => m.id === o.id).level + (o.shiny ? ' und schillert jetzt ✨' : '') + '.' : esc(P[o.id].name) + ' ist jetzt in deinem Team.' };
   } else if (d.rel != null && clPick != null) {
     const o = r.offer[clPick], old = P[r.team[+d.rel].id]?.name || '';
     const res = CL.applyPick(r, o, +d.rel); clPick = null;

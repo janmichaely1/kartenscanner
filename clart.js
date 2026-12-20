@@ -80,5 +80,17 @@
   const ball = cls => svg('0 0 24 24', BALL, cls || 'ballIco');
   const itemIcon = (k, cls) => ITEM_ICON[k] ? svg('0 0 24 24', ITEM_ICON[k], cls || 'itemIco') : '';
 
-  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART };
+  // Kampfwerte: Schaden (Einschlag), K.O. (gekreuzte Klingen mit Treffer-Stern), Level-up (Pfeil mit Funkeln)
+  const STAT_ICON = {
+    dmg: '<path d="M12 1.5l2.3 5.6 5.9-2.3-2.6 5.6 5.4 2.6-5.8 1.6 1.4 6-5-3.6-3.4 5.2-.9-6.1-6.1.3 4.3-4.3-4.2-4.5 6 .5z" fill="#ff6a1f" stroke="#7a1e08" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M12 6.8l1.3 3 3.2-.9-1.6 2.9 2.8 1.6-3.2.6.5 3.2-2.7-1.9-2 2.6-.3-3.2-3.2-.1 2.4-2.2-2.1-2.5 3.2.5z" fill="#ffd84a"/><circle cx="12" cy="12" r="1.6" fill="#fff8d0"/>',
+    ko: '<path d="M4 3.5l2.2-.6 11 11-1.6 1.6z" fill="#e8ecf4" stroke="#3a3f52" stroke-width="1"/><path d="M20 3.5l-2.2-.6-11 11 1.6 1.6z" fill="#e8ecf4" stroke="#3a3f52" stroke-width="1"/>' +
+      '<path d="M5.2 14.6l4.2 4.2M18.8 14.6l-4.2 4.2" stroke="#c8902a" stroke-width="2.6" stroke-linecap="round"/><path d="M4.2 20.4l2.6-2.6M19.8 20.4l-2.6-2.6" stroke="#6a3a1a" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M12 7.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#ff3a4a" stroke="#7a0a14" stroke-width=".6"/>',
+    lvl: '<circle cx="12" cy="12" r="10.5" fill="#1f8a3a" stroke="#0c4a1c" stroke-width="1.4"/><path d="M12 4.6l6.2 7h-3.8v7.6H9.6v-7.6H5.8z" fill="#7ef07a" stroke="#0c4a1c" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M10.6 6.6l1.4-1.6 1.4 1.6" stroke="#eaffd8" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M19.5 2.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="#fff6a0"/>'
+  };
+  const statIcon = (k, cls) => STAT_ICON[k] ? svg('0 0 24 24', STAT_ICON[k], cls || 'statIco') : '';
+
+  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON };
 })(typeof self !== 'undefined' ? self : this);
