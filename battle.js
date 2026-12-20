@@ -1031,11 +1031,13 @@
     // Vulkankrater bei Nacht: ausbrechender Vulkan, Aschewolken, Basaltplatten mit glühenden Fugen, Magmasee außen
     volcano() {
       const K = canvasKit(), def = ARENAS.volcano, lv = def.haz[0], HOR = 72;
+      const G8 = growShape(def.feet, 6), G14 = growShape(def.feet, 13), G34 = growShape(def.feet, 34); // Geröllkante, Felsgrat, Kraterboden
       const SKY = ['#120406', '#2a0808', '#4a1010', '#7a1e10', '#a8340f'].map(hex);
       const cone = x => HOR - Math.max(0, 54 - Math.abs(x - 132) * 0.62) - 4;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
-        if (y >= 92 && inShape(def.feet, x, y)) { // Basalt-Sechsecke
+        const jx = nz(x, y, 5) * 4, jy = nz(y, x, 6) * 3; // unregelmäßige Kanten
+        if (y >= 92 && inShape(def.feet, x, y) && !(nz(x, y, 4) > 0.25 && !inShape(growShape(def.feet, -10), x, y))) { // Basalt-Sechsecke, zum Rand hin bröckelnd
           if (Math.hypot((x - lv.x) / (lv.rx + 4), (y - lv.y) / (lv.ry + 3)) < 1) { K.set(x, y, hex('#3a1a10')); continue; }
           const q = x / 11, rr = (y - x * 0.0) / 9.5, col = Math.floor(q), off = col % 2 ? 0.5 : 0, row = Math.floor(rr + off), fx = q - col, fy = rr + off - row;
           const edge = fx < 0.08 || fx > 0.92 || fy < 0.1 || fy > 0.9, glow = hash(col, row) > 0.8 && nz(x, y, 14) > -0.1; // nur einzelne Fugen glühen
@@ -1044,7 +1046,17 @@
           const scorch = nz(x + 30, y, 9) > 0.55; if (scorch && !edge) c = hex('#161012');
           K.set(x, y, c); continue;
         }
-        if (y >= 86 && inShape(growShape(def.feet, 8), x, y)) { K.set(x, y, y < 186 ? (h > 0.6 ? hex('#6a5a58') : hex('#54464a')) : (h > 0.6 ? hex('#3a2e2c') : hex('#2a2022'))); continue; } // Felsrand
+        if (y >= 80 && inShape(G8, x + jx, y + jy)) { K.set(x, y, pick(0.5 + 0.5 * nz(x, y, 2.5), b, ['#1e1a1c', '#2a2426', '#3a3134'].map(hex))); continue; } // Geröll
+        if (y >= 76 && inShape(G14, x + jx, y + jy)) { // Felsgrat: oben Licht, unten Schatten
+          const up = !inShape(G14, x + jx, y + jy - 2), dn = !inShape(G14, x + jx, y + jy + 2);
+          K.set(x, y, up ? hex('#8a7470') : dn ? hex('#1a1214') : pick(0.5 + 0.5 * nz(x, y, 3), b, ['#3a2e2e', '#4a3c3a', '#5a4846'].map(hex))); continue;
+        }
+        if (y >= HOR && inShape(G34, x + jx * 2, y + jy * 2)) { // Kraterboden mit Brocken und Lavarinnen
+          const ch = Math.abs(nz(x * 1.4, y * 0.9, 9)) < 0.04;
+          let c = ch ? (h > 0.4 ? hex('#ff6a1f') : hex('#ffb02e')) : pick(0.5 + 0.5 * nz(x, y, 4), b, ['#1a1214', '#241a1a', '#2e2220', '#3a2a26'].map(hex));
+          if (!ch && hash(x >> 2, y >> 2) > 0.92) c = (y % 4 === 0) ? hex('#5a4846') : hex('#14100f');
+          K.set(x, y, c); continue;
+        }
         if (y >= HOR) { // Magmasee mit Krustenschollen
           const flow = nz(x * 0.8 + y * 0.3, y, 6), crust = nz(x, y * 1.3, 8) > 0.2;
           let c = crust ? pick(0.5 + 0.5 * nz(x, y, 3), b, ['#1a1214', '#2a1a16', '#3a2018'].map(hex)) : pick(0.5 + 0.5 * flow, b, ['#8a1a0a', '#c8401a', '#ff6a1f', '#ffa82a', '#ffe36b'].map(hex));
@@ -1150,9 +1162,15 @@
     // Geisterfriedhof bei Vollmond: Mausoleum mit Licht, knorrige Bäume, Eisenzaun, Kopfsteinweg, Sumpf mit Seerosen und Schilf
     graveyard() {
       const K = canvasKit(), def = ARENAS.graveyard, sw = def.haz[0], HOR = 66;
+      const WALL_IN = growShape(def.feet, 7), WALL_OUT = growShape(def.feet, 12);
       const SKY = ['#06060f', '#0e0c22', '#1a1636', '#2a2248', '#3a2e5a'].map(hex), floor = growShape(def.feet, 8);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        const jx = nz(x, y, 7) * 3, jy = nz(y, x, 8) * 2, inWall = inShape(WALL_OUT, x + jx, y + jy) && !inShape(WALL_IN, x + jx, y + jy);
+        if (y >= HOR && inWall) { // niedrige Friedhofsmauer, bemoost
+          const bx = Math.floor((x + (Math.floor(y / 3) % 2) * 3) / 6), top = !inShape(WALL_OUT, x + jx, y + jy - 2), joint = (x + (Math.floor(y / 3) % 2) * 3) % 6 === 0 || y % 3 === 0;
+          K.set(x, y, top ? (hash(bx, 2) > 0.5 ? hex('#4a7a3a') : hex('#8a8898')) : joint ? hex('#2a2832') : hash(bx, Math.floor(y / 3)) > 0.5 ? hex('#5a5866') : hex('#4a4856')); continue;
+        }
         if (y > 90 && inShape(floor, x, y)) {
           if (Math.hypot((x - sw.x) / (sw.rx + 3), (y - sw.y) / (sw.ry + 3)) < 1) { K.set(x, y, hex('#1a2414')); continue; }
           const path = Math.abs(y - (186 + Math.sin(x * 0.05) * 10)) < 6; // Kopfsteinweg quer
@@ -1162,8 +1180,13 @@
           if (h > 0.985) c = hex('#6a5a3a'); if (h > 0.997) c = hex('#c8c0a8');
           K.set(x, y, c); continue;
         }
-        if (y > 86 && inShape(growShape(def.feet, 13), x, y)) { K.set(x, y, h > 0.5 ? hex('#1a1622') : hex('#14101a')); continue; }
-        if (y >= HOR) { const c = pick(0.5 + 0.5 * nz(x, y, 5), b, ['#0c0a12', '#120e18', '#18141f'].map(hex)); K.set(x, y, c); continue; }
+        if (y >= HOR) { // Gras und Erde bis zum Rand, nach außen etwas dunkler
+          const [fcx, fcy] = shapeCenter(def.feet), vig = Math.min(1, Math.hypot((x - fcx) / 120, (y - fcy) / 120));
+          let c = pick(0.5 + 0.5 * nz(x, y, 6) - vig * 0.35, b, ['#141c14', '#1a2418', '#202c1c', '#283424'].map(hex));
+          if (nz(x + 50, y, 10) > 0.45) c = pick(0.5 + 0.5 * nz(x, y, 3) - vig * 0.3, b, ['#1e1812', '#261e16'].map(hex));
+          if (h > 0.99) c = hex('#4a3a26');
+          K.set(x, y, c); continue;
+        }
         const v = Math.min(3.999, (y / HOR) * 4), i = Math.floor(v), f = v - i;
         let c = f > b ? SKY[i + 1] : SKY[i];
         const dm = Math.hypot(x - 160, y - 24); if (dm < 22) c = mixC(c, hex('#5a5a8a'), (1 - dm / 22) * 0.6); // Mondhof
@@ -1182,8 +1205,14 @@
       tree(18, 66, 44, 1); tree(190, 66, 40, -1); tree(52, 66, 26, -1);
       // Eisenzaun mit Spitzen
       for (let x = 2; x < W; x += 7) { R('#2a2632', x, 52, 2, 14); R('#4a4658', x, 50, 2, 2); R('#4a4658', x + 0.5, 49, 1, 1); } R('#2a2632', 0, 55, W, 1); R('#2a2632', 0, 62, W, 1);
-      // Grabsteine draußen (Silhouetten)
-      for (const [x, y] of [[12, 120], [200, 128], [8, 238], [206, 222], [40, 284], [176, 286], [26, 104], [188, 100]]) { R('#22202c', x - 4, y - 10, 8, 10); blob(x, y - 10, 4, '#22202c', 2); R('#2e2c3a', x - 3, y - 9, 1, 8); }
+      // Gräber, tote Büsche und Laternenpfähle außerhalb der Mauer
+      for (const [x, y, k] of [[12, 122, 0], [200, 128, 1], [10, 240, 1], [206, 224, 0], [42, 284, 0], [176, 286, 1], [24, 94, 1], [190, 98, 0], [120, 284, 0], [196, 176, 1]]) {
+        if (k) { R('#3a3a46', x - 1, y - 14, 3, 14); R('#3a3a46', x - 5, y - 10, 11, 3); R('#4a4a58', x - 1, y - 14, 1, 14); }
+        else { R('#34343e', x - 4, y - 10, 8, 10); blob(x, y - 10, 4, '#34343e', 3); R('#44444e', x - 4, y - 10, 1, 10); R('#22222a', x - 2, y - 7, 4, 1); }
+        R('#2a3a22', x - 5, y, 10, 1);
+      }
+      for (const [x, y] of [[30, 140], [184, 252], [16, 186], [92, 290]]) for (let k = 0; k < 6; k++) { R('#1a1410', x + k - 3, y - Math.abs(k - 3) * 2, 1, 1); R('#1a1410', x, y - k, 1, 1); R('#1a1410', x - k * 0.7, y - 4 - k * 0.6, 1, 1); R('#1a1410', x + k * 0.7, y - 3 - k * 0.6, 1, 1); }
+      for (const x of [4, 210]) { R('#1a1626', x, 150, 2, 40); R('#1a1626', x - 2, 148, 6, 2); R('#ffd46a', x - 1, 144, 4, 4); ctx_glow(K, x + 1, 146, 8, '#ffd46a'); }
       // Sumpf mit Seerosen und Schilf
       blob(sw.x, sw.y, sw.rx, '#2a4a22', sw.ry); blob(sw.x + 2, sw.y + 1, sw.rx - 4, '#3a5a2a', sw.ry - 3); blob(sw.x - 4, sw.y - 2, sw.rx - 12, '#4a6e30', sw.ry - 7);
       for (const [x, y] of [[-10, -3], [8, 4], [14, -4], [-2, 6]]) { blob(sw.x + x, sw.y + y, 3, '#5a9a3a', 2); R('#ff9ad8', sw.x + x, sw.y + y - 1, 1, 1); }
