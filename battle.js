@@ -3,7 +3,7 @@
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0' };
-  const SLOTS = 10, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
 
   // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
   const AX = 108, AY = 188, ARX = 88, ARY = 74;
@@ -126,35 +126,56 @@
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(c.dmg || 0), def = { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
-    cd = cdFor(cdBase, def, c.retreat);
+    // Schillernd: alle Abklingzeiten −15 %
+    const sh = c.shiny ? SHINY_CD : 1;
+    cd = cdFor(cdBase, def, c.retreat) * sh;
+    // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
+    const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
+      if (!m || !ATTACKS[m.k]) return { own: true, k, def, cd };
+      const d2 = { tier: m.tier, k: m.k, ...ATTACKS[m.k][m.tier - 1] };
+      return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
+    });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
-    return { ...c, level: lv, k, tier, def, cdBase, maxHp, hp: maxHp, dmg, cd, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, maxHp, hp: maxHp, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
   class Sim {
-    constructor(cards, rnd = Math.random) {
+    // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
+    constructor(cards, rnd = Math.random, opts = {}) {
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.rocks = [];
+      this.teams = !!opts.teams;
       this.queue = cards.map(makeFighter);
-      for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
+      if (!this.teams) for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
       this.total = this.queue.length;
-      this.slots = new Array(SLOTS).fill(null);
-      for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
-      this.done = false; this.ranking = null;
+      const n = this.teams ? this.queue.length : SLOTS;
+      this.slots = new Array(n).fill(null);
+      if (this.teams) {
+        // eigene unten, Gegner oben, jeweils gleichmäßig auf einem Bogen
+        const by = { p: this.queue.filter(f => f.team === 'p'), e: this.queue.filter(f => f.team !== 'p') };
+        let i = 0;
+        for (const [tm, list] of Object.entries(by)) list.forEach((f, j) => {
+          const u = (j + 1) / (list.length + 1), ang = tm === 'p' ? Math.PI * (0.85 - 0.7 * u) : -Math.PI * (0.15 + 0.7 * u);
+          this.queue.splice(this.queue.indexOf(f), 1); this.queue.unshift(f); this.enter(i++, null, ang);
+        });
+      } else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
+      this.done = false; this.ranking = null; this.winTeam = null;
     }
-    enter(i, k) {
+    enter(i, k, ang0) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
-      const ang = k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
-      f.x = AX + Math.cos(ang) * ARX * 0.85; f.y = AY + Math.sin(ang) * ARY * 0.85;
+      const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
+      const rr = ang0 != null ? 0.75 : 0.85;
+      f.x = AX + Math.cos(ang) * ARX * rr; f.y = AY + Math.sin(ang) * ARY * rr;
       if (f.mew) this.mewRoll(f);
       f.trig = trigOf(f.def, f.k);
       f.mspd = 26 * (2.4 / f.cd); f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
+      if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
     alive() { return this.slots.filter(f => f && f.alive); }
-    foesOf(a) { return this.alive().filter(x => x !== a); }
+    foesOf(a) { return this.alive().filter(x => x !== a && (!this.teams || x.team !== a.team)); }
     pickTarget(a) {
       const foes = this.foesOf(a); if (!foes.length) return null;
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
@@ -204,14 +225,17 @@
         }
         if (!f.alive) continue;
         this.move(f, dt);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) this.attack(f);
+        if (f.moves.length > 1) this.pickMove(f);
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
       }
       this.updateZones(dt);
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
-      if (!this.queue.length && !this.refill.length && !this.pending.length && this.alive().length <= 1) {
+      const teamEnd = this.teams && new Set(this.alive().map(f => f.team)).size <= 1;
+      if (teamEnd || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && this.alive().length <= 1)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
+        if (this.teams) { this.winTeam = this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
         for (const f of [...this.alive(), ...this.ko]) f.ringTime = (f.alive ? t : f.koT) - f.enterT; // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
         this.zones.length = 0; this.rocks.length = 0;
@@ -256,6 +280,15 @@
         }
       }
     }
+    // Zwei Attacken: die bereite (in Reichweite) bevorzugen, sonst die als Nächstes bereite; Werte auf den Kämpfer legen
+    pickMove(f) {
+      const t = this.t, d = f.tgt && f.tgt.alive ? dist(f, f.tgt) : Infinity;
+      let m = f.moves.find(x => x.next <= t && d <= x.trig);
+      if (!m) m = f.moves.reduce((a, b) => b.next < a.next ? b : a);
+      f.cur = m; f.next = m.next;
+      if (m.own && f.mew) return; // Mew würfelt seine eigene Attacke selbst
+      f.k = m.k; f.def = m.def; f.cd = m.cd; f.trig = m.trig; f.tier = m.def.tier;
+    }
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
@@ -265,7 +298,7 @@
     attack(a) {
       const t = this.t, rnd = this.rnd;
       if (a.st.para > t) { a.next = a.st.para; return; }
-      if (a.mew && !a.mewReady) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
+      if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
       const d = a.def;
       let b = a.tgt;
@@ -462,7 +495,7 @@
           for (let i = 0; i < d.cnt && cur; i++) {
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
             this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); m *= 0.75; hits++;
-            const from = cur; cur = this.alive().filter(f => !done.has(f) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
+            const from = cur; cur = this.alive().filter(f => !done.has(f) && (!this.teams || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
           }
           this.events.push({ e: 'strike', def: d, vis: 'chain', k: a.k, pts, t });
           break;
@@ -1362,7 +1395,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
