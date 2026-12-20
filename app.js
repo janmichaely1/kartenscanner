@@ -924,7 +924,7 @@ function battleCards(s) {
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
     if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) });
+    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
   }
   out.noImg = noImg;
   return out;

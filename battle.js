@@ -25,6 +25,7 @@
   // volcano: Vulkan wächst aus dem Boden (Hindernis), bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee
   // storm: Gewitterwolken über einer Fläche, Blitze schlagen über die ganze Dauer verteilt ein
   // levitate: Gegner schweben n Sekunden hilflos in der Luft (keine Bewegung, kein Angriff) und knallen dann herunter (slam)
+  // quake: nur diese Angriffe lassen den Bildschirm wackeln
   // cdMul: Abklingzeit-Faktor des Angriffs (sonst Stufe 4–5: +10 %)
   const ATTACKS = {
     fire: [
@@ -32,14 +33,14 @@
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.35, mult: 0.9, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 20, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
-      { n: 'Vulkan', arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.0, knock: 26, from: 'volcano', vis: 'erupt', dur: 4, cnt: 14, gap: 0.17, fall: 0.6, sr: 11, bomb: 0.35, aim: 0.35, spread: 52, lava: 0.8, lr: 20, cdMul: 1.6, shake: 0.5, flash: true }
+      { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.0, knock: 26, from: 'volcano', vis: 'erupt', dur: 4, cnt: 14, gap: 0.17, fall: 0.6, sr: 11, bomb: 0.35, aim: 0.35, spread: 52, lava: 0.8, lr: 20, cdMul: 1.6, shake: 0.5, flash: true }
     ],
     water: [
       { n: 'Aquaknarre', arch: 'proj' },
       { n: 'Blubbstrahl', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', arch: 'beam', range: 110, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 92, vis: 'wave' },
-      { n: 'Tsunami', arch: 'aoe', range: 100, r: 36, delay: 0.9, mult: 1.05, knock: 28, from: 'ground', vis: 'tsunami', shake: 0.35, flash: true }
+      { n: 'Tsunami', quake: true, arch: 'aoe', range: 100, r: 36, delay: 0.9, mult: 1.05, knock: 28, from: 'ground', vis: 'tsunami', shake: 0.35, flash: true }
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj' },
@@ -53,7 +54,7 @@
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.85, delay: 0.15, vis: 'chain' },
       { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
-      { n: 'Gewittersturm', arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.92 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.92 }
     ],
     psychic: [
       { n: 'Psystrahl', arch: 'proj' },
@@ -67,28 +68,28 @@
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
       { n: 'Erdbeben', arch: 'aoe', self: true, r: 36, delay: 0.4, mult: 0.8, knock: 12, from: 'self', vis: 'quake', shake: 0.45 },
       { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, delay: 0.85, mult: 1.0, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 },
-      { n: 'Gigaschlag', arch: 'aoe', self: true, dash: true, r: 32, delay: 0.45, mult: 1.2, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true }
+      { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.45, mult: 1.2, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true }
     ],
     dark: [
       { n: 'Schattenklaue', arch: 'proj' },
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 30, delay: 0.35, mult: 0.8, knock: 10, from: 'self', vis: 'darkPulse' },
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.45, mult: 0.95, pull: 34, from: 'proj', vis: 'zHole' },
       { n: 'Nachtfall', arch: 'multi', range: 90, r: 40, cnt: 8, sr: 12, gap: 0.08, fall: 0.18, delay: 0.4, mult: 0.45, drop: 'claw', vis: 'claws', darken: 1.6, final: { r: 36, mult: 0.5, knock: 14, vis: 'darkPulse' }, shake: 0.25 },
-      { n: 'Abgrundriss', arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.6, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
+      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.6, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'proj' },
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: 2.2, tick: 0.3, mult: 1.0, delay: 0.1, vis: 'zBlades' },
       { n: 'Schwertregen', arch: 'multi', range: 90, r: 28, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.45, knock: 6, drop: 'sword', vis: 'sparks' },
-      { n: 'Titanhammer', arch: 'aoe', range: 90, r: 34, delay: 1.0, mult: 1.2, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
+      { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.0, mult: 1.2, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
     ],
     dragon: [
       { n: 'Drachenatem', arch: 'proj' },
       { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, knock: 14, dash: true, vis: 'triSlash' },
       { n: 'Drachenpuls', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.95, knock: 14, from: 'proj', vis: 'boom', shake: 0.2 },
       { n: 'Drachenwirbel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.4, mult: 1.0, pull: 20, move: 22, from: 'self', delay: 0.3, vis: 'zDragon' },
-      { n: 'Draco Meteor', arch: 'multi', range: 110, r: 36, cnt: 6, sr: 16, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.55, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4 }
+      { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 16, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.55, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4 }
     ],
     normal: [
       { n: 'Sternschuss', arch: 'proj' },
@@ -110,6 +111,12 @@
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
 
+  function cdFor(base, def, retreat) {
+    let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
+    return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)); // mächtige Angriffe laden länger
+  }
+  // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
+  const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k = TYPE_KEY[c.type] || 'normal';
@@ -118,11 +125,10 @@
     let dmg = (c.dmg > 0 ? c.dmg : 20) * mul * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(c.dmg || 0), def = { tier, k, ...ATTACKS[k][tier - 1] };
-    cd *= 1 + CD_EXTRA[tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, c.retreat || 0)));
-    cd *= def.cdMul || (tier >= 4 ? 1.1 : 1); // mächtige Angriffe laden länger
+    const tier = tierOf(c.dmg || 0), def = { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
+    cd = cdFor(cdBase, def, c.retreat);
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
-    return { ...c, level: lv, k, tier, def, maxHp, hp: maxHp, dmg, cd, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, level: lv, k, tier, def, cdBase, maxHp, hp: maxHp, dmg, cd, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -141,9 +147,8 @@
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
       const ang = k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       f.x = AX + Math.cos(ang) * ARX * 0.85; f.y = AY + Math.sin(ang) * ARY * 0.85;
-      const d = f.def;
-      // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
-      f.trig = d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[f.k] || 60);
+      if (f.mew) this.mewRoll(f);
+      f.trig = trigOf(f.def, f.k);
       f.mspd = 26 * (2.4 / f.cd); f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
@@ -251,9 +256,18 @@
         }
       }
     }
+    // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
+    mewRoll(f) {
+      const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
+      f.k = k; f.tier = ti + 1; f.def = { tier: ti + 1, k, ...ATTACKS[k][ti] };
+      f.cd = cdFor(f.cdBase, f.def, f.retreat); f.trig = trigOf(f.def, k); f.mewReady = true;
+    }
     attack(a) {
-      const t = this.t, rnd = this.rnd, d = a.def;
+      const t = this.t, rnd = this.rnd;
       if (a.st.para > t) { a.next = a.st.para; return; }
+      if (a.mew && !a.mewReady) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
+      a.mewReady = false;
+      const d = a.def;
       let b = a.tgt;
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (0.85 + rnd() * 0.3);
       a.lungeT = t;
@@ -296,18 +310,18 @@
       if (!o.self) {
         if (b.weak.includes(a.type)) { d *= 1.5; weak = true; }
         if (b.resist.includes(a.type)) d *= 0.8;
-        if (a.k === 'fighting' && rnd() < 0.2) { d *= 1.6; crit = true; }
+        if ((def.k || a.k) === 'fighting' && rnd() < 0.2) { d *= 1.6; crit = true; }
       }
       if (b.st.shield > t) d *= 0.7;
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
-      if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx);
+      if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k);
       return d;
     }
-    typeEffect(a, b, d, ch) {
+    typeEffect(a, b, d, ch, k = a.k) {
       const t = this.t, rnd = this.rnd;
-      switch (a.k) {
+      switch (k) {
         case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, dps: Math.max(1, Math.round(a.dmg * 0.12)), src: a }; break;
         case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
@@ -602,7 +616,7 @@
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.casts = []; this.strikes = []; this.drops = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
-      this.shakeUntil = 0; this.flashUntil = 0; this.running = false;
+      this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
     img(f) {
@@ -638,7 +652,7 @@
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'zstrike' && ev.storm) this.stormBolt(ev);
         else if (ev.e === 'zstrike') this.strikeFx({ vis: 'bolt', k: ev.k, x: ev.x, y: ev.y, r: 8 });
-        else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); }
+        else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); if (ev.z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.2); }
         else if (ev.e === 'volcano') { this.decal('fire', ev.x, ev.y + 2, 30, ev.dur + 4); for (let i = 0; i < 30; i++) this.part(ev.x + (Math.random() - 0.5) * 30, ev.y, (Math.random() - 0.5) * 90, -30 - Math.random() * 60, 0.7, ['#5a3a2a', '#3a2418', '#8a5a34', '#ff6a1f'][i % 4], i % 3 ? 1 : 2, 160); }
         else if (ev.e === 'darken') this.darkUntil = Math.max(this.darkUntil, t + ev.dur);
         else if (ev.e === 'rock') this.burst(ev.x, ev.y, 18, ['#8a7a6a', '#5a4a3e', '#b0906a'], 45, 0.5, 60);
@@ -741,7 +755,7 @@
     draw() {
       const ctx = this.ctx, t = this.sim.t;
       ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, 0, 0); ctx.imageSmoothingEnabled = false;
-      if (t < this.shakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
+      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, 0, 0);
       this.drawTorches(t); this.drawRunes(t);
       for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); }
@@ -966,7 +980,7 @@
           for (let i = 0; i < 7; i++) { const a0 = i / 7 * Math.PI * 2 + c.seed, L = 26 * Math.min(1, p * 1.6); let cx = bx, cy = by; for (let k = 0; k < L; k += 1.5) { cx += Math.cos(a0 + Math.sin(k * 0.4 + i) * 0.5) * 1.5; cy += Math.sin(a0 + Math.sin(k * 0.4 + i) * 0.5) * 0.9; this.R((k + i + Math.floor(t * 12)) % 5 < 2 ? '#ffb02e' : '#ff6a1f', cx, cy, 1, 1); } }
           const q = (p - 0.55) / 0.45; if (q > 0) this.drawCone(bx, by, 26 * q, t, q * 0.6);
           if (Math.random() < 0.6) this.part(bx + (Math.random() - 0.5) * 24, by, (Math.random() - 0.5) * 20, -10 - Math.random() * 20, 0.5, Math.random() < 0.5 ? '#8a5a34' : '#5a3a2a', 1, 60);
-          this.shakeAmp = Math.max(this.shakeAmp, 1 + p * 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.05);
+          this.shakeAmp = Math.max(this.shakeAmp, 1 + p * 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.05); if (d.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.05);
           break;
         }
         case 'self': this.ringPx(c.a.x, c.a.y - 4, (d.r || 20) * (1 - p) + 4, ((d.r || 20) * (1 - p) + 4) * 0.6, P[1]); break;
@@ -1025,7 +1039,7 @@
       this.decal('electric', ev.x, ev.y, 6, 3.5);
       this.glows.push({ x: ev.x, y: ev.y - 6, r: 10, c: P[2], c2: P[0], t0: t, dur: 0.22 });
       this.burst(ev.x, ev.y - 3, 7, [P[0], P[1], '#ffffff'], 60, 0.25);
-      this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08);
+      this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08); if (z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.08);
       if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
     drawFall(kind, x, y, q, P, t) {
@@ -1052,6 +1066,7 @@
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
+      if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2;
       if (!['shieldUp', 'chain'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ev.vis === 'wave' || ev.vis === 'dashLine') { // Linie: Spuren entlang des Strahls
