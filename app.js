@@ -1124,7 +1124,7 @@ function clReady() { return clRanked.length >= 3 && (clLoadDone || clRanked.leng
 function openCardlocke() {
   const s = cur; if (!s) return;
   if (arena) arena.stop(); arena = null;
-  battleUi('cl'); setSpeedBtn(); clActiveFor = s; clFightOn = false; clMsg = null; clPick = null; clLearn = null; clLoadDone = false; clMvOpen = null;
+  battleUi('cl'); setSpeedBtn(); clActiveFor = s; clFightOn = false; clMsg = null; clPick = null; clLearn = null; clLoadDone = false; clMvOpen = null; clBankSwap = null;
   clRanked = clRank(s); clRender();
   let last = 0;
   clLoad(s, (d, n, what) => {
@@ -1151,7 +1151,7 @@ const clImg = (c, shiny, frame) => { // schillernd: Glanz läuft über die Karte
 };
 const clItemBadge = m => m.item && CL.ITEMS[m.item] ? '<span class="itemBadge" title="' + esc(CL.ITEMS[m.item].n + ': ' + CL.ITEMS[m.item].d) + '">' + ClArt.itemIcon(m.item) + '</span>' : '';
 const clImgItem = (c, m) => m.item ? '<span class="imgWrap">' + clImg(c, m.shiny, true) + clItemBadge(m) + '</span>' : clImg(c, m.shiny, true);
-let clMvOpen = null; // offene Attacken-Info in der Übersicht: 'Karte:Attacke'
+let clMvOpen = null, clBankSwap = null; // offene Attacken-Info (Karte:Attacke); Bank-Karte, die gegen eine Team-Karte getauscht wird
 const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
   (mew && m.own ? '<li>Mew: nutzt jedes Mal eine zufällige Attacke irgendeines Typs</li>' : '') + Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
@@ -1180,8 +1180,20 @@ function clOverview(s) {
       (m.item && CL.ITEMS[m.item] ? '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<b>' + esc(CL.ITEMS[m.item].n) + '</b> <span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></div>' : '') +
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + ' · Level-up ' + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '</div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
-      f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') + '</div></div>';
+      f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') +
+      (clFightOn ? '' : clBankSwap != null ? '<button class="bankBtn swap" data-swap="' + j + '">⇄ hier tauschen</button>' : (r.bank || []).length < CL.MAX_BANK && r.team.length > 1 ? '<button class="bankBtn" data-tobank="' + j + '">→ Bank</button>' : '') + '</div></div>';
   }
+  // Bank: bis zu 3 ruhende Karten (kämpfen nicht)
+  const bank = r.bank || [];
+  h += '<div class="clBank"><h3 class="btH">Bank ' + bank.length + '/' + CL.MAX_BANK + ' <span class="muted">· ruht, kämpft nicht</span></h3>';
+  if (!bank.length) h += '<p class="muted" style="font-size:12px">Leer. Lege Karten mit „→ Bank“ ab, um sie aufzuheben.</p>';
+  bank.forEach((m, bi) => {
+    const c = P[m.id] || { name: m.id };
+    h += '<div class="clRow">' + clImgItem(c, m) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨' : '') + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span>' +
+      (clFightOn ? '' : clBankSwap === bi ? '<div class="muted" style="font-size:12px">Wähle oben die Karte, die auf die Bank geht.</div><button class="bankBtn" data-swapcancel="1">Abbrechen</button>'
+        : '<button class="bankBtn" data-frombank="' + bi + '">' + (r.team.length < CL.MAX_TEAM ? '→ Team' : '⇄ Tauschen') + '</button>') + '</div></div>';
+  });
+  h += '</div>';
   const ld = r.lastDmg;
   if (!clFightOn && ld?.list?.length) { // Schaden deiner Karten im letzten Kampf
     const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
@@ -1223,7 +1235,8 @@ function clRender() {
     let p = ''; // Kartenwahl als Pop-up über dem Kampffeld
     if (clPick != null) {
       const o = r.offer[clPick];
-      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') + '<button id="clCancel">Abbrechen</button>';
+      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') +
+        ((r.bank || []).length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + esc(P[o.id].name) + ' auf die Bank legen (' + (r.bank || []).length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       p = '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
         r.offer.map((o, i) => clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, o.shiny ? '✨ schillernd' : '')).join('') + '</div>' +
@@ -1360,10 +1373,12 @@ $('clPanel').onclick = e => {
   if (d.pick != null) {
     const o = r.offer[+d.pick], res = CL.applyPick(r, o);
     if (res === 'needRelease') clPick = +d.pick;
-    else clMsg = { html: res === 'levelup' ? esc(P[o.id].name) + ' steigt auf Level ' + r.team.find(m => m.id === o.id).level + (o.shiny ? ' und schillert jetzt ✨' : '') + '.' : esc(P[o.id].name) + ' ist jetzt in deinem Team.' };
+    else clMsg = { html: res === 'levelup' ? esc(P[o.id].name) + ' steigt auf Level ' + [...r.team, ...(r.bank || [])].find(m => m.id === o.id).level + (o.shiny ? ' und schillert jetzt ✨' : '') + '.' : esc(P[o.id].name) + ' ist jetzt in deinem Team.' };
   } else if (d.rel != null && clPick != null) {
     const o = r.offer[clPick], old = P[r.team[+d.rel].id]?.name || '';
     CL.applyPick(r, o, +d.rel); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt ins Team.' };
+  } else if (b.id === 'clToBank' && clPick != null) {
+    const o = r.offer[clPick]; CL.applyPick(r, o, null, true); clPick = null; clMsg = { html: esc(P[o.id].name) + ' liegt jetzt auf der Bank.' };
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; }
   else if (b.id === 'clSkip') CL.skipPick(r);
   else if (d.wheel != null && r.event?.type === 'wheel' && !r.event.spin) { // Glücksrad drehen
@@ -1397,6 +1412,15 @@ $('clOver').onclick = e => {
   if (e.target.id === 'clReset' && cur?.cardlocke && !clFightOn) { // Run löschen (Rekord bleibt)
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord bleibt.')) return;
     delete cur.cardlocke; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; save(); return clRender();
+  }
+  const bb = e.target.closest('[data-tobank],[data-frombank],[data-swap],[data-swapcancel]');
+  if (bb && cur?.cardlocke && !clFightOn) { // Bank
+    const r = cur.cardlocke, d = bb.dataset; clMsg = null;
+    if (d.tobank != null) CL.toBank(r, +d.tobank);
+    else if (d.frombank != null) { if (!CL.fromBank(r, +d.frombank)) clBankSwap = +d.frombank; }
+    else if (d.swap != null && clBankSwap != null) { CL.fromBank(r, clBankSwap, +d.swap); clBankSwap = null; }
+    else clBankSwap = null;
+    save(); return clRender();
   }
   const s = cur, r = s?.cardlocke, b = e.target.closest('button[data-stone]'); if (!b || !r || clFightOn) return;
   const [t, j] = b.dataset.stone.split(':'), P = clPoolMap(s), ts = CL.stoneTargets(r, +j, P); if (!ts.length) return;

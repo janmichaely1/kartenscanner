@@ -2,7 +2,7 @@
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
   const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
-  const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
+  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
@@ -36,7 +36,7 @@
   const pickOne = (a, rnd) => a[Math.floor(rnd() * a.length)];
 
   function newRun(mode) {
-    return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
+    return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
   }
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
@@ -107,10 +107,12 @@
   const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
   function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd), sonst neu ins Team
-  function applyPick(run, pick, releaseIdx) {
-    const have = run.team.find(m => m.id === pick.id);
+  function applyPick(run, pick, releaseIdx, toBankNew) {
+    run.bank = run.bank || [];
+    const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id); // auch Bank-Karten steigen auf
     if (have) { have.level++; if (pick.shiny) have.shiny = true; nextPhase(run); return 'levelup'; }
     if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, run.team.length || run.wins ? 1 : START_LEVEL, pick.shiny)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
+    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
     run.team[releaseIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replaced';
   }
@@ -183,7 +185,19 @@
     const m = run.team[idx]; if (!m) return false;
     m.item = key; return true;
   }
-  const teamIds = run => new Set(run.team.map(m => m.id));
+  const teamIds = run => new Set([...run.team, ...(run.bank || [])].map(m => m.id)); // Team und Bank
+  // Bank: bis zu 3 Karten ruhen (kämpfen nicht, behalten Level, Item, Attacken); im Team bleibt immer mindestens 1
+  function toBank(run, idx) {
+    run.bank = run.bank || [];
+    if (!run.team[idx] || run.team.length <= 1 || run.bank.length >= MAX_BANK) return false;
+    run.bank.push(run.team.splice(idx, 1)[0]); return true;
+  }
+  function fromBank(run, bidx, swapIdx) {
+    const b = (run.bank || [])[bidx]; if (!b) return false;
+    if (run.team.length < MAX_TEAM) { run.team.push(run.bank.splice(bidx, 1)[0]); return true; }
+    if (swapIdx == null || !run.team[swapIdx]) return false;
+    run.bank[bidx] = run.team[swapIdx]; run.team[swapIdx] = b; return true;
+  }
   // Händler: zufällige eigene Karte gegen eine ähnlich starke (Rang ±0,08, sonst die nächste), gleiches Level
   function trader(run, ranked, rnd) {
     const give = Math.floor(rnd() * run.team.length), x = ranked.find(c => c.id === run.team[give].id), r0 = x ? x.rank : 0.5, ids = teamIds(run);
@@ -229,7 +243,7 @@
   }
 
   const api = {
-    rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
