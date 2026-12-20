@@ -536,6 +536,12 @@
   const STAR5 = ['..a..', '.aba.', 'abbba', '.aba.', 'a...a'];
   const HAMMER = ['........dd........', '........dd........', '........ee........', '........dd........', '........dd........', '........dd........', '.bbbbbbbbbbbbbbbb.', 'baaaaaaaaaaaaaaaab', 'baaaaaaaaaaaaaaaab', 'bbbbbbbbbbbbbbbbbb', '.cccccccccccccccc.'];
   const FIST = ['...bbbbbbbbb....', '..baacaacaacb...', '..baaaaaaaaaab..', '.bdaaaaaaaaaab..', '.baaaaaaaaaaab..', '.baaaaaaaaaab...', '..baaaaaaaab....', '...ccccccccc....'];
+  // Trümmer/Teilchen, die bei Treffern herumfliegen und zu Boden fallen
+  const DEBRIS = {
+    fire: ['#ffb02e', '#ff6a1f', '#3a1a10'], water: ['#8fd3ff', '#3fa7ff', '#e6f7ff'], grass: ['#4ccf4c', '#2e9b3c', '#5a3a1a'], electric: ['#ffe14d', '#ffffff', '#4a4030'],
+    psychic: ['#f5a3ff', '#d45bff', '#ffe0ff'], fighting: ['#8a6a4a', '#5a4a3a', '#b0906a'], dark: ['#4a2280', '#150820', '#8a4dff'], metal: ['#ffffff', '#c8d0e0', '#5a6074'],
+    dragon: ['#ff9a3c', '#8a4dff', '#ffd27a'], normal: ['#ffffff', '#c8c8d0', '#6a6480'], fairy: ['#ffffff', '#ff8fd0', '#ffc2e8']
+  };
   const BOULDER = ['....bbbbb.....', '..bbaaaabbb...', '.baaaeaaaaab..', 'baaaaaaacaabb.', 'baacaaaaaaaab.', 'baaaacaaaeaabb', 'bbaaaaaaaaaabb', '.bbaaacaaabbb.', '..bbbbbbbbbb..'];
   const BCOL = { a: '#8a7a6a', b: '#4e4036', c: '#2e241e', e: '#b8a894' };
   const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
@@ -551,6 +557,7 @@
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = buildStatic();
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.casts = []; this.strikes = []; this.drops = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
@@ -563,8 +570,9 @@
       const loop = now => {
         if (!this.running) return;
         const real = Math.min(0.05, (now - last) / 1000); last = now;
-        const dt = real * this.speed;
-        this.sim.step(dt); this.consume(); this.update(dt); this.draw();
+        const dt = real * this.speed, frozen = now < this.stopUntil;
+        if (!frozen) this.sim.step(dt);
+        this.consume(); this.update(frozen ? dt * 0.25 : dt); this.draw();
         if (this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), 1200); }
         this.opts.onFrame?.(this.sim);
         requestAnimationFrame(loop);
@@ -599,7 +607,7 @@
         } else if (ev.e === 'miss') {
           if (ev.quiet) continue;
           const x = Math.round(ev.x), y = Math.round(ev.y);
-          this.burst(x, y - 2, 8, ['#8a7f9e', '#5d5470', '#b0a8c4'], 22, 0.4, 30);
+          this.burst(x, y - 2, 8, ['#8a7f9e', '#5d5470', '#b0a8c4'], 22, 0.4, 30); this.decal('normal', x, y + 2, 5, 2.5);
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
@@ -623,12 +631,18 @@
       this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur);
       this.drops = this.drops.filter(d => t <= d.t1);
       this.banners = this.banners.filter(b => t <= b.t0 + 1.2);
+      this.decals = this.decals.filter(d => t <= d.t0 + d.life);
+      this.glows = this.glows.filter(g => t <= g.t0 + g.dur);
       this.impacts = this.impacts.filter(f => t <= f.t0 + f.dur);
       this.nums = this.nums.filter(n => t <= n.t0 + 0.9);
     }
     num(x, y, s, c) { this.nums.push({ x, y, s, c, t0: this.sim.t }); }
     impact(k, x, y, t, ev) {
       const I = d => this.impacts.push({ k, x, y, t0: t, dur: d, seed: Math.random() * 100 });
+      this.strikes.push({ vis: 'spark', k, x, y, t0: t, dur: 0.16, seed: Math.random() * 6 });
+      if (ev.b) this.decal(k, ev.b.x + (Math.random() - 0.5) * 6, ev.b.y + 2, ev.tier >= 2 ? 7 : 5, 3.5);
+      for (let i = 0; i < 6; i++) this.part(x + (Math.random() - 0.5) * 6, y, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 0.5 + Math.random() * 0.3, DEBRIS[k][i % DEBRIS[k].length], 1, 230);
+      this.glows.push({ x, y, r: 7, c: this.P(k)[2], c2: this.P(k)[0], t0: t, dur: 0.2 });
       switch (k) {
         case 'fire': I(0.35); this.burst(x, y, 22, ['#fff36b', '#ffb02e', '#ff6a1f', '#d8341a', '#5a3a3a'], 55, 0.55, -30, 1); break;
         case 'water': I(0.45); for (let i = 0; i < 18; i++) this.part(x + (Math.random() - 0.5) * 6, y + 6, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 0.7, i % 3 ? '#3fa7ff' : '#bfe6ff', 1, 140); break;
@@ -667,6 +681,12 @@
         if (f.k === 'water' && r < dt * 30) this.part(x, y, 0, 0, 0.4, '#8fd3ff', 1, 60);
         if (f.k === 'dark' && r < dt * 40) this.part(x, y, (Math.random() - 0.5) * 6, -4, 0.35, '#3a1a5a', 2, 0);
         if (f.k === 'dragon' && r < dt * 90) this.part(x + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 3, 0, 0, 0.35, Math.random() < 0.5 ? '#8a4dff' : '#ff9a3c', 2, 0);
+        if (f.k === 'grass' && r < dt * 35) this.part(x, y, (Math.random() - 0.5) * 20, -5, 0.6, Math.random() < 0.5 ? '#4ccf4c' : '#a6f08a', 1, 40);
+        if (f.k === 'electric' && r < dt * 60) this.part(x + (Math.random() - 0.5) * 4, y + (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 60, 0.12, Math.random() < 0.5 ? '#ffffff' : '#ffe14d', 1);
+        if (f.k === 'psychic' && r < dt * 40) this.part(x + (Math.random() - 0.5) * 5, y + (Math.random() - 0.5) * 5, 0, -12, 0.45, Math.random() < 0.5 ? '#f5a3ff' : '#ffe0ff', 1);
+        if (f.k === 'fighting' && r < dt * 25) this.part(x, y - Math.sin(p * Math.PI) * 24, (Math.random() - 0.5) * 10, 0, 0.4, '#8a6a4a', 1, 120);
+        if (f.k === 'metal' && r < dt * 40) this.part(x, y, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 0.2, '#ffffff', 1);
+        if (f.k === 'normal' && r < dt * 35) this.part(x, y - Math.sin(p * Math.PI) * 5, 0, 0, 0.3, Math.random() < 0.5 ? '#ffffff' : '#fff8c0', 1);
         if (f.k === 'fairy' && r < dt * 50) this.part(x + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 8, 0, 6, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ff8fd0', 1, 0);
       }
     }
@@ -674,9 +694,11 @@
     draw() {
       const ctx = this.ctx, t = this.sim.t;
       ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, 0, 0); ctx.imageSmoothingEnabled = false;
-      if (t < this.shakeUntil) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
+      if (t < this.shakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, 0, 0);
       this.drawTorches(t); this.drawRunes(t);
+      for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); }
+      ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
       if (t < this.darkUntil) { ctx.globalAlpha = Math.min(0.55, (this.darkUntil - t) * 1.5, 0.55); ctx.fillStyle = '#0a0414'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -692,6 +714,9 @@
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q >= 0) this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const g of this.glows) { const p = (t - g.t0) / g.dur; if (p < 0 || p > 1) continue; ctx.globalAlpha = (1 - p) * 0.45; this.disc(g.x, g.y, g.r * (0.8 + p * 0.5), g.c, g.r * (0.8 + p * 0.5) * 0.7); ctx.globalAlpha = (1 - p) * 0.6; this.disc(g.x, g.y, g.r * 0.4, g.c2, g.r * 0.3); }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
       for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer
@@ -796,9 +821,48 @@
       if (Math.floor(t * 10) % 2 && p < 0.85) return;
       this.ringPx(x, y, r, r * 0.6, P[2]); this.ringPx(x, y, r * (1 - p * 0.7), r * 0.6 * (1 - p * 0.7), P[1]);
     }
+    // ---- Bodenspuren (bleiben ein paar Sekunden liegen) ----
+    decal(k, x, y, r, life) {
+      r = Math.max(3, Math.round(r)); const ry = Math.max(2, Math.round(r * 0.55)), w = r * 2 + 4, h = ry * 2 + 4;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), cx = w / 2, cy = h / 2;
+      const px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
+      const sd = Math.random() * 1000, noise = (x, y) => hash(Math.round(x + sd), Math.round(y + sd * 0.7));
+      const inside = (x, y, f = 1) => ((x - cx) / (r * f)) ** 2 + ((y - cy) / (ry * f)) ** 2;
+      const blob = (cols, edgeNoise = 0.35) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = inside(x, y); if (d > 1 + (noise(x, y) - 0.5) * edgeNoise * 2) continue; const n = noise(x * 3, y * 3); px(d < 0.35 ? cols[0] : d < 0.7 ? cols[1] : (n > 0.45 ? cols[2] : cols[1]), x, y); } };
+      const cracks = (n, col, hl) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + sd; let x = cx, y = cy; for (let k = 0; k < r * 1.1; k++) { x += Math.cos(a + Math.sin(k * 0.6 + i) * 0.5); y += Math.sin(a + Math.sin(k * 0.6 + i) * 0.5) * 0.55; if (inside(x, y, 1.15) > 1) break; px(col, x, y); if (hl && k % 3 === 0) px(hl, x, y - 1); } } };
+      switch (k) {
+        case 'fire': case 'dragon': blob(k === 'fire' ? ['#120806', '#2a120a', '#4a2412'] : ['#0e0618', '#24103e', '#5a2a1a']); for (let i = 0; i < r; i++) { const a = noise(i, 1) * 6.3, rr = noise(i, 2) * r * 0.8; px(i % 2 ? (k === 'fire' ? '#ff6a1f' : '#8a4dff') : '#ffb02e', cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55); } break;
+        case 'water': blob(['#1f4fa8', '#2a63bf', '#3fa7ff'], 0.5); for (let i = 0; i < r / 2; i++) px('#bfe6ff', cx - r * 0.5 + noise(i, 3) * r, cy - ry * 0.4 + noise(i, 4) * ry * 0.5, 2, 1); break;
+        case 'grass': for (let i = 0; i < r * 2; i++) { const a = noise(i, 5) * 6.3, rr = Math.sqrt(noise(i, 6)) * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55; px(i % 3 ? '#1f7a2e' : '#2e9b3c', x, y, 2, 1); if (i % 4 === 0) { px('#4ccf4c', x, y - 1); px('#a6f08a', x, y - 2); } } break;
+        case 'electric': blob(['#1a1610', '#221c12', '#2a2418'], 0.6); cracks(7, '#0e0c08', '#ffe14d'); break;
+        case 'psychic': for (let a = 0; a < Math.PI * 2; a += 0.12) px('#6a2a9a', cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * ry * 0.85); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, gx = cx + Math.cos(a) * r * 0.55 - 1, gy = cy + Math.sin(a) * ry * 0.55 - 1, gl = RUNE[i]; for (let q = 0; q < 9; q++) if (gl[q] === '1') px('#d45bff', gx + q % 3, gy + ((q / 3) | 0)); } break;
+        case 'fighting': blob(['#1a120c', '#2a1e14', '#3a2a1c']); for (let a = 0; a < Math.PI * 2; a += 0.08) { if (noise(a * 10, 7) > 0.3) px(a > Math.PI ? '#7a6a54' : '#4a3a2a', cx + Math.cos(a) * r, cy + Math.sin(a) * ry, 2, 1); } cracks(6, '#0e0a06'); break;
+        case 'dark': blob(['#06020c', '#150820', '#2b1240'], 0.7); cracks(5, '#150820', '#4a2280'); break;
+        case 'metal': for (let i = 0; i < 3; i++) { const o = (i - 1) * 4; for (let q = -r * 0.8; q < r * 0.8; q++) { px('#16161e', cx + q, cy + o + q * 0.25); px('#8c94a8', cx + q, cy + o + q * 0.25 - 1); } } break;
+        case 'fairy': for (let i = 0; i < r * 0.8; i++) { const a = noise(i, 8) * 6.3, rr = Math.sqrt(noise(i, 9)) * r, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55; px('#2e9b3c', x, y + 1); const c = i % 3 ? '#ff8fd0' : '#ffffff'; px(c, x - 1, y); px(c, x + 1, y); px(c, x, y - 1); px('#fff36b', x, y); } break;
+        default: for (let a = 0; a < Math.PI * 2; a += 0.1) if (noise(a * 9, 10) > 0.35) px('#4a4462', cx + Math.cos(a) * r * (0.7 + noise(a, 11) * 0.3), cy + Math.sin(a) * ry * (0.7 + noise(a, 12) * 0.3), 2, 1);
+      }
+      this.decals.push({ cv, x, y, t0: this.sim.t, life, k, r });
+      if (this.decals.length > 45) this.decals.shift();
+    }
+    // Wucht eines Einschlags: Lichtschein, Wackeln, Treffer-Stopp, bei Stufe 5 Druckwelle durch die Arena
+    impactPunch(k, x, y, r, tier, big) {
+      const t = this.sim.t, P = this.P(k);
+      this.glows.push({ x, y: y - 6, r: r * (tier >= 4 ? 1.5 : 1.1), c: P[2], c2: P[0], t0: t, dur: tier >= 4 ? 0.45 : 0.3 });
+      if (tier >= 3) { this.shakeAmp = Math.max(this.shakeAmp, tier >= 5 ? 5 : tier >= 4 ? 3.5 : 2.5); this.shakeUntil = Math.max(this.shakeUntil, t + (tier >= 5 ? 0.45 : 0.25)); }
+      if (tier >= 4 || big) this.stopUntil = performance.now() + (tier >= 5 ? 140 : 90);
+      if (tier >= 5) {
+        this.strikes.push({ vis: 'shock', k, x, y, t0: t, dur: 0.7, seed: 0 });
+        for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; this.part(x + Math.cos(a) * 14, y + Math.sin(a) * 8, Math.cos(a) * 130, Math.sin(a) * 75, 0.55, i % 3 ? '#6a6086' : '#9a90b4', i % 4 ? 1 : 2, -10); }
+      }
+      // Trümmer, die herunterfallen
+      const n = Math.round(4 + tier * 3 + r * 0.3);
+      for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r, y - 4, (Math.random() - 0.5) * (40 + r * 3), -40 - Math.random() * (40 + tier * 20), 0.5 + Math.random() * 0.5, DEBRIS[k][i % DEBRIS[k].length], tier >= 4 && i % 3 === 0 ? 2 : 1, 220);
+    }
     castFx(ev) {
       const d = ev.def, t = this.sim.t;
       if (d.tier >= 4) this.banners.push({ f: ev.a, s: d.n, t0: t, c: this.P(ev.k)[0], c2: this.P(ev.k)[2] });
+      if (d.arch === 'proj') { const P = this.P(ev.k), mx = ev.ax + ev.ux * 10, my = ev.ay - 14 + ev.uy * 8; for (let i = 0; i < 7; i++) this.part(mx, my, ev.ux * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, ev.uy * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, 0.18, P[i % 3], 1); this.glows.push({ x: mx, y: my, r: 5, c: P[2], c2: P[0], t0: this.sim.t, dur: 0.15 }); }
       if (d.arch === 'proj') return this.fx.push({ k: ev.k, ax: Math.round(ev.ax), ay: Math.round(ev.ay) - 14, bx: Math.round(ev.bx), by: Math.round(ev.by) - 14, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
       this.casts.push({ ...ev, seed: Math.random() * 100 });
     }
@@ -868,6 +932,16 @@
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
+      const tier = ev.def ? ev.def.tier : 2;
+      if (!['shieldUp', 'chain'].includes(ev.vis)) {
+        if (ev.vis && ev.vis.startsWith('beam') || ev.vis === 'wave' || ev.vis === 'dashLine') { // Linie: Spuren entlang des Strahls
+          const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
+          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ev.big);
+        } else {
+          this.decal(ev.k, x, y, ev.small ? r * 0.8 : r * (tier >= 4 ? 1.1 : 0.9), ev.small ? 3 : 3 + tier * 1.4);
+          this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ev.big && !ev.small);
+        }
+      }
       if (ev.flash) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
       const n = Math.round(6 + r * 0.8);
       switch (ev.vis) {
@@ -1010,6 +1084,8 @@
           for (let i = 0; i < 6; i++) { const q = (i * 0.17 + p * 0.5) % 1, off = (i % 3 - 1) * s.w * 0.8, cx = s.x + ux * L * q - uy * off, cy = s.y - 12 + uy * L * q + ux * off; this.linePx(cx, cy, cx - ux * 10, cy - uy * 10, '#ffffff'); }
           break;
         }
+        case 'spark': { const L = 3 + (1 - p) * 5, a0 = s.seed; for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 2; this.linePx(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, i % 2 ? P[0] : '#ffffff'); } this.R('#ffffff', x - 1, y - 1, 3, 3); break; }
+        case 'shock': { const rr = 14 + p * 130; this.ringPx(x, y, rr, rr * 0.6, p < 0.4 ? P[0] : P[2], 0.9); this.ringPx(x, y, rr * 0.93, rr * 0.56, '#ffffff55', 0.6); break; }
         case 'shieldUp': { this.ringPx(x, y, 14 + p * 6, 11 + p * 4, p < 0.5 ? '#ffffff' : '#c8d0e0', 1.3); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + p * 2; this.R('#e6ecff', x + Math.cos(a) * (16 + p * 6), y + Math.sin(a) * (12 + p * 4)); } break; }
         case 'chain': { if (Math.floor(t * 30) % 4 === 0 && p > 0.3) break; for (let i = 1; i < s.pts.length; i++) this.boltPx(s.pts[i - 1].x, s.pts[i - 1].y - 14, s.pts[i].x, s.pts[i].y - 14, P, 1, s.seed + i + Math.floor(t * 25)); break; }
       }
