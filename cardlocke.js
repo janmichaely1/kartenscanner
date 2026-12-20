@@ -1,7 +1,7 @@
 // Cardlocke: Spielregeln eines Runs (ohne DOM, in Node testbar).
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
-  const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3;
+  const MAX_TEAM = 5, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -50,20 +50,26 @@
   }
   function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (s - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
-  function pickIn(list, lo, hi, k, rnd, exclude, repeat) {
+  function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost) {
     const ex = exclude || new Set(); let pool = [];
     for (let w = 0; w <= 1.0001; w += 0.05) {
       pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
       if (pool.length >= k) break;
     }
     const out = [];
-    while (out.length < k && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+    // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
+    const w = c => boost && boost.has(c.id) ? SCAN_BOOST : 1;
+    while (out.length < k && pool.length) {
+      let x = rnd() * pool.reduce((a, c) => a + w(c), 0), i = 0;
+      while (i < pool.length - 1 && (x -= w(pool[i])) > 0) i++;
+      out.push(pool.splice(i, 1)[0]);
+    }
     if (repeat) { const src = out.length ? out.slice() : list; while (out.length < k && src.length) out.push(pickOne(src, rnd)); }
     return out;
   }
-  function makeOffer(run, ranked, rnd) {
+  function makeOffer(run, ranked, rnd, boost) {
     const w = offerWindow(run.stage);
-    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
+    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
     return run.offer;
   }
   const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });

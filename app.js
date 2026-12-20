@@ -1173,7 +1173,7 @@ function clRender() {
       '<button data-mode="nuzlocke"><span><b>Nuzlocke</b><br><span class="muted" style="font-size:12px">K.o.-Karten sind für immer weg. Eine Niederlage beendet den Run.</span></span></button></div>';
   } else if (!clReady()) h += '<p class="muted">' + esc(clLoadInfo || 'Lade Kartenwerte …') + '</p>';
   else if (r.phase === 'pick') {
-    if (!r.offer || r.offer.some(o => !P[o.id])) { CL.makeOffer(r, clRanked, Math.random); save(); }
+    if (!r.offer || r.offer.some(o => !P[o.id])) { CL.makeOffer(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); save(); } // gescannte Karten +10 %
     if (clPick != null) {
       const o = r.offer[clPick];
       h += '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') + '<button id="clCancel">Abbrechen</button>';
