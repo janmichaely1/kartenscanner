@@ -36,7 +36,10 @@
       obst: [{ x: 62, y: 150, r: 7, kind: 'palm', hp: 110 }, { x: 172, y: 174, r: 7, kind: 'palm', hp: 110 }, { x: 88, y: 228, r: 7, kind: 'rock', hp: 160 }] },
     cave: { n: 'Felsenhöhle', em: '🦇', fall: false, feet: { p: [[42, 112], [110, 100], [176, 114], [202, 164], [196, 238], [156, 272], [64, 272], [18, 232], [14, 160]] },
       haz: [{ k: 'shallow', x: 152, y: 236, rx: 22, ry: 11, dps: 0, slow: true }],
-      obst: [{ x: 64, y: 150, r: 9, kind: 'boulder', hp: 230 }, { x: 160, y: 156, r: 9, kind: 'boulder', hp: 230 }, { x: 98, y: 228, r: 9, kind: 'boulder', hp: 230 }, { x: 50, y: 214, r: 6, kind: 'crystal', hp: 90 }] }
+      obst: [{ x: 64, y: 150, r: 9, kind: 'boulder', hp: 230 }, { x: 160, y: 156, r: 9, kind: 'boulder', hp: 230 }, { x: 98, y: 228, r: 9, kind: 'boulder', hp: 230 }, { x: 50, y: 214, r: 6, kind: 'crystal', hp: 90 }] },
+    dungeon: { n: 'Verlies', em: '🗝️', fall: false, feet: { p: [[24, 110], [192, 110], [192, 262], [24, 262]] },
+      haz: [{ k: 'spikes', x: 62, y: 222, rx: 16, ry: 10, dps: 0.05 }],
+      obst: [{ x: 44, y: 126, r: 7, kind: 'chest', hp: 120 }, { x: 72, y: 126, r: 7, kind: 'chest', hp: 120 }, { x: 176, y: 244, r: 6, kind: 'barrel', hp: 90 }] }
   };
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -762,7 +765,7 @@
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
       if (b.item === 'berry' && !b.berryUsed && b.hp > 0 && b.hp < b.maxHp * 0.3) { b.berryUsed = true; this.heal(b, Math.round(b.maxHp * 0.25)); this.events.push({ e: 'berry', f: b, t: this.t }); }
-      if (kind === 'burn' || kind === 'poison' || kind === 'lava' || kind === 'swamp') this.events.push({ e: 'dot', b, d, kind, t: this.t });
+      if (kind === 'burn' || kind === 'poison' || kind === 'lava' || kind === 'swamp' || kind === 'spikes') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
@@ -1330,6 +1333,54 @@
       for (const [x, y, hh] of [[8, 288, 22], [30, 290, 14], [208, 288, 26], [188, 292, 12], [6, 200, 16], [212, 196, 18]]) for (let j = 0; j < hh; j++) { const w = Math.max(1, Math.round((1 - j / hh) * 5)); R('#2a2024', x - w, y - j, w * 2 + 1, 1); R('#4a3c3a', x - w, y - j, 1, 1); } // Stalagmiten
       return K.cv;
     },
+    // Verlies: Steinraum von schräg oben, Mauer mit Fackeln, Holztür mit Schloss, Zelle mit Gittern, Seitentüren, Steinboden mit Erdflecken, Stachelfalle
+    dungeon() {
+      const K = canvasKit(), def = ARENAS.dungeon, sp = def.haz[0], X0 = 8, X1 = 208, YT = 54, YF = 100, YB = 268;
+      const inRoom = (x, y) => x >= X0 && x < X1 && y >= YT && y < 284, corr = (x, y) => x >= 86 && x < 130 && y < YT + 8, sideDoor = y => y >= 158 && y < 190;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+        let c = hex('#140c18'); // Dunkel außerhalb
+        const cap = (u, v) => { const blk = (u % 12 === 0) || (v % 6 === 0); return blk ? hex('#5a5662') : (hash(u >> 2, v >> 2) > 0.5 ? hex('#a8a4b0') : hex('#9894a0')); };
+        if (corr(x, y)) { // Gang nach oben
+          if (x < 92 || x >= 124) c = cap(x, y); else c = pick(0.4 + 0.3 * nz(x, y, 4), b, ['#26243a', '#2e2c44', '#36344e'].map(hex));
+        } else if ((x < X0 || x >= X1) && sideDoor(y) && y < 186) { c = y < 162 || y >= 182 ? cap(x, y) : pick(0.5, b, ['#26243a', '#2e2c44'].map(hex)); } // Seitengänge
+        else if (inRoom(x, y)) {
+          if (y < YT + 8) c = cap(x, y); // Mauerkrone oben
+          else if (y < YF) { // Mauerfläche: Ziegel
+            const row = Math.floor((y - YT - 8) / 6), bx = (x + (row % 2) * 6) % 12, mort = (y - YT - 8) % 6 === 0 || bx === 0;
+            c = mort ? hex('#1c1a26') : pick(0.4 + 0.3 * nz(x, y, 5) + (hash(Math.floor((x + (row % 2) * 6) / 12), row) - 0.5) * 0.5, b, ['#34324a', '#3e3c54', '#4a4862'].map(hex));
+            if (y === YF - 1) c = hex('#1c1a26');
+          } else if (x < X0 + 12 || x >= X1 - 12) c = sideDoor(y) ? (x < X0 + 4 || x >= X1 - 4 ? cap(x, y) : hex('#6a4424')) : cap(y, x); // Seitenmauern
+          else if (y >= YB) { const tall = Math.floor(x / 12) % 3 === 1; c = y < YB + (tall ? 2 : 5) ? hex('#140c18') : cap(x, y); if (y >= 280) c = hex('#5a5662'); } // Mauer unten, unregelmäßige Blöcke
+          else { // Boden: Schieferplatten, Erdflecken mit Kopfsteinen
+            const tx = x % 10, ty = y % 8, dirt = nz(x * 0.7, y, 9) + nz(y, x, 14) * 0.6 > 0.25 && x > 34 && x < 186;
+            if (dirt) { const cs = (Math.floor(x / 5) + Math.floor(y / 4)) % 2, edge = x % 5 === 0 || y % 4 === 0; c = edge && h > 0.3 ? hex('#4a3e46') : cs ? hex('#6a5a58') : hex('#5e4e50'); if (h > 0.97) c = hex('#7a6a66'); }
+            else { c = pick(0.45 + 0.25 * nz(x, y, 6) + (hash(Math.floor(x / 10), Math.floor(y / 8)) - 0.5) * 0.3, b, ['#34344e', '#3c3c58', '#444462'].map(hex)); if (tx === 0 || ty === 0) c = mixC(c, hex('#1c1a26'), 0.35); if (Math.abs(nz(x, y, 7)) < 0.012) c = hex('#24223a'); }
+            if (y < YF + 4) c = mixC(c, hex('#0a0810'), 0.45 - (y - YF) * 0.1); // Schatten unter der Mauer
+          }
+        }
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob, ctx } = K;
+      // Holztür oben mit Eisenbändern, Schloss im Gang
+      R('#1c1a26', 94, 66, 28, 34); for (let i = 0; i < 6; i++) R(i % 2 ? '#7a4e26' : '#8a5a2e', 96 + i * 4, 68, 4, 32); R('#5a5662', 96, 74, 24, 2); R('#5a5662', 96, 90, 24, 2); R('#c8a040', 112, 82, 2, 3); R('#3a3848', 95, 66, 26, 2);
+      R('#5a5662', 102, 30, 12, 10); R('#8a8694', 103, 31, 10, 8); R('#2a2834', 107, 34, 2, 3); for (let j = 0; j < 5; j++) R('#8a8694', 104 + (j === 0 || j === 4 ? 0 : 0), 24 + j, 1, 1), R('#8a8694', 111, 24 + j, 1, 1); R('#8a8694', 104, 23, 8, 1);
+      // Seitentüren mit Schloss
+      for (const x of [X0 + 3, X1 - 9]) { R('#8a5a2e', x, 164, 6, 22); R('#7a4e26', x + 3, 164, 1, 22); R('#5a5662', x, 170, 6, 1); R('#5a5662', x, 180, 6, 1); R('#c8a040', x + 2, 174, 2, 2); }
+      // Zelle mit Gittern, Wandplaketten
+      R('#0a0810', 158, 70, 30, 30); for (let x = 159; x < 188; x += 4) { R('#6a6878', x, 70, 2, 30); R('#9a98a8', x, 70, 1, 30); } R('#6a6878', 158, 70, 30, 2); R('#6a6878', 158, 84, 30, 1); R('#d8d4c8', 170, 94, 4, 3); R('#d8d4c8', 175, 96, 3, 1);
+      for (const x of [30, 72, 138, 196 - 4]) { R('#5a5662', x - 5, 72, 10, 10); R('#8a8694', x - 4, 73, 8, 8); R('#3a3848', x - 2, 75, 4, 4); R('#5a5662', x - 3, 82, 6, 4); }
+      // Truhen-Ecke Deko: Schlüssel, Münze, Knochen, Felszacken
+      const key = (x, y) => { R('#8a6a1a', x, y, 5, 4); R('#ffd04d', x + 1, y + 1, 3, 2); R('#ffd04d', x + 5, y + 2, 6, 1); R('#ffd04d', x + 9, y + 3, 1, 2); R('#ffd04d', x + 7, y + 3, 1, 1); };
+      key(154, 112); key(36, 150); R('#c8a040', 112, 124, 4, 4); R('#ffe08a', 113, 125, 2, 2);
+      for (const [x, y] of [[176, 214], [44, 250]]) { R('#d8d4c8', x, y, 7, 1); R('#d8d4c8', x - 1, y - 1, 2, 3); R('#d8d4c8', x + 6, y - 1, 2, 3); R('#b8b4a8', x + 2, y + 2, 4, 1); }
+      for (const [x, y] of [[44, 196], [52, 192], [48, 200]]) { R('#c8c4cc', x, y - 6, 1, 6); R('#8a8694', x + 1, y - 4, 1, 4); R('#2a2834', x - 1, y, 3, 1); }
+      // Stachelfalle
+      R('#1c1a26', sp.x - sp.rx, sp.y - sp.ry, sp.rx * 2, sp.ry * 2); R('#3a3848', sp.x - sp.rx + 1, sp.y - sp.ry + 1, sp.rx * 2 - 2, sp.ry * 2 - 2);
+      for (let yy = sp.y - sp.ry + 3; yy < sp.y + sp.ry - 1; yy += 4) for (let xx = sp.x - sp.rx + 3; xx < sp.x + sp.rx - 1; xx += 4) R('#14121c', xx, yy, 2, 2);
+      return K.cv;
+    },
   };
   // Wasserfall von einer schwebenden Insel, Lichtschein
   function ctx_fall(K, x, y, len) { for (let j = 0; j < len; j++) { K.ctx.globalAlpha = 0.5 * (1 - j / len); K.R('#e8f4ff', x - 1 + Math.round(Math.sin(j * 0.5)), y + j, 2, 1); } K.ctx.globalAlpha = 1; }
@@ -1482,7 +1533,7 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : '#c77dff');
         } else if (ev.e === 'break') { // Hindernis zerbricht
           const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
           this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
@@ -1656,6 +1707,13 @@
         for (let r = 0; r < G.length; r++) for (let q = 0; q < G[r].length; q++) { const ch = G[r][q]; if (ch === '.') continue; ctx.fillStyle = C[ch]; ctx.fillRect(x - 10 + q * 2, y - 12 + r * 2 + (r >= 9 ? Math.round(Math.sin(t * 10 + q) * 1.2) : 0), 2, 2); } // doppelt groß
         ctx.globalAlpha = 1;
       }
+    }
+    torchAt(x, y, t) { // Wandfackel mit Lichtschein
+      const ctx = this.ctx, fl = Math.sin(t * 9 + x) * 0.5 + Math.sin(t * 23 + y) * 0.5;
+      ctx.globalCompositeOperation = 'lighter'; for (const [r, al] of [[16, 0.05], [11, 0.06], [6, 0.08]]) { ctx.globalAlpha = al + 0.02 * fl; this.disc(x, y - 3, r + fl, '#ff8a2c', (r + fl) * 0.85); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      this.R('#3a2410', x - 1, y, 3, 6); this.R('#5a5662', x - 2, y, 5, 1);
+      const cols = ['#d8341a', '#ff6a1f', '#ffb02e', '#fff36b'];
+      for (let j = -2; j <= 2; j++) { const hh = Math.max(1, Math.round(4 + Math.sin(t * 14 + j * 1.7 + x) * 1.5 - Math.abs(j) * 1.2)); for (let k = 0; k < hh; k++) this.R(cols[Math.min(3, Math.floor(k / hh * 4 + (Math.abs(j) < 1 ? 0.6 : 0)))], x + j, y - 1 - k, 1, 1); }
     }
     grassOver(x, yb, w, t, seed) {
       const ctx = this.ctx;
@@ -1898,6 +1956,9 @@
     drawArenaAnim(t) {
       const id = this.sim.arenaId, ctx = this.ctx, def = this.sim.arena;
       for (const hz of def.haz || []) { // Lava blubbert, Sumpf brodelt, Flachwasser kräuselt sich
+        if (hz.k === 'spikes') { const up = (Math.sin(t * 2.2) + 1) / 2, hh = 1 + Math.round(up * 3);
+          for (let yy = hz.y - hz.ry + 3; yy < hz.y + hz.ry - 1; yy += 4) for (let xx = hz.x - hz.rx + 3; xx < hz.x + hz.rx - 1; xx += 4) { this.R('#9a98a8', xx, yy + 1 - hh, 2, hh); this.R('#e8e8f4', xx, yy + 1 - hh, 1, 1); }
+          continue; }
         if (hz.k === 'shallow') { for (let i = 0; i < 3; i++) { const ph = (t * 0.6 + i / 3) % 1, a = hash(i, Math.floor(t * 0.6 + i / 3)) * Math.PI * 2, rr = 0.5 * hash(i + 7, Math.floor(t * 0.6 + i / 3)); ctx.globalAlpha = 0.7 * (1 - ph); this.ringPx(hz.x + Math.cos(a) * hz.rx * rr, hz.y + Math.sin(a) * hz.ry * rr, 2 + ph * 8, 1 + ph * 3, '#e8ffff'); } ctx.globalAlpha = 1; continue; }
         for (let i = 0; i < 6; i++) { const a = hash(i, Math.floor(t * 2 + i * 0.37)) * Math.PI * 2, rr = Math.sqrt(hash(i + 9, Math.floor(t * 2 + i * 0.37))), x = hz.x + Math.cos(a) * hz.rx * 0.8 * rr, y = hz.y + Math.sin(a) * hz.ry * 0.8 * rr, ph = (t * 2 + i * 0.37) % 1;
           ctx.globalAlpha = 1 - ph; this.disc(x, y - ph * 3, 1 + ph * 2, hz.k === 'lava' ? '#ffe36b' : '#7a9a4a', (1 + ph * 2) * 0.7); }
@@ -1939,6 +2000,12 @@
         ctx.globalAlpha = 1;
       }
       if (id === 'temple') for (let i = 0; i < 14; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
+      if (id === 'dungeon') { // Fackeln flackern, Schlüssel glitzern, Ratten huschen
+        for (const [x, y] of [[54, 76], [150, 76], [14, 128], [14, 226], [202, 128], [202, 226]]) this.torchAt(x, y, t);
+        for (const [x, y] of [[158, 113], [40, 151], [114, 126]]) if (Math.sin(t * 3 + x) > 0.85) { this.R('#ffffff', x, y - 1, 1, 3); this.R('#ffffff', x - 1, y, 3, 1); }
+        for (let i = 0; i < 2; i++) { const L = 150, ph = (t * (18 + i * 7) + i * 70) % (L * 2), dir = ph < L ? 1 : -1, px = ph < L ? ph : L * 2 - ph, x = 34 + px, y = i ? 258 : 108, step = Math.floor(t * 14) % 2;
+          this.R('#6a6a78', Math.round(x) - 3, y - 3, 7, 3); this.R('#8a8a98', Math.round(x) - 2, y - 4, 4, 1); this.R('#4a4a56', Math.round(x) - 3 + (dir > 0 ? 6 : 0), y - 3, 1, 1); this.R('#e89ab0', Math.round(x) + (dir > 0 ? -6 : 4), y - 2 + step, 3, 1); this.R('#e89ab0', Math.round(x) + (dir > 0 ? 3 : -4), y - 4, 1, 1); }
+      }
       if (id === 'route') { // hohes Gras wiegt, Schmetterlinge, Vögel
         for (const g of def.grass) for (let i = 0; i < 26; i++) { const a = hash(i, 31) * Math.PI * 2, rr = Math.sqrt(hash(i, 32)) * 0.85, x = Math.round(g.x + Math.cos(a) * g.rx * rr), y = Math.round(g.y + Math.sin(a) * g.ry * rr), sw = Math.round(Math.sin(t * 2.2 + x * 0.3) * 1);
           this.R('#2a7a2a', x, y - 3, 1, 3); this.R('#58b040', x + sw, y - 5, 1, 2); this.R('#7ad058', x + sw, y - 5, 1, 1); }
@@ -2015,6 +2082,10 @@
       else if (k === 'boulder') { // schwerer Felsbrocken
         this.disc(x, y - 8, 10, '#2a221c', 9); this.disc(x, y - 8, 9, '#4a3e36', 8); this.disc(x - 1, y - 9, 8, '#6a5a4c', 7); this.disc(x - 3, y - 11, 4, '#8a7864', 3);
         R('#a8967e', -6, -15, 2, 1); R('#a8967e', -4, -16, 2, 1); R('#2a221c', 3, -12, 1, 3); R('#2a221c', 4, -9, 1, 2); R('#2a221c', 2, -6, 2, 1); R('#2a221c', -5, -4, 3, 1); }
+      else if (k === 'chest') { // Holztruhe mit Goldbeschlägen
+        R('#2a1a0c', -8, -13, 16, 13); R('#8a5a2a', -7, -8, 14, 7); R('#a86a32', -7, -12, 14, 4); R('#c8844a', -7, -12, 14, 1); R('#5a3a1a', -7, -8, 14, 1);
+        R('#c8a040', -5, -12, 2, 11); R('#c8a040', 3, -12, 2, 11); R('#ffd04d', -1, -9, 2, 3); R('#8a6a1a', -1, -7, 2, 1); }
+      else if (k === 'barrel') { this.disc(x, y - 6, 6, '#3a2410', 7); R('#7a4e26', -5, -12, 10, 12); R('#8a5a2e', -3, -12, 2, 12); R('#5a5662', -5, -10, 10, 1); R('#5a5662', -5, -3, 10, 1); R('#a86a32', -4, -13, 8, 2); }
       if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
       if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
     }
