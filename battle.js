@@ -217,11 +217,12 @@
       else if (b) {
         const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
         if (d > f.trig * 0.85) { vx = ux; vy = uy; }
-        else if (f.trig > 60 && d < f.trig * 0.45) { vx = -ux * 0.5; vy = -uy * 0.5; }
+        else if (f.trig > 60 && d < f.trig * 0.45 && !this.teams) { vx = -ux * 0.5; vy = -uy * 0.5; } // im Teamkampf kein Wegrennen (sonst endloses Ausweichen 1 gegen 1)
         else { const s = Math.sin(t * 0.9 + f.slot * 1.7) > 0 ? 1 : -1; vx = -uy * 0.35 * s; vy = ux * 0.35 * s; }
       }
       for (const o of this.slots) {
         if (!o || o === f || !o.alive) continue;
+        if (this.teams && o === f.tgt) continue; // Teamkampf: zum eigenen Ziel darf man nah heran (Nahkampf, Flächen um sich)
         const dx = (f.x - o.x) / 34, dy = (f.y - o.y) / 30, d = Math.hypot(dx, dy);
         if (d < 1 && d > 0) { vx += dx / d * (1 - d) * 2.2; vy += dy / d * (1 - d) * 2.2; }
         else if (d === 0) vx += this.rnd() - 0.5;

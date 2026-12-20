@@ -42,11 +42,13 @@
     const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
     return list;
   }
+  // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
+  const CFG = { e0: 0.05, es: 0.023, span: 0.35, nStep: 4, o0: 0.35, os: 0.03, lvFrom: 15, lvStep: 5 };
   function curve(s) {
-    const hi = clamp01(0.2 + 0.03 * (s - 1));
-    return { n: Math.min(MAX_FOES, 1 + Math.floor((s - 1) / 3)), lo: Math.max(0, hi - 0.3), hi, lvl: s < 15 ? 1 : 1 + Math.floor((s - 15) / 5) };
+    const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
+    return { n: Math.min(MAX_FOES, 1 + Math.floor((s - 1) / CFG.nStep)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep) };
   }
-  function offerWindow(s) { return { lo: 0, hi: clamp01(0.3 + 0.03 * (s - 1)) }; }
+  function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (s - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
   function pickIn(list, lo, hi, k, rnd, exclude, repeat) {
     const ex = exclude || new Set(); let pool = [];
@@ -157,7 +159,7 @@
   }
 
   const api = {
-    MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
