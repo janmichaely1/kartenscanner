@@ -257,26 +257,45 @@
     return d < exp * 0.6 ? exp : d;
   }
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
+  // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
+  const ITEMS = {
+    claw: { n: 'Klaue', d: '+10 % Schaden' },
+    armor: { n: 'Panzerschutz', d: 'Startet mit einem Schild aus 10 % der max. KP' },
+    leftovers: { n: 'Überreste', d: 'Heilt jede Sekunde 2 % der max. KP' },
+    heart: { n: 'Herz', d: 'Ein zusätzliches Leben (nicht bei Nuzlocke)', life: true },
+    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 3 s keinen Schaden' },
+    quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
+    berry: { n: 'Sinelbeere', d: 'Heilt einmal pro Kampf 25 % der KP, wenn die KP unter 30 % fallen' },
+    lifeorb: { n: 'Lebensorb', d: '+20 % Schaden, jede eigene Attacke kostet 2 % der max. KP' },
+    belt: { n: 'Expertengurt', d: '+20 % Schaden gegen Gegner, die schwach gegen den eigenen Typ sind' },
+    luckyegg: { n: 'Glücks-Ei', d: 'K.O.s zählen doppelt für das Level-up' },
+    helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, nehmen 10 % ihres Schadens selbst' },
+    heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
+    scope: { n: 'Fernglas', d: '+15 % Reichweite' }
+  };
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15;
+  const scoped = (d, k, it) => it === 'scope' && !d.self && !d.dash ? { ...d, range: (d.range || RANGE[k] || 60) * SCOPE } : d;
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
     // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level; Art Rare macht zusätzlich +10 % Schaden
     const rb = rarBonus(c.rar || c.rarEn || c.rarity), d0 = effDmg(c);
     const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)) * rb;
-    let dmg = d0 * mul * (STAR_DMG[c.stars || 0] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
+    let dmg = d0 * mul * (STAR_DMG[c.stars || 0] || 1) * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1);
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1);
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
     const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
-      if (!m || !ATTACKS[m.k]) return { own: true, k, def, cd };
-      const d2 = { tier: m.tier, k: m.k, ...ATTACKS[m.k][m.tier - 1] };
+      if (!m || !ATTACKS[m.k]) return { own: true, k, def: scoped(def, k, c.item), cd };
+      const d2 = scoped({ tier: m.tier, k: m.k, ...ATTACKS[m.k][m.tier - 1] }, m.k, c.item);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
-    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
+    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -363,6 +382,7 @@
           f.tick = t + 1;
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, f.st.burn.dps, 'burn', f.st.burn.src);
           if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, f.st.poison.dps, 'poison', f.st.poison.src);
+          if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
         if (!f.alive) continue;
         this.move(f, dt);
@@ -433,7 +453,7 @@
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
-      f.k = k; f.tier = ti + 1; f.def = { tier: ti + 1, k, ...ATTACKS[k][ti] };
+      f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...ATTACKS[k][ti] }, k, f.item);
       f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = trigOf(f.def, k); f.mewReady = true;
     }
     attack(a) {
@@ -447,7 +467,7 @@
       a.lungeT = t;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       const aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y, dd = Math.hypot(aimX - a.x, aimY - a.y);
-      const ux = dd ? (b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y) : 1, uy = dd ? (b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y) : 0;
+      const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
       if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
       else if (d.from === 'proj') delay = 0.15 + dd / 140;
@@ -464,6 +484,7 @@
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
+      if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       this.pending.push({ at: t + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
       if (!d.self && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
@@ -471,7 +492,7 @@
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
     }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t) return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t || b.item === 'heavy') return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     ringOut(f, src) {
       if (!f.alive) return;
       f.fallT = this.t; f.kb = null;
@@ -484,7 +505,7 @@
       const t = this.t, rnd = this.rnd;
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
-        if (b.weak.includes(a.type)) { d *= 1.5; weak = true; }
+        if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
         if (b.resist.includes(a.type)) d *= 0.8;
         if ((def.k || a.k) === 'fighting' && rnd() < 0.2) { d *= 1.6; crit = true; }
       }
@@ -493,6 +514,7 @@
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k);
+      if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
     }
     typeEffect(a, b, d, ch, k = a.k) {
@@ -649,9 +671,13 @@
     }
     hurt(b, d, kind, a) {
       if (!b.alive) return;
+      if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
+      if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
+      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 3; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
+      if (b.item === 'berry' && !b.berryUsed && b.hp > 0 && b.hp < b.maxHp * 0.3) { b.berryUsed = true; this.heal(b, Math.round(b.maxHp * 0.25)); this.events.push({ e: 'berry', f: b, t: this.t }); }
       if (kind === 'burn' || kind === 'poison') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
@@ -1706,7 +1732,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf, rarTier, rarBonus, effDmg, cdFor, MEW_CD };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf, rarTier, rarBonus, effDmg, cdFor, MEW_CD, ITEMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
