@@ -300,6 +300,7 @@
     ringOut(f, src) {
       if (!f.alive) return;
       f.fallT = this.t; f.kb = null;
+      if (src && src !== f) src.rings = (src.rings || 0) + 1;
       this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t });
       this.hurt(f, f.hp, 'fall', src);
     }

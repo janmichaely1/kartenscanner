@@ -924,7 +924,7 @@ function battleCards(s) {
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
     if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push({ id, name: c.name, img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
+    out.push({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
   }
   out.noImg = noImg;
   return out;
@@ -982,7 +982,10 @@ function meterHtml(sm) {
 }
 function battleEnd(s, sm) {
   const w = sm.ranking[0];
-  (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, img: w.img, player: w.owner || (s.shared ? s.shared.me : ''), level: w.level } });
+  // je Spieler: beste Karte (K.o., Schaden) und Ring-Raus-Stöße insgesamt, für Orden
+  const pl = new Map(), who = f => f.owner || (s.shared ? s.shared.me : '');
+  for (const f of sm.ranking) { const p = pl.get(who(f)) || { player: who(f), kills: 0, dmg: 0, rings: 0 }; p.kills = Math.max(p.kills, f.kills || 0); p.dmg = Math.max(p.dmg, Math.round(f.dealt || 0)); p.rings += f.rings || 0; pl.set(p.player, p); }
+  (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, en: w.en || '', img: w.img, player: who(w), level: w.level }, pl: [...pl.values()] });
   if (s.battles.length > 200) s.battles.splice(0, s.battles.length - 200);
   save();
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
