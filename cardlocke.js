@@ -6,7 +6,7 @@
   const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
-  const STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
+  const STAR_BONUS = [1, 1.2, 1.35], STAR_DMG = [1, 1.1, 1], EX_MALUS = 0.8;
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
   // Entwicklungssteine je Typ (englische Typnamen wie in den Kartendaten)
@@ -46,7 +46,7 @@
     if (/uncommon/.test(r)) return 1;
     return 0;
   }
-  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * Math.max(c.dmg || 0, 20) * b * b; }
+  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * Math.max(c.dmg || 0, 20) * b * b * (STAR_DMG[c.stars || 0] || 1); }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));

@@ -1054,13 +1054,40 @@ async function clLoad(s, onProg) {
   await Promise.all([worker(), worker(), worker(), worker()]);
   savePool();
   clPoolIdCache.set(s, ids);
+  await clCheckImgs(s, P, ids, onProg);
   return ids;
+}
+// Kartenbild wirklich da? ik: 1 = Bild lädt, -1 = kein Bild (nach 3 Tagen neu prüfen). Ohne geprüftes Bild keine Cardlocke-Karte.
+const IMG_RETRY = 3 * 864e5;
+function clImgOk(url) {
+  return new Promise(res => {
+    const im = new Image(), t = setTimeout(() => { im.src = ''; res(0); }, 15000);
+    im.onload = () => { clearTimeout(t); res(im.naturalWidth > 0 ? 1 : -1); };
+    im.onerror = () => { clearTimeout(t); res(navigator.onLine === false ? 0 : -1); }; // offline: offen lassen
+    im.src = url;
+  });
+}
+async function clCheckImgs(s, P, ids, onProg) {
+  const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && now - (c.ikT || 0) > IMG_RETRY)); });
+  if (!todo.length) return;
+  let i = 0, done = 0, dirty = 0;
+  onProg?.(0, todo.length, 'Prüfe Kartenbilder');
+  const worker = async () => {
+    while (i < todo.length && clActiveFor === s) {
+      const c = P[todo[i++]], ok = await clImgOk(c.img);
+      if (ok) { c.ik = ok; c.ikT = Date.now(); if (++dirty >= 20) { dirty = 0; savePool(); } }
+      onProg?.(++done, todo.length, 'Prüfe Kartenbilder');
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  savePool();
 }
 const clPoolIdCache = new WeakMap();
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
   const P = clPool[s.lang] || {}, out = {};
-  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip) out[id] = { ...P[id], id };
+  const team = new Set((s.cardlocke?.team || []).map(m => m.id)); // eigene Karten bleiben sichtbar
+  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && (P[id].ik === 1 || team.has(id))) out[id] = { ...P[id], id };
   return out;
 }
 // Testzugang (Browser-Tests), sonst ungenutzt
@@ -1100,8 +1127,8 @@ function openCardlocke() {
   battleUi('cl'); setSpeedBtn(); clActiveFor = s; clFightOn = false; clMsg = null; clPick = null; clLearn = null; clLoadDone = false;
   clRanked = clRank(s); clRender();
   let last = 0;
-  clLoad(s, (d, n) => {
-    clLoadInfo = d < n ? 'Lade Kartenwerte … ' + d + '/' + n : '';
+  clLoad(s, (d, n, what) => {
+    clLoadInfo = d < n ? (what || 'Lade Kartenwerte') + ' … ' + d + '/' + n : '';
     const now = Date.now(); if (now - last < 1500 && d < n) return; last = now;
     if (cur !== s || clActiveFor !== s) return;
     const wasReady = clReady(); clRanked = clRank(s);
