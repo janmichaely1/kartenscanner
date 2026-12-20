@@ -75,7 +75,10 @@
     heavy: '<circle cx="12" cy="13" r="9.5" fill="#5a6074" stroke="#1a1e28" stroke-width="1.3"/><path d="M2.6 12.5 H21.4" stroke="#1a1e28" stroke-width="2.4"/><path d="M4 9 C6 4.5 18 4.5 20 9" fill="#8c94a8"/><circle cx="12" cy="12.5" r="3.3" fill="#d8dde8" stroke="#1a1e28" stroke-width="1.6"/><path d="M5 22 h14" stroke="#000" stroke-width="1.5" opacity=".4"/>',
     scope: '<rect x="2" y="9" width="8" height="10" rx="3" fill="#3a3a52" stroke="#12121e" stroke-width="1.2"/><rect x="14" y="9" width="8" height="10" rx="3" fill="#3a3a52" stroke="#12121e" stroke-width="1.2"/><rect x="9" y="10.5" width="6" height="4" fill="#5a5a74" stroke="#12121e" stroke-width="1"/><circle cx="6" cy="17" r="3" fill="#9fe7ff" stroke="#12121e" stroke-width="1"/><circle cx="18" cy="17" r="3" fill="#9fe7ff" stroke="#12121e" stroke-width="1"/><path d="M4 5 l1.5 2 M20 5 l-1.5 2" stroke="#ffd84a" stroke-width="1.6" stroke-linecap="round"/>'
   };
+  // Pokéball für die Bank
+  const BALL = '<circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#1a1a24" stroke-width="1.6"/><path d="M1.5 12 A10.5 10.5 0 0 1 22.5 12Z" fill="#ff3a3a" stroke="#1a1a24" stroke-width="1.6"/><path d="M1.5 12 H22.5" stroke="#1a1a24" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="#fff" stroke="#1a1a24" stroke-width="1.8"/><circle cx="12" cy="12" r="1.5" fill="#fff" stroke="#9aa0b0" stroke-width=".8"/><path d="M5.5 8 C6.5 5.8 8.5 4.5 10.5 4.2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/>';
+  const ball = cls => svg('0 0 24 24', BALL, cls || 'ballIco');
   const itemIcon = (k, cls) => ITEM_ICON[k] ? svg('0 0 24 24', ITEM_ICON[k], cls || 'itemIco') : '';
 
-  root.ClArt = { eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART };
+  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART };
 })(typeof self !== 'undefined' ? self : this);

@@ -1184,12 +1184,12 @@ function clOverview(s) {
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + ' · Level-up ' + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '</div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
       f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') +
-      (clFightOn ? '' : clBankSwap != null ? '<button class="bankBtn swap" data-swap="' + j + '">⇄ hier tauschen</button>' : (r.bank || []).length < CL.MAX_BANK && r.team.length > 1 ? '<button class="bankBtn" data-tobank="' + j + '">→ Bank</button>' : '') + '</div></div>';
+      (clFightOn ? '' : clBankSwap != null ? '<button class="bankBtn swap" data-swap="' + j + '">⇄ hier tauschen</button>' : (r.bank || []).length < CL.MAX_BANK && r.team.length > 1 ? '<button class="bankBtn ball" data-tobank="' + j + '" title="Auf die Bank legen" aria-label="Auf die Bank legen">' + ClArt.ball() + '</button>' : '') + '</div></div>';
   }
   // Bank: bis zu 3 ruhende Karten (kämpfen nicht)
   const bank = r.bank || [];
-  h += '<div class="clBank"><h3 class="btH">Bank ' + bank.length + '/' + CL.MAX_BANK + ' <span class="muted">· ruht, kämpft nicht</span></h3>';
-  if (!bank.length) h += '<p class="muted" style="font-size:12px">Leer. Lege Karten mit „→ Bank“ ab, um sie aufzuheben.</p>';
+  h += '<div class="clBank"><h3 class="btH">' + ClArt.ball('ballHead') + ' ' + bank.length + '/' + CL.MAX_BANK + ' <span class="muted">· ruht, kämpft nicht</span></h3>';
+  if (!bank.length) h += '<p class="muted" style="font-size:12px">Leer. Tippe beim Pokémon auf den Pokéball, um es hier aufzuheben.</p>';
   bank.forEach((m, bi) => {
     const c = P[m.id] || { name: m.id };
     h += '<div class="clRow">' + clImgItem(c, m) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨' : '') + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span>' +
@@ -1239,7 +1239,7 @@ function clRender() {
     if (clPick != null) {
       const o = r.offer[clPick];
       p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') +
-        ((r.bank || []).length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + esc(P[o.id].name) + ' auf die Bank legen (' + (r.bank || []).length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
+        ((r.bank || []).length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + (r.bank || []).length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       p = '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
         r.offer.map((o, i) => clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, o.shiny ? '✨ schillernd' : '')).join('') + '</div>' +
