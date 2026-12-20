@@ -338,7 +338,7 @@
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1);
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1); // Elite: −10 % Abklingzeit
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte
     const moves = (c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {

@@ -5,7 +5,7 @@
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -132,7 +132,8 @@
     const c = curve(run.stage);
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
-      return [{ id: e.id, level: c.lvl + ELITE_LV, elite: true, hpMul: ELITE_HP }];
+      const mv = { k: pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), tier: 3 + Math.floor(rnd() * 3) }; // zweite, starke Attacke
+      return [{ id: e.id, level: eliteLevel(c.lvl), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
     }
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
@@ -174,6 +175,7 @@
     run.arenaSince = since + 1; return null;
   }
   const eventChance = run => EVENT_RATE + 0.03 * (run.evSince || 0); // 7,5 % plus 3 % pro Stufe ohne Event, nach Event zurück auf 7,5 %
+  const eliteLevel = lvl => Math.round((lvl + ELITE_LV) * ELITE_LV_MUL); // Elite: +7 Level, dann nochmal 50 % mehr
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 0,5 % plus 0,5 % pro Stufe ohne Arenaleiter
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
@@ -266,7 +268,7 @@
   }
 
   const api = {
-    eventChance, gymChance, ELITE_FROM, ELITE_RATE, ELITE_LV, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
