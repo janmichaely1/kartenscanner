@@ -814,6 +814,12 @@ function cmLink(c) {
   const q = c.en || c.name;
   return 'https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(q) + '&language=' + (CM_LANG[cur.lang] || 1);
 }
+// kleiner Pokal mit der Zahl der Kampfsiege
+function trophy(n, inline) {
+  return '<span class="tro' + (inline ? ' inl' : '') + '" title="' + n + (n === 1 ? ' Sieg' : ' Siege') + ' im Kampf"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M6 3h12v2h3v3a4 4 0 0 1-4 4h-.3A6 6 0 0 1 13 15.7V18h3v3H8v-3h3v-2.3A6 6 0 0 1 7.3 12H7a4 4 0 0 1-4-4V5h3z M5 7v1a2 2 0 0 0 1.7 2 9 9 0 0 1-.7-3z M19 7h-1a9 9 0 0 1-.7 3A2 2 0 0 0 19 8z" fill="#ffc83d" stroke="#8a5a00" stroke-width=".8"/>' +
+    '<text x="12" y="10.6" text-anchor="middle" font-size="' + (n > 9 ? 7 : 9) + '" font-weight="900" fill="#5a3a00">' + n + '</text></svg></span>';
+}
 function renderRank() {
   if (!cur.orden) checkOrden(true);
   $('rkTitle').textContent = cur.name;
@@ -841,16 +847,18 @@ function renderRank() {
   if (view === 'recent') return renderRecent();
   const gs = groups();
   if (!gs.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
-  const max = gs[0].n;
+  const max = gs[0].n, wins = new Map();
+  for (const b of cur.battles || []) { const w = b.winner; if (!w) continue; const k = view === 'cards' ? w.id : Recog.speciesName(w.name || '').toLowerCase(); wins.set(k, (wins.get(k) || 0) + 1); }
   $('rkList').innerHTML = gs.map((e, i) => {
+    const nw = view === 'rarity' ? 0 : wins.get(view === 'cards' ? e.id : e.key) || 0;
     const c = e.card;
     const sub = view === 'cards'
       ? esc((c?.localId ? c.localId + '/' + (c.total || e.num.split('/')[1]) : e.num) + (c?.setName ? ' · ' + c.setName : '')) +
         (c?.price != null ? ' · ~' + esc(euro(c.price)) : '') +
         (c ? ' · <a href="' + esc(cmLink(c)) + '" target="_blank" rel="noopener">Auf Cardmarket ansehen</a>' : '')
       : '';
-    const img = view === 'cards' && c?.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '';
-    return '<div class="rk"><span class="pos">' + (i + 1) + '</span>' + img + '<div class="grow"><div class="nm">' + esc(e.label) + '</div>' +
+    const img = view === 'cards' && c?.img ? '<span class="imw"><img alt="" loading="lazy" src="' + esc(c.img) + '">' + (nw ? trophy(nw) : '') + '</span>' : '';
+    return '<div class="rk"><span class="pos">' + (i + 1) + '</span>' + img + '<div class="grow"><div class="nm">' + esc(e.label) + (nw && !img ? ' ' + trophy(nw, true) : '') + '</div>' +
       (sub ? '<div class="muted" style="font-size:13px">' + sub + '</div>' : '') +
       (e.flagged ? '<div class="flag">' + e.flagged + '× unsicher</div>' : '') +
       '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
@@ -975,7 +983,7 @@ function meterHtml(sm) {
 function battleEnd(s, sm) {
   const w = sm.ranking[0];
   (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, img: w.img, player: w.owner || (s.shared ? s.shared.me : ''), level: w.level } });
-  if (s.battles.length > 20) s.battles.splice(0, s.battles.length - 20);
+  if (s.battles.length > 200) s.battles.splice(0, s.battles.length - 200);
   save();
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
   $('btEnd').hidden = false;

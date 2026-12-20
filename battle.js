@@ -22,40 +22,44 @@
   // pull: Sog der Zone (negativ = wegdrücken) · mult: Schaden je Ziel relativ zum Kartenschaden
   // dashline: Angreifer rast in einer Linie durch alle Gegner · boulder: Felsbrocken bleibt n Sekunden als Hindernis
   // heal / selfShield: kleine Heilung (Anteil der KP) bzw. Schild (Sekunden) für den Angreifer, wenn der Angriff trifft
+  // volcano: Vulkan wächst aus dem Boden (Hindernis), bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee
+  // storm: Gewitterwolken über einer Fläche, Blitze schlagen über die ganze Dauer verteilt ein
+  // levitate: Gegner schweben n Sekunden hilflos in der Luft (keine Bewegung, kein Angriff) und knallen dann herunter (slam)
+  // cdMul: Abklingzeit-Faktor des Angriffs (sonst Stufe 4–5: +10 %)
   const ATTACKS = {
     fire: [
       { n: 'Glut', arch: 'proj' },
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.35, mult: 0.9, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 20, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
-      { n: 'Meteor', arch: 'aoe', range: 100, r: 24, delay: 0.9, mult: 1.0, knock: 16, from: 'sky', fall: 'meteor', vis: 'boom', shake: 0.25 },
-      { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 }
+      { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
+      { n: 'Vulkan', arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.0, knock: 26, from: 'volcano', vis: 'erupt', dur: 4, cnt: 14, gap: 0.17, fall: 0.6, sr: 11, bomb: 0.35, aim: 0.35, spread: 52, lava: 0.8, lr: 20, cdMul: 1.6, shake: 0.5, flash: true }
     ],
     water: [
       { n: 'Aquaknarre', arch: 'proj' },
       { n: 'Blubbstrahl', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, pull: 24, from: 'proj', vis: 'zWhirl' },
-      { n: 'Surfer', arch: 'beam', range: 110, w: 18, delay: 0.5, mult: 0.95, knock: 24, vis: 'wave' },
+      { n: 'Surfer', arch: 'beam', range: 110, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 92, vis: 'wave' },
       { n: 'Tsunami', arch: 'aoe', range: 100, r: 36, delay: 0.9, mult: 1.05, knock: 28, from: 'ground', vis: 'tsunami', shake: 0.35, flash: true }
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj' },
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip' },
       { n: 'Blättersturm', arch: 'aoe', range: 85, r: 24, delay: 0.6, mult: 0.8, knock: 8, from: 'proj', vis: 'leafStorm', heal: 0.05 },
-      { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3, tick: 0.5, mult: 0.9, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
+      { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
       { n: 'Solarstrahl', arch: 'beam', range: 130, w: 12, delay: 0.8, mult: 1.15, knock: 16, heal: 0.15, vis: 'beamSolar', shake: 0.25, flash: true }
     ],
     electric: [
       { n: 'Funke', arch: 'proj' },
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.85, delay: 0.15, vis: 'chain' },
       { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
-      { n: 'Gewitterfeld', arch: 'zone', range: 110, r: 32, dur: 3, tick: 0.35, mult: 1.0, strike: true, from: 'ground', delay: 0.4, vis: 'zStorm' },
-      { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 }
+      { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.5, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
+      { n: 'Gewittersturm', arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.17, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 1.6 }
     ],
     psychic: [
       { n: 'Psystrahl', arch: 'proj' },
       { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.8, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
       { n: 'Telekinese', arch: 'aoe', range: 110, r: 18, delay: 0.8, mult: 1.05, knock: 12, lift: true, from: 'lift', vis: 'slam', shake: 0.2 },
-      { n: 'Schwerkraftfeld', arch: 'zone', range: 100, r: 28, dur: 2.8, tick: 0.45, mult: 0.9, pull: 30, from: 'ground', delay: 0.4, vis: 'zGravity' },
+      { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 5, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.5, shake: 0.15 },
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 20, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
@@ -91,7 +95,7 @@
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.95, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
-      { n: 'Hyperstrahl', arch: 'beam', range: 140, w: 14, delay: 0.8, mult: 1.2, knock: 24, vis: 'beamHyper', flash: true, shake: 0.35 }
+      { n: 'Hyperstrahl', arch: 'beam', range: 140, w: 14, delay: 0.8, mult: 1.2, knock: 24, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.2 }
     ],
     fairy: [
       { n: 'Herzschuss', arch: 'proj' },
@@ -116,6 +120,7 @@
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(c.dmg || 0), def = { tier, k, ...ATTACKS[k][tier - 1] };
     cd *= 1 + CD_EXTRA[tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, c.retreat || 0)));
+    cd *= def.cdMul || (tier >= 4 ? 1.1 : 1); // mächtige Angriffe laden länger
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
     return { ...c, level: lv, k, tier, def, maxHp, hp: maxHp, dmg, cd, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -225,7 +230,15 @@
         if (t >= z.next) {
           z.next += d.tick;
           const per = a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
-          if (d.strike) { // Gewitter: ein Blitz trifft einen zufälligen Gegner im Feld (oder den Boden)
+          if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
+            for (let i = 0; i < d.bolts; i++) {
+              let px, py;
+              if (inside.length && this.rnd() < d.aim) { const f = inside[Math.floor(this.rnd() * inside.length)]; px = f.x + (this.rnd() - 0.5) * 8; py = f.y + (this.rnd() - 0.5) * 6; }
+              else { const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * z.r; px = z.x + Math.cos(ang) * rr; py = z.y + Math.sin(ang) * rr * 0.75; }
+              this.events.push({ e: 'zstrike', storm: true, z, k: d.k, x: px, y: py, t });
+              for (const f of foes) if (ell(f.x, f.y, px, py) <= d.sr) this.hitUnit(a, f, a.dmg * d.bolt, d, { fx: 0.15, small: true });
+            }
+          } else if (d.strike) { // Gewitter: ein Blitz trifft einen zufälligen Gegner im Feld (oder den Boden)
             const f = inside[Math.floor(this.rnd() * inside.length)];
             const px = f ? f.x : z.x + (this.rnd() - 0.5) * z.r * 1.6, py = f ? f.y : z.y + (this.rnd() - 0.5) * z.r;
             this.events.push({ e: 'zstrike', k: d.k, x: px, y: py, t });
@@ -253,7 +266,7 @@
       else if (d.arch === 'melee') delay = d.dash ? 0.3 : 0.18;
       else delay = d.delay || 0.3;
       if (d.dash) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 16); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + Math.min(delay, 0.28) }; }
-      if (d.lift && b) { b.liftUntil = t + delay; }
+      if (d.lift && b) { b.liftUntil = Math.max(b.liftUntil || 0, t + delay); }
       let ex, ey;
       if (d.arch === 'dashline') { // durch das Ziel hindurch rasen, im Ring bleiben
         ex = a.x + ux * d.len; ey = a.y + uy * d.len;
@@ -269,7 +282,7 @@
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
     }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive) return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t) return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     ringOut(f, src) {
       if (!f.alive) return;
       f.fallT = this.t; f.kb = null;
@@ -314,15 +327,20 @@
         this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
+        if (def.levitate && f.alive) { // Schwebebann: hochheben, festhalten, nach Ablauf herunterschmettern
+          f.floatT0 = this.t; f.floatUntil = f.liftUntil = this.t + def.levitate; f.kb = null; f.dash = null;
+          this.pending.push({ slamUnit: f, at: f.floatUntil, a, def });
+        }
         n++;
       }
       return n;
     }
     resolve(p) {
       const { a, b, def: d } = p, t = this.t;
+      if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
       if (p.sub) { // einzelner Einschlag eines Regens
-        this.events.push({ e: 'strike', def: d, vis: d.vis, k: d.k, x: p.x, y: p.y, r: d.sr, t, small: true });
-        if (a.alive || true) this.area(a, p.x, p.y, d.sr, d.mult, d.knock, d);
+        this.events.push({ e: 'strike', def: d, vis: p.vis || d.vis, k: d.k, x: p.x, y: p.y, r: d.sr, t, small: true });
+        this.area(a, p.x, p.y, d.sr, p.mult ?? d.mult, p.knock ?? d.knock, d);
         return;
       }
       if (p.final) {
@@ -356,6 +374,12 @@
             this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
+          if (d.ride) { // Surfer: der Angreifer reitet auf der Welle mit (so schnell wie die Wellenfront)
+            let ex = a.x + p.ux * d.ride, ey = a.y + p.uy * d.ride;
+            const e = Math.hypot((ex - AX) / ARX, (ey - AY) / ARY); if (e > 0.95) { ex = AX + (ex - AX) / e * 0.95; ey = AY + (ey - AY) / e * 0.95; }
+            const dur = 0.55 * Math.hypot(ex - a.x, ey - a.y) / len;
+            a.dash = { x: ex, y: ey, until: t + dur }; a.surfUntil = t + dur + 0.1; a.kb = null;
+          }
           break;
         }
         case 'dashline': {
@@ -390,6 +414,26 @@
           if (d.final) this.pending.push({ final: true, at: t + d.cnt * d.gap + d.fall + 0.12, a, def: d, x: p.x, y: p.y });
           if (d.heal && !d.final) this.heal(a, Math.round(a.maxHp * d.heal));
           return;
+        }
+        case 'volcano': {
+          const x = p.x, y = p.y;
+          this.rocks.push({ x, y, r: 12, t0: t, until: t + d.dur, kind: 'volcano' });
+          this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
+          hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
+          const near = this.foesOf(a).filter(f => ell(f.x, f.y, x, y) <= d.spread);
+          for (let i = 0; i < d.cnt; i++) { // Lavabomben fliegen aus dem Krater, ein Teil gezielt auf Gegner in der Nähe
+            const ang = this.rnd() * Math.PI * 2, rr = 14 + Math.sqrt(this.rnd()) * (d.spread - 14), f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
+            let bx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, by = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
+            const e = Math.hypot((bx - AX) / ARX, (by - AY) / ARY); if (e > 0.98) { bx = AX + (bx - AX) / e * 0.98; by = AY + (by - AY) / e * 0.98; }
+            const t0 = t + 0.2 + i * d.gap, at = t0 + d.fall;
+            this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26, x: bx, y: by, t0, t1: at });
+            this.pending.push({ sub: true, at, a, def: d, x: bx, y: by, mult: d.bomb, knock: 6, vis: 'boom' });
+          }
+          const lz = { ...d, arch: 'zone', dur: d.dur - 0.4, tick: 0.5, mult: d.lava, vis: 'zLava', under: true, knock: 0 };
+          this.zones.push({ def: lz, a, x, y: y + 2, r: d.lr, t0: t, until: t + lz.dur, next: t + 0.4 });
+          if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
+          break;
         }
         case 'zone': {
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
@@ -592,7 +636,10 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'strike') this.strikeFx(ev);
         else if (ev.e === 'drop') this.drops.push(ev);
+        else if (ev.e === 'zstrike' && ev.storm) this.stormBolt(ev);
         else if (ev.e === 'zstrike') this.strikeFx({ vis: 'bolt', k: ev.k, x: ev.x, y: ev.y, r: 8 });
+        else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); }
+        else if (ev.e === 'volcano') { this.decal('fire', ev.x, ev.y + 2, 30, ev.dur + 4); for (let i = 0; i < 30; i++) this.part(ev.x + (Math.random() - 0.5) * 30, ev.y, (Math.random() - 0.5) * 90, -30 - Math.random() * 60, 0.7, ['#5a3a2a', '#3a2418', '#8a5a34', '#ff6a1f'][i % 4], i % 3 ? 1 : 2, 160); }
         else if (ev.e === 'darken') this.darkUntil = Math.max(this.darkUntil, t + ev.dur);
         else if (ev.e === 'rock') this.burst(ev.x, ev.y, 18, ['#8a7a6a', '#5a4a3e', '#b0906a'], 45, 0.5, 60);
         else if (ev.e === 'crumble') { for (let i = 0; i < 22; i++) this.part(ev.x + (Math.random() - 0.5) * 22, ev.y - Math.random() * 16, (Math.random() - 0.5) * 50, -Math.random() * 40, 0.7, ['#8a7a6a', '#5a4a3e', '#2e241e', '#b8a894'][i % 4], i % 3 ? 1 : 2, 120); }
@@ -702,16 +749,17 @@
       ctx.globalAlpha = 1;
       for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
       if (t < this.darkUntil) { ctx.globalAlpha = Math.min(0.55, (this.darkUntil - t) * 1.5, 0.55); ctx.fillStyle = '#0a0414'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      for (const z of this.sim.zones) this.drawZone(z, t, 'under');
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
         if (f.rock) { this.drawRock(f.rock, t); continue; }
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = 0.35 * (1 - (t - g.t) / 0.18); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1; this.drawFighter(f, t);
       }
-      for (const z of this.sim.zones) this.drawZone(z, t);
+      for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       for (const c of this.casts) this.drawCast(c, t);
       for (const s of this.strikes) this.drawStrike(s, t);
-      for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q >= 0) this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
+      for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
       ctx.globalCompositeOperation = 'lighter';
@@ -762,7 +810,14 @@
       let x = P.x - FW / 2, y = P.y - FH - 2;
       const ent = t - f.enterT; if (ent < 0.5) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); }
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
-      if (f.alive && f.liftUntil > t) y -= Math.round(Math.min(14, (14 - (f.liftUntil - t) * 10)) + Math.sin(t * 20));
+      if (f.alive && f.surfUntil > t) y -= 13 + Math.round(Math.sin(t * 24)); // reitet oben auf der Welle
+      if (f.alive && f.floatUntil > t) { // schwebt hilflos, sinkt am Ende schnell herab
+        const up = Math.min(1, (t - f.floatT0) / 0.4), down = Math.min(1, (f.floatUntil - t) / 0.12), h = 18 * up * down;
+        y -= Math.round(h + Math.sin(t * 5 + f.slot) * 1.5); x += Math.round(Math.sin(t * 3.3 + f.slot) * 1.2);
+        const g = ctx; g.globalAlpha = 0.5; this.disc(P.x, P.y + 1, 9 - h * 0.2, '#150820', 3); g.globalAlpha = 1;
+        this.ringPx(P.x, P.y + 1, 11 + Math.sin(t * 8) * 1.5, 4.5, '#d45bff'); this.ringPx(P.x, y + FH + 3, 14, 4, '#f5a3ff', 0.7);
+        if (Math.random() < 0.3) this.part(P.x + (Math.random() - 0.5) * 30, y + FH + 2, 0, -12 - Math.random() * 10, 0.6, Math.random() < 0.5 ? '#f5a3ff' : '#ffe0ff', 1);
+      } else if (f.alive && f.liftUntil > t) y -= Math.round(Math.min(14, (14 - (f.liftUntil - t) * 10)) + Math.sin(t * 20));
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
@@ -898,15 +953,80 @@
           if (Math.random() < 0.5) this.part(bx + (Math.random() - 0.5) * d.r * 2, by, 0, -20 - Math.random() * 20, 0.5, Math.random() < 0.5 ? '#8a4dff' : '#2b1240', 1);
           break;
         }
+        case 'cloud': { // Wolken ziehen sich zusammen
+          const cy = Math.max(12, by - 66), w = d.r * (0.3 + 0.9 * p), g = this.ctx;
+          g.globalAlpha = 0.25 * p; this.disc(bx, by, d.r * p, '#0a0820', d.r * p * 0.6); g.globalAlpha = 1;
+          for (let i = 0; i < 5; i++) { const ox = Math.cos(i * 1.3 + c.seed) * w * 0.7 * (1.6 - p), oy = Math.sin(i * 2.1) * 3; this.disc(bx + ox, cy + oy, 4 + p * 7, i % 2 ? '#3a3456' : '#2a2440', 3 + p * 3); }
+          for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 3, rr = d.r * (1.4 - ((t * 2 + i * 0.17) % 1)); this.R('#8a84a8', bx + Math.cos(a) * rr, cy + Math.sin(a) * 6, 3, 1); }
+          if (p > 0.6 && Math.random() < 0.15) this.boltPx(bx + (Math.random() - 0.5) * w, cy - 2, bx + (Math.random() - 0.5) * w, cy + 4, PAL.electric, 1, Math.random() * 99);
+          break;
+        }
+        case 'volcano': { // Boden reißt auf, Kegel wächst heraus
+          this.marker(bx, by, d.r, P, t, p);
+          for (let i = 0; i < 7; i++) { const a0 = i / 7 * Math.PI * 2 + c.seed, L = 26 * Math.min(1, p * 1.6); let cx = bx, cy = by; for (let k = 0; k < L; k += 1.5) { cx += Math.cos(a0 + Math.sin(k * 0.4 + i) * 0.5) * 1.5; cy += Math.sin(a0 + Math.sin(k * 0.4 + i) * 0.5) * 0.9; this.R((k + i + Math.floor(t * 12)) % 5 < 2 ? '#ffb02e' : '#ff6a1f', cx, cy, 1, 1); } }
+          const q = (p - 0.55) / 0.45; if (q > 0) this.drawCone(bx, by, 26 * q, t, q * 0.6);
+          if (Math.random() < 0.6) this.part(bx + (Math.random() - 0.5) * 24, by, (Math.random() - 0.5) * 20, -10 - Math.random() * 20, 0.5, Math.random() < 0.5 ? '#8a5a34' : '#5a3a2a', 1, 60);
+          this.shakeAmp = Math.max(this.shakeAmp, 1 + p * 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.05);
+          break;
+        }
         case 'self': this.ringPx(c.a.x, c.a.y - 4, (d.r || 20) * (1 - p) + 4, ((d.r || 20) * (1 - p) + 4) * 0.6, P[1]); break;
         case 'lift': if (c.b && c.b.alive) { const r = 14 + Math.sin(t * 20) * 2; this.ringPx(c.b.x, c.b.y - 14 - p * 12, r, r * 0.7, P[2]); this.ringPx(c.b.x, c.b.y + 2, 10, 4, P[1]); } break;
       }
     }
     drawRock(o, t) {
+      if (o.kind === 'volcano') return this.drawVolcano(o, t);
       const drop = Math.min(1, (t - o.t0) / 0.12), left = o.until - t, x = Math.round(o.x), y = Math.round(o.y);
       if (left < 0.4 && Math.floor(t * 16) % 2) return; // blinkt kurz vor dem Zerfallen
       this.disc(x, y + 1, 14, '#0007', 4);
       this.sprite(BOULDER, x - 14 + (left < 0.4 ? Math.round(Math.sin(t * 60)) : 0), y - 17 - (1 - drop) * 20, BCOL, 2);
+    }
+    // Vulkankegel: h = Höhe (0…26), heat = Glut im Krater (0…1)
+    drawCone(x, y, h, t, heat) {
+      x = Math.round(x); y = Math.round(y); if (h < 1) return;
+      this.disc(x, y + 1, 19, '#0008', 5);
+      for (let j = 0; j < h; j++) {
+        const w = Math.round(18 * (1 - (j / 26) * 0.74)), yy = y - j;
+        this.R('#2a160e', x - w - 1, yy, w * 2 + 3, 1);
+        this.R('#5a3424', x - w, yy, w * 2 + 1, 1);
+        this.R('#7a4a30', x - w, yy, Math.max(1, Math.round(w * 0.55)), 1); // Licht von links
+        this.R('#3e2418', x + Math.round(w * 0.45), yy, Math.round(w * 0.55) + 1, 1);
+        if ((j * 7 + x) % 5 === 0) this.R('#2a160e', x - w + ((j * 13) % (w * 2 + 1)), yy, 2, 1); // Gestein
+      }
+      const top = y - h, cw = Math.round(18 * (1 - (h / 26) * 0.74));
+      if (heat > 0) {
+        for (let s = 0; s < 3; s++) { // Lavaströme laufen die Flanken hinunter
+          const off = (s - 1) * cw * 0.7, len = Math.min(h, (h * 0.9) * Math.min(1, heat * 1.4));
+          for (let k = 0; k < len; k++) { const wobble = Math.round(Math.sin((k + s * 5) * 0.5) * 1.2), xx = x + off + off * k / 26 * 0.9 + wobble, flick = (k + Math.floor(t * 14) + s * 3) % 6;
+            this.R(flick < 2 ? '#ffb02e' : flick < 4 ? '#ff6a1f' : '#a8240f', xx, top + k, 2, 1); }
+        }
+        this.R('#a8240f', x - cw, top - 1, cw * 2 + 1, 2); this.R('#ff6a1f', x - cw + 1, top - 1, cw * 2 - 1, 1);
+        if (heat > 0.5) this.R('#fff36b', x - Math.max(1, cw - 2), top - 1, Math.max(2, cw * 2 - 3), 1);
+      }
+    }
+    drawVolcano(o, t) {
+      const age = t - o.t0, left = o.until - t, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
+      const sx = left < 0.5 ? Math.round(Math.sin(t * 60)) : 0;
+      this.drawCone(o.x + sx, o.y, h, t, heat);
+      const top = o.y - h - 2;
+      if (heat > 0.2 && Math.random() < 0.5) this.part(o.x + (Math.random() - 0.5) * 6, top, (Math.random() - 0.5) * 30, -40 - Math.random() * 50, 0.6, ['#ffb02e', '#ff6a1f', '#fff36b'][Math.floor(Math.random() * 3)], 1, 120);
+      if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.5 ? '#4a4048' : '#6a6070', 2, -4); // Rauch
+      if (age < 0.25) { const g = this.ctx; g.globalAlpha = 0.6 * (1 - age / 0.25); this.disc(o.x, top, 10, '#fff36b', 6); g.globalAlpha = 1; }
+    }
+    drawLavaBomb(d, q, t) {
+      const H = 44 + (d.x % 7) * 2, x = d.sx + (d.x - d.sx) * q, y = d.sy + (d.y - d.sy) * q - Math.sin(q * Math.PI) * H;
+      const sh = 1 + q * 4; this.disc(d.x, d.y + 1, sh, '#0006', sh * 0.45);
+      for (let i = 4; i >= 1; i--) { const qq = Math.max(0, q - i * 0.05), tx = d.sx + (d.x - d.sx) * qq, ty = d.sy + (d.y - d.sy) * qq - Math.sin(qq * Math.PI) * H; this.R(i > 2 ? '#4a4048' : '#a8240f', tx - 1, ty - 1, 2, 2); }
+      this.disc(x, y, 3, '#3a1a10'); this.disc(x, y, 2, '#ff6a1f'); this.R('#fff36b', x - 1, y - 1, 2, 1);
+    }
+    stormBolt(ev) {
+      const t = this.sim.t, P = this.P('electric'), z = ev.z, cy = Math.max(12, z.y - 66);
+      z.flick = t;
+      this.strikes.push({ vis: 'stormBolt', k: 'electric', x: ev.x, y: ev.y, cy, cx: ev.x + (Math.random() - 0.5) * z.r, t0: t, dur: 0.3, seed: Math.random() * 1000 });
+      this.decal('electric', ev.x, ev.y, 6, 3.5);
+      this.glows.push({ x: ev.x, y: ev.y - 6, r: 10, c: P[2], c2: P[0], t0: t, dur: 0.22 });
+      this.burst(ev.x, ev.y - 3, 7, [P[0], P[1], '#ffffff'], 60, 0.25);
+      this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08);
+      if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
     drawFall(kind, x, y, q, P, t) {
       const fx = x - 50 * (1 - q), fy = y - 190 * (1 - q), sh = 2 + q * 8;
@@ -928,7 +1048,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32 };
+      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -949,6 +1069,8 @@
         case 'tsunami': for (let i = 0; i < 40; i++) this.part(x + (Math.random() - 0.5) * r, y, (Math.random() - 0.5) * 120, -40 - Math.random() * 110, 0.9, i % 3 ? P[2] : P[0], i % 5 ? 1 : 2, 160); break;
         case 'thunder': case 'bolt': this.burst(x, y - 4, n, [P[0], P[1], P[2]], 70, 0.3); break;
         case 'quake': case 'hammerHit': case 'gigaPunch': case 'slam': case 'dust': for (let i = 0; i < n * 1.5; i++) this.part(x + (Math.random() - 0.5) * r, y, (Math.random() - 0.5) * r * 5, -Math.random() * 40, 0.6, ['#8a6a4a', '#6a5a4a', '#b0906a', '#4a3a2a'][i % 4], i % 4 ? 1 : 2, 70); break;
+        case 'levitate': this.burst(x, y - 10, 18, [P[0], P[1], P[2]], 40, 0.8, -30); break;
+        case 'erupt': for (let i = 0; i < 60; i++) this.part(x + (Math.random() - 0.5) * 8, y - 28, (Math.random() - 0.5) * 130, -60 - Math.random() * 120, 0.9 + Math.random() * 0.5, ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f', '#4a4048'][i % 5], i % 4 ? 1 : 2, 200); break;
         case 'rift': this.burst(x, y - 4, 30, ['#5a4a3e', '#2e241e', '#8a4dff', '#150820'], 70, 0.7, 80, 2); break;
         case 'dashLine': this.burst(ev.x2, ev.y2 - 12, 12, [P[0], P[1], '#ffffff'], 50, 0.3); break;
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
@@ -979,6 +1101,23 @@
         case 'tsunami': {
           if (p < 0.55) { const q = p / 0.55, h = 55 * q, w = r * 0.9; for (let i = -w; i <= w; i++) { const hh = h * (1 - Math.abs(i / w) ** 2) + Math.sin(i * 0.5 + t * 20) * 2; this.R(P[2], x + i, y - hh, 1, hh); this.R(P[0], x + i, y - hh, 1, 2); this.R(P[3], x + i, y - 2, 1, 2); } }
           else { const q = (p - 0.55) / 0.45; this.ringPx(x, y, r * (0.5 + q), r * (0.5 + q) * 0.6, P[0], 1.4); this.ringPx(x, y, r * (0.3 + q * 0.8), r * (0.3 + q * 0.8) * 0.6, P[2], 1.2); this.disc(x, y, r * 0.8 * (1 - q), P[2] + '88', r * 0.5 * (1 - q)); }
+          break;
+        }
+        case 'erupt': { // Lavafontäne aus dem Krater, Druckring am Boden
+          const top = y - 28;
+          if (p < 0.65) { const q = Math.min(1, p / 0.15), hh = 70 * q * (1 - Math.max(0, p - 0.4) / 0.25 * 0.6); for (let k = 0; k < hh; k++) { const w = 3 + k * 0.08 + Math.sin(k * 0.5 + t * 30); for (let qq = -w; qq <= w; qq++) { const a = Math.abs(qq) / w; this.R(a < 0.3 ? '#fff36b' : a < 0.7 ? '#ffb02e' : '#ff6a1f', x + qq, top - k); } } this.disc(x, top - hh, 6 * (1 - p), '#fff36b', 4 * (1 - p)); }
+          this.ringPx(x, y, r * (0.5 + p * 1.2), r * (0.5 + p * 1.2) * 0.6, p < 0.4 ? '#ffb02e' : '#a8240f', 1.3);
+          break;
+        }
+        case 'levitate': { // Ringe steigen vom Boden auf, Lichtsäule
+          for (let i = 0; i < 4; i++) { const q = (p * 1.4 + i * 0.25) % 1, rr = r * (1 - q * 0.5); this.ringPx(x, y - q * 40, rr, rr * 0.5, i % 2 ? P[1] : P[0], 1.2); }
+          if (p < 0.5) { const g = this.ctx; g.globalAlpha = 0.35 * (1 - p * 2); this.R(P[1], x - r * 0.6, y - 46, r * 1.2, 46); g.globalAlpha = 1; }
+          break;
+        }
+        case 'stormBolt': {
+          if (p < 0.55 && Math.floor(t * 40) % 3) { this.boltPx(s.cx, s.cy + 4, x, y - 4, P, 2, s.seed + Math.floor(t * 25)); if (p < 0.2) this.boltPx(s.cx + 6, s.cy + 4, x + (s.seed % 8) - 4, (s.cy + y) / 2, P, 1, s.seed + 3); }
+          this.ringPx(x, y, 9 * p + 2, (9 * p + 2) * 0.55, P[1], 1.2);
+          if (p < 0.25) this.disc(x, y - 3, 5 * (1 - p / 0.25), '#ffffff', 3);
           break;
         }
         case 'thunder': case 'bolt': {
@@ -1090,11 +1229,29 @@
         case 'chain': { if (Math.floor(t * 30) % 4 === 0 && p > 0.3) break; for (let i = 1; i < s.pts.length; i++) this.boltPx(s.pts[i - 1].x, s.pts[i - 1].y - 14, s.pts[i].x, s.pts[i].y - 14, P, 1, s.seed + i + Math.floor(t * 25)); break; }
       }
     }
-    drawZone(z, t) {
+    drawZone(z, t, layer = 'over') {
       const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
+      if (layer === 'under' ? !['zLava', 'zThunder'].includes(d.vis) : d.vis === 'zLava') return;
       g.globalAlpha = Math.max(0.2, life);
+      if (layer === 'under') {
+        if (d.vis === 'zLava') { // Lavasee mit Kruste und blubbernden Stellen
+          g.globalAlpha = 0.85 * life; this.disc(x, y, r, '#3a1a10', r * 0.55); this.disc(x, y, r * 0.85, '#a8240f', r * 0.45);
+          for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = r * 0.75 * Math.sqrt((i + 1) / 14), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.55, b = Math.sin(t * 5 + i * 1.7); this.disc(px, py, b > 0.3 ? 3 : 2, b > 0.3 ? '#ffb02e' : '#ff6a1f', 1.5); if (b > 0.9) this.R('#fff36b', px, py - 2); }
+          for (let i = 0; i < 6; i++) { const a = i * 1.1 + z.t0, px = x + Math.cos(a) * r * 0.55, py = y + Math.sin(a) * r * 0.3; this.R('#2a160e', px - 2, py, 4, 1); }
+          if (Math.random() < 0.25) this.part(x + (Math.random() - 0.5) * r * 1.4, y + (Math.random() - 0.5) * r * 0.6, 0, -15 - Math.random() * 15, 0.5, Math.random() < 0.5 ? '#ffb02e' : '#4a4048', 1, -5);
+        } else { g.globalAlpha = 0.38 * life; this.disc(x, y, r * 1.05, '#0a0820', r * 0.62); }
+        g.globalAlpha = 1; return;
+      }
       switch (d.vis) {
+        case 'zThunder': { // Gewitterwolke über der Fläche, Regen, Wetterleuchten
+          const cy = Math.max(12, y - 66), lit = z.flick && t - z.flick < 0.08;
+          for (let i = 0; i < 30; i++) { const ang = i * 2.4, rr = r * Math.sqrt(((i * 7) % 30 + 1) / 30), gx = x + Math.cos(ang) * rr, gy = y + Math.sin(ang) * rr * 0.6, fall = ((t * 1.8 + i * 0.137) % 1), ry = cy + 6 + (gy - cy - 6) * fall; this.R('#8fa8ff', gx - fall * 3, ry, 1, 3); if (fall > 0.9) this.R('#c8d4ff', gx - 1, gy, 3, 1); }
+          for (let i = 0; i < 9; i++) { const ox = (i / 8 - 0.5) * r * 2.1 + Math.sin(t * 0.8 + i) * 2, oy = Math.sin(i * 2.3) * 3, rr = 6 + ((i * 5) % 4) + Math.sin(t * 1.3 + i) * 0.8; this.disc(x + ox, cy + oy + 2, rr, '#1c1830', rr * 0.7); }
+          for (let i = 0; i < 9; i++) { const ox = (i / 8 - 0.5) * r * 2.1 + Math.sin(t * 0.8 + i) * 2, oy = Math.sin(i * 2.3) * 3, rr = 6 + ((i * 5) % 4) + Math.sin(t * 1.3 + i) * 0.8; this.disc(x + ox, cy + oy, rr - 1, lit ? '#9a92d8' : i % 2 ? '#3a3456' : '#2e2848', (rr - 1) * 0.7); this.R(lit ? '#ffffff' : '#5a5478', x + ox - 2, cy + oy - rr * 0.6, 4, 1); }
+          this.ringPx(x, y, r, r * 0.6, P[3], 0.6);
+          break;
+        }
         case 'zFire': case 'zDragon': {
           const cols = d.vis === 'zDragon' ? ['#3a1a7a', '#8a4dff', '#ff9a3c', '#ffd27a'] : [P[3], P[2], P[1], P[0]];
           g.globalAlpha *= 0.4; this.disc(x, y, r, cols[1], r * 0.55); g.globalAlpha = Math.max(0.2, life);
