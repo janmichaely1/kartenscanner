@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 29</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 31</p>
 </div></section>
 
 <!-- Scan -->
@@ -137,7 +137,7 @@ a{color:var(--acc)}
 .bthead #btInfo{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bthead button{min-height:34px;padding:0 12px;flex:none}
 #btSpeed[aria-pressed=true]{background:var(--acc);color:#1b1400}
-#btCanvas{display:block;width:min(100%,calc(70vh * 0.75));margin:0 auto;aspect-ratio:3/4;border-radius:10px;background:#0a0a22;border:2px solid #3a3452}
+#btCanvas{display:block;width:min(100%,calc(80vh * 0.75));margin:0 auto;aspect-ratio:3/4;border-radius:10px;background:#0a0a22;border:2px solid #3a3452}
 #btCanvas[hidden]{display:none}
 #btLog{text-align:center;min-height:20px;margin:8px 0}
 .champ{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#3a2c08,#1c1a2e);border:2px solid var(--acc);border-radius:16px;padding:12px;margin:6px 0 12px}
@@ -148,6 +148,19 @@ a{color:var(--acc)}
 .btRank li span{margin-left:6px;font-size:13px}
 .btAct{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #rkChamp{font-size:13px;margin:-4px 0 8px}
+.btH{font-size:16px;margin:14px 0 8px}
+.btH .muted{font-size:12px;font-weight:400}
+.meter{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.mRow{display:flex;align-items:center;gap:6px;font-size:13px}
+.mN{width:18px;text-align:right;color:var(--muted,#999);flex:none}
+.mBar{position:relative;flex:1;min-width:0;height:24px;background:#ffffff10;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+.mBar i{position:absolute;left:0;top:0;bottom:0;opacity:.45;border-radius:6px}
+.mBar b,.mBar span{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mBar span{font-variant-numeric:tabular-nums;margin-left:6px}
+.mK,.mT{flex:none;font-variant-numeric:tabular-nums;font-size:12px}
+.mK{width:34px}.mT{width:46px}
+.mHead{font-size:11px;color:var(--muted,#999)}
+.mHd{flex:1;padding-left:8px}
 #rkChamp:empty{display:none}
 #caseGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:16px;background:linear-gradient(#3a2414,#24160c);border:3px solid #6b4423;box-shadow:inset 0 2px 12px #0008}
 .medal{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 4px;border-radius:12px;background:#0003;min-height:118px}
@@ -357,7 +370,7 @@ a{color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=3"></script>
-<script src="battle.js?v=6"></script>
-<script src="app.js?v=25"></script>
+<script src="battle.js?v=8"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

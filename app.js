@@ -963,6 +963,15 @@ async function openBattle() {
   });
   arena.speed = btSpeed; arena.start();
 }
+// Schadensmeter: verursachter Schaden (Balken), besiegte Gegner, Zeit im Ring ab Betreten
+const mmss = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+function meterHtml(sm) {
+  const all = sm.ranking.slice().sort((a, b) => (b.dealt || 0) - (a.dealt || 0));
+  const max = Math.max(1, all[0]?.dealt || 0), kills = sm.ko.length;
+  return '<h3 class="btH">Schadensmeter <span class="muted">· ' + kills + ' Pokémon besiegt · Kampfdauer ' + mmss(sm.t) + '</span></h3><div class="meter"><div class="mRow mHead"><span class="mN"></span><div class="mHd">Schaden</div><span class="mK">K.o.</span><span class="mT">im Ring</span></div>' +
+    all.map((f, i) => '<div class="mRow"><span class="mN">' + (i + 1) + '</span><div class="mBar"><i style="width:' + Math.round((f.dealt || 0) / max * 100) + '%;background:' + Battle.COL[f.k] + '"></i>' +
+      '<b>' + esc(f.name) + '</b><span>' + Math.round(f.dealt || 0) + '</span></div><span class="mK" title="besiegt">⚔ ' + (f.kills || 0) + '</span><span class="mT" title="Zeit im Ring">⏱ ' + mmss(f.ringTime || 0) + '</span></div>').join('') + '</div>';
+}
 function battleEnd(s, sm) {
   const w = sm.ranking[0];
   (s.battles = s.battles || []).push({ t: Date.now(), n: sm.total, winner: { id: w.id, name: w.name, img: w.img, player: w.owner || (s.shared ? s.shared.me : ''), level: w.level } });
@@ -971,7 +980,8 @@ function battleEnd(s, sm) {
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
   $('btEnd').hidden = false;
   $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? w.img.replace('/low.webp', '/high.webp') : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
-    '<ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
+    meterHtml(sm) +
+    '<h3 class="btH">Rangliste</h3><ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
     '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btRank">Zur Übersicht</button></div>';
   setTimeout(() => $('btEnd').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   checkOrden();
