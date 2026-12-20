@@ -3,7 +3,7 @@
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0', ice: '#9fe7ff' };
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], STAR_DMG = [1, 1.1, 1], EX_MALUS = 0.8;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, EX_MALUS = 0.8;
 
   // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
   const AX = 108, AY = 188, ARX = 88, ARY = 74;
@@ -243,11 +243,15 @@
     if (/uncommon/.test(r)) return 1;
     return 0;
   }
-  // Zusatzbonus auf KP und Schaden: Mega Attack Rare +10 %, komplett goldene Karten (Hyper, Mega Hyper, Gold, Futuristic) +30 %
-  function rarBonus(r) {
-    r = String(r || '').toLowerCase();
-    if (/hyper|gold|futuristic|futuristisch/.test(r)) return 1.3;
-    if (/mega attack/.test(r)) return 1.1;
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Special Illustration Rare +40 %, Gold (Hyper, Mega Hyper, Gold, Futuristic) +35 %,
+  // Art Rare (Illustration Rare) +35 %, Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
+  function rarMul(c) {
+    const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
+    if (st >= 2 || /special illustration|spezial-?illustration/.test(r)) return 1.4;
+    if (/hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
+    if (st === 1 || /illustration/.test(r)) return 1.35;
+    if (/mega attack/.test(r)) return 1.25;
+    if (/ultra|full art/.test(r)) return 1.1;
     return 1;
   }
   // Karten ohne oder mit sehr wenig Schaden: Schaden passend zu KP und Seltenheit (unter 60 % des Erwartungswerts → Erwartungswert)
@@ -278,10 +282,9 @@
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
     // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level; Art Rare macht zusätzlich +10 % Schaden
-    const rb = rarBonus(c.rar || c.rarEn || c.rarity), d0 = effDmg(c);
-    const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)) * rb;
-    let dmg = d0 * mul * (STAR_DMG[c.stars || 0] || 1) * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
-    if (k === 'dragon') { dmg *= 1.25; cd *= 1.2; }
+    const d0 = effDmg(c);
+    const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
+    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
     const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...ATTACKS[k][tier - 1] }, cdBase = cd;
     // Schillernd: alle Abklingzeiten −15 %
@@ -1036,9 +1039,9 @@
       ctx.globalAlpha = 1;
     }
     drawFighter(f, t) {
-      // Kartenfenster 15 % größer (32×25), Bild in hoher Auflösung, Rest Pixelart
-      const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = 32, FH = 25, IW = FW - 2, IH = FH - 2;
-      let x = P.x - FW / 2, y = P.y - FH - 2;
+      // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
+      const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = 35, FH = 28, IW = FW - 2, IH = FH - 2;
+      let x = P.x - Math.floor(FW / 2), y = P.y - FH - 2;
       const ent = t - f.enterT; if (ent < 0.5) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); }
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
       if (f.alive && f.surfUntil > t) y -= 13 + Math.round(Math.sin(t * 24)); // reitet oben auf der Welle
@@ -1072,7 +1075,10 @@
       const im = this.img(f);
       if (im.complete && im.naturalWidth) {
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        try { ctx.drawImage(im, im.naturalWidth * 0.09, im.naturalHeight * 0.11, im.naturalWidth * 0.82, im.naturalHeight * 0.38, x + 1, y + 1, IW, IH); } catch (e) { }
+        // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
+        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), sw = full ? 0.96 : 0.82, sx = (1 - sw) / 2, sy = full ? 0.07 : 0.11;
+        const sh = im.naturalWidth * sw * IH / IW;
+        try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
@@ -1090,8 +1096,16 @@
       ctx.fillStyle = '#000'; ctx.fillRect(x, y + FH + 1, FW, 4);
       ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, y + FH + 2, FW - 2, 2);
       ctx.fillStyle = r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, y + FH + 2, Math.max(0, Math.round((FW - 2) * r)), 2);
-      const lbl = (f.level > 1 ? 'LV' + f.level : '') + (f.owner ? (f.level > 1 ? ' ' : '') + f.owner.slice(0, 4) : '');
-      if (lbl) text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7, f.level > 1 ? '#ffe14d' : '#d0d0e0');
+      // Level als Plakette im Bild unten links
+      const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
+      ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
+      if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7, '#d0d0e0'); }
+      if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
+        const ay = y - 8 + Math.round(Math.sin(t * 4 + f.slot) * 1.2), ax = x + FW / 2;
+        ctx.fillStyle = '#0a1a3a'; for (let i = 0; i < 5; i++) ctx.fillRect(ax - 5 + i, ay - 1 + i, 11 - 2 * i, 1);
+        ctx.fillStyle = '#3fa7ff'; for (let i = 0; i < 4; i++) ctx.fillRect(ax - 4 + i, ay + i - 1 + 1, 9 - 2 * i, 1);
+        ctx.fillStyle = '#bfe3ff'; ctx.fillRect(ax - 3, ay, 3, 1);
+      }
       for (let i = 0; i < (f.stars || 0); i++) {
         const sx = x + FW - 7 - i * 7, sy = y + FH - 7;
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
@@ -1745,7 +1759,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf, rarTier, rarBonus, effDmg, cdFor, MEW_CD, ITEMS };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

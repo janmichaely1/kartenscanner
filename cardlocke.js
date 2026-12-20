@@ -9,7 +9,7 @@
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
-  const STAR_BONUS = [1, 1.2, 1.35], STAR_DMG = [1, 1.1, 1], EX_MALUS = 0.8;
+  const EX_MALUS = 0.8;
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
   // Entwicklungssteine je Typ (englische Typnamen wie in den Kartendaten)
@@ -41,7 +41,7 @@
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
   const rarTier = r => B.rarTier(r);
-  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * B.rarBonus(c.rarEn || c.rar); return (c.hp || 60) * B.effDmg(c) * b * b * (STAR_DMG[c.stars || 0] || 1); }
+  function power(c) { const b = B.rarMul(c) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * B.effDmg(c) * b * b; }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
