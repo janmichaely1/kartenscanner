@@ -82,7 +82,6 @@ a{color:var(--acc)}
   <div class="hero">
     <h1>Kartenscanner</h1>
   </div>
-  <button id="btnCaseHome" class="ghost caseBtn">🏅 Orden-Schatulle</button>
   <form id="newForm" class="card">
     <label class="full">Name der Session<input id="sName" autocomplete="off" placeholder="z. B. Booster-Abend"></label>
     <label>Kartensprache
@@ -225,9 +224,12 @@ a{color:var(--acc)}
 
 <!-- Rangliste -->
 <style>
-#rank .head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:8px 0 16px}
-#rank .head .grow{flex:1}
-#rank h2{font-size:30px;font-weight:900}
+#rank .head{display:flex;gap:6px;align-items:center;padding:0 0 8px}
+#rank .head .grow{flex:1;min-width:0}
+#rank h2{font-size:16px;font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rkMeta{font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rank .head button{min-height:30px;padding:0 10px;font-size:13px;flex:none}
+#rank .live{font-size:10px}
 .stats{display:grid;grid-template-columns:1fr 1fr 1.05fr;grid-template-areas:"t u w" "v v w";gap:8px;margin-bottom:14px;text-align:left}
 .stats>:nth-child(1){grid-area:t}.stats>:nth-child(2){grid-area:u}.stats>:nth-child(3){grid-area:v}
 .stat.wt{grid-area:w;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:1px solid var(--acc);text-align:center;min-width:0}
@@ -325,7 +327,7 @@ a{color:var(--acc)}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
-<script src="orden.js?v=1"></script>
-<script src="app.js?v=19"></script>
+<script src="orden.js?v=2"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -25,9 +25,9 @@
   const species = name => String(name || '').replace(/[\s-]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X)\b.*$/, '').trim().toLowerCase();
 
   const LIST = [
-    { id: 'same2', icon: '👯', title: 'Doppelt hält besser', text: '2× dasselbe Pokémon in einer Session', test: s => s.maxSame >= 2 },
-    { id: 'same3', icon: '🎩', title: 'Hattrick', text: '3× dasselbe Pokémon in einer Session', test: s => s.maxSame >= 3 },
-    { id: 'same5', icon: '🖐️', title: 'Fünferpack', text: '5× dasselbe Pokémon in einer Session', test: s => s.maxSame >= 5 },
+    { id: 'same2', icon: '👯', title: 'Doppelt hält besser', text: '2× dasselbe Pokémon', test: s => s.maxSame >= 2 },
+    { id: 'same3', icon: '🎩', title: 'Hattrick', text: '3× dasselbe Pokémon', test: s => s.maxSame >= 3 },
+    { id: 'same5', icon: '🖐️', title: 'Fünferpack', text: '5× dasselbe Pokémon', test: s => s.maxSame >= 5 },
     { id: 'type5', icon: '🔥', title: 'Typ-Fan', text: '5 Karten eines Typs', test: s => s.maxType >= 5 },
     { id: 'type10', icon: '⚡', title: 'Typ-Meister', text: '10 Karten eines Typs', test: s => s.maxType >= 10 },
     { id: 'types', icon: '🌈', title: 'Regenbogen', text: 'Karten von 10 verschiedenen Typen', test: s => s.types >= 10 },

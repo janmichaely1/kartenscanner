@@ -86,7 +86,7 @@ function ensureWatch(s) {
       s.shared.players = ps.map(p => p.name).filter(Boolean);
       s.shared.orden = Object.fromEntries(ps.filter(p => p.name && p.orden).map(p => [p.name, p.orden]));
       // Gleicher Name auf mehreren Handys: Orden zusammenführen statt überschreiben
-      const got = (db.orden = db.orden || { got: {} }).got, remote = s.shared.orden[s.shared.me] || {};
+      const got = (s.orden = s.orden || { got: {} }).got, remote = s.shared.orden[s.shared.me] || {};
       for (const [id, t] of Object.entries(remote)) if (!got[id]) got[id] = t;
       if (Object.keys(got).some(id => !remote[id])) pushOrden(s);
       save(); refreshViews(s);
@@ -620,6 +620,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function openScan(s) {
+  if (!s.orden) checkOrden(true, s);
   cur = s; unlockAudio(); ensureWatch(s);
   $('scanName').textContent = s.name + (isShared(s) ? ' · gemeinsam' : '') + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
   $('count').textContent = s.scans.length;
@@ -674,22 +675,24 @@ function wantedHit(pick) {
 $('wpOk').onclick = () => { $('wantedPop').classList.remove('on'); popOpen = false; nextOrden(); };
 
 // ---------- Orden ----------
-// Dauerhaft und pro Person: zählt nur eigene Scans aller Sessions auf diesem Gerät.
+// Pro Session und pro Person: zählt nur eigene Scans dieser Session.
 // Einmal verdient bleibt verdient, auch wenn Scans gelöscht werden.
 const ordenMine = s => x => !s.shared || x.player === s.shared.me;
 const ordenQ = [];
-function checkOrden(silent) {
-  const got = (db.orden = db.orden || { got: {} }).got;
-  const fresh = Orden.earned(db.sessions, ordenMine).filter(id => !got[id]);
-  if (!fresh.length) return;
+function checkOrden(silent, s = cur) {
+  if (!s) return;
+  if (!s.orden) { s.orden = { got: {} }; silent = true; } // ältere Session: still nachtragen, ohne Popup-Flut
+  const got = s.orden.got;
+  const fresh = Orden.earned([s], ordenMine).filter(id => !got[id]);
+  if (!fresh.length) { save(); return; }
   const t = Date.now();
   for (const id of fresh) got[id] = t;
   save();
   if (!silent) { ordenQ.push(...fresh); nextOrden(); }
-  if (cur && isShared(cur)) pushOrden(cur);
-  if ($('case').classList.contains('on')) renderCase();
+  if (isShared(s)) pushOrden(s);
+  if (s === cur && $('case').classList.contains('on')) renderCase();
 }
-function pushOrden(s) { if (isShared(s)) Shared.setOrden(s.shared.code, s.shared.me, db.orden?.got || {}).catch(e => console.warn(e)); }
+function pushOrden(s) { if (isShared(s)) Shared.setOrden(s.shared.code, s.shared.me, s.orden?.got || {}).catch(e => console.warn(e)); }
 function nextOrden() {
   if (popOpen || !ordenQ.length) return;
   const o = Orden.byId(ordenQ.shift()); if (!o) return nextOrden();
@@ -706,17 +709,16 @@ function renderCase() {
   const others = sh ? Object.keys(sh.orden || {}).filter(n => n !== sh.me) : [];
   if (caseWho && !others.includes(caseWho)) caseWho = '';
   $('caseWho').innerHTML = others.length ? ['', ...others].map(n => '<button data-who="' + esc(n) + '" aria-pressed="' + (n === caseWho) + '">' + esc(n || (sh.me + ' (du)')) + '</button>').join('') : '';
-  const got = caseWho ? sh.orden[caseWho] || {} : db.orden?.got || {};
+  const got = caseWho ? sh.orden[caseWho] || {} : cur?.orden?.got || {};
   const fixed = Orden.LIST.filter(o => got[o.id]).length;
   const wanted = Object.keys(got).filter(id => /^wanted\d+$/.test(id)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
-  $('caseMeta').textContent = (caseWho ? caseWho + ': ' : '') + fixed + ' von ' + Orden.LIST.length + ' Orden' + (wanted.length ? ' + ' + wanted.length + '× Kopfgeld' : '') + (caseWho ? '' : ' · zählt deine Scans aus allen Sessions');
+  $('caseMeta').textContent = (caseWho ? caseWho + ': ' : '') + fixed + ' von ' + Orden.LIST.length + ' Orden' + (wanted.length ? ' + ' + wanted.length + '× Kopfgeld' : '') + (caseWho ? '' : ' · in dieser Session');
   const tile = (o, t) => t ? '<div class="medal on" title="' + esc(o.text) + '"><div class="mi">' + o.icon + '</div><b>' + esc(o.title) + '</b><span>' + esc(o.text) + '</span><i>' + esc(fmtDate(t)) + '</i></div>'
     : '<div class="medal"><div class="mi">?</div><b>???</b><span>verborgen</span></div>';
   $('caseGrid').innerHTML = Orden.LIST.map(o => tile(o, got[o.id])).join('') + wanted.map(id => tile(Orden.byId(id), got[id])).join('');
 }
 $('caseWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { caseWho = b.dataset.who; renderCase(); } };
 $('btnCaseBack').onclick = () => { if (caseBack === 'rank' && cur) { renderRank(); show('rank'); } else { renderHome(); show('home'); } };
-$('btnCaseHome').onclick = () => openCase('home');
 $('btnCase').onclick = () => openCase('rank');
 $('wNext').onclick = () => { if (cur) { const old = cur.wanted; pickWanted(cur).then(() => { if (cur.wanted === old) toastMsg('Keine andere Karte gefunden.'); }); } };
 function afterScan() {
@@ -792,6 +794,7 @@ function cmLink(c) {
   return 'https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=' + encodeURIComponent(q) + '&language=' + (CM_LANG[cur.lang] || 1);
 }
 function renderRank() {
+  if (!cur.orden) checkOrden(true);
   $('rkTitle').textContent = cur.name;
   $('rkMeta').innerHTML = esc(fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (setsOf(cur).length ? ' · ' + setLabel(setsOf(cur)) : '')) +
     (isShared(cur) ? ' <span class="live">LIVE</span> ' + esc(persons((cur.shared.players || []).length) + ' · du bist ' + cur.shared.me) : cur.shared ? ' · gemeinsame Session beendet' : '');
@@ -965,7 +968,7 @@ $('newForm').onsubmit = async e => {
   db.sessions.push(s); save(); $('sName').value = '';
   getSets(s.lang).catch(() => { });
   cur = s; who = ''; ensureWatch(s);
-  if (s.shared) { renderRank(); show('rank'); toastMsg(''); } else openScan(s);
+  renderRank(); show('rank'); toastMsg('');
 };
 
 // ---------- Beitreten per Link (?s=CODE) ----------
@@ -1055,7 +1058,7 @@ $('sLang').onchange = () => { try { localStorage.setItem(KEY + '.lang', $('sLang
 try { for (const x of JSON.parse(localStorage.getItem(KEY + '.sets') || '[]')) pickedSets.set(x.id, x); } catch (e) { }
 setBtnText();
 fillSets();
-checkOrden(!db.orden); // beim ersten Start still nachtragen, ohne Popup-Flut
+delete db.orden; // alte geräteweite Orden (vor Version 20) verwerfen
 renderHome();
 { const code = new URLSearchParams(location.search).get('s'); if (code) { history.replaceState(null, '', location.pathname); startJoin(code.trim()); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
