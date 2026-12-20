@@ -173,7 +173,7 @@
   };
 
   // Zweite Variante je Typ und Stufe (zusammen 10 Angriffe pro Typ). Jede Karte hat fest eine der beiden (varOf).
-  // allyHeal: heilt dein nächstes Pokémon um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
+  // allyHeal: heilt dein nächstes anderes Pokémon (nie sich selbst) um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
   // trap: Stachelfalle, trifft Gegner beim Hineinlaufen · para: Lähmungschance (10 s: 30 % langsamer, 30 % längere Abklingzeit)
   const VAR = {
     fire: [
@@ -234,7 +234,7 @@
     ],
     metal: [
       { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
-      { n: 'Krähenfüße', arch: 'trap', range: 85, r: 16, dur: 8, mult: 0.86, from: 'proj' },
+      { n: 'Krähenfüße', arch: 'trap', self: true, range: 85, r: 16, dur: 8, mult: 0.86, from: 'self', cdMul: 1.25 },
       { n: 'Magnetbombe', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
       { n: 'Stahlstrahl', arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.34, knock: 12, vis: 'beamHyper' },
       { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'hammerHit', bubble: 8, shake: 0.45, flash: true, cdMul: 1.39 }
@@ -340,7 +340,7 @@
     return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)); // mächtige Angriffe laden länger
   }
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
-  const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
+  const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
   const TYPE_FX = { fire: 'Kann Gegner verbrennen: 5 % ihrer max. KP pro Sekunde, stapelt nicht', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
     grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner lähmen: 10 s lang 30 % langsamer und 30 % längere Abklingzeit', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
@@ -355,7 +355,7 @@
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
-      dashline: 'Rast in einer Linie durch alle Gegner hindurch', trap: 'Legt eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
+      dashline: 'Rast in einer Linie durch alle Gegner hindurch', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
@@ -371,7 +371,7 @@
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
-    if (d.allyHeal) out.push('Heilt dein nächstes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
+    if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
@@ -721,11 +721,12 @@
       return d;
     }
     paralyze(b) { const t = this.t; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = t + PARA_DUR; }
-    // Heilt das nächste eigene Pokémon (ohne Verbündete: dich selbst)
+    // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct) {
       const al = this.alive().filter(f => f !== a && (this.teams ? f.team === a.team : false));
-      const f = al.length ? al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m) : a;
-      if (f !== a) this.events.push({ e: 'allyHeal', a, f, t: this.t });
+      if (!al.length) return;
+      const f = al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
+      this.events.push({ e: 'allyHeal', a, f, t: this.t });
       this.heal(f, Math.round(f.maxHp * pct));
     }
     typeEffect(a, b, d, ch, k = a.k) {
@@ -871,7 +872,7 @@
         case 'trap': { // Stachelfalle: bleibt liegen, trifft Gegner beim Hineinlaufen
           const mine = this.zones.filter(o => o.trap && o.a === a); // höchstens 2 Fallen je Pokémon: die älteste verschwindet
           if (mine.length >= 2) this.zones.splice(this.zones.indexOf(mine[0]), 1);
-          const z = { def: d, a, x: p.x, y: p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, inside: new Set() };
+          const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, inside: new Set() };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           return;
         }
