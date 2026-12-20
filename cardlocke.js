@@ -43,15 +43,26 @@
     return list;
   }
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0.05, es: 0.023, span: 0.35, nStep: 4, o0: 0.35, os: 0.03, lvFrom: 15, lvStep: 5 };
+  const CFG = { e0: 0, es: 0.011, span: 0.25, nStep: 7, o0: 0.3, os: 0.02, lvFrom: 15, lvStep: 5 };
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
-    return { n: Math.min(MAX_FOES, 1 + Math.floor((s - 1) / CFG.nStep)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep) };
+    return { n: s <= MAX_TEAM ? s : Math.min(MAX_FOES, MAX_TEAM + Math.floor((s - MAX_TEAM) / CFG.nStep)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep) };
+  }
+  // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
+  const GATE = { stage1: 8, stage2: 18, ex: 25, mega: 40 };
+  function minStage(c) {
+    const en = String(c.en || c.name || '');
+    if (/^mega\s/i.test(en)) return GATE.mega;
+    if (c.ex || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(en.trim())) return GATE.ex;
+    if (/stage\s*2/i.test(c.stage || '')) return GATE.stage2;
+    if (/stage\s*1/i.test(c.stage || '')) return GATE.stage1;
+    return 1;
   }
   function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (s - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
-  function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost) {
+  function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost, stage) {
     const ex = exclude || new Set(); let pool = [];
+    if (stage) { const al = list.filter(c => minStage(c) <= stage); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
     for (let w = 0; w <= 1.0001; w += 0.05) {
       pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
       if (pool.length >= k) break;
@@ -69,7 +80,7 @@
   }
   function makeOffer(run, ranked, rnd, boost) {
     const w = offerWindow(run.stage);
-    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
+    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
     return run.offer;
   }
   const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
@@ -95,9 +106,9 @@
     const c = curve(run.stage);
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true).map(x => ({ id: x.id, level: c.lvl + 1 }));
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage).map(x => ({ id: x.id, level: c.lvl + 1 }));
     }
-    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true).map(x => ({ id: x.id, level: c.lvl }));
+    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage).map(x => ({ id: x.id, level: c.lvl }));
   }
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}}
   function afterWin(run, res, rnd) {
@@ -166,7 +177,7 @@
 
   const api = {
     CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
