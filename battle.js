@@ -26,7 +26,17 @@
       obst: [{ x: 56, y: 189, r: 6, kind: 'lantern', hp: 90 }, { x: 160, y: 189, r: 6, kind: 'lantern', hp: 90 }] },
     graveyard: { n: 'Geisterfriedhof', em: '🪦', fall: false, feet: { p: [[36, 106], [150, 100], [202, 150], [194, 262], [72, 272], [14, 196]] },
       haz: [{ k: 'swamp', x: 146, y: 234, rx: 24, ry: 14, dps: 0.03, slow: true }],
-      obst: [{ x: 60, y: 142, r: 7, kind: 'grave', hp: 110 }, { x: 150, y: 140, r: 7, kind: 'grave', hp: 110 }, { x: 66, y: 232, r: 7, kind: 'grave', hp: 110 }, { x: 112, y: 184, r: 7, kind: 'grave', hp: 110 }] }
+      obst: [{ x: 60, y: 142, r: 7, kind: 'grave', hp: 110 }, { x: 150, y: 140, r: 7, kind: 'grave', hp: 110 }, { x: 66, y: 232, r: 7, kind: 'grave', hp: 110 }, { x: 112, y: 184, r: 7, kind: 'grave', hp: 110 }] },
+    // Routen wie in den klassischen Spielen: Grasweg mit hohem Gras, Inselroute im Meer, Felsenhöhle
+    route: { n: 'Grasweg', em: '🌾', fall: false, feet: { p: [[34, 108], [182, 108], [204, 146], [204, 238], [182, 270], [34, 270], [12, 238], [12, 146]] },
+      grass: [{ x: 56, y: 234, rx: 30, ry: 17 }, { x: 164, y: 142, rx: 28, ry: 15 }], // hohes Gras: verdeckt die Karten unten
+      obst: [{ x: 108, y: 150, r: 7, kind: 'bush', hp: 80 }, { x: 46, y: 168, r: 7, kind: 'bush', hp: 80 }, { x: 170, y: 230, r: 7, kind: 'bush', hp: 80 }, { x: 132, y: 238, r: 6, kind: 'sign', hp: 100 }] },
+    island: { n: 'Inselroute', em: '🏝️', fall: true, sea: true, feet: { p: [[46, 118], [120, 104], [178, 120], [204, 170], [196, 236], [150, 268], [70, 270], [22, 232], [14, 168]] },
+      haz: [{ k: 'shallow', x: 148, y: 230, rx: 24, ry: 12, dps: 0, slow: true }],
+      obst: [{ x: 62, y: 150, r: 7, kind: 'palm', hp: 110 }, { x: 172, y: 174, r: 7, kind: 'palm', hp: 110 }, { x: 88, y: 228, r: 7, kind: 'rock', hp: 160 }] },
+    cave: { n: 'Felsenhöhle', em: '🦇', fall: false, feet: { p: [[42, 112], [110, 100], [176, 114], [202, 164], [196, 238], [156, 272], [64, 272], [18, 232], [14, 160]] },
+      haz: [{ k: 'shallow', x: 152, y: 236, rx: 22, ry: 11, dps: 0, slow: true }],
+      obst: [{ x: 64, y: 150, r: 9, kind: 'boulder', hp: 230 }, { x: 160, y: 156, r: 9, kind: 'boulder', hp: 230 }, { x: 98, y: 228, r: 9, kind: 'boulder', hp: 230 }, { x: 50, y: 214, r: 6, kind: 'crystal', hp: 90 }] }
   };
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -453,7 +463,7 @@
         }
         for (const h of this.arena.haz || []) if (f.alive && inHaz(h, f.x, f.y)) { // Lava / Sumpf: Schaden alle 0,5 s
           if (h.slow) f.st.slow = Math.max(f.st.slow || 0, t + 0.6);
-          f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
+          if (h.dps > 0) f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
         }
         if (!f.alive) continue;
         this.move(f, dt);
@@ -863,6 +873,7 @@
     if (sh.e) return { e: [sh.e[0], sh.e[1], sh.e[2] + g, sh.e[3] + g] };
     const [cx, cy] = shapeCenter(sh); return { p: sh.p.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / l * g, y + (y - cy) / l * g]; }) };
   };
+  ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
   const THEME = {
     volcano: { sky: ['#1a0606', '#3a0c08', '#6a1a0c', '#a8340f'], floorA: '#2e2a2c', floorB: '#383236', line: '#1e1a1c', crack: '#c8401a', rim: '#5a4a48', rimD: '#3a2e2c', out: '#1a1214', out2: '#2a1a16', outGlow: '#8a2a0a' },
     forest: { sky: ['#06141a', '#0a2026', '#10302e', '#1a4032'], floorA: '#2f6a2a', floorB: '#3a7a30', line: '#2a5e26', crack: '#e8d84a', rim: '#1f4a1c', rimD: '#163a16', out: '#0f2a12', out2: '#173a18', outGlow: '#0a1e0c' },
@@ -1220,7 +1231,105 @@
       for (const [x, y] of [[-10, -3], [8, 4], [14, -4], [-2, 6]]) { blob(sw.x + x, sw.y + y, 3, '#5a9a3a', 2); R('#ff9ad8', sw.x + x, sw.y + y - 1, 1, 1); }
       for (const [x, y] of [[-22, -6], [-20, -4], [21, 2], [23, 0], [18, -8]]) { R('#4a6a2a', sw.x + x, sw.y + y - 8, 1, 9); R('#6a4a2a', sw.x + x, sw.y + y - 10, 1, 3); }
       return K.cv;
-    }
+    },
+    // Grasweg wie eine klassische Route: Baumreihen oben, Sandweg durch die Mitte, hohes Gras, Blumen, Hecke, Felsvorsprung unten
+    route() {
+      const K = canvasKit(), def = ARENAS.route, LEDGE = 277, G = ['#5aa83a', '#68b844', '#78c850', '#88d45c'].map(hex);
+      const tallAt = (x, y) => def.grass.some(g => inHaz(g, x, y)), pathX = y => 108 + Math.sin(y * 0.045) * 6;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y), pd = Math.abs(x - pathX(y)) - (12 + nz(x, y, 5) * 2);
+        let c;
+        if (y >= LEDGE && y < LEDGE + 6) c = y === LEDGE ? hex('#b8e080') : y < LEDGE + 4 ? ((x + (y % 2)) % 4 === 0 ? hex('#6a4a26') : hex('#8a6a3a')) : hex('#3a7a2a'); // Felsvorsprung
+        else if (tallAt(x, y)) { // hohes Gras: Halme in Kacheln
+          const tx = (x + ((y >> 3) % 2) * 4) % 8, ty = y % 8, blade = ty >= 2 && Math.abs(tx - 3.5) <= (ty - 2) * 0.55;
+          c = blade ? (ty < 4 ? hex('#7ad058') : hex('#2a7a2a')) : (ty === 7 ? hex('#1e5a22') : hex('#3a9a34'));
+        } else if (pd < 0 && y < LEDGE) { // Sandweg mit Kieseln, Rand dunkler
+          c = pick(0.5 + 0.5 * nz(x, y, 4) * 0.7, b, ['#c8a468', '#d8b878', '#e4c88c'].map(hex)); if (pd > -2) c = hex('#b08c50'); if (h > 0.985) c = hex('#9a7a4a'); if (h < 0.008) c = hex('#f4e0b0');
+        } else { c = pick(0.5 + 0.4 * nz(x, y, 6), b, G); if (h > 0.975) c = hex('#a0e070'); else if (h < 0.02) c = hex('#4a9a32'); }
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      const tree = (x, y, s) => { // klassischer runder Routenbaum
+        R('#3a2410', x - 2, y + s - 3, 5, 5); R('#6a4424', x - 1, y + s - 3, 2, 4);
+        blob(x, y, s + 1, '#123a18', s); blob(x, y, s, '#1e5a26', s - 1); blob(x - 1, y - 1, s - 2, '#2a7a30', s - 3); blob(x - 3, y - 3, s - 5, '#3a9a3a', s - 6); R('#5ab84a', x - 5, y - 5, 3, 1); R('#5ab84a', x - 3, y - 6, 2, 1);
+      };
+      for (let row = 0; row < 5; row++) for (let x = -8 + (row % 2) * 9; x < W + 16; x += 18) { if (Math.abs(x - pathX(row * 19)) < 17) continue; tree(x, -4 + row * 19, 10); }
+      for (let y = 112; y < 272; y += 20) { tree(-2, y, 10); tree(W + 2, y + 9, 10); }
+      const hedge = growShape(def.feet, 9).p; // Hecke rund um den Platz, Lücken für den Weg
+      for (let i = 0; i < hedge.length; i++) { const [x0, y0] = hedge[i], [x1, y1] = hedge[(i + 1) % hedge.length], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7);
+        for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (y > 262 || (Math.abs(x - pathX(y)) < 16 && y < 120)) continue; blob(x, y + 1, 6, '#1a4a1e', 4); blob(x, y, 5, '#2a7a2c', 4); blob(x - 2, y - 2, 2, '#58b040', 1); } }
+      for (let i = 0; i < 46; i++) { // Blumen
+        const x = Math.round(hash(i, 11) * (W - 8) + 4), y = Math.round(112 + hash(i, 12) * 172); if (tallAt(x, y) || Math.abs(x - pathX(y)) < 16 || (y >= LEDGE - 2 && y < LEDGE + 7)) continue;
+        const col = ['#ff5a5a', '#ffffff', '#ffd84a', '#ff9ad0'][i % 4]; R(col, x - 1, y, 3, 1); R(col, x, y - 1, 1, 3); R('#ffe08a', x, y, 1, 1); R('#2a7a2a', x, y + 2, 1, 1);
+      }
+      return K.cv;
+    },
+    // Inselroute: Sandbank mitten im Meer, Gezeitentümpel, Felsen im Wasser, Horizont mit ferner Insel und Leuchtturm
+    island() {
+      const K = canvasKit(), def = ARENAS.island, HOR = 40, sand = growShape(def.feet, 4), wet = growShape(def.feet, 9), shal = growShape(def.feet, 24), pool = def.haz[0];
+      const SKY = ['#4aa4ec', '#6ab8f2', '#8acaf6', '#b4e0fc', '#d8f0ff'].map(hex), rim = { ...pool, rx: pool.rx + 3, ry: pool.ry + 2 };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y), jx = nz(x, y, 6) * 2, jy = nz(y, x, 7) * 2;
+        let c;
+        if (y < HOR) { const v = Math.min(3.999, (y / HOR) * 4), i = Math.floor(v); c = v - i > b ? SKY[i + 1] : SKY[i]; }
+        else if (inHaz(pool, x, y)) { c = pick(0.5 + 0.5 * nz(x, y, 3) * 0.6, b, ['#38b0c8', '#4ac4d4', '#62d4dc'].map(hex)); if (h > 0.985) c = hex('#e8ffff'); }
+        else if (inHaz(rim, x, y)) c = hex('#b89c68');
+        else if (inShape(sand, x + jx, y + jy)) { // trockener Sand mit Rippeln, Muscheln
+          c = pick(0.5 + 0.5 * nz(x, y, 5) * 0.7, b, ['#e8d090', '#f0dca0', '#f8e8b8'].map(hex)); if (Math.sin(x * 0.35 + y * 0.9 + nz(x, y, 6) * 4) > 0.93) c = hex('#dcc484');
+          if (h > 0.997) c = hex('#ffffff'); else if (h < 0.002) c = hex('#ff9ab0');
+        } else if (inShape(wet, x + jx, y + jy)) c = b > 0.5 ? hex('#c8b078') : hex('#bca470'); // nasser Sand
+        else { // Meer: flach am Ufer, nach unten tiefer, Wellenkacheln
+          const s = inShape(shal, x + jx * 2, y + jy * 2), d = Math.min(1, (y - HOR) / 240);
+          c = s ? pick(0.55 + nz(x, y, 4) * 0.3, b, ['#3aa8cc', '#4ab8d4', '#5ac6dc'].map(hex)) : pick(0.75 - d * 0.5 + nz(x, y, 9) * 0.2, b, ['#1a5aa8', '#226ab8', '#2a7ac8', '#3a8ad8'].map(hex));
+          if (y % 7 === 0 && (x + Math.floor(y / 7) * 5) % 16 < 4) c = s ? hex('#a8ecf4') : hex('#7ab8ec');
+          if (y === HOR) c = hex('#e8f8ff');
+        }
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob } = K;
+      blob(186, 14, 9, '#fff8d0'); blob(186, 14, 6, '#ffffff');
+      for (const [x, y, r] of [[40, 12, 10], [120, 22, 7], [210, 30, 6]]) { blob(x, y, r + 4, '#ffffff', r * 0.6); blob(x - r, y + 2, r, '#f0f8ff', r * 0.5); blob(x + r, y + 2, r, '#f0f8ff', r * 0.5); }
+      for (let j = 0; j < 6; j++) R(j < 2 ? '#5ab84a' : '#c8b078', 22 - j * 2, HOR - 6 + j, 30 + j * 4, 1); // ferne Insel
+      R('#ffffff', 44, HOR - 18, 4, 12); R('#d83a3a', 44, HOR - 14, 4, 2); R('#d83a3a', 44, HOR - 9, 4, 2); R('#3a3a4a', 43, HOR - 20, 6, 2); R('#ffe36b', 45, HOR - 19, 2, 1); // Leuchtturm
+      R('#7a5a3a', 30, HOR - 14, 1, 8); blob(30, HOR - 15, 4, '#2a8a3a', 2);
+      for (const [x, y, r] of [[18, 92, 7], [200, 84, 8], [204, 270, 7], [12, 276, 6], [118, 62, 5]]) { blob(x, y + 2, r + 3, '#e8f8ff', r * 0.5); blob(x, y, r, '#5a5a66', r * 0.75); blob(x - 1, y - 1, r - 2, '#7a7a88', r * 0.55); R('#9a9aa8', x - 3, y - 3, 2, 1); }
+      return K.cv;
+    },
+    // Felsenhöhle: Felswände mit Stalaktiten, Leiter nach oben, Lichtschacht, leuchtende Kristalle, Wasserloch
+    cave() {
+      const K = canvasKit(), def = ARENAS.cave, floor = growShape(def.feet, 6), rim = growShape(def.feet, 10), [cx, cy] = shapeCenter(def.feet), pool = def.haz[0];
+      const prim = { ...pool, rx: pool.rx + 3, ry: pool.ry + 2 };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y), jx = nz(x, y, 5) * 3, jy = nz(y, x, 6) * 2, v = Math.hypot((x - cx) / 120, (y - cy) / 140);
+        const lit = Math.max(0, 1 - Math.hypot((x - 108) / 46, (y - 178) / 34)); // Lichtkegel aus dem Schacht
+        let c;
+        if (inHaz(pool, x, y)) { c = pick(0.4 + 0.4 * nz(x, y, 3), b, ['#122a44', '#1a3a5a', '#24486a'].map(hex)); if (h > 0.99) c = hex('#7ab0e0'); }
+        else if (inHaz(prim, x, y)) c = hex('#3a3a44');
+        else if (inShape(floor, x + jx, y + jy)) {
+          c = pick(0.45 + 0.35 * nz(x, y, 5) - v * 0.35 + lit * 0.4, b, ['#3a2e26', '#4a3a30', '#5a4838', '#6a5642', '#7a644c'].map(hex));
+          if (Math.abs(nz(x, y, 9)) < 0.018) c = hex('#2a201a'); if (h > 0.986) c = hex('#8a7a68'); else if (h < 0.006) c = hex('#2a201a');
+        } else if (inShape(rim, x + jx, y + jy) && y < cy + 30) c = (y + (x >> 2)) % 3 ? hex('#5a4a40') : hex('#4a3c34'); // Felskante
+        else { // Felswand: Brocken, Schichten, Dunkel zu den Rändern
+          const r = nz(x, y, 6) + nz(y, x, 3) * 0.5 + (y < 96 ? Math.sin(y * 0.4 + nz(x, y, 12) * 3) * 0.25 : 0);
+          c = pick(0.45 + r * 0.35 - v * 0.25, b, ['#141014', '#1e181c', '#2a2024', '#3a2e30', '#4a3c3a'].map(hex)); if (h > 0.994) c = hex('#5a4c48');
+        }
+        K.set(x, y, c);
+      }
+      K.flush();
+      const { R, blob, ctx } = K;
+      ctx.globalAlpha = 0.07; for (let y = 0; y < 182; y++) { const w = 12 + y * 0.3; R('#fff0c0', 108 - w / 2 + Math.round(y * 0.05), y, w, 1); } ctx.globalAlpha = 1; // Lichtschacht
+      R('#0a080a', 98, 0, 22, 3); R('#3a3030', 96, 3, 26, 1);
+      for (let i = 0; i < 18; i++) { const x = Math.round(hash(i, 21) * W), l = 8 + Math.round(hash(i, 22) * 20); if (Math.abs(x - 109) < 16) continue; for (let j = 0; j < l; j++) { const w = Math.max(1, Math.round((1 - j / l) * 4)); R('#1a1418', x - w, j, w * 2 + 1, 1); R('#4a3c3a', x - w, j, 1, 1); } }
+      for (let j = 0; j < 72; j++) { R('#6a4424', 26, 14 + j, 2, 1); R('#6a4424', 36, 14 + j, 2, 1); if (j % 6 === 0) R('#8a5e36', 26, 14 + j, 12, 2); } // Leiter
+      const shard = (x, y, hh, c1, c2) => { for (let j = 0; j < hh; j++) { const w = Math.round((1 - j / hh) * 2); R(c1, x - w, y - j, w * 2 + 1, 1); R(c2, x - w, y - j, 1, 1); } };
+      for (const [x, y, c1, c2, g] of [[12, 134, '#9a6aef', '#d8b8ff', '#b07aff'], [204, 122, '#5ab0ef', '#c8ecff', '#7ad0ff'], [198, 252, '#9a6aef', '#d8b8ff', '#b07aff'], [18, 262, '#5ab0ef', '#c8ecff', '#7ad0ff'], [160, 70, '#9a6aef', '#d8b8ff', '#b07aff']]) {
+        ctx_glow(K, x, y - 6, 14, g); shard(x, y, 12, c1, c2); shard(x - 4, y + 1, 8, c1, c2); shard(x + 4, y + 2, 7, c1, c2);
+      }
+      for (const [x, y, hh] of [[8, 288, 22], [30, 290, 14], [208, 288, 26], [188, 292, 12], [6, 200, 16], [212, 196, 18]]) for (let j = 0; j < hh; j++) { const w = Math.max(1, Math.round((1 - j / hh) * 5)); R('#2a2024', x - w, y - j, w * 2 + 1, 1); R('#4a3c3a', x - w, y - j, 1, 1); } // Stalagmiten
+      return K.cv;
+    },
   };
   // Wasserfall von einer schwebenden Insel, Lichtschein
   function ctx_fall(K, x, y, len) { for (let j = 0; j < len; j++) { K.ctx.globalAlpha = 0.5 * (1 - j / len); K.R('#e8f4ff', x - 1 + Math.round(Math.sin(j * 0.5)), y + j, 2, 1); } K.ctx.globalAlpha = 1; }
@@ -1548,6 +1657,11 @@
         ctx.globalAlpha = 1;
       }
     }
+    grassOver(x, yb, w, t, seed) {
+      const ctx = this.ctx;
+      for (let i = -1; i <= w; i += 2) { const hg = 5 + Math.abs((i * 7 + (seed || 0) * 3) % 4), sw = Math.round(Math.sin(t * 2.5 + i * 0.6 + (seed || 0)) * 1);
+        ctx.fillStyle = (i >> 1) % 2 ? '#2a7a2a' : '#3a9a34'; ctx.fillRect(x + i, yb - hg + 2, 2, hg); ctx.fillStyle = '#7ad058'; ctx.fillRect(x + i + sw, yb - hg + 1, 1, 2); }
+    }
     // Elite-Aura: pulsierender roter Rahmen mit Glut, Funken steigen auf
     eliteAura(x, y, w, h, t) {
       const ctx = this.ctx, p = (Math.sin(t * 4) + 1) / 2;
@@ -1594,7 +1708,8 @@
       let ko = 0;
       if (!f.alive) {
         ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return;
-        if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
+        if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
+        else if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
       }
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
@@ -1613,6 +1728,7 @@
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
+      if (f.alive && this.sim.arena.grass && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && this.sim.arena.grass.some(g => inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
@@ -1781,7 +1897,8 @@
     // Belebte Kulisse der neuen Arenen
     drawArenaAnim(t) {
       const id = this.sim.arenaId, ctx = this.ctx, def = this.sim.arena;
-      for (const hz of def.haz || []) { // Lava blubbert, Sumpf brodelt
+      for (const hz of def.haz || []) { // Lava blubbert, Sumpf brodelt, Flachwasser kräuselt sich
+        if (hz.k === 'shallow') { for (let i = 0; i < 3; i++) { const ph = (t * 0.6 + i / 3) % 1, a = hash(i, Math.floor(t * 0.6 + i / 3)) * Math.PI * 2, rr = 0.5 * hash(i + 7, Math.floor(t * 0.6 + i / 3)); ctx.globalAlpha = 0.7 * (1 - ph); this.ringPx(hz.x + Math.cos(a) * hz.rx * rr, hz.y + Math.sin(a) * hz.ry * rr, 2 + ph * 8, 1 + ph * 3, '#e8ffff'); } ctx.globalAlpha = 1; continue; }
         for (let i = 0; i < 6; i++) { const a = hash(i, Math.floor(t * 2 + i * 0.37)) * Math.PI * 2, rr = Math.sqrt(hash(i + 9, Math.floor(t * 2 + i * 0.37))), x = hz.x + Math.cos(a) * hz.rx * 0.8 * rr, y = hz.y + Math.sin(a) * hz.ry * 0.8 * rr, ph = (t * 2 + i * 0.37) % 1;
           ctx.globalAlpha = 1 - ph; this.disc(x, y - ph * 3, 1 + ph * 2, hz.k === 'lava' ? '#ffe36b' : '#7a9a4a', (1 + ph * 2) * 0.7); }
         ctx.globalAlpha = 1;
@@ -1822,6 +1939,28 @@
         ctx.globalAlpha = 1;
       }
       if (id === 'temple') for (let i = 0; i < 14; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
+      if (id === 'route') { // hohes Gras wiegt, Schmetterlinge, Vögel
+        for (const g of def.grass) for (let i = 0; i < 26; i++) { const a = hash(i, 31) * Math.PI * 2, rr = Math.sqrt(hash(i, 32)) * 0.85, x = Math.round(g.x + Math.cos(a) * g.rx * rr), y = Math.round(g.y + Math.sin(a) * g.ry * rr), sw = Math.round(Math.sin(t * 2.2 + x * 0.3) * 1);
+          this.R('#2a7a2a', x, y - 3, 1, 3); this.R('#58b040', x + sw, y - 5, 1, 2); this.R('#7ad058', x + sw, y - 5, 1, 1); }
+        for (let i = 0; i < 2; i++) { const x = 30 + i * 140 + Math.sin(t * 0.7 + i * 3) * 26, y = 130 + i * 80 + Math.sin(t * 1.3 + i) * 14, w = Math.sin(t * 16 + i) > 0, c = i ? '#ffffff' : '#ffd84a'; this.R(c, Math.round(x) - 2, Math.round(y) - (w ? 1 : 0), 2, w ? 2 : 1); this.R(c, Math.round(x) + 1, Math.round(y) - (w ? 1 : 0), 2, w ? 2 : 1); this.R('#2a2a2a', Math.round(x), Math.round(y), 1, 2); }
+        for (let i = 0; i < 2; i++) { const x = ((t * (16 + i * 5) + i * 120) % (W + 40)) - 20, y = 20 + i * 22 + Math.sin(t * 2 + i) * 3, w = Math.sin(t * 10 + i) > 0; this.R('#8a5a2a', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#8a5a2a', Math.round(x) + 1, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#c89a5a', Math.round(x), Math.round(y) - 1, 2, 2); }
+      }
+      if (id === 'island') { // Wellenglitzern, Brandung am Ufer, Möwen
+        const sh = def.edge.p;
+        for (let i = 0; i < 34; i++) { const x = (hash(i, 41) * W + t * (4 + hash(i, 42) * 5)) % W, y = 46 + hash(i, 43) * 236; if (inShape(def.edge, x, y)) continue; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + i); this.R('#e8f8ff', Math.round(x), Math.round(y), 3, 1); }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < sh.length; i++) { const [x0, y0] = sh[i], [x1, y1] = sh[(i + 1) % sh.length], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3), [ccx, ccy] = shapeCenter(def.edge);
+          for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, l = Math.hypot(x - ccx, y - ccy) || 1, o = 1.5 + Math.sin(t * 1.6 + (i * n + k) * 0.5) * 1.5; ctx.globalAlpha = 0.85; this.R('#ffffff', Math.round(x + (x - ccx) / l * o), Math.round(y + (y - ccy) / l * o), 2, 1); } }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 2; i++) { const a = t * (0.5 + i * 0.2) + i * 3, x = 108 + Math.cos(a) * (90 - i * 20), y = 70 + i * 16 + Math.sin(a) * 18, w = Math.sin(t * 8 + i) > 0; this.R('#ffffff', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#ffffff', Math.round(x) + 1, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#9aa8b8', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 1, 1); this.R('#ffffff', Math.round(x), Math.round(y) - 1, 1, 2); this.R('#ffb02e', Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
+      }
+      if (id === 'cave') { // Fledermäuse, Tropfen, Staub im Lichtschacht, Kristalle pulsieren
+        for (let i = 0; i < 3; i++) { const x = ((t * (22 + i * 6) + i * 90) % (W + 40)) - 20, y = 40 + i * 30 + Math.sin(t * 3 + i * 2) * 10, w = Math.floor(t * 12 + i) % 2;
+          this.R('#5a3a8a', Math.round(x) - 1, Math.round(y), 3, 2); this.R('#8a5ab8', Math.round(x) - (w ? 5 : 4), Math.round(y) - (w ? 2 : -1), 4, 1); this.R('#8a5ab8', Math.round(x) + 2, Math.round(y) - (w ? 2 : -1), 4, 1); this.R('#ff6aa0', Math.round(x), Math.round(y) + 1, 1, 1); }
+        for (let i = 0; i < 5; i++) { const x = Math.round(hash(i * 3 + 1, 21) * W), ph = (t * 0.5 + hash(i, 51)) % 1; if (Math.abs(x - 109) < 16) continue; this.R('#8ab8e0', x, Math.round(20 + ph * 150), 1, 2); }
+        ctx.globalAlpha = 0.6; for (let i = 0; i < 10; i++) { const x = 108 + Math.sin(t * 0.4 + i * 1.7) * (10 + i * 2), y = (hash(i, 61) * 170 + t * 4) % 175; this.R('#fff4c8', Math.round(x), Math.round(y), 1, 1); } ctx.globalAlpha = 1;
+        for (const [x, y, c] of [[12, 128, '#b07aff'], [204, 116, '#7ad0ff'], [198, 246, '#b07aff'], [18, 256, '#7ad0ff'], [160, 64, '#b07aff']]) { ctx.globalAlpha = 0.12 + 0.1 * Math.sin(t * 2 + x); this.disc(x, y, 9, c, 8); } ctx.globalAlpha = 1;
+      }
       if (id === 'bridge') for (let i = 0; i < 7; i++) { const x = ((t * (5 + i * 2) + i * 55) % (V.w + 50)) - 25 + V.x, y = 244 + i * 11; ctx.globalAlpha = 0.75; this.disc(x, y, 12 + i * 2, '#ffffff', 4); this.disc(x + 6, y - 2, 7, '#ffffff', 3); ctx.globalAlpha = 1; }
     }
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
@@ -1861,6 +2000,21 @@
         else { R('#4a4a56', -6, -14, 12, 14); this.disc(x, y - 14, 6, '#4a4a56', 4); R('#6a6a78', -6, -14, 2, 14); R('#2a2a34', -3, -11, 6, 1); R('#2a2a34', -3, -8, 6, 1); R('#2a2a34', -2, -5, 4, 1); }
         R('#3a6a2a', -6, -2, 4, 2); R('#4a7a32', 3, -3, 3, 3); R('#3a6a2a', cross ? -2 : -6, -7, 2, 2);
         R('#e8e0c8', 6, -4, 2, 4); R('#ffd46a', 6 + Math.round(Math.sin(t * 9)), -6, 2, 2); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.2; this.disc(x + 7, y - 5, 4, '#ffd46a', 3); this.ctx.globalAlpha = g; }
+      else if (k === 'bush') { // kleiner Baum wie zum Zerschneiden
+        R('#5a3a1e', -1, -4, 3, 4); this.disc(x, y - 10, 8, '#164a1a', 7); this.disc(x, y - 10, 7, '#1e5a22', 6); this.disc(x - 1, y - 11, 6, '#2a7a2c', 5); this.disc(x - 2, y - 13, 3, '#4aa03a', 2);
+        for (let i = -6; i <= 6; i += 3) R('#164a1a', i, -18 - (Math.abs(i) % 2), 1, 2); R('#7ad058', -4, -15, 2, 1); R('#7ad058', -1, -17, 2, 1); }
+      else if (k === 'sign') { // Holzschild am Weg
+        R('#3a2410', -1, -12, 3, 12); R('#5a3a1e', -1, -12, 1, 12); R('#2a1a0c', -8, -21, 16, 11); R('#c89858', -7, -20, 14, 9); R('#e0b878', -7, -20, 14, 1); R('#6a4424', -5, -17, 10, 1); R('#6a4424', -5, -14, 7, 1); R('#2a1a0c', -7, -12, 14, 1); }
+      else if (k === 'palm') { // Palme mit Kokosnüssen, Wedel wiegen im Wind
+        const dir = o.x < 108 ? 1 : -1; let tx = 0;
+        for (let j = 0; j < 24; j++) { tx = Math.round(Math.sin(j / 24 * 1.3) * 5 * dir); R(j % 3 === 0 ? '#7a5a30' : '#a8844a', tx - 1, -j - 1, 3, 1); R('#c8a468', tx - 1, -j - 1, 1, 1); }
+        const sw = Math.sin(t * 1.8 + o.x) * 0.15;
+        for (const a0 of [-2.9, -2.3, -1.6, -0.9, -0.25]) for (let q = 0; q < 13; q++) { const a = a0 + sw, px = tx + Math.cos(a) * q, py = -25 + Math.sin(a) * q * 0.55 + q * q * 0.045; R(q % 2 ? '#2a8a32' : '#3aa83a', px, py, 1, 2); if (q > 3 && q % 2) R('#1e6a26', px, py + 2, 1, 1); }
+        R('#5a3a1e', tx - 2, -24, 2, 2); R('#6a4a2a', tx + 1, -23, 2, 2); }
+      else if (k === 'rock') { this.disc(x, y - 5, 8, '#4a4a54', 6); this.disc(x - 1, y - 6, 7, '#6a6a76', 5); this.disc(x - 2, y - 8, 4, '#8a8a96', 3); R('#a8a8b4', -4, -11, 2, 1); R('#3a3a44', 2, -4, 4, 1); R('#3a3a44', 4, -7, 1, 2); }
+      else if (k === 'boulder') { // schwerer Felsbrocken
+        this.disc(x, y - 8, 10, '#2a221c', 9); this.disc(x, y - 8, 9, '#4a3e36', 8); this.disc(x - 1, y - 9, 8, '#6a5a4c', 7); this.disc(x - 3, y - 11, 4, '#8a7864', 3);
+        R('#a8967e', -6, -15, 2, 1); R('#a8967e', -4, -16, 2, 1); R('#2a221c', 3, -12, 1, 3); R('#2a221c', 4, -9, 1, 2); R('#2a221c', 2, -6, 2, 1); R('#2a221c', -5, -4, 3, 1); }
       if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
       if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
     }

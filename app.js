@@ -1087,7 +1087,7 @@ const clPoolIdCache = new WeakMap();
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
   const P = clPool[s.lang] || {}, out = {};
-  const team = new Set((s.cardlocke?.team || []).map(m => m.id)); // eigene Karten bleiben sichtbar
+  const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || [])].map(m => m.id)); // eigene Karten (Team und Pokéball) bleiben sichtbar
   for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && (P[id].ik === 1 || team.has(id))) out[id] = { ...P[id], id };
   return out;
 }
@@ -1267,7 +1267,7 @@ function clRender() {
         '<p class="muted">' + n + ' Gegner · Level ' + lv + ' · Sieg: alle deine Karten +1 Level</p></div>';
     } else h += '<h3>Stufe ' + r.stage + '</h3><p class="muted">' + n + (n === 1 ? ' Gegner' : ' Gegner') + ' · Level ' + lv + '</p>';
     const ar = Battle.ARENAS[r.arena || 'classic'];
-    h += '<p class="arenaTag">' + ar.em + ' Arena: <b>' + esc(ar.n) + '</b>' + (ar.fall ? ' · Absturz am Rand' : ' · Wände, kein Absturz') + ((ar.haz || []).some(z => z.k === 'lava') ? ' · Lava!' : (ar.haz || []).length ? ' · Sumpf' : '') + ((ar.obst || []).length ? ' · zerstörbare Hindernisse' : '') + (ar.kb ? ' · rutschig' : '') + '</p>';
+    h += '<p class="arenaTag">' + ar.em + ' Arena: <b>' + esc(ar.n) + '</b>' + (ar.fall ? ' · Absturz am Rand' : ' · Wände, kein Absturz') + ((ar.haz || []).some(z => z.k === 'lava') ? ' · Lava!' : (ar.haz || []).some(z => z.k === 'swamp') ? ' · Sumpf' : (ar.haz || []).some(z => z.k === 'shallow') ? ' · Flachwasser bremst' : '') + (ar.grass ? ' · hohes Gras' : '') + ((ar.obst || []).length ? ' · zerstörbare Hindernisse' : '') + (ar.kb ? ' · rutschig' : '') + '</p>';
     h += r.team.length ? '<button class="pri" id="clGo" style="width:100%">Kampf starten</button>' : '<p class="muted">Kein Pokémon mehr im Team.</p>';
   }
   $('clPanel').innerHTML = h; clPopSet('');
