@@ -1179,8 +1179,9 @@ function clOverview(s) {
     const c = P[m.id], f = clFighter(s, m);
     if (!c || !f) { h += '<div class="clRow"><div class="muted">Kartenwerte werden geladen …</div></div>'; continue; }
     const dead = clFightOn && clDead.has(m.id);
-    h += '<div class="clRow' + (dead ? ' dead' : '') + '"><span class="imgWrap">' + clImgItem(c, m) + (dead ? '<span class="deadSkull">💀</span>' : '') + '</span><div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
-      (m.item && CL.ITEMS[m.item] ? '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<b>' + esc(CL.ITEMS[m.item].n) + '</b> <span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></div>' : '') +
+    h += '<div class="clRow' + (dead ? ' dead' : '') + '"><span class="imgWrap">' + clImg(c, m.shiny, true) + (dead ? '<span class="deadSkull">💀</span>' : '') + '</span><div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
+      (m.item && CL.ITEMS[m.item] ? ' <button class="itemBtn' + (clMvOpen === 'it:' + j ? ' on' : '') + '" data-mvi="it:' + j + '" title="' + esc(CL.ITEMS[m.item].n) + '" aria-label="Item: ' + esc(CL.ITEMS[m.item].n) + '">' + ClArt.itemIcon(m.item) + '</button>' : '') +
+      (m.item && CL.ITEMS[m.item] && clMvOpen === 'it:' + j ? '<div class="itemLine"><b>' + esc(CL.ITEMS[m.item].n) + '</b> <span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></div>' : '') + // Erklärung nur nach Antippen
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · <span class="cst" title="Schaden pro Angriff">' + ClArt.statIcon('dmg') + Math.round(f.dmg / Battle.DMG_SCALE) + '</span> <span class="cst" title="K.o.s insgesamt">' + ClArt.statIcon('ko') + (m.kos || 0) + '</span> <span class="cst" title="K.o.s bis zum nächsten Level">' + ClArt.statIcon('lvl') + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '<i class="lvBar"><i style="width:' + Math.min(100, Math.round((m.kp || 0) / CL.kosNeeded(m.level, m.shiny) * 100)) + '%"></i></i></span></div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
       f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') +
