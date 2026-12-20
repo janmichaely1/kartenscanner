@@ -7,6 +7,9 @@
 
   // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
   const AX = 108, AY = 188, ARX = 88, ARY = 74;
+  // Rand des Steinrings: wer per Rückstoß darüber hinaus fliegt, stürzt ab (Ring-out)
+  const EDGE_X = 108, EDGE_Y = 182, EDGE_RX = 104, EDGE_RY = 97;
+  const offEdge = f => Math.hypot((f.x - EDGE_X) / EDGE_RX, (f.y - EDGE_Y) / EDGE_RY) > 1;
   // Reichweite (px) und Geschosstempo (px/s) der Grundangriffe je Typ
   const RANGE = { fighting: 30, dark: 44, normal: 55, dragon: 70, grass: 70, fairy: 75, metal: 80, fire: 90, water: 90, psychic: 110, electric: 120 };
   const PSPEED = { fire: 150, water: 140, grass: 120, psychic: 130, fighting: 170, dark: 160, metal: 220, dragon: 150, normal: 180, fairy: 120 };
@@ -150,7 +153,7 @@
       const t = this.t;
       if (t - f.enterT < 0.5) return;
       // Rückstoß und Sprung haben Vorrang
-      if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.clamp(f); f.moving = true; return; }
+      if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; if (offEdge(f)) this.ringOut(f, f.kb.src); f.moving = true; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.para > t || f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
       if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
@@ -209,7 +212,8 @@
         if (d.pull) for (const f of foes) {
           const dd = ell(f.x, f.y, z.x, z.y); if (dd > z.r * 1.5 || dd < 2) continue;
           const ux = (z.x - f.x) / (Math.hypot(z.x - f.x, z.y - f.y) || 1), uy = (z.y - f.y) / (Math.hypot(z.x - f.x, z.y - f.y) || 1);
-          f.x += ux * d.pull * dt; f.y += uy * d.pull * dt; this.clamp(f);
+          f.x += ux * d.pull * dt; f.y += uy * d.pull * dt;
+          if (d.pull < 0 && offEdge(f)) this.ringOut(f, a); else if (!(f.kb && f.kb.until > t)) this.clamp(f);
         }
         if (t >= z.next) {
           z.next += d.tick;
@@ -252,7 +256,13 @@
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
     }
-    knock(b, ux, uy, k) { if (!k || !b.alive) return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28 }; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive) return; b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    ringOut(f, src) {
+      if (!f.alive) return;
+      f.fallT = this.t; f.kb = null;
+      this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t });
+      this.hurt(f, f.hp, 'fall', src);
+    }
     hitUnit(a, b, base, def, o = {}) {
       if (!b.alive) return 0;
       const t = this.t, rnd = this.rnd;
@@ -289,7 +299,7 @@
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
         const fall = 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
         this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
-        const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0);
+        const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         n++;
       }
@@ -320,7 +330,7 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
-          this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock); return;
+          this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); return;
         }
         case 'beam': {
           const len = d.range, x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
@@ -328,7 +338,7 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy, perp = Math.abs(rx * p.uy - ry * p.ux);
             if (along < 0 || along > len || perp > d.w) continue;
-            this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0); hits++;
+            this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           break;
@@ -375,13 +385,13 @@
     hurt(b, d, kind, a) {
       if (!b.alive) return;
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
-      if (a && a !== b) a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
+      if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
       if (kind === 'burn' || kind === 'poison') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
-        this.events.push({ e: 'ko', b, a, t: this.t });
+        this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
         this.refill.push({ slot: b.slot, at: this.t + 0.9 });
       }
     }
@@ -560,8 +570,11 @@
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' ? '#ff9a3c' : '#c77dff');
         } else if (ev.e === 'heal') {
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
+        } else if (ev.e === 'ringout') {
+          this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60);
+          this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33');
         } else if (ev.e === 'ko') {
-          const B = this.center(ev.b); this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
+          const B = this.center(ev.b); if (!ev.fall) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           this.opts.onKo?.(ev);
         } else if (ev.e === 'enter') {
           const p = { x: ev.f.x, y: ev.f.y }; this.img(ev.f);
@@ -692,7 +705,11 @@
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       let ko = 0;
-      if (!f.alive) { ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return; y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
+      if (!f.alive) {
+        ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return;
+        if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
+        else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
+      }
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
       ctx.fillStyle = f.alive ? COL[f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
@@ -719,7 +736,7 @@
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
         for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
       }
-      if (!f.alive) text(ctx, 'K.O.', x + FW / 2 - textW('K.O.') / 2, y + 10, '#ff4d4d');
+      if (!f.alive) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
       ctx.globalAlpha = 1;
     }
     // ======== Angriffs-Effekte (Stufe 2–5) ========

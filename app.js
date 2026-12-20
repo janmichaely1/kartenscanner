@@ -958,7 +958,7 @@ async function openBattle() {
       const now = performance.now(); if (now - lastInfo < 250) return; lastInfo = now;
       $('btInfo').textContent = 'Im Ring ' + sm.alive().length + ' · Warteschlange ' + sm.queue.length + ' · K.o. ' + sm.ko.length + ' von ' + sm.total;
     },
-    onKo(ev) { $('btLog').textContent = ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'; },
+    onKo(ev) { $('btLog').textContent = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'; },
     onEnd(sm) { if (cur === s) battleEnd(s, sm); }
   });
   arena.speed = btSpeed; arena.start();
