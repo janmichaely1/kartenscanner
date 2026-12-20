@@ -463,7 +463,7 @@ function stopCamera() {
 }
 
 async function tick() {
-  if (!stream || busy || popOpen || !worker || document.hidden) return;
+  if (!stream || busy || popOpen || findMode || !worker || document.hidden) return;
   const rect = guideRectInVideo(); if (!rect) return;
   const sig = signature(rect);
   const motion = diff(sig, prevSig); prevSig = sig;
@@ -568,18 +568,32 @@ $('btnDone').onclick = () => { stopCamera(); afterScan(); };
 // ---------- Suche per Nummer ----------
 // Nummer vor dem Schrägstrich reicht. Gesucht wird in den gewählten Sets (samt Gallery-Subsets).
 // Genau ein Treffer: direkt hinzufügen. Mehrere: Auswahl anzeigen.
-let findHits = [];
+let findHits = [], findMode = false;
 const numKey = v => { const m = /^([A-Z]*)0*(\d+)$/i.exec(String(v).trim()); return m ? m[1].toUpperCase() + m[2] : String(v).trim().toUpperCase(); };
+// Umschalter: Kamera-Scan <-> Nummerneingabe. Die Kamera läuft weiter, nur das automatische Erkennen pausiert.
+function setFindMode(on) {
+  findMode = on;
+  $('btnFind').textContent = on ? 'Kamera' : 'Nummer';
+  $('btnFind').setAttribute('aria-pressed', String(on));
+  $('btnShot').hidden = on;
+  if (on) openFind(); else closeFind();
+}
 function openFind() {
   if (!cur) return;
-  $('findDlg').classList.add('on'); popOpen = true;
+  $('findDlg').classList.add('on');
   $('findNum').value = ''; $('findList').innerHTML = ''; findHits = [];
   $('findHint').textContent = setsOf(cur).length ? 'Sucht in: ' + setLabel(setsOf(cur)) : 'Keine Sets gewählt, es wird in allen Sets gesucht.';
   setTimeout(() => $('findNum').focus(), 50);
 }
-function closeFind() { $('findDlg').classList.remove('on'); popOpen = false; $('findNum').blur(); nextOrden(); }
-$('btnFind').onclick = () => { unlockAudio(); openFind(); };
-$('findClose').onclick = closeFind;
+function closeFind() {
+  $('findDlg').classList.remove('on'); $('findNum').blur();
+  setStatus('Karte in den Rahmen halten');
+  if (!stream && !photoMode && $('scan').classList.contains('on')) startCamera();
+}
+$('btnFind').onclick = () => { unlockAudio(); setFindMode(!findMode); };
+$('findClose').onclick = () => setFindMode(false);
+// Nach dem Hinzufügen im Nummernmodus bleiben, bereit für die nächste Nummer
+function findReady() { $('findNum').value = ''; $('findList').innerHTML = ''; findHits = []; $('findNum').focus(); }
 $('findForm').onsubmit = async e => {
   e.preventDefault();
   const raw = $('findNum').value.split('/')[0].trim(); if (!raw) return;
@@ -595,12 +609,12 @@ $('findForm').onsubmit = async e => {
       .map(c => { const s = sets[setIdOf(c.id)] || {}; return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total, setName: s.name || setIdOf(c.id) }; });
   } catch (err) { $('findHint').textContent = 'Kartendatenbank nicht erreichbar.'; return; }
   if (!findHits.length) { $('findHint').textContent = 'Keine Karte mit Nummer ' + raw + (setsOf(cur).length ? ' in den gewählten Sets.' : '.'); return; }
-  if (findHits.length === 1) { closeFind(); addFound(findHits[0]); return; }
+  if (findHits.length === 1) { addFound(findHits[0]); $('findHint').textContent = 'Hinzugefügt: ' + findHits[0].name + '. Nächste Nummer:'; findReady(); return; }
   $('findHint').textContent = findHits.length + ' Karten mit Nummer ' + raw + '. Tippe die richtige an:';
   $('findList').innerHTML = findHits.map((c, i) => '<button type="button" data-i="' + i + '">' + (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img + '/low.webp') + '">' : '<img alt="">') +
     '<b>' + esc(c.name) + '</b><span class="muted">' + esc(c.localId + (c.setTotal ? '/' + c.setTotal : '') + ' · ' + c.setName) + '</span></button>').join('');
 };
-$('findList').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const c = findHits[+b.dataset.i]; closeFind(); addFound(c); };
+$('findList').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const c = findHits[+b.dataset.i]; addFound(c); $('findHint').textContent = 'Hinzugefügt: ' + c.name + '. Nächste Nummer:'; findReady(); };
 function addFound(pick) {
   const ln = parseInt(pick.localId, 10);
   const scan = { id: uid(), t: Date.now(), cardId: pick.id, num: (isNaN(ln) ? pick.localId : ln) + '/' + (pick.setTotal || ''), ocr: '', manual: true, flagged: false, cands: [] };
@@ -620,6 +634,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function openScan(s) {
+  if (findMode) { findMode = false; $('findDlg').classList.remove('on'); $('btnFind').textContent = 'Nummer'; $('btnShot').hidden = false; }
   if (!s.orden) checkOrden(true, s);
   cur = s; unlockAudio(); ensureWatch(s);
   $('scanName').textContent = s.name + (isShared(s) ? ' · gemeinsam' : '') + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');

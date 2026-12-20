@@ -150,12 +150,13 @@ a{color:var(--acc)}
 #scanBot button{flex:1}
 #status{position:absolute;left:0;right:0;top:calc(112px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 #photoIn{display:none}
-#findDlg{display:none;position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 12px calc(14px + var(--safe-b));z-index:5;box-shadow:0 -6px 30px #000a}
+#findDlg{display:none;position:absolute;left:0;right:0;bottom:calc(62px + var(--safe-b));max-height:46%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 12px calc(14px + var(--safe-b));z-index:5;box-shadow:0 -6px 30px #000a}
 #findDlg.on{display:block}
+#btnFind[aria-pressed=true]{background:var(--acc);color:#1b1400}
 #findForm{display:flex;gap:8px}
 #findForm input{flex:1;min-width:0;font-size:20px}
 #findHint{margin:8px 0}
-#findList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#findList{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #findList button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:0;font-size:12px;line-height:1.2;text-align:center}
 #findList img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#0003}
 #findList b{font-size:13px}
@@ -328,6 +329,6 @@ a{color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=2"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
