@@ -1091,7 +1091,7 @@
       if (im.complete && im.naturalWidth) {
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
-        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), sw = full ? 0.96 : 0.82, sx = (1 - sw) / 2, sy = full ? 0.07 : 0.11;
+        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), sw = full ? 0.96 : 0.66, sx = (1 - sw) / 2, sy = full ? 0.07 : 0.115; // normale Karten: nur das Bildfenster
         const sh = im.naturalWidth * sw * IH / IW;
         try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
         ctx.imageSmoothingEnabled = false;
