@@ -1070,7 +1070,7 @@ window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() 
 function battleUi(mode) { // 'menu' | 'ffa' | 'cl'
   $('btMode').hidden = mode !== 'menu';
   $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' ? '⚔️ Kampf · Free for all' : '⚔️ Kampf';
-  $('clPanel').hidden = $('clOver').hidden = mode !== 'cl';
+  $('clPanel').hidden = $('clOver').hidden = mode !== 'cl'; $('clPop').hidden = true;
   $('btSpeed').hidden = mode === 'menu';
   $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btInfo').textContent = '';
 }
@@ -1117,7 +1117,8 @@ function clFighter(s, m) {
   const c = clPoolMap(s)[m.id]; if (!c) return null;
   return Battle.makeFighter({ ...c, level: m.level, shiny: m.shiny, moves: m.moves, mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
 }
-const clImg = (c, shiny) => '<img alt="" loading="lazy" src="' + esc(c?.img || '') + '"' + (shiny ? ' class="shiny"' : '') + '>';
+const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity); // Rahmenfarbe nach Seltenheit
+const clImg = (c, shiny, frame) => '<img alt="" loading="lazy" src="' + esc(c?.img || '') + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
 const clMv = m => '<span class="mv"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s</span>';
 const clMvName = mv => { const d = Battle.ATTACKS[mv.k]?.[mv.tier - 1]; return d ? d.n : '?'; };
 function clLives(r) { return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(3 - r.losses) + '♡'.repeat(r.losses); }
@@ -1140,7 +1141,7 @@ function clOverview(s) {
   for (const m of r.team) {
     const c = P[m.id], f = clFighter(s, m);
     if (!c || !f) { h += '<div class="clRow"><div class="muted">Kartenwerte werden geladen …</div></div>'; continue; }
-    h += '<div class="clRow">' + clImg(c, m.shiny) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
+    h += '<div class="clRow">' + clImg(c, m.shiny, true) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + '</div>' +
       '<div>' + f.moves.map(clMv).join('') + '</div></div></div>';
   }
@@ -1148,7 +1149,7 @@ function clOverview(s) {
   $('clOver').innerHTML = h;
 }
 function clCardBtn(c, attr, tag, shiny, sub) {
-  return '<button class="clCard' + (shiny ? ' shiny' : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c) +
+  return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c) +
     '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + c.hp + ' · ' + c.dmg + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</button>';
 }
 function clTeamList(s, attr, filter) {
@@ -1156,7 +1157,7 @@ function clTeamList(s, attr, filter) {
   return '<div class="clList">' + r.team.map((m, j) => {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
-    return '<button ' + attr + '="' + j + '">' + clImg(c, m.shiny) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' ✨' : '') + '</span><br><span class="muted" style="font-size:12px">' +
+    return '<button ' + attr + '="' + j + '">' + clImg(c, m.shiny, true) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' ✨' : '') + '</span><br><span class="muted" style="font-size:12px">' +
       (m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
   }).join('') + '</div>';
 }
@@ -1164,7 +1165,7 @@ function clRender() {
   const s = cur; if (!s || $('clPanel').hidden) return;
   const r = s.cardlocke, P = clPoolMap(s);
   clOverview(s);
-  if (clFightOn) { $('clPanel').innerHTML = ''; return; }
+  if (clFightOn) { $('clPanel').innerHTML = ''; clPopSet(''); return; }
   let h = clMsg ? '<div class="clMsg ' + (clMsg.cls || '') + '">' + clMsg.html + '</div>' : '';
   if (!r || r.phase === 'over') {
     if (r && r.phase === 'over') h += '<h3>Run vorbei auf Stufe ' + r.stage + '</h3><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p>';
@@ -1174,14 +1175,16 @@ function clRender() {
   } else if (!clReady()) h += '<p class="muted">' + esc(clLoadInfo || 'Lade Kartenwerte …') + '</p>';
   else if (r.phase === 'pick') {
     if (!r.offer || r.offer.some(o => !P[o.id])) { CL.makeOffer(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); save(); } // gescannte Karten +10 %
+    let p = ''; // Kartenwahl als Pop-up über dem Kampffeld
     if (clPick != null) {
       const o = r.offer[clPick];
-      h += '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') + '<button id="clCancel">Abbrechen</button>';
+      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') + '<button id="clCancel">Abbrechen</button>';
     } else {
-      h += '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
+      p = '<h3>' + (r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
         r.offer.map((o, i) => clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, o.shiny ? '✨ schillernd' : '')).join('') + '</div>' +
         (r.team.length ? '<button id="clSkip">Überspringen</button>' : '');
     }
+    $('clPanel').innerHTML = h; clPopSet(p); return;
   } else if (r.phase === 'event') h += clEventHtml(s, r, P);
   else if (r.phase === 'fight') {
     if (r.gymNext) { CL.chooseGym(r, clRanked, Math.random); save(); }
@@ -1193,7 +1196,12 @@ function clRender() {
     } else h += '<h3>Stufe ' + r.stage + '</h3><p class="muted">' + n + (n === 1 ? ' Gegner' : ' Gegner') + ' · Level ' + lv + '</p>';
     h += r.team.length ? '<button class="pri" id="clGo" style="width:100%">Kampf starten</button>' : '<p class="muted">Kein Pokémon mehr im Team.</p>';
   }
-  $('clPanel').innerHTML = h;
+  $('clPanel').innerHTML = h; clPopSet('');
+}
+function clPopSet(html) { // Pop-up zeigt das Kampffeld darunter
+  const pop = $('clPop'); pop.innerHTML = html; pop.hidden = !html;
+  if (html) { $('btCanvas').hidden = false; pop.scrollTop = 0; }
+  else if (!clFightOn && !$('clPanel').hidden) $('btCanvas').hidden = true;
 }
 function clEventHtml(s, r, P) {
   const e = r.event; let h = '';
@@ -1267,6 +1275,7 @@ function clFightEnd(s, sm) {
   clRender();
   setTimeout(() => $('clPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
+$('clPop').onclick = e => $('clPanel').onclick(e);
 $('clPanel').onclick = e => {
   const s = cur, r = s?.cardlocke, b = e.target.closest('button'); if (!b || !s) return;
   const P = clPoolMap(s), d = b.dataset;

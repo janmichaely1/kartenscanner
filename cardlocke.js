@@ -36,6 +36,16 @@
     return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
   }
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
+  // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
+  function rarTier(r) {
+    r = String(r || '').toLowerCase();
+    if (/special illustration|hyper|secret|rainbow|gold/.test(r)) return 5;
+    if (/illustration|ultra|shiny/.test(r)) return 4;
+    if (/double|ace spec|radiant|holo (v|ex|gx|lv|break|prime|star)|vmax|vstar|\bex\b|\bgx\b|amazing|prism|legend/.test(r)) return 3;
+    if (/rare/.test(r)) return 2;
+    if (/uncommon/.test(r)) return 1;
+    return 0;
+  }
   function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * Math.max(c.dmg || 0, 20) * b * b; }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
@@ -177,7 +187,7 @@
   }
 
   const api = {
-    CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    rarTier, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
