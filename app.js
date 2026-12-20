@@ -1145,6 +1145,14 @@ function clOverview(s) {
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + '</div>' +
       '<div>' + f.moves.map(clMv).join('') + '</div></div></div>';
   }
+  const ld = r.lastDmg;
+  if (!clFightOn && ld?.list?.length) { // Schaden deiner Karten im letzten Kampf
+    const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
+    h += '<div class="clDmg"><h3 class="btH">Schaden letzter Kampf <span class="muted">· Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</span></h3>' +
+      ld.list.map(x => { const c = P[x.id] || { name: x.id };
+        return '<div class="dmgRow">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">💀</span>' : '') + (x.k ? ' <span class="muted">· ' + x.k + ' K.o.</span>' : '') +
+          '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
+  }
   if (!clFightOn) h += '<button id="clReset" class="ghost" style="margin-top:14px;width:100%">Cardlocke-Fortschritt löschen</button>';
   $('clOver').innerHTML = h;
 }
@@ -1257,6 +1265,7 @@ function clStartFight() {
 function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; // Zeichenschleife beenden
   const mine = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
+  r.lastDmg = { stage, won: sm.winTeam === 'p', list: mine.map(f => ({ id: f.cid, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d) }; // verursachter Schaden
   if (sm.winTeam === 'p') {
     const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
