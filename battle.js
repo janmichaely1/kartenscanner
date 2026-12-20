@@ -3,7 +3,7 @@
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0' };
-  const SLOTS = 10, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
+  const SLOTS = 10, DMG_SCALE = 0.42, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
 
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2)}
   function makeFighter(c) {
@@ -17,6 +17,13 @@
     return { ...c, level: lv, k, maxHp, hp: maxHp, dmg, cd, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
 
+  // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
+  const AX = 108, AY = 204, ARX = 86, ARY = 60;
+  // Reichweite (px) und Geschosstempo (px/s) je Typ
+  const RANGE = { fighting: 30, dark: 44, normal: 55, dragon: 70, grass: 70, fairy: 75, metal: 80, fire: 90, water: 90, psychic: 110, electric: 120 };
+  const PSPEED = { fire: 150, water: 140, grass: 120, psychic: 130, fighting: 170, dark: 160, metal: 220, dragon: 150, normal: 180, fairy: 120 };
+  const HIT_R = 11, BASE_MISS = 0.05;
+
   class Sim {
     constructor(cards, rnd = Math.random) {
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = [];
@@ -24,15 +31,51 @@
       for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
       this.total = this.queue.length;
       this.slots = new Array(SLOTS).fill(null);
-      for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i);
+      for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
       this.done = false; this.ranking = null;
     }
-    enter(i) {
+    enter(i, k) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
+      // Startpunkt: am Rand der Arena verteilt (beim Start gleichmäßig, später zufällig)
+      const ang = k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
+      f.x = AX + Math.cos(ang) * ARX * 0.85; f.y = AY + Math.sin(ang) * ARY * 0.85;
+      f.range = RANGE[f.k] || 60; f.mspd = 26 * (2.4 / f.cd); f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
     alive() { return this.slots.filter(f => f && f.alive); }
+    pickTarget(a) {
+      const foes = this.alive().filter(x => x !== a); if (!foes.length) return null;
+      if (this.rnd() < 0.6) return foes.reduce((m, x) => Math.hypot(x.x - a.x, x.y - a.y) < Math.hypot(m.x - a.x, m.y - a.y) ? x : m);
+      return foes[Math.floor(this.rnd() * foes.length)];
+    }
+    move(f, dt) {
+      const t = this.t;
+      if (t - f.enterT < 0.5 || f.st.para > t) return;
+      if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
+      let vx = 0, vy = 0;
+      const b = f.tgt;
+      if (f.dodgeUntil > t) { vx = f.dodgeX * 2.6; vy = f.dodgeY * 2.6; } // Ausweichschritt
+      else if (b) {
+        const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        if (d > f.range * 0.85) { vx = ux; vy = uy; }                        // ran an das Ziel
+        else if (f.range > 60 && d < f.range * 0.45) { vx = -ux * 0.5; vy = -uy * 0.5; } // Fernkämpfer halten Abstand
+        else { const s = Math.sin(t * 0.9 + f.slot * 1.7) > 0 ? 1 : -1; vx = -uy * 0.35 * s; vy = ux * 0.35 * s; } // seitlich ausweichen
+      }
+      // Abstand zu den anderen halten
+      for (const o of this.slots) {
+        if (!o || o === f || !o.alive) continue;
+        const dx = (f.x - o.x) / 34, dy = (f.y - o.y) / 30, d = Math.hypot(dx, dy);
+        if (d < 1 && d > 0) { vx += dx / d * (1 - d) * 2.2; vy += dy / d * (1 - d) * 2.2; }
+        else if (d === 0) vx += this.rnd() - 0.5;
+      }
+      const sp = f.mspd * (f.st.slow > t ? 0.55 : 1);
+      f.x += vx * sp * dt; f.y += vy * sp * dt;
+      // in der Arena bleiben
+      const ex = (f.x - AX) / ARX, ey = (f.y - AY) / ARY, e = Math.hypot(ex, ey);
+      if (e > 1) { f.x = AX + ex / e * ARX; f.y = AY + ey / e * ARY; }
+      f.vx = vx; f.moving = Math.hypot(vx, vy) > 0.2;
+    }
     step(dt) {
       if (this.done) return;
       this.t += dt; const t = this.t;
@@ -43,7 +86,9 @@
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, f.st.burn.dps, 'burn', null);
           if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, f.st.poison.dps, 'poison', null);
         }
-        if (f.alive && t >= f.next && t - f.enterT > 0.5) this.attack(f);
+        if (!f.alive) continue;
+        this.move(f, dt);
+        if (t >= f.next && t - f.enterT > 0.5 && f.tgt && f.tgt.alive && Math.hypot(f.tgt.x - f.x, f.tgt.y - f.y) <= f.range) this.attack(f);
       }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
@@ -56,18 +101,27 @@
     attack(a) {
       const t = this.t, rnd = this.rnd;
       if (a.st.para > t) { a.next = a.st.para; return; }
-      const foes = this.alive().filter(x => x !== a); if (!foes.length) return;
-      let b = foes[Math.floor(rnd() * foes.length)], self = false;
+      let b = a.tgt, self = false;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { b = a; self = true; } }
-      const travel = { electric: 0.15, fighting: 0.6, dragon: 0.6 }[a.k] || 0.5;
-      this.events.push({ e: 'atk', a, b, k: a.k, t0: t, t1: t + travel, self });
-      this.pending.push({ at: t + travel, a, b, self });
+      // Ziel wird dort anvisiert, wo es gerade steht. Läuft es weg, geht der Angriff daneben.
+      const aimX = b.x, aimY = b.y, dist = Math.hypot(aimX - a.x, aimY - a.y);
+      const travel = self ? 0.3 : a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dist / PSPEED.fighting : 0.12 + dist / (PSPEED[a.k] || 150);
+      this.events.push({ e: 'atk', a, b, k: a.k, t0: t, t1: t + travel, self, ax: a.x, ay: a.y, bx: aimX, by: aimY });
+      this.pending.push({ at: t + travel, a, b, self, aimX, aimY });
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (0.85 + rnd() * 0.3);
-      a.lungeT = t;
+      a.lungeT = t; a.lungeX = Math.sign(aimX - a.x); a.lungeY = Math.sign(aimY - a.y);
+      // Ziel weicht evtl. seitlich aus: je schneller (Tempo), desto öfter
+      if (!self && !(b.st.para > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+        const ux = (aimX - a.x) / (dist || 1), uy = (aimY - a.y) / (dist || 1), sd = rnd() < 0.5 ? 1 : -1;
+        b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, travel * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
+      }
     }
-    resolve({ a, b, self }) {
-      if (!b.alive) return;
+    resolve({ a, b, self, aimX, aimY }) {
       const t = this.t, rnd = this.rnd;
+      if (!self && (!b.alive || Math.hypot(b.x - aimX, b.y - aimY) > HIT_R || rnd() < BASE_MISS)) {
+        this.events.push({ e: 'miss', a, b, k: a.k, x: aimX, y: aimY, t }); return;
+      }
+      if (!b.alive) return;
       let d = a.dmg * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (self) d *= 0.5;
       else {
@@ -77,7 +131,7 @@
       if (a.k === 'fighting' && rnd() < 0.25) { d *= 1.6; crit = true; }
       if (b.st.shield > t) d *= 0.7;
       d = Math.max(1, Math.round(d));
-      this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self, t });
+      this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
       if (self) return;
       switch (a.k) {
@@ -140,8 +194,6 @@
 
   // ---------- Arena (Renderer) ----------
   const W = 216, H = 288, CX = 108, CY = 196, RX = 106, RY = 84;
-  const SLOT_RX = 74, SLOT_RY = 60;
-  const slotPos = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / SLOTS; return { x: Math.round(CX + SLOT_RX * Math.cos(a)), y: Math.round(CY + 12 + SLOT_RY * Math.sin(a)) }; };
   const PILLARS = [8, 54, 152, 198];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -235,7 +287,7 @@
       requestAnimationFrame(loop);
     }
     stop() { this.running = false; }
-    center(f) { const p = slotPos(f.slot); return { x: p.x, y: p.y - 14 }; }
+    center(f) { return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
     // ---- Partikel ----
     part(x, y, vx, vy, life, c, s = 1, g = 0) { this.parts.push({ x, y, vx, vy, life, max: life, c, s, g }); }
     burst(x, y, n, cols, sp = 40, life = 0.5, g = 0, s = 1) {
@@ -245,11 +297,15 @@
       const t = this.sim.t;
       for (const ev of this.sim.events) {
         if (ev.e === 'atk') {
-          const A = this.center(ev.a), B = this.center(ev.b);
-          this.fx.push({ k: ev.k, ax: A.x, ay: A.y, bx: B.x, by: B.y, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
+          this.fx.push({ k: ev.k, ax: Math.round(ev.ax), ay: Math.round(ev.ay) - 14, bx: Math.round(ev.bx), by: Math.round(ev.by) - 14, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
         } else if (ev.e === 'hit') {
           const B = this.center(ev.b); this.impact(ev.k, B.x, B.y, t, ev);
           this.num(B.x, B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : '#ffffff');
+        } else if (ev.e === 'miss') {
+          const x = Math.round(ev.x), y = Math.round(ev.y);
+          this.burst(x, y - 2, 8, ['#8a7f9e', '#5d5470', '#b0a8c4'], 22, 0.4, 30);
+          if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
+          this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' ? '#ff9a3c' : '#c77dff');
         } else if (ev.e === 'heal') {
@@ -258,7 +314,7 @@
           const B = this.center(ev.b); this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           this.opts.onKo?.(ev);
         } else if (ev.e === 'enter') {
-          const p = slotPos(ev.f.slot); this.img(ev.f);
+          const p = { x: ev.f.x, y: ev.f.y }; this.img(ev.f);
           setTimeout(() => this.burst(p.x, p.y, 10, ['#8a7f9e', '#5d5470'], 25, 0.4, 30), 0);
         }
       }
@@ -317,7 +373,7 @@
       this.drawTorches(t); this.drawRunes(t);
       ctx.globalAlpha = 1;
       for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
-      const fs = this.sim.slots.filter(Boolean).slice().sort((a, b) => slotPos(a.slot).y - slotPos(b.slot).y);
+      const fs = this.sim.slots.filter(Boolean).slice().sort((a, b) => a.y - b.y);
       for (const f of fs) this.drawFighter(f, t);
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
@@ -356,11 +412,12 @@
     }
     drawFighter(f, t) {
       // Kartenfenster 15 % größer (32×25), Bild in hoher Auflösung, Rest Pixelart
-      const ctx = this.ctx, P = slotPos(f.slot), FW = 32, FH = 25, IW = FW - 2, IH = FH - 2;
+      const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = 32, FH = 25, IW = FW - 2, IH = FH - 2;
       let x = P.x - FW / 2, y = P.y - FH - 2;
       const ent = t - f.enterT; if (ent < 0.5) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); }
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
-      if (f.lungeT && t - f.lungeT < 0.18) { x += Math.round(Math.sign(CX - P.x) * 2); y += Math.round(Math.sign(CY - P.y) * 2); }
+      if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
+      else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       let ko = 0;
       if (!f.alive) { ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return; y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
