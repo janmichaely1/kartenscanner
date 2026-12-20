@@ -809,6 +809,7 @@
   const BOULDER = ['....bbbbb.....', '..bbaaaabbb...', '.baaaeaaaaab..', 'baaaaaaacaabb.', 'baacaaaaaaaab.', 'baaaacaaaeaabb', 'bbaaaaaaaaaabb', '.bbaaacaaabbb.', '..bbbbbbbbbb..'];
   const BCOL = { a: '#8a7a6a', b: '#4e4036', c: '#2e241e', e: '#b8a894' };
   // Signatur-Attacken: kleine Pixel-Sprites
+  const GHOST = ['...aaaa...', '..aaaaaa..', '.aaaaaaaa.', '.acaaaaca.', '.acaaaaca.', 'aaaaaaaaab', 'aaaaccaaab', 'aaaaaaaabb', 'aaaaaaaabb', 'ab.ab.ab.b'];
   const CROW = ['..aa....', '.abaa...', 'aaaaaaa.', '..aaaaaa', '...a.a..'];
   const CANDY = ['.a.....a.', 'aabbbbbaa', '.bcbcbcb.', 'aabbbbbaa', '.a.....a.'];
   const PHOENIX = ['a.......a', 'ab.....ba', 'abb...bba', '.abbcbba.', '..bcdcb..', '...cdc...', '....c....'];
@@ -822,7 +823,7 @@
       this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / W)));
       canvas.width = W * this.S; canvas.height = H * this.S;
       this.ctx.imageSmoothingEnabled = false;
-      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = buildStatic();
+      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.casts = []; this.strikes = []; this.drops = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
@@ -839,7 +840,7 @@
         if (!this.running) return;
         const real = Math.min(0.05, (now - last) / 1000); last = now;
         const dt = real * this.speed, frozen = now < this.stopUntil;
-        if (!frozen) this.sim.step(dt);
+        if (!frozen) { const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) this.sim.step(dt / n); } // bei ×2/×3 in kleinen Schritten rechnen
         this.consume(); this.update(frozen ? dt * 0.25 : dt); this.draw();
         if (this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), 1200); }
         this.opts.onFrame?.(this.sim);
@@ -898,6 +899,7 @@
           this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33');
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b); if (!ev.fall) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
+          if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
           this.opts.onKo?.(ev);
         } else if (ev.e === 'enter') {
           const p = { x: ev.f.x, y: ev.f.y }; this.img(ev.f);
@@ -991,6 +993,7 @@
         ctx.globalAlpha = 1; this.drawFighter(f, t);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
+      this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
       for (const s of this.strikes) this.drawStrike(s, t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
@@ -1037,6 +1040,18 @@
       }
       ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 2.2); ctx.beginPath(); ctx.ellipse(CX, CY, 28, 24, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
+    }
+    // Nuzlocke-Geist: steigt wabernd aus der K.o.-Stelle auf und verlässt oben das Bild
+    drawGhosts(t) {
+      const ctx = this.ctx, G = GHOST, C = { a: '#f4f0ff', b: '#c9bff0', c: '#2a1a4a' };
+      for (let i = this.ghosts.length - 1; i >= 0; i--) {
+        const g = this.ghosts[i], age = t - g.t0, up = age < 0.5 ? age * 10 : 5 + (age - 0.5) * 42;
+        const y = Math.round(g.y - up), x = Math.round(g.x + Math.sin(age * 4 + g.ph) * 5);
+        if (y < -20) { this.ghosts.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.min(0.85, age * 3);
+        for (let r = 0; r < G.length; r++) for (let q = 0; q < G[r].length; q++) { const ch = G[r][q]; if (ch === '.') continue; ctx.fillStyle = C[ch]; ctx.fillRect(x - 10 + q * 2, y - 12 + r * 2 + (r >= 9 ? Math.round(Math.sin(t * 10 + q) * 1.2) : 0), 2, 2); } // doppelt groß
+        ctx.globalAlpha = 1;
+      }
     }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart

@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 59</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 60</p>
 </div></section>
 
 <!-- Scan -->
@@ -136,7 +136,7 @@ a{color:var(--acc)}
 .bthead b{font-size:15px}
 .bthead #btInfo{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bthead button{min-height:34px;padding:0 12px;flex:none}
-#btSpeed[aria-pressed=true]{background:var(--acc);color:#1b1400}
+#btSpeed[aria-pressed=true],#btSpeed3[aria-pressed=true]{background:var(--acc);color:#1b1400}
 #btCanvas{display:block;width:min(100%,calc(80vh * 0.75));margin:0 auto;aspect-ratio:3/4;border-radius:10px;background:#0a0a22;border:2px solid #3a3452}
 #btCanvas[hidden]{display:none}
 #btLog{text-align:center;min-height:20px;margin:8px 0}
@@ -154,6 +154,9 @@ a{color:var(--acc)}
 .modeBtn b{font-size:17px}
 #clPanel h3{margin:4px 0 8px;font-size:17px}
 #btField{position:relative}
+.clRow.dead img{filter:grayscale(1) brightness(.55)}
+.deadSkull{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;line-height:1;text-shadow:0 0 6px #000,0 0 2px #000;animation:skullIn .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes skullIn{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
 .clBank{margin-top:12px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
 .bankBtn{min-height:28px;height:auto;padding:3px 10px;margin-top:5px;font-size:12px;border-radius:999px}
 .bankBtn.swap{border-color:var(--acc);color:var(--acc)}
@@ -410,7 +413,7 @@ button.mv.on{border-color:var(--acc)}
 </div></section>
 
 <section id="battle" class="screen"><div class="wrap">
-  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button></div>
+  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button><button id="btSpeed3" aria-pressed="false">×3</button></div>
   <div id="btMode" class="mode" hidden>
     <button id="mFfa" class="modeBtn"><b>⚔️ Free for all</b><span class="muted">Alle Karten der Session kämpfen gegeneinander.</span></button>
     <button id="mCl" class="modeBtn"><b>🃏 Cardlocke</b><span class="muted" id="mClSub"></span></button>
@@ -486,9 +489,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
-<script src="battle.js?v=25"></script>
+<script src="battle.js?v=26"></script>
 <script src="clart.js?v=1"></script>
 <script src="cardlocke.js?v=13"></script>
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 </body>
 </html>

@@ -910,7 +910,7 @@ $('btnBattle').onclick = () => openBattleMenu();
 // ---------- Kampfmodus (Free for all) ----------
 // Jede verschiedene Pokémon-Karte der Session kämpft (in gemeinsamen Sessions die aller Spieler).
 // Doppelte Karten = Level (+5 % pro Level). Besitzer = wer die Karte am häufigsten gezogen hat.
-let arena = null, btSpeed = (() => { try { return localStorage.getItem(KEY + '.speed') === '2' ? 2 : 1; } catch (e) { return 1; } })();
+let arena = null, btSpeed = (() => { try { return Math.min(3, Math.max(1, parseInt(localStorage.getItem(KEY + '.speed'), 10) || 1)); } catch (e) { return 1; } })();
 function battleCards(s) {
   const by = new Map();
   for (const x of s.scans) {
@@ -937,8 +937,9 @@ function artStars(r) {
   if (/illustration|illustrazione|ilustraci/.test(r)) return 1;
   return 0;
 }
-function setSpeedBtn() { $('btSpeed').textContent = '×2'; $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); if (arena) arena.speed = btSpeed; }
-$('btSpeed').onclick = () => { btSpeed = btSpeed === 2 ? 1 : 2; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); };
+function setSpeedBtn() { $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); $('btSpeed3').setAttribute('aria-pressed', String(btSpeed === 3)); if (arena) arena.speed = btSpeed; }
+const setSpeed = v => { btSpeed = btSpeed === v ? 1 : v; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); }; // ×2 / ×3 an, nochmal tippen = normal
+$('btSpeed').onclick = () => setSpeed(2); $('btSpeed3').onclick = () => setSpeed(3);
 $('btBack').onclick = () => { if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
 async function openBattle() {
   if (!cur) return;
@@ -971,7 +972,7 @@ async function openBattle() {
     onKo(ev) { $('btLog').textContent = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'; },
     onEnd(sm) { if (cur === s) battleEnd(s, sm); }
   });
-  arena.speed = btSpeed; arena.start();
+  arena.speed = btSpeed; window.__lastSpeed = btSpeed; arena.start();
 }
 // Schadensmeter: verursachter Schaden (Balken), besiegte Gegner, Zeit im Ring ab Betreten
 const mmss = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
@@ -1098,7 +1099,7 @@ function battleUi(mode) { // 'menu' | 'ffa' | 'cl'
   $('btMode').hidden = mode !== 'menu';
   $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' ? '⚔️ Kampf · Free for all' : '⚔️ Kampf';
   $('clPanel').hidden = $('clOver').hidden = mode !== 'cl'; $('clPop').hidden = true;
-  $('btSpeed').hidden = mode === 'menu';
+  $('btSpeed').hidden = $('btSpeed3').hidden = mode === 'menu';
   $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btInfo').textContent = '';
 }
 const clModeName = r => r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal';
@@ -1151,6 +1152,7 @@ const clImg = (c, shiny, frame) => { // schillernd: Glanz läuft über die Karte
 };
 const clItemBadge = m => m.item && CL.ITEMS[m.item] ? '<span class="itemBadge" title="' + esc(CL.ITEMS[m.item].n + ': ' + CL.ITEMS[m.item].d) + '">' + ClArt.itemIcon(m.item) + '</span>' : '';
 const clImgItem = (c, m) => m.item ? '<span class="imgWrap">' + clImg(c, m.shiny, true) + clItemBadge(m) + '</span>' : clImg(c, m.shiny, true);
+let clDead = new Set(); // Nuzlocke: im laufenden Kampf gefallene eigene Karten
 let clMvOpen = null, clBankSwap = null; // offene Attacken-Info (Karte:Attacke); Bank-Karte, die gegen eine Team-Karte getauscht wird
 const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
@@ -1176,7 +1178,8 @@ function clOverview(s) {
   for (const [j, m] of r.team.entries()) {
     const c = P[m.id], f = clFighter(s, m);
     if (!c || !f) { h += '<div class="clRow"><div class="muted">Kartenwerte werden geladen …</div></div>'; continue; }
-    h += '<div class="clRow">' + clImgItem(c, m) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
+    const dead = clFightOn && clDead.has(m.id);
+    h += '<div class="clRow' + (dead ? ' dead' : '') + '"><span class="imgWrap">' + clImgItem(c, m) + (dead ? '<span class="deadSkull">💀</span>' : '') + '</span><div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
       (m.item && CL.ITEMS[m.item] ? '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<b>' + esc(CL.ITEMS[m.item].n) + '</b> <span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></div>' : '') +
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + ' · Level-up ' + (m.kp || 0) + '/' + CL.kosNeeded(m.level, m.shiny) + '</div>' +
       '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
@@ -1322,7 +1325,7 @@ function clStartFight() {
   const own = r.team.map((m, i) => mk(m.id, i, { team: 'p', level: m.level, shiny: m.shiny, moves: m.moves, item: m.item })).filter(Boolean);
   const foes = CL.enemies(r, clRanked, Math.random).map((e, i) => mk(e.id, i, { team: 'e', level: e.level, moves: null })).filter(Boolean);
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
-  clFightOn = true; clMsg = null; clRender();
+  clFightOn = true; clMsg = null; clDead = new Set(); clRender();
   $('btCanvas').hidden = false; $('btLog').textContent = r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : '';
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true });
   let lastInfo = 0;
@@ -1331,10 +1334,14 @@ function clStartFight() {
       const now = performance.now(); if (now - lastInfo < 250) return; lastInfo = now;
       const al = sm.alive(); $('btInfo').textContent = 'Stufe ' + r.stage + ' · Dein Team ' + al.filter(f => f.team === 'p').length + ' · Gegner ' + al.filter(f => f.team === 'e').length;
     },
-    onKo(ev) { $('btLog').textContent = (ev.b.team === 'p' ? '💔 ' : '') + (ev.fall ? ev.b.name + ' stürzt aus dem Ring' : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'); },
+    onKo(ev) {
+      if (r.mode === 'nuzlocke' && ev.b.team === 'p') { clDead.add(ev.b.cid); clOverview(s); } // Totenkopf sofort aufs Bild
+      $('btLog').textContent = (ev.b.team === 'p' ? '💔 ' : '') + (ev.fall ? ev.b.name + ' stürzt aus dem Ring' : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt');
+    },
+    ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s) clFightEnd(s, sm); }
   });
-  arena.speed = btSpeed; arena.start();
+  arena.speed = btSpeed; window.__lastSpeed = btSpeed; arena.start();
   setTimeout(() => $('btCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
 function clFightEnd(s, sm) {
