@@ -265,9 +265,9 @@
   // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante)
   const atk = (k, tier, v) => (v ? VAR[k] : ATTACKS[k])?.[tier - 1];
   // Variante einer Karte: fest nach Karten-ID
-  // Fallen-Varianten sind selten: nur TRAP_P statt 50 % der Karten/Würfe bekommen sie
-  const TRAP_P = 0.15;
-  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (d && d.arch === 'trap' ? TRAP_P : 0.5) ? 1 : 0; }
+  // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
+  const TRAP_P = 0.15, SHIELD_P = 0.3;
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P : 0.5) ? 1 : 0; }
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
@@ -2817,7 +2817,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
