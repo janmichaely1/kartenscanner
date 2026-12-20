@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 43</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 44</p>
 </div></section>
 
 <!-- Scan -->
@@ -148,6 +148,34 @@ a{color:var(--acc)}
 .btRank li span{margin-left:6px;font-size:13px}
 .btAct{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #rkChamp{font-size:13px;margin:-4px 0 8px}
+/* Cardlocke */
+.mode{display:grid;gap:10px;margin:8px 0}
+.modeBtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;min-height:auto;height:auto}
+.modeBtn b{font-size:17px}
+#clPanel h3{margin:4px 0 8px;font-size:17px}
+.clMsg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.clMsg.win{border-color:var(--ok)}.clMsg.lose{border-color:var(--hot)}
+.clCards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.clCard{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;min-height:auto;height:auto;position:relative;font-size:12px;text-align:left}
+.clCard img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px}
+.clCard b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clTag{position:absolute;top:2px;left:2px;background:var(--acc);color:#1b1400;font-weight:800;border-radius:6px;padding:1px 5px;font-size:11px}
+.shiny img,img.shiny{outline:2px solid #ffe98a;box-shadow:0 0 10px #ffe98a,0 0 22px #9fe7ff;animation:clGlow 1.4s ease-in-out infinite alternate}
+@keyframes clGlow{from{box-shadow:0 0 6px #ffe98a,0 0 12px #9fe7ff}to{box-shadow:0 0 14px #fff6c0,0 0 30px #c69fff}}
+.clBtns{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px}
+.clList{display:grid;gap:6px;margin:8px 0}
+.clList button{display:flex;align-items:center;gap:8px;text-align:left;min-height:auto;height:auto;padding:6px 8px}
+.clList img{width:34px;aspect-ratio:63/88;object-fit:cover;border-radius:4px;flex:none}
+.clGym{text-align:center;background:linear-gradient(135deg,#3a2c08,#1c1a2e);border:2px solid var(--acc);border-radius:16px;padding:14px;margin:0 0 10px}
+.clGym .em{font-size:54px;line-height:1.1}
+.clGym h3{color:var(--acc)}
+.clRow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.clRow img{width:52px;aspect-ratio:63/88;object-fit:cover;border-radius:5px;flex:none}
+.clRow .st{font-size:12px;color:var(--mute)}
+.mv{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:4px 4px 0 0;white-space:nowrap}
+.mv i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.bag{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:13px}
+.bag button{min-height:30px;padding:0 10px;font-size:13px}
 .btH{font-size:16px;margin:14px 0 8px}
 .btH .muted{font-size:12px;font-weight:400}
 .meter{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
@@ -304,10 +332,16 @@ a{color:var(--acc)}
 </div></section>
 
 <section id="battle" class="screen"><div class="wrap">
-  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b>⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button></div>
+  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button></div>
+  <div id="btMode" class="mode" hidden>
+    <button id="mFfa" class="modeBtn"><b>⚔️ Free for all</b><span class="muted">Alle Karten der Session kämpfen gegeneinander.</span></button>
+    <button id="mCl" class="modeBtn"><b>🃏 Cardlocke</b><span class="muted" id="mClSub"></span></button>
+  </div>
+  <div id="clPanel" hidden></div>
   <canvas id="btCanvas" width="216" height="288" aria-label="Kampfarena"></canvas>
   <p id="btLog" class="muted" aria-live="polite"></p>
   <div id="btEnd" hidden></div>
+  <div id="clOver" hidden></div>
 </div></section>
 
 <section id="rank" class="screen"><div class="wrap">
@@ -374,7 +408,8 @@ a{color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
-<script src="battle.js?v=18"></script>
-<script src="app.js?v=32"></script>
+<script src="battle.js?v=19"></script>
+<script src="cardlocke.js?v=1"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

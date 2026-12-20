@@ -876,7 +876,14 @@
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
       }
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
-      ctx.fillStyle = f.alive ? COL[f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
+      if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, 13, 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
+      // Schillernd: pulsierender Regenbogen-Rahmen und Glitzer
+      if (f.shiny && f.alive) {
+        const hue = (t * 120) % 360; ctx.fillStyle = 'hsl(' + hue + ',100%,75%)';
+        ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4);
+        if (Math.random() < 0.45) this.part(x + Math.random() * FW, y + Math.random() * FH, 0, -10, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
+      }
+      ctx.fillStyle = f.alive ? COL[f.ck || f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
       if (im.complete && im.naturalWidth) {
@@ -1395,7 +1402,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
