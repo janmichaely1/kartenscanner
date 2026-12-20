@@ -115,7 +115,9 @@
     if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
     if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
-    run.team[releaseIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replaced';
+    const old = run.team[releaseIdx]; run.team[releaseIdx] = member(pick.id, 1, pick.shiny);
+    if (run.bank.length < MAX_BANK) { run.bank.push(old); nextPhase(run); return 'replacedToBank'; } // abgegebene Karte zuerst in den Pokéball
+    nextPhase(run); return 'replaced';
   }
   function skipPick(run) { nextPhase(run); }
   function chooseGym(run, ranked, rnd) {

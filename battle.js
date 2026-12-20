@@ -1517,6 +1517,21 @@
         ctx.globalAlpha = 1;
       }
     }
+    // Glanzstreifen (gelb → hellblau → rosa) wandert schräg übers Bild, Stern funkelt oben rechts, Glitzer
+    drawShine(x, y, w, h, t, seed) {
+      const ctx = this.ctx, span = w + h + 16, pos = ((t * 0.45 + (seed || 0) * 0.23) % 1.6) / 1.2 * span - 8, cols = ['#fff0a0', '#a0e8ff', '#ffb0ec'];
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < h; j++) for (let k = -4; k <= 4; k++) {
+        const xx = Math.round(pos - j * 0.7 + k); if (xx < 0 || xx >= w) continue;
+        ctx.globalAlpha = 0.55 * (1 - Math.abs(k) / 5); ctx.fillStyle = cols[(k + 4) % 3 === 0 ? 0 : k < 0 ? 0 : k < 3 ? 1 : 2]; ctx.fillRect(x + xx, y + j, 1, 1);
+      }
+      ctx.restore();
+      const tw = (Math.sin(t * 5 + (seed || 0)) + 1) / 2, sx = x + w - 5, sy = y + 3; // Funkelstern
+      ctx.globalAlpha = 0.4 + 0.6 * tw; ctx.fillStyle = '#fffbe0';
+      ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 2, sy, 5, 1); if (tw > 0.6) { ctx.fillRect(sx - 1, sy - 1, 3, 3); }
+      ctx.globalAlpha = 1;
+      if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
+    }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = 35, FH = 28, IW = FW - 2, IH = FH - 2;
@@ -1543,12 +1558,6 @@
       }
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, 13, 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
-      // Schillernd: pulsierender Regenbogen-Rahmen und Glitzer
-      if (f.shiny && f.alive) {
-        const hue = (t * 120) % 360; ctx.fillStyle = 'hsl(' + hue + ',100%,75%)';
-        ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4);
-        if (Math.random() < 0.45) this.part(x + Math.random() * FW, y + Math.random() * FH, 0, -10, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
-      }
       ctx.fillStyle = f.alive ? COL[f.ck || f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
@@ -1560,6 +1569,7 @@
         try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
+      if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }

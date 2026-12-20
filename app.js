@@ -1240,7 +1240,7 @@ function clRender() {
     if (clPick != null) {
       const o = r.offer[clPick];
       const bk = r.bank || [];
-      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?</p>' + clTeamList(s, 'data-rel') +
+      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.MAX_BANK ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel') +
         (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList">' +
           bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' ✨' : '') + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
         ((r.bank || []).length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + (r.bank || []).length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
@@ -1390,7 +1390,8 @@ $('clPanel').onclick = e => {
     else clMsg = { html: res === 'levelup' ? esc(P[o.id].name) + ' steigt auf Level ' + [...r.team, ...(r.bank || [])].find(m => m.id === o.id).level + (o.shiny ? ' und schillert jetzt ✨' : '') + '.' : esc(P[o.id].name) + ' ist jetzt in deinem Team.' };
   } else if (d.rel != null && clPick != null) {
     const o = r.offer[clPick], old = P[r.team[+d.rel].id]?.name || '';
-    CL.applyPick(r, o, +d.rel); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt ins Team.' };
+    const res = CL.applyPick(r, o, +d.rel); clPick = null;
+    clMsg = { html: res === 'replacedToBank' ? ClArt.ball('msgIco') + ' ' + esc(old) + ' kommt in den Pokéball, ' + esc(P[o.id].name) + ' ins Team.' : esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt ins Team.' };
   } else if (d.relbank != null && clPick != null) {
     const o = r.offer[clPick], old = P[(r.bank || [])[+d.relbank]?.id]?.name || '';
     CL.applyPick(r, o, null, false, +d.relbank); clPick = null; clMsg = { html: esc(old) + ' geht, ' + esc(P[o.id].name) + ' kommt in den Pokéball.' };
