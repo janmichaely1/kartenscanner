@@ -28,9 +28,9 @@
       haz: [{ k: 'swamp', x: 146, y: 234, rx: 24, ry: 14, dps: 0.03, slow: true }],
       obst: [{ x: 60, y: 142, r: 7, kind: 'grave', hp: 110 }, { x: 150, y: 140, r: 7, kind: 'grave', hp: 110 }, { x: 66, y: 232, r: 7, kind: 'grave', hp: 110 }, { x: 112, y: 184, r: 7, kind: 'grave', hp: 110 }] },
     // Routen wie in den klassischen Spielen: Grasweg mit hohem Gras, Inselroute im Meer, Felsenhöhle
-    route: { n: 'Grasweg', em: '🌾', fall: false, feet: { p: [[34, 108], [182, 108], [204, 146], [204, 238], [182, 270], [34, 270], [12, 238], [12, 146]] },
-      grass: [{ x: 56, y: 234, rx: 30, ry: 17 }, { x: 164, y: 142, rx: 28, ry: 15 }], // hohes Gras: verdeckt die Karten unten
-      obst: [{ x: 108, y: 150, r: 7, kind: 'bush', hp: 80 }, { x: 46, y: 168, r: 7, kind: 'bush', hp: 80 }, { x: 170, y: 230, r: 7, kind: 'bush', hp: 80 }, { x: 132, y: 238, r: 6, kind: 'sign', hp: 100 }] },
+    route: { n: 'Grasweg', em: '🌾', fall: false, feet: { p: [[34, 50], [182, 50], [204, 86], [204, 238], [182, 270], [34, 270], [12, 238], [12, 86]] }, // reicht weit nach oben
+      grass: [{ x: 56, y: 236, rx: 30, ry: 16 }, { x: 166, y: 152, rx: 28, ry: 15 }, { x: 62, y: 98, rx: 26, ry: 13 }], // hohes Gras: verdeckt die Karten unten
+      obst: [{ x: 108, y: 160, r: 7, kind: 'bush', hp: 80 }, { x: 44, y: 166, r: 7, kind: 'bush', hp: 80 }, { x: 172, y: 228, r: 7, kind: 'bush', hp: 80 }, { x: 156, y: 84, r: 7, kind: 'bush', hp: 80 }, { x: 186, y: 108, r: 7, kind: 'bush', hp: 80 }, { x: 132, y: 238, r: 6, kind: 'sign', hp: 100 }] },
     island: { n: 'Inselroute', em: '🏝️', fall: true, sea: true, feet: { p: [[46, 118], [120, 104], [178, 120], [204, 170], [196, 236], [150, 268], [70, 270], [22, 232], [14, 168]] },
       haz: [{ k: 'shallow', x: 148, y: 230, rx: 24, ry: 12, dps: 0, slow: true }],
       obst: [{ x: 62, y: 150, r: 7, kind: 'palm', hp: 110 }, { x: 172, y: 174, r: 7, kind: 'palm', hp: 110 }, { x: 88, y: 228, r: 7, kind: 'rock', hp: 160 }] },
@@ -1257,13 +1257,21 @@
         R('#3a2410', x - 2, y + s - 3, 5, 5); R('#6a4424', x - 1, y + s - 3, 2, 4);
         blob(x, y, s + 1, '#123a18', s); blob(x, y, s, '#1e5a26', s - 1); blob(x - 1, y - 1, s - 2, '#2a7a30', s - 3); blob(x - 3, y - 3, s - 5, '#3a9a3a', s - 6); R('#5ab84a', x - 5, y - 5, 3, 1); R('#5ab84a', x - 3, y - 6, 2, 1);
       };
-      for (let row = 0; row < 5; row++) for (let x = -8 + (row % 2) * 9; x < W + 16; x += 18) { if (Math.abs(x - pathX(row * 19)) < 17) continue; tree(x, -4 + row * 19, 10); }
-      for (let y = 112; y < 272; y += 20) { tree(-2, y, 10); tree(W + 2, y + 9, 10); }
+      for (let row = 0; row < 2; row++) for (let x = -8 + (row % 2) * 9; x < W + 16; x += 18) { if (Math.abs(x - pathX(row * 19)) < 17) continue; tree(x, -6 + row * 17, 10); }
+      for (let y = 52; y < 272; y += 20) { tree(-2, y, 10); tree(W + 2, y + 9, 10); }
+      // Deko: Grasbüschel, Steinchen, Baumstumpf, Pilze, Zaun am Weg, Pfütze
+      for (let i = 0; i < 150; i++) { const x = Math.round(hash(i, 71) * W), y = Math.round(40 + hash(i, 72) * 244); if (tallAt(x, y) || Math.abs(x - pathX(y)) < 15 || (y >= LEDGE - 3 && y < LEDGE + 7)) continue; R('#3a8a2c', x, y, 1, 2); R('#3a8a2c', x + 2, y, 1, 2); R('#4a9a34', x + 1, y - 1, 1, 2); }
+      for (const [x, y] of [[30, 200], [186, 186], [120, 262], [80, 140], [200, 60], [24, 64]]) { blob(x, y + 1, 3, '#2a5a1e', 2); blob(x, y, 3, '#8a8a96', 2); R('#b8b8c4', x - 2, y - 1, 2, 1); }
+      for (const [x, y] of [[190, 252], [26, 120]]) { blob(x, y + 2, 6, '#2a5a1e', 3); R('#5a3a1e', x - 5, y - 4, 10, 6); blob(x, y - 4, 5, '#c8945a', 2); blob(x, y - 4, 3, '#a8743a', 1.5); R('#7a4e26', x - 5, y - 2, 1, 4); R('#7a4e26', x + 4, y - 2, 1, 4); } // Baumstümpfe
+      for (const [x, y] of [[196, 254], [32, 116], [140, 70]]) { R('#f4ead8', x, y - 1, 1, 3); blob(x, y - 3, 2, '#d83a3a', 1); R('#ffffff', x - 1, y - 4, 1, 1); }
+      for (const side of [-1, 1]) for (let y = 34; y < 50; y += 1) { const x = Math.round(pathX(y) + side * 17); if (y % 6 === 0) { R('#5a3a1e', x - 1, y - 4, 3, 6); R('#8a5e36', x - 1, y - 4, 1, 6); } if (y % 6 === 2) R('#a87a44', x - 1, y - 2, 3, 1); } // Zaun am Weg
+      blob(pathX(196) + 2, 196, 7, '#9a7a4a', 3); blob(pathX(196) + 2, 196, 5, '#7ab0e0', 2); R('#d8f0ff', pathX(196) - 1, 195, 3, 1); // Pfütze auf dem Weg
       const hedge = growShape(def.feet, 9).p; // Hecke rund um den Platz, Lücken für den Weg
       for (let i = 0; i < hedge.length; i++) { const [x0, y0] = hedge[i], [x1, y1] = hedge[(i + 1) % hedge.length], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7);
-        for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (y > 262 || (Math.abs(x - pathX(y)) < 16 && y < 120)) continue; blob(x, y + 1, 6, '#1a4a1e', 4); blob(x, y, 5, '#2a7a2c', 4); blob(x - 2, y - 2, 2, '#58b040', 1); } }
-      for (let i = 0; i < 46; i++) { // Blumen
-        const x = Math.round(hash(i, 11) * (W - 8) + 4), y = Math.round(112 + hash(i, 12) * 172); if (tallAt(x, y) || Math.abs(x - pathX(y)) < 16 || (y >= LEDGE - 2 && y < LEDGE + 7)) continue;
+        for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (y > 262 || (Math.abs(x - pathX(y)) < 16 && y < 62)) continue; blob(x, y + 1, 6, '#1a4a1e', 4); blob(x, y, 5, '#2a7a2c', 4); blob(x - 2, y - 2, 2, '#58b040', 1); } }
+      for (const [x, y, r] of [[8, 44, 9], [208, 40, 9], [6, 276, 8], [210, 274, 8], [28, 34, 6], [190, 30, 6]]) { blob(x, y + 2, r + 1, '#123a18', r); blob(x, y, r, '#2a7a2c', r - 1); blob(x - 2, y - 2, r - 3, '#4aa03a', r - 4); R('#7ad058', x - 3, y - 4, 2, 1); } // große Büsche in den Ecken
+      for (let i = 0; i < 46 + 30; i++) { // Blumen
+        const x = Math.round(hash(i, 11) * (W - 8) + 4), y = Math.round(44 + hash(i, 12) * 240); if (tallAt(x, y) || Math.abs(x - pathX(y)) < 16 || (y >= LEDGE - 2 && y < LEDGE + 7)) continue;
         const col = ['#ff5a5a', '#ffffff', '#ffd84a', '#ff9ad0'][i % 4]; R(col, x - 1, y, 3, 1); R(col, x, y - 1, 1, 3); R('#ffe08a', x, y, 1, 1); R('#2a7a2a', x, y + 2, 1, 1);
       }
       return K.cv;
