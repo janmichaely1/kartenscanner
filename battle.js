@@ -246,9 +246,9 @@
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
-  const TYPE_FX = { fire: 'Kann Gegner verbrennen (Schaden über Zeit)', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
+  const TYPE_FX = { fire: 'Kann Gegner verbrennen: 5 % ihrer max. KP pro Sekunde, stapelt nicht', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
     grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner kurz lähmen', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
-    dark: 'Kann Gegner vergiften (Schaden über Zeit)', metal: 'Gibt dir bei Treffer kurz einen Schild (−30 % Schaden)', fairy: 'Heilt dich bei Treffer ein wenig' };
+    dark: 'Kann Gegner vergiften: 2 Schaden pro Giftstapel und Sekunde, stapelt', metal: 'Gibt dir bei Treffer kurz einen Schild (−30 % Schaden)', fairy: 'Heilt dich bei Treffer ein wenig' };
   const pct = x => Math.round(x * 100) + ' %';
   function describe(d) {
     if (!d) return [];
@@ -325,7 +325,7 @@
     heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
     scope: { n: 'Fernglas', d: '+15 % Reichweite' }
   };
-  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15;
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   const scoped = (d, k, it) => it === 'scope' && !d.self && !d.dash ? { ...d, range: (d.range || RANGE[k] || 60) * SCOPE } : d;
@@ -460,8 +460,8 @@
         if (!f || !f.alive) continue;
         if (f.tick <= t) {
           f.tick = t + 1;
-          if (f.st.burn && f.st.burn.until > t) this.hurt(f, f.st.burn.dps, 'burn', f.st.burn.src);
-          if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, f.st.poison.dps, 'poison', f.st.poison.src);
+          if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * BURN_PCT)), 'burn', f.st.burn.src);
+          if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, POISON_DMG * f.st.poison.stacks, 'poison', f.st.poison.src);
           if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
         for (const h of this.arena.haz || []) if (f.alive && inHaz(h, f.x, f.y)) { // Lava / Sumpf: Schaden alle 0,5 s
@@ -604,13 +604,13 @@
     typeEffect(a, b, d, ch, k = a.k) {
       const t = this.t, rnd = this.rnd;
       switch (k) {
-        case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, dps: Math.max(1, Math.round(a.dmg * 0.12)), src: a }; break;
+        case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
         case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
         case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
         case 'electric': if (b.alive && rnd() < 0.3 * ch) { b.st.para = t + 1; b.next = Math.max(b.next, t + 1); } break; // Lähmung 1 s
         case 'psychic': if (rnd() < 0.35 * ch) b.st.conf = true; break;
-        case 'dark': if (b.alive && rnd() < ch) b.st.poison = { until: t + 5.2, dps: Math.max(1, Math.round(a.dmg * 0.08)), src: a }; break;
+        case 'dark': if (b.alive && rnd() < ch) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
         case 'metal': a.st.shield = t + 4; break;
         case 'fairy': this.heal(a, Math.round(a.maxHp * 0.08 * ch)); break;
       }
@@ -1805,6 +1805,7 @@
       }
       if (f.alive && f.invulnUntil > t && Math.floor(t * 10) % 2) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 2, y - 2, FW + 4, 2); ctx.fillRect(x - 2, y + FH, FW + 4, 2); ctx.fillRect(x - 2, y - 2, 2, FH + 4); ctx.fillRect(x + FW, y - 2, 2, FH + 4); } // Fokusband: unverwundbar
       if (f.alive && f.st.para > t) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(Math.random() * FW), y + Math.floor(Math.random() * FH), 1, 1); }
+      if (f.alive && f.st.poison && f.st.poison.until > t && f.st.poison.stacks > 1) { const lb = 'X' + f.st.poison.stacks, lw = textW(lb) + 3; ctx.fillStyle = '#2a0a3acc'; ctx.fillRect(x + FW - lw - 1, y + 1, lw, 7); text(ctx, lb, x + FW - lw + 1, y + 2, '#d89aff'); } // Giftstapel
       if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - 3 + Math.sin(a) * 2), 1, 1); } }
       const r = f.hp / f.maxHp;
       ctx.fillStyle = '#000'; ctx.fillRect(x, y + FH + 1, FW, 4);
