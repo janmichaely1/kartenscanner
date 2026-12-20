@@ -1,0 +1,166 @@
+// Cardlocke: Spielregeln eines Runs (ohne DOM, in Node testbar).
+// Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
+(function (root) {
+  const MAX_TEAM = 5, MAX_FOES = 10;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.05, GYM_RATE = 0.03, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
+  const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
+  const STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
+  const ATK_KEYS = ['fire', 'water', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
+
+  // Entwicklungssteine je Typ (englische Typnamen wie in den Kartendaten)
+  const STONES = {
+    Fire: 'Feuerstein', Water: 'Wasserstein', Grass: 'Blattstein', Lightning: 'Donnerstein', Psychic: 'Mondstein', Fighting: 'Kampfstein',
+    Darkness: 'Finsterstein', Metal: 'Metallstein', Dragon: 'Drachenstein', Colorless: 'Funkelstein', Fairy: 'Glitzerstein'
+  };
+  // Arenaleiter: je Typ ein Charakter
+  const GYMS = {
+    Fire: { name: 'Glutfried', title: 'der Funkenschmied', emoji: '🔥', badge: 'Glutorden', quote: 'Mein Amboss ist heiß, deine Karten sind es gleich auch!', win: 'Du hast mein Feuer gelöscht. Respekt!', lose: 'Zu Asche verbrannt. Komm abgekühlt wieder.' },
+    Water: { name: 'Marina Tiefblau', title: 'die Gezeitenkapitänin', emoji: '🌊', badge: 'Gezeitenorden', quote: 'Leinen los! Gegen die Flut kommt keiner an.', win: 'Du segelst gegen den Wind. Nimm den Orden!', lose: 'Von der Welle verschluckt.' },
+    Grass: { name: 'Dornrose', title: 'die Gärtnerin der Wildnis', emoji: '🌿', badge: 'Dornenorden', quote: 'Meine Ranken wachsen schneller, als du ziehen kannst.', win: 'Du hast meinen Garten gestutzt.', lose: 'Überwuchert. Zurück zu den Wurzeln!' },
+    Lightning: { name: 'Volt-Viktor', title: 'der Starkstrom-Rocker', emoji: '⚡', badge: 'Starkstromorden', quote: 'Bühne frei! Heute gibt’s 10.000 Volt auf die Ohren.', win: 'Kurzschluss! Du rockst.', lose: 'Gegrillt. Zugabe gibt’s nicht.' },
+    Psychic: { name: 'Seherin Lunara', title: 'die Mondseherin', emoji: '🔮', badge: 'Mondorden', quote: 'Ich habe deinen Zug schon gesehen, bevor du ihn denkst.', win: 'Das … hatten die Sterne nicht verraten.', lose: 'Genau so, wie ich es vorhergesehen habe.' },
+    Fighting: { name: 'Meister Faustin', title: 'der eiserne Dojo-Lehrer', emoji: '🥋', badge: 'Faustorden', quote: 'Hundert Liegestütze vor dem Frühstück. Bist du bereit?', win: 'Gute Haltung, starker Schlag. Verbeugung!', lose: 'Mehr Training, weniger Reden!' },
+    Darkness: { name: 'Noctis', title: 'der Schattenfürst', emoji: '🌑', badge: 'Schattenorden', quote: 'Wenn das Licht ausgeht, gehöre ich dir … nicht.', win: 'Du hast Licht in meine Halle gebracht.', lose: 'Verschluckt von der Finsternis.' },
+    Metal: { name: 'Ingrid Stahlheim', title: 'die Maschinenbauerin', emoji: '⚙️', badge: 'Zahnradorden', quote: 'Präzision schlägt Glück. Jedes Mal.', win: 'Ein Fehler in meiner Rechnung. Gut gemacht.', lose: 'Zerlegt in Einzelteile.' },
+    Dragon: { name: 'Ahnin Drakonia', title: 'die Hüterin der Drachen', emoji: '🐉', badge: 'Drachenorden', quote: 'Seit tausend Jahren hat niemand meinen Hort betreten.', win: 'Die Drachen verneigen sich vor dir.', lose: 'Der Hort bleibt verschlossen.' },
+    Colorless: { name: 'Opa Norbert', title: 'der Alleskönner', emoji: '🧓', badge: 'Alltagsorden', quote: 'Früher hatten wir keine Typen. Und wir haben trotzdem gewonnen!', win: 'Hach, die Jugend von heute. Stark!', lose: 'Erfahrung schlägt Jugend, Kindchen.' },
+    Fairy: { name: 'Prinzessin Fae', title: 'die Glitzerkönigin', emoji: '🧚', badge: 'Glitzerorden', quote: 'Glitzer ist kein Spielzeug. Glitzer ist eine Waffe.', win: 'Uff. Du bist ja glitzernder als ich!', lose: 'Bezaubert und besiegt.' }
+  };
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const pickOne = (a, rnd) => a[Math.floor(rnd() * a.length)];
+
+  function newRun(mode) {
+    return { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
+  }
+  // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
+  function power(c) { const b = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * Math.max(c.dmg || 0, 20) * b * b; }
+  function rank(poolMap) {
+    const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
+    list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
+    const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
+    return list;
+  }
+  function curve(s) {
+    const hi = clamp01(0.2 + 0.03 * (s - 1));
+    return { n: Math.min(MAX_FOES, 1 + Math.floor((s - 1) / 3)), lo: Math.max(0, hi - 0.3), hi, lvl: s < 15 ? 1 : 1 + Math.floor((s - 15) / 5) };
+  }
+  function offerWindow(s) { return { lo: 0, hi: clamp01(0.3 + 0.03 * (s - 1)) }; }
+  // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
+  function pickIn(list, lo, hi, k, rnd, exclude, repeat) {
+    const ex = exclude || new Set(); let pool = [];
+    for (let w = 0; w <= 1.0001; w += 0.05) {
+      pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
+      if (pool.length >= k) break;
+    }
+    const out = [];
+    while (out.length < k && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+    if (repeat) { const src = out.length ? out.slice() : list; while (out.length < k && src.length) out.push(pickOne(src, rnd)); }
+    return out;
+  }
+  function makeOffer(run, ranked, rnd) {
+    const w = offerWindow(run.stage);
+    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd).map(c => ({ id: c.id, shiny: rnd() < SHINY_RATE }));
+    return run.offer;
+  }
+  const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
+  function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
+  // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd), sonst neu ins Team
+  function applyPick(run, pick, releaseIdx) {
+    const have = run.team.find(m => m.id === pick.id);
+    if (have) { have.level++; if (pick.shiny) have.shiny = true; nextPhase(run); return 'levelup'; }
+    if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'add'; }
+    if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
+    run.team[releaseIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replaced';
+  }
+  function skipPick(run) { nextPhase(run); }
+  function chooseGym(run, ranked, rnd) {
+    const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
+    const types = Object.keys(GYMS).filter(t => n[t] >= 3);
+    run.gymNext = false;
+    if (!types.length) return null;
+    run.gym = { type: pickOne(types, rnd) };
+    return run.gym;
+  }
+  function enemies(run, ranked, rnd) {
+    const c = curve(run.stage);
+    if (run.gym) {
+      const list = ranked.filter(x => x.type === run.gym.type);
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true).map(x => ({ id: x.id, level: c.lvl + 1 }));
+    }
+    return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true).map(x => ({ id: x.id, level: c.lvl }));
+  }
+  // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}}
+  function afterWin(run, res, rnd) {
+    const won = run.stage, wasGym = !!run.gym;
+    for (const m of run.team) m.kos = (m.kos || 0) + ((res && res.kills && res.kills[m.id]) || 0);
+    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); }
+    run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
+    if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
+    const event = won >= EVENT_FROM && rnd() < EVENT_RATE ? pickOne(EVENTS, rnd) : null;
+    const gymNext = won >= GYM_FROM && rnd() < GYM_RATE;
+    run.event = event ? { type: event } : null; run.gymNext = gymNext;
+    run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
+    return { event, gymNext };
+  }
+  function afterLoss(run) {
+    run.gym = null; run.gymNext = false; run.event = null;
+    if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
+    run.losses++;
+    if (run.losses >= 3) { run.phase = 'over'; return 'over'; }
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = 'fight';
+    return 'fallback';
+  }
+  function endEvent(run) { run.event = null; run.phase = 'fight'; }
+  const teamIds = run => new Set(run.team.map(m => m.id));
+  // Händler: zufällige eigene Karte gegen eine ähnlich starke (Rang ±0,08, sonst die nächste), gleiches Level
+  function trader(run, ranked, rnd) {
+    const give = Math.floor(rnd() * run.team.length), x = ranked.find(c => c.id === run.team[give].id), r0 = x ? x.rank : 0.5, ids = teamIds(run);
+    const cand = ranked.filter(c => !ids.has(c.id));
+    let near = cand.filter(c => Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
+    if (!near.length) near = cand.slice().sort((a, b) => Math.abs(a.rank - r0) - Math.abs(b.rank - r0)).slice(0, 1);
+    if (!near.length) return null;
+    return { give, get: pickOne(near, rnd).id, level: run.team[give].level };
+  }
+  function acceptTrade(run, t) { if (t && run.team[t.give]) run.team[t.give] = member(t.get, t.level, false); }
+  // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, gleiches Level
+  function wonder(run, idx, ranked, rnd) {
+    const old = run.team[idx]; if (!old) return null; const ids = teamIds(run);
+    const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
+    run.team[idx] = member(pickOne(cand, rnd).id, old.level, rnd() < SHINY_RATE);
+    return run.team[idx];
+  }
+  function addStone(run, type) { run.bag[type] = (run.bag[type] || 0) + 1; }
+  // Stein-Typ: zufällig aus den Typen, die im Pool vorkommen
+  function stoneType(ranked, rnd) { const ts = [...new Set(ranked.map(c => c.type))].filter(t => STONES[t]); return ts.length ? pickOne(ts, rnd) : pickOne(Object.keys(STONES), rnd); }
+  // Nächste Entwicklungsstufe im Pool: evolveFrom = englischer Name, nur normale Seltenheiten
+  function stoneTargets(run, idx, poolMap) {
+    const m = run.team[idx], c = m && poolMap[m.id]; if (!c || !NORMAL_RAR.has(c.rarEn) || !c.en) return [];
+    const ids = teamIds(run), en = c.en.toLowerCase();
+    return Object.values(poolMap).filter(t => t && !t.skip && t.evolveFrom && t.evolveFrom.toLowerCase() === en && NORMAL_RAR.has(t.rarEn) && !ids.has(t.id)).map(t => t.id);
+  }
+  function useStone(run, type, idx, targetId, poolMap) {
+    const m = run.team[idx], c = m && poolMap[m.id];
+    if (!run.bag[type] || !c || c.type !== type || !stoneTargets(run, idx, poolMap).includes(targetId)) return false;
+    m.id = targetId; run.bag[type]--; if (!run.bag[type]) delete run.bag[type];
+    return true;
+  }
+  function randomMove(rnd) { return { k: pickOne(ATK_KEYS, rnd), tier: 1 + Math.floor(rnd() * 5) }; }
+  // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
+  function learn(run, idx, move, replaceIdx) {
+    const m = run.team[idx]; if (!m) return false;
+    m.moves = m.moves && m.moves.length ? m.moves : [null];
+    if (m.moves.length < 2) { m.moves.push(move); return true; }
+    if (replaceIdx !== 0 && replaceIdx !== 1) return false;
+    m.moves[replaceIdx] = move; return true;
+  }
+
+  const api = {
+    MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    newRun, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Cardlocke = api;
+})(typeof self !== 'undefined' ? self : this);
