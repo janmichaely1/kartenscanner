@@ -77,7 +77,7 @@
       { n: 'Psystrahl', arch: 'proj' },
       { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.8, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
       { n: 'Telekinese', arch: 'aoe', range: 110, r: 18, delay: 0.8, mult: 1.05, knock: 12, lift: true, from: 'lift', vis: 'slam', shake: 0.2 },
-      { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 5, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.5, shake: 0.15 },
+      { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 2.5, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.5, shake: 0.15 },
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 20, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
@@ -522,9 +522,9 @@
       switch (k) {
         case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, dps: Math.max(1, Math.round(a.dmg * 0.12)), src: a }; break;
         case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
-        case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.8); break; // kann kurz einfrieren
+        case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
-        case 'electric': if (b.alive && rnd() < 0.3 * ch) { b.st.para = t + 2; b.next = Math.max(b.next, t + 2); } break;
+        case 'electric': if (b.alive && rnd() < 0.3 * ch) { b.st.para = t + 1; b.next = Math.max(b.next, t + 1); } break; // Lähmung 1 s
         case 'psychic': if (rnd() < 0.35 * ch) b.st.conf = true; break;
         case 'dark': if (b.alive && rnd() < ch) b.st.poison = { until: t + 5.2, dps: Math.max(1, Math.round(a.dmg * 0.08)), src: a }; break;
         case 'metal': a.st.shield = t + 4; break;
@@ -880,6 +880,14 @@
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' ? '#ff9a3c' : '#c77dff');
+        } else if (ev.e === 'focus') { // Items
+          const A = this.center(ev.f); this.num(A.x, A.y - 22, 'FOKUSBAND!', '#ffd84a'); this.burst(A.x, A.y, 16, ['#ffffff', '#ffe98a', '#ffb300'], 40, 0.6, -20);
+        } else if (ev.e === 'berry') {
+          const A = this.center(ev.f); this.num(A.x, A.y - 22, 'BEERE!', '#ff7ab8'); this.burst(A.x, A.y - 4, 10, ['#ff7ab8', '#7dff8a', '#ffffff'], 26, 0.5, -30);
+        } else if (ev.e === 'thorns') {
+          const A = this.center(ev.a); this.num(A.x + 6, A.y - 8, String(ev.d), '#c8b48a'); this.burst(A.x, A.y, 6, ['#c8b48a', '#8a7a5a'], 24, 0.35, 0);
+        } else if (ev.e === 'barrier') {
+          const A = this.center(ev.f); this.num(A.x - 4, A.y - 8, '◇' + ev.d, '#9fe7ff');
         } else if (ev.e === 'heal') {
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
@@ -1071,6 +1079,11 @@
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
+      if (f.alive && f.barrier > 0) { // Panzerschutz: blaue Hülle, dünner je weniger übrig
+        ctx.fillStyle = '#9fe7ff'; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.35 + 0.5 * f.barrier / (f.barrierMax || 1));
+        ctx.fillRect(x - 3, y - 3, FW + 6, 1); ctx.fillRect(x - 3, y + FH + 2, FW + 6, 1); ctx.fillRect(x - 3, y - 3, 1, FH + 6); ctx.fillRect(x + FW + 2, y - 3, 1, FH + 6); ctx.globalAlpha = a0;
+      }
+      if (f.alive && f.invulnUntil > t && Math.floor(t * 10) % 2) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 2, y - 2, FW + 4, 2); ctx.fillRect(x - 2, y + FH, FW + 4, 2); ctx.fillRect(x - 2, y - 2, 2, FH + 4); ctx.fillRect(x + FW, y - 2, 2, FH + 4); } // Fokusband: unverwundbar
       if (f.alive && f.st.para > t) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(Math.random() * FW), y + Math.floor(Math.random() * FH), 1, 1); }
       if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - 3 + Math.sin(a) * 2), 1, 1); } }
       const r = f.hp / f.maxHp;

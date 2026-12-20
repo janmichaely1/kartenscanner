@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 56</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 57</p>
 </div></section>
 
 <!-- Scan -->
@@ -154,6 +154,45 @@ a{color:var(--acc)}
 .modeBtn b{font-size:17px}
 #clPanel h3{margin:4px 0 8px;font-size:17px}
 #btField{position:relative}
+/* Events: überraschender Auftritt */
+#clPop.reveal{animation:evPop .7s cubic-bezier(.2,1.5,.4,1) both}
+#clPop.reveal::before{content:"";position:fixed;inset:-50%;pointer-events:none;background:radial-gradient(circle,rgba(255,250,210,.9),transparent 45%);animation:evFlash .7s ease-out both;z-index:-1}
+@keyframes evPop{0%{opacity:0;transform:translateX(-50%) scale(.3) rotate(-8deg)}60%{opacity:1;transform:translateX(-50%) scale(1.08) rotate(2deg)}100%{transform:translateX(-50%) scale(1) rotate(0)}}
+@keyframes evFlash{0%{opacity:1}100%{opacity:0}}
+.evKicker{text-align:center;font-weight:900;letter-spacing:.06em;font-size:12px;color:#ffe98a;text-transform:uppercase;animation:evKick 1.2s ease-in-out infinite alternate}
+@keyframes evKick{from{transform:scale(1)}to{transform:scale(1.08)}}
+.evArt{display:flex;justify-content:center;margin:2px 0 4px}
+.evArt svg{width:150px;height:auto;overflow:visible}
+.evRays{transform-origin:60px 45px;animation:evRays 9s linear infinite}
+@keyframes evRays{to{transform:rotate(360deg)}}
+.evBob{animation:evBob 1.6s ease-in-out infinite alternate}
+@keyframes evBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.evSpin{animation:evRays 6s linear infinite}
+.evSpark{transform-box:fill-box;transform-origin:center;animation:shineStar 1.4s ease-in-out infinite}
+/* Glücksrad */
+.wheelBox{display:flex;justify-content:center;margin:4px 0}
+.wheelSvg{width:min(220px,70%);height:auto}
+.wheelSpin.go{animation:wheelGo 3.3s cubic-bezier(.12,.7,.18,1) both}
+@keyframes wheelGo{from{transform:rotate(0)}}
+.wheelBulb{animation:bulb .6s steps(1) infinite}
+@keyframes bulb{50%{fill:#ff5a8a}}
+.wheelRes{text-align:center;font-weight:700}
+.wheelRes.late{animation:wheelRes .45s 3.35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes wheelRes{from{visibility:hidden;opacity:0;transform:scale(.5)}to{visibility:visible;opacity:1;transform:scale(1)}}
+.wheelRes.skull p{color:#ff8a9a}.wheelRes.up2 p{color:#ffd84a}.wheelRes.up1 p{color:#7dff8a}
+/* Shop und Items */
+.shopItems{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.shopItems button{display:flex;flex-direction:column;align-items:center;gap:3px;height:auto;padding:8px 4px;font-size:12px;text-align:center;line-height:1.25}
+.shopItems .muted{font-size:10.5px}
+.shopIco{width:42px;height:42px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.shopItems button:hover .shopIco{animation:evBob .4s ease-in-out infinite alternate}
+.imgWrap{position:relative;display:inline-block;flex:none;line-height:0}
+.itemBadge{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:#1b2236;border:1.5px solid var(--acc);display:grid;place-items:center;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.itemBadge svg{width:16px;height:16px}
+.itemLine{display:flex;align-items:center;gap:5px;font-size:12px;margin-top:2px}
+.itemLine svg{width:18px;height:18px;flex:none}
+.msgIco{width:18px;height:18px;vertical-align:-4px}
+
 /* Schillernd: Glanz läuft über die Karte, dazu Funkeln */
 .shineWrap{position:relative;display:inline-block;flex:none;border-radius:6px;overflow:hidden;line-height:0}
 .clCard .shineWrap{display:block;width:100%}
@@ -444,8 +483,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
-<script src="battle.js?v=23"></script>
-<script src="cardlocke.js?v=10"></script>
-<script src="app.js?v=41"></script>
+<script src="battle.js?v=24"></script>
+<script src="clart.js?v=1"></script>
+<script src="cardlocke.js?v=11"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

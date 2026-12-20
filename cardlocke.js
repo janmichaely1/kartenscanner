@@ -6,7 +6,8 @@
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 10, GYM_FROM = 20, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
+  const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const STAR_BONUS = [1, 1.2, 1.35], STAR_DMG = [1, 1.1, 1], EX_MALUS = 0.8;
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
@@ -138,7 +139,7 @@
     const levelUps = [];
     for (const m of run.team) { // K.O.s zählen; genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k;
+      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1); // Glücks-Ei: doppelt fürs Level-up
       while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); }
@@ -154,11 +155,34 @@
     run.gym = null; run.gymNext = false; run.event = null;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
-    if (run.losses >= 3) { run.phase = 'over'; return 'over'; }
+    if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
     run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = 'fight';
     return 'fallback';
   }
-  function endEvent(run) { run.event = null; run.phase = 'fight'; }
+  function endEvent(run) { run.event = null; run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
+  const maxLosses = run => run.mode === 'nuzlocke' ? 1 : 3 + (run.extraLives || 0);
+  // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
+  function spinWheel(run, idx, rnd) {
+    const m = run.team[idx]; if (!m) return null;
+    const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
+    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
+    else run.team.splice(idx, 1);
+    return { res, seg, id: m.id, level: m.level };
+  }
+  // Shop: 3 verschiedene Items zur Auswahl (Herz nicht bei Nuzlocke)
+  const ITEMS = B.ITEMS;
+  function shopOffer(run, rnd) {
+    const keys = Object.keys(ITEMS).filter(k => !(ITEMS[k].life && run.mode === 'nuzlocke')), out = [];
+    while (out.length < 3 && keys.length) out.push(keys.splice(Math.floor(rnd() * keys.length), 1)[0]);
+    return out;
+  }
+  // Item kaufen: Herz = zusätzliches Leben; sonst trägt die Karte idx das Item (ersetzt ein altes)
+  function buyItem(run, key, idx) {
+    if (!ITEMS[key]) return false;
+    if (ITEMS[key].life) { if (run.mode === 'nuzlocke') return false; run.extraLives = (run.extraLives || 0) + 1; return true; }
+    const m = run.team[idx]; if (!m) return false;
+    m.item = key; return true;
+  }
   const teamIds = run => new Set(run.team.map(m => m.id));
   // Händler: zufällige eigene Karte gegen eine ähnlich starke (Rang ±0,08, sonst die nächste), gleiches Level
   function trader(run, ranked, rnd) {
@@ -205,7 +229,7 @@
   }
 
   const api = {
-    rarTier, grantRerolls, reroll, kosNeeded, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

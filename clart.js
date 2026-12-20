@@ -1,0 +1,81 @@
+// Cardlocke-Grafiken: Event-Illustrationen, Glücksrad, Item-Symbole (inline SVG)
+(function (root) {
+  'use strict';
+  const svg = (vb, body, cls) => '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg"' + (cls ? ' class="' + cls + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
+  const rays = c => '<g class="evRays" opacity=".55">' + Array.from({ length: 12 }, (_, i) => '<path d="M60 45 L' + (60 + 70 * Math.cos(i * Math.PI / 6 - 0.13)).toFixed(1) + ' ' + (45 + 70 * Math.sin(i * Math.PI / 6 - 0.13)).toFixed(1) + ' L' + (60 + 70 * Math.cos(i * Math.PI / 6 + 0.13)).toFixed(1) + ' ' + (45 + 70 * Math.sin(i * Math.PI / 6 + 0.13)).toFixed(1) + 'Z" fill="' + c + '"/>').join('') + '</g>';
+  const spark = (x, y, s, c) => '<path class="evSpark" style="animation-delay:' + ((x * 7 + y) % 10) / 10 + 's" d="M' + x + ' ' + (y - s) + ' L' + (x + s * 0.3) + ' ' + (y - s * 0.3) + ' L' + (x + s) + ' ' + y + ' L' + (x + s * 0.3) + ' ' + (y + s * 0.3) + ' L' + x + ' ' + (y + s) + ' L' + (x - s * 0.3) + ' ' + (y + s * 0.3) + ' L' + (x - s) + ' ' + y + ' L' + (x - s * 0.3) + ' ' + (y - s * 0.3) + 'Z" fill="' + (c || '#fff6c0') + '"/>';
+
+  // Event-Illustrationen 120×90
+  const EVENT_ART = {
+    trader: rays('#ffcf5a') +
+      '<ellipse cx="60" cy="82" rx="34" ry="5" fill="#000" opacity=".3"/>' +
+      '<rect x="34" y="48" width="52" height="32" rx="5" fill="#8a4b2a" stroke="#3a1d10" stroke-width="2"/><rect x="34" y="58" width="52" height="5" fill="#c8843f"/>' +
+      '<path d="M50 48 v-6 a4 4 0 0 1 4 -4 h12 a4 4 0 0 1 4 4 v6" fill="none" stroke="#3a1d10" stroke-width="3"/>' +
+      '<rect x="55" y="56" width="10" height="9" rx="2" fill="#ffd84a" stroke="#3a1d10" stroke-width="1.5"/>' +
+      '<g class="evBob"><path d="M36 30 q24 -20 48 0 l-6 2 q-18 -8 -36 0z" fill="#5a2a7a"/><rect x="38" y="28" width="44" height="5" rx="2" fill="#3a1a52"/><rect x="44" y="12" width="32" height="18" rx="6" fill="#5a2a7a"/><rect x="44" y="22" width="32" height="4" fill="#ffd84a"/></g>' +
+      '<circle cx="22" cy="66" r="7" fill="#ffd84a" stroke="#b08a00" stroke-width="2"/><circle cx="98" cy="70" r="6" fill="#ffd84a" stroke="#b08a00" stroke-width="2"/>' + spark(24, 50, 5) + spark(96, 50, 4),
+    stone: rays('#c99bff') +
+      '<ellipse cx="60" cy="82" rx="26" ry="5" fill="#000" opacity=".3"/>' +
+      '<g class="evBob"><path d="M60 10 L80 32 L72 76 L48 76 L40 32Z" fill="#8a4dff"/><path d="M60 10 L80 32 L60 40Z" fill="#c9a8ff"/><path d="M60 10 L40 32 L60 40Z" fill="#a674ff"/><path d="M40 32 L60 40 L48 76Z" fill="#6a2ac8"/><path d="M80 32 L60 40 L72 76Z" fill="#7a3ae0"/><path d="M60 40 L48 76 L72 76Z" fill="#5a22b0"/>' +
+      '<path d="M50 20 L54 26" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>' + spark(28, 26, 6) + spark(94, 40, 5) + spark(86, 16, 4) + spark(32, 62, 4),
+    attack: rays('#ffd27a') +
+      '<g class="evBob"><rect x="26" y="20" width="68" height="48" rx="3" fill="#f6e7c1" stroke="#8a6a3a" stroke-width="2"/>' +
+      '<rect x="20" y="16" width="10" height="56" rx="5" fill="#c8a46a" stroke="#8a6a3a" stroke-width="2"/><rect x="90" y="16" width="10" height="56" rx="5" fill="#c8a46a" stroke="#8a6a3a" stroke-width="2"/>' +
+      '<path d="M62 26 L50 46 H60 L54 62 L72 38 H62 L68 26Z" fill="#ffb300" stroke="#8a4a00" stroke-width="1.5"/>' +
+      '<path d="M34 30 h12 M34 36 h10 M76 52 h10 M74 58 h12" stroke="#b8a07a" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="80" cy="66" r="7" fill="#d43a3a" stroke="#7a1a1a" stroke-width="1.5"/></g>' + spark(14, 30, 5) + spark(106, 26, 5),
+    wonder: rays('#9fe7ff') +
+      '<g class="evSpin" style="transform-origin:60px 44px"><circle cx="60" cy="44" r="30" fill="none" stroke="#4aa3ff" stroke-width="6" stroke-dasharray="30 12"/><circle cx="60" cy="44" r="21" fill="none" stroke="#b56bff" stroke-width="5" stroke-dasharray="20 9"/><circle cx="60" cy="44" r="12" fill="none" stroke="#ff8fd0" stroke-width="4" stroke-dasharray="12 6"/></g>' +
+      '<text x="60" y="53" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="#3a1a7a" stroke-width="1.5">?</text>' + spark(20, 20, 5, '#9fe7ff') + spark(100, 70, 5, '#ff8fd0') + spark(100, 18, 4),
+    wheel: rays('#7dff8a') +
+      '<g class="evSpin" style="transform-origin:60px 44px"><circle cx="60" cy="44" r="30" fill="#3ddc84"/><path d="M60 44 L60 14 A30 30 0 0 1 90 44Z" fill="#ffd84a"/><path d="M60 44 L90 44 A30 30 0 0 1 60 74Z" fill="#ff9a3c"/><path d="M60 44 L60 74 A30 30 0 0 1 30 44Z" fill="#4a2280"/>' +
+      '<circle cx="60" cy="44" r="30" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="44" r="5" fill="#fff"/></g><path d="M60 8 l-6 -6 h12z" fill="#fff" stroke="#333"/>' + spark(18, 66, 5) + spark(102, 22, 5),
+    shop: rays('#ffb6d9') +
+      '<ellipse cx="60" cy="84" rx="40" ry="4" fill="#000" opacity=".3"/><rect x="24" y="40" width="72" height="42" fill="#7a4a2a" stroke="#3a1d10" stroke-width="2"/>' +
+      '<rect x="32" y="50" width="56" height="18" fill="#2a1a10"/><circle cx="42" cy="59" r="5" fill="#ff5a5a"/><rect x="53" y="54" width="10" height="10" rx="2" fill="#4aa3ff"/><path d="M76 53 l6 6 -6 6 -6 -6z" fill="#3ddc84"/>' +
+      '<g class="evBob"><path d="M18 40 L28 18 H92 L102 40Z" fill="#fff"/>' + [0, 1, 2, 3, 4, 5, 6].map(i => '<path d="M' + (18 + i * 12) + ' 40 L' + (28 + i * 9.1).toFixed(1) + ' 18 H' + (37 + i * 9.1).toFixed(1) + ' L' + (30 + i * 12) + ' 40Z" fill="' + (i % 2 ? '#fff' : '#ff5a8a') + '"/>').join('') +
+      '<path d="M18 40 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0" fill="#ff5a8a"/></g>' + spark(14, 20, 5) + spark(108, 54, 4)
+  };
+  const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
+
+  // Glücksrad: Feld i liegt zwischen i·90° und (i+1)·90° (im Uhrzeigersinn ab oben)
+  const WHEEL_SEG = [
+    { k: 'up1', label: '+1', c: '#3ddc84', t: '#08321a' }, { k: 'up2', label: '+2', c: '#ffd84a', t: '#4a3a00' },
+    { k: 'down1', label: '−1', c: '#ff9a3c', t: '#4a2000' }, { k: 'skull', label: '💀', c: '#3a1a52', t: '#fff' }
+  ];
+  function wheel(rot, spinning) {
+    const R = 80, C = 90, pt = a => [C + R * Math.sin(a * Math.PI / 180), C - R * Math.cos(a * Math.PI / 180)];
+    let g = '';
+    WHEEL_SEG.forEach((sg, i) => {
+      const [x1, y1] = pt(i * 90), [x2, y2] = pt(i * 90 + 90), [lx, ly] = [C + 50 * Math.sin((i * 90 + 45) * Math.PI / 180), C - 50 * Math.cos((i * 90 + 45) * Math.PI / 180)];
+      g += '<path d="M' + C + ' ' + C + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + 'Z" fill="' + sg.c + '" stroke="#fff" stroke-width="3"/>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 9).toFixed(1) + '" text-anchor="middle" font-size="26" font-weight="900" fill="' + sg.t + '" transform="rotate(' + (i * 90 + 45) + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')">' + sg.label + '</text>';
+    });
+    for (let i = 0; i < 16; i++) { const [x, y] = [C + 86 * Math.sin(i * Math.PI / 8), C - 86 * Math.cos(i * Math.PI / 8)]; g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" fill="#fff6c0" class="wheelBulb" style="animation-delay:' + (i % 2) * 0.3 + 's"/>'; }
+    return '<div class="wheelBox"><svg viewBox="0 0 180 196" class="wheelSvg"><circle cx="90" cy="90" r="89" fill="#2a1a4a" stroke="#ffd84a" stroke-width="4"/>' +
+      '<g class="wheelSpin' + (spinning ? ' go' : '') + '" style="transform-origin:90px 90px;transform:rotate(' + rot + 'deg)">' + g + '</g>' +
+      '<circle cx="90" cy="90" r="13" fill="#ffd84a" stroke="#8a6a00" stroke-width="3"/><path d="M90 26 L78 2 H102Z" fill="#ff3a5a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>';
+  }
+  // Endwinkel, damit der Zeiger oben in der Mitte von Feld seg landet (5 volle Umdrehungen, leicht versetzt)
+  const wheelAngle = (seg, jitter) => 360 * 5 + 360 - (seg * 90 + 45) + (jitter || 0);
+
+  // Item-Symbole 24×24
+  const ITEM_ICON = {
+    claw: '<path d="M5 20 C6 12 9 6 15 3 C12 8 11 13 11 20Z" fill="#e8e0d0" stroke="#5a4a3a" stroke-width="1.2"/><path d="M10 21 C11 14 14 9 19 7 C16 11 15.5 15 16 21Z" fill="#f4eee0" stroke="#5a4a3a" stroke-width="1.2"/><path d="M15 22 C16 17 18 14 22 13 C20 16 20 18 20.5 22Z" fill="#e8e0d0" stroke="#5a4a3a" stroke-width="1.2"/>',
+    armor: '<path d="M12 2 L21 5.5 V11 C21 16.5 17 20.5 12 22 C7 20.5 3 16.5 3 11 V5.5Z" fill="#4aa3ff" stroke="#123a6a" stroke-width="1.5"/><path d="M12 4.5 L18.5 7 V11 C18.5 15 15.6 18 12 19.4Z" fill="#9fe7ff"/><path d="M8 11 l3 3 5 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    leftovers: '<path d="M7 9 C5 3 19 3 17 9 C16.5 11 15 11.5 15.5 13 C16 14.5 17.5 15 17 17 C16 21.5 8 21.5 7 17 C6.5 15 8 14.5 8.5 13 C9 11.5 7.5 11 7 9Z" fill="#ff5a5a" stroke="#7a1a1a" stroke-width="1.2"/><path d="M9.5 12.5 C11 13.5 13 13.5 14.5 12.5 C14 14 14 15 14.5 16 C13 15 11 15 9.5 16 C10 15 10 14 9.5 12.5Z" fill="#fff4d6"/><path d="M12 4 C12 2.5 13 1.5 14.5 1.5" fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-linecap="round"/><path d="M13 3 C15 1.5 17.5 2 18 3.5 C16 4.5 14.5 4.2 13 3Z" fill="#3ddc84"/>',
+    heart: '<path d="M12 21 C5 15.5 2 12 2 8 C2 4.5 4.8 2.5 7.5 2.5 C9.5 2.5 11 3.7 12 5.3 C13 3.7 14.5 2.5 16.5 2.5 C19.2 2.5 22 4.5 22 8 C22 12 19 15.5 12 21Z" fill="#ff3a6a" stroke="#7a0a2a" stroke-width="1.3"/><path d="M6 6.5 C6.6 5.2 7.8 4.7 9 5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M12 9 v6 M9 12 h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    focus: '<path d="M2 9 C8 6 16 6 22 9 L22 14 C16 11 8 11 2 14Z" fill="#ff8a3c" stroke="#7a3a0a" stroke-width="1.2"/><path d="M12 8 L8 21 L11 19.5 L12 22 L13 19.5 L16 21Z" fill="#ff6a2a" stroke="#7a3a0a" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#ffd84a" stroke="#7a3a0a" stroke-width="1.1"/>',
+    quickclaw: '<path d="M4 20 C5 12 9 6 16 3 C13 9 12 14 12 20Z" fill="#9fe7ff" stroke="#1a4a6a" stroke-width="1.3"/><path d="M13 21 C14 15 17 11 21 9 C19 13 18.5 17 19 21Z" fill="#d4f6ff" stroke="#1a4a6a" stroke-width="1.3"/><path d="M1 8 h5 M2 12 h4 M1 16 h3" stroke="#ffe14d" stroke-width="1.8" stroke-linecap="round"/>',
+    berry: '<circle cx="12" cy="14" r="8" fill="#ffb3d1" stroke="#a02a5a" stroke-width="1.3"/><path d="M9 11 C9.5 9.5 11 9 12 9.3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M12 6 C11 3.5 12.5 2 15 2 C15 4.5 13.8 6 12 6Z" fill="#3ddc84" stroke="#0a5a2a" stroke-width="1"/><path d="M12 6 C10 4 7.5 4 6.5 5.5 C8 7 10.3 7 12 6Z" fill="#2ab86a" stroke="#0a5a2a" stroke-width="1"/><circle cx="10" cy="15" r="1" fill="#a02a5a"/><circle cx="14" cy="16" r="1" fill="#a02a5a"/><circle cx="12" cy="18.5" r="1" fill="#a02a5a"/>',
+    lifeorb: '<circle cx="12" cy="12" r="9.5" fill="#7a0a2a" stroke="#2a000a" stroke-width="1.3"/><circle cx="12" cy="12" r="6.5" fill="#d42a5a"/><path d="M12 6.5 C15 9 15 15 12 17.5 C9 15 9 9 12 6.5Z" fill="#ff8ab0"/><circle cx="9" cy="8.5" r="1.8" fill="#fff" opacity=".8"/>',
+    belt: '<rect x="1.5" y="8" width="21" height="8" rx="2" fill="#3a2a1a" stroke="#120a04" stroke-width="1.2"/><rect x="8.5" y="6" width="7" height="12" rx="1.5" fill="#ffd84a" stroke="#8a6a00" stroke-width="1.3"/><path d="M12 8.5 L13.2 11 L15.5 11.3 L13.8 13 L14.2 15.4 L12 14.2 L9.8 15.4 L10.2 13 L8.5 11.3 L10.8 11Z" fill="#ff5a3a"/>',
+    luckyegg: '<path d="M12 2.5 C17 2.5 20 10 20 14.5 C20 19 16.5 21.5 12 21.5 C7.5 21.5 4 19 4 14.5 C4 10 7 2.5 12 2.5Z" fill="#fff8e8" stroke="#8a7a5a" stroke-width="1.3"/><path d="M5.5 11 L8 13 L10.5 10.5 L13 13 L15.5 10.5 L18.5 12.5" fill="none" stroke="#ff5a8a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="17" r="1.6" fill="#ff5a8a"/><circle cx="15" cy="17.5" r="1.3" fill="#ff5a8a"/>',
+    helmet: '<path d="M3 16 C3 8.5 7 4 12 4 C17 4 21 8.5 21 16Z" fill="#8a94a8" stroke="#2a3040" stroke-width="1.3"/><rect x="2" y="15" width="20" height="4" rx="1.5" fill="#5a6074" stroke="#2a3040" stroke-width="1.2"/><path d="M12 4 L12 0.5 M6 6.5 L3.5 3 M18 6.5 L20.5 3 M3.5 11 L0.5 10 M20.5 11 L23.5 10" stroke="#d8dde8" stroke-width="2" stroke-linecap="round"/>',
+    heavy: '<circle cx="12" cy="13" r="9.5" fill="#5a6074" stroke="#1a1e28" stroke-width="1.3"/><path d="M2.6 12.5 H21.4" stroke="#1a1e28" stroke-width="2.4"/><path d="M4 9 C6 4.5 18 4.5 20 9" fill="#8c94a8"/><circle cx="12" cy="12.5" r="3.3" fill="#d8dde8" stroke="#1a1e28" stroke-width="1.6"/><path d="M5 22 h14" stroke="#000" stroke-width="1.5" opacity=".4"/>',
+    scope: '<rect x="2" y="9" width="8" height="10" rx="3" fill="#3a3a52" stroke="#12121e" stroke-width="1.2"/><rect x="14" y="9" width="8" height="10" rx="3" fill="#3a3a52" stroke="#12121e" stroke-width="1.2"/><rect x="9" y="10.5" width="6" height="4" fill="#5a5a74" stroke="#12121e" stroke-width="1"/><circle cx="6" cy="17" r="3" fill="#9fe7ff" stroke="#12121e" stroke-width="1"/><circle cx="18" cy="17" r="3" fill="#9fe7ff" stroke="#12121e" stroke-width="1"/><path d="M4 5 l1.5 2 M20 5 l-1.5 2" stroke="#ffd84a" stroke-width="1.6" stroke-linecap="round"/>'
+  };
+  const itemIcon = (k, cls) => ITEM_ICON[k] ? svg('0 0 24 24', ITEM_ICON[k], cls || 'itemIco') : '';
+
+  root.ClArt = { eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART };
+})(typeof self !== 'undefined' ? self : this);
