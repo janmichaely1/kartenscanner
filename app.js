@@ -1091,7 +1091,7 @@ $('mCl').onclick = () => openCardlocke();
 const CL = window.Cardlocke;
 let clRanked = [], clLoadInfo = '', clLoadDone = false, clFightOn = false, clMsg = null, clPick = null, clLearn = null;
 const TYPE_DE = { Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanze', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drache', Colorless: 'Farblos', Fairy: 'Fee' };
-const KEY_DE = Object.fromEntries(Object.entries(Battle.TYPE_KEY).map(([en, k]) => [k, TYPE_DE[en]]));
+const KEY_DE = { ...Object.fromEntries(Object.entries(Battle.TYPE_KEY).map(([en, k]) => [k, TYPE_DE[en]])), ice: 'Eis' };
 function clRank(s) { return CL.rank(clPoolMap(s)); }
 function clReady() { return clRanked.length >= 3 && (clLoadDone || clRanked.length >= 30); }
 function openCardlocke() {

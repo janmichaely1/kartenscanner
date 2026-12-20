@@ -2,7 +2,7 @@
 (function (root) {
   // ---------- Engine ----------
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
-  const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0' };
+  const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0', ice: '#9fe7ff' };
   const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
 
   // Arena-Geometrie (logische Pixel). Füße der Kämpfer bleiben in dieser Ellipse.
@@ -10,9 +10,18 @@
   // Rand des Steinrings: wer per Rückstoß darüber hinaus fliegt, stürzt ab (Ring-out)
   const EDGE_X = 108, EDGE_Y = 182, EDGE_RX = 104, EDGE_RY = 97;
   const offEdge = f => Math.hypot((f.x - EDGE_X) / EDGE_RX, (f.y - EDGE_Y) / EDGE_RY) > 1;
+  // Wasser-Pokémon, die nach Eis aussehen (Eis-Typ in den Spielen): bekommen Eis-Attacken
+  const ICE = new Set(['articuno', 'dewgong', 'cloyster', 'jynx', 'lapras', 'sneasel', 'swinub', 'piloswine', 'delibird', 'smoochum', 'snorunt', 'glalie', 'spheal', 'sealeo', 'walrein', 'regice',
+    'snover', 'abomasnow', 'weavile', 'glaceon', 'mamoswine', 'froslass', 'vanillite', 'vanillish', 'vanilluxe', 'cubchoo', 'beartic', 'cryogonal', 'kyurem', 'amaura', 'aurorus', 'bergmite', 'avalugg',
+    'crabominable', 'mr. rime', 'snom', 'frosmoth', 'eiscue', 'arctozolt', 'arctovish', 'glastrier', 'cetoddle', 'cetitan', 'frigibax', 'arctibax', 'baxcalibur', 'chien-pao', 'iron bundle',
+    'alolan sandshrew', 'alolan sandslash', 'alolan vulpix', 'alolan ninetales', 'galarian darmanitan', 'galarian mr. mime', 'galarian darumaka', 'hisuian avalugg', 'hisuian sneasel', 'ice rider calyrex']);
+  function isIce(name) {
+    const n = String(name || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[\s-]+(ex|gx|v|vmax|vstar|v-union|break|lv\.x|prime|legend|star|δ)\b.*$/i, '').replace(/^(dark|light|shining|radiant|team \w+['’]?s?|[a-z]+'s)\s+/, '').trim();
+    return ICE.has(n) || ICE.has(n.split(' ').slice(-1)[0]) && !/^(alolan|galarian|hisuian|paldean)\s/.test(n);
+  }
   // Reichweite (px) und Geschosstempo (px/s) der Grundangriffe je Typ
-  const RANGE = { fighting: 30, dark: 44, normal: 55, dragon: 70, grass: 70, fairy: 75, metal: 80, fire: 90, water: 90, psychic: 110, electric: 120 };
-  const PSPEED = { fire: 150, water: 140, grass: 120, psychic: 130, fighting: 170, dark: 160, metal: 220, dragon: 150, normal: 180, fairy: 120 };
+  const RANGE = { ice: 85, fighting: 30, dark: 44, normal: 55, dragon: 70, grass: 70, fairy: 75, metal: 80, fire: 90, water: 90, psychic: 110, electric: 120 };
+  const PSPEED = { ice: 150, fire: 150, water: 140, grass: 120, psychic: 130, fighting: 170, dark: 160, metal: 220, dragon: 150, normal: 180, fairy: 120 };
   const HIT_R = 11, BASE_MISS = 0.05;
 
   // ---- 5 Angriffe pro Typ (Stufe 1 schwach … Stufe 5 stark) ----
@@ -39,8 +48,16 @@
       { n: 'Aquaknarre', arch: 'proj' },
       { n: 'Blubbstrahl', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, pull: 24, from: 'proj', vis: 'zWhirl' },
-      { n: 'Surfer', arch: 'beam', range: 110, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 92, vis: 'wave' },
+      { n: 'Surfer', arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 65, vis: 'wave' },
       { n: 'Tsunami', quake: true, arch: 'aoe', range: 100, r: 36, delay: 0.9, mult: 1.05, knock: 28, from: 'ground', vis: 'tsunami', shake: 0.35, flash: true }
+    ],
+    // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
+    ice: [
+      { n: 'Pulverschnee', arch: 'zone', range: 85, r: 13, dur: 2, tick: 0.5, mult: 1.2, slow: true, from: 'proj', vis: 'zSnow' },
+      { n: 'Schneegestöber', arch: 'zone', range: 90, r: 18, dur: 2.5, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
+      { n: 'Schneesturm', arch: 'zone', range: 95, r: 24, dur: 3, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
+      { n: 'Eisspeer', arch: 'beam', range: 120, w: 9, delay: 0.55, mult: 1.0, knock: 20, vis: 'beamIce' },
+      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.0, mult: 1.2, knock: 22, root: 1.3, from: 'sky', fall: 'spear', vis: 'shatter', shake: 0.45, flash: true }
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj' },
@@ -119,7 +136,7 @@
   const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   function makeFighter(c) {
-    const lv = Math.max(1, c.level || 1), k = TYPE_KEY[c.type] || 'normal';
+    const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
     // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level
     const mul = (STAR_BONUS[c.stars || 0] || 1) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1));
     let dmg = (c.dmg > 0 ? c.dmg : 20) * mul * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
@@ -358,6 +375,7 @@
       switch (k) {
         case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, dps: Math.max(1, Math.round(a.dmg * 0.12)), src: a }; break;
         case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
+        case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.8); break; // kann kurz einfrieren
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
         case 'electric': if (b.alive && rnd() < 0.3 * ch) { b.st.para = t + 2; b.next = Math.max(b.next, t + 2); } break;
         case 'psychic': if (rnd() < 0.35 * ch) b.st.conf = true; break;
@@ -621,7 +639,7 @@
     fire: ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f'], water: ['#e6f7ff', '#8fd3ff', '#3fa7ff', '#1f4fa8'], grass: ['#e8ffb0', '#a6f08a', '#4ccf4c', '#1f7a2e'],
     electric: ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'], psychic: ['#ffe0ff', '#f5a3ff', '#d45bff', '#6a2a9a'], fighting: ['#f0d0a0', '#c8843f', '#8a5a34', '#4a3020'],
     dark: ['#c9a8ff', '#8a4dff', '#4a2280', '#150820'], metal: ['#ffffff', '#d8dde8', '#8c94a8', '#4a5060'], dragon: ['#ffd27a', '#ff9a3c', '#8a4dff', '#3a1a7a'],
-    normal: ['#ffffff', '#f0f0f0', '#c8c8d0', '#808090'], fairy: ['#ffffff', '#ffc2e8', '#ff8fd0', '#c04890']
+    normal: ['#ffffff', '#f0f0f0', '#c8c8d0', '#808090'], fairy: ['#ffffff', '#ffc2e8', '#ff8fd0', '#c04890'], ice: ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8']
   };
   const SWORD = ['..e..', '..e..', 'ddddd', '.aba.', '.aba.', '.aba.', '.aba.', '.aba.', '.abc.', '.abc.', '..b..'];
   const SWORD_S = ['..a..', '.aba.', '.abc.', '.abc.', '..c..'];
@@ -632,7 +650,7 @@
   const DEBRIS = {
     fire: ['#ffb02e', '#ff6a1f', '#3a1a10'], water: ['#8fd3ff', '#3fa7ff', '#e6f7ff'], grass: ['#4ccf4c', '#2e9b3c', '#5a3a1a'], electric: ['#ffe14d', '#ffffff', '#4a4030'],
     psychic: ['#f5a3ff', '#d45bff', '#ffe0ff'], fighting: ['#8a6a4a', '#5a4a3a', '#b0906a'], dark: ['#4a2280', '#150820', '#8a4dff'], metal: ['#ffffff', '#c8d0e0', '#5a6074'],
-    dragon: ['#ff9a3c', '#8a4dff', '#ffd27a'], normal: ['#ffffff', '#c8c8d0', '#6a6480'], fairy: ['#ffffff', '#ff8fd0', '#ffc2e8']
+    dragon: ['#ff9a3c', '#8a4dff', '#ffd27a'], normal: ['#ffffff', '#c8c8d0', '#6a6480'], fairy: ['#ffffff', '#ff8fd0', '#ffc2e8'], ice: ['#ffffff', '#d4f6ff', '#9fe7ff']
   };
   const BOULDER = ['....bbbbb.....', '..bbaaaabbb...', '.baaaeaaaaab..', 'baaaaaaacaabb.', 'baacaaaaaaaab.', 'baaaacaaaeaabb', 'bbaaaaaaaaaabb', '.bbaaacaaabbb.', '..bbbbbbbbbb..'];
   const BCOL = { a: '#8a7a6a', b: '#4e4036', c: '#2e241e', e: '#b8a894' };
@@ -750,6 +768,7 @@
         case 'dragon': I(0.4); this.shakeUntil = t + 0.15; this.burst(x, y, 24, ['#8a4dff', '#ff9a3c', '#ffd27a', '#5a2dbf'], 60, 0.55, 0, 1); break;
         case 'normal': I(0.35); this.burst(x, y, 10, ['#ffffff', '#e8e8e8'], 45, 0.4, 0, 1); break;
         case 'fairy': I(0.9); this.burst(x, y, 14, ['#ffffff', '#ffc2e8', '#ff8fd0'], 35, 0.6, -10, 1); break;
+        case 'ice': I(0.4); this.burst(x, y, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.45, 40, 1); break;
       }
     }
     update(dt) {
@@ -782,6 +801,7 @@
         if (f.k === 'fighting' && r < dt * 25) this.part(x, y - Math.sin(p * Math.PI) * 24, (Math.random() - 0.5) * 10, 0, 0.4, '#8a6a4a', 1, 120);
         if (f.k === 'metal' && r < dt * 40) this.part(x, y, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 0.2, '#ffffff', 1);
         if (f.k === 'normal' && r < dt * 35) this.part(x, y - Math.sin(p * Math.PI) * 5, 0, 0, 0.3, Math.random() < 0.5 ? '#ffffff' : '#fff8c0', 1);
+        if (f.k === 'ice' && r < dt * 30) this.part(x + (Math.random() - 0.5) * 10, y - 6, (Math.random() - 0.5) * 6, 8, 0.7, Math.random() < 0.5 ? '#ffffff' : '#d4f6ff', 1, 0);
         if (f.k === 'fairy' && r < dt * 50) this.part(x + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 8, 0, 6, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ff8fd0', 1, 0);
       }
     }
@@ -982,6 +1002,7 @@
       const A = { x: c.a.x, y: c.a.y - 14 }, bx = c.bx, by = c.by;
       if (d.arch === 'beam') { // Aufladen am Angreifer
         const s = 1 + p * (d.tier >= 4 ? 4 : 2); this.orb(A.x + c.ux * 8, A.y + c.uy * 6, s, P);
+        if (d.vis === 'beamIce') { const L = 6 + p * 14, sx = A.x - c.ux * 4, sy = A.y - 8 - p * 4; for (let k = 0; k < L; k++) { const q = k / L; this.R(q > 0.75 ? '#ffffff' : '#9fe7ff', sx + c.ux * k, sy + c.uy * k * 0.6, q > 0.75 ? 1 : 2, 1); } if (Math.random() < 0.5) this.part(sx, sy, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, 0.3, '#ffffff', 1); }
         if (d.vis === 'wave') { for (let i = -6; i <= 6; i++) this.R(i % 2 ? P[1] : P[2], A.x + i, c.a.y + 2 - p * 6 - Math.abs(Math.sin(t * 12 + i)) * 2, 1, 2); }
         return;
       }
@@ -1098,12 +1119,18 @@
         case 'moon': { const sy = 20 + (y - 60) * q * 0.3; this.disc(x, sy, 7, '#fff6c8'); this.disc(x + 3, sy - 2, 6, '#0a0a22'); break; }
         case 'claw': { this.ringPx(x, y, 6, 3, P[1]); break; }
         case 'boulder': { const sy = y - 17 - 200 * (1 - q); this.sprite(BOULDER, x - 14, sy, BCOL, 2); for (let i = 1; i < 4; i++) this.R('#8a7a6a', x - 6 + i * 3, sy - i * 6); break; }
+        case 'spear': { // riesiger Eisspeer stürzt senkrecht herab
+          const tip = y - 210 * (1 - q) - 2, L = 46;
+          for (let k = 0; k < L; k++) { const yy = tip - k, w = k < 8 ? 1 + k * 0.6 : k > L - 6 ? 2 : 5; this.R('#3a8ab8', x - w, yy, 1, 1); this.R('#3a8ab8', x + w, yy, 1, 1); this.R(k < 8 ? '#ffffff' : '#9fe7ff', x - w + 1, yy, Math.max(1, w * 2 - 1), 1); this.R('#ffffff', x - 1, yy, 1, 1); }
+          for (let i = 0; i < 3; i++) this.R('#d4f6ff', x + (Math.random() - 0.5) * 10, tip - L - Math.random() * 20, 1, 2);
+          break;
+        }
         case 'bolt': { if (q > 0.6) { const g = this.ctx; g.globalAlpha = 0.6; this.boltPx(x + 4, 0, x, y - 4, P, 1, x); g.globalAlpha = 1; } break; }
       }
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32 };
+      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -1136,6 +1163,8 @@
         case 'sound': case 'mindRing': this.burst(x, y - 6, 8, [P[0], P[1]], 50, 0.4); break;
         case 'pillar': this.burst(x, y - 6, n, [P[0], P[1], P[2]], 50, 0.6, -40); break;
         case 'punch': case 'tackle': case 'triSlash': this.burst(x, y - 12, 10, [P[0], P[1], '#ffffff'], 55, 0.35); break;
+        case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
+        case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
       }
     }
@@ -1250,6 +1279,24 @@
           }
           break;
         }
+        case 'beamIce': { // Eisspeer fliegt die Linie entlang, Frostspur dahinter
+          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, q = Math.min(1, p * 1.7), hx = s.x + ux * L * q, hy = s.y - 12 + uy * L * q;
+          for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
+          if (q < 1) for (let k = 0; k < 26; k++) { const w = k < 6 ? k * 0.5 : k > 22 ? 1 : 2.5, px = hx - ux * k, py = hy - uy * k; for (let j = -w; j <= w; j++) this.R(k < 6 || Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) >= w - 0.5 ? '#3a8ab8' : '#9fe7ff', px - uy * j, py + ux * j); }
+          else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
+          break;
+        }
+        case 'shatter': { // Einschlag: Eiszapfen schießen aus dem Boden, Frostring breitet sich aus
+          const grow = Math.min(1, p / 0.2), melt = p > 0.75 ? (1 - p) / 0.25 : 1;
+          g.globalAlpha = 0.45 * melt; this.disc(x, y, r * (0.5 + 0.5 * grow), '#d4f6ff', r * 0.55 * (0.5 + 0.5 * grow)); g.globalAlpha = 1;
+          this.ringPx(x, y, r * (0.3 + p * 0.9), r * (0.3 + p * 0.9) * 0.6, p < 0.5 ? '#ffffff' : '#9fe7ff', 1.2);
+          for (let i = 0; i < 10; i++) {
+            const a = i / 10 * Math.PI * 2 + s.seed, rr = r * (0.35 + (i % 3) * 0.2), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.55, h = (8 + (i % 4) * 5) * grow * melt;
+            for (let k = 0; k < h; k++) { const w = Math.max(0, 2 - k / h * 2); this.R(k > h - 3 ? '#ffffff' : '#9fe7ff', sx - w, sy - k, Math.max(1, w * 2), 1); this.R('#3a8ab8', sx - w - 1, sy - k, 1, 1); }
+          }
+          if (p < 0.3) { const sh = (0.3 - p) / 0.3; this.disc(x, y - 18, 6 * sh, '#ffffff', 4 * sh); }
+          break;
+        }
         case 'wave': {
           const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, along = L * p, cx = s.x + ux * along, cy = s.y + uy * along, w = s.w;
           for (let bk = 10; bk >= 0; bk--) for (let q = -w; q <= w; q++) {
@@ -1335,6 +1382,12 @@
         }
         case 'zBlades': { for (let i = 0; i < 4; i++) { const a = t * 9 + i * Math.PI / 2, bx = x + Math.cos(a) * r * 0.85, by = y - 8 + Math.sin(a) * r * 0.5; this.sprite(SWORD_S, bx - 5, by - 5, { a: '#ffffff', b: '#c8d0e0', c: '#6a7088' }, 2); } this.ringPx(x, y, r * 0.85, r * 0.5, '#8c94a8'); break; }
         case 'zWind': { for (let arm = 0; arm < 5; arm++) for (let q = 0.2; q < 1; q += 0.05) { const a = t * 8 + arm * 1.26 + q * 3, rr = r * q; this.R(q > 0.7 ? '#ffffff' : '#c8c8d0', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5 - q * 6); } break; }
+        case 'zSnow': { // Pulverschnee: Frostfläche, wirbelnde Flocken
+          g.globalAlpha *= 0.35; this.disc(x, y, r, '#d4f6ff', r * 0.6); g.globalAlpha = Math.max(0.2, life);
+          this.ringPx(x, y, r, r * 0.6, '#9fe7ff', 0.7);
+          for (let i = 0; i < 6 + r; i++) { const a = t * 3 + i * 2.39, rr = r * (0.2 + ((i * 37) % 10) / 12), fall = (t * 0.9 + i * 0.173) % 1, fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * 0.55 - 22 * (1 - fall); this.R(i % 3 ? '#ffffff' : '#9fe7ff', fx, fy, i % 5 ? 1 : 2, 1); }
+          break;
+        }
         case 'zFlowers': {
           g.globalAlpha *= 0.3; this.disc(x, y, r, P[2], r * 0.6); g.globalAlpha = Math.max(0.2, life);
           for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + t * 0.6, fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r * 0.6; this.R('#2e9b3c', fx, fy, 1, 3); this.R(P[2], fx - 1, fy - 1); this.R(P[2], fx + 1, fy - 1); this.R(P[2], fx, fy - 2); this.R('#fff36b', fx, fy - 1); }
@@ -1402,7 +1455,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, LEVEL_BONUS, STAR_BONUS, ATTACKS, tierOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -6,7 +6,7 @@
   const EVENTS = ['trader', 'stone', 'attack', 'wonder']; // weitere Events hier ergänzen
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const STAR_BONUS = [1, 1.2, 1.35], EX_MALUS = 0.8;
-  const ATK_KEYS = ['fire', 'water', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
+  const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
   // Entwicklungssteine je Typ (englische Typnamen wie in den Kartendaten)
   const STONES = {
