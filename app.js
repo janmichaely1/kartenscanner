@@ -1259,8 +1259,9 @@ function clRender() {
   } else if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   else if (r.phase === 'fight') {
     if (r.gymNext) { CL.chooseGym(r, clRanked, Math.random); save(); }
-    const c = CL.curve(r.stage), n = r.gym ? Math.min(CL.MAX_FOES, c.n + 1) : c.n, lv = r.gym ? c.lvl + 1 : c.lvl;
-    if (r.gym) {
+    const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? Math.min(CL.MAX_FOES, c.n + 1) : c.n, lv = r.elite ? c.lvl + 2 : r.gym ? c.lvl + 1 : c.lvl;
+    if (r.elite) h += '<div class="clGym clElite"><div class="em">👹</div><div class="muted">Stufe ' + r.stage + '</div><h3>Elite-Pokémon!</h3><p class="muted">1 Gegner · Level ' + lv + ' · doppelte KP</p></div>';
+    else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
       h += '<div class="clGym"><div class="em">' + g.emoji + '</div><div class="muted">Arenakampf · ' + esc(TYPE_DE[r.gym.type]) + '</div><h3>' + esc(g.name) + ', ' + esc(g.title) + '</h3><p>„' + esc(g.quote) + '“</p>' +
         '<p class="muted">' + n + ' Gegner · Level ' + lv + ' · Sieg: alle deine Karten +1 Level</p></div>';
@@ -1329,10 +1330,10 @@ function clStartFight() {
   const mew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
   const mk = (id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: mew(c), ...extra } : null; };
   const own = r.team.map((m, i) => mk(m.id, i, { team: 'p', level: m.level, shiny: m.shiny, moves: m.moves, item: m.item })).filter(Boolean);
-  const foes = CL.enemies(r, clRanked, Math.random).map((e, i) => mk(e.id, i, { team: 'e', level: e.level, moves: null })).filter(Boolean);
+  const foes = CL.enemies(r, clRanked, Math.random).map((e, i) => mk(e.id, i, { team: 'e', level: e.level, moves: null, elite: !!e.elite, hpMul: e.hpMul || 1 })).filter(Boolean);
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clRender();
-  $('btCanvas').hidden = false; $('btLog').textContent = r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : '';
+  $('btCanvas').hidden = false; $('btLog').textContent = r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? '⚠️ Elite-' + foes[0].name + ' betritt den Ring!' : '';
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic' });
   let lastInfo = 0;
   arena = new Battle.Arena($('btCanvas'), sim, {

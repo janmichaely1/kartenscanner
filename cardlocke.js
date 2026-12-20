@@ -5,7 +5,7 @@
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_RATE = 0.045, EVENT_FROM = 3, GYM_FROM = 20, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 2, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
@@ -123,13 +123,17 @@
   function chooseGym(run, ranked, rnd) {
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
     const types = Object.keys(GYMS).filter(t => n[t] >= 3);
-    run.gymNext = false;
+    run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance wieder ab 0,5 %
     if (!types.length) return null;
     run.gym = { type: pickOne(types, rnd) };
     return run.gym;
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
+    if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
+      const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
+      return [{ id: e.id, level: c.lvl + ELITE_LV, elite: true, hpMul: ELITE_HP }];
+    }
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
       return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
@@ -152,11 +156,13 @@
     if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
     const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickOne(EVENTS, rnd) : null;
     if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +1 %
-    const gymNext = won >= GYM_FROM && rnd() < GYM_RATE;
+    const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
+    if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
+    run.elite = !gymNext && run.stage >= ELITE_FROM && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
     run.event = event ? { type: event } : null; run.gymNext = gymNext;
     const arenaChanged = rollArena(run, rnd);
     run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
-    return { event, gymNext, levelUps, arenaChanged };
+    return { event, gymNext, elite: run.elite, levelUps, arenaChanged };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
@@ -168,9 +174,10 @@
     run.arenaSince = since + 1; return null;
   }
   const eventChance = run => EVENT_RATE + 0.01 * (run.evSince || 0); // 7,5 % plus 1 % pro Stufe ohne Event
+  const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 0,5 % plus 0,5 % pro Stufe ohne Arenaleiter
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
-    run.gym = null; run.gymNext = false; run.event = null;
+    run.gym = null; run.gymNext = false; run.event = null; run.elite = false;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
@@ -259,7 +266,7 @@
   }
 
   const api = {
-    eventChance, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, ELITE_FROM, ELITE_RATE, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

@@ -21,8 +21,9 @@
       obst: [{ x: 66, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 150, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 66, y: 226, r: 7, kind: 'pillar', hp: 120 }, { x: 150, y: 226, r: 7, kind: 'pillar', hp: 120 }] },
     glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, feet: { e: [108, 190, 86, 72] }, pond: { x: 108, y: 192, rx: 30, ry: 18 },
       obst: [{ x: 52, y: 160, r: 7, kind: 'pine', hp: 120 }, { x: 166, y: 222, r: 7, kind: 'pine', hp: 120 }, { x: 158, y: 150, r: 7, kind: 'snowman', hp: 100 }, { x: 62, y: 230, r: 6, kind: 'crystal', hp: 90 }] },
-    bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, feet: { p: [[10, 152], [206, 152], [206, 226], [10, 226]] }, edge: { p: [[-4, 140], [220, 140], [220, 238], [-4, 238]] },
-      obst: [{ x: 66, y: 189, r: 6, kind: 'lantern', hp: 90 }, { x: 150, y: 189, r: 6, kind: 'lantern', hp: 90 }] },
+    bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, view: { x: -27, y: -36, w: 270, h: 360 }, // herausgezoomt: Brücke länger, Breite gleich
+      feet: { p: [[-17, 152], [233, 152], [233, 226], [-17, 226]] }, edge: { p: [[-31, 140], [247, 140], [247, 238], [-31, 238]] },
+      obst: [{ x: 56, y: 189, r: 6, kind: 'lantern', hp: 90 }, { x: 160, y: 189, r: 6, kind: 'lantern', hp: 90 }] },
     graveyard: { n: 'Geisterfriedhof', em: '🪦', fall: false, feet: { p: [[36, 106], [150, 100], [202, 150], [194, 262], [72, 272], [14, 196]] },
       haz: [{ k: 'swamp', x: 146, y: 234, rx: 24, ry: 14, dps: 0.03, slow: true }],
       obst: [{ x: 60, y: 142, r: 7, kind: 'grave', hp: 110 }, { x: 150, y: 140, r: 7, kind: 'grave', hp: 110 }, { x: 66, y: 232, r: 7, kind: 'grave', hp: 110 }, { x: 112, y: 184, r: 7, kind: 'grave', hp: 110 }] }
@@ -312,6 +313,8 @@
     scope: { n: 'Fernglas', d: '+15 % Reichweite' }
   };
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15;
+  const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
+  const pick2 = a => a[Math.floor(Math.random() * a.length)];
   const scoped = (d, k, it) => it === 'scope' && !d.self && !d.dash ? { ...d, range: (d.range || RANGE[k] || 60) * SCOPE } : d;
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
@@ -330,7 +333,7 @@
       const d2 = scoped({ tier: m.tier, k: m.k, ...ATTACKS[m.k][m.tier - 1] }, m.k, c.item);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul);
+    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite: doppelte KP
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -1017,10 +1020,10 @@
   const mixC = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 
   // Gemeinsame Malhilfen für die detaillierten Arenen
-  function canvasKit() {
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
-    const set = (x, y, c) => { const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+  function canvasKit(w = W, h = H) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(w, h), px = im.data;
+    const set = (x, y, c) => { const o = (y * w + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
     const R = (c, x, y, w = 1, hh = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, hh); };
     const blob = (x, y, r, c, ry = r) => { ctx.fillStyle = c; for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); ctx.fillRect(Math.round(x - w), Math.round(y + j), w * 2 + 1, 1); } };
     return { cv, ctx, im, set, R, blob, flush: () => ctx.putImageData(im, 0, 0) };
@@ -1128,34 +1131,33 @@
     },
     // Himmelsbrücke am Tag: Haufenwolken mit Schatten, ferne Inseln, Holzbrücke mit Maserung, Nägeln, Seilen und Pfosten
     bridge() {
-      const K = canvasKit(), def = ARENAS.bridge, top = 146, bot = 232;
+      const def = ARENAS.bridge, V = def.view, K = canvasKit(V.w, V.h), top = 146, bot = 232, X0 = V.x, X1 = V.x + V.w; // Bild in Weltkoordinaten (herausgezoomt)
       const SKY = ['#3a7ae8', '#5a96f0', '#7ab0f4', '#a8ccfa', '#cfe4ff'].map(hex);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+      for (let sy = 0; sy < V.h; sy++) for (let sx = 0; sx < V.w; sx++) {
+        const x = sx + V.x, y = sy + V.y, b = BAYER[(sy % 4) * 4 + (sx % 4)] / 16;
         if (y >= top && y <= bot) { // Bohlen quer, Maserung, Nägel, Fugen
-          const pl = Math.floor(x / 9), fx = x % 9, shade = hash(pl, 1);
+          const pl = Math.floor(x / 9), fx = ((x % 9) + 9) % 9, shade = hash(pl + 50, 1);
           let c = fx === 0 ? hex('#3a2410') : pick(0.3 + shade * 0.5 + 0.2 * Math.sin(y * 0.5 + pl * 3 + Math.sin(y * 0.11) * 3), b, ['#6a4424', '#7a5230', '#8a5e36', '#9a6c40'].map(hex));
           if (fx === 1) c = mixC(c, hex('#000000'), 0.25);
           if ((fx === 4) && (y === top + 5 || y === bot - 5)) c = hex('#c8c8d0'); // Nägel
           if (y < top + 3 || y > bot - 3) c = hex('#4a2e18'); // Längsbalken
-          if (hash(pl, Math.floor(y / 30)) > 0.93 && Math.abs(fx - 4) < 2 && (y % 30) < 3) c = hex('#2a1a0c'); // Astloch
-          K.set(x, y, c); continue;
+          if (hash(pl + 50, Math.floor(y / 30)) > 0.93 && Math.abs(fx - 4) < 2 && (y % 30) < 3) c = hex('#2a1a0c'); // Astloch
+          K.set(sx, sy, c); continue;
         }
-        if (y > bot && y < bot + 8) { K.set(x, y, (x % 9) < 7 ? mixC(hex('#2a5ac8'), hex('#3a2410'), 0.5) : hex('#6a9ae8')); continue; } // Schatten unter der Brücke
-        const v = Math.min(3.999, (y / H) * 4), i = Math.floor(v), f = v - i;
-        let c = f > b ? SKY[i + 1] : SKY[i];
-        K.set(x, y, c);
+        if (y > bot && y < bot + 8) { K.set(sx, sy, (((x % 9) + 9) % 9) < 7 ? mixC(hex('#2a5ac8'), hex('#3a2410'), 0.5) : hex('#6a9ae8')); continue; } // Schatten unter der Brücke
+        const v = Math.min(3.999, (sy / V.h) * 4), i = Math.floor(v), f = v - i;
+        K.set(sx, sy, f > b ? SKY[i + 1] : SKY[i]);
       }
-      K.flush();
+      K.flush(); K.ctx.translate(-V.x, -V.y); // ab hier in Weltkoordinaten zeichnen
       const { R, blob } = K;
       const cloud = (x, y, r) => { blob(x, y + r * 0.35, r * 1.1, '#b8d0f0', r * 0.45); for (const [dx, dy, f] of [[-r * 0.7, 0, 0.6], [0, -r * 0.25, 0.8], [r * 0.7, 0, 0.6], [r * 0.3, -r * 0.4, 0.5]]) blob(x + dx, y + dy, r * f, '#eef6ff', r * f * 0.75); blob(x - r * 0.2, y - r * 0.35, r * 0.4, '#ffffff', r * 0.3); };
-      blob(176, 30, 9, '#fff8d8'); blob(176, 30, 6, '#ffffff');
-      for (const [x, y, r] of [[40, 40, 16], [120, 22, 12], [196, 70, 14], [70, 100, 12], [16, 118, 10], [160, 116, 14]]) cloud(x, y, r);
-      for (const [x, y, w] of [[96, 60, 30], [12, 76, 20]]) { for (let j = 0; j < 6; j++) R(j < 2 ? '#6ab84a' : '#7a6a5a', x + j, y + j, w - j * 2, 1); R('#3a7a3a', x + 4, y - 6, 3, 6); blob(x + 5, y - 7, 4, '#4a9a3a', 3); }
-      for (const [x, y, r] of [[24, 262, 20], [90, 276, 16], [160, 258, 22], [210, 280, 14], [60, 250, 12]]) cloud(x, y, r);
+      blob(186, 8, 10, '#fff8d8'); blob(186, 8, 7, '#ffffff');
+      for (const [x, y, r] of [[34, 6, 16], [120, -12, 12], [226, 50, 14], [70, 84, 12], [-6, 108, 12], [160, 110, 14], [-16, 30, 10], [236, 120, 10]]) cloud(x, y, r);
+      for (const [x, y, w] of [[96, 46, 30], [-4, 66, 20], [200, 86, 16]]) { for (let j = 0; j < 6; j++) R(j < 2 ? '#6ab84a' : '#7a6a5a', x + j, y + j, w - j * 2, 1); R('#3a7a3a', x + 4, y - 6, 3, 6); blob(x + 5, y - 7, 4, '#4a9a3a', 3); }
+      for (const [x, y, r] of [[4, 270, 20], [74, 290, 16], [150, 262, 22], [224, 284, 16], [44, 312, 14], [190, 312, 18], [-14, 300, 12], [118, 318, 14]]) cloud(x, y, r);
       for (const yy of [top - 6, bot + 2]) { // Seile und Pfosten
-        for (let x = 0; x < W; x++) R('#c8a46a', x, yy + Math.round(Math.sin(((x % 36) / 36) * Math.PI) * 3), 1, 1);
-        for (let x = 6; x < W; x += 36) { R('#4a2e18', x, yy - 4, 4, 12); R('#6a4424', x, yy - 4, 1, 12); R('#2a1a0c', x - 1, yy - 5, 6, 2); }
+        for (let x = X0; x < X1; x++) R('#c8a46a', x, yy + Math.round(Math.sin(((((x - 6) % 36) + 36) % 36 / 36) * Math.PI) * 3), 1, 1);
+        for (let x = 6 - 36; x < X1; x += 36) { R('#4a2e18', x, yy - 4, 4, 12); R('#6a4424', x, yy - 4, 1, 12); R('#2a1a0c', x - 1, yy - 5, 6, 2); }
       }
       return K.cv;
     },
@@ -1307,9 +1309,9 @@
     constructor(canvas, sim, opts = {}) {
       this.cv = canvas; this.ctx = canvas.getContext('2d');
       // Logisch 216×288 Pixelart, gezeichnet in Bildschirmauflösung (Kartenbilder scharf)
-      const cssW = canvas.clientWidth || 400;
-      this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / W)));
-      canvas.width = W * this.S; canvas.height = H * this.S;
+      const cssW = canvas.clientWidth || 400, V = this.view = (sim.arena && sim.arena.view) || { x: 0, y: 0, w: W, h: H }; // Bildausschnitt (Brücke: herausgezoomt)
+      this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / V.w)));
+      canvas.width = V.w * this.S; canvas.height = V.h * this.S;
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = sim.arenaId && sim.arenaId !== 'classic' ? buildArenaBg(sim.arenaId) : buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
@@ -1469,15 +1471,15 @@
     // ---- Zeichnen ----
     draw() {
       const ctx = this.ctx, t = this.sim.t;
-      ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, 0, 0); ctx.imageSmoothingEnabled = false;
+      const V = this.view; ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, -V.x * this.S, -V.y * this.S); ctx.imageSmoothingEnabled = false;
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
-      ctx.drawImage(this.bg, 0, 0);
+      ctx.drawImage(this.bg, V.x, V.y);
       if (this.sim.arenaId === 'classic' || !this.sim.arenaId) { this.drawTorches(t); this.drawRunes(t); } else this.drawArenaAnim(t);
       for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); }
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
-      if (t < this.darkUntil) { ctx.globalAlpha = Math.min(0.55, (this.darkUntil - t) * 1.5, 0.55); ctx.fillStyle = '#0a0414'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      if (t < this.darkUntil) { ctx.globalAlpha = Math.min(0.55, (this.darkUntil - t) * 1.5, 0.55); ctx.fillStyle = '#0a0414'; ctx.fillRect(V.x, V.y, V.w, V.h); ctx.globalAlpha = 1; }
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
@@ -1503,7 +1505,7 @@
         ctx.fillStyle = '#000a'; ctx.fillRect(bx - 3, by - 2, textW(s) + 6, 9); ctx.fillStyle = b.c2; ctx.fillRect(bx - 3, by + 7, textW(s) + 6, 1);
         text(ctx, s, bx, by, b.c);
       }
-      if (t < this.flashUntil) { ctx.globalAlpha = 0.35; ctx.fillStyle = this.flashCol || '#fffbe0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      if (t < this.flashUntil) { ctx.globalAlpha = 0.35; ctx.fillStyle = this.flashCol || '#fffbe0'; ctx.fillRect(V.x, V.y, V.w, V.h); ctx.globalAlpha = 1; }
       ctx.restore();
     }
     drawTorches(t) {
@@ -1546,9 +1548,19 @@
         ctx.globalAlpha = 1;
       }
     }
+    // Elite-Aura: pulsierender roter Rahmen mit Glut, Funken steigen auf
+    eliteAura(x, y, w, h, t) {
+      const ctx = this.ctx, p = (Math.sin(t * 4) + 1) / 2;
+      for (let i = 4; i >= 1; i--) {
+        ctx.globalAlpha = (0.3 + 0.35 * p) * (5 - i) / 4; ctx.fillStyle = i > 2 ? '#ff1a2e' : '#ff5a68';
+        ctx.fillRect(x - i, y - i, w + 2 * i, 1); ctx.fillRect(x - i, y + h + i - 1, w + 2 * i, 1); ctx.fillRect(x - i, y - i, 1, h + 2 * i); ctx.fillRect(x + w + i - 1, y - i, 1, h + 2 * i);
+      }
+      ctx.globalAlpha = 1;
+      if (Math.random() < 0.4) this.part(x + Math.random() * w, y + h * Math.random(), (Math.random() - 0.5) * 6, -14 - Math.random() * 10, 0.7, pick2(ELITE_SHINE.dots), 1);
+    }
     // Glanzstreifen (gelb → hellblau → rosa) wandert schräg übers Bild, Stern funkelt oben rechts, Glitzer
-    drawShine(x, y, w, h, t, seed) {
-      const ctx = this.ctx, span = w + h + 16, pos = ((t * 0.45 + (seed || 0) * 0.23) % 1.6) / 1.2 * span - 8, cols = ['#fff0a0', '#a0e8ff', '#ffb0ec'];
+    drawShine(x, y, w, h, t, seed, pal) {
+      const ctx = this.ctx, span = w + h + 16, pos = ((t * 0.45 + (seed || 0) * 0.23) % 1.6) / 1.2 * span - 8, cols = pal ? pal.band : ['#fff0a0', '#a0e8ff', '#ffb0ec'];
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let j = 0; j < h; j++) for (let k = -4; k <= 4; k++) {
         const xx = Math.round(pos - j * 0.7 + k); if (xx < 0 || xx >= w) continue;
@@ -1556,14 +1568,14 @@
       }
       ctx.restore();
       const tw = (Math.sin(t * 5 + (seed || 0)) + 1) / 2, sx = x + w - 5, sy = y + 3; // Funkelstern
-      ctx.globalAlpha = 0.4 + 0.6 * tw; ctx.fillStyle = '#fffbe0';
+      ctx.globalAlpha = 0.4 + 0.6 * tw; ctx.fillStyle = pal ? pal.star : '#fffbe0';
       ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 2, sy, 5, 1); if (tw > 0.6) { ctx.fillRect(sx - 1, sy - 1, 3, 3); }
       ctx.globalAlpha = 1;
-      if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
+      if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, pal ? pick2(pal.dots) : Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
     }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
-      const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = 35, FH = 28, IW = FW - 2, IH = FH - 2;
+      const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
       let x = P.x - Math.floor(FW / 2), y = P.y - FH - 2;
       const ent = t - f.enterT; if (ent < 0.5) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); }
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
@@ -1586,8 +1598,9 @@
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
       }
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
-      if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, 13, 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
-      ctx.fillStyle = f.alive ? COL[f.ck || f.k] : '#666'; ctx.fillRect(x, y, FW, FH);
+      if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
+      if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
+      ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); // Elite: roter Rahmen
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
       if (im.complete && im.naturalWidth) {
@@ -1599,6 +1612,7 @@
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
+      if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
@@ -1617,6 +1631,7 @@
       // Level als Plakette im Bild unten links
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
       ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
+      if (f.elite && f.alive) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
       if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7, '#d0d0e0'); }
       if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
         const ay = y - 8 + Math.round(Math.sin(t * 4 + f.slot) * 1.2), ax = x + FW / 2;
@@ -1782,7 +1797,8 @@
         for (let i = 0; i < 5; i++) { const x = ((t * (4 + i * 1.5) + i * 50) % (W + 60)) - 30, y = 236 + i * 10; ctx.globalAlpha = 0.5; this.disc(x, y, 14 + i * 2, '#ffe0c0', 3); ctx.globalAlpha = 1; }
         for (let i = 0; i < 3; i++) { const x = ((t * 14 + i * 80) % (W + 30)) - 15, y = 46 + i * 8 + Math.sin(t * 2 + i) * 3, w = Math.sin(t * 10 + i) > 0; this.R('#3a1a2a', Math.round(x) - 2, Math.round(y) - (w ? 1 : 0), 2, 1); this.R('#3a1a2a', Math.round(x) + 1, Math.round(y) - (w ? 1 : 0), 2, 1); this.R('#3a1a2a', Math.round(x), Math.round(y), 1, 1); }
       }
-      if (id === 'bridge') for (let i = 0; i < 3; i++) { const x = ((t * (10 + i * 3) + i * 70) % (W + 30)) - 15, y = 60 + i * 14 + Math.sin(t * 1.5 + i) * 4, w = Math.sin(t * 9 + i * 2) > 0; this.R('#2a2a3a', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x) + 1, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x), Math.round(y) - 1, 1, 2); }
+      const V = this.view;
+      if (id === 'bridge') for (let i = 0; i < 3; i++) { const x = ((t * (10 + i * 3) + i * 70) % (V.w + 30)) - 15 + V.x, y = 40 + i * 14 + Math.sin(t * 1.5 + i) * 4, w = Math.sin(t * 9 + i * 2) > 0; this.R('#2a2a3a', Math.round(x) - 3, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x) + 1, Math.round(y) - (w ? 2 : 0), 3, 1); this.R('#2a2a3a', Math.round(x), Math.round(y) - 1, 1, 2); }
       if (id === 'graveyard') { // Nebelschwaden und Fledermäuse
         for (let i = 0; i < 4; i++) { const x = ((t * (5 + i * 2) + i * 70) % (W + 80)) - 40, y = 120 + i * 40; ctx.globalAlpha = 0.12; this.disc(x, y, 40, '#b8b4d8', 6); ctx.globalAlpha = 1; }
         for (let i = 0; i < 3; i++) { const x = 108 + Math.sin(t * 0.7 + i * 2) * 90, y = 30 + Math.sin(t * 1.3 + i) * 14 + i * 6, w = Math.sin(t * 16 + i) > 0; this.R('#06040a', Math.round(x) - 3, Math.round(y) - (w ? 1 : -1), 3, 1); this.R('#06040a', Math.round(x) + 1, Math.round(y) - (w ? 1 : -1), 3, 1); this.R('#06040a', Math.round(x), Math.round(y), 1, 2); }
@@ -1806,7 +1822,7 @@
         ctx.globalAlpha = 1;
       }
       if (id === 'temple') for (let i = 0; i < 14; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
-      if (id === 'bridge') for (let i = 0; i < 5; i++) { const x = ((t * (5 + i * 2) + i * 55) % (W + 50)) - 25, y = 240 + i * 9; ctx.globalAlpha = 0.75; this.disc(x, y, 12 + i * 2, '#ffffff', 4); this.disc(x + 6, y - 2, 7, '#ffffff', 3); ctx.globalAlpha = 1; }
+      if (id === 'bridge') for (let i = 0; i < 7; i++) { const x = ((t * (5 + i * 2) + i * 55) % (V.w + 50)) - 25 + V.x, y = 244 + i * 11; ctx.globalAlpha = 0.75; this.disc(x, y, 12 + i * 2, '#ffffff', 4); this.disc(x + 6, y - 2, 7, '#ffffff', 3); ctx.globalAlpha = 1; }
     }
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
