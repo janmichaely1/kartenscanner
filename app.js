@@ -1124,7 +1124,7 @@ function clReady() { return clRanked.length >= 3 && (clLoadDone || clRanked.leng
 function openCardlocke() {
   const s = cur; if (!s) return;
   if (arena) arena.stop(); arena = null;
-  battleUi('cl'); setSpeedBtn(); clActiveFor = s; clFightOn = false; clMsg = null; clPick = null; clLearn = null; clLoadDone = false;
+  battleUi('cl'); setSpeedBtn(); clActiveFor = s; clFightOn = false; clMsg = null; clPick = null; clLearn = null; clLoadDone = false; clMvOpen = null;
   clRanked = clRank(s); clRender();
   let last = 0;
   clLoad(s, (d, n, what) => {
@@ -1146,7 +1146,10 @@ function clFighter(s, m) {
 }
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity); // Rahmenfarbe nach Seltenheit
 const clImg = (c, shiny, frame) => '<img alt="" loading="lazy" src="' + esc(c?.img || '') + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
-const clMv = m => '<span class="mv"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s</span>';
+let clMvOpen = null; // offene Attacken-Info in der Übersicht: 'Karte:Attacke'
+const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
+const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
+  (mew && m.own ? '<li>Mew: nutzt jedes Mal eine zufällige Attacke irgendeines Typs</li>' : '') + Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 const clMvName = mv => { const d = Battle.ATTACKS[mv.k]?.[mv.tier - 1]; return d ? d.n : '?'; };
 function clLives(r) { return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(3 - r.losses) + '♡'.repeat(r.losses); }
 function clOverview(s) {
@@ -1165,12 +1168,13 @@ function clOverview(s) {
     h += '</div>';
   }
   if (!r.team.length) h += '<p class="muted">Noch keine Karten.</p>';
-  for (const m of r.team) {
+  for (const [j, m] of r.team.entries()) {
     const c = P[m.id], f = clFighter(s, m);
     if (!c || !f) { h += '<div class="clRow"><div class="muted">Kartenwerte werden geladen …</div></div>'; continue; }
     h += '<div class="clRow">' + clImg(c, m.shiny, true) + '<div><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</span>' +
       '<div class="st">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + f.maxHp + ' · Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + ' · K.o. ' + (m.kos || 0) + '</div>' +
-      '<div>' + f.moves.map(clMv).join('') + '</div></div></div>';
+      '<div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' +
+      f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('') + '</div></div>';
   }
   const ld = r.lastDmg;
   if (!clFightOn && ld?.list?.length) { // Schaden deiner Karten im letzten Kampf
@@ -1254,7 +1258,8 @@ function clEventHtml(s, r, P) {
   } else if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const d = Battle.ATTACKS[e.move.k][e.move.tier - 1];
-    h += '<h3>📜 Neue Attacke: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[e.move.k] + '"></i>' + esc(KEY_DE[e.move.k] || e.move.k) + ' · Stufe ' + '★'.repeat(e.move.tier) + '</span></p>';
+    h += '<h3>📜 Neue Attacke: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[e.move.k] + '"></i>' + esc(KEY_DE[e.move.k] || e.move.k) + ' · Stufe ' + '★'.repeat(e.move.tier) + '</span></p>' +
+      '<ul class="mvInfo">' + Battle.describe({ k: e.move.k, tier: e.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     if (clLearn != null && r.team[clLearn]) {
       const m = r.team[clLearn];
       h += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' +
@@ -1345,6 +1350,8 @@ $('clPanel').onclick = e => {
   save(); clRender();
 };
 $('clOver').onclick = e => {
+  const mb = e.target.closest('[data-mvi]');
+  if (mb) { clMvOpen = clMvOpen === mb.dataset.mvi ? null : mb.dataset.mvi; return cur && clOverview(cur); } // Attacken-Effekte zeigen
   if (e.target.id === 'clReset' && cur?.cardlocke && !clFightOn) { // Run löschen (Rekord bleibt)
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord bleibt.')) return;
     delete cur.cardlocke; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; save(); return clRender();

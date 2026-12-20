@@ -197,6 +197,41 @@
   }
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self ? d.r * 0.8 : (d.range || RANGE[k] || 60);
+  // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
+  const TYPE_FX = { fire: 'Kann Gegner verbrennen (Schaden über Zeit)', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
+    grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner kurz lähmen', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
+    dark: 'Kann Gegner vergiften (Schaden über Zeit)', metal: 'Gibt dir bei Treffer kurz einen Schild (−30 % Schaden)', fairy: 'Heilt dich bei Treffer ein wenig' };
+  const pct = x => Math.round(x * 100) + ' %';
+  function describe(d) {
+    if (!d) return [];
+    const out = [], m = d.mult == null ? 1 : d.mult;
+    const shape = {
+      proj: 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
+      beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
+      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
+      zone: 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
+      dashline: 'Rast in einer Linie durch alle Gegner hindurch', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
+    }[d.arch];
+    if (shape) out.push(shape);
+    if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
+    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    if (d.ride) out.push('Du reitest auf der Welle mit');
+    if (d.knock > 0) out.push('Stößt Gegner zurück' + (d.knock >= 26 ? ' (stark)' : ''));
+    if (d.knock < 0) out.push('Zieht Gegner zu dir heran');
+    if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
+    if (d.pull < 0) out.push('Drückt Gegner nach außen weg');
+    if (d.root) out.push('Hält Gegner fest' + (typeof d.root === 'number' ? ' (' + d.root + ' s)' : ''));
+    if (d.slow) out.push('Verlangsamt Gegner');
+    if (d.levitate) out.push('Lässt Gegner ' + d.levitate + ' s hilflos schweben und schmettert sie dann zu Boden');
+    if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
+    if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
+    if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
+    if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
+    if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
+    if (d.cdMul && d.cdMul > 1.3) out.push('Sehr langsam: lange Abklingzeit');
+    else if (d.cdMul && d.cdMul > 1) out.push('Etwas längere Abklingzeit');
+    return out;
+  }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
@@ -1646,7 +1681,7 @@
     }
   }
 
-  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, tierOf };
+  const api = { Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, STAR_BONUS, STAR_DMG, ATTACKS, describe, tierOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
