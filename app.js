@@ -1169,7 +1169,7 @@ function clOverview(s) {
   if (bag.length) {
     h += '<div class="bag"><b>Beutel:</b>';
     for (const [t, n] of bag) {
-      h += '<span>🪨 ' + esc(CL.STONES[t]) + ' ×' + n + '</span>';
+      h += '<span class="bagStone">' + ClArt.stone(t) + esc(CL.STONES[t]) + ' ×' + n + '</span>';
       if (!clFightOn) r.team.forEach((m, j) => { if (P[m.id]?.type === t && CL.stoneTargets(r, j, P).length) h += '<button data-stone="' + t + ':' + j + '">auf ' + esc(P[m.id].name) + '</button>'; });
     }
     h += '</div>';
@@ -1253,7 +1253,8 @@ function clRender() {
     $('clPanel').innerHTML = h; clPopSet(p); return;
   } else if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über dem Kampffeld
     const e = r.event, first = !e.seen, spun = e.type === 'wheel' && e.spin;
-    let p = (spun ? '' : '<div class="evKicker">✨ Überraschung! ✨</div><div class="evArt">' + ClArt.eventArt(e.type) + '</div>') + clEventHtml(s, r, P);
+    const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
+    let p = (spun ? '' : '<div class="evKicker">✨ Überraschung! ✨</div><div class="evArt">' + art + '</div>') + body;
     if (first && r.event) { e.seen = true; save(); }
     $('clPanel').innerHTML = h; clPopSet(p, first); return;
   } else if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
@@ -1289,7 +1290,7 @@ function clEventHtml(s, r, P) {
       '<div class="clBtns"><button class="pri" id="clYes">Tauschen</button><button id="clNo">Ablehnen</button></div>';
   } else if (e.type === 'stone') {
     if (!e.stone) { e.stone = CL.stoneType(clRanked, Math.random); CL.addStone(r, e.stone); save(); }
-    h += '<h3>🪨 ' + esc(CL.STONES[e.stone]) + ' gefunden!</h3><p class="muted">Er liegt jetzt in deinem Beutel. Damit entwickelst du eine ' + esc(TYPE_DE[e.stone]) + '-Karte normaler Seltenheit zur nächsten Stufe, wenn es die in deinen Sets gibt. Einsetzen kannst du ihn unten in der Übersicht.</p><button class="pri" id="clNext">Weiter</button>';
+    h += '<h3>' + esc(CL.STONES[e.stone]) + ' gefunden!</h3><p class="muted">Er liegt jetzt in deinem Beutel. Damit entwickelst du eine ' + esc(TYPE_DE[e.stone]) + '-Karte normaler Seltenheit zur nächsten Stufe, wenn es die in deinen Sets gibt. Einsetzen kannst du ihn unten in der Übersicht.</p><button class="pri" id="clNext">Weiter</button>';
   } else if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const d = Battle.ATTACKS[e.move.k][e.move.tier - 1];
@@ -1444,7 +1445,7 @@ $('clOver').onclick = e => {
   const s = cur, r = s?.cardlocke, b = e.target.closest('button[data-stone]'); if (!b || !r || clFightOn) return;
   const [t, j] = b.dataset.stone.split(':'), P = clPoolMap(s), ts = CL.stoneTargets(r, +j, P); if (!ts.length) return;
   const from = P[r.team[+j].id]?.name || '', to = ts[Math.floor(Math.random() * ts.length)];
-  if (CL.useStone(r, t, +j, to, P)) { clMsg = { cls: 'win', html: '✨ ' + esc(from) + ' entwickelt sich zu ' + esc(P[to].name) + '!' }; save(); clRender(); }
+  if (CL.useStone(r, t, +j, to, P)) { clMsg = { cls: 'win', html: ClArt.stone(t, 'msgIco') + ' ' + esc(from) + ' entwickelt sich zu ' + esc(P[to].name) + '!' }; save(); clRender(); }
 };
 
 $('btnHome').onclick = () => { renderHome(); show('home'); };

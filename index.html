@@ -101,7 +101,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 75</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 76</p>
 </div></section>
 
 <!-- Scan -->
@@ -268,6 +268,9 @@ button.mv.on{border-color:var(--acc)}
 .mv i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .bag{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:13px}
 .bag button{min-height:30px;padding:0 10px;font-size:13px}
+.stoneIco{width:20px;height:20px;vertical-align:-5px;margin-right:3px;filter:drop-shadow(0 1px 2px #0008)}.bagStone{white-space:nowrap}
+.stoneFound{text-align:center;margin:2px 0 4px}.stoneBig{width:110px;height:110px;filter:drop-shadow(0 0 12px #fff6) drop-shadow(0 3px 4px #0009);animation:stoneGlow 2.4s ease-in-out infinite}
+@keyframes stoneGlow{50%{transform:translateY(-3px) rotate(-4deg);filter:drop-shadow(0 0 20px #fffa) drop-shadow(0 6px 6px #0008)}}
 .btH{font-size:16px;margin:14px 0 8px}
 .btH .muted{font-size:12px;font-weight:400}
 .meter{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
@@ -501,8 +504,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
 <script src="battle.js?v=36"></script>
-<script src="clart.js?v=3"></script>
+<script src="clart.js?v=4"></script>
 <script src="cardlocke.js?v=19"></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

@@ -92,5 +92,40 @@
   };
   const statIcon = (k, cls) => STAT_ICON[k] ? svg('0 0 24 24', STAT_ICON[k], cls || 'statIco') : '';
 
-  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON };
+  // Entwicklungssteine: facettierter Edelstein in Typfarbe, Symbol im Inneren, Glanz
+  const STONE_COL = { // [Grund, hell, dunkel, Symbol, Symbolrand]
+    Fire: ['#ff6a2a', '#ffb070', '#b02a10', '#ffe14d', '#a8320c'], Water: ['#2a8aff', '#8ac8ff', '#123e9a', '#e8f6ff', '#1a4ab0'],
+    Grass: ['#3ab84a', '#9ae87a', '#14682a', '#e8ffb0', '#1a6a24'], Lightning: ['#c8e83a', '#f4ff9a', '#6a8a12', '#ffd21a', '#7a5a00'],
+    Psychic: ['#5a5a7a', '#a8a8c8', '#2a2a40', '#f4f0d0', '#6a6450'], Fighting: ['#c8743a', '#f0b07a', '#6a3414', '#fff0e0', '#7a3a14'],
+    Darkness: ['#3a2a4a', '#7a5a9a', '#140c1e', '#ff5a7a', '#5a0a1e'], Metal: ['#9aa4b4', '#e8eef8', '#4a5262', '#5a6272', '#2a3040'],
+    Dragon: ['#4a4ad8', '#9a9aff', '#1e1a7a', '#ffd04d', '#7a5000'], Colorless: ['#e8e4f0', '#ffffff', '#a8a0c0', '#ffd0f4', '#a86ab8'],
+    Fairy: ['#ff8ad0', '#ffd0ec', '#b03a8a', '#ffffff', '#c83a8a']
+  };
+  const STONE_SYM = {
+    Fire: 'M12 6.2c2.4 2.6 4 4.6 4 7.2a4 4 0 0 1-8 0c0-1.6.8-2.6 1.6-3.4.1 1.4.7 2.2 1.4 2.4-.4-2.4.4-4.4 1-6.2z',
+    Water: 'M12 6.2c2.2 3 4 5.2 4 7.4a4 4 0 0 1-8 0c0-2.2 1.8-4.4 4-7.4z',
+    Grass: 'M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4zM7.4 16.6l6.2-6.2',
+    Lightning: 'M13.2 5.6L8.2 13h3.2l-1.4 5.6 5.4-7.8h-3.3z',
+    Psychic: 'M14.6 6.4a5.8 5.8 0 1 0 2.2 10.4 4.8 4.8 0 1 1-2.2-10.4z',
+    Fighting: 'M8.4 10.2h7.2a1.6 1.6 0 0 1 1.6 1.6v2.4a3.4 3.4 0 0 1-3.4 3.4h-2.6a2.8 2.8 0 0 1-2.8-2.8zM8.4 10.2V8.6a1.2 1.2 0 0 1 2.4 0v1.6M10.8 10.2V8a1.2 1.2 0 0 1 2.4 0v2.2M13.2 10.2V8.4a1.2 1.2 0 0 1 2.4 0v1.8',
+    Darkness: 'M6.8 12.6c1.6-2.6 3.4-3.8 5.2-3.8s3.6 1.2 5.2 3.8c-1.6 2.6-3.4 3.8-5.2 3.8s-3.6-1.2-5.2-3.8z',
+    Metal: 'M12 7.2l4.2 2.4v4.8L12 16.8l-4.2-2.4V9.6z',
+    Dragon: 'M8.2 16.8c.4-3.6 1.6-6.4 3.4-9 .2 3-.4 6-1.6 9M11.2 17c.6-3.4 2-6 4-8.4-.2 3.2-1 6-2.4 8.6M14.4 17.2c.8-2.4 2-4.2 3.4-5.6-.4 2.4-1 4.2-1.8 5.8',
+    Colorless: 'M12 5.8l1.4 5.2 5.2 1.4-5.2 1.4-1.4 5.2-1.4-5.2-5.2-1.4 5.2-1.4z',
+    Fairy: 'M12 17.4c-3.4-2.4-5.2-4.4-5.2-6.4a2.8 2.8 0 0 1 5.2-1.4 2.8 2.8 0 0 1 5.2 1.4c0 2-1.8 4-5.2 6.4z'
+  };
+  function stoneSvg(t) {
+    const c = STONE_COL[t] || STONE_COL.Colorless, sym = STONE_SYM[t] || STONE_SYM.Colorless, line = t === 'Grass' || t === 'Dragon';
+    const extra = t === 'Darkness' ? '<circle cx="12" cy="12.6" r="1.8" fill="#140c1e"/>' : t === 'Metal' ? '<circle cx="12" cy="12" r="1.7" fill="' + c[0] + '" stroke="#2a3040" stroke-width=".8"/>' : '';
+    return '<path d="M12 1.6L19.6 5.4 22 13 17.6 21 8.4 22.2 2.6 17 2 8.6z" fill="' + c[2] + '" stroke="#14101c" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M12 1.6L19.6 5.4 17.6 9.4 12 8.6 6.6 9.8 2 8.6z" fill="' + c[1] + '"/>' + // obere Facette, hell
+      '<path d="M6.6 9.8L12 8.6 17.6 9.4 18.6 15.6 14.2 19.4 8.6 18.6 5.6 14.8z" fill="' + c[0] + '"/>' + // Tafel
+      '<path d="M2 8.6L6.6 9.8 5.6 14.8 2.6 17z" fill="' + c[1] + '" opacity=".55"/><path d="M19.6 5.4L22 13 18.6 15.6 17.6 9.4z" fill="' + c[2] + '" opacity=".6"/>' +
+      '<path d="' + sym + '" fill="' + (line ? 'none' : c[3]) + '" stroke="' + (line ? c[3] : c[4]) + '" stroke-width="' + (line ? 1.5 : 0.9) + '" stroke-linejoin="round" stroke-linecap="round"/>' + extra +
+      (t === 'Grass' ? '<path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z" fill="' + c[3] + '" opacity=".35"/>' : '') +
+      '<path d="M5 6.6l3.4-2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><circle cx="17.6" cy="6.6" r=".9" fill="#fff" opacity=".9"/>';
+  }
+  const stone = (t, cls) => svg('0 0 24 24', stoneSvg(t), cls || 'stoneIco');
+
+  root.ClArt = { ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);
