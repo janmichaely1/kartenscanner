@@ -19,8 +19,8 @@
     temple: { n: 'Tempelruine', em: '🗿', fall: true, feet: { p: [[58, 110], [158, 110], [194, 148], [194, 228], [158, 266], [58, 266], [22, 228], [22, 148]] },
       edge: { p: [[52, 98], [164, 98], [206, 142], [206, 234], [164, 278], [52, 278], [10, 234], [10, 142]] },
       obst: [{ x: 66, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 150, y: 152, r: 8, kind: 'statue', hp: 180 }, { x: 66, y: 226, r: 7, kind: 'pillar', hp: 120 }, { x: 150, y: 226, r: 7, kind: 'pillar', hp: 120 }] },
-    glacier: { n: 'Eisscholle', em: '🧊', fall: true, kb: 1.35, feet: { e: [108, 190, 84, 70] }, edge: { e: [108, 188, 96, 82] },
-      obst: [{ x: 72, y: 166, r: 7, kind: 'crystal', hp: 100 }, { x: 146, y: 210, r: 7, kind: 'crystal', hp: 100 }, { x: 116, y: 150, r: 6, kind: 'crystal', hp: 80 }] },
+    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, feet: { e: [108, 190, 86, 72] }, pond: { x: 108, y: 192, rx: 30, ry: 18 },
+      obst: [{ x: 52, y: 160, r: 7, kind: 'pine', hp: 120 }, { x: 166, y: 222, r: 7, kind: 'pine', hp: 120 }, { x: 158, y: 150, r: 7, kind: 'snowman', hp: 100 }, { x: 62, y: 230, r: 6, kind: 'crystal', hp: 90 }] },
     bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, feet: { p: [[10, 152], [206, 152], [206, 226], [10, 226]] }, edge: { p: [[-4, 140], [220, 140], [220, 238], [-4, 238]] },
       obst: [{ x: 66, y: 189, r: 6, kind: 'lantern', hp: 90 }, { x: 150, y: 189, r: 6, kind: 'lantern', hp: 90 }] },
     graveyard: { n: 'Geisterfriedhof', em: '🪦', fall: false, feet: { p: [[36, 106], [150, 100], [202, 150], [194, 262], [72, 272], [14, 196]] },
@@ -868,9 +868,85 @@
     bridge: { sky: ['#2a6ad8', '#4a8ae8', '#7ab0f4', '#a8d0ff'], floorA: '#8a5a30', floorB: '#9a6838', line: '#5a3a1c', crack: '#6a4626', rim: '#d8c8a8', rimD: '#8a7a5a', out: '#a8d0ff', out2: '#bcdcff', outGlow: '#ffffff' },
     graveyard: { sky: ['#0a0816', '#16102a', '#24183e', '#342452'], floorA: '#2a3424', floorB: '#33402a', line: '#222a1c', crack: '#4a3a2a', rim: '#3a3a44', rimD: '#26262e', out: '#120e18', out2: '#1a1622', outGlow: '#2a2438' }
   };
+
+  // Schneelandschaft in der Abenddämmerung: Berge, Tannenwald, Hütte, Schneewehen, zugefrorener Teich
+  function paintSnow() {
+    const def = ARENAS.glacier, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
+    const set = (x, y, c) => { const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; };
+    const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    const SKY = ['#141c46', '#2a3470', '#5a5a9a', '#a88ab8', '#f0b8b0', '#ffd8a8'].map(hex);
+    const [cx, cy, rx0, ry0] = def.feet.e, pd = def.pond, HOR = 70;
+    const noise = (x, y, s) => (Math.sin(x / s + Math.sin(y / (s * 1.7))) + Math.sin(y / (s * 0.8) - x / (s * 2.3)) + Math.sin((x + y) / (s * 1.3))) / 3;
+    // Berge: zwei Ketten, Licht von links
+    const ridge = (x, base, amp, f, ph) => base - amp * (0.55 + 0.45 * Math.sin(x * f + ph)) - amp * 0.35 * Math.abs(Math.sin(x * f * 2.7 + ph * 1.3));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const b = BAYER[(y % 4) * 4 + (x % 4)] / 16, h = hash(x, y);
+      // Kampffeld mit Schneewehe als Rand
+      const ang = Math.atan2(y - cy, x - cx), edgeN = 1 + 0.035 * Math.sin(ang * 7 + 1) + 0.025 * Math.sin(ang * 13), r = Math.hypot((x - cx) / (rx0 + 10), (y - cy) / (ry0 + 9));
+      if (y >= HOR) {
+        if (Math.hypot((x - pd.x) / pd.rx, (y - pd.y) / pd.ry) < 1) { // zugefrorener Teich
+          const pr = Math.hypot((x - pd.x) / pd.rx, (y - pd.y) / pd.ry), refl = Math.sin((x - y * 0.6) * 0.35) > 0.85 && pr < 0.8;
+          let c = mix(hex('#bfe6f8'), hex('#6ab4dc'), Math.min(1, pr * 0.9 + (y - pd.y) / pd.ry * 0.15));
+          if (refl) c = hex('#f2fbff');
+          const crack = Math.abs(Math.sin(x * 0.21 + y * 0.09) * Math.cos(y * 0.17 - x * 0.05)) < 0.04 && h > 0.3;
+          if (crack) c = hex('#e8f7ff'); if (pr > 0.9) c = hex('#e8f4fb');
+          set(x, y, c); continue;
+        }
+        if (r < edgeN) { // festgetretener Schnee mit bläulichen Schatten, Spuren und Glitzern
+          const n = noise(x, y, 9), v = 0.5 + 0.5 * n;
+          let c = v + (b - 0.5) * 0.25 > 0.62 ? hex('#ffffff') : v + (b - 0.5) * 0.25 > 0.38 ? hex('#eef4fb') : hex('#d6e2f2');
+          const track = Math.abs(((x + y * 0.35) % 26) - 13) < 0.9 && Math.abs(noise(x * 0.3, y, 20)) < 0.25; // Schlittenspur
+          if (track) c = hex('#c8d6ea');
+          if ((Math.floor(x / 5) + Math.floor(y / 4)) % 9 === 0 && hash(Math.floor(x / 5), Math.floor(y / 4)) > 0.7 && (x % 5 === 1 || x % 5 === 3) && y % 4 < 2) c = hex('#b8c8e0'); // Fußspuren
+          if (r > edgeN - 0.06) c = y > cy ? hex('#c4d4ea') : hex('#ffffff'); // Kante der Wehe
+          if (h > 0.996) c = hex('#ffffff');
+          if (h > 0.993 && h <= 0.996) c = hex('#bfe8ff');
+          set(x, y, c); continue;
+        }
+        if (r < edgeN + 0.1) { // Schneewehe: hoch, Schatten unten
+          const f = (r - edgeN) / 0.1, top = y < cy;
+          set(x, y, f < 0.35 ? hex('#ffffff') : top ? (f + b * 0.3 > 0.8 ? hex('#dfe8f6') : hex('#f4f8fd')) : (f + b * 0.3 > 0.6 ? hex('#9fb4d4') : hex('#c4d2e8'))); continue;
+        }
+        // Schneelandschaft außerhalb: Dünen mit weichen Schatten
+        const n = noise(x, y, 14), d = 0.5 + 0.5 * n + (y - HOR) / 600;
+        let c = d + (b - 0.5) * 0.3 > 0.7 ? hex('#f6f9fd') : d + (b - 0.5) * 0.3 > 0.45 ? hex('#dde7f4') : hex('#bccbe2');
+        if (h > 0.995) c = hex('#ffffff');
+        set(x, y, c); continue;
+      }
+      // Himmel und Berge
+      const r1 = ridge(x, 70, 30, 0.035, 0.6), r2 = ridge(x, 72, 18, 0.06, 2.1);
+      if (y >= r2) { // vordere Kette
+        const lit = Math.sin(x * 0.06 + 2.1 + 0.5) > 0 || (y - r2) < 3; let c = lit ? hex('#d8e4f4') : hex('#8a9cc4');
+        if (y - r2 > 9) c = mix(c, hex('#6a7aa8'), Math.min(1, (y - r2 - 9) / 10)); set(x, y, c); continue;
+      }
+      if (y >= r1) { const slope = Math.cos(x * 0.035 + 0.6); let c = slope > 0 ? hex('#b8c4e4') : hex('#6a74a8'); if (y - r1 < 4) c = hex('#f4f6ff'); set(x, y, mix(c, hex('#5a5a9a'), 0.25)); continue; }
+      const v = Math.min(4.999, (y / HOR) * 5), i = Math.floor(v), f = v - i;
+      let c = f > b ? SKY[i + 1] : SKY[i];
+      if (y < 34 && h > 0.994) c = hex('#ffffff');
+      set(x, y, c);
+    }
+    ctx.putImageData(im, 0, 0);
+    const R = (c, x, y, w = 1, hh = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, hh); };
+    // Mond, Tannenwald am Horizont mit Schnee, Hütte mit Licht
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (i * i + j * j <= 16) R(i * i + j * j <= 9 ? '#fff6e0' : '#ffe8c0', 40 + i, 16 + j);
+    const pine = (x, y, hgt, col, snow) => { for (let j = 0; j < hgt; j++) { const w = Math.max(1, Math.round((j % 5 + j * 0.45) * 0.9)); R(col, x - w, y - hgt + j, w * 2 + 1, 1); if (j % 5 === 0 && j > 1) R(snow, x - w, y - hgt + j, w * 2 + 1, 1); } R('#3a2a2a', x, y, 1, 2); R(snow, x, y - hgt, 1, 1); };
+    for (let i = 0; i < 26; i++) { const x = i * 9 - 4 + hash(i, 7) * 5; if (x > 120 && x < 150) continue; pine(x, HOR + 1 + hash(i, 8) * 3, 10 + hash(i, 9) * 9, i % 2 ? '#1f3a4a' : '#24445a', '#e8f2ff'); }
+    // Hütte
+    R('#5a3a2a', 124, 56, 20, 14); R('#7a5238', 124, 56, 20, 2); R('#3a241a', 124, 69, 20, 1);
+    for (let j = 0; j < 8; j++) R('#f4f8ff', 122 + j, 55 - j, 24 - j * 2, 1); R('#dde6f4', 130, 47, 8, 1);
+    R('#ffd46a', 129, 60, 4, 4); R('#ffb03a', 129, 62, 4, 2); R('#3a241a', 130, 60, 1, 4); R('#3a241a', 129, 61, 4, 1);
+    R('#2a1a14', 137, 61, 4, 9); R('#7a6a6a', 139, 42, 3, 8);
+    ctx.globalAlpha = 0.25; for (let j = 0; j < 6; j++) R('#ffd46a', 126 - j, 70 + j, 10 + j * 2, 1); ctx.globalAlpha = 1; // Lichtschein im Schnee
+    // Tannen und Felsen am Rand der Landschaft
+    for (const [x, y, hh] of [[10, 110, 22], [24, 96, 16], [200, 104, 24], [190, 122, 16], [8, 268, 26], [206, 262, 22], [194, 284, 18], [22, 286, 16]]) pine(x, y, hh, '#1f4a3e', '#f4f8ff');
+    for (const [x, y] of [[36, 278], [182, 92], [204, 180], [12, 186]]) { R('#6a7488', x - 4, y - 3, 9, 4); R('#8a94a8', x - 3, y - 4, 6, 1); R('#ffffff', x - 4, y - 5, 8, 2); }
+    return cv;
+  }
   const bgCache = {};
   function buildArenaBg(id) {
     if (bgCache[id]) return bgCache[id];
+    if (id === 'glacier') return (bgCache[id] = paintSnow());
     const def = ARENAS[id], T = THEME[id];
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), px = im.data;
@@ -1015,7 +1091,7 @@
         } else if (ev.e === 'dot') {
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : '#c77dff');
         } else if (ev.e === 'break') { // Hindernis zerbricht
-          const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
+          const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
           this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
         } else if (ev.e === 'ohit') {
           if (Math.random() < 0.6) this.burst(ev.o.x, ev.o.y - 10, 4, ['#ffffff', '#bbbbbb'], 30, 0.3, 60);
@@ -1408,20 +1484,33 @@
       if (id === 'forest' || id === 'graveyard') for (let i = 0; i < 7; i++) { // Glühwürmchen / Irrlichter
         const x = 108 + Math.sin(t * 0.37 + i * 1.9) * 96, y = 150 + Math.sin(t * 0.53 + i * 2.7) * 100, on = Math.sin(t * 3 + i * 2) > 0.2;
         if (on) { ctx.globalAlpha = 0.85; this.R(id === 'forest' ? '#e8ff6a' : '#8ad8ff', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 0.25; this.disc(x, y, 2, id === 'forest' ? '#e8ff6a' : '#8ad8ff', 2); ctx.globalAlpha = 1; } }
-      if (id === 'glacier') for (let i = 0; i < 24; i++) { const x = (hash(i, 1) * W + t * 6 + Math.sin(t + i) * 4) % W, y = (hash(i, 2) * H + t * (14 + hash(i, 3) * 10)) % H; this.R('#ffffff', Math.round(x), Math.round(y), 1, 1); }
+      if (id === 'glacier') { // Schneefall mit Wind, Glitzern, Rauch aus der Hütte
+        for (let i = 0; i < 46; i++) { const big = i % 5 === 0, sp = big ? 22 : 12 + hash(i, 3) * 8, x = ((hash(i, 1) * W + t * (8 + hash(i, 4) * 6) + Math.sin(t * 1.3 + i) * 5) % (W + 4) + W + 4) % (W + 4) - 2, y = (hash(i, 2) * H + t * sp) % H;
+          ctx.globalAlpha = big ? 0.95 : 0.7; this.R('#ffffff', Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1); }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 8; i++) { const ph = (t * 0.7 + hash(i, 6)) % 1, x = Math.round(hash(i, Math.floor(t * 0.7 + hash(i, 6))) * W), y = 90 + Math.round(hash(i + 3, Math.floor(t * 0.7 + hash(i, 6))) * 180); if (ph < 0.3) { this.R('#ffffff', x, y, 1, 1); if (ph < 0.15) { this.R('#e8f8ff', x - 1, y, 3, 1); this.R('#e8f8ff', x, y - 1, 1, 3); } } }
+        for (let i = 0; i < 5; i++) { const ph = (t * 0.25 + i / 5) % 1; ctx.globalAlpha = 0.35 * (1 - ph); this.disc(140 + Math.sin(ph * 6 + i) * 3 + ph * 8, 41 - ph * 26, 1.5 + ph * 3, '#e8e8f0', 1 + ph * 2); }
+        ctx.globalAlpha = 1;
+      }
       if (id === 'temple') for (let i = 0; i < 10; i++) { const x = (hash(i, 4) * W + Math.sin(t * 0.4 + i) * 8) % W, y = H - ((hash(i, 5) * H + t * 5) % (H - 70)); ctx.globalAlpha = 0.5; this.R('#ffd08a', Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; }
       if (id === 'bridge') for (let i = 0; i < 4; i++) { const x = ((t * (6 + i * 2) + i * 60) % (W + 40)) - 20, y = 244 + i * 9; ctx.globalAlpha = 0.7; this.disc(x, y, 10 + i * 2, '#ffffff', 4); ctx.globalAlpha = 1; }
     }
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
       const ctx = this.ctx, hit = o.hitT != null && t - o.hitT < 0.15, x = Math.round(o.x) + (hit ? Math.round(Math.sin(t * 80) * 1.5) : 0), y = Math.round(o.y), R = (c, a, b, w = 1, h = 1) => this.R(c, x + a, y + b, w, h);
-      this.disc(o.x, o.y + 1, o.r + 3, '#0007', 3);
+      this.disc(o.x, o.y + 1, o.r + 3, this.sim.arenaId === 'glacier' ? '#7a90c055' : '#0007', 3); // auf Schnee weicher, bläulicher Schatten
       const k = o.kind;
       if (k === 'tree') { R('#5a3a1c', -2, -12, 4, 12); R('#3a2410', 1, -12, 1, 12); for (const [cx, cy, r, c] of [[0, -20, 10, '#1f5a1c'], [-5, -17, 7, '#2a6e24'], [5, -18, 7, '#2a6e24'], [0, -25, 7, '#3a8a2e'], [-2, -27, 3, '#5aaa3a']]) this.disc(x + cx, y + cy, r, c, r * 0.85); }
       else if (k === 'basalt') { R('#1e1a1c', -6, -20, 12, 20); R('#3a3436', -5, -20, 4, 20); R('#2a2426', -1, -20, 3, 20); R('#4a4244', -6, -22, 12, 2); R('#c8401a', 2, -14, 1, 5); R('#ff7a1f', 2, -12, 1, 2); }
       else if (k === 'statue') { R('#6a6270', -7, -6, 14, 6); R('#8a8290', -7, -7, 14, 1); R('#9a92a0', -3, -22, 6, 16); R('#b8b0c0', -3, -22, 2, 16); this.disc(x, y - 25, 4, '#9a92a0', 4); R('#b8b0c0', -6, -18, 3, 2); R('#b8b0c0', 3, -16, 4, 2); }
       else if (k === 'pillar') { R('#8a7a5a', -6, -30, 12, 3); R('#b89a6a', -4, -27, 8, 25); R('#d8c08a', -4, -27, 2, 25); R('#8a7048', 2, -27, 2, 25); R('#8a7a5a', -6, -3, 12, 3); }
-      else if (k === 'crystal') { for (const [a, b2, w, h] of [[-6, -10, 3, 10], [-2, -18, 4, 18], [3, -12, 3, 12]]) { R('#9fe7ff', a, b2, w, h); R('#e6f8ff', a, b2, 1, h); R('#3a8ab8', a + w - 1, b2, 1, h); } }
+      else if (k === 'crystal') { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 3); this.disc(x, y - 10, 10, '#9fe7ff', 10); this.ctx.globalAlpha = g;
+        for (const [a, b2, w, hh] of [[-7, -9, 3, 9], [-3, -20, 5, 20], [3, -14, 4, 14], [-1, -6, 3, 6]]) { R('#7ccbf0', a, b2, w, hh); R('#e6f8ff', a, b2, 1, hh); R('#2a7ab0', a + w - 1, b2 + 1, 1, hh - 1); R('#ffffff', a + (w >> 1), b2, 1, 1); }
+        if (Math.floor(t * 2) % 3 === 0) R('#ffffff', 1, -19, 1, 1); }
+      else if (k === 'pine') { R('#4a2e1e', -1, -4, 3, 4); for (let j = 0; j < 22; j++) { const w = Math.round((j % 6) * 0.9 + j * 0.28); R(j % 6 < 2 ? '#f4f8ff' : (j % 2 ? '#1f4a3e' : '#2a5a48'), -w, -26 + j, w * 2 + 1, 1); } R('#ffffff', 0, -27, 1, 1); R('#ffffff', -1, -26, 3, 1); }
+      else if (k === 'snowman') { this.disc(x, y - 5, 7, '#dfe8f4', 6); this.disc(x - 1, y - 6, 6, '#ffffff', 5); this.disc(x, y - 15, 5, '#dfe8f4', 5); this.disc(x - 1, y - 16, 4, '#ffffff', 4); this.disc(x, y - 23, 4, '#ffffff', 4);
+        R('#1a1a24', -2, -24, 1, 1); R('#1a1a24', 1, -24, 1, 1); R('#ff8a2a', 0, -23, 3, 1); R('#c83a3a', -4, -19, 9, 2); R('#c83a3a', 2, -17, 2, 3); R('#1a1a24', 0, -15, 1, 1); R('#1a1a24', 0, -12, 1, 1);
+        R('#5a3a24', -9, -17, 4, 1); R('#5a3a24', 6, -16, 4, 1); R('#1a1a24', -4, -29, 8, 1); R('#1a1a24', -3, -33, 6, 4); }
       else if (k === 'lantern') { R('#3a2a1a', -1, -22, 2, 22); R('#5a4a2a', -4, -26, 8, 2); R('#ffd04d', -3, -24, 6, 4); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); this.disc(x, y - 22, 7, '#ffd04d', 6); this.ctx.globalAlpha = g; }
       else if (k === 'grave') { R('#4a4a56', -6, -14, 12, 14); R('#5a5a68', -5, -16, 10, 2); R('#6a6a78', -4, -17, 8, 1); R('#2a2a34', -1, -12, 2, 7); R('#2a2a34', -3, -10, 6, 2); R('#3a5a2a', -7, -1, 3, 1); R('#3a5a2a', 4, -1, 3, 1); }
       if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
