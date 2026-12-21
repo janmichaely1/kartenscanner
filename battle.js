@@ -87,7 +87,7 @@
   // cdMul: Abklingzeit-Faktor des Angriffs (sonst Stufe 4–5: +10 %)
   const ATTACKS = {
     fire: [
-      { n: 'Glut', arch: 'proj' },
+      { n: 'Glut', arch: 'proj', typeP: 0.5 }, // v132: 50 % Verbrennungschance
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.35, mult: 0.9, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdMul: 1.2, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
@@ -425,7 +425,7 @@
     if (d.paraFix) out.push('Lähmt getroffene Gegner sicher für ' + d.paraFix + ' s (30 % langsamer, 30 % längere Abklingzeit)');
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
-    if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
+    if (TYPE_FX[d.k]) out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
     const cdm = (d.cdMul || 1) * (d.cdUp || 1);
     if (d.cdAdd) out.push('Abklingzeit +' + String(d.cdAdd).replace('.', ',') + ' s');
     if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
@@ -848,7 +848,7 @@
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
-      if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k);
+      if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k, def.typeP);
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
@@ -863,9 +863,9 @@
       this.heal(f, Math.round(f.maxHp * pct));
     }
     // v120: Typ-Effekte treten bei jedem Treffer zu genau TYPE_P (20 %) ein, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
-    typeEffect(a, b, d, ch, k = a.k) {
+    typeEffect(a, b, d, ch, k = a.k, p = TYPE_P) {
       const t = this.t, rnd = this.rnd;
-      if (!(ch > 0) || rnd() >= TYPE_P) return;
+      if (!(ch > 0) || rnd() >= (p ?? TYPE_P)) return; // p: eigene Chance einer Attacke (z. B. Glut 50 %)
       ch = 1;
       switch (k) {
         case 'fire': if (b.alive) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
