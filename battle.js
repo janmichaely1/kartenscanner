@@ -143,8 +143,7 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.45, mult: 0.95, pull: 34, from: 'proj', vis: 'zHole' },
       { n: 'Nachtfall', arch: 'multi', range: 90, r: 40, cnt: 8, sr: 12, gap: 0.08, fall: 0.18, delay: 0.4, mult: 0.45, drop: 'claw', vis: 'claws', darken: 1.6, final: { r: 36, mult: 0.5, knock: 14, vis: 'darkPulse' }, shake: 0.25 },
-      // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
-      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
+      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 34, dur: 3.6, tick: 0.4, mult: 0.85, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
@@ -236,7 +235,8 @@
       { n: 'Schattenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 2.55 },
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.97, knock: 12, vis: 'phantomDash' },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
-      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 34, dur: 3.6, tick: 0.4, mult: 0.85, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
+      // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
+      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
       { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
