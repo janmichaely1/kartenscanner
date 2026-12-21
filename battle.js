@@ -153,7 +153,7 @@
       { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.0, mult: 1.2, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
     ],
     dragon: [
-      { n: 'Drachenatem', arch: 'proj' },
+      { n: 'Drachenatem', arch: 'proj', mult: 1.2 }, // v113: 120 %
       { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, knock: 14, dash: true, vis: 'triSlash' },
       { n: 'Drachenpuls', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.95, knock: 14, from: 'proj', vis: 'boom', shake: 0.2 },
       { n: 'Drachenwirbel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.4, mult: 1.0, pull: 20, move: 22, from: 'self', delay: 0.3, vis: 'zDragon' },
