@@ -216,7 +216,7 @@
       { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Lähmfeld', arch: 'zone', range: 100, r: 26, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdMul: 1.13 },
-      { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, delay: 0.8, mult: 1.48, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6 }
+      { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, delay: 0.8, mult: 1.8, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6, cdAdd: 0.5 } // v139: 180 %, +0,5 s Abklingzeit
     ],
     psychic: [
       { n: 'Barriere', arch: 'proj', mult: 0.6, bubble: 8, cdMul: 1.38 },
