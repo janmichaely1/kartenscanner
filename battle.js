@@ -432,7 +432,6 @@
     if (d.armor) out.push('Eiszapfen kreisen um dich und treffen sehr nahe Gegner (' + pct(d.mult) + ' je Tick); die nächsten ' + d.armor + ' Treffer gegen dich machen ' + pct(d.armorCut || 0.3) + ' weniger Schaden; endet danach oder nach ' + d.dur + ' s');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
     if (d.rally) out.push('Alle eigenen Pokémon im Radius (auch du) machen ' + String(d.rallyDur || 2.5).replace('.', ',') + ' s lang +' + pct(d.rally) + ' Schaden');
-    if (d.cdFix) out.push('Feste Abklingzeit ' + String(d.cdFix).replace('.', ',') + ' s');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
@@ -440,10 +439,7 @@
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
     if (TYPE_FX[d.k] && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
-    const cdm = (d.cdMul || 1) * (d.cdUp || 1);
-    if (d.cdAdd) out.push('Abklingzeit +' + String(d.cdAdd).replace('.', ',') + ' s');
-    if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
-    else if (cdm > 1) out.push('Etwas längere Abklingzeit');
+    // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke
     return out;
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}

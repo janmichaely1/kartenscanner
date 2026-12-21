@@ -1173,6 +1173,8 @@ let clMvOpen = null, clBankSwap = null; // offene Attacken-Info (Karte:Attacke);
 const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : '') + '" data-mvi="' + key + '"><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.def.n) + ' · ' + m.cd.toFixed(1) + ' s ⓘ</button>';
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
 Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+// Abklingzeit einer Attacke ohne bestimmte Karte (Rückzug 2), schon mit allen Aufschlägen
+const clCdTxt = (k, def) => 'Abklingzeit ca. ' + Battle.cdFor(2.8 * (k === 'normal' ? 0.85 : 1), def, 2).toFixed(1).replace('.', ',') + ' s';
 const clMvName = mv => { const d = Battle.atk(mv.k, mv.tier, mv.v); return d ? d.n : '?'; };
 // Teambooster: Name, Erklärung, Symbol
 const clIsPika = c => /^pikachu$/i.test(Recog.speciesName(String(c?.en || c?.name || '')).trim());
@@ -1598,7 +1600,7 @@ function clLearnPop(s, r, P) {
   const name = mv => mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || 'eigene Attacke';
   let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true) + '</span></div>' +
     '<h3>' + esc(c.name) + ' will ' + esc(d.n) + ' lernen!</h3><p style="text-align:center"><span class="mv"><i style="background:' + Battle.COL[q.move.k] + '"></i>' + esc(KEY_DE[q.move.k] || q.move.k) + ' · ' + '★'.repeat(q.move.tier) + '</span> <span class="muted">Level ' + (q.level || m.level) + '</span></p>' +
-    '<ul class="mvInfo">' + Battle.describe({ k: q.move.k, tier: q.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    '<ul class="mvInfo"><li>' + clCdTxt(q.move.k, { k: q.move.k, tier: q.move.tier, ...d }) + '</li>' + Battle.describe({ k: q.move.k, tier: q.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   let foot;
   if (cur2.length < 2) foot = '<div class="clBtns"><button class="pri" data-lrn="add">Lernen</button><button data-lrn="-1">Nicht lernen</button></div>';
   else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
@@ -1650,7 +1652,7 @@ function clRender() {
     else if (bs.tm) {
       const d = Battle.atk(bs.tm.k, bs.tm.tier, bs.tm.v);
       p = '<div class="boostHead">' + clBoostIcon({ k: 'tm', move: bs.tm }, 'boostBig') + '</div><h3>TM: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[bs.tm.k] + '"></i>' + esc(KEY_DE[bs.tm.k] || bs.tm.k) + ' · ' + '★'.repeat(bs.tm.tier) + '</span></p>' +
-        '<ul class="mvInfo">' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+        '<ul class="mvInfo"><li>' + clCdTxt(bs.tm.k, { k: bs.tm.k, tier: bs.tm.tier, ...d }) + '</li>' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (clTmRepl != null && CL.at(r, clTmRepl)) { const m = CL.at(r, clTmRepl);
         p += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' + m.moves.map((mv, i) => '<button data-tmrepl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clTmBack">Andere Karte</button>';
       } else p += '<p>Welche Karte lernt sie? Mew lernt keine Attacken.</p>' + clTeamList(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P));
@@ -1735,7 +1737,7 @@ function clEventHtml(s, r, P) {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const d = Battle.atk(e.move.k, e.move.tier, e.move.v);
     h += '<h3>📜 Neue Attacke: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[e.move.k] + '"></i>' + esc(KEY_DE[e.move.k] || e.move.k) + ' · Stufe ' + '★'.repeat(e.move.tier) + '</span></p>' +
-      '<ul class="mvInfo">' + Battle.describe({ k: e.move.k, tier: e.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+      '<ul class="mvInfo"><li>' + clCdTxt(e.move.k, { k: e.move.k, tier: e.move.tier, ...d }) + '</li>' + Battle.describe({ k: e.move.k, tier: e.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     if (clLearn != null && CL.at(r, clLearn)) {
       const m = CL.at(r, clLearn);
       h += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' +
