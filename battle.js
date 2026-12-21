@@ -106,8 +106,8 @@
       { n: 'Schneegestöber', arch: 'zone', range: 90, r: 18, dur: 2.5, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Schneesturm', arch: 'zone', range: 95, r: 24, dur: 3, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Eisspeer', arch: 'beam', range: 120, w: 9, delay: 0.55, mult: 1.0, knock: 20, vis: 'beamIce' },
-      // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
-      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 1.6, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdMul: 1.464 }
+      // v116: Blizzard (vorher Eiszeit): −20 % Schaden, +30 % Fläche und Dauer, +1 s Abklingzeit; jetzt Standard, Gletscherspeer ist die Variante
+      { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 46.8, dur: 5.2, tick: 0.5, mult: 1.032, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8, cdAdd: 1 }
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj' },
@@ -200,7 +200,8 @@
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.12, fall: 0.36, delay: 0.35, mult: 0.8, knock: 6, drop: 'hail', vis: 'shatter', cloud: true, cdUp: 1.3 },
-      { n: 'Eiszeit', quake: true, arch: 'zone', range: 100, r: 36, dur: 4, tick: 0.5, mult: 1.29, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8 }
+      // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
+      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 1.6, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdMul: 1.464 }
     ],
     grass: [
       { n: 'Dornensaat', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.58, root: 0.6, from: 'proj' },
