@@ -205,7 +205,7 @@
     ],
     grass: [
       { n: 'Dornensaat', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.58, root: 0.6, from: 'proj' },
-      { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, allyHeal: 0.07, vis: 'beamSolar', cdMul: 0.55 },
+      { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, cleanse: 2, typeP: 0, vis: 'beamSolar', cdMul: 0.55 }, // v134: heilt nicht mehr, befreit bis zu 2 eigene Pokémon in Reichweite von allen Effekten
       { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.7, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdMul: 1.34 },
       { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain' },
       { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 34, dur: 4, tick: 0.5, mult: 1.54, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdMul: 1.8, trees: 2 } // v124: lässt 2 Bäume wachsen, die bis Kampfende stehen
@@ -424,12 +424,13 @@
     if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + String(d.trapCdBack).replace('.', ',') + ' s');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
+    if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
     if (d.paraFix) out.push('Lähmt getroffene Gegner sicher für ' + d.paraFix + ' s (30 % langsamer, 30 % längere Abklingzeit)');
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
-    if (TYPE_FX[d.k] && d.arch !== 'blaze') out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
+    if (TYPE_FX[d.k] && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
     const cdm = (d.cdMul || 1) * (d.cdUp || 1);
     if (d.cdAdd) out.push('Abklingzeit +' + String(d.cdAdd).replace('.', ',') + ' s');
     if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
@@ -857,6 +858,16 @@
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
     }
+    // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
+    cleanse(a, n, range) {
+      const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || f.st.conf;
+      const own = this.alive().filter(f => (f === a || (this.teams && f.team === a.team)) && dist(f, a) <= range && bad(f));
+      own.sort((f, g) => dist(f, a) - dist(g, a));
+      for (const f of own.slice(0, n)) {
+        f.st.burn = null; f.st.poison = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.conf = false;
+        this.events.push({ e: 'cleanse', f, t, x: f.x, y: f.y });
+      }
+    }
     paralyze(b, dur = PARA_DUR) { const t = this.t; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct) {
@@ -968,6 +979,7 @@
             this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
+          if (d.cleanse) this.cleanse(a, d.cleanse, d.range || 90);
           if (d.ride) { // Surfer: der Angreifer reitet auf der Welle mit (so schnell wie die Wellenfront)
             let ex = a.x + p.ux * d.ride, ey = a.y + p.uy * d.ride;
             [ex, ey] = this.clampXY(ex, ey, 0.95);
@@ -1918,6 +1930,8 @@
           if (!ev.small) this.impact(ev.k, B.x, B.y, t, ev);
           else this.burst(B.x, B.y, 4, this.P(ev.k).slice(0, 3), 30, 0.3);
           this.num(B.x + (ev.quiet ? (Math.random() - 0.5) * 10 : 0), B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : ev.quiet ? '#d8d4e8' : '#ffffff');
+        } else if (ev.e === 'cleanse') {
+          const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 14, ['#ffffff', '#c8ffb0', '#7ad84a', '#aef0ff'], 30, 0.6, -30); this.num(x, y - 30, 'GEREINIGT', '#a6f08a');
         } else if (ev.e === 'evade') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 8, ['#2b1240', '#8a4dff', '#d4c8ff'], 25, 0.35, 0); this.num(x, y - 30, 'AUSGEWICHEN', '#c8a8ff');
         } else if (ev.e === 'miss') {
