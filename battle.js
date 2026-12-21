@@ -306,7 +306,7 @@
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 7, sr: 12, gap: 0.09, fall: 0.35, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'claws' },
-    illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash' },
+    illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 30, from: 'self', vis: 'tailSweep' },
@@ -406,6 +406,7 @@
     if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
     if (d.stun) out.push('Betäubt das Ziel ' + d.stun + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
+    if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -766,7 +767,8 @@
         a.dash = { x: ex, y: ey, until: t + delay };
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
-      if (d.haste) a.st.haste = t + d.haste; // Klingenwurf: kurz doppelt so schnell
+      if (d.haste) a.st.haste = t + d.haste;
+      if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
@@ -801,6 +803,7 @@
         for (const f of this.foesOf(b)) if (ell(f.x, f.y, b.x, b.y) <= POP_R) this.hitUnit(b, f, b.dmg * POP_MUL, { k: b.k, tier: 1 }, { pop: true, small: true });
         return 0;
       }
+      if (!o.self && a !== b && b.st.evade && b.st.evade.until > t && rnd() < b.st.evade.p) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // ausgewichen: kein Schaden
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
@@ -1845,6 +1848,8 @@
           if (!ev.small) this.impact(ev.k, B.x, B.y, t, ev);
           else this.burst(B.x, B.y, 4, this.P(ev.k).slice(0, 3), 30, 0.3);
           this.num(B.x + (ev.quiet ? (Math.random() - 0.5) * 10 : 0), B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : ev.quiet ? '#d8d4e8' : '#ffffff');
+        } else if (ev.e === 'evade') {
+          const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 8, ['#2b1240', '#8a4dff', '#d4c8ff'], 25, 0.35, 0); this.num(x, y - 30, 'AUSGEWICHEN', '#c8a8ff');
         } else if (ev.e === 'miss') {
           if (ev.quiet) continue;
           const x = Math.round(ev.x), y = Math.round(ev.y);
