@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 140</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 141</p>
 </div></section>
 
 <!-- Scan -->
@@ -183,6 +183,13 @@ a{color:var(--acc)}
 @keyframes evKick{from{transform:scale(1)}to{transform:scale(1.08)}}
 .evArt{display:flex;justify-content:center;margin:2px 0 4px}
 .evArt svg{width:150px;height:auto;overflow:visible}
+.flunKick{color:#ff9a8a}
+.flunImg{width:min(34vw,130px);aspect-ratio:63/88;object-fit:cover;border-radius:10px;box-shadow:0 0 18px #ffd84a99,0 6px 16px #0008;animation:flunIn .7s cubic-bezier(.2,1.4,.4,1) both,flunZap 1.6s ease-in-out .7s infinite}
+.flunWait{font-size:56px;line-height:1.4}
+@keyframes flunIn{from{transform:translateY(-40px) scale(.5) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes flunZap{0%,100%{transform:none;filter:none}8%{transform:translateX(-4px) rotate(-2deg);filter:brightness(1.5)}16%{transform:translateX(4px) rotate(2deg)}24%{transform:none;filter:none}}
+.clListSub{font-size:12px;margin:6px 0 0;display:flex;align-items:center;gap:4px}
+.ballTag{width:14px;height:14px;vertical-align:-2px}
 .evRays{transform-origin:60px 45px;animation:evRays 9s linear infinite}
 @keyframes evRays{to{transform:rotate(360deg)}}
 .evBob{animation:evBob 1.6s ease-in-out infinite alternate}
@@ -881,7 +888,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=5"></script>
 <script src="battle.js?v=49"></script>
 <script src="clart.js?v=5"></script>
-<script src="cardlocke.js?v=28"></script>
-<script src="app.js?v=64"></script>
+<script src="cardlocke.js?v=29"></script>
+<script src="app.js?v=65"></script>
 </body>
 </html>

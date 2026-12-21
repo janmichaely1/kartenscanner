@@ -6,7 +6,13 @@
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop']; // weitere Events hier ergänzen
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik']; // weitere Events hier ergänzen
+  const EVENT_W = { flunschlik: 0.5 }; // Gewicht je Event (Standard 1): Flunschliks Rache kommt halb so oft
+  function pickEvent(rnd) { const tot = EVENTS.reduce((a, k) => a + (EVENT_W[k] ?? 1), 0); let x = rnd() * tot; for (const k of EVENTS) { x -= EVENT_W[k] ?? 1; if (x < 0) return k; } return EVENTS[EVENTS.length - 1]; }
+  // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
+  const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
+  function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
+  function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
   const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const EX_MALUS = 0.8;
@@ -203,7 +209,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
-    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickOne(EVENTS, rnd) : null;
+    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickEvent(rnd) : null;
     if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +3 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
@@ -247,10 +253,10 @@
   const maxLosses = run => run.mode === 'nuzlocke' ? 1 : 3 + (run.extraLives || 0);
   // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
   function spinWheel(run, idx, rnd) {
-    const m = run.team[idx]; if (!m) return null;
+    const m = at(run, idx); if (!m) return null;
     const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
-    else run.team.splice(idx, 1);
+    else dropAt(run, idx);
     return { res, seg, id: m.id, level: m.level };
   }
   // Shop: 3 verschiedene Items zur Auswahl (Herz nicht bei Nuzlocke)
@@ -264,7 +270,7 @@
   function buyItem(run, key, idx) {
     if (!ITEMS[key]) return false;
     if (ITEMS[key].life) { if (run.mode === 'nuzlocke') return false; run.extraLives = (run.extraLives || 0) + 1; return true; }
-    const m = run.team[idx]; if (!m) return false;
+    const m = at(run, idx); if (!m) return false;
     m.item = key; return true;
   }
   const teamIds = run => new Set([...run.team, ...(run.bank || [])].map(m => m.id)); // Team und Bank
@@ -292,23 +298,28 @@
   function acceptTrade(run, t) { if (t && run.team[t.give]) run.team[t.give] = member(t.get, t.level, false); }
   // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, gleiches Level
   function wonder(run, idx, ranked, rnd) {
-    const old = run.team[idx]; if (!old) return null; const ids = teamIds(run);
+    const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
     const c = pickOne(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
-    run.team[idx] = member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd) : null);
-    return run.team[idx];
+    setAt(run, idx, member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd) : null));
+    return at(run, idx);
+  }
+  // Flunschliks Rache: ein zufälliges Pokémon aus dem Team ist weg (Pokéball bleibt verschont)
+  function flunschlik(run, rnd) {
+    if (!run.team.length) return null;
+    return run.team.splice(Math.floor(rnd() * run.team.length), 1)[0];
   }
   function addStone(run, type) { run.bag[type] = (run.bag[type] || 0) + 1; }
   // Stein-Typ: zufällig aus den Typen, die im Pool vorkommen
   function stoneType(ranked, rnd) { const ts = [...new Set(ranked.map(c => c.type))].filter(t => STONES[t]); return ts.length ? pickOne(ts, rnd) : pickOne(Object.keys(STONES), rnd); }
   // Nächste Entwicklungsstufe im Pool: evolveFrom = englischer Name, nur normale Seltenheiten
   function stoneTargets(run, idx, poolMap) {
-    const m = run.team[idx], c = m && poolMap[m.id]; if (!c || !NORMAL_RAR.has(c.rarEn) || !c.en) return [];
+    const m = at(run, idx), c = m && poolMap[m.id]; if (!c || !NORMAL_RAR.has(c.rarEn) || !c.en) return [];
     const ids = teamIds(run), en = c.en.toLowerCase();
     return Object.values(poolMap).filter(t => t && !t.skip && t.evolveFrom && t.evolveFrom.toLowerCase() === en && NORMAL_RAR.has(t.rarEn) && !ids.has(t.id)).map(t => t.id);
   }
   function useStone(run, type, idx, targetId, poolMap) {
-    const m = run.team[idx], c = m && poolMap[m.id];
+    const m = at(run, idx), c = m && poolMap[m.id];
     if (!run.bag[type] || !c || c.type !== type || !stoneTargets(run, idx, poolMap).includes(targetId)) return false;
     m.id = targetId; run.bag[type]--; if (!run.bag[type]) delete run.bag[type];
     return true;
@@ -316,9 +327,9 @@
   function randomMove(rnd) { const k = pickOne(ATK_KEYS, rnd), tier = 1 + Math.floor(rnd() * 5); return { k, tier, v: B.pickV(k, tier, rnd()) }; } // v: Variante (10 Angriffe je Typ)
   // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
   const isMew = c => /^mew(\s|$)/i.test(String(c?.en || '').trim());
-  function canLearn(run, idx, poolMap) { const m = run.team[idx]; return !!m && !(poolMap && isMew(poolMap[m.id])); } // Mew nutzt immer zufällige Attacken
+  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && isMew(poolMap[m.id])); } // Mew nutzt immer zufällige Attacken
   function learn(run, idx, move, replaceIdx, poolMap) {
-    const m = run.team[idx]; if (!m || !canLearn(run, idx, poolMap)) return false;
+    const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (m.moves.length < 2) { m.moves.push(move); return true; }
     if (replaceIdx !== 0 && replaceIdx !== 1) return false;
@@ -393,7 +404,7 @@
     endBoost(run); return true;
   }
   function useCandy(run, idx) {
-    const m = run.team[idx]; if (!run.boost || !run.boost.candy || !m) return false;
+    const m = at(run, idx); if (!run.boost || !run.boost.candy || !m) return false;
     m.level++; if (--run.boost.candy <= 0) endBoost(run); return true;
   }
   function useTm(run, idx, replaceIdx, poolMap) {
@@ -413,7 +424,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_W, at, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

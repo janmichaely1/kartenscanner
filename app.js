@@ -1395,7 +1395,7 @@ function clSheetBody() {
     const bag = Object.entries(r.bag || {}).filter(([, n]) => n > 0);
     if (!bag.length) return '<h3>Beutel</h3><p class="muted">Leer. Entwicklungssteine findest du bei Events.</p>';
     return '<h3>Beutel</h3>' + bag.map(([t, n]) => {
-      const tg = r.team.map((m, j) => [m, j]).filter(([m, j]) => P[m.id]?.type === t && CL.stoneTargets(r, j, P).length);
+      const tg = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, bi) => [m, -1 - bi])].filter(([m, j]) => P[m.id]?.type === t && CL.stoneTargets(r, j, P).length);
       return '<div class="bagRow">' + ClArt.stone(t) + '<div><b>' + esc(CL.STONES[t]) + ' ×' + n + '</b><p class="muted" style="margin:2px 0 0">Entwickelt eine ' + esc(TYPE_DE[t] || t) + '-Karte normaler Seltenheit.</p>' +
         (clFightOn ? '' : tg.length ? tg.map(([m, j]) => '<button data-stone="' + t + ':' + j + '">Auf ' + esc(P[m.id].name) + '</button>').join('') : '<p class="muted" style="margin:4px 0 0">Gerade passt keine deiner Karten.</p>') + '</div></div>';
     }).join('');
@@ -1460,6 +1460,7 @@ function clShCard(s, r, P, j, bank) {
     '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
   if (m.item && CL.ITEMS[m.item]) h += '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<span><b>' + esc(CL.ITEMS[m.item].n) + '</b><br><span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></span></div>';
   h += '<h4>Attacken</h4><div>' + f.moves.map((mv, i) => clMvBtn(mv, key + ':' + i)).join('') + '</div>' + f.moves.map((mv, i) => clMvOpen === key + ':' + i ? clMvInfo(mv, f.mew) : '').join('');
+  if (bank && !clFightOn) for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, -1 - j, P).length) h += '<button class="pri" data-stone="' + t + ':' + (-1 - j) + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
   if (bank) return h + (clFightOn ? '' : '<button class="pri" data-frombank="' + j + '">' + (r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Gegen Team-Karte tauschen') + '</button>') + '<button data-bar="bank">' + ClArt.ball('msgIco') + ' Zurück zum Pokéball</button>';
   if (!clFightOn) {
     for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, j, P).length) h += '<button class="pri" data-stone="' + t + ':' + j + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
@@ -1570,14 +1571,17 @@ function clCardBtn(c, attr, tag, shiny, sub, ani, cls) {
   return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani) +
     '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP ' + c.hp + ' · ' + Battle.effDmg(c) + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</button>';
 }
-function clTeamList(s, attr, filter) {
+// Auswahl-Liste: erst das Team, danach die Pokémon im Pokéball (Index −1, −2, …); teamOnly z. B. beim Abgeben fürs volle Team
+function clTeamList(s, attr, filter, teamOnly) {
   const P = clPoolMap(s), r = s.cardlocke;
-  return '<div class="clList">' + r.team.map((m, j) => {
+  const row = (m, j, ball) => {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
-    return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
+    return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b>' + (ball ? ' ' + ClArt.ball('ballTag') : '') + ' <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
       (m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
-  }).join('') + '</div>';
+  };
+  const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
+  return '<div class="clList">' + r.team.map((m, j) => row(m, j, false)).join('') + (bank ? '<div class="muted clListSub">' + ClArt.ball('ballTag') + ' Im Pokéball</div>' + bank : '') + '</div>';
 }
 // Arenakampf: Karten aus Team und Pokéball wählen (so viele, wie der Arenaleiter Pokémon hat)
 function clGymPickList(s) {
@@ -1625,7 +1629,7 @@ function clRender() {
     if (!r.offer || r.offer.some(o => !P[o.id])) { CL.makeOffer(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); save(); } // gescannte Karten +10 %
     if (clPick != null) {
       const o = r.offer[clPick], bk = r.bank || [];
-      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.MAX_BANK ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel') +
+      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.MAX_BANK ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel', null, true) +
         (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList">' +
           bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
         (bk.length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
@@ -1647,7 +1651,7 @@ function clRender() {
       const d = Battle.atk(bs.tm.k, bs.tm.tier, bs.tm.v);
       p = '<div class="boostHead">' + clBoostIcon({ k: 'tm', move: bs.tm }, 'boostBig') + '</div><h3>TM: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[bs.tm.k] + '"></i>' + esc(KEY_DE[bs.tm.k] || bs.tm.k) + ' · ' + '★'.repeat(bs.tm.tier) + '</span></p>' +
         '<ul class="mvInfo">' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-      if (clTmRepl != null && r.team[clTmRepl]) { const m = r.team[clTmRepl];
+      if (clTmRepl != null && CL.at(r, clTmRepl)) { const m = CL.at(r, clTmRepl);
         p += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' + m.moves.map((mv, i) => '<button data-tmrepl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clTmBack">Andere Karte</button>';
       } else p += '<p>Welche Karte lernt sie? Mew lernt keine Attacken.</p>' + clTeamList(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P));
     } else {
@@ -1660,8 +1664,9 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen, spun = e.type === 'wheel' && e.spin;
-    const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
-    p = (spun ? '' : '<div class="evKicker">✨ Überraschung! ✨</div><div class="evArt">' + art + '</div>') + body;
+    const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : e.type === 'flunschlik' ? clFlunArt(r, e) : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
+    const kick = e.type === 'flunschlik' ? '<div class="evKicker flunKick">⚡ Oh nein! ⚡</div>' : '<div class="evKicker">✨ Überraschung! ✨</div>';
+    p = (spun ? '' : kick + '<div class="evArt">' + art + '</div>') + body;
     if (first && r.event) { e.seen = true; save(); }
     return clPopSet(p, first);
   }
@@ -1699,6 +1704,21 @@ function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; 
   pop.hidden = !html;
   pop.classList.toggle('reveal', !!(html && reveal));
 }
+// Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
+let clFlunP = null;
+function clFlunArt(r, e) {
+  if (e.img) return '<img class="flunImg" alt="Flunschlik" src="' + esc(e.img) + '">';
+  if (!clFlunP) clFlunP = Promise.all(['de', 'en'].map(l => getAllCards(l).catch(() => null))).then(([de, en]) => {
+    const find = (all, re) => all ? all.list.filter(c => c.image && re.test(c.name || '')) : [];
+    const a = find(de, /flunschlik/i); return a.length ? a : find(en, /stunfisk/i);
+  });
+  clFlunP.then(list => {
+    if (!list.length) { clFlunP = null; return; }
+    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/high.webp'; save();
+    if (r.event === e && cur?.cardlocke === r) clRender();
+  });
+  return '<div class="flunWait">🐟⚡</div>';
+}
 function clEventHtml(s, r, P) {
   const e = r.event; let h = '';
   if (e.type === 'trader') {
@@ -1716,8 +1736,8 @@ function clEventHtml(s, r, P) {
     const d = Battle.atk(e.move.k, e.move.tier, e.move.v);
     h += '<h3>📜 Neue Attacke: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[e.move.k] + '"></i>' + esc(KEY_DE[e.move.k] || e.move.k) + ' · Stufe ' + '★'.repeat(e.move.tier) + '</span></p>' +
       '<ul class="mvInfo">' + Battle.describe({ k: e.move.k, tier: e.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-    if (clLearn != null && r.team[clLearn]) {
-      const m = r.team[clLearn];
+    if (clLearn != null && CL.at(r, clLearn)) {
+      const m = CL.at(r, clLearn);
       h += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' +
         m.moves.map((mv, i) => '<button data-repl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clCancel">Andere Karte</button>';
     } else h += '<p>Welche Karte lernt sie? Jede Karte kann höchstens 2 Attacken. Mew nutzt immer zufällige Attacken und lernt keine.</p>' + clTeamList(s, 'data-learn', (m, j) => CL.canLearn(r, j, P)) + '<button id="clNo">Ablehnen</button>';
@@ -1743,6 +1763,11 @@ function clEventHtml(s, r, P) {
       h += '<h3>🛍️ ' + esc(it.n) + '</h3><p class="muted">Wer soll es tragen? Jede Karte trägt höchstens ein Item, ein altes wird ersetzt.</p>' + clTeamList(s, 'data-buy') + '<button id="clItemBack">Anderes Item</button>';
     } else h += '<h3>🛍️ Shop</h3><p class="muted">Such dir einen Gegenstand aus. Kostet nichts!</p><div class="shopItems">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k, 'shopIco') + '<b>' + esc(CL.ITEMS[k].n) + '</b><span class="muted">' + esc(CL.ITEMS[k].d) + '</span></button>').join('') + '</div><button id="clNo">Nichts nehmen</button>';
+  } else if (e.type === 'flunschlik') {
+    if (!e.lost) { const m = CL.flunschlik(r, Math.random); e.lost = m ? { id: m.id, level: m.level, shiny: !!m.shiny } : { none: true }; save(); }
+    const c = e.lost.id && P[e.lost.id];
+    h += '<h3>Flunschliks Rache!</h3>' + (c ? '<p>Flunschlik grinst und verpasst deinem Team einen Stromschlag. <b>' + esc(c.name) + '</b> flüchtet und verlässt deine Cardlocke.</p><div class="clCards">' + clCardBtn(c, 'disabled', 'weg', e.lost.shiny, 'Lv ' + e.lost.level + (e.lost.shiny ? ' · ✨' : '')) + '</div>'
+      : '<p class="muted">Flunschlik grinst, findet aber niemanden in deinem Team.</p>') + '<button class="pri" id="clNext">Weiter</button>';
   } else { CL.endEvent(r); save(); h += '<button id="clNext">Weiter</button>'; }
   return h;
 }
@@ -1832,26 +1857,26 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; }
   else if (b.id === 'clSkip') CL.skipPick(r);
   else if (d.wheel != null && r.event?.type === 'wheel' && !r.event.spin) { // Glücksrad drehen
-    const nm = P[r.team[+d.wheel]?.id]?.name || '', res = CL.spinWheel(r, +d.wheel, Math.random);
+    const nm = P[CL.at(r, +d.wheel)?.id]?.name || '', res = CL.spinWheel(r, +d.wheel, Math.random);
     if (res) r.event.spin = { ...res, name: nm, jit: Math.round((Math.random() - 0.5) * 60) };
   } else if (d.item && r.event?.type === 'shop') {
     if (CL.ITEMS[d.item]?.life) { CL.buyItem(r, d.item); clMsg = { cls: 'win', html: '❤️ Herz gekauft! Du hast jetzt ein Leben mehr.' }; CL.endEvent(r); }
     else r.event.pick = d.item;
   } else if (b.id === 'clItemBack' && r.event) r.event.pick = null;
   else if (d.buy != null && r.event?.pick) {
-    const m = r.team[+d.buy], prev = m?.item, k = r.event.pick;
+    const m = CL.at(r, +d.buy), prev = m?.item, k = r.event.pick;
     if (CL.buyItem(r, k, +d.buy)) { clMsg = { html: ClArt.itemIcon(k, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' trägt jetzt ' + esc(CL.ITEMS[k].n) + (prev && prev !== k ? ' (statt ' + esc(CL.ITEMS[prev]?.n || '') + ')' : '') + '.' }; CL.endEvent(r); }
   }
   else if (d.boost != null && r.phase === 'boost' && r.boost) {
     const bo = r.boost.offer[+d.boost];
     if (bo && CL.chooseBoost(r, +d.boost) && !r.boost?.candy && !r.boost?.tm) clMsg = { cls: 'win', html: clBoostIcon(bo, 'msgIco') + ' <b>' + esc(clBoostName(bo)) + '</b>: ' + esc(clBoostDesc(bo)) };
   } else if (d.candy != null && r.boost?.candy) {
-    const m = r.team[+d.candy]; if (m && CL.useCandy(r, +d.candy)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' };
+    const m = CL.at(r, +d.candy); if (m && CL.useCandy(r, +d.candy)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' };
   } else if (d.tmlearn != null && r.boost?.tm) {
     const j = +d.tmlearn, mv = r.boost.tm;
-    if (CL.useTm(r, j, null, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[r.team[j].id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; else if (CL.canLearn(r, j, P)) clTmRepl = j;
+    if (CL.useTm(r, j, null, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; else if (CL.canLearn(r, j, P)) clTmRepl = j;
   } else if (d.tmrepl != null && clTmRepl != null && r.boost?.tm) {
-    const j = clTmRepl, mv = r.boost.tm; if (CL.useTm(r, j, +d.tmrepl, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[r.team[j].id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; clTmRepl = null;
+    const j = clTmRepl, mv = r.boost.tm; if (CL.useTm(r, j, +d.tmrepl, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; clTmRepl = null;
   } else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (b.id === 'clReroll') CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)));
@@ -1860,9 +1885,9 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.learn != null && r.event?.move) {
     const j = +d.learn;
     if (!CL.canLearn(r, j, clPoolMap(s))) { /* Mew lernt nichts */ }
-    else if (CL.learn(r, j, r.event.move, null, clPoolMap(s))) { clMsg = { html: esc(P[r.team[j].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; CL.endEvent(r); } else clLearn = j;
+    else if (CL.learn(r, j, r.event.move, null, clPoolMap(s))) { clMsg = { html: esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; CL.endEvent(r); } else clLearn = j;
   } else if (d.repl != null && clLearn != null && r.event?.move) {
-    CL.learn(r, clLearn, r.event.move, +d.repl, clPoolMap(s)); clMsg = { html: esc(P[r.team[clLearn].id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; clLearn = null; CL.endEvent(r);
+    CL.learn(r, clLearn, r.event.move, +d.repl, clPoolMap(s)); clMsg = { html: esc(P[CL.at(r, clLearn).id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; clLearn = null; CL.endEvent(r);
   } else if (d.wonder != null && r.event?.type === 'wonder' && !r.event.result) {
     const nw = CL.wonder(r, +d.wonder, clRanked, Math.random); r.event.result = nw ? { ...nw } : null; if (!nw) CL.endEvent(r);
   }
@@ -1891,8 +1916,8 @@ $('clSheet').onclick = e => {
   else if (d.swapcancel) clBankSwap = null;
   else if (d.stone) {
     const [t, j] = d.stone.split(':'), ts = CL.stoneTargets(r, +j, P); if (!ts.length) return;
-    const from = P[r.team[+j].id]?.name || '', to = ts[Math.floor(Math.random() * ts.length)];
-    if (CL.useStone(r, t, +j, to, P)) { clMsg = { cls: 'win', html: '✨ ' + esc(from) + ' entwickelt sich zu ' + esc(P[to].name) + '!' }; clSheet = { k: 'card', j: +j }; }
+    const from = P[CL.at(r, +j)?.id]?.name || '', to = ts[Math.floor(Math.random() * ts.length)];
+    if (CL.useStone(r, t, +j, to, P)) { clMsg = { cls: 'win', html: '✨ ' + esc(from) + ' entwickelt sich zu ' + esc(P[to].name) + '!' }; clSheet = +j < 0 ? { k: 'bcard', j: -1 - +j } : { k: 'card', j: +j }; }
   } else return;
   save(); clRender();
 };
