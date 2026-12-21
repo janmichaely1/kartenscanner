@@ -164,7 +164,7 @@
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
-      { n: 'Hyperstrahl', arch: 'beam', range: 140, w: 14, delay: 0.8, mult: 1.2, knock: 24, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8 }
+      { n: 'Hyperstrahl', arch: 'beam', range: 140, w: 14, delay: 0.8, mult: 1.32, knock: 36, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8, cdAdd: 3 }, // v101: Schaden +10 %, Rückstoß +50 %, Abklingzeit +3 s
     ],
     fairy: [
       { n: 'Herzschuss', arch: 'proj' },
@@ -267,13 +267,19 @@
     ]
   };
   for (const k in VAR) for (const d of VAR[k]) { if (d.arch === 'trap') d.vis = 'zSpikes'; if (d.bubble && !d.cdMul) d.cdMul = 1.5; } // Schild-Attacken laden länger
-  // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante)
-  const atk = (k, tier, v) => (v ? VAR[k] : ATTACKS[k])?.[tier - 1];
+  // Sonder-Attacken: dritte Möglichkeit je Typ und Stufe (Variante 2), bekommen EXTRA_P der Karten (je zur Hälfte aus Standard und Variante)
+  // soulChain: lila Ketten fahren von links und rechts auf ein Ziel, die Karte reißt 1 s in zwei Hälften und nimmt dann pct seiner max. KP Schaden
+  const EXTRA = {
+    psychic: [null, null, null, null, { n: 'Seelenketten', arch: 'soulChain', range: 110, delay: 0.6, chain: 0.35, split: 1.0, pct: 0.5, from: 'rune', vis: 'soulChain', cdMul: 2.342, shake: 0.4, flash: true }]
+  };
+  const EXTRA_P = 0.25;
+  // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante, 2 = Sonder-Attacke)
+  const atk = (k, tier, v) => (v === 2 ? EXTRA[k] : v ? VAR[k] : ATTACKS[k])?.[tier - 1];
   // Variante einer Karte: fest nach Karten-ID
   // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
   const TRAP_P = 0.15, SHIELD_P = 0.3;
   const SCHILD = d => /schild/i.test(d && d.n || ''), SCHILD_P = 0.75; // v95: Attacken mit „Schild“ im Namen 25 % seltener
-  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; if (EXTRA[k] && EXTRA[k][tier - 1] && (r % 0.5) >= 0.5 * (1 - EXTRA_P)) return 2; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
@@ -373,10 +379,12 @@
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
-      dashline: 'Rast in einer Linie durch alle Gegner hindurch', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
+      dashline: 'Rast in einer Linie durch alle Gegner hindurch',
+      soulChain: 'Lila Ketten fahren von beiden Seiten auf ein Ziel und reißen seine Karte ' + (d.split || 1) + ' s lang in zwei Hälften (es kann nichts tun)', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
+    else if (d.arch === 'soulChain') out.push('Schaden: ' + pct(d.pct || 0.5) + ' der max. KP des Ziels, wenn sich die Karte wieder zusammenfügt');
     else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.ride) out.push('Du reitest auf der Welle mit');
     if (d.knock > 0) out.push('Stößt Gegner zurück' + (d.knock >= 26 ? ' (stark)' : ''));
@@ -631,7 +639,7 @@
         if (!f.alive) continue;
         this.move(f, dt);
         if (f.moves.length > 1) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
       }
       this.updateZones(dt);
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
@@ -829,6 +837,16 @@
     resolve(p) {
       const { a, b, def: d } = p, t = this.t;
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
+      if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
+        if (!b.alive) return;
+        let dmg = b.maxHp * d.pct; if (b.st.shield > t) dmg *= 0.7;
+        dmg = Math.max(1, Math.round(dmg));
+        this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
+        this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
+        this.hurt(b, dmg, 'hit', a);
+        if (b.alive) this.typeEffect(a, b, dmg, 1, 'psychic');
+        return;
+      }
       if (p.sub) { // einzelner Einschlag eines Regens
         this.events.push({ e: 'strike', def: d, vis: p.vis || d.vis, k: d.k, x: p.x, y: p.y, r: d.sr, t, small: true });
         this.area(a, p.x, p.y, d.sr, p.mult ?? d.mult, p.knock ?? d.knock, d);
@@ -929,6 +947,15 @@
           this.zones.push({ def: lz, a, x, y: y + 2, r: d.lr, t0: t, until: t + lz.dur, next: t + 0.4 });
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           break;
+        }
+        case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
+          if (!b || !b.alive) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
+          const end = t + d.chain + d.split;
+          b.chainT = t; b.splitT = t + d.chain; b.splitUntil = end; b.kb = null; b.dash = null;
+          b.st.root = Math.max(b.st.root || 0, end);
+          this.events.push({ e: 'strike', def: d, vis: 'soulChain', k: a.k, x: b.x, y: b.y, f: b, r: 14, t, shake: d.shake });
+          this.pending.push({ soul: true, at: end, a, b, def: d });
+          return;
         }
         case 'zone': {
           if (d.swarm) { // mehrere Wirbel an zufälligen Stellen der Arena, jeder wandert langsam in eine eigene Richtung
@@ -1910,7 +1937,8 @@
       for (const f of fs) {
         if (f.rock) { this.drawRock(f.rock, t); continue; }
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = 0.35 * (1 - (t - g.t) / 0.18); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
-        ctx.globalAlpha = 1; this.drawFighter(f, t);
+        ctx.globalAlpha = 1;
+        if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       this.drawGhosts(t);
@@ -2043,6 +2071,31 @@
         const k = Math.floor(t * 3.1 / (Math.PI * 2) + (seed || 0)) % 4, sx = k % 2 ? x + w + 1 : x - 2, sy = k < 2 ? y - 2 : y + h + 1;
         ctx.globalAlpha = a0 * (tw - 0.55) / 0.45; ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 2, sy, 5, 1); ctx.globalAlpha = a0;
       }
+    }
+    // Seelenketten: Karte als zwei Hälften, die auseinanderreißen, zittern und am Ende zurückschnappen
+    drawSplit(f, t) {
+      const ctx = this.ctx, q = (t - f.splitT) / Math.max(0.01, f.splitUntil - f.splitT), open = q < 0.15 ? q / 0.15 : q > 0.85 ? (1 - q) / 0.15 : 1;
+      const gap = Math.round(7 * open), cx = Math.round(f.x), j = Math.round(Math.sin(t * 50) * open);
+      for (const side of [-1, 1]) {
+        ctx.save(); ctx.beginPath();
+        // gezackte Risskante in der Kartenmitte
+        const top = f.y - 60, bot = f.y + 10; ctx.moveTo(cx + side * 999, top); ctx.lineTo(cx, top);
+        for (let yy = top; yy <= bot; yy += 4) ctx.lineTo(cx + ((yy / 4) % 2 ? 1.5 : -1.5), yy);
+        ctx.lineTo(cx + side * 999, bot); ctx.closePath(); ctx.clip();
+        ctx.translate(side * gap, side > 0 ? j : -j); ctx.rotate(side * 0.05 * open);
+        this.drawFighter(f, t); ctx.restore();
+      }
+      if (open > 0.2) { const ga = ctx.globalAlpha; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 20); this.R('#d45bff', cx - 1, f.y - 32, 2, 30); this.R('#ffe0ff', cx, f.y - 30, 1, 26); ctx.globalAlpha = ga; }
+    }
+    // Kette aus Gliedern von (x1, y1) nach (x2, y2), sichtbar bis zum Anteil q
+    chainPx(x1, y1, x2, y2, q, t) {
+      const L = Math.hypot(x2 - x1, y2 - y1) * q, ux = (x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1), uy = (y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1);
+      for (let k = 0, i = 0; k < L; k += 4, i++) {
+        const x = x1 + ux * k, y = y1 + uy * k + Math.sin(k * 0.15 + t * 10) * 0.8;
+        if (i % 2) { this.R('#5a2a8a', x - 1, y - 2, 3, 4); this.R('#d45bff', x, y - 1, 1, 2); }
+        else { this.R('#5a2a8a', x - 2, y - 1, 4, 3); this.R('#e8a8ff', x - 1, y, 2, 1); }
+      }
+      if (q < 1) { const hx = x1 + ux * L, hy = y1 + uy * L; this.R('#ffe0ff', hx - 2, hy - 2, 4, 4); this.R('#d45bff', hx - 1, hy - 1, 2, 2); }
     }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
@@ -2546,13 +2599,13 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2;
-      if (!['shieldUp', 'chain'].includes(ev.vis)) {
+      if (!['shieldUp', 'chain', 'soulChain'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'ribbons'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
           this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ev.big);
@@ -2589,6 +2642,8 @@
         case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
         case 'ribbons': this.burst(ev.x2, ev.y2 - 12, 10, ['#ffffff', '#ffc2e8', '#ff8fd0'], 40, 0.5, -10); break;
         case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
+        case 'soulSnap': for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 90; this.part(x, y - 14, Math.cos(a) * v, Math.sin(a) * v * 0.6, 0.6, ['#ffe0ff', '#f5a3ff', '#d45bff', '#5a2a8a'][i % 4], i % 3 ? 1 : 2, 40); } break;
+        case 'soulChain': break;
         case 'solarFall': for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 35, 0.6 + Math.random() * 0.5, ['#ffffff', '#fff3a0', '#ffd84a', '#7ad84a'][i % 4], i % 3 ? 1 : 2, 120); } break;
         case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
@@ -2784,6 +2839,23 @@
           for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
           if (q < 1) for (let k = 0; k < 26; k++) { const w = k < 6 ? k * 0.5 : k > 22 ? 1 : 2.5, px = hx - ux * k, py = hy - uy * k; for (let j = -w; j <= w; j++) this.R(k < 6 || Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) >= w - 0.5 ? '#3a8ab8' : '#9fe7ff', px - uy * j, py + ux * j); }
           else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
+          break;
+        }
+        case 'soulChain': { // Ketten fahren von links und rechts ins Bild auf die Karte, halten sie, lösen sich am Ende
+          const f = s.f, d = s.def || {}, tot = (d.chain || 0.35) + (d.split || 1), now = p * tot;
+          if (!f) break;
+          const tx = f.x, ty = f.y - 16, V = this.view || { x: 0, w: 216 }, in1 = Math.min(1, now / (d.chain || 0.35)), out = now > tot - 0.15 ? (tot - now) / 0.15 : 1;
+          const gap = now > (d.chain || 0.35) ? 7 : 0;
+          g.globalAlpha = Math.max(0, out);
+          this.chainPx(V.x - 4, ty - 30, tx - 4 - gap, ty, in1, t); this.chainPx(V.x + V.w + 4, ty - 26, tx + 4 + gap, ty, in1, t);
+          this.chainPx(V.x - 4, ty + 24, tx - 4 - gap, ty + 6, in1, t + 1); this.chainPx(V.x + V.w + 4, ty + 28, tx + 4 + gap, ty + 6, in1, t + 1);
+          if (in1 >= 1) { g.globalAlpha = 0.35 * out; this.disc(tx, f.y, 16, '#8a2aff', 9); }
+          g.globalAlpha = 1;
+          break;
+        }
+        case 'soulSnap': { // Karte schnappt zusammen: lila Schockwelle
+          this.ringPx(x, y - 14, 4 + p * 26, (4 + p * 26) * 0.7, p < 0.5 ? '#ffe0ff' : '#d45bff', 1.4);
+          if (p < 0.3) { g.globalAlpha = 1 - p / 0.3; this.disc(x, y - 14, 10, '#f5a3ff', 8); g.globalAlpha = 1; }
           break;
         }
         case 'solarFall': { // riesiger Strahl knallt herab, Lichtsäule wird breit und verblasst, Glutfleck am Boden

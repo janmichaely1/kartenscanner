@@ -110,7 +110,7 @@
       const tier = lo + Math.floor(rnd() * (6 - lo)), v = B.pickV(k, tier, rnd());
       if (!(tier === own && v === ownV) && B.atk(k, tier, v)) return { k, tier, v };
     }
-    return { k, tier: lo, v: lo === own ? 1 - ownV : 0 };
+    return { k, tier: lo, v: lo === own ? (ownV === 1 ? 0 : 1) : 0 };
   }
   // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set; ungenutzte bleiben, jede Zehnerstufe nur einmal
   function grantRerolls(run, nSets) {
