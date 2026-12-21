@@ -98,7 +98,7 @@
       { n: 'Blubbstrahl', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 65, vis: 'wave' },
-      { n: 'Tsunami', quake: true, arch: 'aoe', range: 100, r: 36, delay: 0.9, mult: 1.05, knock: 28, from: 'ground', vis: 'tsunami', shake: 0.35, flash: true }
+      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 0.9, mult: 1.05, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true } // v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
     ],
     // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
     ice: [
@@ -903,7 +903,7 @@
         }
         case 'beam': {
           let len = d.range; // Hindernisse stoppen den Strahl
-          for (const o of this.rocks) { if (!(o.hp > 0)) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w || 8) + o.r) { len = al; this.hitObst(o, a.dmg * (d.mult || 1)); } }
+          if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0)) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w || 8) + o.r) { len = al; this.hitObst(o, a.dmg * (d.mult || 1)); } }
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: p.ax, y: p.ay, x2, y2, w: d.w, ux: p.ux, uy: p.uy, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
           for (const f of this.foesOf(a)) {
