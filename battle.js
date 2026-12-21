@@ -208,7 +208,7 @@
       { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, allyHeal: 0.07, vis: 'beamSolar', cdMul: 0.55 },
       { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.7, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdMul: 1.34 },
       { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain' },
-      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 34, dur: 4, tick: 0.5, mult: 1.54, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdMul: 1.8 }
+      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 34, dur: 4, tick: 0.5, mult: 1.54, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdMul: 1.8, trees: 2 } // v124: lässt 2 Bäume wachsen, die bis Kampfende stehen
     ],
     electric: [
       { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
@@ -286,6 +286,8 @@
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
+  // Bäume (Laubbaum, Tanne, Palme): wenn sie zerstört werden, kippen sie zur Seite um
+  const TREES = new Set(['tree', 'pine', 'palm']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5;
   const PARA_DUR = 10, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung 10 s; Projektilschild platzt mit 50 % Schaden
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
@@ -309,7 +311,7 @@
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
-    tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 30, from: 'self', vis: 'tailSweep' },
+    tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 2.0, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3, cdAdd: 1, recoil: 0.1 }, // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdMul: 1.3 }, // v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
@@ -407,6 +409,7 @@
     if (d.stun) out.push('Betäubt das Ziel ' + String(d.stun).replace('.', ',') + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
+    if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen, die bis zum Kampfende stehen (ein Treffer fällt sie; umstürzende Bäume treffen alle darunter: 20 % der max. KP, 0,5 s betäubt)');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -580,7 +583,14 @@
     hitObst(o, d) {
       if (!(o.hp > 0) || o.until <= this.t) return;
       o.hp -= Math.max(1, Math.round(d)); o.hitT = this.t; this.events.push({ e: 'ohit', o, t: this.t });
-      if (o.hp <= 0) { o.hp = 0; o.until = this.t; this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t }); }
+      if (o.hp <= 0) {
+        o.hp = 0; o.until = this.t;
+        if (TREES.has(o.kind)) { // Baum kippt um: trifft alle, auf die er fällt
+          const dir = this.rnd() < 0.5 ? -1 : 1;
+          this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
+          this.pending.push({ treeHit: true, at: this.t + TREE_FALL, x: o.x, y: o.y, dir });
+        } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t });
+      }
     }
     alive() { return this.slots.filter(f => f && f.alive); }
     foesOf(a) { return this.alive().filter(x => x !== a && (!this.teams || x.team !== a.team)); }
@@ -867,6 +877,16 @@
       return n;
     }
     resolve(p) {
+      if (p.treeHit) { // umgestürzter Baum: 20 % der max. KP Schaden und 0,5 s betäubt, egal welches Team
+        const t = this.t;
+        for (const f of this.alive()) {
+          const along = (f.x - p.x) * p.dir; if (along < -4 || along > TREE_LEN || Math.abs(f.y - p.y) > 11) continue;
+          const dmg = Math.max(1, Math.round(f.maxHp * TREE_DMG)); this.hurt(f, dmg, 'tree', null);
+          if (f.alive) { f.st.stun = Math.max(f.st.stun || 0, t + TREE_STUN); f.st.root = Math.max(f.st.root || 0, t + TREE_STUN); f.kb = null; f.dash = null; }
+        }
+        this.events.push({ e: 'treeland', x: p.x + p.dir * TREE_LEN * 0.6, y: p.y, t });
+        return;
+      }
       const { a, b, def: d } = p, t = this.t;
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
@@ -1006,6 +1026,10 @@
           }
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
+          if (d.trees) for (let i = 0; i < d.trees; i++) { // Urwald: Bäume wachsen aus dem Boden und bleiben stehen (ein Treffer fällt sie)
+            const ang = (i / d.trees) * Math.PI * 2 + this.rnd() * 1.2, [tx, ty] = clampShape(this.arena.feet, z.x + Math.cos(ang) * d.r * 0.7, z.y + Math.sin(ang) * d.r * 0.45, 0.9);
+            this.rocks.push({ x: tx, y: ty, r: 8, kind: 'tree', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, grow: true });
+          }
           return;
         }
         case 'trap': { // Stachelfalle: bleibt liegen, trifft Gegner beim Hineinlaufen
@@ -1041,7 +1065,7 @@
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
       if (b.item === 'berry' && !b.berryUsed && b.hp > 0 && b.hp < b.maxHp * 0.3) { b.berryUsed = true; this.heal(b, Math.round(b.maxHp * 0.25)); this.events.push({ e: 'berry', f: b, t: this.t }); }
-      if (kind === 'burn' || kind === 'poison' || kind === 'lava' || kind === 'swamp' || kind === 'spikes') this.events.push({ e: 'dot', b, d, kind, t: this.t });
+      if (kind === 'tree' || kind === 'burn' || kind === 'poison' || kind === 'lava' || kind === 'swamp' || kind === 'spikes') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
@@ -1796,7 +1820,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = sim.arenaId && sim.arenaId !== 'classic' ? buildArenaBg(sim.arenaId) : buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
@@ -1859,7 +1883,12 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
+        } else if (ev.e === 'treefall') { // Baum kippt um
+          this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
+          this.burst(ev.o.x, ev.o.y - 4, 10, ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - 40, 'TIMBER!', '#ffcc33');
+        } else if (ev.e === 'treeland') { // Baum schlägt auf
+          this.burst(ev.x, ev.y - 2, 22, ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
         } else if (ev.e === 'break') { // Hindernis zerbricht
           const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
           this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
@@ -1984,6 +2013,11 @@
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
       for (const s of this.strikes) this.drawStrike(s, t);
+      this.felled = this.felled.filter(f => t - f.t0 < 1.4);
+      for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
+        const q = Math.min(1, (t - f.t0) / TREE_FALL), ang = q * q * Math.PI / 2 * f.dir, fade = t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
+        g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); g.restore();
+      }
       for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
       for (const f of this.impacts) this.drawImpact(f, t);
@@ -2508,6 +2542,12 @@
       if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
     }
     drawRock(o, t) {
+      if (o.obst && o.grow && t - o.t0 < 0.6) { // wächst aus dem Boden
+        const q = Math.max(0.05, (t - o.t0) / 0.6), e = 1 - (1 - q) * (1 - q), g = this.ctx;
+        g.save(); g.translate(o.x, o.y); g.scale(0.5 + 0.5 * e, e); g.translate(-o.x, -o.y); this.drawObstacle(o, t); g.restore();
+        if (Math.random() < 0.4) this.part(o.x + (Math.random() - 0.5) * 12, o.y, (Math.random() - 0.5) * 20, -10 - Math.random() * 15, 0.4, '#8a6a42', 1, 80);
+        return;
+      }
       if (o.obst) return this.drawObstacle(o, t);
       if (o.kind === 'volcano') return this.drawVolcano(o, t);
       const drop = Math.min(1, (t - o.t0) / 0.12), left = o.until - t, x = Math.round(o.x), y = Math.round(o.y);
