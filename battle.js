@@ -196,7 +196,8 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
-      { n: 'Eisschild', arch: 'proj', mult: 0.8, bubble: 8, cdMul: 0.9 },
+      // v137: Zapfenpanzer ersetzt Eisschild (gleiche Karten: varP 22,5 %): Eiszapfen kreisen um dich (20 % je Tick an sehr nahen Gegnern), die nächsten 3 Treffer gegen dich −30 %; endet danach oder nach 5 s; feste Abklingzeit 6 s
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 16, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 3, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.12, fall: 0.36, delay: 0.35, mult: 0.8, knock: 6, drop: 'hail', vis: 'shatter', cloud: true, cdUp: 1.3 },
@@ -426,6 +427,7 @@
     if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + String(d.trapCdBack).replace('.', ',') + ' s');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
+    if (d.armor) out.push('Eiszapfen kreisen um dich und treffen sehr nahe Gegner (' + pct(d.mult) + ' je Tick); die nächsten ' + d.armor + ' Treffer gegen dich machen ' + pct(d.armorCut || 0.3) + ' weniger Schaden; endet danach oder nach ' + d.dur + ' s');
     if (d.rally) out.push('Alle eigenen Pokémon im Radius (auch du) machen ' + String(d.rallyDur || 2.5).replace('.', ',') + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.cdFix) out.push('Feste Abklingzeit ' + String(d.cdFix).replace('.', ',') + ' s');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
@@ -738,7 +740,7 @@
         }
         if (t >= z.next) {
           z.next += d.tick;
-          const per = a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
+          const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
               let px, py;
@@ -855,6 +857,8 @@
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (b.st.shield > t) d *= 0.7;
+      const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
+      if (!o.self && a !== b && ia && ia.until > t && ia.n > 0) { d *= 1 - ia.cut; if (--ia.n <= 0) { ia.z.until = t; b.st.iceArmor = null; this.events.push({ e: 'armorBreak', f: b, t, x: b.x, y: b.y }); } }
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
@@ -1087,6 +1091,7 @@
           }
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
+          if (d.armor) { a.st.iceArmor = { n: d.armor, cut: d.armorCut || 0.3, until: z.until, z }; this.events.push({ e: 'armor', f: a, t, x: a.x, y: a.y }); } // Zapfenpanzer
           if (d.trees) for (let i = 0; i < d.trees; i++) { // Urwald: Bäume wachsen aus dem Boden und bleiben stehen (ein Treffer fällt sie)
             const ang = (i / d.trees) * Math.PI * 2 + this.rnd() * 1.2, [tx, ty] = clampShape(this.arena.feet, z.x + Math.cos(ang) * d.r * 0.7, z.y + Math.sin(ang) * d.r * 0.45, 0.9);
             this.rocks.push({ x: tx, y: ty, r: 8, kind: 'tree', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, grow: true });
@@ -1936,6 +1941,10 @@
           if (!ev.small) this.impact(ev.k, B.x, B.y, t, ev);
           else this.burst(B.x, B.y, 4, this.P(ev.k).slice(0, 3), 30, 0.3);
           this.num(B.x + (ev.quiet ? (Math.random() - 0.5) * 10 : 0), B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : ev.quiet ? '#d8d4e8' : '#ffffff');
+        } else if (ev.e === 'armor') {
+          this.burst(ev.x, ev.y - 12, 14, ['#ffffff', '#d4f6ff', '#9fe7ff'], 30, 0.5, 0); this.num(ev.x, ev.y - 30, 'ZAPFENPANZER', '#9fe7ff');
+        } else if (ev.e === 'armorBreak') {
+          this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
         } else if (ev.e === 'cleanse') {
@@ -3130,6 +3139,16 @@
         g.globalAlpha = 1; return;
       }
       switch (d.vis) {
+        case 'zIcicles': { // Eiszapfen kreisen um das Pokémon, hinten halb durchsichtig
+          const ia = z.a && z.a.st.iceArmor, n = 6;
+          g.globalAlpha = 0.25 * life; this.ringPx(x, y, r, r * 0.55, '#d4f6ff', 1); g.globalAlpha = Math.max(0.2, life);
+          for (let i = 0; i < n; i++) {
+            const a = t * 3 + i * Math.PI * 2 / n, px = x + Math.cos(a) * r, py = y - 10 + Math.sin(a) * r * 0.45, back = Math.sin(a) < 0;
+            g.globalAlpha = life * (back ? 0.5 : 1); this.icicle(px, py + 4, 9, 2);
+          }
+          if (ia) for (let i = 0; i < ia.n; i++) this.R('#9fe7ff', x - 4 + i * 4, y - 36, 2, 2); // verbleibende Panzer-Ladungen
+          g.globalAlpha = 1; break;
+        }
         case 'zThunder': { // Gewitterwolke über der Fläche, Regen, Wetterleuchten
           const cy = Math.max(12, y - 66), lit = z.flick && t - z.flick < 0.08;
           for (let i = 0; i < 30; i++) { const ang = i * 2.4, rr = r * Math.sqrt(((i * 7) % 30 + 1) / 30), gx = x + Math.cos(ang) * rr, gy = y + Math.sin(ang) * rr * 0.6, fall = ((t * 1.8 + i * 0.137) % 1), ry = cy + 6 + (gy - cy - 6) * fall; this.R('#8fa8ff', gx - fall * 3, ry, 1, 3); if (fall > 0.9) this.R('#c8d4ff', gx - 1, gy, 3, 1); }
