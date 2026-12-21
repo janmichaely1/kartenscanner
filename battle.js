@@ -307,7 +307,7 @@
     dreamMist: { k: 'psychic', n: 'Traumnebel', arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
-    crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 7, sr: 12, gap: 0.09, fall: 0.35, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'claws' },
+    crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
@@ -998,6 +998,7 @@
         }
         case 'multi': {
           if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken + d.cnt * d.gap });
+          if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
           if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
           for (let i = 0; i < d.cnt; i++) {
             const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, x = p.x + Math.cos(ang) * rr, y = p.y + Math.sin(ang) * rr * 0.75;
@@ -1844,7 +1845,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = sim.arenaId && sim.arenaId !== 'classic' ? buildArenaBg(sim.arenaId) : buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
@@ -1883,6 +1884,7 @@
         else if (ev.e === 'strike') this.strikeFx(ev);
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
+        else if (ev.e === 'flock') this.flocks.push(ev);
         else if (ev.e === 'zstrike' && ev.storm) this.stormBolt(ev);
         else if (ev.e === 'zstrike') this.strikeFx({ vis: 'bolt', k: ev.k, x: ev.x, y: ev.y, r: 8 });
         else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); if (ev.z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.2); }
@@ -1951,7 +1953,7 @@
       this.fx = this.fx.filter(f => t <= f.t1 + 0.05);
       this.casts = this.casts.filter(c => t <= c.t1);
       this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur);
-      this.drops = this.drops.filter(d => t <= d.t1); this.clouds = this.clouds.filter(c => t <= c.t1);
+      this.drops = this.drops.filter(d => t <= d.t1); this.clouds = this.clouds.filter(c => t <= c.t1); this.flocks = this.flocks.filter(c => t <= c.t1);
       this.banners = this.banners.filter(b => t <= b.t0 + 1.2);
       this.decals = this.decals.filter(d => t <= d.t0 + d.life);
       this.glows = this.glows.filter(g => t <= g.t0 + g.dur);
@@ -2042,6 +2044,13 @@
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
         const q = Math.min(1, (t - f.t0) / TREE_FALL), ang = q * q * Math.PI / 2 * f.dir, fade = t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
         g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); g.restore();
+      }
+      for (const c of this.flocks) { // Krähenschwarm: Vögel ziehen Kreise über dem Ziel, fliegen am Ende davon
+        const life = Math.min(1, (t - c.t0) / 0.3), away = Math.max(0, (t - (c.t1 - 0.5)) / 0.5);
+        for (let i = 0; i < 6; i++) {
+          const a = t * 2.4 + i * 1.047, rr = c.r * 1.6 + (i % 2) * 6, cx = c.x + Math.cos(a) * rr + away * (i % 2 ? 120 : -120), cy = c.y - 44 - (i % 3) * 5 + Math.sin(a) * rr * 0.35 - away * 60;
+          this.crowPx(cx, cy - (1 - life) * 40, Math.sin(a) < 0 ? 1 : -1, t * 14 + i, 1);
+        }
       }
       for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
@@ -2639,6 +2648,16 @@
       }
       g.globalAlpha = ga;
     }
+    // Krähe aus Pixeln: dir 1 = Blick nach rechts, flap = Flügelphase, s = Größe (1 oder 2)
+    crowPx(x, y, dir, flap, s = 1) {
+      x = Math.round(x); y = Math.round(y);
+      const R = (c, a, b, w = 1, h = 1) => this.R(c, dir > 0 ? x + a * s : x - (a + w) * s + s, y + b * s, w * s, h * s), up = Math.sin(flap) > 0;
+      R('#150820', -3, -1, 6, 3); R('#150820', -5, 0, 2, 1); R('#150820', -6, 1, 2, 1); // Rumpf und Schwanz
+      R('#150820', 2, -3, 3, 3); R('#ff4d4d', 3, -2); R('#ffb030', 5, -2, 2, 1); // Kopf, rotes Auge, Schnabel
+      if (up) { R('#2b1240', -2, -4, 4, 1); R('#2b1240', -3, -6, 3, 2); R('#150820', -4, -7, 2, 1); } // Flügel oben
+      else { R('#2b1240', -2, 2, 4, 1); R('#2b1240', -3, 3, 3, 2); R('#150820', -4, 5, 2, 1); } // Flügel unten
+      R('#3a2a50', -1, 0, 2, 1); // Glanz
+    }
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
     hailCloud(x, y, r, a, t) {
       if (a <= 0) return;
@@ -2690,7 +2709,12 @@
           this.R('#c87a3a', x - 3, sy + 40, 2, 4); this.R('#c87a3a', x + 2, sy + 40, 2, 4);
           break;
         }
-        case 'crow': { const cx = x - 30 * (1 - q), cy = y - 10 - 120 * (1 - q), fl = Math.floor(t * 18) % 2; this.sprite(CROW, cx - 8, cy - 5, { a: '#150820', b: '#ff4d4d' }, 2); if (fl) { this.R('#2b1240', cx - 6, cy - 8, 6, 2); } break; }
+        case 'crow': { // Krähe stößt im Bogen aus dem Schwarm herab, Krallen voran
+          const side = (Math.round(x) % 2) ? 1 : -1, e = 1 - q, cx = x - side * 46 * e, cy = y - 8 - 50 * e * e - Math.sin(q * Math.PI) * 6;
+          this.crowPx(cx, cy, side, t * 22 + x, 2);
+          if (q > 0.75) { this.R('#ffb030', cx - 2, cy + 6, 1, 2); this.R('#ffb030', cx + 2, cy + 6, 1, 2); } // Krallen ausgefahren
+          break;
+        }
         case 'candy': { const sy = y - 160 * (1 - q); this.sprite(CANDY, x - 9, sy - 5, { a: '#ffc2e8', b: '#ff8fd0', c: '#ffffff' }, 2); break; }
         case 'dragonDive': { // geflügelter Drache im Sturzflug
           const fx = x - 60 * (1 - q), fy = y - 16 - 190 * (1 - q);
@@ -2710,7 +2734,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2736,6 +2760,7 @@
         case 'erupt': for (let i = 0; i < 60; i++) this.part(x + (Math.random() - 0.5) * 8, y - 28, (Math.random() - 0.5) * 130, -60 - Math.random() * 120, 0.9 + Math.random() * 0.5, ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f', '#4a4048'][i % 5], i % 4 ? 1 : 2, 200); break;
         case 'rift': this.burst(x, y - 4, 30, ['#5a4a3e', '#2e241e', '#8a4dff', '#150820'], 70, 0.7, 80, 2); break;
         case 'dashLine': this.burst(ev.x2, ev.y2 - 12, 12, [P[0], P[1], '#ffffff'], 50, 0.3); break;
+        case 'crowPeck': for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 12, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 25, 0.9 + Math.random() * 0.4, ['#150820', '#2b1240', '#3a2a50', '#ff4d4d'][i % 4], i % 5 ? 1 : 2, 30); } break; // schwarze Federn stieben
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
         case 'glitter': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
         case 'sparks': case 'swing': this.burst(x, y - 8, 12, ['#ffffff', '#fff3b0', '#c8d0e0'], 80, 0.25); break;
@@ -2852,7 +2877,7 @@
           this.ringPx(x, y, r, r * 0.5, '#4a2280');
           break;
         }
-        case 'claws': {
+        case 'crowPeck': case 'claws': {
           for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3 - i * 0.35); if (q <= 0) continue; const x0 = x - 11 + i * 7, y0 = y - 28; for (let k = 0; k < q * 26; k++) { this.R('#150820', x0 + k * 0.6 - 1, y0 + k, 4, 1); this.R('#8a4dff', x0 + k * 0.6, y0 + k, 2, 1); this.R('#e0ccff', x0 + k * 0.6 + 1, y0 + k); } }
           break;
         }
