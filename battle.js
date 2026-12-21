@@ -252,7 +252,7 @@
       { n: 'Schuppenfalle', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
       { n: 'Drachenstoß', arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
       { n: 'Drachenodem', arch: 'beam', range: 110, w: 12, delay: 0.5, mult: 1.98, knock: 14, vis: 'beamFlame' },
-      { n: 'Drachenzorn', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 0.79, knock: 28, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.45, flash: true, cdMul: 1.4 }
+      { n: 'Drachenzorn', arch: 'melee', range: 25, mult: 1.0, knock: 10, vis: 'bigSlash', cdMul: 0.732, rage: 0.3, haste: 1, walkCd: true } // v130: Nahkampf, wird mit jedem Einsatz im Kampf um 30 % stärker, danach 1 s doppelt so schnell; Abklingzeit 2,5 s
     ],
     normal: [
       { n: 'Fürsorge', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.78 },
@@ -408,6 +408,7 @@
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
+    if (d.rage) out.push('Wird mit jedem Einsatz in diesem Kampf um ' + pct(d.rage) + ' stärker (stapelt)');
     if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
     if (d.stun) out.push('Betäubt das Ziel ' + String(d.stun).replace('.', ',') + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
@@ -793,6 +794,7 @@
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.haste) a.st.haste = t + d.haste;
+      if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
@@ -947,7 +949,7 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
-          this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
+          this.hitUnit(a, b, a.dmg * d.mult * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
           if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.kb = null; b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen
           break;
         }
