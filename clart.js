@@ -30,11 +30,14 @@
     wheel: rays('#7dff8a') +
       '<g class="evSpin" style="transform-origin:60px 44px"><circle cx="60" cy="44" r="30" fill="#3ddc84"/><path d="M60 44 L60 14 A30 30 0 0 1 90 44Z" fill="#ffd84a"/><path d="M60 44 L90 44 A30 30 0 0 1 60 74Z" fill="#ff9a3c"/><path d="M60 44 L60 74 A30 30 0 0 1 30 44Z" fill="#4a2280"/>' +
       '<circle cx="60" cy="44" r="30" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="44" r="5" fill="#fff"/></g><path d="M60 8 l-6 -6 h12z" fill="#fff" stroke="#333"/>' + spark(18, 66, 5) + spark(102, 22, 5),
-    shop: rays('#ffb6d9') +
-      '<ellipse cx="60" cy="84" rx="40" ry="4" fill="#000" opacity=".3"/><rect x="24" y="40" width="72" height="42" fill="#7a4a2a" stroke="#3a1d10" stroke-width="2"/>' +
-      '<rect x="32" y="50" width="56" height="18" fill="#2a1a10"/><circle cx="42" cy="59" r="5" fill="#ff5a5a"/><rect x="53" y="54" width="10" height="10" rx="2" fill="#4aa3ff"/><path d="M76 53 l6 6 -6 6 -6 -6z" fill="#3ddc84"/>' +
-      '<g class="evBob"><path d="M18 40 L28 18 H92 L102 40Z" fill="#fff"/>' + [0, 1, 2, 3, 4, 5, 6].map(i => '<path d="M' + (18 + i * 12) + ' 40 L' + (28 + i * 9.1).toFixed(1) + ' 18 H' + (37 + i * 9.1).toFixed(1) + ' L' + (30 + i * 12) + ' 40Z" fill="' + (i % 2 ? '#fff' : '#ff5a8a') + '"/>').join('') +
-      '<path d="M18 40 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0" fill="#ff5a8a"/></g>' + spark(14, 20, 5) + spark(108, 54, 4)
+    shop: rays('#ff8a8a') + // Pokémon-Center: weißes Haus, rotes Dach mit Pokéball, blaues Shop-Schild, Glastür
+      '<ellipse cx="60" cy="85" rx="46" ry="4" fill="#000" opacity=".3"/><rect x="16" y="34" width="88" height="49" fill="#f6f3ec" stroke="#7a6a64" stroke-width="2"/>' +
+      '<rect x="16" y="76" width="88" height="7" fill="#e8343c"/><rect x="22" y="46" width="18" height="14" rx="1" fill="#a8e0ff" stroke="#3a6a8a" stroke-width="1.5"/><rect x="80" y="46" width="18" height="14" rx="1" fill="#a8e0ff" stroke="#3a6a8a" stroke-width="1.5"/>' +
+      '<rect x="47" y="56" width="26" height="27" fill="#7fd0ff" stroke="#2e5a7a" stroke-width="2"/><path d="M60 56 V83" stroke="#2e5a7a" stroke-width="1.5"/><path d="M51 60 l4 -3 M64 60 l4 -3" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>' +
+      '<rect x="41" y="40" width="38" height="12" rx="2" fill="#2a74d8" stroke="#123a7a" stroke-width="1.5"/><text x="60" y="49.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" letter-spacing="1">SHOP</text>' +
+      '<path d="M8 36 L22 16 H98 L112 36Z" fill="#e8343c" stroke="#8a1418" stroke-width="2" stroke-linejoin="round"/><rect x="8" y="34" width="104" height="4" fill="#fff"/>' +
+      '<g class="evBob"><circle cx="60" cy="25" r="11" fill="#fff" stroke="#2a1a1a" stroke-width="2"/><path d="M49 25 A11 11 0 0 1 71 25Z" fill="#d8262e" stroke="#2a1a1a" stroke-width="2"/><circle cx="60" cy="25" r="3.5" fill="#fff" stroke="#2a1a1a" stroke-width="2"/></g>' +
+      spark(10, 58, 5) + spark(110, 60, 4) + spark(104, 12, 4)
   };
   const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
 

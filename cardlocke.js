@@ -7,8 +7,13 @@
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik']; // weitere Events hier ergänzen
-  const EVENT_W = { flunschlik: 0.5 }; // Gewicht je Event (Standard 1): Flunschliks Rache kommt halb so oft
-  function pickEvent(rnd) { const tot = EVENTS.reduce((a, k) => a + (EVENT_W[k] ?? 1), 0); let x = rnd() * tot; for (const k of EVENTS) { x -= EVENT_W[k] ?? 1; if (x < 0) return k; } return EVENTS[EVENTS.length - 1]; }
+  const EVENT_SHARE = { flunschlik: 0.02 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
+  function pickEvent(rnd) {
+    let x = rnd();
+    for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
+    const rest = EVENTS.filter(k => !EVENT_SHARE[k]), left = 1 - Object.values(EVENT_SHARE).reduce((a, v) => a + v, 0);
+    return rest[Math.min(rest.length - 1, Math.floor(x / left * rest.length))];
+  }
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
@@ -491,7 +496,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_W, at, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

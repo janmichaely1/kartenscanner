@@ -1681,6 +1681,9 @@ function clFlunArt(r, e) {
   });
   return '<div class="flunWait">🐟⚡</div>';
 }
+// Pokémon-Center-Shop: roter Kopf mit Pokéball, Regal mit Preisschildern (alter Preis durchgestrichen, heute 0 ₽)
+const clPcHead = () => '<div class="pcHead">' + ClArt.ball('pcBall') + '<span>Pokémon-Center-Shop</span>' + ClArt.ball('pcBall') + '</div>';
+const clPcPrice = k => { let h = 7; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (3 + h % 18) * 100; }; // fester Fantasiepreis je Item (300–2.000 ₽)
 function clEventHtml(s, r, P) {
   const e = r.event; let h = '';
   if (e.type === 'trader') {
@@ -1722,9 +1725,9 @@ function clEventHtml(s, r, P) {
     if (!e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
     if (e.pick && CL.ITEMS[e.pick]) {
       const it = CL.ITEMS[e.pick];
-      h += '<h3>🛍️ ' + esc(it.n) + '</h3><p class="muted">Wer soll es tragen? Jede Karte trägt höchstens ein Item, ein altes wird ersetzt.</p>' + clTeamList(s, 'data-buy') + '<button id="clItemBack">Anderes Item</button>';
-    } else h += '<h3>🛍️ Shop</h3><p class="muted">Such dir einen Gegenstand aus. Kostet nichts!</p><div class="shopItems">' +
-      e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k, 'shopIco') + '<b>' + esc(CL.ITEMS[k].n) + '</b><span class="muted">' + esc(CL.ITEMS[k].d) + '</span></button>').join('') + '</div><button id="clNo">Nichts nehmen</button>';
+      h += clPcHead() + '<div class="pcPicked">' + ClArt.itemIcon(e.pick, 'shopIco') + '<b>' + esc(it.n) + '</b></div><p class="pcHello">„Wer soll es tragen? Jede Karte trägt höchstens ein Item, ein altes wird ersetzt.“</p>' + clTeamList(s, 'data-buy') + '<button id="clItemBack">Anderes Item</button>';
+    } else h += clPcHead() + '<p class="pcHello">„Willkommen im Pokémon-Center! Heute ist alles gratis. Such dir etwas aus.“</p><div class="shopItems pcShelf">' +
+      e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k, 'shopIco') + '<b>' + esc(CL.ITEMS[k].n) + '</b><span class="muted">' + esc(CL.ITEMS[k].d) + '</span><span class="pcPrice"><s>' + clPcPrice(k).toLocaleString('de-DE') + ' ₽</s> 0 ₽</span></button>').join('') + '</div><button id="clNo">Danke, nichts</button>';
   } else if (e.type === 'flunschlik') {
     if (!e.lost) { const m = CL.flunschlik(r, Math.random); e.lost = m ? { id: m.id, level: m.level, shiny: !!m.shiny } : { none: true }; save(); }
     const c = e.lost.id && P[e.lost.id];
