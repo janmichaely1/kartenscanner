@@ -2,7 +2,7 @@
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
   const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
-  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, START_LEVEL = 3, SCAN_BOOST = 1.1;
+  const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
@@ -125,8 +125,22 @@
     const types = Object.keys(GYMS).filter(t => n[t] >= 3);
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance wieder ab 0,5 %
     if (!types.length) return null;
-    run.gym = { type: pickOne(types, rnd) };
+    run.gym = { type: pickOne(types, rnd), n: GYM_MIN + Math.floor(rnd() * (GYM_MAX - GYM_MIN + 1)), pick: [] }; // zufällige Anzahl Pokémon
     return run.gym;
+  }
+  // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
+  const gymNeed = run => run.gym ? Math.min(run.gym.n || GYM_MAX, run.team.length + (run.bank || []).length) : 0;
+  function toggleGymPick(run, id) {
+    if (!run.gym) return false;
+    const pk = run.gym.pick = run.gym.pick || [], i = pk.indexOf(id);
+    if (i >= 0) { pk.splice(i, 1); return true; }
+    if (pk.length >= gymNeed(run) || ![...run.team, ...(run.bank || [])].some(m => m.id === id)) return false;
+    pk.push(id); return true;
+  }
+  function gymReady(run) {
+    if (!run.gym) return false;
+    const own = new Set([...run.team, ...(run.bank || [])].map(m => m.id)); run.gym.pick = (run.gym.pick || []).filter(id => own.has(id)); // weg sind weg
+    return gymNeed(run) > 0 && run.gym.pick.length === gymNeed(run);
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
@@ -137,7 +151,7 @@
     }
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
     }
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
@@ -147,14 +161,15 @@
   function afterWin(run, res, rnd) {
     const won = run.stage, wasGym = !!run.gym, wasElite = !!run.elite;
     const levelUps = [];
-    for (const m of run.team) { // K.O.s zählen; genug K.O.s = Level-up
+    const gymPick = wasGym ? new Set(run.gym.pick || []) : null;
+    for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
       m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1); // Glücks-Ei: doppelt fürs Level-up
       while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
     }
-    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); }
+    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
-    if (wasGym) { for (const m of run.team) m.level++; run.badges.push(run.gym.type); run.gym = null; }
+    if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
     const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickOne(EVENTS, rnd) : null;
     if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +3 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
@@ -325,7 +340,7 @@
 
   const api = {
     BOOSTS, hasBoost, shinyRate, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
-    eventChance, gymChance, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
