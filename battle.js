@@ -248,7 +248,8 @@
       { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'hammerHit', bubble: 8, shake: 0.45, flash: true, cdMul: 1.39 }
     ],
     dragon: [
-      { n: 'Drachenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.59 },
+      // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
+      { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 40, delay: 0.4, mult: 0.4, knock: 8, from: 'self', vis: 'sound', rally: 0.2, rallyDur: 2.5, cdFix: 4.5, varP: 0.225 },
       { n: 'Schuppenfalle', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
       { n: 'Drachenstoß', arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
       { n: 'Drachenodem', arch: 'beam', range: 110, w: 12, delay: 0.5, mult: 1.98, knock: 14, vis: 'beamFlame' },
@@ -282,7 +283,7 @@
   // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
   const TRAP_P = 0.15, SHIELD_P = 0.3;
   const SCHILD = d => /schild/i.test(d && d.n || ''), SCHILD_P = 0.75; // v95: Attacken mit „Schild“ im Namen 25 % seltener
-  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; if (EXTRA[k] && EXTRA[k][tier - 1] && (r % 0.5) >= 0.5 * (1 - EXTRA_P)) return 2; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; if (EXTRA[k] && EXTRA[k][tier - 1] && (r % 0.5) >= 0.5 * (1 - EXTRA_P)) return 2; return r < (!d ? 0.5 : d.varP != null ? d.varP : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
@@ -371,6 +372,7 @@
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
 
   function cdFor(base, def, retreat) {
+    if (def.cdFix) return def.cdFix; // feste Abklingzeit (unabhängig von Rückzug und Stufe)
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
     return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
   }
@@ -424,6 +426,8 @@
     if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + String(d.trapCdBack).replace('.', ',') + ' s');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
+    if (d.rally) out.push('Alle eigenen Pokémon im Radius (auch du) machen ' + String(d.rallyDur || 2.5).replace('.', ',') + ' s lang +' + pct(d.rally) + ' Schaden');
+    if (d.cdFix) out.push('Feste Abklingzeit ' + String(d.cdFix).replace('.', ',') + ' s');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
@@ -572,7 +576,7 @@
       [f.x, f.y] = this.spawnPos(ang, rr);
       if (f.mew) this.mewRoll(f);
       f.trig = trigOf(f.def, f.k);
-      f.mspd = 26 * (2.4 / (f.def && f.def.walkCd && f.def.cdMul ? f.cd / f.def.cdMul : f.cd)); // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
+      f.mspd = 26 * (2.4 / (f.def && f.def.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : f.def && f.def.walkCd && f.def.cdMul ? f.cd / f.def.cdMul : f.cd)); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
@@ -847,6 +851,7 @@
         if (b.resist.includes(a.type)) d *= 0.8;
         if ((def.k || a.k) === 'fighting' && rnd() < 0.2) { d *= 1.6; crit = true; }
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
+        if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (b.st.shield > t) d *= 0.7;
@@ -1005,6 +1010,7 @@
           if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
+          if (d.rally) for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
@@ -1930,6 +1936,8 @@
           if (!ev.small) this.impact(ev.k, B.x, B.y, t, ev);
           else this.burst(B.x, B.y, 4, this.P(ev.k).slice(0, 3), 30, 0.3);
           this.num(B.x + (ev.quiet ? (Math.random() - 0.5) * 10 : 0), B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : ev.quiet ? '#d8d4e8' : '#ffffff');
+        } else if (ev.e === 'rally') {
+          const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
         } else if (ev.e === 'cleanse') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 14, ['#ffffff', '#c8ffb0', '#7ad84a', '#aef0ff'], 30, 0.6, -30); this.num(x, y - 30, 'GEREINIGT', '#a6f08a');
         } else if (ev.e === 'evade') {
