@@ -159,7 +159,7 @@
     ],
     normal: [
       { n: 'Sternschuss', arch: 'proj' },
-      { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.95, knock: 14, vis: 'dashLine', shake: 0.12 },
+      { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
       { n: 'Hyperstrahl', arch: 'beam', range: 140, w: 14, delay: 0.8, mult: 1.2, knock: 24, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8 }
