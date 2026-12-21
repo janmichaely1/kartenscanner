@@ -42,8 +42,12 @@
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
   const rarTier = r => B.rarTier(r);
   function power(c) { const b = B.rarMul(c) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * B.effDmg(c) * b * b; }
+  // Super Art Rares (2 Sterne) werden ohne ihren Seltenheitsbonus eingeordnet: sie können dadurch vergleichsweise früh auftauchen,
+  // bleiben aber durch STAR_CHANCE und TIER_CHANCE (Gold) sehr selten. Im Kampf zählt der volle Bonus.
+  const SAR_EARLY = c => (c.stars || 0) >= 2;
+  function rankPower(c) { if (!SAR_EARLY(c)) return power(c); const b = c.ex ? EX_MALUS : 1; return (c.hp || 60) * B.effDmg(c) * b * b; }
   function rank(poolMap) {
-    const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: power(c) }));
+    const list = Object.values(poolMap || {}).filter(c => c && !c.skip && c.id).map(c => ({ ...c, power: rankPower(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
     const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
     return list;
@@ -57,7 +61,9 @@
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Stufe Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer
   const GATE = { stage1: 16, stage2: 36, ex: 50, mega: 80 }, GATE_FOE = { stage1: 13, stage2: 30, ex: 42, mega: 67 };
-  function minStage(c, g = GATE) {
+  // Super Art Rares: halbe Sperrstufe (z. B. V/ex-Alternate-Art ab Stufe 25 statt 50)
+  function minStage(c, g = GATE) { const m = minStage0(c, g); return SAR_EARLY(c) ? Math.max(1, Math.round(m / 2)) : m; }
+  function minStage0(c, g) {
     const en = String(c.en || c.name || '');
     if (/^mega\s/i.test(en)) return g.mega;
     if (c.ex || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(en.trim())) return g.ex;

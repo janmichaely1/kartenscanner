@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 93</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 94</p>
 </div></section>
 
 <!-- Scan -->
@@ -227,7 +227,7 @@ a{color:var(--acc)}
 @keyframes shineStar{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
 
 /* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), Full Arts auf der ganzen Karte (.full).
-   Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · Polarlicht-Schimmer · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
+   Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}
 .aniWrap{position:relative;display:inline-block;flex:none;line-height:0;border-radius:6px}
 .clRow .aniWrap{border-radius:5px}.clList .aniWrap,.bankTile .aniWrap{border-radius:4px}
@@ -245,8 +245,6 @@ a{color:var(--acc)}
   -webkit-mask:radial-gradient(circle,#000 6%,transparent 58%);mask:radial-gradient(circle,#000 6%,transparent 58%);animation:aniSpin 22s linear infinite}
 .aniWrap.full .aniRays{top:22%}
 @keyframes aniSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
-.aniPrism{position:absolute;inset:0;mix-blend-mode:soft-light;opacity:.6;background:linear-gradient(115deg,#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8);background-size:300% 300%;animation:aniPrism 6s linear infinite}
-@keyframes aniPrism{from{background-position:0 0}to{background-position:150% 0}}
 .aniGlow{position:absolute;inset:0;mix-blend-mode:screen;animation:aniDrift 7s ease-in-out infinite alternate;
   background:radial-gradient(26% 13% at 30% 21%,rgba(255,236,170,.6),transparent 70%),radial-gradient(22% 11% at 72% 40%,rgba(150,215,255,.5),transparent 70%)}
 .aniWrap.full .aniGlow{background:radial-gradient(38% 26% at 30% 28%,rgba(255,236,170,.5),transparent 70%),radial-gradient(32% 22% at 72% 66%,rgba(150,215,255,.42),transparent 70%)}

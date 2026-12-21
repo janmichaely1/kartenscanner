@@ -925,7 +925,7 @@ function battleCards(s) {
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
     if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, rar: c.rarEn || c.rarity || '', stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) });
+    out.push(Battle.sarFix({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, rar: c.rarEn || c.rarity || '', stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) }));
   }
   out.noImg = noImg;
   return out;
@@ -1088,7 +1088,7 @@ const clPoolIdCache = new WeakMap();
 function clPoolMap(s) {
   const P = clPool[s.lang] || {}, out = {};
   const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || [])].map(m => m.id)); // eigene Karten (Team und Pokéball) bleiben sichtbar
-  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && (P[id].ik === 1 || team.has(id))) out[id] = { ...P[id], id };
+  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && (P[id].ik === 1 || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
   return out;
 }
 // Testzugang (Browser-Tests), sonst ungenutzt
@@ -1151,7 +1151,7 @@ const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity); // Rahmenfarbe nac
 const clFull = c => (c?.stars || 0) > 0 || CL.rarTier(c?.rarEn || c?.rarity) >= 4;
 const ANI_MOTES = [[14, 7, 5.6, -0.4, '#ffe27a'], [27, 5, 6.8, -3.1, '#8ff6ff', 1], [41, 8, 5.1, -1.7, '#ff9cf0'], [55, 5, 7.4, -5.2, '#ffffff', 1], [66, 7, 6.2, -2.4, '#b9a4ff'],
   [78, 6, 5.4, -4.4, '#9dffc8'], [86, 5, 7.9, -0.9, '#ffe27a', 1], [34, 4, 8.6, -6.3, '#ffffff'], [70, 4, 6.9, -3.8, '#ffc0f4']]; // links %, Größe %, Dauer s, Start s, Farbe, Stern
-const clAniFx = () => '<span class="aniRays"></span><span class="aniPrism"></span><span class="aniGlow"></span><span class="aniPulse"></span>' +
+const clAniFx = () => '<span class="aniRays"></span><span class="aniGlow"></span><span class="aniPulse"></span>' +
   ANI_MOTES.map(([x, s, t, d, c, st]) => '<i' + (st ? ' class="st"' : '') + ' style="--x:' + x + '%;--s:' + s + '%;--t:' + t + 's;--d:' + d + 's;--c:' + c + '"></i>').join('');
 const clAniLayers = src => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span><span class="aniRing" aria-hidden="true"></span>';
 // Team-Porträt im Hub: das Porträt zeigt ohnehin nur das Bild, also lebt das ganze Porträt

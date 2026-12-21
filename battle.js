@@ -285,7 +285,7 @@
     tentacle: { k: 'water', n: 'Tentakelgriff', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
     bloom: { k: 'grass', n: 'Riesenblüte', arch: 'aoe', self: true, r: 34, delay: 0.5, mult: 0.85, knock: 14, heal: 0.1, from: 'self', vis: 'bloom' },
     woodHammer: { k: 'grass', n: 'Holzhammer', arch: 'aoe', range: 50, r: 26, delay: 1.0, mult: 1.35, knock: 26, from: 'sky', fall: 'log', vis: 'quake', shake: 0.35, cdMul: 1.6 },
-    magnet: { k: 'electric', n: 'Magnetfeld', arch: 'zone', range: 100, r: 26, dur: 2.6, tick: 0.4, mult: 0.9, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet' },
+    magnet: { k: 'electric', n: 'Magnetfeld', arch: 'zone', range: 100, r: 26, dur: 2.08, tick: 0.4, mult: 0.99, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet', cdUp: 1.1 }, // v94: Abklingzeit +10 %, Dauer −20 %, Schaden +10 %
     thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
     psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1.15, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdMul: 2.3, shake: 0.35, flash: true },
     dreamMist: { k: 'psychic', n: 'Traumnebel', arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
@@ -302,6 +302,11 @@
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'beam', range: 90, w: 8, delay: 0.45, mult: 0.9, knock: -18, vis: 'ribbons' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
+  // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
+  const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
+  for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
+  for (const k in VAR) VAR[k].forEach(areaUp);
+  Object.values(SIG).forEach(areaUp);
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
   const LOOKS = {
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
@@ -343,7 +348,7 @@
 
   function cdFor(base, def, retreat) {
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
-    return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)); // mächtige Angriffe laden länger
+    return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1); // mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
   }
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
@@ -382,8 +387,9 @@
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
     if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
-    if (d.cdMul && d.cdMul > 1.3) out.push('Sehr langsam: lange Abklingzeit');
-    else if (d.cdMul && d.cdMul > 1) out.push('Etwas längere Abklingzeit');
+    const cdm = (d.cdMul || 1) * (d.cdUp || 1);
+    if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
+    else if (cdm > 1) out.push('Etwas längere Abklingzeit');
     return out;
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
@@ -397,11 +403,41 @@
     if (/uncommon/.test(r)) return 1;
     return 0;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Special Illustration Rare +40 %, Gold (Hyper, Mega Hyper, Gold, Futuristic) +35 %,
+  // Super Art Rares der Schwert-&-Schild-Ära: Alternate Arts von V, VMAX (besonderes Artwork, z. B. Giratina V 186).
+  // TCGdex führt sie nur als „Ultra Rare“ / „Secret Rare“ wie die normalen Full Arts, daher fest nach Karten-ID (Set → Nummern).
+  const SAR_ALT = {
+    swsh5: [146, 151, 153, 155, 168, 170], // Kampfstile
+    swsh6: [164, 166, 168, 170, 172, 174, 177, 179, 183, 185, 201, 203, 205], // Schaurige Herrschaft
+    swsh7: [167, 175, 180, 182, 184, 186, 189, 192, 194, 196, 198, 205, 209, 212, 215, 218, 220], // Drachenwandel
+    swsh8: [245, 251, 252, 255, 257, 266, 269, 270, 271], // Fusionsangriff
+    swsh9: [154, 156, 162, 166], // Strahlende Sterne
+    swsh10: [161, 163, 167, 172, 175, 177], // Astralglanz
+    'swsh10.5': [72, 74], // Pokémon GO
+    swsh11: [177, 180, 184, 186], // Verlorener Ursprung
+    swsh12: [177, 181, 184, 186], // Silberne Sturmwinde
+    swshp: ['SWSH179', 'SWSH180', 'SWSH181', 'SWSH182', 'SWSH183', 'SWSH184'] // Promos (Evoli-Entwicklungen)
+  };
+  const SAR_SET = new Set(Object.entries(SAR_ALT).flatMap(([s, l]) => l.map(n => s + '-' + String(n).toUpperCase())));
+  const SAR_RAR = 'Special Illustration Rare';
+  function isSarId(id) {
+    id = String(id || ''); const i = id.lastIndexOf('-'); if (i < 0) return false;
+    const loc = id.slice(i + 1), n = /^\d+$/.test(loc) ? String(parseInt(loc, 10)) : loc.toUpperCase();
+    return SAR_SET.has(id.slice(0, i) + '-' + n);
+  }
+  // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
+  function sarFix(c) {
+    if (!c || !isSarId(c.id)) return c;
+    c.stars = 2; c.sarAlt = true;
+    if ('rar' in c) c.rar = SAR_RAR;
+    if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
+    return c;
+  }
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare) +54 % (v94: 1,4 × 1,1), Gold (Hyper, Mega Hyper, Gold, Futuristic) +35 %,
   // Art Rare (Illustration Rare) +35 %, Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
+  const SAR_MUL = 1.54;
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
-    if (st >= 2 || /special illustration|spezial-?illustration/.test(r)) return 1.4;
+    if (st >= 2 || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
     if (/hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
     if (st === 1 || /illustration/.test(r)) return 1.35;
     if (/mega attack/.test(r)) return 1.25;
@@ -437,7 +473,7 @@
   const scoped = (d, k, it) => it === 'scope' && !d.self && !d.dash ? { ...d, range: (d.range || RANGE[k] || 60) * SCOPE } : d;
   function makeFighter(c) {
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
-    // Basiswerte (KP, Schaden): Art Rare +20 %, Super Art Rare +35 %, ex-Karten −20 %, dazu +5 % pro Level; Art Rare macht zusätzlich +10 % Schaden
+    // Basiswerte (KP, Schaden): Bonus nach Seltenheit (rarMul), ex-Karten −20 %, dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
@@ -1952,9 +1988,7 @@
         const off = Math.sin(t * 2.7 + j * 0.38 + s) * 0.7 + Math.sin(t * 1.3 - j * 0.15) * 0.35;
         try { ctx.drawImage(im, x0, y0 + j * rh, w, rh, dx - 1.5 + off, dy + j * dr, dw + 3, dr + 0.08); } catch (e) { }
       }
-      const hh = (t * 60 + s * 40) % 360, g = ctx.createLinearGradient(dx, dy, dx + dw, dy + dh);
-      g.addColorStop(0, 'hsl(' + hh + ',100%,65%)'); g.addColorStop(0.5, 'hsl(' + (hh + 120) % 360 + ',100%,65%)'); g.addColorStop(1, 'hsl(' + (hh + 240) % 360 + ',100%,65%)');
-      ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.45; ctx.fillStyle = g; ctx.fillRect(dx, dy, dw, dh);
+      // v94: kein Regenbogen-Schimmer mehr über dem Bild
       const p = (t * 0.35 + s * 0.17) % 1, ly = dy + p * dh * 1.6 - dh * 0.3; // Lichtwelle läuft langsam von oben nach unten
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * Math.sin(p * Math.PI); ctx.fillStyle = '#fff6d0'; ctx.fillRect(dx, Math.round(ly), dw, 2);
       ctx.restore();
@@ -2860,7 +2894,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
