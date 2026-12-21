@@ -183,7 +183,8 @@
       { n: 'Hitzewelle', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 1.04, knock: 14, from: 'self', vis: 'nova' },
       { n: 'Glutschild', arch: 'aoe', self: true, r: 34, delay: 0.3, mult: 0.7, knock: 10, from: 'self', vis: 'boom', bubble: 8, cdMul: 0.75 },
       { n: 'Flammensäule', arch: 'aoe', range: 100, r: 20, delay: 0.75, mult: 1.69, knock: 18, from: 'ground', vis: 'erupt', shake: 0.3 },
-      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 34, dur: 3.6, tick: 0.4, mult: 0.44, pull: 18, from: 'proj', delay: 0.4, vis: 'zFire', cdMul: 1.7 }
+      // v98: beschwört 4 Feuerwirbel irgendwo auf der Karte, die 5 s langsam umherwandern; Abklingzeit 8 s bei Rückzug 2 (Stufe 5)
+      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 26, dur: 5, tick: 0.4, mult: 0.75, pull: 12, swarm: 4, wander: 14, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 2.342 }
     ],
     water: [
       { n: 'Blasenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.45 },
@@ -369,7 +370,7 @@
       proj: 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
-      zone: 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
+      zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner hindurch', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
@@ -568,6 +569,16 @@
       for (const o of this.rocks) { const dx = f.x - o.x, dy = (f.y - o.y) / 0.75, d = Math.hypot(dx, dy), m = o.r + 9; if (d < m) { const k = d ? m / d : 1; f.x = o.x + (d ? dx * k : m); f.y = o.y + (d ? dy * k : 0) * 0.75; } }
     }
     clamp(f) { [f.x, f.y] = clampShape(this.arena.feet, f.x, f.y); }
+    // zufällige Stelle in der Arena (m: Abstand zum Rand)
+    randomSpot(m = 0) {
+      const sh = this.arena.feet, pts = sh.e ? [[sh.e[0] - sh.e[2], sh.e[1] - sh.e[3]], [sh.e[0] + sh.e[2], sh.e[1] + sh.e[3]]] : sh.p;
+      const x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0])), y0 = Math.min(...pts.map(q => q[1])), y1 = Math.max(...pts.map(q => q[1]));
+      for (let i = 0; i < 40; i++) {
+        const x = x0 + m + this.rnd() * Math.max(1, x1 - x0 - 2 * m), y = y0 + m + this.rnd() * Math.max(1, y1 - y0 - 2 * m);
+        if (inShape(sh, x, y) && inShape(sh, x + m, y) && inShape(sh, x - m, y) && inShape(sh, x, y + m) && inShape(sh, x, y - m)) return [x, y];
+      }
+      return clampShape(sh, (x0 + x1) / 2, (y0 + y1) / 2);
+    }
     move(f, dt) {
       const t = this.t;
       if (t - f.enterT < 0.5) return;
@@ -640,6 +651,11 @@
         const z = this.zones[i], d = z.def, a = z.a;
         if (t > z.until || (z.attach && !a.alive)) { this.zones.splice(i, 1); continue; }
         if (z.attach) { z.x = a.x; z.y = a.y; }
+        if (z.vx != null) { // wandernder Wirbel: prallt am Arenarand ab und schlägt eine neue Richtung ein
+          const nx = z.x + z.vx * dt, ny = z.y + z.vy * dt;
+          if (inShape(this.arena.feet, nx, ny)) { z.x = nx; z.y = ny; }
+          else { const [cx, cy] = this.randomSpot(20), l = Math.hypot(cx - z.x, cy - z.y) || 1, sp = d.wander || 14; z.vx = (cx - z.x) / l * sp; z.vy = (cy - z.y) / l * sp; }
+        }
         if (z.trap) {
           for (const f of this.foesOf(a)) {
             const inn = ell(f.x, f.y, z.x, z.y) <= z.r;
@@ -912,6 +928,14 @@
           break;
         }
         case 'zone': {
+          if (d.swarm) { // mehrere Wirbel an zufälligen Stellen der Arena, jeder wandert langsam in eine eigene Richtung
+            for (let i = 0; i < d.swarm; i++) {
+              const [zx, zy] = this.randomSpot(10), ang = this.rnd() * Math.PI * 2;
+              const z = { def: d, a, x: zx, y: zy, r: d.r, t0: t + i * 0.12, until: t + d.dur, next: t + 0.05 + i * 0.1, vx: Math.cos(ang) * d.wander, vy: Math.sin(ang) * d.wander * 0.75 };
+              this.zones.push(z); this.events.push({ e: 'zone', z, t });
+            }
+            return;
+          }
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           return;
