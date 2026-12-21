@@ -380,66 +380,73 @@
   }
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
-  // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
-  const TYPE_FX = { fire: '20 % je Treffer: verbrennt Gegner (5 % ihrer max. KP pro Sekunde, stapelt nicht)', water: '20 % je Treffer: verlangsamt Gegner', ice: '20 % je Treffer: verlangsamt Gegner, friert sie dabei oft kurz ein',
-    grass: '20 % je Treffer: heilt dich um 25 % des verursachten Schadens', electric: '20 % je Treffer: lähmt Gegner (10 s lang 30 % langsamer und 30 % längere Abklingzeit)', psychic: '20 % je Treffer: verwirrt Gegner (sie treffen sich dann evtl. selbst)',
-    dark: '20 % je Treffer: vergiftet Gegner (2 Schaden pro Giftstapel und Sekunde, stapelt)', metal: '20 % je Treffer: gibt dir kurz einen Schild (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP' };
+  // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
+  const TYPE_FX = { fire: '20 % je Treffer: verbrennt', water: '20 % je Treffer: verlangsamt', ice: '20 % je Treffer: verlangsamt, friert oft kurz ein',
+    grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
+    dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP' };
   const pct = x => Math.round(x * 100) + ' %';
   const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
+  // Lesbare Effekte einer Attacke: kurze Zeilen, einheitlich (Form, Schaden, Wirkung auf Gegner, Wirkung auf dich/Team, Typ-Effekt).
+  // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
+  const num = x => String(x).replace('.', ',');
   function describe(d) {
     if (!d) return [];
-    if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
+    if (d.metronome) return ['Metronom: jedes Mal eine zufällige Attacke irgendeines Typs und jeder Stufe'];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      melee: d.blink ? 'Verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
-      proj: d.volley ? d.volley + ' Geschosse kurz nacheinander auf ein Ziel' : d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel',
-      beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
+      melee: d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
+      beam: 'Strahl: trifft alle Gegner in einer Linie',
+      aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
-      zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
-      dashline: 'Rast in einer Linie durch alle Gegner hindurch',
-      blaze: 'Verbrennt alle Gegner im Spiel. Wer schon brennt, lodert stattdessen aus: ' + Math.round((d.burst || 2.5) * 100) + ' % Schaden, die Verbrennung endet',
-      soulChain: 'Lila Ketten fahren von beiden Seiten auf ein Ziel und reißen seine Karte ' + (d.split || 1) + ' s lang in zwei Hälften (es kann nichts tun)', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
+      zone: d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
+      dashline: 'Rast in einer Linie durch alle Gegner',
+      blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
+      soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
+      trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
+      volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
-    if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
-    else if (d.arch === 'blaze') { /* Schaden steht schon in der Beschreibung */ }
-    else if (d.arch === 'soulChain') out.push('Schaden: ' + pct(d.pct || 0.5) + ' der max. KP des Ziels, wenn sich die Karte wieder zusammenfügt');
-    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.volley ? ' je Geschoss' : '') + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
-    if (d.ride) out.push('Du reitest auf der Welle mit');
-    if (d.knock > 0) out.push('Stößt Gegner zurück' + (d.knock >= 26 ? ' (stark)' : ''));
-    if (d.knock < 0) out.push('Zieht Gegner zu dir heran');
-    if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
-    if (d.pull < 0) out.push('Drückt Gegner nach außen weg');
-    if (d.root) out.push('Hält Gegner fest' + (typeof d.root === 'number' ? ' (' + d.root + ' s)' : ''));
-    if (d.slow) out.push('Verlangsamt Gegner');
-    if (d.slowFor) out.push('Verlangsamt getroffene Gegner ' + String(d.slowFor).replace('.', ',') + ' s');
-    if (d.levitate) out.push('Lässt Gegner ' + d.levitate + ' s hilflos schweben und schmettert sie dann zu Boden');
-    if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
-    if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
-    if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
-    if (d.rage) out.push('Wird mit jedem Einsatz in diesem Kampf um ' + pct(d.rage) + ' stärker (stapelt)');
-    if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
-    if (d.stun) out.push('Betäubt das Ziel ' + String(d.stun).replace('.', ',') + ' s (kann sich nicht bewegen und nicht angreifen)');
+    // Schaden
+    if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
-    if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
-    if (d.column) out.push('Lässt an der Stelle eine Säule stehen (bis Kampfende, ein Treffer bringt sie zum Umkippen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
-    if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen, die bis zum Kampfende stehen (ein Treffer fällt sie; umstürzende Bäume treffen alle darunter: 20 % der max. KP, 0,5 s betäubt)');
-    if (d.stunFor) out.push('Betäubt Gegner, die hineinlaufen, ' + String(d.stunFor).replace('.', ',') + ' s');
-    if (d.burnAlways) out.push('Verbrennt jeden Gegner, der hineinläuft');
-    if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + String(d.trapCdBack).replace('.', ',') + ' s');
-    if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
-    if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
-    if (d.armor) out.push('Eiszapfen kreisen um dich und treffen sehr nahe Gegner (' + pct(d.mult) + ' je Tick); die nächsten ' + d.armor + ' Treffer gegen dich machen ' + pct(d.armorCut || 0.3) + ' weniger Schaden; endet danach oder nach ' + d.dur + ' s');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
-    if (d.rally) out.push('Alle eigenen Pokémon im Radius (auch du) machen ' + String(d.rallyDur || 2.5).replace('.', ',') + ' s lang +' + pct(d.rally) + ' Schaden');
-    if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
-    if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
-    if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
-    if (d.paraFix) out.push('Lähmt getroffene Gegner sicher für ' + d.paraFix + ' s (30 % langsamer, 30 % längere Abklingzeit)');
-    if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
-    if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
+    if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
+    // Wirkung auf Gegner
+    if (d.knock > 0) out.push(d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß');
+    if (d.knock < 0) out.push('Zieht Gegner heran');
+    if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
+    if (d.pull < 0) out.push('Drückt Gegner weg');
+    if (d.root) out.push(typeof d.root === 'number' ? 'Hält ' + num(d.root) + ' s fest' : 'Hält fest');
+    if (d.slow) out.push('Verlangsamt');
+    if (d.slowFor) out.push('Verlangsamt ' + num(d.slowFor) + ' s');
+    if (d.stun) out.push('Betäubt ' + num(d.stun) + ' s');
+    if (d.stunFor) out.push('Betäubt ' + num(d.stunFor) + ' s');
+    if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
+    if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
+    if (d.burnAlways) out.push('Verbrennt immer');
+    if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
+    if (d.lift) out.push('Hebt Gegner an: sie nehmen mehr Schaden');
+    if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
+    if (d.boulder) out.push('Fels bleibt ' + num(d.boulder) + ' s als Hindernis liegen');
+    if (d.column) out.push('Lässt eine Säule stehen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
+    if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
+    // Wirkung auf dich und dein Team
+    if (d.ride) out.push('Du reitest auf der Welle mit');
+    if (d.haste) out.push('Danach ' + num(d.haste) + ' s doppelt so schnell');
+    if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
+    if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
+    if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
+    if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
+    if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
+    if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
+    if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
+    if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
+    if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
+    if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + num(d.trapCdBack) + ' s');
     if (TYPE_FX[d.k] && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
-    // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke
     return out;
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
