@@ -110,7 +110,7 @@
       { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 46.8, dur: 5.2, tick: 0.5, mult: 1.032, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8, cdAdd: 1 }
     ],
     grass: [
-      { n: 'Rasierblatt', arch: 'proj' },
+      { n: 'Rasierblatt', arch: 'proj', mult: 0.7, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip' },
       { n: 'Blättersturm', arch: 'aoe', range: 85, r: 24, delay: 0.6, mult: 0.8, knock: 8, from: 'proj', vis: 'leafStorm', heal: 0.05 },
       { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
@@ -383,7 +383,7 @@
     if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      proj: d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse kurz nacheinander auf ein Ziel' : d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
@@ -393,7 +393,7 @@
     if (shape) out.push(shape);
     if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
     else if (d.arch === 'soulChain') out.push('Schaden: ' + pct(d.pct || 0.5) + ' der max. KP des Ziels, wenn sich die Karte wieder zusammenfügt');
-    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.volley ? ' je Geschoss' : '') + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.ride) out.push('Du reitest auf der Welle mit');
     if (d.knock > 0) out.push('Stößt Gegner zurück' + (d.knock >= 26 ? ' (stark)' : ''));
     if (d.knock < 0) out.push('Zieht Gegner zu dir heran');
@@ -785,6 +785,11 @@
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       this.pending.push({ at: t + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
+      for (let i = 1; i < (d.volley || 0); i++) { // Salve: weitere Geschosse kurz nacheinander aufs selbe Ziel
+        const t0 = t + i * (d.vgap || 0.1);
+        this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0, t1: t0 + delay });
+        this.pending.push({ at: t0 + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy });
+      }
       if (d.twin) { // zweiter Stern auf den nächsten anderen Gegner
         const c2 = this.foesOf(a).filter(f => f !== b).sort((f, g) => dist(f, a) - dist(g, a))[0];
         if (c2) {
