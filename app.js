@@ -1733,7 +1733,7 @@ function clStartFight() {
   clLog(r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', r.gym || r.elite ? 'lose' : 'gain');
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic' });
   clFightMap = new Map();
-  for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) clFightMap.set(j, f); } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
+  for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
   clRender(); // Porträts mit Ladebalken, Pop-up weg
   arena = new Battle.Arena($('clCanvas'), sim, {
     onFrame: clFrame,

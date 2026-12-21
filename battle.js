@@ -2035,16 +2035,19 @@
       if (f.alive && f.invulnUntil > t && Math.floor(t * 10) % 2) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 2, y - 2, FW + 4, 2); ctx.fillRect(x - 2, y + FH, FW + 4, 2); ctx.fillRect(x - 2, y - 2, 2, FH + 4); ctx.fillRect(x + FW, y - 2, 2, FH + 4); } // Fokusband: unverwundbar
       if (f.alive && f.st.para > t) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(Math.random() * FW), y + Math.floor(Math.random() * FH), 1, 1); }
       if (f.alive && f.st.poison && f.st.poison.until > t && f.st.poison.stacks > 1) { const lb = 'X' + f.st.poison.stacks, lw = textW(lb) + 3; ctx.fillStyle = '#2a0a3acc'; ctx.fillRect(x + FW - lw - 1, y + 1, lw, 7); text(ctx, lb, x + FW - lw + 1, y + 2, '#d89aff'); } // Giftstapel
-      if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - 3 + Math.sin(a) * 2), 1, 1); } }
-      const r = f.hp / f.maxHp;
-      ctx.fillStyle = '#000'; ctx.fillRect(x, y + FH + 1, FW, 4);
-      ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, y + FH + 2, FW - 2, 2);
-      ctx.fillStyle = r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, y + FH + 2, Math.max(0, Math.round((FW - 2) * r)), 2);
+      if (f.alive && f.st.conf) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillRect(Math.round(x + FW / 2 + Math.cos(a) * 8), Math.round(y - (this.sim.teams && f.team !== 'p' ? 10 : 3) + Math.sin(a) * 2), 1, 1); } }
+      const r = f.hp / f.maxHp, foeTop = this.sim.teams && f.team !== 'p', up = foeTop ? 6 : 0; // Teamkampf: Gegner roter Balken über der Karte
+      if (!f.hud || foeTop) { // f.hud: KP stehen schon im HUD unten, kein Balken auf dem Feld
+        const by = foeTop ? y - 6 : y + FH + 1;
+        ctx.fillStyle = '#000'; ctx.fillRect(x, by, FW, 4);
+        ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, by + 1, FW - 2, 2);
+        ctx.fillStyle = foeTop ? '#ff3b3b' : r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, by + 1, Math.max(0, Math.round((FW - 2) * r)), 2);
+      }
       // Level als Plakette im Bild unten links
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
       ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
-      if (f.elite && f.alive) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
-      if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7, '#d0d0e0'); }
+      if (f.elite && f.alive) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8 - up, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7 - up, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
+      if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7 - up, '#d0d0e0'); }
       if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
         const ay = y - 8 + Math.round(Math.sin(t * 4 + f.slot) * 1.2), ax = x + FW / 2;
         ctx.fillStyle = '#0a1a3a'; for (let i = 0; i < 5; i++) ctx.fillRect(ax - 5 + i, ay - 1 + i, 11 - 2 * i, 1);
