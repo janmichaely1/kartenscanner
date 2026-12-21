@@ -296,6 +296,7 @@
   // leap: Angreifer springt aufs Ziel · Optik angelehnt an Pixel-Effektpakete (Slashes, Impacts, Staub) von itch.io
   const SIG = {
     fireMane: { k: 'fire', n: 'Flammenmähne', arch: 'dashline', range: 70, len: 72, w: 12, delay: 0.35, mult: 0.95, knock: 16, vis: 'fireDash' },
+    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.5, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, shake: 0.4, flash: true }, // v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
     phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
     hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'aoe', range: 110, r: 22, delay: 0.7, mult: 1.1, knock: 24, from: 'proj', vis: 'boom', shake: 0.25, cdMul: 1.2 },
     tentacle: { k: 'water', n: 'Tentakelgriff', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
@@ -331,6 +332,7 @@
   Object.values(SIG).forEach(areaUp);
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
   const LOOKS = {
+    blaze: 'charmander charmeleon charizard magby magmar magmortar litwick lampent chandelure salandit salazzle sizzlipede centiskorch heatran cyndaquil quilava typhlosion',
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
     phoenix: 'moltres ho-oh fletchling fletchinder talonflame torchic combusken blaziken oricorio',
     hydroCannon: 'squirtle wartortle blastoise clauncher clawitzer remoraid octillery horsea seadra kingdra',
@@ -390,10 +392,12 @@
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner hindurch',
+      blaze: 'Verbrennt alle Gegner im Spiel. Wer schon brennt, lodert stattdessen aus: ' + Math.round((d.burst || 2.5) * 100) + ' % Schaden, die Verbrennung endet',
       soulChain: 'Lila Ketten fahren von beiden Seiten auf ein Ziel und reißen seine Karte ' + (d.split || 1) + ' s lang in zwei Hälften (es kann nichts tun)', trap: 'Legt ' + (d.self ? 'unter sich ' : '') + 'eine Stachelfalle für ' + (d.dur || 0) + ' s: trifft Gegner, die hineinlaufen', volcano: 'Vulkan bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     if (d.storm) out.push('Gewitterwolke: Blitze schlagen über die ganze Dauer verteilt ein');
+    else if (d.arch === 'blaze') { /* Schaden steht schon in der Beschreibung */ }
     else if (d.arch === 'soulChain') out.push('Schaden: ' + pct(d.pct || 0.5) + ' der max. KP des Ziels, wenn sich die Karte wieder zusammenfügt');
     else if (d.arch !== 'volcano') out.push('Schaden: ' + pct(m) + ' des Kartenschadens' + (d.volley ? ' je Geschoss' : '') + (d.arch === 'zone' ? ' pro Treffer' : d.arch === 'trap' ? ' je Betreten' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.ride) out.push('Du reitest auf der Welle mit');
@@ -425,7 +429,7 @@
     if (d.paraFix) out.push('Lähmt getroffene Gegner sicher für ' + d.paraFix + ' s (30 % langsamer, 30 % längere Abklingzeit)');
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
-    if (TYPE_FX[d.k]) out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
+    if (TYPE_FX[d.k] && d.arch !== 'blaze') out.push(d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
     const cdm = (d.cdMul || 1) * (d.cdUp || 1);
     if (d.cdAdd) out.push('Abklingzeit +' + String(d.cdAdd).replace('.', ',') + ' s');
     if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
@@ -1029,6 +1033,20 @@
           const lz = { ...d, arch: 'zone', dur: d.dur - 0.4, tick: 0.5, mult: d.lava, vis: 'zLava', under: true, knock: 0 };
           this.zones.push({ def: lz, a, x, y: y + 2, r: d.lr, t0: t, until: t + lz.dur, next: t + 0.4 });
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
+          break;
+        }
+        case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (250 %, Verbrennung endet)
+          for (const f of this.foesOf(a)) {
+            if (f.st.burn && f.st.burn.until > t) {
+              f.st.burn = null;
+              this.events.push({ e: 'strike', def: d, vis: 'blazeBig', k: a.k, x: f.x, y: f.y, r: 14, t, big: true, shake: d.shake, flash: d.flash });
+              this.hitUnit(a, f, a.dmg * d.burst, d, { fx: 0 });
+            } else {
+              f.st.burn = { until: t + 3.2, src: a };
+              this.events.push({ e: 'strike', def: d, vis: 'blazeSmall', k: a.k, x: f.x, y: f.y, r: 8, t, small: true });
+            }
+            hits++;
+          }
           break;
         }
         case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
@@ -2734,7 +2752,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { blazeBig: 0.9, blazeSmall: 0.6, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2760,6 +2778,8 @@
         case 'erupt': for (let i = 0; i < 60; i++) this.part(x + (Math.random() - 0.5) * 8, y - 28, (Math.random() - 0.5) * 130, -60 - Math.random() * 120, 0.9 + Math.random() * 0.5, ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f', '#4a4048'][i % 5], i % 4 ? 1 : 2, 200); break;
         case 'rift': this.burst(x, y - 4, 30, ['#5a4a3e', '#2e241e', '#8a4dff', '#150820'], 70, 0.7, 80, 2); break;
         case 'dashLine': this.burst(ev.x2, ev.y2 - 12, 12, [P[0], P[1], '#ffffff'], 50, 0.3); break;
+        case 'blazeBig': for (let i = 0; i < 50; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 60 + Math.random() * 120; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v, 0.6 + Math.random() * 0.5, ['#ffffff', '#ffe27a', '#ffb030', '#ff5a1a', '#c8401a'][i % 5], i % 3 ? 1 : 2, 60); } this.num(x, y - 46, 'AUSLODERN!', '#ff7a1a'); break;
+        case 'blazeSmall': for (let i = 0; i < 8; i++) this.part(x + (Math.random() - 0.5) * 8, y - 6, (Math.random() - 0.5) * 20, -20 - Math.random() * 25, 0.5, i % 2 ? '#ffb030' : '#ff5a1a', 1, -10); break;
         case 'crowPeck': for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 12, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 25, 0.9 + Math.random() * 0.4, ['#150820', '#2b1240', '#3a2a50', '#ff4d4d'][i % 4], i % 5 ? 1 : 2, 30); } break; // schwarze Federn stieben
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
         case 'glitter': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
@@ -2975,6 +2995,24 @@
           for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
           if (q < 1) for (let k = 0; k < 26; k++) { const w = k < 6 ? k * 0.5 : k > 22 ? 1 : 2.5, px = hx - ux * k, py = hy - uy * k; for (let j = -w; j <= w; j++) this.R(k < 6 || Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) >= w - 0.5 ? '#3a8ab8' : '#9fe7ff', px - uy * j, py + ux * j); }
           else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
+          break;
+        }
+        case 'blazeBig': { // krasse Stichflamme: schießt hoch, flackert, fällt in sich zusammen
+          const up = Math.min(1, p / 0.18), down = p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1, H = 78 * up * down, W = 11;
+          g.globalAlpha = 0.5 * down; this.disc(x, y, 18, '#ff7a1a', 9); g.globalAlpha = 1;
+          for (let k = 0; k < H; k++) {
+            const q = k / Math.max(1, H), w = W * (1 - q * 0.75) * (1 + 0.25 * Math.sin(t * 40 + k * 0.5)), sway = Math.sin(t * 18 + k * 0.15) * 2 * q;
+            const L = Math.round(x + sway - w), Wd = Math.max(1, Math.round(w * 2)), yy = Math.round(y - k);
+            this.R(q > 0.7 ? '#c8401a' : '#ff5a1a', L, yy, Wd, 1);
+            if (w > 2) this.R(q > 0.55 ? '#ff9a3c' : '#ffb030', L + 1, yy, Math.max(1, Wd - 2), 1);
+            if (w > 4 && q < 0.6) this.R(q < 0.25 ? '#ffffff' : '#ffe27a', Math.round(x + sway - w * 0.35), yy, Math.max(1, Math.round(w * 0.7)), 1);
+          }
+          if (Math.random() < 0.8) this.part(x + (Math.random() - 0.5) * 14, y - H * Math.random(), (Math.random() - 0.5) * 30, -40 - Math.random() * 40, 0.6, Math.random() < 0.5 ? '#ffb030' : '#ff5a1a', 1, -20);
+          break;
+        }
+        case 'blazeSmall': { // kleine Flamme an der Karte
+          const H = 14 * Math.min(1, p / 0.2) * (p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1);
+          for (let k = 0; k < H; k++) { const q = k / Math.max(1, H), w = 3.5 * (1 - q * 0.7) * (1 + 0.3 * Math.sin(t * 40 + k)); this.R(q > 0.6 ? '#ff5a1a' : '#ffb030', Math.round(x - w), Math.round(y - 2 - k), Math.max(1, Math.round(w * 2)), 1); if (q < 0.4) this.R('#ffe27a', Math.round(x - 1), Math.round(y - 2 - k), 2, 1); }
           break;
         }
         case 'soulChain': { // Ketten fahren von links und rechts ins Bild auf die Karte, halten sie, lösen sich am Ende
