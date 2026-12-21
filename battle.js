@@ -160,7 +160,7 @@
       { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 16, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.55, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4 }
     ],
     normal: [
-      { n: 'Sternschuss', arch: 'proj' },
+      { n: 'Sternschuss', arch: 'proj', twin: true, sure: true }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
@@ -377,7 +377,7 @@
     if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      proj: 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
+      proj: d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
@@ -765,6 +765,14 @@
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       this.pending.push({ at: t + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
+      if (d.twin) { // zweiter Stern auf den nächsten anderen Gegner
+        const c2 = this.foesOf(a).filter(f => f !== b).sort((f, g) => dist(f, a) - dist(g, a))[0];
+        if (c2) {
+          const dd2 = Math.hypot(c2.x - a.x, c2.y - a.y), del2 = 0.12 + dd2 / (PSPEED[a.k] || 150), u2x = dd2 ? (c2.x - a.x) / dd2 : 1, u2y = dd2 ? (c2.y - a.y) / dd2 : 0;
+          this.events.push({ e: 'cast', a, b: c2, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: c2.x, by: c2.y, ux: u2x, uy: u2y, t0: t, t1: t + del2 });
+          this.pending.push({ at: t + del2, a, b: c2, def: d, x: c2.x, y: c2.y, ax: a.x, ay: a.y, ux: u2x, uy: u2y });
+        }
+      }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
       if (!d.self && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
@@ -875,7 +883,7 @@
         case 'proj': {
           const rock = this.rocks.find(o => { const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); this.hitObst(rock, a.dmg); return; }
-          if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
+          if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1; break;
         }
         case 'melee': {
