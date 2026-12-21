@@ -240,7 +240,8 @@
     ],
     metal: [
       { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
-      { n: 'Krähenfüße', arch: 'trap', self: true, range: 85, r: 16, dur: 8, mult: 0.86, from: 'self', cdMul: 1.25 },
+      // v108: Klingenwurf ersetzt Krähenfüße: blitzschnelle Klinge (0,1 s), 50 %, danach 1 s doppelt so schnell; Abklingzeit 1 s bei Rückzug 2
+      { n: 'Klingenwurf', arch: 'proj', range: 80, mult: 0.5, delay: 0.1, pspeed: 320, haste: 1, cdMul: 0.34, walkCd: true },
       { n: 'Magnetbombe', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
       { n: 'Stahlstrahl', arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.34, knock: 12, vis: 'beamHyper' },
       { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'hammerHit', bubble: 8, shake: 0.45, flash: true, cdMul: 1.39 }
@@ -398,6 +399,7 @@
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
+    if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -544,7 +546,7 @@
       [f.x, f.y] = this.spawnPos(ang, rr);
       if (f.mew) this.mewRoll(f);
       f.trig = trigOf(f.def, f.k);
-      f.mspd = 26 * (2.4 / f.cd); f.tgt = null; f.retgt = 0;
+      f.mspd = 26 * (2.4 / (f.def && f.def.walkCd && f.def.cdMul ? f.cd / f.def.cdMul : f.cd)); // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
@@ -620,7 +622,7 @@
         const hx = (f.x - h.x) / (h.rx + 8), hy = (f.y - h.y) / (h.ry + 8), hd = Math.hypot(hx, hy) || 0.01, nx = hx / hd, ny = hy / hd;
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
-      const sp = f.mspd * (f.st.slow > t ? 0.55 : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
+      const sp = f.mspd * (f.st.haste > t ? 2 : 1) * (f.st.slow > t ? 0.55 : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f); this.clamp(f);
       f.moving = Math.hypot(vx, vy) > 0.2;
     }
@@ -740,7 +742,8 @@
       const aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y, dd = Math.hypot(aimX - a.x, aimY - a.y);
       const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
-      if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
+      if (d.arch === 'proj' && d.pspeed) delay = (d.delay || 0.1) + dd / d.pspeed; // eigenes Tempo (z. B. Klingenwurf)
+      else if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
       else if (d.from === 'proj') delay = 0.15 + dd / 140;
       else if (d.arch === 'melee') delay = d.dash ? 0.3 : 0.18;
       else delay = d.delay || 0.3;
@@ -754,6 +757,7 @@
         a.dash = { x: ex, y: ey, until: t + delay };
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
+      if (d.haste) a.st.haste = t + d.haste; // Klingenwurf: kurz doppelt so schnell
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
