@@ -306,7 +306,7 @@
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 7, sr: 12, gap: 0.09, fall: 0.35, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'claws' },
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash' },
-    kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 40, mult: 1.3, knock: 18, vis: 'bigSlash', cdMul: 1.2 },
+    kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 30, from: 'self', vis: 'tailSweep' },
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 2.0, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3, cdAdd: 1, recoil: 0.1 }, // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
@@ -400,6 +400,7 @@
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
     if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
+    if (d.stun) out.push('Betäubt das Ziel ' + d.stun + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -644,7 +645,7 @@
         if (!f.alive) continue;
         this.move(f, dt);
         if (f.moves.length > 1) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig) { this.attack(f); if (f.cur) f.cur.next = f.next; }
       }
       this.updateZones(dt);
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
@@ -879,7 +880,9 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
-          this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1; break;
+          this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
+          if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.kb = null; b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen
+          break;
         }
         case 'beam': {
           let len = d.range; // Hindernisse stoppen den Strahl
@@ -2157,6 +2160,7 @@
       if (f.alive && this.sim.arena.grass && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && this.sim.arena.grass.some(g => inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
       if (f.alive && f.st.bubble > t) { // Projektilschild: schillernde Blase um die Karte
