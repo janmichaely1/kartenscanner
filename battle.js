@@ -319,6 +319,8 @@
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
   for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
   for (const k in VAR) VAR[k].forEach(areaUp);
+  // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) { d.paraFix = 2; d.cdAdd = (d.cdAdd || 0) + 1; }
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
@@ -405,6 +407,7 @@
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
+    if (d.paraFix) out.push('Lähmt getroffene Gegner sicher für ' + d.paraFix + ' s (30 % langsamer, 30 % längere Abklingzeit)');
     if (d.para) out.push((d.para >= 1 ? 'Lähmt' : 'Kann lähmen (' + pct(d.para) + ')') + ': 10 s lang 30 % langsamer und 30 % längere Abklingzeit');
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
     if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
@@ -811,7 +814,7 @@
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
     }
-    paralyze(b) { const t = this.t; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = t + PARA_DUR; }
+    paralyze(b, dur = PARA_DUR) { const t = this.t; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct) {
       const al = this.alive().filter(f => f !== a && (this.teams ? f.team === a.team : false));
@@ -844,6 +847,7 @@
         this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
+        if (def.paraFix && f.alive) this.paralyze(f, def.paraFix); // Hammer-Attacken: lähmen sicher für kurze Zeit
         if (def.levitate && f.alive) { // Schwebebann: hochheben, festhalten, nach Ablauf herunterschmettern
           f.floatT0 = this.t; f.floatUntil = f.liftUntil = this.t + def.levitate; f.kb = null; f.dash = null;
           this.pending.push({ slamUnit: f, at: f.floatUntil, a, def });
