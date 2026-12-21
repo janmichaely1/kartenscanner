@@ -197,7 +197,8 @@
       { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
       { n: 'Eisschild', arch: 'proj', mult: 0.8, bubble: 8, cdMul: 0.9 },
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
-      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 32, cnt: 7, sr: 12, gap: 0.1, fall: 0.3, delay: 0.35, mult: 0.91, knock: 6, drop: 'comet', vis: 'shatter' },
+      // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
+      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.12, fall: 0.36, delay: 0.35, mult: 0.8, knock: 6, drop: 'hail', vis: 'shatter', cloud: true, cdUp: 1.3 },
       { n: 'Eiszeit', quake: true, arch: 'zone', range: 100, r: 36, dur: 4, tick: 0.5, mult: 1.29, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8 }
     ],
     grass: [
@@ -896,6 +897,7 @@
         }
         case 'multi': {
           if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken + d.cnt * d.gap });
+          if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
           for (let i = 0; i < d.cnt; i++) {
             const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, x = p.x + Math.cos(ang) * rr, y = p.y + Math.sin(ang) * rr * 0.75;
             const at = t + i * d.gap + d.fall;
@@ -1728,7 +1730,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = sim.arenaId && sim.arenaId !== 'classic' ? buildArenaBg(sim.arenaId) : buildStatic(); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2; // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
@@ -1766,6 +1768,7 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'strike') this.strikeFx(ev);
         else if (ev.e === 'drop') this.drops.push(ev);
+        else if (ev.e === 'cloud') this.clouds.push(ev);
         else if (ev.e === 'zstrike' && ev.storm) this.stormBolt(ev);
         else if (ev.e === 'zstrike') this.strikeFx({ vis: 'bolt', k: ev.k, x: ev.x, y: ev.y, r: 8 });
         else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); if (ev.z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.2); }
@@ -1826,7 +1829,7 @@
       this.fx = this.fx.filter(f => t <= f.t1 + 0.05);
       this.casts = this.casts.filter(c => t <= c.t1);
       this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur);
-      this.drops = this.drops.filter(d => t <= d.t1);
+      this.drops = this.drops.filter(d => t <= d.t1); this.clouds = this.clouds.filter(c => t <= c.t1);
       this.banners = this.banners.filter(b => t <= b.t0 + 1.2);
       this.decals = this.decals.filter(d => t <= d.t0 + d.life);
       this.glows = this.glows.filter(g => t <= g.t0 + g.dur);
@@ -1912,6 +1915,7 @@
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
       for (const s of this.strikes) this.drawStrike(s, t);
+      for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
@@ -2210,6 +2214,7 @@
         return;
       }
       if (d.arch === 'melee' || d.arch === 'chain') { if (!d.dash) this.orb(A.x + c.ux * 6, A.y + c.uy * 4, 1 + p * 1.5, P); return; }
+      if (d.arch === 'multi' && d.cloud) { this.marker(bx, by, d.r, P, t, p); this.hailCloud(bx, by, d.r, p, t); return; } // Hagelwolken ziehen auf
       if (d.arch === 'multi') { this.marker(bx, by, d.r, P, t, p); this.orb(A.x, A.y - 10 - p * 6, 1 + p * 3, P); return; }
       switch (d.from) {
         case 'proj': { const x = A.x + (bx - A.x) * p, y = A.y + (by - 14 - A.y) * p - Math.sin(p * Math.PI) * 12; this.orb(x, y, 2 + Math.floor(d.tier / 2), P); break; }
@@ -2457,7 +2462,24 @@
       this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08); if (z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.08);
       if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
+    // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
+    hailCloud(x, y, r, a, t) {
+      if (a <= 0) return;
+      const g = this.ctx, ga = g.globalAlpha, cy = y - 64, w = r * 1.05;
+      g.globalAlpha = ga * 0.25 * a; this.disc(x, y, r, '#1a2a44', r * 0.6); // Schatten am Boden
+      g.globalAlpha = ga * 0.92 * a;
+      for (let i = 0; i < 7; i++) { const q = i / 6 - 0.5, px = x + q * w * 1.7 + Math.sin(t * 1.3 + i) * 2, rr = w * (0.32 + 0.12 * Math.cos(i * 1.9)); this.disc(px, cy - Math.abs(Math.sin(i * 2.3)) * 4, rr, '#5a6478', rr * 0.55); }
+      for (let i = 0; i < 5; i++) { const q = i / 4 - 0.5, px = x + q * w * 1.3 + Math.sin(t * 1.7 + i * 2) * 2, rr = w * 0.26; this.disc(px, cy - 6, rr, '#8a94a8', rr * 0.5); this.disc(px - rr * 0.3, cy - 8, rr * 0.5, '#b8c2d4', rr * 0.25); }
+      g.globalAlpha = ga;
+    }
     drawFall(kind, x, y, q, P, t) {
+      if (kind === 'hail') { // Hagelkorn fällt fast senkrecht aus der Wolke
+        const hx = x - 6 * (1 - q), hy = y - 58 * (1 - q), sh = 1 + q * 3;
+        this.disc(x, y + 1, sh, '#0005', sh * 0.4);
+        for (let i = 1; i < 4; i++) this.R('#d4f6ff', hx - i * 0.6, hy - i * 3, 1, 2);
+        this.R('#3a8ab8', hx - 2, hy - 1, 4, 4); this.R('#9fe7ff', hx - 1, hy - 1, 3, 3); this.R('#ffffff', hx - 1, hy - 1, 1, 1);
+        return;
+      }
       const fx = x - 50 * (1 - q), fy = y - 190 * (1 - q), sh = 2 + q * 8;
       this.disc(x, y + 1, sh, '#0006', sh * 0.4);
       switch (kind) {
