@@ -500,7 +500,9 @@
     const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
-    const tier = tierOf(d0), sid = sigFor(c, k), def = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c, k, tier)) }, cdBase = cd;
+    let tier = tierOf(d0), sid = sigFor(c, k), def0 = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c, k, tier)) }, cdBase = cd;
+    // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und doppeltem Schaden
+    const def = sid === 'bellyFlop' && speciesKey(c.en || c.name) === 'snorlax' ? { ...def0, r: def0.r * 2, mult: def0.mult * 2, snorlax: true } : def0;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.pika ? 0.75 : 1); // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
