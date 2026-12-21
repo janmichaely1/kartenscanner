@@ -134,7 +134,7 @@
     fighting: [
       { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
-      { n: 'Erdbeben', arch: 'aoe', self: true, r: 36, delay: 0.4, mult: 0.8, knock: 12, from: 'self', vis: 'quake', shake: 0.45 },
+      { n: 'Erdbeben', arch: 'aoe', self: true, r: 72, delay: 0.4, mult: 0.8, knock: 12, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1 }, // v126: doppelte Fläche, verlangsamt 1 s
       { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, delay: 0.85, mult: 1.0, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 },
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.45, mult: 1.2, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true }
     ],
@@ -401,6 +401,7 @@
     if (d.pull < 0) out.push('Drückt Gegner nach außen weg');
     if (d.root) out.push('Hält Gegner fest' + (typeof d.root === 'number' ? ' (' + d.root + ' s)' : ''));
     if (d.slow) out.push('Verlangsamt Gegner');
+    if (d.slowFor) out.push('Verlangsamt getroffene Gegner ' + String(d.slowFor).replace('.', ',') + ' s');
     if (d.levitate) out.push('Lässt Gegner ' + d.levitate + ' s hilflos schweben und schmettert sie dann zu Boden');
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
@@ -868,7 +869,8 @@
         this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
-        if (def.paraFix && f.alive) this.paralyze(f, def.paraFix); // Hammer-Attacken: lähmen sicher für kurze Zeit
+        if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
+        if (def.slowFor && f.alive) f.st.slow = Math.max(f.st.slow || 0, this.t + def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
         if (def.levitate && f.alive) { // Schwebebann: hochheben, festhalten, nach Ablauf herunterschmettern
           f.floatT0 = this.t; f.floatUntil = f.liftUntil = this.t + def.levitate; f.kb = null; f.dash = null;
           this.pending.push({ slamUnit: f, at: f.floatUntil, a, def });
