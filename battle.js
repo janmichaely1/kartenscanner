@@ -307,7 +307,7 @@
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 40, mult: 1.3, knock: 18, vis: 'bigSlash', cdMul: 1.2 },
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 30, from: 'self', vis: 'tailSweep' },
-    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 1.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3 },
+    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 2.0, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3, recoil: 0.1 }, // v103: 200 % Schaden, kostet dich 10 % deiner max. KP
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 0.9, mult: 1.25, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdMul: 1.3 },
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'beam', range: 90, w: 8, delay: 0.45, mult: 0.9, knock: -18, vis: 'ribbons' },
@@ -396,6 +396,7 @@
     if (d.levitate) out.push('Lässt Gegner ' + d.levitate + ' s hilflos schweben und schmettert sie dann zu Boden');
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
+    if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff auf dich ganz und platzt dann (50 % deines Schadens an Gegnern in der Nähe)');
@@ -912,6 +913,7 @@
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
           if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
+          if (d.recoil && a.alive) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true }); // Rückschlag: kostet den Anwender einen Teil seiner max. KP
           break;
         }
         case 'multi': {
