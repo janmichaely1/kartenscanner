@@ -234,7 +234,8 @@
     ],
     dark: [
       { n: 'Giftspitzen', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.6, from: 'proj' },
-      { n: 'Schattenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 2.55 },
+      // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
+      { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1.1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.97, knock: 12, vis: 'phantomDash' },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
@@ -390,7 +391,8 @@
     if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      proj: d.volley ? d.volley + ' Geschosse kurz nacheinander auf ein Ziel' : d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel', melee: d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
+      melee: d.blink ? 'Verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt auf das Ziel zu und greift im Nahkampf an' : 'Nahkampf gegen ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse kurz nacheinander auf ein Ziel' : d.twin ? 'Zwei Geschosse: aufs Ziel und auf den nächsten weiteren Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       beam: 'Strahl in einer Linie, trifft alle Gegner darin', aoe: d.self ? 'Fläche rund um dich' : d.leap ? 'Springt auf die Gegner und trifft die Fläche beim Aufprall' : 'Fläche, trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.swarm ? 'Beschwört ' + d.swarm + ' Feuerwirbel irgendwo auf der Karte, die ' + (d.dur || 0) + ' s langsam umherwandern und alle darin immer wieder treffen' : 'Bleibende Fläche für ' + (d.dur || 0) + ' s, trifft alle darin immer wieder', chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
@@ -428,6 +430,7 @@
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.armor) out.push('Eiszapfen kreisen um dich und treffen sehr nahe Gegner (' + pct(d.mult) + ' je Tick); die nächsten ' + d.armor + ' Treffer gegen dich machen ' + pct(d.armorCut || 0.3) + ' weniger Schaden; endet danach oder nach ' + d.dur + ' s');
+    if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
     if (d.rally) out.push('Alle eigenen Pokémon im Radius (auch du) machen ' + String(d.rallyDur || 2.5).replace('.', ',') + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.cdFix) out.push('Feste Abklingzeit ' + String(d.cdFix).replace('.', ',') + ' s');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon in Reichweite (auch dich) von allen Zuständen: Verbrennung, Gift, Verlangsamung, Lähmung, Festhalten, Betäubung, Verwirrung');
@@ -794,6 +797,11 @@
       else if (d.from === 'proj') delay = 0.15 + dd / 140;
       else if (d.arch === 'melee') delay = d.dash ? 0.3 : 0.18;
       else delay = d.delay || 0.3;
+      if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
+        const [nx, ny] = this.clampXY(b.x + ux * 13, b.y + uy * 10, 0.97);
+        this.events.push({ e: 'blink', x0: a.x, y0: a.y, x1: nx, y1: ny, t });
+        a.x = nx; a.y = ny; a.dash = null; a.kb = null;
+      }
       if (d.dash) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 16); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + Math.min(delay, 0.28) }; }
       if (d.lift && b) { b.liftUntil = Math.max(b.liftUntil || 0, t + delay); }
       if (d.leap) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 10); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + delay }; a.leapT0 = t; a.leapT1 = t + delay; } // Sprung aufs Ziel
@@ -973,7 +981,7 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
-          this.hitUnit(a, b, a.dmg * d.mult * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
+          this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
           if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
         }
@@ -1941,6 +1949,9 @@
           if (!ev.small) this.impact(ev.k, B.x, B.y, t, ev);
           else this.burst(B.x, B.y, 4, this.P(ev.k).slice(0, 3), 30, 0.3);
           this.num(B.x + (ev.quiet ? (Math.random() - 0.5) * 10 : 0), B.y - 12, String(ev.d) + (ev.crit ? '!' : ''), ev.crit || ev.weak ? '#ff5a5a' : ev.quiet ? '#d8d4e8' : '#ffffff');
+        } else if (ev.e === 'blink') { // Hinterhalt: Schattenrauch am Start und am Ziel
+          this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
+          this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
         } else if (ev.e === 'armor') {
           this.burst(ev.x, ev.y - 12, 14, ['#ffffff', '#d4f6ff', '#9fe7ff'], 30, 0.5, 0); this.num(ev.x, ev.y - 30, 'ZAPFENPANZER', '#9fe7ff');
         } else if (ev.e === 'armorBreak') {
