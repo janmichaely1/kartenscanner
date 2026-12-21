@@ -371,10 +371,11 @@
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Lesbare Effekte einer Attacke (für die Übersicht in Cardlocke)
-  const TYPE_FX = { fire: 'Kann Gegner verbrennen: 5 % ihrer max. KP pro Sekunde, stapelt nicht', water: 'Kann Gegner verlangsamen', ice: 'Verlangsamt Gegner, kann sie kurz einfrieren',
-    grass: 'Heilt dich um einen Teil des verursachten Schadens', electric: 'Kann Gegner lähmen: 10 s lang 30 % langsamer und 30 % längere Abklingzeit', psychic: 'Kann Gegner verwirren (sie treffen sich dann evtl. selbst)',
-    dark: 'Kann Gegner vergiften: 2 Schaden pro Giftstapel und Sekunde, stapelt', metal: 'Gibt dir bei Treffer kurz einen Schild (−30 % Schaden)', fairy: 'Heilt dich bei Treffer ein wenig' };
+  const TYPE_FX = { fire: '20 % je Treffer: verbrennt Gegner (5 % ihrer max. KP pro Sekunde, stapelt nicht)', water: '20 % je Treffer: verlangsamt Gegner', ice: '20 % je Treffer: verlangsamt Gegner, friert sie dabei oft kurz ein',
+    grass: '20 % je Treffer: heilt dich um 25 % des verursachten Schadens', electric: '20 % je Treffer: lähmt Gegner (10 s lang 30 % langsamer und 30 % längere Abklingzeit)', psychic: '20 % je Treffer: verwirrt Gegner (sie treffen sich dann evtl. selbst)',
+    dark: '20 % je Treffer: vergiftet Gegner (2 Schaden pro Giftstapel und Sekunde, stapelt)', metal: '20 % je Treffer: gibt dir kurz einen Schild (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP' };
   const pct = x => Math.round(x * 100) + ' %';
+  const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
   function describe(d) {
     if (!d) return [];
     if (d.metronome) return ['Metronom: nutzt bei jedem Einsatz eine zufällige Attacke irgendeines Typs und jeder Stufe'];
@@ -826,16 +827,19 @@
       this.events.push({ e: 'allyHeal', a, f, t: this.t });
       this.heal(f, Math.round(f.maxHp * pct));
     }
+    // v120: Typ-Effekte treten bei jedem Treffer zu genau TYPE_P (20 %) ein, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
     typeEffect(a, b, d, ch, k = a.k) {
       const t = this.t, rnd = this.rnd;
+      if (!(ch > 0) || rnd() >= TYPE_P) return;
+      ch = 1;
       switch (k) {
-        case 'fire': if (b.alive && rnd() < ch) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
-        case 'water': if (rnd() < ch) b.st.slow = t + 4; break;
-        case 'ice': if (rnd() < ch) b.st.slow = t + 4; if (b.alive && rnd() < 0.12 * ch) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
+        case 'fire': if (b.alive) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
+        case 'water': b.st.slow = t + 4; break;
+        case 'ice': b.st.slow = t + 4; if (b.alive && rnd() < 0.6) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
-        case 'electric': if (b.alive && rnd() < 0.3 * ch) this.paralyze(b); break; // Lähmung 10 s
-        case 'psychic': if (rnd() < 0.35 * ch) b.st.conf = true; break;
-        case 'dark': if (b.alive && rnd() < ch) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
+        case 'electric': if (b.alive) this.paralyze(b); break; // Lähmung 10 s
+        case 'psychic': b.st.conf = true; break;
+        case 'dark': if (b.alive) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
         case 'metal': a.st.shield = t + 4; break;
         case 'fairy': this.heal(a, Math.round(a.maxHp * 0.08 * ch)); break;
       }
