@@ -132,7 +132,7 @@
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 20, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
-      { n: 'Steinwurf', arch: 'proj' },
+      { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
       { n: 'Erdbeben', arch: 'aoe', self: true, r: 36, delay: 0.4, mult: 0.8, knock: 12, from: 'self', vis: 'quake', shake: 0.45 },
       { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, delay: 0.85, mult: 1.0, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 },
@@ -404,7 +404,7 @@
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
     if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
     if (d.haste) out.push('Danach ' + d.haste + ' s lang doppelt so schnell unterwegs');
-    if (d.stun) out.push('Betäubt das Ziel ' + d.stun + ' s (kann sich nicht bewegen und nicht angreifen)');
+    if (d.stun) out.push('Betäubt das Ziel ' + String(d.stun).replace('.', ',') + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
@@ -898,7 +898,9 @@
           const rock = this.rocks.find(o => { const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); this.hitObst(rock, a.dmg); return; }
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
-          this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1; break;
+          const hd = this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1;
+          if (d.stun && hd > 0 && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.kb = null; b.dash = null; } // betäubt (z. B. Steinwurf)
+          break;
         }
         case 'melee': {
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
