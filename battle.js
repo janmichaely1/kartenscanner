@@ -147,7 +147,7 @@
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
-      { n: 'Stahlklingen', arch: 'proj' },
+      { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: 2.2, tick: 0.3, mult: 1.0, delay: 0.1, vis: 'zBlades' },
       { n: 'Schwertregen', arch: 'multi', range: 90, r: 28, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.45, knock: 6, drop: 'sword', vis: 'sparks' },
