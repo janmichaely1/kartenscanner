@@ -1358,9 +1358,9 @@ const CL_ICO = {
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
 function clBar() {
-  const r = cur?.cardlocke, k = clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
+  const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''], ['dmg', 'Schaden im letzten Kampf', CL_ICO.dmg, '']];
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''], ['dmg', clFightOn ? 'Schaden: letzter Kampf und jetzt' : 'Schaden im letzten Kampf', CL_ICO.dmg, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
 
@@ -1373,7 +1373,7 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr">' + body + '</div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', arena: 'Arena' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', arena: 'Arena' }[clSheet.k] || '');
   clSheetPlace(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
   if (clSheet.k === 'arena') { const b = el.querySelector('.bigMap'); if (b) clMiniPaint(b, arena?.sim?.arenaId || cur?.cardlocke?.arena || 'classic', arena?.sim); }
 }
@@ -1386,6 +1386,7 @@ function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem T
 function clSheetBody() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s), k = clSheet.k;
   if (k === 'card') return r?.team[clSheet.j] ? clShCard(s, r, P, clSheet.j) : null;
+  if (k === 'bcard') return r?.bank?.[clSheet.j] ? clShCard(s, r, P, clSheet.j, true) : null;
   if (k === 'menu') return clShMenu(s, r);
   if (k === 'log') { const a = clLogArr(); return '<h3>Log</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
   if (k === 'arena') { const ar = Battle.ARENAS[arena?.sim?.arenaId || r?.arena || 'classic'] || Battle.ARENAS.classic; return '<h3>' + ar.em + ' ' + esc(ar.n) + '</h3><canvas class="bigMap" aria-label="Karte der Arena"></canvas><p>' + esc(clArenaTags(ar)) + '.</p><p class="muted">Blau: dein Team. Rot: Gegner.</p>'; }
@@ -1405,7 +1406,7 @@ function clSheetBody() {
     for (let bi = 0; bi < CL.MAX_BANK; bi++) {
       const m = bank[bi]; if (!m) { h += '<div class="bankTile empty">frei</div>'; continue; }
       const c = P[m.id] || { name: m.id };
-      h += '<div class="bankTile">' + clImgItem(c, m) + '<b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + clMark(m) + '</span>' +
+      h += '<div class="bankTile"><button class="bankPic" data-bankinfo="' + bi + '" aria-label="' + esc(c.name + ', Infos') + '">' + clImgItem(c, m) + '</button><b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + clMark(m) + '</span>' +
         (clFightOn ? '' : clBankSwap === bi ? '<button class="bankBtn" data-swapcancel="1">Abbrechen</button>' : '<button class="bankBtn" data-frombank="' + bi + '">' + (r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Tauschen') + '</button>') + '</div>';
     }
     h += '</div>';
@@ -1418,27 +1419,48 @@ function clSheetBody() {
     return '<h3>Teambooster</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span></div></div>').join('') : '<p class="muted">Noch keine. Booster gibt es für besondere Siege, sie gelten für den ganzen Run.</p>');
   }
   if (k === 'dmg') {
-    const ld = r.lastDmg;
-    if (!ld?.list?.length) return '<h3>Schaden</h3><p class="muted">Nach deinem ersten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>';
+    const ld = r.lastDmg, lv = clFightOn ? clDmgLiveHtml(P) : '';
+    if (!ld?.list?.length) return (lv || '<h3>Schaden</h3><p class="muted">Nach deinem ersten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>');
     const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
     return '<h3>Schaden im letzten Kampf</h3><p class="muted" style="text-align:center">Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +
       ld.list.map(x => { const c = P[x.id] || { name: x.id };
         return '<div class="dmgRow">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">K.O.</span>' : '') + (x.k ? ' <span class="cst" title="besiegte Gegner">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
-          '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('');
+          '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('') + lv;
   }
   return null;
 }
-function clShCard(s, r, P, j) {
-  const m = r.team[j], c = P[m.id], f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clFightOn ? clFightMap.get(j) : null;
+// Live-Schaden im laufenden Kampf: alle eigenen Kämpfer (auch aus dem Pokéball), sortiert nach Schaden
+const clDmgLiveList = () => (arena?.sim?.slots || []).filter(f => f && f.team === 'p').map(f => ({ f, d: Math.round(f.dealt || 0) })).sort((a, b) => b.d - a.d);
+let clDmgOrder = '';
+function clDmgLiveHtml(P) {
+  const L = clDmgLiveList(), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
+  return '<div class="dmgLive"><h3>Schaden jetzt <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
+    L.map(({ f, d }, i) => { const c = P[f.cid] || { name: f.name };
+      return '<div class="dmgRow' + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
+        '<b class="n" data-ldn>' + d.toLocaleString('de-DE') + '</b></div><i data-ldw style="width:' + Math.round(d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
+}
+function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Reihenfolge, Fenster neu zeichnen
+  const el = $('clSheet'), L = clDmgLiveList(); if (el.hidden || !el.querySelector('.dmgLive')) return;
+  if (L.map(x => x.f.cid).join() !== clDmgOrder) return clSheetDraw();
+  const mx = Math.max(1, ...L.map(x => x.d)); el.querySelector('[data-ldsum]').textContent = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE');
+  L.forEach(({ f, d }, i) => { const row = el.querySelector('[data-ld="' + i + '"]'); if (!row) return;
+    row.querySelector('[data-ldn]').textContent = d.toLocaleString('de-DE'); row.querySelector('[data-ldw]').style.width = Math.round(d / mx * 100) + '%';
+    if (!f.alive && !row.classList.contains('out')) { row.classList.add('out'); row.querySelector('[data-ldko]').textContent = ' K.O.'; } });
+}
+// Kämpfer einer Karte im laufenden Kampf (Team über das Porträt, Pokéball-Karte im Arenakampf über die Karten-ID)
+const clLiveOf = (m, j, bank) => !clFightOn ? null : !bank ? clFightMap.get(j) : (arena?.sim?.slots || []).find(f => f && f.team === 'p' && f.cid === m.id && !f.hud) || null;
+function clShCard(s, r, P, j, bank) {
+  const m = bank ? r.bank[j] : r.team[j], c = P[m.id], f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
+  const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
   let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true, m.animatic) + '</div><div>' +
-    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
+    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(KEY_DE[f.k] || TYPE_DE[c.type] || c.type) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' K.o.</dd></dl>' +
     '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
   if (m.item && CL.ITEMS[m.item]) h += '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<span><b>' + esc(CL.ITEMS[m.item].n) + '</b><br><span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></span></div>';
-  h += '<h4>Attacken</h4><div>' + f.moves.map((mv, i) => clMvBtn(mv, j + ':' + i)).join('') + '</div>' + f.moves.map((mv, i) => clMvOpen === j + ':' + i ? clMvInfo(mv, f.mew) : '').join('');
+  h += '<h4>Attacken</h4><div>' + f.moves.map((mv, i) => clMvBtn(mv, key + ':' + i)).join('') + '</div>' + f.moves.map((mv, i) => clMvOpen === key + ':' + i ? clMvInfo(mv, f.mew) : '').join('');
+  if (bank) return h + (clFightOn ? '' : '<button class="pri" data-frombank="' + j + '">' + (r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Gegen Team-Karte tauschen') + '</button>') + '<button data-bar="bank">' + ClArt.ball('msgIco') + ' Zurück zum Pokéball</button>';
   if (!clFightOn) {
     for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, j, P).length) h += '<button class="pri" data-stone="' + t + ':' + j + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
     if ((r.bank || []).length < CL.MAX_BANK && r.team.length > 1) h += '<button data-tobank="' + j + '">' + ClArt.ball('msgIco') + ' In den Pokéball legen</button>';
@@ -1531,7 +1553,9 @@ function clFrame(sm) {
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
   const now = performance.now(); if (now - clMiniT < 90) return; clMiniT = now;
   clMini(sm);
-  if (clFightOn && clSheet?.k === 'card') { const f = clFightMap.get(clSheet.j), el = $('clShHp'); if (f && el) el.textContent = Math.max(0, Math.round(f.hp)) + ' / ' + f.maxHp; }
+  const bk = clSheet?.k === 'bcard', r = cur?.cardlocke;
+  if (clFightOn && (clSheet?.k === 'card' || bk)) { const m = (bk ? r?.bank : r?.team)?.[clSheet.j], f = m && clLiveOf(m, clSheet.j, bk), el = $('clShHp'); if (f && el) el.textContent = Math.max(0, Math.round(f.hp)) + ' / ' + f.maxHp; }
+  if (clFightOn && clSheet?.k === 'dmg') clDmgLiveTick();
 }
 function clHud() { clCompass(); clLogDraw(); clParty(); clBar(); clSheetDraw(); clIdle(); clMini(arena?.sim); }
 function clBanner(text, sub, cls) {
@@ -1851,6 +1875,8 @@ $('clSheet').onclick = e => {
   const s = cur, r = s?.cardlocke, d = b.dataset;
   if (d.shx) return clSheetClose();
   if (d.mvi) { clMvOpen = clMvOpen === d.mvi ? null : d.mvi; return clSheetDraw(); } // Attacken-Effekte zeigen
+  if (d.bankinfo != null) { clSheet = { k: 'bcard', j: +d.bankinfo }; clMvOpen = null; clSheetDraw(); return clBar(); } // Pokéball-Karte: alle Infos
+  if (d.bar === 'bank') { clSheet = { k: 'bank' }; clMvOpen = null; clSheetDraw(); return clBar(); }
   if (d.fs) { clFs(!clFsEl()); return; }
   if (d.exit) return clExit();
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
@@ -1861,7 +1887,7 @@ $('clSheet').onclick = e => {
   const P = clPoolMap(s);
   clMsg = null;
   if (d.tobank != null) { const nm = P[r.team[+d.tobank]?.id]?.name || ''; if (CL.toBank(r, +d.tobank)) { clMsg = { html: nm + ' ruht jetzt im Pokéball.' }; clSheet = { k: 'bank' }; } }
-  else if (d.frombank != null) { const nm = P[(r.bank || [])[+d.frombank]?.id]?.name || ''; if (CL.fromBank(r, +d.frombank)) clMsg = { html: nm + ' kämpft wieder im Team.' }; else clBankSwap = +d.frombank; }
+  else if (d.frombank != null) { const nm = P[(r.bank || [])[+d.frombank]?.id]?.name || ''; if (CL.fromBank(r, +d.frombank)) clMsg = { html: nm + ' kämpft wieder im Team.' }; else clBankSwap = +d.frombank; if (clSheet?.k === 'bcard') clSheet = { k: 'bank' }; }
   else if (d.swapcancel) clBankSwap = null;
   else if (d.stone) {
     const [t, j] = d.stone.split(':'), ts = CL.stoneTargets(r, +j, P); if (!ts.length) return;
