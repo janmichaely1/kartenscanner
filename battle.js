@@ -306,7 +306,7 @@
     psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1.15, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdMul: 2.3, shake: 0.35, flash: true },
     dreamMist: { k: 'psychic', n: 'Traumnebel', arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
-    pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7 },
+    pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 7, sr: 12, gap: 0.09, fall: 0.35, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'claws' },
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
@@ -409,6 +409,7 @@
     if (d.stun) out.push('Betäubt das Ziel ' + String(d.stun).replace('.', ',') + ' s (kann sich nicht bewegen und nicht angreifen)');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
+    if (d.column) out.push('Lässt an der Stelle eine Säule stehen (bis Kampfende, ein Treffer bringt sie zum Umkippen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
     if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen, die bis zum Kampfende stehen (ein Treffer fällt sie; umstürzende Bäume treffen alle darunter: 20 % der max. KP, 0,5 s betäubt)');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
@@ -585,10 +586,10 @@
       o.hp -= Math.max(1, Math.round(d)); o.hitT = this.t; this.events.push({ e: 'ohit', o, t: this.t });
       if (o.hp <= 0) {
         o.hp = 0; o.until = this.t;
-        if (TREES.has(o.kind)) { // Baum kippt um: trifft alle, auf die er fällt
+        if (TREES.has(o.kind) || o.topple) { // Baum (oder Säule von Pfeilerschlag) kippt um: trifft alle, auf die er fällt
           const dir = this.rnd() < 0.5 ? -1 : 1;
           this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
-          this.pending.push({ treeHit: true, at: this.t + TREE_FALL, x: o.x, y: o.y, dir });
+          this.pending.push({ treeHit: true, at: this.t + TREE_FALL, x: o.x, y: o.y, dir, stone: o.kind === 'pillar' });
         } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t });
       }
     }
@@ -884,7 +885,7 @@
           const dmg = Math.max(1, Math.round(f.maxHp * TREE_DMG)); this.hurt(f, dmg, 'tree', null);
           if (f.alive) { f.st.stun = Math.max(f.st.stun || 0, t + TREE_STUN); f.st.root = Math.max(f.st.root || 0, t + TREE_STUN); f.kb = null; f.dash = null; }
         }
-        this.events.push({ e: 'treeland', x: p.x + p.dir * TREE_LEN * 0.6, y: p.y, t });
+        this.events.push({ e: 'treeland', x: p.x + p.dir * TREE_LEN * 0.6, y: p.y, t, stone: !!p.stone });
         return;
       }
       const { a, b, def: d } = p, t = this.t;
@@ -966,6 +967,7 @@
           if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
+          if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           if (d.abyss) for (const f of this.foesOf(a)) if (f.alive && ell(f.x, f.y, x, y) <= d.r && f.hp < f.maxHp * d.abyss) { f.abyssT = t; this.ringOut(f, a); } // Abgrund verschlingt schwache Gegner
@@ -1886,9 +1888,10 @@
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ev.kind === 'burn' || ev.kind === 'lava' ? '#ff9a3c' : ev.kind === 'swamp' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
         } else if (ev.e === 'treefall') { // Baum kippt um
           this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
-          this.burst(ev.o.x, ev.o.y - 4, 10, ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - 40, 'TIMBER!', '#ffcc33');
+          const stone = ev.o.kind === 'pillar';
+          this.burst(ev.o.x, ev.o.y - 4, 10, stone ? ['#b89a6a', '#d8c08a', '#8a7048'] : ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - 40, stone ? 'KRACH!' : 'TIMBER!', '#ffcc33');
         } else if (ev.e === 'treeland') { // Baum schlägt auf
-          this.burst(ev.x, ev.y - 2, 22, ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
+          this.burst(ev.x, ev.y - 2, 22, ev.stone ? ['#b89a6a', '#d8c08a', '#8a7048', '#c8b890'] : ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
         } else if (ev.e === 'break') { // Hindernis zerbricht
           const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'] }[ev.kind] || ['#888', '#aaa', '#555'];
           this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
