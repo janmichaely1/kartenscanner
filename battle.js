@@ -189,7 +189,7 @@
     ],
     water: [
       { n: 'Blasenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.45 },
-      { n: 'Heilwasser', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.5, allyHeal: 0.07, vis: 'beamBubble', cdMul: 0.98 },
+      { n: 'Heilwasser', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.5, allyHeal: 0.05, cleanse: 2, vis: 'beamBubble', cdMul: 0.98 }, // v136: heilt nur noch 5 %, befreit wie Lebenstau bis zu 2 eigene Pokémon von allen Zuständen
       { n: 'Wasserfalle', arch: 'trap', range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
       { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.6, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
       { n: 'Hydropumpe', quake: true, arch: 'beam', range: 130, w: 13, delay: 0.7, mult: 1.49, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
