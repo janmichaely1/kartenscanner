@@ -268,7 +268,8 @@
   // Variante einer Karte: fest nach Karten-ID
   // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
   const TRAP_P = 0.15, SHIELD_P = 0.3;
-  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P : 0.5) ? 1 : 0; }
+  const SCHILD = d => /schild/i.test(d && d.n || ''), SCHILD_P = 0.75; // v95: Attacken mit „Schild“ im Namen 25 % seltener
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; return r < (!d ? 0.5 : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
@@ -306,6 +307,8 @@
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
   for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
   for (const k in VAR) VAR[k].forEach(areaUp);
+  // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
   const LOOKS = {
@@ -348,7 +351,7 @@
 
   function cdFor(base, def, retreat) {
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
-    return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1); // mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
+    return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
   }
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
@@ -388,6 +391,7 @@
     if (d.selfShield) out.push('Gibt dir ' + d.selfShield + ' s einen Schild (−30 % Schaden)');
     if (TYPE_FX[d.k]) out.push(TYPE_FX[d.k]);
     const cdm = (d.cdMul || 1) * (d.cdUp || 1);
+    if (d.cdAdd) out.push('Abklingzeit +' + String(d.cdAdd).replace('.', ',') + ' s');
     if (cdm > 1.3) out.push('Sehr langsam: lange Abklingzeit');
     else if (cdm > 1) out.push('Etwas längere Abklingzeit');
     return out;
