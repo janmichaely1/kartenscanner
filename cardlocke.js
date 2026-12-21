@@ -87,8 +87,24 @@
   }
   function makeOffer(run, ranked, rnd, boost) {
     const w = offerWindow(run.stage);
-    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => ({ id: c.id, shiny: rnd() < shinyRate(run) }));
+    run.offer = pickIn(ranked, w.lo, w.hi, 3, rnd, null, false, boost, run.stage).map(c => {
+      const o = { id: c.id, shiny: rnd() < shinyRate(run) };
+      if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd); } // Animatic: unabhängig vom Schillern
+      return o;
+    });
     return run.offer;
+  }
+  // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
+  // nie die eigene Attacke. Mew bekommt ein zweites Metronom (null = eigene Attacke).
+  function animaticMove(c, rnd) {
+    if (!c || isMew(c)) return null;
+    const k0 = B.TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && B.isIce(c.en || c.name) ? 'ice' : k0;
+    const own = B.tierOf(B.effDmg(c)), lo = Math.max(2, own), ownV = B.varOf(c, k, own);
+    for (let i = 0; i < 20; i++) {
+      const tier = lo + Math.floor(rnd() * (6 - lo)), v = B.pickV(k, tier, rnd());
+      if (!(tier === own && v === ownV) && B.atk(k, tier, v)) return { k, tier, v };
+    }
+    return { k, tier: lo, v: lo === own ? 1 - ownV : 0 };
   }
   // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set; ungenutzte bleiben, jede Zehnerstufe nur einmal
   function grantRerolls(run, nSets) {
@@ -104,18 +120,29 @@
     for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
     run.offer = best; run.rerolls--; return true;
   }
-  const member = (id, level, shiny) => ({ id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 });
+  // ani: Animatic (immer 2 Attacken: eigene + mv)
+  const member = (id, level, shiny, ani, mv) => {
+    const m = { id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 };
+    if (ani) { m.animatic = true; m.moves = [null, mv || null]; }
+    return m;
+  };
+  const fromPick = (pick, level) => member(pick.id, level, pick.shiny, pick.ani, pick.mv);
+  // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
+  function makeAnimatic(m, mv) {
+    m.animatic = true; m.moves = m.moves && m.moves.length ? m.moves : [null];
+    if (m.moves.length < 2) m.moves.push(mv || null);
+  }
   function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
-  // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd), sonst neu ins Team
+  // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
   function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
     run.bank = run.bank || [];
     const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id); // auch Bank-Karten steigen auf
-    if (have) { have.level++; if (pick.shiny) have.shiny = true; nextPhase(run); return 'levelup'; }
-    if (run.team.length < MAX_TEAM) { run.team.push(member(pick.id, run.team.length || run.wins ? 1 : START_LEVEL, pick.shiny)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
-    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = member(pick.id, 1, pick.shiny); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
-    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(member(pick.id, 1, pick.shiny)); nextPhase(run); return 'bank'; }
+    if (have) { have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return 'levelup'; }
+    if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, run.team.length || run.wins ? 1 : START_LEVEL)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
+    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, 1); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
+    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(fromPick(pick, 1)); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
-    const old = run.team[releaseIdx]; run.team[releaseIdx] = member(pick.id, 1, pick.shiny);
+    const old = run.team[releaseIdx]; run.team[releaseIdx] = fromPick(pick, 1);
     if (run.bank.length < MAX_BANK) { run.bank.push(old); nextPhase(run); return 'replacedToBank'; } // abgegebene Karte zuerst in den Pokéball
     nextPhase(run); return 'replaced';
   }
@@ -164,7 +191,7 @@
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1); // Glücks-Ei: doppelt fürs Level-up
+      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1); // Glücks-Ei: doppelt fürs Level-up; Animatic: 2 Erfahrung pro besiegtem Gegner
       while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
@@ -261,7 +288,8 @@
   function wonder(run, idx, ranked, rnd) {
     const old = run.team[idx]; if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    run.team[idx] = member(pickOne(cand, rnd).id, old.level, rnd() < shinyRate(run));
+    const c = pickOne(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
+    run.team[idx] = member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd) : null);
     return run.team[idx];
   }
   function addStone(run, type) { run.bag[type] = (run.bag[type] || 0) + 1; }
@@ -303,6 +331,9 @@
   const ENERGY_PCT = 0.1, PIN_MUL = 4;
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
   const shinyRate = run => SHINY_RATE * (hasBoost(run, 'pin') ? PIN_MUL : 1);
+  // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie; unabhängig vom Schillern
+  const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
+  const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
   function boostOffer(run, rnd, pikaPool, types) { // types: Kartentypen im Team (Energie passt dazu)
     const kinds = Object.keys(BOOSTS).filter(k => !(BOOSTS[k].once && hasBoost(run, k)) && (k !== 'pika' || pikaPool) && (!['candy', 'tm'].includes(k) || run.team.length));
     const out = [];
@@ -339,7 +370,7 @@
   }
 
   const api = {
-    BOOSTS, hasBoost, shinyRate, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, addStone, stoneType, stoneTargets, useStone, randomMove, learn

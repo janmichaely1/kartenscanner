@@ -1940,6 +1940,41 @@
       ctx.globalAlpha = 1;
       if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, pal ? pick2(pal.dots) : Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
     }
+    // Animatic: Bildausschnitt atmet (Zoom und Schwenk) und wogt in feinen Streifen, darüber wandert ein Polarlicht-Schimmer
+    drawAlive(im, sx, sy, sw, sh, dx, dy, dw, dh, t, seed) {
+      const ctx = this.ctx, s = seed || 0, z = 0.95 + 0.03 * Math.sin(t * 1.1 + s), w = sw * z, h = sh * z;
+      const cx = sx + sw / 2 + Math.sin(t * 0.63 + s * 1.7) * sw * 0.04, cy = sy + sh / 2 + Math.cos(t * 0.81 + s) * sh * 0.035;
+      const x0 = Math.max(0, Math.min(im.naturalWidth - w, cx - w / 2)), y0 = Math.max(0, Math.min(im.naturalHeight - h, cy - h / 2));
+      ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+      const n = Math.max(8, Math.round(dh * 2)), rh = h / n, dr = dh / n;
+      for (let j = 0; j < n; j++) {
+        const off = Math.sin(t * 2.7 + j * 0.38 + s) * 0.7 + Math.sin(t * 1.3 - j * 0.15) * 0.35;
+        try { ctx.drawImage(im, x0, y0 + j * rh, w, rh, dx - 1.5 + off, dy + j * dr, dw + 3, dr + 0.08); } catch (e) { }
+      }
+      const hh = (t * 60 + s * 40) % 360, g = ctx.createLinearGradient(dx, dy, dx + dw, dy + dh);
+      g.addColorStop(0, 'hsl(' + hh + ',100%,65%)'); g.addColorStop(0.5, 'hsl(' + (hh + 120) % 360 + ',100%,65%)'); g.addColorStop(1, 'hsl(' + (hh + 240) % 360 + ',100%,65%)');
+      ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.45; ctx.fillStyle = g; ctx.fillRect(dx, dy, dw, dh);
+      const p = (t * 0.35 + s * 0.17) % 1, ly = dy + p * dh * 1.6 - dh * 0.3; // Lichtwelle läuft langsam von oben nach unten
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * Math.sin(p * Math.PI); ctx.fillStyle = '#fff6d0'; ctx.fillRect(dx, Math.round(ly), dw, 2);
+      ctx.restore();
+    }
+    // Animatic: Regenbogenrand läuft um die Karte, bunte Funken steigen auf, ab und zu ein Funkelstern
+    aniFx(x, y, w, h, t, seed) {
+      const ctx = this.ctx, per = 2 * (w + h) + 4, a0 = ctx.globalAlpha, sp = t * 220 + (seed || 0) * 50;
+      const px = (i, d) => { const W = w + 2 * d, H = h + 2 * d; if (i < W) return [x - d + i, y - d]; i -= W; if (i < H) return [x + w - 1 + d, y - d + i]; i -= H; if (i < W) return [x + w - 1 + d - i, y + h - 1 + d]; i -= W; return [x - d, y + h - 1 + d - i]; };
+      for (let ring = 1; ring <= 2; ring++) {
+        const W = w + 2 * ring, H = h + 2 * ring, n = 2 * (W + H);
+        ctx.globalAlpha = a0 * (ring === 1 ? 0.95 : 0.35 + 0.15 * Math.sin(t * 4 + (seed || 0)));
+        for (let i = 0; i < n; i++) { const [qx, qy] = px(i, ring); ctx.fillStyle = 'hsl(' + Math.round((i * 360 / per + sp) % 360) + ',100%,' + (ring === 1 ? 62 : 70) + '%)'; ctx.fillRect(qx, qy, 1, 1); }
+      }
+      ctx.globalAlpha = a0;
+      if (Math.random() < 0.4) this.part(x + Math.random() * w, y + h * (0.3 + Math.random() * 0.7), (Math.random() - 0.5) * 8, -12 - Math.random() * 14, 0.8 + Math.random() * 0.5, 'hsl(' + Math.round(Math.random() * 360) + ',100%,72%)', 1);
+      const tw = (Math.sin(t * 3.1 + (seed || 0) * 2) + 1) / 2;
+      if (tw > 0.55) { // Funkelstern wandert an eine neue Ecke
+        const k = Math.floor(t * 3.1 / (Math.PI * 2) + (seed || 0)) % 4, sx = k % 2 ? x + w + 1 : x - 2, sy = k < 2 ? y - 2 : y + h + 1;
+        ctx.globalAlpha = a0 * (tw - 0.55) / 0.45; ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 2, sy, 5, 1); ctx.globalAlpha = a0;
+      }
+    }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
@@ -1976,10 +2011,12 @@
         // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
         const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), sw = full ? 0.96 : 0.66, sx = (1 - sw) / 2, sy = full ? 0.07 : 0.115; // normale Karten: nur das Bildfenster
         const sh = im.naturalWidth * sw * IH / IW;
-        try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
+        if (f.animatic && f.alive) this.drawAlive(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH, t, f.slot); // Animatic: Bild lebt
+        else try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
+      if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
       if (f.alive && this.sim.arena.grass && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && this.sim.arena.grass.some(g => inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
