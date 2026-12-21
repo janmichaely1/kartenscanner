@@ -1362,7 +1362,7 @@ const CL_ICO = {
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''], ['dmg', clFightOn ? 'Schaden: letzter Kampf und jetzt' : 'Schaden im letzten Kampf', CL_ICO.dmg, '']];
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''], ['dmg', clFightOn ? 'Schaden jetzt' : 'Schaden im letzten Kampf', CL_ICO.dmg, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
 
@@ -1371,7 +1371,8 @@ function clSheetToggle(k, j) { clSheet = clSheet && clSheet.k === k && clSheet.j
 function clSheetClose() { if (!clSheet) return; clSheet = null; clMvOpen = null; clSheetDraw(); clParty(); clBar(); }
 function clSheetDraw() {
   const el = $('clSheet'), body = clSheet && cur ? clSheetBody() : null;
-  $('clx').classList.toggle('sheetOn', body != null);
+  const dTop = body != null && clDmgTop(); // Hochformat im Kampf: Schaden statt der Minimap, nicht über dem Spielfeld
+  $('clx').classList.toggle('sheetOn', body != null && !dTop); el.classList.toggle('dmgTop', !!dTop); $('clx').classList.toggle('dmgOn', !!dTop);
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr">' + body + '</div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
@@ -1379,8 +1380,15 @@ function clSheetDraw() {
   clSheetPlace(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
   if (clSheet.k === 'arena') { const b = el.querySelector('.bigMap'); if (b) clMiniPaint(b, arena?.sim?.arenaId || cur?.cardlocke?.arena || 'classic', arena?.sim); }
 }
+const clDmgTop = () => clFightOn && clSheet?.k === 'dmg' && clGeo && !clGeo.wide;
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
   const el = $('clSheet'), G = clGeo; el.style.left = el.style.right = el.style.top = el.style.width = el.style.bottom = el.style.maxHeight = '';
+  if (clDmgTop()) { // an die Stelle der Minimap; darf nach unten bis zum Steinring wachsen (Ring beginnt bei 82 von 288 Pixeln der Arena)
+    const X = $('clx').getBoundingClientRect(), mp = $('clMap').getBoundingClientRect(), st = $('clStage').getBoundingClientRect();
+    const t = mp.top - X.top, ring = st.top - X.top + st.height * 82 / 288, h = Math.max(mp.height, ring - 4 - t);
+    Object.assign(el.style, { top: t + 'px', bottom: 'auto', left: (mp.left - X.left) + 'px', right: 'auto', width: mp.width + 'px', maxHeight: h + 'px', height: 'auto' }); return;
+  }
+  el.style.height = '';
   if (!G?.wide || !clSheet) return;
   const left = ['card', 'menu', 'log'].includes(clSheet.k), a = left ? G.L : G.R;
   Object.assign(el.style, { top: a.t + 'px', bottom: a.b + 'px', width: a.w + 'px', maxHeight: 'none', [left ? 'left' : 'right']: a.x + 'px', [left ? 'right' : 'left']: 'auto' });
@@ -1421,7 +1429,8 @@ function clSheetBody() {
     return '<h3>Teambooster</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span></div></div>').join('') : '<p class="muted">Noch keine. Booster gibt es für besondere Siege, sie gelten für den ganzen Run.</p>');
   }
   if (k === 'dmg') {
-    const ld = r.lastDmg, lv = clFightOn ? clDmgLiveHtml(P) : '';
+    if (clFightOn) return clDmgLiveHtml(P); // im Kampf nur der Live-Schaden, nicht mehr der letzte Kampf
+    const ld = r.lastDmg, lv = '';
     if (!ld?.list?.length) return (lv || '<h3>Schaden</h3><p class="muted">Nach deinem ersten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>');
     const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
     return '<h3>Schaden im letzten Kampf</h3><p class="muted" style="text-align:center">Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +

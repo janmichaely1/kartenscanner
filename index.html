@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 144</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 145</p>
 </div></section>
 
 <!-- Scan -->
@@ -684,6 +684,8 @@ button.mv.on{border-color:var(--acc)}
 #clx #clSheet .scr{padding:14px 14px 14px}
 @keyframes clShIn{from{opacity:0;transform:translateY(14px)}}
 #clx #clSheet{background:linear-gradient(180deg,#1d1813,#0d0b09)}
+#clx.dmgOn #clMap{visibility:hidden}#clx #clSheet.dmgTop{animation:none}#clx #clSheet.dmgTop .scr{padding:5px 6px;overflow:auto}#clx #clSheet.dmgTop h3{font-size:12px;margin:0 22px 2px 0;text-align:left;white-space:nowrap}#clx #clSheet.dmgTop .shx{min-height:22px;width:22px;height:22px;top:2px;right:2px;font-size:11px;padding:0}
+#clx #clSheet.dmgTop .dmgLive{margin:0;padding:0;border:0}#clx #clSheet.dmgTop .dmgLive>p{display:none}#clx #clSheet.dmgTop .dmgRow{padding:1px 0;gap:6px}#clx #clSheet.dmgTop .dmgRow img{width:16px}#clx #clSheet.dmgTop .dmgRow .g{font-size:10.5px}#clx #clSheet.dmgTop .dmgRow .g b:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#clx #clSheet.dmgTop .dmgRow .muted{display:none}#clx #clSheet.dmgTop .dmgRow i{height:3px;margin-top:1px}
 #clx.sheetOn:not(.wide) #clMid{visibility:hidden} /* Hochformat: Info-Fenster ersetzt das Pop-up, bis es zu ist */
 #clCompass .ruler{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent)}
 #clx .shx{position:absolute;top:4px;right:4px;z-index:3;width:32px;height:32px;display:grid;place-items:center;font-size:15px;color:#e9e0c9;background:linear-gradient(#3a342d,#1a1612);border:1px solid #80858b}
@@ -889,6 +891,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=51"></script>
 <script src="clart.js?v=6"></script>
 <script src="cardlocke.js?v=30"></script>
-<script src="app.js?v=67"></script>
+<script src="app.js?v=68"></script>
 </body>
 </html>
