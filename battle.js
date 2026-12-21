@@ -322,6 +322,8 @@
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
   for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
   for (const k in VAR) VAR[k].forEach(areaUp);
+  // v128: alle Fallen betäuben 2 s, +2 s Abklingzeit, jede ausgelöste Falle verkürzt die Abklingzeit um 0,5 s; Glutfalle verbrennt immer
+  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.stunFor = 2; d.cdAdd = (d.cdAdd || 0) + 2; d.trapCdBack = 0.5; if (d.n === 'Glutfalle') d.burnAlways = true; }
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) { d.paraFix = 2; d.cdAdd = (d.cdAdd || 0) + 1; }
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
@@ -412,6 +414,9 @@
     if (d.evade) out.push('Bis ' + String(d.evade).replace('.', ',') + ' s nach dem Einsatz: ' + pct(d.evadeP || 0.5) + ' Chance, jedem Treffer auszuweichen (kein Schaden)');
     if (d.column) out.push('Lässt an der Stelle eine Säule stehen (bis Kampfende, ein Treffer bringt sie zum Umkippen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
     if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen, die bis zum Kampfende stehen (ein Treffer fällt sie; umstürzende Bäume treffen alle darunter: 20 % der max. KP, 0,5 s betäubt)');
+    if (d.stunFor) out.push('Betäubt Gegner, die hineinlaufen, ' + String(d.stunFor).replace('.', ',') + ' s');
+    if (d.burnAlways) out.push('Verbrennt jeden Gegner, der hineinläuft');
+    if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + String(d.trapCdBack).replace('.', ',') + ' s');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -698,8 +703,16 @@
             const inn = ell(f.x, f.y, z.x, z.y) <= z.r;
             if (inn && !z.inside.has(f)) {
               z.inside.add(f); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
-              this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+              const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
               if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
+              if (hd > 0 && f.alive) {
+                if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
+                if (d.burnAlways) f.st.burn = { until: t + 3.2, src: a }; // Glutfalle: verbrennt immer
+              }
+              if (d.trapCdBack && a.alive) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer
+                const m = a.moves.find(x => x.def === d || (x.def && x.def.n === d.n));
+                if (m) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
+              }
               if (d.slow) f.st.slow = Math.max(f.st.slow || 0, t + 3);
             } else if (!inn) z.inside.delete(f);
           }
