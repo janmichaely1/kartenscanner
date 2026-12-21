@@ -94,7 +94,7 @@
       { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 22, delay: 1.1, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.6, cnt: 14, gap: 0.195, fall: 0.6, sr: 11, bomb: 0.4, aim: 0.35, spread: 52, lava: 1.06, lr: 20, cdMul: 2.08, shake: 0.5, flash: true }
     ],
     water: [
-      { n: 'Aquaknarre', arch: 'proj' },
+      { n: 'Aquaknarre', arch: 'proj', range: 140 }, // v115: Reichweite 140
       { n: 'Blubbstrahl', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.85, knock: 24, ride: 65, vis: 'wave' },
