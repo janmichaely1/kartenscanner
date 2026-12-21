@@ -319,6 +319,39 @@
     m.moves[replaceIdx] = move; return true;
   }
 
+  // Attacken lernen: ab Level 5 hat jedes Level-up 5 % Chance, dass die Karte eine neue Attacke ihres Typs lernen will
+  // (Stufe mindestens wie die eigene, mind. 2; nie eine, die sie schon kann). Mew lernt nichts. Wartet in run.learnQ, bis der Spieler entscheidet.
+  const LEARN_FROM = 5, LEARN_CHANCE = 0.05;
+  const sameMove = (a, b) => !!a && !!b && a.k === b.k && a.tier === b.tier && (a.v || 0) === (b.v || 0);
+  function learnMove(c, m, rnd) {
+    for (let i = 0; i < 30; i++) { const mv = animaticMove(c, rnd); if (!mv) return null; if (!(m.moves || []).some(x => sameMove(x, mv))) return mv; }
+    return null;
+  }
+  // before: Map id -> Level vor der Aktion. Würfelt für jedes gewonnene Level ab LEARN_FROM.
+  function rollLearn(run, before, poolMap, rnd) {
+    let n = 0; run.learnQ = run.learnQ || [];
+    for (const m of [...run.team, ...(run.bank || [])]) {
+      const old = before.get(m.id); if (old == null || m.level <= old) continue;
+      const c = poolMap && poolMap[m.id]; if (!c || isMew(c)) continue;
+      for (let lv = old + 1; lv <= m.level; lv++) {
+        if (lv < LEARN_FROM || run.learnQ.some(q => q.id === m.id) || rnd() >= LEARN_CHANCE) continue;
+        const mv = learnMove(c, m, rnd); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }
+      }
+    }
+    return n;
+  }
+  const levelsOf = run => new Map([...(run.team || []), ...(run.bank || [])].map(m => [m.id, m.level]));
+  // Antwort auf die erste wartende Attacke: replaceIdx null = dazulernen (nur bei 1 Attacke), 0/1 = ersetzen, -1 = ablehnen
+  function answerLearn(run, replaceIdx) {
+    const q = (run.learnQ || [])[0]; if (!q) return false;
+    const m = [...run.team, ...(run.bank || [])].find(x => x.id === q.id);
+    run.learnQ.shift();
+    if (!m || replaceIdx === -1) return false;
+    m.moves = m.moves && m.moves.length ? m.moves : [null];
+    if (m.moves.length < 2) m.moves.push(q.move); else if (replaceIdx === 0 || replaceIdx === 1) m.moves[replaceIdx] = q.move; else { run.learnQ.unshift(q); return false; }
+    return true;
+  }
+
   // Teambooster (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
   const BOOSTS = {
     energy: { n: 'Energie', d: 'Attacken dieses Typs machen 10 % mehr Schaden (stapelbar).' },
@@ -370,6 +403,7 @@
   }
 
   const api = {
+    LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,

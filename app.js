@@ -1562,6 +1562,21 @@ function clGymPickList(s) {
     return '<button class="gymPick' + (on ? ' on' : '') + '" data-gympick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + ' · ' + where + '</span></span><span class="gymChk">' + (on ? '✔' : '') + '</span></button>'; };
   return '<div class="clList">' + r.team.map(m => row(m, 'Team')).join('') + (r.bank || []).map(m => row(m, 'Pokéball')).join('') + '</div>';
 }
+// Neue Attacke: großes Pop-up mit der Karte, die sich hineindreht
+function clLearnPop(s, r, P) {
+  const q = r.learnQ[0], m = [...r.team, ...(r.bank || [])].find(x => x.id === q.id), c = P[q.id];
+  if (!m || !c) { r.learnQ.shift(); save(); return clRender(); }
+  const d = Battle.atk(q.move.k, q.move.tier, q.move.v), first = !q.seen, cur2 = m.moves && m.moves.length ? m.moves : [null];
+  const name = mv => mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || 'eigene Attacke';
+  let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true) + '</span></div>' +
+    '<h3>' + esc(c.name) + ' will ' + esc(d.n) + ' lernen!</h3><p style="text-align:center"><span class="mv"><i style="background:' + Battle.COL[q.move.k] + '"></i>' + esc(KEY_DE[q.move.k] || q.move.k) + ' · ' + '★'.repeat(q.move.tier) + '</span> <span class="muted">Level ' + (q.level || m.level) + '</span></p>' +
+    '<ul class="mvInfo">' + Battle.describe({ k: q.move.k, tier: q.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  let foot;
+  if (cur2.length < 2) foot = '<div class="clBtns"><button class="pri" data-lrn="add">Lernen</button><button data-lrn="-1">Nicht lernen</button></div>';
+  else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
+  if (first) { q.seen = true; save(); }
+  return clPopSet(p, first, foot);
+}
 function clRender() {
   const s = cur; if (!s || !clOn()) return;
   const r = s.cardlocke, P = clPoolMap(s);
@@ -1581,6 +1596,7 @@ function clRender() {
     const q = clLoadProg && clLoadProg.n ? Math.round(clLoadProg.d / clLoadProg.n * 100) : 0;
     return clPopSet('<h3>Karten werden geladen</h3><span class="prog"><i style="width:' + q + '%"></i></span><p class="muted" style="text-align:center">' + esc(clLoadInfo || 'Lade Kartenwerte …') + '</p>');
   }
+  if (r.learnQ?.length && r.phase !== 'over') return clLearnPop(s, r, P); // neue Attacke zuerst
   if (r.phase === 'pick') {
     if (!r.offer || r.offer.some(o => !P[o.id])) { CL.makeOffer(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); save(); } // gescannte Karten +10 %
     if (clPick != null) {
@@ -1738,7 +1754,8 @@ function clFightEnd(s, sm) {
     const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
-    const PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: clRanked.some(clIsPika) }, Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: clRanked.some(clIsPika) }, Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
     clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>Du bekommst den ' + esc(gym.badge) + '. Deine ' + mine.length + ' Kämpfer steigen ein Level.' : '') +
@@ -1759,9 +1776,14 @@ function clFightEnd(s, sm) {
 }
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   const s = cur, r = s?.cardlocke, b = e.target.closest('button'); if (!b || !s) return;
-  const P = clPoolMap(s), d = b.dataset;
+  const P = clPoolMap(s), d = b.dataset, lv0 = r ? CL.levelsOf(r) : null;
   clMsg = null; // jede Aktion ersetzt die alte Meldung
   if (d.exit) return clExit();
+  if (d.lrn != null && r?.learnQ?.length) { // neue Attacke: lernen, ersetzen oder ablehnen
+    const q = r.learnQ[0], nm = P[q.id]?.name || '', mn = clMvName(q.move), ok = CL.answerLearn(r, d.lrn === 'add' ? null : +d.lrn);
+    clMsg = ok ? { cls: 'win', html: '📜 ' + esc(nm) + ' lernt ' + esc(mn) + '!' } : { html: esc(nm) + ' lernt ' + esc(mn) + ' nicht.' };
+    save(); return clRender();
+  }
   if (d.mode) { s.cardlocke = CL.newRun(d.mode); clTrackInit = false; clLog('Neuer Run · ' + (d.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal') + '. Wähle deine erste Karte.', 'gain'); save(); return clRender(); }
   if (!r) return;
   if (b.id === 'clGo') return clStartFight();
@@ -1820,6 +1842,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (d.wonder != null && r.event?.type === 'wonder' && !r.event.result) {
     const nw = CL.wonder(r, +d.wonder, clRanked, Math.random); r.event.result = nw ? { ...nw } : null; if (!nw) CL.endEvent(r);
   }
+  if (r && lv0) CL.rollLearn(r, lv0, clPoolMap(s), Math.random); // Level-ups (Kartenwahl, Bonbons, Glücksrad): vielleicht eine neue Attacke
   save(); clRender();
 };
 // Info-Fenster: Attacken-Infos, Pokéball, Steine, Menü
