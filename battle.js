@@ -114,7 +114,8 @@
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip' },
       { n: 'Blättersturm', arch: 'aoe', range: 85, r: 24, delay: 0.6, mult: 0.8, knock: 8, from: 'proj', vis: 'leafStorm', heal: 0.05 },
       { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
-      { n: 'Solarstrahl', arch: 'beam', range: 130, w: 12, delay: 0.8, mult: 1.15, knock: 16, heal: 0.15, vis: 'beamSolar', shake: 0.25, flash: true }
+      // v100: riesiger Sonnenstrahl knallt leicht schräg aus dem Himmel auf eine Stelle
+      { n: 'Solarstrahl', arch: 'aoe', range: 130, r: 24, delay: 0.8, mult: 1.15, knock: 16, heal: 0.15, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
     ],
     electric: [
       { n: 'Funke', arch: 'proj' },
@@ -2221,6 +2222,7 @@
         case 'sky': {
           this.marker(bx, by, d.r, P, t, p);
           if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
+          if (d.vis === 'solarFall') this.solarRay(bx, by, 2 + p * 3, 0.25 + 0.5 * p, t, true); // Sonnenlicht bündelt sich
           const q = (t - (c.t1 - 0.45)) / 0.45; if (q > 0 && d.fall) this.drawFall(d.fall, bx, by, q, P, t);
           break;
         }
@@ -2462,6 +2464,17 @@
       this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08); if (z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.08);
       if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
+    // Schräger Sonnenstrahl vom Himmel auf (x, y): hw = halbe Breite am Boden, a = Deckkraft; thin: nur Zielstrahl
+    solarRay(x, y, hw, a, t, thin) {
+      const g = this.ctx, ga = g.globalAlpha, sx = x + 48, sy = y - 230;
+      for (let yy = Math.max(sy, -10); yy <= y; yy++) {
+        const f = (yy - sy) / (y - sy), cx = Math.round(sx + (x - sx) * f), w = hw * (0.75 + 0.25 * f) * (1 + 0.06 * Math.sin(t * 40 + yy * 0.3));
+        if (!thin) { g.globalAlpha = ga * a * 0.35; this.R('#fff3a0', Math.round(cx - w * 1.5), yy, Math.max(1, Math.round(w * 3)), 1); }
+        g.globalAlpha = ga * a * 0.85; this.R('#ffd84a', Math.round(cx - w), yy, Math.max(1, Math.round(w * 2)), 1);
+        g.globalAlpha = ga * a; this.R('#ffffff', Math.round(cx - w * 0.45), yy, Math.max(1, Math.round(w * 0.9)), 1);
+      }
+      g.globalAlpha = ga;
+    }
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
     hailCloud(x, y, r, a, t) {
       if (a <= 0) return;
@@ -2533,7 +2546,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2576,6 +2589,7 @@
         case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
         case 'ribbons': this.burst(ev.x2, ev.y2 - 12, 10, ['#ffffff', '#ffc2e8', '#ff8fd0'], 40, 0.5, -10); break;
         case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
+        case 'solarFall': for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 35, 0.6 + Math.random() * 0.5, ['#ffffff', '#fff3a0', '#ffd84a', '#7ad84a'][i % 4], i % 3 ? 1 : 2, 120); } break;
         case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
@@ -2770,6 +2784,13 @@
           for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
           if (q < 1) for (let k = 0; k < 26; k++) { const w = k < 6 ? k * 0.5 : k > 22 ? 1 : 2.5, px = hx - ux * k, py = hy - uy * k; for (let j = -w; j <= w; j++) this.R(k < 6 || Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) >= w - 0.5 ? '#3a8ab8' : '#9fe7ff', px - uy * j, py + ux * j); }
           else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
+          break;
+        }
+        case 'solarFall': { // riesiger Strahl knallt herab, Lichtsäule wird breit und verblasst, Glutfleck am Boden
+          const up = Math.min(1, p / 0.12), fade = p > 0.45 ? 1 - (p - 0.45) / 0.55 : 1;
+          g.globalAlpha = 0.55 * fade; this.disc(x, y, r * (0.8 + 0.5 * up), '#fff3a0', r * 0.6 * (0.8 + 0.5 * up)); g.globalAlpha = 1;
+          this.ringPx(x, y, r * (0.4 + p * 1.2), r * (0.4 + p * 1.2) * 0.6, p < 0.4 ? '#ffffff' : '#ffd84a', 1.4);
+          if (fade > 0) this.solarRay(x, y, r * 0.55 * up * (0.6 + 0.4 * fade), fade, t, false);
           break;
         }
         case 'glacier': { // riesiger Eiszapfen schiebt sich ganz heraus, steht kurz und zerbricht
