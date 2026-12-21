@@ -111,7 +111,7 @@
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj', mult: 0.7, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
-      { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip' },
+      { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1 }, // v138: betäubt 1 s
       { n: 'Blättersturm', arch: 'aoe', range: 85, r: 24, delay: 0.6, mult: 0.8, knock: 8, from: 'proj', vis: 'leafStorm', heal: 0.05 },
       { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
       // v100: riesiger Sonnenstrahl knallt leicht schräg aus dem Himmel auf eine Stelle
@@ -974,7 +974,7 @@
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
           this.hitUnit(a, b, a.dmg * d.mult * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1;
-          if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.kb = null; b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen
+          if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
         }
         case 'beam': {
