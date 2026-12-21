@@ -106,7 +106,8 @@
       { n: 'Schneegestöber', arch: 'zone', range: 90, r: 18, dur: 2.5, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Schneesturm', arch: 'zone', range: 95, r: 24, dur: 3, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Eisspeer', arch: 'beam', range: 120, w: 9, delay: 0.55, mult: 1.0, knock: 20, vis: 'beamIce' },
-      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.0, mult: 1.2, knock: 22, root: 1.3, from: 'sky', fall: 'spear', vis: 'shatter', shake: 0.45, flash: true }
+      // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
+      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 1.6, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdMul: 1.464 }
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj' },
@@ -2194,7 +2195,7 @@
           const q = (t - (c.t1 - 0.45)) / 0.45; if (q > 0 && d.fall) this.drawFall(d.fall, bx, by, q, P, t);
           break;
         }
-        case 'ground': this.marker(bx, by, d.r || 16, P, t, p); for (let i = 0; i < 3; i++) this.R(P[1], bx + (Math.random() - 0.5) * (d.r || 16) * 1.6, by - Math.random() * 10 * p); break;
+        case 'ground': if (d.vis === 'glacier') { this.glacierRise(bx, by, d.r || 32, p, t); break; } this.marker(bx, by, d.r || 16, P, t, p); for (let i = 0; i < 3; i++) this.R(P[1], bx + (Math.random() - 0.5) * (d.r || 16) * 1.6, by - Math.random() * 10 * p); break;
         case 'rune': {
           const r = d.r * (0.4 + 0.6 * p), g = this.ctx; g.globalAlpha = 0.5 + 0.5 * p;
           this.ringPx(bx, by, r, r * 0.6, P[2]); this.ringPx(bx, by, r * 0.8, r * 0.48, P[1]);
@@ -2486,7 +2487,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2529,9 +2530,30 @@
         case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
         case 'ribbons': this.burst(ev.x2, ev.y2 - 12, 10, ['#ffffff', '#ffc2e8', '#ff8fd0'], 40, 0.5, -10); break;
         case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
+        case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
       }
+    }
+    // Eiszapfen aus Pixeln: breiter Fuß, spitz nach oben, Lichtkante links, Schatten rechts
+    icicle(x, y, h, w) {
+      x = Math.round(x); y = Math.round(y);
+      for (let k = 0; k < h; k++) {
+        const q = k / h, hw = Math.max(0.5, w * Math.pow(1 - q, 0.85)), L = Math.round(x - hw), W = Math.max(1, Math.round(hw * 2));
+        this.R('#2f6f9a', L - 1, y - k, 1, 1); this.R('#2f6f9a', L + W, y - k, 1, 1);
+        this.R(q > 0.85 ? '#ffffff' : '#9fe7ff', L, y - k, W, 1);
+        if (W > 3) { this.R('#ffffff', L + 1, y - k, 1, 1); this.R('#5ab4e0', L + W - 2, y - k, 2, 1); }
+        if (W > 8 && (k % 7) === 3) this.R('#d4f6ff', x - 1, y - k, 3, 1);
+      }
+    }
+    // Gletscherspeer beim Ausholen: Boden friert und reißt auf, die Spitze schiebt sich langsam heraus
+    glacierRise(x, y, r, p, t) {
+      const g = this.ctx;
+      g.globalAlpha = 0.25 + 0.35 * p; this.disc(x, y, r * (0.3 + 0.7 * p), '#d4f6ff', r * 0.6 * (0.3 + 0.7 * p)); g.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4, L = r * 0.9 * p; this.linePx(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55, '#7ab8de', 1); }
+      const h = 22 * p * p, j = Math.sin(t * 40) * (p > 0.6 ? 1 : 0);
+      if (h > 1) this.icicle(x + j, y, h, 5 + 9 * p);
+      if (Math.random() < 0.3 + 0.5 * p) this.part(x + (Math.random() - 0.5) * r, y, (Math.random() - 0.5) * 30, -15 - Math.random() * 25, 0.5, Math.random() < 0.5 ? '#d4f6ff' : '#ffffff', 1, 120);
     }
     drawStrike(s, t) {
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return;
@@ -2702,6 +2724,14 @@
           for (let k = 6; k < L * q; k += 2) if ((k + Math.floor(t * 30)) % 6 < 3) this.R(k % 4 ? '#d4f6ff' : '#9fe7ff', s.x + ux * k + Math.sin(k) * 2, s.y - 12 + uy * k + Math.cos(k) * 2);
           if (q < 1) for (let k = 0; k < 26; k++) { const w = k < 6 ? k * 0.5 : k > 22 ? 1 : 2.5, px = hx - ux * k, py = hy - uy * k; for (let j = -w; j <= w; j++) this.R(k < 6 || Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) >= w - 0.5 ? '#3a8ab8' : '#9fe7ff', px - uy * j, py + ux * j); }
           else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
+          break;
+        }
+        case 'glacier': { // riesiger Eiszapfen schiebt sich ganz heraus, steht kurz und zerbricht
+          const up = Math.min(1, p / 0.3), e = 1 - (1 - up) * (1 - up), brk = p > 0.75 ? (p - 0.75) / 0.25 : 0;
+          g.globalAlpha = 0.5 * (1 - brk); this.disc(x, y, r * (0.6 + 0.5 * e), '#d4f6ff', r * 0.6 * (0.6 + 0.5 * e)); g.globalAlpha = 1;
+          this.ringPx(x, y, r * (0.4 + p * 1.1), r * (0.4 + p * 1.1) * 0.6, p < 0.4 ? '#ffffff' : '#9fe7ff', 1.4);
+          if (brk < 1) { g.globalAlpha = 1 - brk; this.icicle(x, y + brk * 10, (24 + 50 * e) * (1 - brk * 0.4), 13 + 3 * e); g.globalAlpha = 1; }
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
           break;
         }
         case 'shatter': { // Einschlag: Eiszapfen schießen aus dem Boden, Frostring breitet sich aus
