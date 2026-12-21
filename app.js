@@ -1747,11 +1747,11 @@ function clEventHtml(s, r, P) {
       h += '<h3>🎁 Wundertausch</h3><p>Du bekommst:</p><div class="clCards">' + clCardBtn(c, 'disabled', 'neu', e.result.shiny, 'Lv ' + e.result.level + (e.result.shiny ? ' · ✨' : '') + (e.result.animatic ? ' · ' + clAniTxt('sm') : ''), e.result.animatic) + '</div>' + (e.result.animatic ? '<p>' + clAniNote({ ani: true }).slice(4) + '</p>' : '') + '<button class="pri" id="clNext">Weiter</button>';
     } else h += '<h3>🎁 Wundertausch</h3><p class="muted">Gib eine Karte ab und bekomm eine zufällige aus deinen Sets, egal wie stark. Das Level bleibt.</p>' + clTeamList(s, 'data-wonder') + '<button id="clNo">Ablehnen</button>';
   } else if (e.type === 'wheel') {
-    if (!e.spin) h += '<h3>🎡 Glücksrad!</h3><p class="muted">Setz eine Karte aufs Rad: +1 Level, +2 Level, −1 Level (mindestens Level 1) oder 💀 – dann verlässt die Karte deine Cardlocke. Jedes Feld ist gleich groß.</p>' +
+    if (!e.spin) h += '<h3>🎡 Glücksrad!</h3><p class="muted">Setz eine Karte aufs Rad: +1, +2 oder +3 Level, ein zufälliges Item, −1 Level (mindestens Level 1) oder 💀 – dann verlässt die Karte deine Cardlocke. Jedes Feld ist gleich groß.</p>' +
       clTeamList(s, 'data-wheel') + '<button id="clNo">Nicht drehen</button>';
     else {
       const sp = e.spin, nm = esc(sp.name || ''), spinNow = !e.spinShown;
-      const txt = { up1: ClArt.statIcon('lvl', 'msgIco') + ' +1 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', up2: ClArt.statIcon('lvl', 'msgIco') + ClArt.statIcon('lvl', 'msgIco') + ' +2 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', down1: '⬇️ −1 Level. ' + nm + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + nm + ' verlässt deine Cardlocke.' }[sp.res];
+      const txt = { up1: ClArt.statIcon('lvl', 'msgIco') + ' +1 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', up2: ClArt.statIcon('lvl', 'msgIco') + ClArt.statIcon('lvl', 'msgIco') + ' +2 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', up3: ClArt.statIcon('lvl', 'msgIco') + ClArt.statIcon('lvl', 'msgIco') + ClArt.statIcon('lvl', 'msgIco') + ' +3 Level! ' + nm + ' ist jetzt Level ' + sp.level + '.', item: sp.item && CL.ITEMS[sp.item] ? ClArt.itemIcon(sp.item, 'msgIco') + ' Item gewonnen: <b>' + esc(CL.ITEMS[sp.item].n) + '</b>!' : '🎁 Item!', down1: '⬇️ −1 Level. ' + nm + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + nm + ' verlässt deine Cardlocke.' }[sp.res];
       h += '<h3>🎡 ' + nm + ' dreht das Rad …</h3>' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), spinNow) +
         '<div class="wheelRes ' + sp.res + (spinNow ? ' late' : '') + '"><p>' + txt + '</p><button class="pri" id="clNext">Weiter</button></div>';
       if (spinNow) { e.spinShown = true; save(); }

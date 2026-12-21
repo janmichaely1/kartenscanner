@@ -38,18 +38,18 @@
   };
   const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
 
-  // Glücksrad: Feld i liegt zwischen i·90° und (i+1)·90° (im Uhrzeigersinn ab oben)
-  const WHEEL_SEG = [
-    { k: 'up1', label: '+1', c: '#3ddc84', t: '#08321a' }, { k: 'up2', label: '+2', c: '#ffd84a', t: '#4a3a00' },
-    { k: 'down1', label: '−1', c: '#ff9a3c', t: '#4a2000' }, { k: 'skull', label: '💀', c: '#3a1a52', t: '#fff' }
-  ];
+  // Glücksrad: Feld i liegt zwischen i·W und (i+1)·W Grad (W = 360 / Felder, im Uhrzeigersinn ab oben); Reihenfolge wie Cardlocke.WHEEL
+  const WS = { up1: { label: '+1', c: '#3ddc84', t: '#08321a' }, up2: { label: '+2', c: '#ffd84a', t: '#4a3a00' }, up3: { label: '+3', c: '#4ad4ff', t: '#00304a' },
+    down1: { label: '−1', c: '#ff9a3c', t: '#4a2000' }, skull: { label: '💀', c: '#3a1a52', t: '#fff' }, item: { label: '🎁', c: '#ff7ad0', t: '#fff' } };
+  const WHEEL_SEG = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2'].map(k => ({ k, ...WS[k] }));
+  const SEG_W = 360 / WHEEL_SEG.length;
   function wheel(rot, spinning) {
     const R = 80, C = 90, pt = a => [C + R * Math.sin(a * Math.PI / 180), C - R * Math.cos(a * Math.PI / 180)];
     let g = '';
     WHEEL_SEG.forEach((sg, i) => {
-      const [x1, y1] = pt(i * 90), [x2, y2] = pt(i * 90 + 90), [lx, ly] = [C + 50 * Math.sin((i * 90 + 45) * Math.PI / 180), C - 50 * Math.cos((i * 90 + 45) * Math.PI / 180)];
+      const a0 = i * SEG_W, am = a0 + SEG_W / 2, [x1, y1] = pt(a0), [x2, y2] = pt(a0 + SEG_W), [lx, ly] = [C + 56 * Math.sin(am * Math.PI / 180), C - 56 * Math.cos(am * Math.PI / 180)];
       g += '<path d="M' + C + ' ' + C + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + 'Z" fill="' + sg.c + '" stroke="#fff" stroke-width="3"/>' +
-        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 9).toFixed(1) + '" text-anchor="middle" font-size="26" font-weight="900" fill="' + sg.t + '" transform="rotate(' + (i * 90 + 45) + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')">' + sg.label + '</text>';
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 7).toFixed(1) + '" text-anchor="middle" font-size="19" font-weight="900" fill="' + sg.t + '" transform="rotate(' + am + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')">' + sg.label + '</text>';
     });
     for (let i = 0; i < 16; i++) { const [x, y] = [C + 86 * Math.sin(i * Math.PI / 8), C - 86 * Math.cos(i * Math.PI / 8)]; g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" fill="#fff6c0" class="wheelBulb" style="animation-delay:' + (i % 2) * 0.3 + 's"/>'; }
     return '<div class="wheelBox"><svg viewBox="0 0 180 196" class="wheelSvg"><circle cx="90" cy="90" r="89" fill="#2a1a4a" stroke="#ffd84a" stroke-width="4"/>' +
@@ -57,7 +57,7 @@
       '<circle cx="90" cy="90" r="13" fill="#ffd84a" stroke="#8a6a00" stroke-width="3"/><path d="M90 26 L78 2 H102Z" fill="#ff3a5a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>';
   }
   // Endwinkel, damit der Zeiger oben in der Mitte von Feld seg landet (5 volle Umdrehungen, leicht versetzt)
-  const wheelAngle = (seg, jitter) => 360 * 5 + 360 - (seg * 90 + 45) + (jitter || 0);
+  const wheelAngle = (seg, jitter) => 360 * 5 + 360 - (seg * SEG_W + SEG_W / 2) + (jitter || 0);
 
   // Item-Symbole 24×24
   const ITEM_ICON = {

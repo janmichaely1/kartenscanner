@@ -13,7 +13,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'down1', 'skull']; // Glücksrad: 4 gleich große Felder
+  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2']; // Glücksrad: 9 gleich große Felder (Reihenfolge wie ClArt.WHEEL_SEG)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const EX_MALUS = 0.8;
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
@@ -255,9 +255,11 @@
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
-    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
+    let item = null;
+    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
+    else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickOne(ks, rnd) : null; if (item) m.item = item; } // zufälliges Item (kein Herz), ersetzt ein altes
     else dropAt(run, idx);
-    return { res, seg, id: m.id, level: m.level };
+    return { res, seg, id: m.id, level: m.level, item };
   }
   // Shop: 3 verschiedene Items zur Auswahl (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
