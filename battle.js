@@ -143,7 +143,8 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.45, mult: 0.95, pull: 34, from: 'proj', vis: 'zHole' },
       { n: 'Nachtfall', arch: 'multi', range: 90, r: 40, cnt: 8, sr: 12, gap: 0.08, fall: 0.18, delay: 0.4, mult: 0.45, drop: 'claw', vis: 'claws', darken: 1.6, final: { r: 36, mult: 0.5, knock: 14, vis: 'darkPulse' }, shake: 0.25 },
-      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.6, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
+      // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
+      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'proj' },
@@ -396,6 +397,7 @@
     if (d.levitate) out.push('Lässt Gegner ' + d.levitate + ' s hilflos schweben und schmettert sie dann zu Boden');
     if (d.lift) out.push('Hebt das Ziel an, es nimmt mehr Schaden');
     if (d.boulder) out.push('Felsbrocken bleibt ' + d.boulder + ' s als Hindernis liegen');
+    if (d.abyss) out.push('Gegner im Riss mit weniger als ' + pct(d.abyss) + ' KP werden in den Abgrund gezogen und scheiden aus');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Heilt dich um ' + pct(d.heal) + ' deiner KP, wenn sie trifft');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP (nie sich selbst)');
@@ -767,7 +769,7 @@
       if (!f.alive) return;
       f.fallT = this.t; f.kb = null;
       if (src && src !== f) src.rings = (src.rings || 0) + 1;
-      this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t });
+      this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t, abyss: f.abyssT === this.t });
       this.hurt(f, f.hp, 'fall', src);
     }
     hitUnit(a, b, base, def, o = {}) {
@@ -913,6 +915,7 @@
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
           if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
+          if (d.abyss) for (const f of this.foesOf(a)) if (f.alive && ell(f.x, f.y, x, y) <= d.r && f.hp < f.maxHp * d.abyss) { f.abyssT = t; this.ringOut(f, a); } // Abgrund verschlingt schwache Gegner
           if (d.recoil && a.alive) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true }); // Rückschlag: kostet den Anwender einen Teil seiner max. KP
           break;
         }
@@ -1844,8 +1847,8 @@
         } else if (ev.e === 'heal') {
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
-          this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60);
-          this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33');
+          if (ev.abyss) { this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
+          else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33'); }
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b); if (!ev.fall) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
@@ -2121,6 +2124,11 @@
       if (!f.alive) {
         ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return;
         if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
+        else if (f.abyssT) { // in den Abgrundriss gezogen: Karte sinkt in den Boden, Schattenranken ziehen
+          y += Math.round(ko * 30); x += Math.round(Math.sin(ko * 20) * 1.5 * (1 - ko)); ctx.globalAlpha = 1 - ko * 0.8;
+          const g2 = ctx.globalAlpha; ctx.globalAlpha = 0.7 * (1 - ko); this.disc(P.x, P.y + 1, 10 + ko * 6, '#150820', 4); ctx.globalAlpha = g2;
+          for (let i = 0; i < 4; i++) { const hx = P.x - 12 + i * 8, hh = 10 + 6 * Math.sin(ko * 6 + i); this.linePx(hx, P.y + 1, hx + Math.sin(i + ko * 8) * 3, P.y - hh * (1 - ko), '#2b1240', 2); this.R('#d45bff', hx, P.y - hh * (1 - ko), 1, 1); }
+        }
         else if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
       }
