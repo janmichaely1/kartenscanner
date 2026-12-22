@@ -611,10 +611,8 @@
       }
     }
     alive() { return this.slots.filter(f => f && f.alive); }
-    // Live-Anzeige (Free for all): beste Lebende nach K.o.s, bei Gleichstand nach Schaden, dann wer länger im Ring ist
-    liveTop(n) { return this.alive().sort((a, b) => (b.kills || 0) - (a.kills || 0) || (b.dealt || 0) - (a.dealt || 0) || a.enterT - b.enterT || a.slot - b.slot).slice(0, n); }
-    // Alle, die schon im Ring waren, nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
-    liveMeter() { return [...this.alive(), ...this.ko].map(f => ({ f, d: Math.round(f.dealt || 0), time: (f.alive ? this.t : f.koT) - f.enterT })).sort((a, b) => b.d - a.d || b.time - a.time); }
+    // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
+    liveList() { return [...this.alive(), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: (f.alive ? this.t : f.koT) - f.enterT })).sort((a, b) => b.f.alive - a.f.alive || b.k - a.k || b.d - a.d || b.time - a.time); }
     foesOf(a) { return this.alive().filter(x => x !== a && (!this.teams || x.team !== a.team)); }
     pickTarget(a) {
       const foes = this.foesOf(a); if (!foes.length) return null;

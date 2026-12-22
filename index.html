@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 175</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 176</p>
 </div></section>
 
 <!-- Scan -->
@@ -159,36 +159,29 @@ a{color:var(--acc)}
 .stDice{font-size:54px;line-height:1}
 .stBtn b{font-size:14.5px;line-height:1.3}
 .stBtn .muted{font-size:11.5px;font-weight:400;line-height:1.35}
-/* Free for all: Live-Rangliste und Damagemeter; die Arena lässt dafür unten Platz */
-#battle.ffa #btCanvas{width:min(100%,max(270px,calc((100dvh - 246px - var(--safe-t) - var(--safe-b)) * .75)))}
-#btLive{display:grid;grid-template-columns:minmax(112px,32%) minmax(0,1fr);gap:8px;margin-top:8px}
+/* Free for all: Live-Rangliste mit Schaden, K.o.s und Zeit; die Arena lässt dafür unten Platz */
+#battle.ffa #btCanvas{width:min(100%,max(270px,calc((100dvh - 268px - var(--safe-t) - var(--safe-b)) * .75)))}
+#btLive{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px 6px}
 #btLive[hidden]{display:none}
-.lvBox{min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 7px 6px}
-.lvBox h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 3px;font-size:12px;line-height:1.35}
-.lvBox h3 span{font-size:10.5px;font-weight:400;color:var(--mute)}
-.lvBox ol{list-style:none;margin:0;padding:0}
-.lvI{position:relative;flex:none;overflow:hidden;border-radius:5px;background:#ffffff14}
-.lvI img{position:absolute;left:-14%;top:-22%;width:128%;max-width:none}
-.lvI img[hidden]{display:none}
-.lvN{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#btTop li{display:flex;align-items:center;gap:6px;height:42px}
-#btTop .lvP{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;color:#1b1400;background:#ffcc33}
-#btTop .p2 .lvP{background:#cfd6e4}#btTop .p3 .lvP{background:#d8935a}
-#btTop .lvI{width:38px;height:38px}
-#btTop .lvT{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
-#btTop .lvK{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#btTop .lvN{font-size:10.5px;color:var(--mute)}
-#btTop .none{opacity:.35}#btTop .none .lvK{visibility:hidden}
-.lvScroll{position:relative;flex:1;min-height:126px}
-#btDmg{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+#btLive h3{display:flex;align-items:baseline;gap:6px;margin:0 6px 3px 4px;font-size:12px;line-height:1.35}
+#btLive h3 span{flex:none;font-size:10.5px;font-weight:400;color:var(--mute);text-align:right}
+#btLive .hD{margin-left:auto;padding-right:5px}
+#btLive .hK,#btDmg .lvK{width:38px}#btLive .hZ,#btDmg .lvZ{width:38px}
+/* Platz für 6 Zeilen, auf hohen Displays bis zu 10 */
+.lvScroll{position:relative;height:max(149px,min(249px,calc(100dvh - 146px - (100vw - 32px) * 1.3334 - var(--safe-t) - var(--safe-b))))}
+#btDmg{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;list-style:none;margin:0;padding:0}
 #btDmg::-webkit-scrollbar{display:none}
-#btDmg li{display:flex;align-items:center;gap:5px;height:21px;font-size:11.5px;line-height:1}
-#btDmg .lvI{width:19px;height:19px;border-radius:4px}
+#btDmg li{box-sizing:border-box;display:flex;align-items:center;gap:6px;height:24px;margin-bottom:1px;padding:0 5px 0 2px;border:1.5px solid transparent;border-radius:7px;font-size:12px;line-height:1}
+#btDmg .p1{border-color:#ffcc33cc;background:#ffcc3314}
+#btDmg .p2{border-color:#cfd6e4b3;background:#cfd6e412}
+#btDmg .p3{border-color:#d8935ab3;background:#d8935a14}
+#btDmg .lvI{position:relative;flex:none;width:19px;height:19px;border-radius:4px;overflow:hidden;background:#ffffff14}
+#btDmg .lvI img{position:absolute;left:-14%;top:-22%;width:128%;max-width:none}
 #btDmg .lvB{position:relative;flex:1;min-width:0;height:19px;display:flex;align-items:center;gap:5px;padding:0 5px;border-radius:4px;overflow:hidden;background:#ffffff10}
 #btDmg .lvB i{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.5;transition:width .25s}
-#btDmg .lvN{position:relative;flex:1;line-height:1.3}
+#btDmg .lvN{position:relative;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 #btDmg .lvB b{position:relative;flex:none;font-variant-numeric:tabular-nums}
-#btDmg .lvZ{flex:none;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+#btDmg .lvK,#btDmg .lvZ{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #btDmg .out{opacity:.5}
 @media (prefers-reduced-motion:reduce){#btDmg .lvB i{transition:none}}
 #btLog{text-align:center;min-height:20px;margin:8px 0}
@@ -615,10 +608,10 @@ button.mv.on{border-color:var(--acc)}
   </div>
   <div id="btPick" hidden></div>
   <div id="btField"><canvas id="btCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
-  <div id="btLive" hidden>
-    <section class="lvBox lvRank"><h3>Rangliste</h3><ol id="btTop"></ol></section>
-    <section class="lvBox lvDmg"><h3>Damagemeter<span>im Ring</span></h3><div class="lvScroll"><ol id="btDmg"></ol></div></section>
-  </div>
+  <section id="btLive" hidden>
+    <h3>Rangliste<span class="hD">Schaden</span><span class="hK">K.o.</span><span class="hZ">im Ring</span></h3>
+    <div class="lvScroll"><ol id="btDmg"></ol></div>
+  </section>
   <p id="btLog" class="muted" aria-live="polite"></p>
   <div id="btEnd" hidden></div>
 </div></section>
@@ -1036,9 +1029,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=5"></script>
 <script src="arenas.js?v=3"></script>
 <script src="arena-art.js?v=2"></script>
-<script src="battle.js?v=67"></script>
+<script src="battle.js?v=68"></script>
 <script src="clart.js?v=8"></script>
 <script src="cardlocke.js?v=39"></script>
-<script src="app.js?v=82"></script>
+<script src="app.js?v=83"></script>
 </body>
 </html>

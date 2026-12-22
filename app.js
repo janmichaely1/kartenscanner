@@ -1137,32 +1137,22 @@ async function openBattle() {
   });
   arena.speed = btSpeed; window.__lastSpeed = btSpeed; ffaLiveInit(); arena.start();
 }
-// Unter der Arena, live: links Platz 1–3 der Lebenden mit K.o.s, rechts Damagemeter mit Zeit im Ring
-let ffaRows = new Map(), ffaTopEls = [];
+// Unter der Arena, live: eine Liste mit Schaden, K.o.s und Zeit im Ring; Platz 1–3 der Lebenden mit Gold-, Silber- und Bronzerand
+let ffaRows = new Map();
 const setTxt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
-function ffaLiveInit() {
-  ffaRows = new Map();
-  $('btTop').innerHTML = [1, 2, 3].map(i => '<li class="p' + i + ' none"><span class="lvP">' + i + '</span><span class="lvI"><img alt="" hidden></span><span class="lvT"><span class="lvK">' + ClArt.statIcon('ko') + '<b></b></span><span class="lvN"></span></span></li>').join('');
-  ffaTopEls = [...$('btTop').children].map(li => ({ li, img: li.querySelector('img'), k: li.querySelector('.lvK b'), n: li.querySelector('.lvN'), f: null }));
-  $('btDmg').innerHTML = ''; $('btDmg').scrollTop = 0; $('btLive').hidden = false;
-}
+function ffaLiveInit() { ffaRows = new Map(); $('btDmg').innerHTML = ''; $('btDmg').scrollTop = 0; $('btLive').hidden = false; }
 function ffaLive(sm) {
-  const top = sm.liveTop(3), M = sm.liveMeter(), mx = Math.max(1, M[0]?.d || 0), box = $('btDmg');
-  ffaTopEls.forEach((e, i) => {
-    const f = top[i] || null;
-    if (e.f !== f) { e.f = f; e.li.classList.toggle('none', !f); e.img.hidden = !f?.img; if (f?.img) e.img.src = f.img; e.n.textContent = f ? f.name : ''; }
-    setTxt(e.k, f ? String(f.kills || 0) : '');
-  });
-  M.forEach(({ f, d, time }, i) => {
+  const L = sm.liveList(), mx = Math.max(1, ...L.map(x => x.d)), box = $('btDmg');
+  L.forEach(({ f, k, d, time }, i) => {
     let r = ffaRows.get(f);
     if (!r) {
       const el = document.createElement('li');
-      el.innerHTML = '<span class="lvI">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><span class="lvB"><i style="background:' + Battle.COL[f.k] + '"></i><span class="lvN">' + esc(f.name) + '</span><b></b></span><span class="lvZ"></span>';
-      r = { el, bar: el.querySelector('i'), d: el.querySelector('b'), z: el.querySelector('.lvZ') }; ffaRows.set(f, r);
+      el.innerHTML = '<span class="lvI">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><span class="lvB"><i style="background:' + Battle.COL[f.k] + '"></i><span class="lvN">' + esc(f.name) + '</span><b></b></span><span class="lvK">' + ClArt.statIcon('ko') + '<b></b></span><span class="lvZ"></span>';
+      r = { el, bar: el.querySelector('i'), d: el.querySelector('.lvB b'), k: el.querySelector('.lvK b'), z: el.querySelector('.lvZ') }; ffaRows.set(f, r);
     }
     if (box.children[i] !== r.el) box.insertBefore(r.el, box.children[i] || null);
-    r.el.classList.toggle('out', !f.alive);
-    r.bar.style.width = (d / mx * 100).toFixed(1) + '%'; setTxt(r.d, d.toLocaleString('de-DE')); setTxt(r.z, mmss(time));
+    const cls = !f.alive ? 'out' : i < 3 ? 'p' + (i + 1) : ''; if (r.el.className !== cls) r.el.className = cls;
+    r.bar.style.width = (d / mx * 100).toFixed(1) + '%'; setTxt(r.d, d.toLocaleString('de-DE')); setTxt(r.k, String(k)); setTxt(r.z, mmss(time));
   });
 }
 // Schadensmeter: verursachter Schaden (Balken), besiegte Gegner, Zeit im Ring ab Betreten
