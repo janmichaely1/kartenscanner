@@ -262,7 +262,7 @@
   // leap: Angreifer springt aufs Ziel · Optik angelehnt an Pixel-Effektpakete (Slashes, Impacts, Staub) von itch.io
   const SIG = {
     fireMane: { k: 'fire', n: 'Flammenmähne', arch: 'dashline', range: 70, len: 72, w: 12, delay: 0.35, mult: 0.95, knock: 16, vis: 'fireDash' },
-    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.5, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, shake: 0.4, flash: true }, // v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
+    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.5, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, cdAdd: 1, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
     phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
     hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'aoe', range: 110, r: 22, delay: 0.7, mult: 1.1, knock: 24, from: 'proj', vis: 'boom', shake: 0.25, cdMul: 1.2 },
     tentacle: { k: 'water', n: 'Tentakelgriff', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
@@ -1072,11 +1072,11 @@
           for (const f of this.foesOf(a)) {
             if (f.st.burn && f.st.burn.until > t) {
               f.st.burn = null;
-              this.events.push({ e: 'strike', def: d, vis: 'blazeBig', k: a.k, x: f.x, y: f.y, r: 14, t, big: true, shake: d.shake, flash: d.flash });
+              this.events.push({ e: 'strike', def: d, vis: 'blazeBig', f, k: a.k, x: f.x, y: f.y, r: 14, t, big: true, shake: d.shake, flash: d.flash });
               this.hitUnit(a, f, a.dmg * d.burst, d, { fx: 0 });
             } else {
               f.st.burn = { until: t + 3.2, src: a };
-              this.events.push({ e: 'strike', def: d, vis: 'blazeSmall', k: a.k, x: f.x, y: f.y, r: 8, t, small: true });
+              this.events.push({ e: 'strike', def: d, vis: 'blazeSmall', f, k: a.k, x: f.x, y: f.y, r: 8, t, small: true });
             }
             hits++;
           }
@@ -1162,6 +1162,15 @@
     return s;
   }
 
+  // ---------- Flammen (Lodern): Farbstufen und weiches Rauschen ----------
+  const FLAME = [[255, 252, 224], [255, 226, 92], [255, 172, 34], [250, 108, 24], [214, 52, 22], [126, 22, 26]];
+  const NOI = Array.from({ length: 4096 }, (_, i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); });
+  function fnoise(x, y) { // Wertrauschen 0–1, 64×64 gekachelt
+    const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    const a = xi & 63, b = (xi + 1) & 63, c = (yi & 63) << 6, d = ((yi + 1) & 63) << 6;
+    return (NOI[c + a] * (1 - u) + NOI[c + b] * u) * (1 - v) + (NOI[d + a] * (1 - u) + NOI[d + b] * u) * v;
+  }
+
   // ---------- Pixel-Schrift 3×5 ----------
   const G = {
     A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
@@ -1235,7 +1244,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bg(sim.arenaId || 'classic'); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.rays = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastRay = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
@@ -1361,7 +1370,7 @@
       this.sim.events.length = 0;
       this.fx = this.fx.filter(f => t <= f.t1 + 0.05);
       this.casts = this.casts.filter(c => t <= c.t1);
-      this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur);
+      this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur); this.flames = this.flames.filter(o => t <= o.t0 + o.dur && this.sim.slots.includes(o.f));
       this.drops = this.drops.filter(d => t <= d.t1); this.clouds = this.clouds.filter(c => t <= c.t1); this.flocks = this.flocks.filter(c => t <= c.t1);
       this.banners = this.banners.filter(b => t <= b.t0 + 1.2);
       this.decals = this.decals.filter(d => t <= d.t0 + d.life);
@@ -1454,7 +1463,9 @@
         if (f.rock) { this.drawRock(f.rock, t); continue; }
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = 0.35 * (1 - (t - g.t) / 0.18); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
+        const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
         if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
+        for (const o of fl) this.drawFlame(o, t, true);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       this.drawGhosts(t);
@@ -1778,13 +1789,13 @@
       if (this.decals.length > 45) this.decals.shift();
     }
     // Wucht eines Einschlags: Lichtschein, Wackeln, Treffer-Stopp, bei großer Inszenierung (full) Druckwelle durch die Arena
-    impactPunch(k, x, y, r, tier, full) {
+    impactPunch(k, x, y, r, tier, full, noRays) {
       const t = this.sim.t, P = this.P(k);
       this.glows.push({ x, y: y - 6, r: r * (tier >= 4 ? 1.5 : 1.1), c: P[2], c2: P[0], t0: t, dur: tier >= 4 ? 0.45 : 0.3 });
       if (tier >= 3) { this.shakeAmp = Math.max(this.shakeAmp, tier >= 5 ? 5 : tier >= 4 ? 3.5 : 2.5); this.shakeUntil = Math.max(this.shakeUntil, t + (tier >= 5 ? 0.45 : 0.25)); }
       if (full) this.stopUntil = performance.now() + 140;
       if (full && tier >= 5) {
-        this.strikes.push({ vis: 'shock', k, x, y, t0: t, dur: 0.7, seed: 0 });
+        if (!noRays) this.strikes.push({ vis: 'shock', k, x, y, t0: t, dur: 0.7, seed: 0 });
         for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; this.part(x + Math.cos(a) * 14, y + Math.sin(a) * 8, Math.cos(a) * 130, Math.sin(a) * 75, 0.55, i % 3 ? '#6a6086' : '#9a90b4', i % 4 ? 1 : 2, -10); }
       }
       // Trümmer, die herunterfallen
@@ -1795,15 +1806,15 @@
     ultCast(ev) {
       const d = ev.def, t = this.sim.t, now = this.now || performance.now();
       this.cutins.push({ s: d.n, k: ev.k, f: ev.a, t0: now, dur: 1000 });
-      this.focus = { f: ev.a, k: ev.k, t0: t, t1: t + Math.max(0.55, (ev.t1 || t) - t + 0.05) };
+      this.focus = { f: ev.a, k: ev.k, noRays: d.noRays, t0: t, t1: t + Math.max(0.55, (ev.t1 || t) - t + 0.05) };
       this.darkUntil = Math.max(this.darkUntil, this.focus.t1 + 0.15);
       this.slowUntil = now + 280; this.slowK = 0.35; this.ifArmed = true;
     }
-    ultHit(k, x, y, r, ground, sub) {
+    ultHit(k, x, y, r, ground, sub, noRays) {
       const t = this.sim.t, now = this.now || performance.now();
       this.lastUltHit = now;
       if (this.ifArmed && now - this.lastIF > 700) { this.ifArmed = false; this.lastIF = now; this.impF = { t0: now, x, y: y - 8 }; this.zoom = { t0: now, dur: 420, x, y: y - 10, amt: 0.12 }; this.stopUntil = Math.max(this.stopUntil, now + 170); if (ground) this.addCracks(k, x, y, Math.max(22, r * 1.6)); }
-      if (now - this.lastRay > 110) { this.lastRay = now; this.rays.push({ x, y: y - 8, k, t0: t, dur: sub ? 0.6 : 0.85, seed: Math.random() * 6, a: sub ? 0.5 : 1 }); }
+      if (!noRays && now - this.lastRay > 110) { this.lastRay = now; this.rays.push({ x, y: y - 8, k, t0: t, dur: sub ? 0.6 : 0.85, seed: Math.random() * 6, a: sub ? 0.5 : 1 }); }
       this.focus = null;
       const P = this.P(k);
       for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6, 0.35 + Math.random() * 0.3, i % 3 ? P[0] : '#ffffff', i % 4 ? 1 : 2, 0); }
@@ -1853,7 +1864,7 @@
       g.globalAlpha = 0.3 + 0.25 * q + 0.1 * Math.sin(t * 40); this.disc(cx, F.f.y - 2, 16 + 8 * q, P[1], 8 + 4 * q);
       g.globalAlpha = 0.5; this.ringPx(cx, F.f.y - 2, 26 * (1 - q) + 10, (26 * (1 - q) + 10) * 0.55, P[0], 1);
       g.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < 30; i++) {
+      if (!F.noRays) for (let i = 0; i < 30; i++) {
         const a = Math.random() * Math.PI * 2, R0 = 34 + Math.random() * 24, R1 = R0 + 40 + Math.random() * 110;
         g.globalAlpha = 0.25 + Math.random() * 0.35; this.linePx(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1, cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, i % 3 ? '#ffffff' : P[0], 1);
       }
@@ -2197,7 +2208,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, blazeBig: 0.9, blazeSmall: 0.6, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2209,13 +2220,13 @@
           this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult);
         } else {
           this.decal(ev.k, x, y, ev.small ? r * 0.8 : r * (tier >= 4 ? 1.1 : 0.9), ev.small ? 3 : 3 + tier * 1.4);
-          this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small);
+          this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small, ev.def && ev.def.noRays);
         }
       }
       if (ev.flash && ult) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
       if (ult && (!ev.small || ev.def.arch === 'multi') && !['shieldUp', 'chain', 'soulChain', 'blazeSmall'].includes(ev.vis)) {
         const lineHit = ev.x2 != null && (String(ev.vis).startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'ribbons'].includes(ev.vis));
-        this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small);
+        this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small, ev.def.noRays);
       }
       const n = Math.round(6 + r * 0.8);
       switch (ev.vis) {
@@ -2228,8 +2239,8 @@
         case 'rift': this.burst(x, y - 4, 30, ['#5a4a3e', '#2e241e', '#8a4dff', '#150820'], 70, 0.7, 80, 2); break;
         case 'dashLine': this.burst(ev.x2, ev.y2 - 12, 12, [P[0], P[1], '#ffffff'], 50, 0.3); break;
         case 'fortress': for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 110; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.6 + Math.random() * 0.4, ['#ffffff', '#c8d0e0', '#ffd23f', '#6a7088'][i % 4], i % 3 ? 1 : 2, 160); } break;
-        case 'blazeBig': for (let i = 0; i < 50; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 60 + Math.random() * 120; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v, 0.6 + Math.random() * 0.5, ['#ffffff', '#ffe27a', '#ffb030', '#ff5a1a', '#c8401a'][i % 5], i % 3 ? 1 : 2, 60); } this.num(x, y - 46, 'AUSLODERN!', '#ff7a1a'); break;
-        case 'blazeSmall': for (let i = 0; i < 8; i++) this.part(x + (Math.random() - 0.5) * 8, y - 6, (Math.random() - 0.5) * 20, -20 - Math.random() * 25, 0.5, i % 2 ? '#ffb030' : '#ff5a1a', 1, -10); break;
+        case 'blazeBig': for (let i = 0; i < 50; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 60 + Math.random() * 120; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v, 0.6 + Math.random() * 0.5, ['#ffffff', '#ffe27a', '#ffb030', '#ff5a1a', '#c8401a'][i % 5], i % 3 ? 1 : 2, 60); } this.flame(ev.f, x, y, s.dur, true); this.num(x, y - 46, 'AUSLODERN!', '#ffffff'); break;
+        case 'blazeSmall': this.flame(ev.f, x, y, s.dur, false); for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 45; this.part(x + Math.cos(a) * 8, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.4 - 35, 0.45 + Math.random() * 0.45, ['#fff6c8', '#ffd23f', '#ff8a1f', '#e8401a'][i % 4], i % 6 ? 1 : 2, -15); } break;
         case 'crowPeck': for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 12, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 25, 0.9 + Math.random() * 0.4, ['#150820', '#2b1240', '#3a2a50', '#ff4d4d'][i % 4], i % 5 ? 1 : 2, 30); } break; // schwarze Federn stieben
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
         case 'glitter': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
@@ -2275,6 +2286,48 @@
       const h = 22 * p * p, j = Math.sin(t * 40) * (p > 0.6 ? 1 : 0);
       if (h > 1) this.icicle(x + j, y, h, 5 + 9 * p);
       if (Math.random() < 0.3 + 0.5 * p) this.part(x + (Math.random() - 0.5) * r, y, (Math.random() - 0.5) * 30, -15 - Math.random() * 25, 0.5, Math.random() < 0.5 ? '#d4f6ff' : '#ffffff', 1, 120);
+    }
+    // Lodern: Flamme an einer Karte. Aufbau wie bei gezeichneten Feuer-Effekten: starke Basis, spitz zulaufend, S-Schwung,
+    // aufsteigendes Rauschen reißt Zungen und Fetzen heraus, harte Farbstufen; am Ende zerfällt sie von unten nach oben.
+    flame(f, x, y, dur, big) {
+      if (!f) return;
+      const el = f.elite ? 1.4 : 1, W = Math.round((big ? 74 : 58) * el), H = Math.round((big ? 136 : 90) * el);
+      const mk = h => { const cv = document.createElement('canvas'); cv.width = W; cv.height = h; const c = cv.getContext('2d'); return { cv, c, im: c.createImageData(W, h), fr: -1 }; };
+      this.flames = this.flames.filter(o => o.f !== f); // neu entzündet: alte Flamme ersetzen
+      this.flames.push({ f, x, y, t0: this.sim.t, dur, big, W, H, back: mk(H), front: mk(Math.round(H * 0.32)), seed: Math.floor(Math.random() * 200) });
+    }
+    drawFlame(o, t, front) {
+      const p = (t - o.t0) / o.dur; if (p < 0 || p >= 1) return;
+      if (o.f.alive) { o.x = o.f.x; o.y = o.f.y; } // wandert mit der Karte mit
+      const L = front ? o.front : o.back, W = o.W, H = L.cv.height, g = this.ctx, x = Math.round(o.x), y = Math.round(o.y) + (front ? 3 : 1);
+      const up = p < 0.13 ? 1.18 * (1 - (1 - p / 0.13) ** 3) : p < 0.25 ? 1.18 - 0.18 * (p - 0.13) / 0.12 : 1, out = p > 0.6 ? (p - 0.6) / 0.4 : 0; // schießt hoch, federt zurück, zerfällt
+      const fr = Math.floor((t - o.t0) * 20 + (o.seed % 7) / 7 + (front ? 0.5 : 0)); // 20 Bilder/s, je Flamme versetzt: wirkt gezeichnet und schont das Handy
+      if (L.fr !== fr) {
+        L.fr = fr; const d = L.im.data, T = fr / 20, sd = o.seed + (front ? 71 : 0), top = H * (front ? 0.84 : 0.74) * up; d.fill(0);
+        for (let j = 0; j < H; j++) {
+          const q = j / Math.max(1, top); if (q > 1.15) break; // q: 0 = Boden, 1 = Spitze
+          const mid = W / 2 + Math.sin(T * 7 - q * 4.2 + sd) * W * 0.11 * q + Math.sin(T * 13 - q * 7) * W * 0.04 * q; // S-Schwung
+          const hw = W * (front ? 0.46 : 0.45) * (q < 0.16 ? 0.82 + q * 1.1 : Math.max(0.04, 1 - ((q - 0.16) / 0.99) ** 1.25)); // Bauch unten, Spitze oben
+          for (let i = 0; i < W; i++) {
+            const u = Math.abs(i + 0.5 - mid) / hw; if (u >= 1.25) continue;
+            const base = (1 - u * u) * (1.05 - q * 0.72) - out * (1.25 - q * 0.45), amp = 0.75 + q * 1.15; if (base + amp * 0.5 < 0.1) continue; // hier kann nichts brennen
+            const n = fnoise(i * 0.15 + sd, j * 0.085 - T * 6.2) * 0.68 + fnoise(i * 0.33 + sd + 40, j * 0.19 - T * 10.5) * 0.32; // Rauschen steigt auf
+            let v = base + (n - 0.5) * amp;
+            if (front) v -= 0.16 + 0.3 * Math.max(0, 1 - u * 1.3) * Math.min(1, q * 2.2); // vorn in der Mitte offen: Kartenbild bleibt sichtbar
+            v -= Math.max(0, (j - H + 9) / 9); if (v < 0.1) continue; // läuft oben weich aus, keine Kante
+            const c = FLAME[v > 0.86 ? 0 : v > 0.66 ? 1 : v > 0.47 ? 2 : v > 0.31 ? 3 : v > 0.19 ? 4 : 5], k = ((H - 1 - j) * W + i) * 4;
+            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+          }
+        }
+        L.c.putImageData(L.im, 0, 0);
+      }
+      const gl = (o.big ? 1 : 0.75) * Math.min(1, p / 0.08) * (1 - out), h = o.H * 0.4;
+      if (!front) { // Feuerschein hinter der Karte und am Boden
+        const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+        for (const [k, a] of [[0.78, 0.1], [0.58, 0.13], [0.4, 0.16]]) { g.globalAlpha = a * gl * (0.9 + 0.1 * Math.sin(t * 31 + o.seed)); this.disc(x, y - h * 0.8, W * k, '#ff6a1a', h * (0.5 + k)); this.disc(x, y, W * k, '#ff8a2c', W * k * 0.38); }
+        g.globalCompositeOperation = op; g.globalAlpha = 1;
+      } else if (Math.random() < (o.big ? 0.75 : 0.4) * (1 - out * 0.6)) this.part(x + (Math.random() - 0.5) * W * 0.7, y - 8 - Math.random() * o.H * 0.5, (Math.random() - 0.5) * 22, -30 - Math.random() * 45, 0.5 + Math.random() * 0.5, ['#ffd23f', '#ff8a1f', '#e8401a'][Math.floor(Math.random() * 3)], 1, -20); // Funken
+      g.drawImage(L.cv, x - Math.floor(W / 2), y - H);
     }
     drawStrike(s, t) {
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return;
@@ -2447,22 +2500,10 @@
           else { const z = (p - 1 / 1.7) / (1 - 1 / 1.7); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.seed, rr = 3 + z * 14; this.R('#d4f6ff', s.x2 + Math.cos(a) * rr, s.y2 - 12 + Math.sin(a) * rr * 0.6, 2, 2); } }
           break;
         }
-        case 'blazeBig': { // krasse Stichflamme: schießt hoch, flackert, fällt in sich zusammen
-          const up = Math.min(1, p / 0.18), down = p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1, H = 78 * up * down, W = 11;
-          g.globalAlpha = 0.5 * down; this.disc(x, y, 18, '#ff7a1a', 9); g.globalAlpha = 1;
-          for (let k = 0; k < H; k++) {
-            const q = k / Math.max(1, H), w = W * (1 - q * 0.75) * (1 + 0.25 * Math.sin(t * 40 + k * 0.5)), sway = Math.sin(t * 18 + k * 0.15) * 2 * q;
-            const L = Math.round(x + sway - w), Wd = Math.max(1, Math.round(w * 2)), yy = Math.round(y - k);
-            this.R(q > 0.7 ? '#c8401a' : '#ff5a1a', L, yy, Wd, 1);
-            if (w > 2) this.R(q > 0.55 ? '#ff9a3c' : '#ffb030', L + 1, yy, Math.max(1, Wd - 2), 1);
-            if (w > 4 && q < 0.6) this.R(q < 0.25 ? '#ffffff' : '#ffe27a', Math.round(x + sway - w * 0.35), yy, Math.max(1, Math.round(w * 0.7)), 1);
-          }
-          if (Math.random() < 0.8) this.part(x + (Math.random() - 0.5) * 14, y - H * Math.random(), (Math.random() - 0.5) * 30, -40 - Math.random() * 40, 0.6, Math.random() < 0.5 ? '#ffb030' : '#ff5a1a', 1, -20);
-          break;
-        }
-        case 'blazeSmall': { // kleine Flamme an der Karte
-          const H = 14 * Math.min(1, p / 0.2) * (p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1);
-          for (let k = 0; k < H; k++) { const q = k / Math.max(1, H), w = 3.5 * (1 - q * 0.7) * (1 + 0.3 * Math.sin(t * 40 + k)); this.R(q > 0.6 ? '#ff5a1a' : '#ffb030', Math.round(x - w), Math.round(y - 2 - k), Math.max(1, Math.round(w * 2)), 1); if (q < 0.4) this.R('#ffe27a', Math.round(x - 1), Math.round(y - 2 - k), 2, 1); }
+        case 'blazeBig': case 'blazeSmall': { // Zündung: Feuerring läuft am Boden auseinander (Flamme selbst: drawFlame)
+          const big = s.vis === 'blazeBig', q = p / 0.28; if (q >= 1) break;
+          const rr = (big ? 34 : 22) * (0.3 + 0.7 * Math.sqrt(q));
+          for (let i = 0, n = big ? 44 : 28; i < n; i++) { const a = i / n * Math.PI * 2, h = Math.round((1 - q) * (big ? 7 : 4) * (0.5 + 0.5 * Math.abs(Math.sin(i * 2.7 + s.seed)))); for (let k = 0; k <= h; k++) this.R(k < h * 0.4 ? '#fff6c8' : k < h * 0.75 ? '#ffc12e' : '#f0561a', x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.4 - k); }
           break;
         }
         case 'soulChain': { // Ketten fahren von links und rechts ins Bild auf die Karte, halten sie, lösen sich am Ende
