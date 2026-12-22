@@ -111,7 +111,7 @@
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
-      { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: 2.2, tick: 0.3, mult: 1.0, delay: 0.1, vis: 'zBlades' },
+      { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: Infinity, tick: 0.4, blades: 5, bladeCut: 0.15, mult: 0.7, delay: 0.1, vis: 'zBlades', cdFix: 2 }, // v163: 5 Klingen kreisen, jeder Treffer (70 %) verbraucht eine; solange welche kreisen −15 % erlittener Schaden; Abklingzeit (fest 2 s) startet erst nach der letzten Klinge
       { n: 'Schwertregen', arch: 'multi', range: 90, r: 28, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.45, knock: 6, drop: 'sword', vis: 'sparks' },
       { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.0, mult: 1.2, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
     ],
@@ -350,6 +350,7 @@
     grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
     dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP' };
   const pct = x => Math.round(x * 100) + ' %';
+  const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
   // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Seelenketten, Lodern, Psychohammer)
   const CALM = new Set(['Drachenzorn', 'Mondsegen']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
@@ -367,7 +368,7 @@
       beam: 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
-      zone: d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      zone: d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
@@ -378,7 +379,7 @@
     if (shape) out.push(shape);
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
     if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
@@ -410,6 +411,7 @@
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
+    if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
@@ -726,6 +728,7 @@
         }
         if (d.move && a.tgt && a.tgt.alive) { const dx = a.tgt.x - z.x, dy = a.tgt.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * d.move * dt; z.y += dy / l * d.move * dt; }
         const foes = this.foesOf(a);
+        if (d.blades) { this.bladeHits(z, foes); if (!(z.left > 0)) { this.zones.splice(this.zones.indexOf(z), 1); continue; } }
         if (d.pull) for (const f of foes) {
           const dd = ell(f.x, f.y, z.x, z.y); if (dd > z.r * 1.5 || dd < 2) continue;
           const ux = (z.x - f.x) / (Math.hypot(z.x - f.x, z.y - f.y) || 1), uy = (z.y - f.y) / (Math.hypot(z.x - f.x, z.y - f.y) || 1);
@@ -736,6 +739,7 @@
           z.next += d.tick;
           if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
+          if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
               let px, py;
@@ -756,6 +760,31 @@
           }
         }
       }
+    }
+    // Klingenwirbel: eine Klinge trifft, wenn sie am Gegner vorbeikommt; macht sie Schaden, ist sie weg
+    bladeHits(z, foes) {
+      const t = this.t, d = z.def, a = z.a, n = d.blades;
+      if (t - z.t0 < 0.35) return; // erst alle Klingen zeigen, dann treffen sie
+      for (const f of foes) {
+        if (!(z.left > 0) || !a.alive) break;
+        if (!f.alive || ell(f.x, f.y, z.x, z.y) > z.r || t - (z.last.get(f) ?? -9) < 0.2) continue;
+        const ang = Math.atan2((f.y - z.y) / 0.55, f.x - z.x);
+        const i = z.on.findIndex((on, j) => { if (!on) return false; const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < 0.35; });
+        if (i < 0) continue;
+        z.last.set(f, t);
+        if (!(this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
+        z.on[i] = false; z.left--;
+        this.events.push({ e: 'blade', x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t });
+      }
+      if (z.left > 0 || !a.alive) return;
+      const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
+      if (m && a.moves.length > 1) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
+    }
+    // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
+    guardOf(b) {
+      let g = b.guard || 1;
+      for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
+      return g;
     }
     // Zwei Attacken: die bereite (in Reichweite) bevorzugen, sonst die als Nächstes bereite; Werte auf den Kämpfer legen
     pickMove(f) {
@@ -781,6 +810,7 @@
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
+      if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
       const aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y, dd = Math.hypot(aimX - a.x, aimY - a.y);
       const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
@@ -858,7 +888,7 @@
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
       if (!o.self && def.trDmg) d *= def.trDmg; // Schwarzgurt-Lee: Attacken mit Rückstoß
-      if (b.guard) d *= b.guard; // Jarry: Teamplatz 2 nimmt weniger Schaden
+      d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (b.st.shield > t) d *= 0.7;
       const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
       if (!o.self && a !== b && ia && ia.until > t && ia.n > 0) { d *= 1 - ia.cut; if (--ia.n <= 0) { ia.z.until = t; b.st.iceArmor = null; this.events.push({ e: 'armorBreak', f: b, t, x: b.x, y: b.y }); } }
@@ -946,7 +976,7 @@
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
-        let dmg = b.maxHp * d.pct; if (b.st.shield > t) dmg *= 0.7; if (b.guard) dmg *= b.guard;
+        let dmg = b.maxHp * d.pct; if (b.st.shield > t) dmg *= 0.7; dmg *= this.guardOf(b);
         dmg = Math.max(1, Math.round(dmg));
         this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
         this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
@@ -1102,6 +1132,7 @@
           }
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
+          if (d.blades) { z.left = d.blades; z.on = Array(d.blades).fill(true); z.last = new Map(); z.cd = a.bladeCd || { cd: a.cd, m: a.cur }; } // Klingenwirbel
           if (d.armor) { a.st.iceArmor = { n: d.armor, cut: d.armorCut || 0.3, until: z.until, z }; this.events.push({ e: 'armor', f: a, t, x: a.x, y: a.y }); } // Zapfenpanzer
           if (d.trees) for (let i = 0; i < d.trees; i++) { // Urwald: Bäume wachsen aus dem Boden und bleiben stehen (ein Treffer fällt sie)
             const ang = (i / d.trees) * Math.PI * 2 + this.rnd() * 1.2, [tx, ty] = clampShape(this.arena.feet, z.x + Math.cos(ang) * d.r * 0.7, z.y + Math.sin(ang) * d.r * 0.45, 0.9);
@@ -1135,7 +1166,7 @@
     }
     hurt(b, d, kind, a) {
       if (!b.alive) return;
-      if (b.guard && DOT_KINDS.has(kind)) d = Math.max(1, Math.round(d * b.guard)); // Jarry: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
+      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
       if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 3; this.events.push({ e: 'focus', f: b, t: this.t }); }
@@ -1309,6 +1340,8 @@
         } else if (ev.e === 'blink') { // Hinterhalt: Schattenrauch am Start und am Ziel
           this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
+        } else if (ev.e === 'blade') { // Klinge trifft und zerspringt
+          this.burst(ev.x, ev.y - 12, 9, ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
         } else if (ev.e === 'armor') {
           this.burst(ev.x, ev.y - 12, 14, ['#ffffff', '#d4f6ff', '#9fe7ff'], 30, 0.5, 0); this.num(ev.x, ev.y - 30, 'ZAPFENPANZER', '#9fe7ff');
         } else if (ev.e === 'armorBreak') {
@@ -2578,12 +2611,32 @@
         case 'chain': { if (Math.floor(t * 30) % 4 === 0 && p > 0.3) break; for (let i = 1; i < s.pts.length; i++) this.boltPx(s.pts[i - 1].x, s.pts[i - 1].y - 14, s.pts[i].x, s.pts[i].y - 14, P, 1, s.seed + i + Math.floor(t * 25)); break; }
       }
     }
+    // Klingenwirbel: verbliebene Klingen kreisen um die Karte, hintere Hälfte hinter ihr
+    bladesPx(z, t, back) {
+      const n = z.def.blades, rx = z.r * 1.15 * Math.min(1, 0.3 + (t - z.t0) / 0.3), ry = rx * 0.6, cx = z.x, cy = z.y - 13, g = this.ctx, al = g.globalAlpha;
+      for (let i = 0; i < n; i++) {
+        if (!z.on[i]) continue;
+        const a = bladeAng(t, i, n), at = q => [cx + Math.cos(q) * rx, cy + Math.sin(q) * ry];
+        if ((Math.sin(a) < 0) !== back) continue;
+        for (let k = 1; k <= 12; k++) { const [px, py] = at(a - 0.2 - k * 0.06); g.globalAlpha = al * 0.55 * (1 - k / 13); this.R(k < 5 ? '#ffffff' : '#c8d0e0', px, py - 1, 2, k < 6 ? 3 : 2); } // Schweif
+        g.globalAlpha = al;
+        const [x, y] = at(a), tx = -Math.sin(a) * rx, ty = Math.cos(a) * ry, l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l; // Spitze zeigt in Flugrichtung
+        const W2 = k => k < -3 ? 1 : k > 8 ? 1 : k > 5 ? 2 : 3; // Breite: Griff, Klinge, Spitze
+        for (let k = -7; k <= 10; k++) { const w = W2(k) + 2; this.R('#1c2230', x + ux * k - w / 2, y + uy * k - w / 2, w, w); }
+        this.linePx(x - ux * 7, y - uy * 7, x - ux * 4, y - uy * 4, '#8a5a34', 2); // Griff
+        for (let k = -3; k <= 10; k++) { const w = W2(k); this.R('#aeb8cc', x + ux * k - w / 2, y + uy * k - w / 2, w, w); }
+        for (let k = -2; k <= 10; k++) this.R('#ffffff', x + ux * k + uy * 0.8, y + uy * k - ux * 0.8); // Schneide
+        this.linePx(x - ux * 3 - uy * 4, y - uy * 3 + ux * 4, x - ux * 3 + uy * 4, y - uy * 3 - ux * 4, '#e0b84a', 2); // Parierstange
+      }
+      g.globalAlpha = al;
+    }
     drawZone(z, t, layer = 'over') {
       const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
-      if (layer === 'under' ? !['zLava', 'zThunder'].includes(d.vis) : d.vis === 'zLava') return;
+      if (layer === 'under' ? !['zLava', 'zThunder', 'zBlades'].includes(d.vis) : d.vis === 'zLava') return;
       g.globalAlpha = Math.max(0.2, life);
       if (layer === 'under') {
+        if (d.vis === 'zBlades') { this.bladesPx(z, t, true); g.globalAlpha = 1; return; }
         if (d.vis === 'zLava') { // Lavasee mit Kruste und blubbernden Stellen
           g.globalAlpha = 0.85 * life; this.disc(x, y, r, '#3a1a10', r * 0.55); this.disc(x, y, r * 0.85, '#a8240f', r * 0.45);
           for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = r * 0.75 * Math.sqrt((i + 1) / 14), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.55, b = Math.sin(t * 5 + i * 1.7); this.disc(px, py, b > 0.3 ? 3 : 2, b > 0.3 ? '#ffb02e' : '#ff6a1f', 1.5); if (b > 0.9) this.R('#fff36b', px, py - 2); }
@@ -2643,7 +2696,7 @@
           this.ringPx(x, y, r, r * 0.6, P[3]);
           break;
         }
-        case 'zBlades': { for (let i = 0; i < 4; i++) { const a = t * 9 + i * Math.PI / 2, bx = x + Math.cos(a) * r * 0.85, by = y - 8 + Math.sin(a) * r * 0.5; this.sprite(SWORD_S, bx - 5, by - 5, { a: '#ffffff', b: '#c8d0e0', c: '#6a7088' }, 2); } this.ringPx(x, y, r * 0.85, r * 0.5, '#8c94a8'); break; }
+        case 'zBlades': this.bladesPx(z, t, false); break;
         case 'zWind': { for (let arm = 0; arm < 5; arm++) for (let q = 0.2; q < 1; q += 0.05) { const a = t * 8 + arm * 1.26 + q * 3, rr = r * q; this.R(q > 0.7 ? '#ffffff' : '#c8c8d0', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5 - q * 6); } break; }
         case 'zMagnet': { // Magnetfeld: Feldlinien ziehen nach innen, Funken kreisen
           this.ringPx(x, y, r, r * 0.6, '#ffe14d', 0.6);
