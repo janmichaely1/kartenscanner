@@ -533,7 +533,10 @@
     return SAR_SET.has(id.slice(0, i) + '-' + n);
   }
   // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
+  // 30th Classic Collection: TCGdex führt alle 30 Karten mit Seltenheit „None“, sie zählen wie die Classic Collection aus Celebrations (Gold)
+  const isCc30 = id => /^30th-c-/i.test(String(id || '')), CC_RAR = 'Classic Collection';
   function sarFix(c) {
+    if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
     if (!c || !(isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
@@ -2993,7 +2996,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
