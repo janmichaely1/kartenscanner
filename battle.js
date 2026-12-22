@@ -325,6 +325,8 @@
   for (const id of ['blaze', 'psyHammer']) if (SIG[id]) SIG[id].ult = true; // v152: nur noch die zwei mit rund 8 s Abklingzeit bekommen die große Inszenierung
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) { d.paraFix = 2; d.cdAdd = (d.cdAdd || 0) + 1; }
+  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, Donnerschlag. Kampf hat keinen Typ-Effekt
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
   for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') d.paraFix = 0.75;
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
