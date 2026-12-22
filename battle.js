@@ -292,7 +292,7 @@
   // v128: alle Fallen betäuben 2 s, +2 s Abklingzeit, jede ausgelöste Falle verkürzt die Abklingzeit um 0,5 s; Glutfalle verbrennt immer
   for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.stunFor = 2; d.cdAdd = (d.cdAdd || 0) + 2; d.trapCdBack = 0.5; if (d.n === 'Glutfalle') d.burnAlways = true; }
   // v146: starke Signatur-Attacken bekommen die große Inszenierung wie Stufe-5-Attacken
-  for (const id of ['blaze', 'phoenix', 'woodHammer', 'psyHammer', 'pillar', 'kingBlade', 'skyDive', 'bellyFlop']) if (SIG[id]) SIG[id].ult = true;
+  for (const id of ['blaze', 'psyHammer']) if (SIG[id]) SIG[id].ult = true; // v152: nur noch die zwei mit rund 8 s Abklingzeit bekommen die große Inszenierung
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) { d.paraFix = 2; d.cdAdd = (d.cdAdd || 0) + 1; }
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
@@ -350,9 +350,10 @@
     grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
     dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP' };
   const pct = x => Math.round(x * 100) + ' %';
-  const TYPE_P = 0.2;
-  // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Sonder-Attacken und starke Signaturen)
-  const isUlt = d => !!d && (d.ult || (d.tier >= 5 && !d.sig) || d.arch === 'soulChain'); // Chance, dass der Typ-Effekt bei einem Treffer eintritt
+  const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
+  // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Seelenketten, Lodern, Psychohammer)
+  const CALM = new Set(['Drachenzorn', 'Mondsegen']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
+  const isUlt = d => !!d && (d.ult || (d.tier >= 5 && !d.sig && !CALM.has(d.n)) || d.arch === 'soulChain'); // Effekte über die ganze Arena nur für diese Attacken
   // Lesbare Effekte einer Attacke: kurze Zeilen, einheitlich (Form, Schaden, Wirkung auf Gegner, Wirkung auf dich/Team, Typ-Effekt).
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
   const num = x => String(x).replace('.', ',');
@@ -1021,7 +1022,7 @@
         }
         case 'aoe': {
           const x = d.self ? a.x : p.x, y = d.self ? a.y : p.y;
-          if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken });
+          if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
@@ -1033,7 +1034,7 @@
           break;
         }
         case 'multi': {
-          if (d.darken) this.events.push({ e: 'darken', t, dur: d.darken + d.cnt * d.gap });
+          if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken + d.cnt * d.gap });
           if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
           if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
           for (let i = 0; i < d.cnt; i++) {
@@ -1285,7 +1286,7 @@
         else if (ev.e === 'zone' && ev.z.def.storm) { this.flashUntil = t + 0.12; this.flashCol = '#d8d4ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); if (ev.z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.2); }
         else if (ev.e === 'volcano') { this.decal('fire', ev.x, ev.y + 2, 30, ev.dur + 4); for (let i = 0; i < 30; i++) this.part(ev.x + (Math.random() - 0.5) * 30, ev.y, (Math.random() - 0.5) * 90, -30 - Math.random() * 60, 0.7, ['#5a3a2a', '#3a2418', '#8a5a34', '#ff6a1f'][i % 4], i % 3 ? 1 : 2, 160); }
         else if (ev.e === 'env') root.ArenaArt.event(this, ev);
-        else if (ev.e === 'darken') this.darkUntil = Math.max(this.darkUntil, t + ev.dur);
+        else if (ev.e === 'darken') { if (isUlt(ev.def)) this.darkUntil = Math.max(this.darkUntil, t + ev.dur); }
         else if (ev.e === 'rock') this.burst(ev.x, ev.y, 18, ['#8a7a6a', '#5a4a3e', '#b0906a'], 45, 0.5, 60);
         else if (ev.e === 'crumble') { for (let i = 0; i < 22; i++) this.part(ev.x + (Math.random() - 0.5) * 22, ev.y - Math.random() * 16, (Math.random() - 0.5) * 50, -Math.random() * 40, 0.7, ['#8a7a6a', '#5a4a3e', '#2e241e', '#b8a894'][i % 4], i % 3 ? 1 : 2, 120); }
         else if (ev.e === 'blocked') { this.burst(ev.x, ev.y - 10, 10, ['#b8a894', '#8a7a6a', '#ffffff'], 40, 0.35); this.num(ev.x, ev.y - 30, 'BLOCK', '#d8c8b0'); }
@@ -1381,7 +1382,7 @@
         case 'fire': I(0.35); this.burst(x, y, 22, ['#fff36b', '#ffb02e', '#ff6a1f', '#d8341a', '#5a3a3a'], 55, 0.55, -30, 1); break;
         case 'water': I(0.45); for (let i = 0; i < 18; i++) this.part(x + (Math.random() - 0.5) * 6, y + 6, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 0.7, i % 3 ? '#3fa7ff' : '#bfe6ff', 1, 140); break;
         case 'grass': I(0.6); this.burst(x, y, 10, ['#5fd35a', '#2e9b3c', '#a6f08a'], 35, 0.6, 30, 1); break;
-        case 'electric': I(0.28); this.flashUntil = t + 0.12; this.burst(x, y, 14, ['#fff8b0', '#ffe14d', '#ffffff'], 70, 0.3, 0, 1); break;
+        case 'electric': I(0.28); this.burst(x, y, 14, ['#fff8b0', '#ffe14d', '#ffffff'], 70, 0.3, 0, 1); break;
         case 'psychic': I(0.6); this.burst(x, y, 10, ['#f5a3ff', '#d45bff'], 25, 0.6, -10, 1); break;
         case 'fighting': I(0.4); this.shakeUntil = t + (ev.crit ? 0.35 : 0.22); for (let i = 0; i < 16; i++) this.part(x, y + 8, (Math.random() - 0.5) * 90, -Math.random() * 25, 0.5, ['#8a6a4a', '#6a5a4a', '#b0906a'][i % 3], i % 4 ? 1 : 2, 60); break;
         case 'dark': I(0.45); for (let i = 0; i < 12; i++) this.part(x + (Math.random() - 0.5) * 20, y + 6, (Math.random() - 0.5) * 8, -15 - Math.random() * 20, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1, 0); break;
@@ -1776,13 +1777,13 @@
       this.decals.push({ cv, x, y, t0: this.sim.t, life, k, r });
       if (this.decals.length > 45) this.decals.shift();
     }
-    // Wucht eines Einschlags: Lichtschein, Wackeln, Treffer-Stopp, bei Stufe 5 Druckwelle durch die Arena
-    impactPunch(k, x, y, r, tier, big) {
+    // Wucht eines Einschlags: Lichtschein, Wackeln, Treffer-Stopp, bei großer Inszenierung (full) Druckwelle durch die Arena
+    impactPunch(k, x, y, r, tier, full) {
       const t = this.sim.t, P = this.P(k);
       this.glows.push({ x, y: y - 6, r: r * (tier >= 4 ? 1.5 : 1.1), c: P[2], c2: P[0], t0: t, dur: tier >= 4 ? 0.45 : 0.3 });
       if (tier >= 3) { this.shakeAmp = Math.max(this.shakeAmp, tier >= 5 ? 5 : tier >= 4 ? 3.5 : 2.5); this.shakeUntil = Math.max(this.shakeUntil, t + (tier >= 5 ? 0.45 : 0.25)); }
-      if (tier >= 4 || big) this.stopUntil = performance.now() + (tier >= 5 ? 140 : 90);
-      if (tier >= 5) {
+      if (full) this.stopUntil = performance.now() + 140;
+      if (full && tier >= 5) {
         this.strikes.push({ vis: 'shock', k, x, y, t0: t, dur: 0.7, seed: 0 });
         for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; this.part(x + Math.cos(a) * 14, y + Math.sin(a) * 8, Math.cos(a) * 130, Math.sin(a) * 75, 0.55, i % 3 ? '#6a6086' : '#9a90b4', i % 4 ? 1 : 2, -10); }
       }
@@ -1806,11 +1807,6 @@
       this.focus = null;
       const P = this.P(k);
       for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6, 0.35 + Math.random() * 0.3, i % 3 ? P[0] : '#ffffff', i % 4 ? 1 : 2, 0); }
-    }
-    bigHit(k, x, y) { // Stufe 4: kleinere Version
-      const t = this.sim.t, now = this.now || performance.now();
-      if (now - this.lastRay > 150) { this.lastRay = now; this.rays.push({ x, y: y - 8, k, t0: t, dur: 0.55, seed: Math.random() * 6, a: 0.55 }); }
-      if (!this.zoom) this.zoom = { t0: now, dur: 260, x, y: y - 10, amt: 0.05 };
     }
     addCracks(k, x, y, L) {
       const lines = [];
@@ -2206,21 +2202,20 @@
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
-      const tier = ev.def ? ev.def.tier : 2;
+      const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (!['shieldUp', 'chain', 'soulChain'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'ribbons'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
-          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ev.big);
+          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult);
         } else {
           this.decal(ev.k, x, y, ev.small ? r * 0.8 : r * (tier >= 4 ? 1.1 : 0.9), ev.small ? 3 : 3 + tier * 1.4);
-          this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ev.big && !ev.small);
+          this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small);
         }
       }
-      if (ev.flash) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
-      if (ev.def && (!ev.small || (isUlt(ev.def) && ev.def.arch === 'multi')) && !['shieldUp', 'chain', 'soulChain', 'blazeSmall'].includes(ev.vis)) {
+      if (ev.flash && ult) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
+      if (ult && (!ev.small || ev.def.arch === 'multi') && !['shieldUp', 'chain', 'soulChain', 'blazeSmall'].includes(ev.vis)) {
         const lineHit = ev.x2 != null && (String(ev.vis).startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'ribbons'].includes(ev.vis));
-        if (isUlt(ev.def)) this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small);
-        else if (tier >= 4) this.bigHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y);
+        this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small);
       }
       const n = Math.round(6 + r * 0.8);
       switch (ev.vis) {
@@ -2719,7 +2714,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
