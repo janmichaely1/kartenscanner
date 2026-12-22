@@ -74,7 +74,7 @@
       { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 46.8, dur: 5.2, tick: 0.5, mult: 1.032, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8, cdAdd: 1 }
     ],
     grass: [
-      { n: 'Rasierblatt', arch: 'proj', mult: 0.7, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
+      { n: 'Rasierblatt', arch: 'proj', mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1 }, // v138: betäubt 1 s
       { n: 'Blättersturm', arch: 'aoe', range: 85, r: 24, delay: 0.6, mult: 0.8, knock: 8, from: 'proj', vis: 'leafStorm', heal: 0.05 },
       { n: 'Dornenfeld', arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
@@ -329,6 +329,8 @@
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
   for (const d of [...ATTACKS.fighting, ...VAR.fighting, ...Object.values(SIG).filter(d => d.k === 'fighting')]) if (d.knock > 0) d.knock = Math.round(d.knock * 13) / 10;
+  // v187: bleibende Eis-Zonen (Pulverschnee, Schneegestöber, Schneesturm, Blizzard) halten 10 % länger
+  for (const d of [...ATTACKS.ice, ...VAR.ice]) if (d.arch === 'zone' && !d.attach) d.dur = Math.round(d.dur * 110) / 100;
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
   for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') d.paraFix = 0.75;
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
