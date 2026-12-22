@@ -120,7 +120,7 @@
       { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, knock: 14, dash: true, vis: 'triSlash' },
       { n: 'Drachenpuls', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.95, knock: 14, from: 'proj', vis: 'boom', shake: 0.2 },
       { n: 'Drachenwirbel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.4, mult: 1.0, pull: 20, move: 22, from: 'self', delay: 0.3, vis: 'zDragon' },
-      { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 32, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor
+      { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 32, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4, cdAdd: 1 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor; v162: +1 s Abklingzeit
     ],
     normal: [
       { n: 'Sternschuss', arch: 'proj', twin: true, sure: true }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
