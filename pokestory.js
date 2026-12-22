@@ -98,11 +98,13 @@
 
   // ---------- Platzhalter füllen ----------
   const gross = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const KLEIN = /Feder|Zahn|Faden|Löffel|Münze|Nagel,|Krallenabdr|Haut|Perlmutt|Stoff|bissenen Kristall|Stiefel|angekohlten Zweig|vernähtes Blatt|Apfel|Splitter|splitter|Blumenkranz|Pfotenabdr|Tropfen|Schleimspur|Brandflecken|Abdruck eines Schlüssels|Kuchen|Tasse|Beutel|Schwertgriff|Sporen|Tang|Vorräte|Brandlöcher/;
   function pokSlot(p, f) {
     if (!p) return 'Wesen';
     if (!f) return p.name;
     if (f === 'tut') return p.tut;
     if (f === 'spur') return p.spur || D.spurTyp[p.typ] || 'eine frische Fährte';
+    if (f === 'fund') return KLEIN.test(p.spur || '') ? p.spur : D.fundTyp[p.typ] || D.fundTyp.Colorless; // passt auch auf ein Fensterbrett
     if (f === 'zeichen') return D.typZeichen[p.typ] || D.typZeichen.Colorless;
     return p.name;
   }
@@ -199,7 +201,7 @@
     k.rollen[rolle] = f.n; f.nr = st.nr; return f;
   }
   function kapitelStart(st, pool, r, art, ort) {
-    st.nr++; st.arten.push(art); if (!st.orte.includes(ort)) st.orte.push(ort);
+    st.nr++; st.nachKampf = 0; st.arten.push(art); if (!st.orte.includes(ort)) st.orte.push(ort);
     const d = D.kapitel[art];
     const k = st.kap = { art, ort, rollen: {}, fl: {}, spur: 0, uhr: 0, wahr: r() < .5 ? 1 : 2, D: Math.floor(r() * D.dinge.length), X: Math.floor(r() * (D.x[art] || [0]).length), ziel: '', i: 0 };
     for (const x of ['A', 'V', 'G', 'H']) besetze(st, pool, r, x, k);
@@ -207,7 +209,7 @@
     k.titel = fuell(st, {}, eins(d.titel, r), r);
     st.plan = ['a1', 'a2', 'x', 'a2', 'x', 'a2', ...(r() < .55 ? ['x'] : []), 'a3', ...(r() < .6 ? ['x'] : []), 'a4', 'a5', 'a6', 'zwischen'];
     if (art === 'traum') st.plan = ['a1', 'a2', 'a2', 'a2', 'a2', 'a3', 'a4', 'a5', 'a6', 'zwischen']; // der Traum lässt niemanden hinaus
-    st.wo = '';
+    st.wo = ''; st.verlauf = [];
   }
 
   // ---------- Regie: nächste Szene ----------
@@ -237,14 +239,14 @@
     if (st.voll) return bauVoll(st, r);
     if (st.kampf) return kampfSzene(st, pool, r);
     if (st.go) { const g = st.go; st.go = null; if (NACH_ID[g]) return bau(st, NACH_ID[g], {}, pool, r); }
-    if (!da(st).length && st.nr > 0 && st.plan[0] !== 'zwischen') { const P = merkP(st, ziehen(st, pool, r)); return bau(st, finde(st, { P }, 'allein', r), { P }, pool, r); }
+    if (!da(st).length && st.nr > 0) { const P = merkP(st, ziehen(st, pool, r)); return bau(st, finde(st, { P }, 'allein', r), { P }, pool, r); }
     const b = st.plan.shift() || 'zwischen';
     if (NACH_ID[b]) return bau(st, NACH_ID[b], {}, pool, r);
     if (b === 'zwischen') return bauZwischen(st, pool, r);
     if (b === 'x') {
       st.bad = 0; let art = xArt(st, r), ctx = {};
-      if (art === 'faden') { const f = eins(st.faden.filter(f => st.schritt - f.s > 6 && (f.f == null || !st.fig[f.f].tot)), r); const s = eins((NACH_ART.faden || []).filter(s => s.id.startsWith('faden.' + f.k) && !(FERN.has(st.kap.art) && s.wo === 'o')), r); if (s) { ctx = { P: f.p, faden: f }; if (f.f != null) st.kap.rollen.H = f.f; st.letztX.push('faden'); return bau(st, s, ctx, pool, r); } art = 'weg'; }
-      st.nachKampf = false; st.letztX.push(art); if (st.letztX.length > 6) st.letztX.shift();
+      if (art === 'faden') { const f = eins(st.faden.filter(f => st.schritt - f.s > 6 && (f.f == null || !st.fig[f.f].tot)), r); const s = eins((NACH_ART.faden || []).filter(s => s.id.startsWith('faden.' + f.k) && !(FERN.has(st.kap.art) && s.wo === 'o')), r); if (s) { ctx = { P: f.p || merkP(st, ziehen(st, pool, r)), faden: f }; if (f.f != null) st.kap.rollen.H = f.f; st.letztX.push('faden'); return bau(st, s, ctx, pool, r); } art = 'weg'; }
+      ctx.nachKampf = st.schritt - st.nachKampf < 4; st.nachKampf = 0; st.letztX.push(art); if (st.letztX.length > 6) st.letztX.shift();
       if (art === 'wandel') { ctx.W = eins(da(st).filter(p => p.v >= 3 && p.neuId), r); st.wandel = st.nr; }
       ctx.P = merkP(st, ziehen(st, pool, r)); const s = finde(st, ctx, art, r) || finde(st, ctx, 'weg', r); return bau(st, s, ctx, pool, r);
     }
@@ -262,32 +264,43 @@
     ctx.W = ctx.W || partnerFuer(st, r); ctx.W2 = ctx.W2 || eins(da(st).filter(p => p !== ctx.W), r) || ctx.W;
     if (s.ziel) st.kap.ziel = fuell(st, ctx, s.ziel, r);
     st.seen[s.id] = st.schritt; if (s.a) (st.kap.gez = st.kap.gez || []).push(s.id);
-    const text = [];
-    if (s.a === 1) { text.push(fuell(st, ctx, ortVon(st.kap.ort)[1], r)); }
-    else if (s.wo && st.wo && s.wo !== st.wo) { const e = D.wechselOrt[st.kap.art]; text.push(fuell(st, ctx, einsNeu(st, s.wo === 'd' ? (e ? e[0] : D.hinaus) : e ? e[1] : D.zurueck, r), r)); ctx.stimmung = { w: 1 }; }
-    if (s.wo) st.wo = s.wo;
     const bekannt = s.a ? ['V', 'G', 'H'].filter(x => { const f = figRolle(st, x); return f && f.m && f.mnr < st.nr && f.k !== st.nr; }) : [];
-    text.push(...s.t.map(t => fuell(st, ctx, t, r)));
-    const wieder = bekannt.find(x => figRolle(st, x).k === st.nr); // zum ersten Mal in diesem Kapitel erwähnt: ihr habt eine Vorgeschichte
-    if (wieder) text.push(fuell(st, ctx, eins(D.kenntAndere, r).replace(/\{H/g, '{' + wieder), r));
-    if (s.a === 1) { const A = figRolle(st, 'A'); if (A && A.m && A.bez) text.splice(2, 0, fuell(st, ctx, eins(A.bez > 0 ? D.kenntGut : D.kenntBoese, r), r)); }
-    if (!['kampf', 'start', 'tod', 'auftakt', 'wechsel', 'siegwild', 'siegfig', 'nieder'].includes(s.k)) {
-      if (s.a === 1 || st.kap.art === 'traum') (ctx.stimmung = ctx.stimmung || {}).w = 1;
-      const n = () => woerter(text) + (st.folge ? woerter([st.folge]) : 0);
-      if (n() < 96) stimmung(st, ctx, text, r);
-      if (n() < 82) stimmung(st, ctx, text, r);
-    }
+    const ue = uebergang(st, s, ctx, r), text = s.t.map(t => fuell(st, ctx, t, r));
+    if (ue) text[0] = ue + ' ' + text[0];
+    if (s.wo) st.wo = s.wo; st.vorher = s.a ? 'a' : s.k;
+    const wieder = bekannt.find(x => figRolle(st, x).k === st.nr), A = s.a === 1 && figRolle(st, 'A'); // zum ersten Mal in diesem Kapitel erwähnt: ihr habt eine Vorgeschichte
+    if (A && A.m && A.bez) text.push(fuell(st, ctx, eins(A.bez > 0 ? D.kenntGut : D.kenntBoese, r), r));
+    else if (wieder) text.push(fuell(st, ctx, eins(D.kenntAndere, r).replace(/\{H/g, '{' + wieder), r));
+    else regung(st, s, ctx, text, r);
     const opts = antworten(st, s, ctx, r);
     if (s.k === 'start' && s.id === 'start.partner') opts.splice(0, opts.length, ...st.wahl.map((p, i) => ({ l: fuell(st, { P: p }, eins(D.ersterPartner, r), r), b: 'erster', i, bild: p.id, p: { img: p.img, name: p.name } })));
     setze(st, s, ctx, text, opts); return st;
   }
-  function stimmung(st, ctx, text, r) { // Partnerregung oder Wetter, je Szene höchstens einmal jedes
-    const war = ctx.stimmung || (ctx.stimmung = {}), p = ctx.W && da(st).includes(ctx.W) ? ctx.W : null;
-    if (p && !war.p && (war.w || r() < .72)) {
-      war.p = 1;
-      const l = p.z >= 2 ? D.regung.verletzt : p.v <= 0 ? D.regung.fremd : r() < .45 ? (D.regung[p.th] || D.regung.vertraut) : p.v >= 3 ? D.regung.vertraut : D.regung.normal;
-      text.push(fuell(st, { ...ctx, W: p }, einsNeu(st, l, r), r));
-    } else if (!war.w) { war.w = 1; text.unshift(fuell(st, ctx, einsNeu(st, D.wetter, r), r)); }
+  // Verbindet die Folge der letzten Antwort mit der neuen Szene; der Satz steht vor deren erstem Satz
+  const OHNE = new Set(['start', 'tod', 'kampf', 'auftakt', 'wechsel', 'siegwild', 'siegfig', 'nieder', 'wandel', 'allein', 'zwischen']), WEG = new Set(['lager.11', 'lager.12']);
+  const SCHON = /^(Weil|Nachdem|Wenn|Seit|Als|Dann|Am Ende|Endlich|Zurück|Der Name|Inzwischen|Während|Danach|Auf dem Rückweg|Gegen Mittag|Dein erster|Der Weg hat|Du bist \{V\}) /; // Szene schließt selbst an
+  function satzAus(st, ctx, l, r) { const a = da(st).length ? l : l.filter(x => !/(^|[^a-zäöüß])(ihr|euch|eure?r?|deine[nr]? Gefährten)([^a-zäöüß]|$)/i.test(x)); return a.length ? fuell(st, ctx, einsNeu(st, a, r), r) : ''; }
+  function uebergang(st, s, ctx, r) {
+    const art = st.kap.art, p = l => satzAus(st, ctx, l, r), fern = FERN.has(art), e = D.wechselOrt[art], schon = SCHON.test(s.t[0]), anders = !!st.wo && !!s.wo && st.wo !== s.wo;
+    if (OHNE.has(s.k) || s.a >= 5) return '';
+    if (s.a === 1) return D.anfang[art] ? p(D.anfang[art]) : fuell(st, ctx, ortVon(st.kap.ort)[1], r);
+    if (s.a) {
+      if (anders && !fern) return s.wo === 'o' && !/^(Zurück|Auf dem Rückweg) /.test(s.t[0]) ? p(e ? e[1] : D.zurueck) : '';
+      if (schon || s.a === 4) return '';
+      if (s.a === 3) return r() < .6 ? p(D.wende) : '';
+      if (st.vorher !== 'a' && !fern && r() < .5) return p(D.zurSache);
+      const l = D.suche[art]; if (!st.kap.fl.suche) { st.kap.fl.suche = 1; return fuell(st, ctx, l[0], r); } return p(l.slice(1));
+    }
+    if (s.k === 'lager' && !WEG.has(s.id) && !(e && anders)) return p(ctx.nachKampf ? D.abendKampf : D.abend);
+    if (fern) return schon || !D.unterwegs[art] ? '' : p(D.unterwegs[art]);
+    if (s.wo === 'd') return st.wo === 'o' ? p(e ? e[0] : D.hinaus) : schon ? '' : p(D.weiter);
+    return st.wo === 'd' ? p(e ? e[1] : D.zurueck) : schon || s.k === 'faden' ? '' : p(D.stadt);
+  }
+  function regung(st, s, ctx, text, r) { // ein Gefährte zeigt sich kurz vor der Entscheidung
+    const p = ctx.W && da(st).includes(ctx.W) ? ctx.W : null, n = woerter(text), letzt = text[text.length - 1];
+    if (!p || letzt.endsWith('“') || st.schritt - (st.regS || -9) < 3 || OHNE.has(s.k) || s.t.join(' ').includes('{W') || n > 100 || r() > (p.z >= 2 ? .6 : n < 82 ? .45 : 0)) return; st.regS = st.schritt;
+    const l = p.z >= 2 ? D.regung.verletzt : p.v <= 0 ? D.regung.fremd : r() < .3 && D.regung[p.th] || (p.v >= 3 ? D.regung.vertraut : D.regung.normal);
+    text[text.length - 1] = letzt + ' ' + fuell(st, ctx, einsNeu(st, l, r), r);
   }
   function antworten(st, s, ctx, r) {
     const ok = [];
@@ -309,8 +322,8 @@
     const zuletzt = st.bilder || (st.bilder = { s: -9, l: {} });
     if (img && s.img !== 'W' && ((st.schritt - zuletzt.s < 2 && s.k !== 'allein' && !extra?.immer) || (zuletzt.l[img.id] && st.schritt - zuletzt.l[img.id] < 9))) img = null;
     if (img) { zuletzt.s = st.schritt; zuletzt.l[img.id] = st.schritt; }
-    st.szene = { id: s.id, text, opts, img, W: ctx.W ? ctx.W.u : 0, W2: ctx.W2 ? ctx.W2.u : 0, P: ctx.P || null, F: ctx.F || null, faden: ctx.faden || null, folge: st.folge, antwort: st.antwort || '', kopf: s.a === 1 };
-    st.folge = ''; st.antwort = ''; return st;
+    st.szene = { id: s.id, text, opts, img, W: ctx.W ? ctx.W.u : 0, W2: ctx.W2 ? ctx.W2.u : 0, P: ctx.P || null, F: ctx.F || null, faden: ctx.faden || null, folge: st.folge, kopf: s.a === 1 };
+    st.folge = ''; return st;
   }
 
   // ---------- Zwischen den Kapiteln ----------
@@ -319,15 +332,15 @@
     if (st.nr > 0) { st.chronik.push({ nr: st.nr, titel: k.titel, ort: k.ort, satz: k.schluss || '' }); if (st.chronik.length > 60) st.chronik.shift(); if (st.faden.length > 14) st.faden.splice(0, st.faden.length - 14); }
     for (const p of da(st)) if (p.z > 0) p.z--;
     for (const f of st.fig) if (!f.m) f.mon = null; // wen niemand wiedersieht, muss nichts behalten
-    ctx.W = partnerFuer(st, r); const text = s.t.map(t => fuell(st, ctx, t, r)); st.wo = '';
-    if (woerter(text) < 80) stimmung(st, ctx, text, r);
+    ctx.W = partnerFuer(st, r); const text = s.t.map(t => fuell(st, ctx, t, r)), ue = satzAus(st, ctx, st.nr ? D.abschied : D.abschiedProlog, r); st.wo = '';
+    if (ue) text[0] = ue + ' ' + text[0];
     k.ziel = 'Such dir deinen Weg.';
     return setze(st, s, ctx, text, kapitelWahl(st, r).map(w => ({ l: w.l, b: 'weg', art: w.art, ort: w.ort })));
   }
   function bauVoll(st, r) {
     const p = st.voll, l = da(st).slice().sort((a, b) => a.v - b.v).slice(0, 3);
-    return setze(st, { id: 'voll', img: '' }, { P: p }, [`Sechs Gefährten sind genug für jeden Lagerplatz und mehr als genug für jeden Vorrat. ${p.name} steht vor dir und wartet. Einer müsste zurückbleiben, hier, wo es Wasser gibt und Schutz.`, 'Keiner von ihnen sieht dich an. Sie wissen, worüber du nachdenkst.'],
-      [...l.map(x => ({ l: `${x.name} in Freiheit entlassen`, b: 'tausch', w: x.u, zeig: 'w' })), { l: `${p.name} ziehen lassen`, b: 'nein' }]);
+    return setze(st, { id: 'voll', img: '' }, { P: p }, [`Sechs Gefährten sind genug für jeden Lagerplatz und mehr als genug für jeden Vorrat, aber nun steht auch noch ${p.name} vor dir und wartet. Wenn es mitkommen soll, muss einer der anderen hier zurückbleiben, wo es wenigstens Wasser gibt und Schutz.`, 'Keiner von ihnen sieht dich an, und daran merkst du, dass sie alle wissen, worüber du gerade nachdenkst.'],
+      [...l.map(x => ({ l: `Du lässt ${x.name} in Freiheit zurück.`, b: 'tausch', w: x.u, zeig: 'w' })), { l: `Du lässt ${p.name} allein weiterziehen.`, b: 'nein' }]);
   }
 
   // ---------- Kampf ----------
@@ -352,14 +365,14 @@
     const cand = (NACH_ART.kampf || []).filter(s => !K.gez.includes(s.id) && (!s.th || s.th.includes(K.f.th)) && s.if.every(c => gilt(st, ctx, c)));
     const s = gewichtet(cand.length ? cand : NACH_ART.kampf, s => frisch(st, s) * (s.th ? 2 : 1) * (s.if.length ? 1.7 : 1), r);
     K.gez.push(s.id); st.seen[s.id] = st.schritt;
-    const text = s.t.map(t => fuell(st, ctx, t, r)); if (K.n > 0) text.unshift(fuell(st, ctx, eins(W.z >= 2 ? D.stand.wund : K.mom >= 1.5 ? D.stand.vorn : K.mom <= -1.5 ? D.stand.hinten : D.stand.gleich, r), r));
+    const text = s.t.map(t => fuell(st, ctx, t, r)); if (K.n > 0 && s.id !== 'kampf.28') text[0] = fuell(st, ctx, einsNeu(st, W.z >= 2 ? D.stand.wund : K.mom >= 1.5 ? D.stand.vorn : K.mom <= -1.5 ? D.stand.hinten : D.stand.gleich, r), r) + ' ' + text[0];
     const opts = antworten(st, s, ctx, r); while (opts.length > 3) { const i = opts.map(o => o.c).lastIndexOf(false); opts.splice(i < 0 ? 3 : i, 1); }
     const besser = l.filter(p => p !== W && (vorteil(p, K.f) > vorteil(W, K.f) || (W.z >= 2 && p.z < W.z)));
     const item = st.beutel.find(i => D.kampfDing[i.k]);
     const mehr = [];
-    if (besser.length) { const p = besser.sort((a, b) => stark(b) - stark(a))[0]; mehr.push({ l: `${W.name} zurückrufen, ${p.name} übernimmt`, b: 'tauschK', w: p.u, zeig: 'w' }); }
+    if (besser.length) { const p = besser.sort((a, b) => stark(b) - stark(a))[0]; mehr.push({ l: `Du rufst ${W.name} zurück und lässt ${p.name} übernehmen.`, b: 'tauschK', w: p.u, zeig: 'w' }); }
     if (item) mehr.push({ l: fuell(st, ctx, D.kampfDing[item.k][0], r), b: 'ding', it: item.k, zeig: 'i' });
-    if (K.n > 0) mehr.push({ l: K.hi ? 'Den Kampf aufgeben und gehen' : 'Dich langsam zurückziehen', b: 'flucht' });
+    if (K.n > 0) mehr.push({ l: K.hi ? 'Du gibst den Kampf verloren und gehst.' : `Du ziehst dich mit ${W.name} langsam zurück.`, b: 'flucht' });
     if (mehr.length) opts.push(mehr.length > 1 && r() < .35 ? mehr[1] : mehr[0]);
     return setze(st, { ...s, img: K.n === 0 ? 'F' : '' }, ctx, text, opts, { immer: K.n === 0 });
   }
@@ -376,7 +389,7 @@
   }
   function kampfFertig(st) { const K = st.kampf; return K.mom >= 3.2 || K.mom <= -3.4 || K.n >= K.max; }
   function kampfEnde(st, sieg, pool, r, flucht) {
-    const K = st.kampf, W = kaempfer(st) || da(st)[0], fl = st.kap.fl; st.nachKampf = true;
+    const K = st.kampf, W = kaempfer(st) || da(st)[0], fl = st.kap.fl; st.nachKampf = st.schritt;
     if (sieg) { fl.sieg = 1; if (W) { W.lv++; W.v = Math.min(5, W.v + 1); if (K.wichtig) erinnere(W, `hat in ${st.kap.ort} gegen ${K.f.name} standgehalten`); } st.ruf.mut++; }
     else { fl.nied = 1; if (!flucht && W) W.z = Math.max(W.z, 1); }
     const ctx = { W, P: K.f, F: K.f }, art = sieg ? (K.hi ? 'siegfig' : 'siegwild') : flucht ? null : 'nieder';
@@ -442,28 +455,30 @@
   // ---------- Eine Antwort wählen ----------
   function waehle(st, i, pool, r = Math.random) {
     const sz = st.szene, a = sz.opts[i]; if (!a) return st;
-    st.antwort = a.l;
+    // Antwort und Folge ergeben zusammen einen Absatz; alte Spielstände haben noch Stichworte statt Sätze
+    let satz = /^(Du |„)/.test(a.l) ? a.l + ' ' : a.b === 'kaempfer' || a.b === 'tauschK' ? `Du schickst ${st.team.find(p => p.u === a.w)?.name} nach vorn. ` : '';
+    st.verlauf = [...(st.verlauf || []), sz.folge, ...sz.text].filter(Boolean).slice(-16);
     const wer = u => st.team.find(p => p.u === u) || null;
     const ctx = { W: wer(a.w || sz.W) || partnerFuer(st, r), W2: wer(sz.W2), P: sz.P, F: sz.F }; st.folge = '';
     if (a.b) {
       if (a.b === 'erster') { const p = st.wahl[a.i], n = gewinne(st, p, r, pool); n.v = 2; n.m = ['war von Anfang an dabei']; merkP(st, p); delete st.wahl; st.folge = fuell(st, { W: n }, eins(D.ersterFolge, r), r); st.plan = ['zwischen']; }
-      else if (a.b === 'weg') { kapitelStart(st, pool, r, a.art, a.ort); st.folge = fuell(st, ctx, eins(D.reise, r), r); }
-      else if (a.b === 'tausch') { const p = wer(a.w); st.team = st.team.filter(x => x !== p); st.faden.push({ k: 'verlassen', p: { ...p }, s: st.schritt, ort: st.kap.ort }); const q = st.voll; st.voll = null; gewinne(st, q, r, pool); st.folge = `${p.name} bleibt noch eine Weile am Waldrand stehen. Dann nicht mehr.`; }
-      else if (a.b === 'nein') { st.folge = `${st.voll.name} versteht es schneller als du. Es geht, ohne sich umzudrehen.`; st.voll = null; }
+      else if (a.b === 'weg') { kapitelStart(st, pool, r, a.art, a.ort); st.folge = satzAus(st, ctx, D.reiseArt[a.art] || D.reise, r); }
+      else if (a.b === 'tausch') { const p = wer(a.w); st.team = st.team.filter(x => x !== p); st.faden.push({ k: 'verlassen', p: { ...p }, s: st.schritt, ort: st.kap.ort }); const q = st.voll; st.voll = null; gewinne(st, q, r, pool); st.folge = 'Es bleibt noch eine Weile stehen und sieht euch nach, und als du dich das nächste Mal umdrehst, ist es fort.'; }
+      else if (a.b === 'nein') { st.folge = 'Es versteht dich schneller, als dir lieb ist, und geht, ohne sich noch einmal umzusehen.'; st.voll = null; }
       else if (a.b === 'kaempfer') { st.kampf.w = a.w; st.folge = fuell(st, { W: wer(a.w) }, eins(vorteil(wer(a.w), st.kampf.f) > 0 ? D.trittGut : vorteil(wer(a.w), st.kampf.f) < 0 ? D.trittSchlecht : D.tritt, r), r); }
-      else if (a.b === 'tauschK') { st.kampf.w = a.w; st.folge = fuell(st, { W: wer(a.w) }, eins(D.trittGut, r), r); st.kampf.mom += .6; st.kampf.n++; if (kampfFertig(st)) return kampfEnde(st, st.kampf.mom >= 0, pool, r); }
-      else if (a.b === 'ding') { const d = D.kampfDing[a.it]; nimm(st, a.it); const W = kaempfer(st); st.folge = fuell(st, { W }, d[1], r); if (d[3]) W.z = Math.max(0, W.z - d[3]); st.folge += schlag(st, d[2], r); if (!st.tod && kampfFertig(st)) return kampfEnde(st, st.kampf.mom >= 0, pool, r); }
-      else if (a.b === 'flucht') { st.folge = fuell(st, ctx, eins(D.flucht, r), r); return kampfEnde(st, false, pool, r, true); }
-      return weiter(st, pool, r);
+      else if (a.b === 'tauschK') { st.kampf.w = a.w; st.folge = fuell(st, { W: wer(a.w) }, eins(vorteil(wer(a.w), st.kampf.f) > 0 ? D.trittGut : D.tritt, r), r); st.kampf.mom += .6; st.kampf.n++; st.folge = satz + st.folge; satz = ''; if (kampfFertig(st)) return kampfEnde(st, st.kampf.mom >= 0, pool, r); }
+      else if (a.b === 'ding') { const d = D.kampfDing[a.it]; nimm(st, a.it); const W = kaempfer(st); st.folge = fuell(st, { W }, d[1], r); if (d[3]) W.z = Math.max(0, W.z - d[3]); st.folge = satz + st.folge + schlag(st, d[2], r); satz = ''; if (!st.tod && kampfFertig(st)) return kampfEnde(st, st.kampf.mom >= 0, pool, r); }
+      else if (a.b === 'flucht') { st.folge = satz + fuell(st, ctx, eins(D.flucht, r), r); return kampfEnde(st, false, pool, r, true); }
+      st.folge = satz + st.folge; return weiter(st, pool, r);
     }
-    const s = NACH_ID[sz.id], o = s.o[a.n]; let erg = o.r[0];
+    const s = NACH_ID[sz.id], o = s.o[a.n]; let erg = o.r[0]; if (!satz) satz = fuell(st, ctx, o.l, r) + ' ';
     if (o.risk && o.r[1]) { const c = .56 + (ctx.W ? ctx.W.v * .03 : 0) - st.kap.uhr * .03; if (r() > c) erg = o.r[1]; }
     const inK = !!st.kampf; ctx.q = null;
     if (a.it && erg.e.includes('i-')) nimm(st, a.it);
-    st.folge = fuell(st, ctx, erg.t, r); // Text vor den Wirkungen, damit Namen noch stimmen
+    st.folge = satz + fuell(st, ctx, erg.t, r); // Text vor den Wirkungen, damit Namen noch stimmen
     for (const m of erg.m) { let t = fuell(st, ctx, m.t, r); if (/^([a-zäöü]|\{\w\.)/.test(m.t)) t = t[0].toLowerCase() + t.slice(1); /* Nebensatz, kein Satzanfang */ if (m.wer === 'W') { if (ctx.W) erinnere(ctx.W, t); } else { const f = figRolle(st, m.wer); if (f) { f.m = t; f.ort = st.kap.ort; f.mnr = st.nr; } } }
     for (const e of erg.e) wirke(st, ctx, e, pool, r);
-    if (ctx.neu) st.folge = fuell(st, ctx, erg.t.replace(/\{ALT\}/g, ctx.W.m[0].slice(15)), r);
+    if (ctx.neu) st.folge = satz + fuell(st, ctx, erg.t.replace(/\{ALT\}/g, ctx.W.m[0].slice(15)), r);
     if (s.a === 5) st.kap.schluss = st.folge;
     if (inK && st.kampf && ctx.q != null) { st.folge += schlag(st, ctx.q, r); if (!st.tod && kampfFertig(st)) return kampfEnde(st, st.kampf.mom >= 0, pool, r); }
     return weiter(st, pool, r);

@@ -44,7 +44,7 @@
   // ---------- Start ----------
   function start() {
     $('ps').style.setProperty('--h', TON.start); $('psTitel').textContent = ''; $('psLeiste').hidden = true;
-    $('psSeite').innerHTML = `<div id="psStart"><h2>Pokestory</h2><p>Eine Welt aus Burgen, Flüchen und alten Versprechen. Du triffst die Entscheidungen. Sie merkt sich jede davon.</p>
+    $('psSeite').innerHTML = `<div id="psStart"><h2>Pokestory</h2><p>Eine Welt aus Burgen, Flüchen und alten Versprechen, die sich jede deiner Entscheidungen merkt.</p>
       <label for="psName">Wie heißt du?</label><input id="psName" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go">
       <button id="psLos" class="psKnopf haupt" disabled>Aufbrechen</button><p id="psInfo" class="muted" aria-live="polite" style="margin-top:14px"></p></div>`;
     try { $('psName').value = localStorage.getItem('kartenscanner.v1.me') || ''; } catch (e) { }
@@ -63,8 +63,8 @@
     const g = st(); if (!g) return start();
     const z = g.szene, k = g.kap; $('ps').style.setProperty('--h', TON[k.art] ?? 170);
     $('psTitel').textContent = z.kopf || !g.nr ? '' : k.titel; $('psLeiste').hidden = false;
-    let h = '';
-    if (z.antwort && z.folge) h += `<p class="psFolge"><span class="psAnt">${esc(z.antwort)}</span><br>${esc(z.folge)}</p>`; else if (z.folge) h += `<p class="psFolge">${esc(z.folge)}</p>`;
+    // Was in diesem Kapitel schon erzählt wurde, bleibt darüber stehen; der neue Abschnitt beginnt mit der eigenen Entscheidung
+    const alt = z.kopf ? [] : g.verlauf || []; let h = z.folge ? `<p>${esc(z.folge)}</p>` : '';
     if (z.kopf) h += `<header class="psKap"><span>Kapitel ${g.nr}</span><h2>${esc(k.titel)}</h2></header>`;
     if (z.img) h += `<div class="psBild"><img src="${esc(hoch(z.img.img))}" alt="${esc(z.img.name)}"></div>`;
     h += z.text.map(t => `<p>${esc(t)}</p>`).join('');
@@ -72,9 +72,10 @@
       const w = o.zeig === 'w' ? g.team.find(p => p.u === o.w) : o.p; // erster Partner: Bild am Knopf
       return `<button data-i="${i}">${w ? portrait(w, !!o.p) : o.zeig === 'i' ? `<span class="psD">${I.beutel}</span>` : ''}<span>${esc(o.l)}</span></button>`;
     }).join('') + '</div>';
-    $('psSeite').innerHTML = `<div id="psText"${neu ? ' class="neu"' : ''} lang="de">${h}</div>`;
+    const seite = $('psSeite'); seite.classList.toggle('alt', alt.length > 0);
+    seite.innerHTML = `<div id="psText" lang="de">${alt.length ? `<div id="psAlt">${alt.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}<div id="psNeu"${neu ? ' class="neu"' : ''}>${h}</div></div>`;
     const im = $('psSeite').querySelector('.psBild img'); if (im) im.onerror = () => { if (im.src.endsWith('/high.webp')) im.src = z.img.img; else im.parentNode.remove(); };
-    $('psSeite').scrollTop = 0;
+    $('psNeu').style.minHeight = alt.length ? seite.clientHeight - 40 + 'px' : ''; seite.scrollTop = alt.length ? $('psNeu').offsetTop - seite.offsetTop - 40 : 0;
   }
   function waehle(i, b) {
     if (sperre) return; const g = st(); if (!g) return; const p = pool(); if (p.length < 6) { $('psTitel').textContent = 'Die Welt füllt sich noch …'; return; } sperre = true; b?.classList.add('an');
@@ -93,11 +94,11 @@
     blatt = { art, x }; const g = st(); if (!g) return; let h = '';
     if (art === 'beutel') {
       h = kopf('Beutel') + `<p>${g.silber ? g.silber + ' Silberstück' + (g.silber > 1 ? 'e' : '') : 'Kein Silber.'}</p>`;
-      h += g.beutel.length ? '<ul class="psL">' + g.beutel.slice().reverse().map(i => { const d = S.D.beutel[i.k]; return `<li><b>${esc(d[0])}</b><br>${esc(d[1])}<br><small>Bei dir seit ${esc(i.ort)}</small>${S.HEIL[i.k] && g.team.some(p => p.z > 0) ? `<br><button class="psKnopf" data-heil="${i.k}">Anwenden</button>` : ''}</li>`; }).join('') + '</ul>' : '<p class="psKl">Sonst nichts. Das ändert sich unterwegs.</p>';
+      h += g.beutel.length ? '<ul class="psL">' + g.beutel.slice().reverse().map(i => { const d = S.D.beutel[i.k]; return `<li><b>${esc(d[0])}</b><br>${esc(d[1])}<br><small>Bei dir seit ${esc(i.ort)}</small>${S.HEIL[i.k] && g.team.some(p => p.z > 0) ? `<br><button class="psKnopf" data-heil="${i.k}">Anwenden</button>` : ''}</li>`; }).join('') + '</ul>' : '<p class="psKl">Sonst ist noch nichts darin, aber das ändert sich unterwegs.</p>';
     } else if (art === 'heil') {
       h = kopf(S.D.beutel[x][0], true) + '<p>Wer braucht sie am meisten?</p><ul class="psL">' + g.team.filter(p => p.z > 0).map(p => `<li>${zeile(p, `data-fuer="${p.u}"`)}</li>`).join('') + '</ul>';
     } else if (art === 'ball') {
-      h = kopf('Pokéball') + (g.team.length ? '<ul class="psL">' + g.team.map(p => `<li>${zeile(p, `data-p="${p.u}"`)}</li>`).join('') + '</ul>' : '<p>Niemand ist bei dir. Noch nicht.</p>');
+      h = kopf('Pokéball') + (g.team.length ? '<ul class="psL">' + g.team.map(p => `<li>${zeile(p, `data-p="${p.u}"`)}</li>`).join('') + '</ul>' : '<p>Im Augenblick ist niemand bei dir.</p>');
       if (g.tote.length) h += '<h4>Nicht vergessen</h4><ul class="psL">' + g.tote.map(t => `<li><b>${esc(t.name)}</b><br>${esc(t.name)} ${esc(t.wie)}.</li>`).join('') + '</ul>';
     } else if (art === 'partner') {
       const p = g.team.find(q => q.u === x); if (!p) return blattZeigen('ball');

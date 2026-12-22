@@ -4,1209 +4,1205 @@
   (root.PS_ROH = root.PS_ROH || []).push(String.raw`
 // ===== PROLOG =====
 # start.herkunft
-Du wachst im Straßengraben auf, mit dem Geschmack von Eisen im Mund und einem Bündel im Arm, das dir gehört. Es regnet. Auf der Straße neben dir hält ein Karren, und eine alte Frau sieht auf dich herunter, als hätte sie dich genau hier erwartet.
+Du wachst in einem Straßengraben auf, mit dem Geschmack von Eisen im Mund und einem Bündel im Arm, das offenbar dir gehört. Es regnet, und auf der Straße neben dir hält ein Karren, von dem eine alte Frau so gelassen auf dich heruntersieht, als hätte sie dich genau hier erwartet.
 
-„{N}“, sagt sie. „So steht es jedenfalls in deinem Mantel. Also, {N}. Woher kommt jemand wie du?“
-> „Aus einem Haus, das es nicht mehr gibt.“
-: „Aha“, sagt sie. „Dann hast du gelernt, schnell zu packen.“ Sie wirft dir einen Tiegel zu. „Für die Hände. Verbrannte Leute haben immer kaputte Hände.“ [i+salbe gnade+1]
-> „Aus einer Burg, durch die Hintertür.“
-: „Aha“, sagt sie und schaut auf den Ring an deiner Hand. „Und irgendwer dort zählt gerade das Silber.“ [i+ring s+6 list+1]
-> „Aus den Bergen. Dort zählt nur, wer oben ankommt.“
-: „Aha“, sagt sie. „Dann brauchst du ja keine Straße.“ Sie nickt auf das Seil in deinem Bündel. „Das da wirst du brauchen.“ [i+seil mut+1]
-> „Ich weiß es nicht.“
-: Zum ersten Mal lächelt sie. „Endlich eine ehrliche Antwort“, sagt sie und legt dir etwas in die Hand. „Das zeigt auch nicht nach Norden. Ihr passt zusammen.“ [i+kompass gnade+1]
+„{N}“, sagt sie. „So steht es jedenfalls in deinem Mantel, und irgendwie muss ich dich ja nennen. Also, {N}, woher kommt jemand wie du?“
+> „Aus einem Haus, das es nicht mehr gibt“, sagst du.
+: „Dann hast du wohl gelernt, schnell zu packen“, sagt sie und wirft dir einen Tiegel mit Salbe zu, denn wer aus einem Brand kommt, hat nach ihrer Erfahrung immer kaputte Hände. [i+salbe gnade+1]
+> „Aus einer Burg“, sagst du, „und zwar durch die Hintertür.“
+: Sie betrachtet den Ring an deiner Hand und das ausgebeulte Bündel und stellt fest, dass dort wahrscheinlich gerade jemand das Silber zählt. [i+ring s+6 list+1]
+> „Aus den Bergen“, sagst du, „wo nur zählt, wer oben ankommt.“
+: „Dann brauchst du ja eigentlich gar keine Straße“, sagt sie und nickt zu dem Seil hinüber, das aus deinem Bündel hängt, „aber das da wirst du ganz bestimmt noch brauchen.“ [i+seil mut+1]
+> „Ich weiß es nicht“, gibst du zu.
+: Zum ersten Mal lächelt sie. „Endlich eine ehrliche Antwort“, sagt sie und drückt dir einen Kompass in die Hand, der ebenfalls nicht weiß, wo Norden ist, sodass ihr beide gut zusammenpasst. [i+kompass gnade+1]
 # start.makel
-Sie lässt dich aufsteigen. Der Karren riecht nach Äpfeln und nassem Hund. Eine Weile fahrt ihr schweigend durch den Regen, vorbei an einem Wegweiser, auf dem alle Schilder in dieselbe Richtung zeigen.
+Sie lässt dich aufsteigen, und eine Weile fahrt ihr schweigend durch den Regen. Der Karren riecht nach Äpfeln und nassem Hund, und als ihr an einem Wegweiser vorbeikommt, fällt dir auf, dass alle seine Schilder in dieselbe Richtung zeigen.
 
-„Jeder, den ich hier aufsammle, hat etwas, das ihn irgendwann umbringt“, sagt sie. „Bei meinem Mann war es Höflichkeit. Was ist es bei dir?“
-> „Ich kann nicht wegsehen.“
-: „Das wird teuer“, sagt sie. Aber sie reicht dir die Hälfte ihres Apfels. [gnade+2]
-> „Ich höre nie auf, auch wenn ich sollte.“
-: „Mein zweiter Mann“, sagt sie und seufzt. „Er liegt auf der anderen Seite des Flusses. Und auf dieser.“ [mut+2]
-> „Ich lüge, bevor ich nachdenke.“
-: „Das war jetzt die Wahrheit, oder?“ Sie kneift die Augen zusammen. „Du bist gut.“ [list+2]
+„Jeder, den ich hier auflese, hat etwas an sich, das ihn irgendwann umbringen wird“, sagt sie nach einer Weile. „Bei meinem Mann war es die Höflichkeit. Was ist es bei dir?“
+> „Ich kann nicht wegsehen, wenn jemand Hilfe braucht“, sagst du.
+: „Das wird dich teuer zu stehen kommen“, sagt sie, aber dann bricht sie ihren Apfel in zwei Hälften und gibt dir die größere. [gnade+2]
+> „Ich höre auch dann nicht auf, wenn ich es sollte“, sagst du.
+: „So war mein zweiter Mann“, seufzt sie, „und der liegt jetzt auf der anderen Seite des Flusses begraben und zum Teil auch auf dieser.“ [mut+2]
+> „Ich lüge, bevor ich nachdenke“, sagst du.
+: Sie kneift die Augen zusammen und überlegt, ob das gerade die Wahrheit gewesen ist, und dann muss sie zugeben, dass du wirklich gut darin bist. [list+2]
 # start.partner
-Der Regen hört auf. An einer Lichtung hält die Alte den Karren an, ohne zu erklären, warum. Im hohen Gras sitzen drei Wesen, weit voneinander entfernt, und alle drei sehen zu euch herüber. Keines läuft weg.
+Als der Regen aufhört, hält die Alte den Karren an einer Lichtung an, ohne dir zu erklären, warum. Im hohen Gras sitzen drei Wesen, weit voneinander entfernt, und obwohl alle drei zu euch herübersehen, läuft keines von ihnen weg.
 
-„Niemand geht diese Straße allein“, sagt sie. „Jedenfalls nicht weit. Du kannst sie nicht alle mitnehmen, und du kannst auch nicht wählen, wer du für sie bist. Aber du kannst zu einem hinübergehen.“
-> Hingehen
+„Auf dieser Straße kommt niemand weit, der allein geht“, sagt sie. „Du kannst sie nicht alle mitnehmen, und du kannst auch nicht bestimmen, was du für sie sein wirst. Aber du kannst zu einem von ihnen hinübergehen und sehen, was passiert.“
+> Du gehst hinüber.
 : Du gehst hinüber.
-> Warten
-: Du wartest.
+> Du wartest noch.
+: Du wartest noch.
 
 // ===== ZWISCHEN DEN KAPITELN =====
 # zwischen.1
-An der Kreuzung steht ein Stein mit drei Gesichtern. Zwei davon sind abgeschlagen, das dritte sieht dich an und wirkt nicht beeindruckt. Du teilst den letzten Kanten Brot mit {W} und hörst zu, was die Reisenden erzählen, die hier alle kurz stehen bleiben.
+An einer Kreuzung legst du eine Rast ein und teilst dir den letzten Kanten Brot mit {W}. Der Wegstein neben euch hat drei Gesichter, von denen zwei abgeschlagen sind, und weil hier alle Reisenden kurz stehen bleiben, um das dritte zu betrachten, bekommst du nebenbei eine Menge Neuigkeiten mit.
 
-Drei Geschichten bleiben hängen.
+Die meisten davon hast du gleich wieder vergessen, aber drei Geschichten gehen dir nicht mehr aus dem Kopf.
 # zwischen.2
-Im Gasthaus zum halben Mond schläft man billig, weil es kein Dach mehr hat. Dafür sieht man die Sterne und hört jedes Gespräch. Am Nebentisch streiten sie darüber, wohin man in diesen Zeiten auf keinen Fall gehen sollte.
+Im Gasthaus zum halben Mond schläft man billig, weil es kein Dach mehr hat, und dafür sieht man von jedem Bett aus die Sterne und hört jedes Gespräch. Am Nebentisch streiten sie gerade darüber, wohin man in diesen Zeiten auf gar keinen Fall gehen sollte.
 
-{W} spitzt die Ohren. Du auch.
+{W} hat längst die Ohren gespitzt, und auch du merkst, dass du dir zu den Namen schon Gedanken machst.
 # zwischen.3
-Der Fährmann nimmt kein Silber, sondern Neuigkeiten. Du gibst ihm, was du hast. Er rudert schweigend, bis zur Mitte des Flusses. Dann zieht er die Ruder ein. „Ich kann dich an drei Stellen absetzen“, sagt er. „An jeder steht jemand und wartet. Ich weiß nur nicht, auf wen.“
+An einem breiten Fluss findest du einen Fährmann, der für die Überfahrt kein Silber nimmt, sondern Neuigkeiten, und so erzählst du ihm, was du erlebt hast, während {W} die Pfoten ins Wasser hält. Erst in der Mitte des Flusses zieht er die Ruder ein.
+
+„Ich kann dich an drei verschiedenen Stellen absetzen“, sagt er nachdenklich. „An jeder steht jemand und wartet auf Hilfe, ich weiß nur nicht, ob sie dabei an dich gedacht haben.“
 # zwischen.4
-Ein Bote sitzt am Wegrand und schüttelt Steine aus dem Stiefel. „Du siehst aus, als hättest du nichts vor“, sagt er. In seiner Tasche stecken drei Briefe ohne Empfänger. „An den, der es tut“, liest er vor. „Auf allen dreien. Such dir einen aus, dann muss ich weniger laufen.“
+Am Wegrand sitzt ein Bote und schüttelt sich die Steine aus dem Stiefel, und als er dich und {W} kommen sieht, hellt sich sein Gesicht auf. „Du siehst aus, als hättest du gerade nichts vor“, sagt er und holt drei Briefe hervor, die alle an niemand Bestimmtes gerichtet sind.
+
+„An den, der es tut“, liest er dir von jedem der Umschläge vor. „Such dir doch einen davon aus, dann muss ich weniger laufen.“
 # zwischen.5
-Eine Woche lang tust du nichts Besonderes. Du hackst Holz für eine Bäuerin, {W} jagt ihren Hühnern nach, und abends sitzt ihr auf dem Zaun. Es könnte so bleiben. Es bleibt nie so.
+Eine Woche lang tust du nichts Besonderes, sondern hackst Holz für eine Bäuerin, während {W} ihren Hühnern nachjagt, und am Abend sitzt ihr zusammen auf dem Zaun und seht der Sonne beim Untergehen zu. Du könntest dir vorstellen, dass es immer so bleibt.
 
-Am siebten Tag bringt der Wind Stimmen von der Straße mit.
-
+Doch am siebten Tag machen Reisende auf dem Hof halt, und als du hörst, was sie unterwegs gesehen haben, weißt du, dass du wieder aufbrechen wirst.
 // ===== ALLEIN =====
 # allein.1 img=P
-Du gehst allein. Zum ersten Mal seit Langem hörst du nur deine eigenen Schritte, und sie klingen falsch. Als du dich ans Wasser setzt, merkst du, dass dich jemand beobachtet. {P}. {P.zeichen}
+Zum ersten Mal seit langer Zeit hörst du auf dem Weg nur deine eigenen Schritte, und du kannst dich nicht daran gewöhnen. Als du dich an einem Bach ausruhst, bemerkst du, dass dich vom anderen Ufer aus {P} beobachtet.
 
-Es {P.tut}, sagt man. Es sieht aus, als wäre es auch schon eine Weile allein.
-> Nichts sagen und etwas zur Seite rücken
-: Es dauert, bis die Sonne den Hügel berührt. Dann sitzt es neben dir. Beim Aufstehen geht es mit. [p+]
-> Ihm erzählen, wen du verloren hast
-: Es hört dir zu bis zum Ende. Dann stupst es dich an, in die Richtung, in die der Weg weitergeht. [p+ gnade+1]
+Man erzählt sich, es {P.tut}, aber jetzt sitzt es einfach nur da, und dir kommt der Gedanke, dass es vielleicht auch schon eine Weile allein unterwegs ist.
+> Du sagst nichts und rückst nur ein Stück zur Seite.
+: Es dauert, bis die Sonne den Hügel berührt, aber dann sitzt es neben dir, und als du schließlich aufstehst, geht es ganz selbstverständlich mit. [p+]
+> Du erzählst ihm von denen, die du verloren hast.
+: Es hört dir bis zum Ende zu und stupst dich dann an, und zwar in die Richtung, in die der Weg weitergeht. [p+ gnade+1]
 # allein.2 img=P
-Die Nacht ohne Gefährten ist länger als andere Nächte. Etwas umkreist dein Feuer. Du bist zu müde, um Angst zu haben. „Wenn du mich fressen willst, dann bitte vor dem Frühstück“, sagst du ins Dunkel.
+Eine Nacht ohne Gefährten ist länger als jede andere, und als etwas um dein Feuer herumschleicht, bist du sogar zu müde, um dich zu fürchten. „Wenn du mich fressen willst, dann bitte noch vor dem Frühstück“, sagst du in die Dunkelheit.
 
-Aus dem Dunkel kommt {P}, sichtlich beleidigt.
-> Lachen, zum ersten Mal seit Tagen
-: Es setzt sich ans Feuer, als hätte es das von Anfang an vorgehabt. Am Morgen ist es noch da. [p+ mut+1]
-> Dich entschuldigen und das Brot teilen
-: Es nimmt die größere Hälfte. Damit ist die Sache für {P} offenbar beschlossen. [p+ gnade+1]
+Daraufhin tritt {P} in den Lichtschein und sieht dich an, als hättest du es mit diesem Satz zutiefst beleidigt.
+> Du musst lachen, zum ersten Mal seit Tagen.
+: Es setzt sich ans Feuer, als hätte es das von Anfang an vorgehabt, und als du am Morgen aufwachst, ist es noch immer da. [p+ mut+1]
+> Du entschuldigst dich und teilst dein Brot mit ihm.
+: Es nimmt sich die größere Hälfte, und damit ist die Angelegenheit für {P} offenbar beschlossen, denn von nun an weicht es dir nicht mehr von der Seite. [p+ gnade+1]
 
 // ===== BEGEGNUNGEN =====
 # begegnung.1 wo=d img=P th=l
-Dein Bündel ist offen, und du hast es nicht geöffnet. Ein paar Schritte weiter sitzt {P} auf einem Stein und betrachtet deinen Löffel von allen Seiten. Es {P.tut}, heißt es, und offenbar ist heute kein Ruhetag.
+Als du nach einer kurzen Rast weitergehen willst, ist dein Bündel offen, obwohl du es gar nicht geöffnet hast. Ein paar Schritte weiter sitzt {P} auf einem Stein und betrachtet deinen Löffel von allen Seiten, und da fällt dir ein, was man sich über dieses Wesen erzählt, nämlich, es {P.tut}.
 
-Als es dich bemerkt, hält es den Löffel hinter den Rücken.
-> So tun, als hättest du nichts gesehen, und einen zweiten Löffel hinlegen
-: Es sieht den Löffel an. Dann dich. Jemanden, der so dumm ist, kann man unmöglich allein lassen, scheint es zu denken. [p+ list+1]
-> Ihm ein Spiel vorschlagen: Es versteckt, du suchst
-: Du verlierst siebenmal. Dafür zeigt es dir ein Versteck, das nicht seins war. [s+4 p~ gnade+1]
-> Den Löffel zurückverlangen
-: Es gibt ihn dir zurück. Erst am Abend merkst du, dass es deine Schnürsenkel behalten hat. [mut+1]
+Sobald es deinen Blick bemerkt, versteckt es den Löffel hinter dem Rücken und macht ein Gesicht, als wüsste es von nichts.
+> Du tust so, als hättest du nichts bemerkt, und legst einen zweiten Löffel dazu.
+: Es sieht erst den Löffel an und dann dich und kommt offenbar zu dem Schluss, dass man jemanden wie dich unmöglich allein durch die Welt laufen lassen kann. [p+ list+1]
+> Du schlägst ihm ein Spiel vor, bei dem es versteckt und du suchst.
+: Du verlierst siebenmal hintereinander, aber dafür zeigt es dir am Ende ein Versteck, das gar nicht von ihm stammt und in dem jemand Silber vergessen hat. [s+4 p~ gnade+1]
+> Du verlangst deinen Löffel zurück.
+: Es gibt ihn dir auch, und erst am Abend, als du die Stiefel ausziehen willst, merkst du, dass es dafür deine Schnürsenkel behalten hat. [mut+1]
 # begegnung.2 wo=d th=l
-Der Weg gabelt sich. Gestern hat er sich nicht gegabelt. Du gehst links und kommst wieder an dieselbe Stelle, du gehst rechts und kommst wieder an dieselbe Stelle. Beim vierten Mal hörst du es kichern.
+Du bist sicher, dass sich dieser Weg gestern noch nicht gegabelt hat, und egal, ob du nun nach links oder nach rechts gehst, du kommst jedes Mal wieder an derselben Stelle heraus. Beim vierten Versuch hörst du es im Farn kichern, und zwischen den Blättern entdeckst du {P}.
 
-Im Farn bewegt sich {P}. Es {P.tut}, und du bist gerade die Unterhaltung des Tages.
-> Dich hinsetzen und weigern mitzuspielen
-: Langeweile ist stärker als jeder Zauber. Nach einer Stunde kommt es heraus und schiebt dir beleidigt den richtigen Weg hin. [p~ list+1]
-> <list> {W} ihm einen Streich zurückspielen lassen
-: Du siehst nicht, was {W} tut. Du hörst nur ein Quietschen und dann sehr viel Respekt. [p+ b+1]
-> Rückwärts gehen
-: Es funktioniert. Du hast keine Ahnung, warum, und {P} auch nicht. [mut+1 list+1]
+Von ihm heißt es, es {P.tut}, und wie es aussieht, bist du heute seine liebste Unterhaltung.
+> Du setzt dich auf den Boden und weigerst dich mitzuspielen.
+: Langeweile ist stärker als jeder Zauber, und so kommt es nach einer Stunde beleidigt heraus und schiebt dir den richtigen Weg wieder hin. [p~ list+1]
+> <list> Du lässt {W} ihm denselben Streich spielen.
+: Du kannst nicht erkennen, was {W} im Farn anstellt, du hörst nur ein Quietschen und danach sehr viel Respekt, und als ihr weiterzieht, seid ihr einer mehr. [p+ b+1]
+> Du drehst dich um und gehst rückwärts.
+: Erstaunlicherweise funktioniert das, und während du dich noch fragst, warum, steht {P} mit offenem Maul am Wegrand und fragt sich offenbar dasselbe. [mut+1 list+1]
 # begegnung.3 wo=d img=P th=s
-Am Straßenrand liegt ein verletzter Hirsch, und neben ihm wacht {P}. Es {P.tut}. Heute reicht es nicht. Es hat alles versucht, du siehst es am zertretenen Gras und an der Art, wie es zu dir aufschaut.
+Am Straßenrand liegt ein verletzter Hirsch, und neben ihm wacht {P}. Über dieses Wesen sagt man, es {P.tut}, aber diesmal reicht das offenbar nicht aus, denn das Gras ringsum ist zertreten, und es blickt dich an, als wärst du seine letzte Hoffnung.
 
-Der Hirsch atmet noch.
-> <i:salbe> Die Salbe hergeben, die ganze
-: Der Hirsch steht erst am Abend auf. {P} bleibt bei dir stehen, nicht bei ihm. [i- p+ gnade+2]
-> Ihm helfen, so gut es geht
-: Ihr schient das Bein mit zwei Ästen und deinem Gürtel. Es hält. {P} lehnt sich kurz an dich. [gnade+1 p~ A+1]
-> <heil> {W} sich dazulegen lassen
-: Jetzt sind sie zu zweit. Nach einer Stunde hebt der Hirsch den Kopf. {P} und {W} sehen aus wie alte Kollegen. [p+ b+1]
-> Weitergehen
-: Du hörst noch lange nichts hinter dir. Das ist schlimmer, als wenn du etwas gehört hättest. [gnade-1]
+Der Hirsch atmet noch, wenn auch so flach, dass du dich tief hinunterbeugen musst, um es zu hören.
+> <i:salbe> Du gibst deine ganze Salbe für ihn her.
+: Es wird Abend, bis der Hirsch aufsteht und in den Wald davongeht, und zu deiner Überraschung bleibt {P} nicht bei ihm, sondern bei dir. [i- p+ gnade+2]
+> Du hilfst, so gut du es ohne Heilmittel eben kannst.
+: Ihr schient ihm das Bein mit zwei Ästen und deinem Gürtel, und als es hält, lehnt sich {P} für einen Moment an deine Schulter, bevor es bei dem Hirsch zurückbleibt. [gnade+1 p~ A+1]
+> <heil> Du bittest {W}, sich zu den beiden zu legen.
+: Jetzt wärmen sie ihn von zwei Seiten, und als der Hirsch nach einer Stunde den Kopf hebt, sehen {P} und {W} einander an wie zwei alte Kollegen. [p+ b+1]
+> Du gehst weiter, weil du hier nichts ausrichten kannst.
+: Hinter dir bleibt es vollkommen still, und das verfolgt dich länger, als es jeder Laut getan hätte. [gnade-1]
 # begegnung.4 wo=d th=s
-Ein Kind sitzt mitten auf der Straße und weigert sich, allein nach Hause zu gehen. „Ich bin gar nicht allein“, erklärt es und zeigt auf {P}, das hinter ihm sitzt, als hätte man es dafür angestellt. „Es passt auf mich auf. Aber jetzt ist mir langweilig.“
+Ein kleines Kind sitzt mitten auf der Straße und weigert sich, nach Hause zu gehen. „Ich bin gar nicht allein“, erklärt es dir und zeigt auf {P}, das hinter ihm sitzt, als hätte man es dafür angestellt. „Es passt auf mich auf, aber langsam wird mir langweilig.“
 
-{P} sieht dich über den Kopf des Kindes hinweg an. Es ist ein sehr müder Blick.
-> Das Kind nach Hause bringen
-: Die Mutter gibt dir Beeren und schimpft, während sie weint. {P} geht mit dir zum Tor hinaus und dann einfach weiter mit. [p+ i+beeren gnade+1]
-> Dem Kind ein Lied beibringen, damit der Weg kürzer wird
-: Es singt falsch und mit Begeisterung. {P} legt die Ohren an, bleibt aber an seiner Seite. Es winkt dir, beinahe. [p~ gnade+1]
-> {P} fragen, ob es abgelöst werden möchte
-: Es steht auf, streckt sich und geht, ohne sich umzusehen. Du hast jetzt ein Kind. Es dauert bis zum Abend. [gnade+1 s+2]
+{P} sieht dich über den Kopf des Kindes hinweg an, und du erkennst in diesem Blick eine große Müdigkeit.
+> Du nimmst das Kind an die Hand und bringst es nach Hause.
+: Seine Mutter schimpft und weint zur gleichen Zeit und schenkt dir einen Beutel Beeren, und als du wieder zum Dorf hinausgehst, läuft {P} einfach mit dir weiter. [p+ i+beeren gnade+1]
+> Du bringst dem Kind ein Lied bei, damit ihm der Heimweg kürzer vorkommt.
+: Es singt falsch und mit großer Begeisterung, und obwohl {P} die Ohren anlegt, begleitet es das Kind bis vor die Haustür und nickt dir von dort aus noch einmal zu. [p~ gnade+1]
+> Du bietest {P} an, es für eine Weile abzulösen.
+: Es steht auf, streckt sich und geht davon, ohne sich noch einmal umzusehen, und so hast du bis zum Abend ein Kind, das dir sehr viele Fragen stellt. [gnade+1 s+2]
 # begegnung.5 wo=d img=P th=o
-Um Mitternacht wird dein Feuer blau. Auf der anderen Seite der Flammen sitzt {P}, und du bist sicher, dass es eben noch nicht dort saß. Es {P.tut}, flüstert man in den Dörfern und macht dabei das Zeichen gegen Unglück.
+Um Mitternacht färbt sich dein Lagerfeuer blau, und auf der anderen Seite der Flammen sitzt {P}, obwohl du schwören könntest, dass dort eben noch niemand war. In den Dörfern flüstert man, es {P.tut}, und wer es sagt, macht dabei das Zeichen gegen Unglück.
 
-Es hebt langsam den Kopf. „Kalt“, sagt etwas, vielleicht der Wind.
-> Ihm deine Decke hinüberreichen
-: Die Decke hebt sich ein wenig und senkt sich wieder. Am Morgen liegt sie ordentlich gefaltet neben dir. Es sitzt darauf. [p+ gnade+1]
-> Fragen, wen es sucht
-: Es zeigt auf einen Stern, dann auf den Boden, dann auf dich. Du verstehst es nicht. Du wirst es verstehen, fürchtest du. [p~ F:geheim]
-> <licht> {W} das Feuer wieder rot machen lassen
-: Es zuckt zusammen und ist fort. Zurück bleibt ein Abdruck aus Reif, der die ganze Nacht nicht taut. [b+1 mut+1]
-> Es anstarren, bis es zuerst wegsieht
-: Es sieht nicht weg. Es hat keinen Grund dazu. Dann steht es auf, und das Feuer geht aus. [k:P mut+1]
+Jetzt hebt es langsam den Kopf, und du hörst das Wort „Kalt“, wobei du nicht sagen könntest, ob es gesprochen hat oder nur der Wind.
+> Du reichst ihm deine Decke über das Feuer.
+: Die Decke hebt und senkt sich ein wenig, als atmete sie. Als du am Morgen aufwachst, liegt sie ordentlich gefaltet neben dir, und es sitzt wartend obendrauf. [p+ gnade+1]
+> Du fragst es, wen es sucht.
+: Es zeigt erst auf einen Stern und dann auf den Boden und zuletzt auf dich, und auch wenn du das jetzt noch nicht verstehst, fürchtest du, dass du es eines Tages wirst. [p~ F:geheim]
+> <licht> Du bittest {W}, das Feuer wieder rot werden zu lassen.
+: Es zuckt vor der plötzlichen Wärme zurück und ist verschwunden, nur dort, wo es gesessen hat, bleibt bis zum Morgen ein Abdruck aus Reif zurück. [b+1 mut+1]
+> Du starrst es an, bis eines von euch wegsehen muss.
+: Es hat allerdings keinen Grund, zuerst wegzusehen, und nach einer Weile steht es auf, und da geht das Feuer aus. [k:P mut+1]
 # begegnung.6 wo=d th=o
-Auf dem alten Friedhof über dem Fluss sind alle Grabsteine umgedreht, die Namen zur Erde. Nur einer steht richtig. Davor kauert {P}. {P.zeichen}
+Auf dem alten Friedhof über dem Fluss hat jemand alle Grabsteine umgelegt, sodass die Namen zur Erde zeigen. Nur ein einziger steht noch aufrecht, und davor kauert {P}, und zwar offenbar schon so lange, dass auf seinem Rücken Moos wächst.
 
-Es {P.tut}. Hier aber wartet es, und es ist offenbar schon so lange hier, dass Moos auf ihm wächst.
-> Die Namen lesen, einen nach dem anderen, laut
-: Du drehst jeden Stein um. Bei jedem Namen wird die Luft ein wenig wärmer. Beim letzten steht {P} auf und geht neben dir hinaus. [p+ gnade+2]
-> Den einen Namen auf dem richtigen Stein lesen
-: Es ist ein Kindername. {P} legt sich darauf, als könnte jemand ihn wegnehmen. Du gehst leise. [gnade+1 F:geheim]
-> <s2> Eine Kerze dalassen
-: Sie brennt noch, als du vom Hügel zurückblickst. Sie brennt noch, als du am nächsten Abend daran denkst. [s-1 p~]
+Anderswo erzählt man sich, es {P.tut}, aber hier scheint es nur auf jemanden zu warten.
+> Du drehst die Steine um und liest alle Namen laut vor.
+: Mit jedem Namen wird die Luft ein wenig wärmer, und als du den letzten gelesen hast, erhebt sich {P}, schüttelt das Moos ab und geht mit dir durch das Tor hinaus. [p+ gnade+2]
+> Du liest den Namen auf dem Stein, vor dem es sitzt.
+: Es ist der Name eines Kindes, und weil {P} sich schützend davorlegt, als könntest du ihn mitnehmen wollen, gehst du so leise, wie du gekommen bist. [gnade+1 F:geheim]
+> <s2> Du kaufst unten im Dorf eine Kerze und stellst sie dazu.
+: Sie brennt noch, als du vom nächsten Hügel aus zurückblickst, und aus irgendeinem Grund weißt du, dass sie auch morgen noch brennen wird. [s-1 p~]
 # begegnung.7 wo=d th=o
-Eine Tür liegt flach auf der Wiese, wie weggeworfen. Als du darüber hinwegsteigst, klopft es von unten. Du bleibst sehr still stehen. Es klopft noch einmal, dann öffnet sich die Tür einen Spalt, und {P} sieht heraus. {P.zeichen}
+Mitten auf einer Wiese liegt eine Tür, als hätte sie jemand weggeworfen, und als du darübersteigen willst, klopft es von unten. Du bleibst mit angehaltener Luft stehen, bis sie sich nach einem zweiten Klopfen einen Spalt weit öffnet und {P} zu dir heraussieht.
 
-Darunter ist nur Erde. Du hast nachgesehen.
-> Höflich zurückklopfen
-: Es überlegt. Dann schließt es die Tür, öffnet sie wieder und ist jetzt auf deiner Seite. [p+ mut+1]
-> Fragen, ob du hereinkommen darfst
-: Die Tür knallt zu. Auf dem Holz steht jetzt mit Kreide: „Noch nicht.“ [F:geheim i+kreide]
-> Einen schweren Stein auf die Tür legen
-: Am Abend liegt der Stein auf deinem Bündel. [mut+1 p!]
+Du weißt genau, dass unter dieser Tür nur Erde sein kann, denn du hast gerade erst nachgesehen.
+> Du klopfst höflich zurück.
+: Es scheint kurz nachzudenken und schließt die Tür, und als sie sich das nächste Mal öffnet, steht es auf deiner Seite und ist reisefertig. [p+ mut+1]
+> Du fragst, ob du hereinkommen darfst.
+: Die Tür fällt mit einem Knall zu, und auf dem Holz steht nun in Kreide „Noch nicht“, und die Kreide liegt gleich daneben, als wäre sie für dich bestimmt. [F:geheim i+kreide]
+> Du legst einen schweren Stein auf die Tür.
+: Am Abend liegt genau dieser Stein auf deinem Bündel, und du nimmst an, dass das als Antwort gemeint ist. [mut+1 p!]
 # begegnung.8 wo=d img=P th=t
-Du träumst von einem Wesen, das vor einem Fluss sitzt und wartet. Am nächsten Tag kommst du an einen Fluss, und davor sitzt {P} und wartet. Es {P.tut}, sagen sie. Es sieht dich an, als hätte es sich gerade an dich erinnert.
+In der letzten Nacht hast du von einem Wesen geträumt, das an einem Fluss sitzt und wartet, und als du heute an einen Fluss kommst, sitzt dort {P} und wartet. Man sagt, es {P.tut}, und es sieht dich an, als hätte es sich gerade erst wieder an dich erinnert.
 
-„Wir kennen uns“, denkst du. Du bist dir nicht sicher, ob du es warst, der das gedacht hat.
-> Zurückdenken: „Woher?“
-: Bilder. Ein Ei. Ein Kind, das es warm hielt. Du kannst nicht sagen, ob das Kind du warst. {P} ist sich da sicherer. [p+ gnade+1]
-> Dir vorstellen, wie du ihm Brot gibst
-: Es kaut, zufrieden, auf nichts. Dann öffnet es ein Auge und hält dir auffordernd die Pfote hin. Diesmal bitte in echt. [p~ list+1]
-> An nichts denken, so fest du kannst
-: Es ist, als hielte man eine Tür zu. Auf der anderen Seite lehnt sich jemand dagegen, neugierig, nicht böse. Dann ist es fort. [mut+1]
+„Wir kennen uns doch“, denkst du, und gleich danach bist du dir nicht mehr sicher, ob dieser Gedanke überhaupt von dir war.
+> Du denkst zurück und fragst es, woher ihr euch kennt.
+: Es zeigt dir ein Ei und ein Kind, das dieses Ei unter seinem Mantel warm hielt, und auch wenn du nicht sagen kannst, ob du dieses Kind warst, ist {P} sich vollkommen sicher. [p+ gnade+1]
+> Du stellst dir vor, wie du ihm ein Stück Brot gibst.
+: Es kaut zufrieden auf dem Gedanken herum, bis es ein Auge öffnet und dir auffordernd die Pfote hinhält, weil es das Brot jetzt gern auch in Wirklichkeit hätte. [p~ list+1]
+> Du versuchst, an überhaupt nichts zu denken.
+: Es fühlt sich an, als hieltest du eine Tür zu, gegen die sich von der anderen Seite jemand lehnt, eher neugierig als böse, bis der Druck auf einmal nachlässt. [mut+1]
 # begegnung.9 wo=d th=t
-Ein Mann sitzt vor seinem Haus und weint, weil er vergessen hat, warum er traurig war. „Es ist seit heute Morgen weg“, sagt er. „Es war das Einzige, was ich noch von ihr hatte.“
+Vor seinem Haus sitzt ein Mann und weint, weil er nicht mehr weiß, warum er traurig ist. „Seit heute Morgen ist es einfach weg“, sagt er, „dabei war es das Letzte, was ich von ihr noch hatte.“
 
-Auf dem Dach hockt {P}, mit vollem Bauch und schlechtem Gewissen. Es {P.tut}.
-> {P} bitten, es zurückzugeben
-: Es würgt, gequält. Der Mann schluchzt auf und lacht dabei. „Da ist sie“, sagt er. „Da ist sie ja.“ [gnade+2 p~]
-> Dem Mann sagen, dass er jetzt frei ist
-: „Frei“, wiederholt er. Er sagt es noch einmal und noch einmal, wie ein Wort in einer fremden Sprache. [list+1 gnade-1]
-> {P} eine von deinen Erinnerungen anbieten, im Tausch
-: Du weißt nicht mehr, welche es war. {P} weiß es und behandelt dich seitdem mit großer Zärtlichkeit. [p+ gnade+1 F:geheim]
+Als du aufsiehst, hockt auf dem Dach {P} mit vollem Bauch und schlechtem Gewissen, und da erinnerst du dich, was man über dieses Wesen sagt: Es {P.tut}.
+> Du bittest {P}, es ihm zurückzugeben.
+: Das ist offenbar nicht einfach, denn es würgt eine ganze Weile, aber dann schluchzt der Mann auf und lacht zugleich. „Da ist sie ja“, sagt er, „da ist sie ja wieder.“ [gnade+2 p~]
+> Du sagst dem Mann, dass er jetzt frei ist.
+: „Frei“, wiederholt er, erst einmal und dann noch einmal, als wäre es ein Wort aus einer Sprache, die er nie gelernt hat, und du gehst weiter, ohne dich umzudrehen. [list+1 gnade-1]
+> Du bietest {P} dafür eine von deinen Erinnerungen an.
+: Hinterher weißt du nicht mehr, welche es gewesen ist, aber {P} weiß es, und es behandelt dich von diesem Tag an mit großer Zärtlichkeit. [p+ gnade+1 F:geheim]
 # begegnung.10 wo=d img=P th=f
-Der Wald ist schwarz, der Boden noch warm. Mitten in der Asche liegt {P}, zusammengerollt, die Glut unter der Haut nur noch schwach. Es {P.tut}. Aber dieses Feuer hat es nicht gelegt. Es hat versucht, es aufzufressen, bevor es das Dorf erreicht.
+Ein Waldbrand hat das ganze Tal geschwärzt, und der Boden ist noch warm, als du in der Asche {P} findest, zusammengerollt und kaum noch glimmend. Man erzählt sich, es {P.tut}, aber dieses Feuer hat es nicht gelegt, sondern aufgefressen, bevor es das Dorf erreichen konnte.
 
-Das Dorf steht noch. Niemand dort weiß, warum.
-> Es mit deinem Mantel zudecken und die Glut anblasen
-: Du bläst, bis dir schwindlig wird. Ein Funke. Noch einer. Der Mantel ist hin, aber es öffnet die Augen. [p+ gnade+2]
-> Ins Dorf gehen und erzählen, wer sie gerettet hat
-: Sie kommen mit Holz, mit Kohlen, mit einem ganzen Schrank. Sie heizen es wieder an. Es darf jetzt in jeder Küche schlafen. [gnade+1 p~ s+2]
-> <licht> {W} seine Wärme teilen lassen
-: Sie liegen Rücken an Rücken, bis es hell wird. Danach ist klar, dass ihr einer mehr seid. [p+ b+1]
+Unten stehen alle Häuser noch, und niemand dort ahnt, wem das zu verdanken ist.
+> Du deckst es mit deinem Mantel zu und bläst vorsichtig in die Glut.
+: Du bläst, bis dir schwindlig wird, und als endlich ein Funke überspringt, ist zwar dein Mantel hinüber, aber es öffnet die Augen und sieht dich an. [p+ gnade+2]
+> Du gehst ins Dorf und erzählst, wer sie gerettet hat.
+: Sie kommen mit Holz und mit Kohlen, und einer bringt sogar seinen Kleiderschrank. Seit es wieder richtig brennt, darf es in jeder Küche des Dorfes schlafen. [gnade+1 p~ s+2]
+> <licht> Du bittest {W}, seine Wärme mit ihm zu teilen.
+: Bis zum Morgen liegen sie Rücken an Rücken in der Asche, und als es hell wird, ist ganz ohne Absprache klar, dass ihr von nun an einer mehr seid. [p+ b+1]
 # begegnung.11 wo=d th=f
-Ein Köhler sucht seinen Meiler, der ihm in der Nacht davongelaufen ist. „Er hatte Augen“, beharrt er. Du folgst der Spur aus Ruß und findest {P} in einer Senke, wo es Tannenzapfen röstet und einen nach dem anderen aufisst.
+Ein Köhler sucht verzweifelt nach seinem Meiler, der ihm in der Nacht davongelaufen sein soll, und er besteht darauf, dass dieser Meiler Augen hatte. Du folgst der Rußspur und findest in einer Senke {P}, das dort Tannenzapfen röstet und einen nach dem anderen aufisst.
 
-{P.zeichen} Es sieht nicht aus, als wollte es zurück an die Arbeit.
-> Dich dazusetzen und einen Zapfen probieren
-: Scheußlich. Du isst noch einen. {P} rückt näher, offensichtlich ein Freund schlechter Küche. [p+ mut+1]
-> Dem Köhler sagen, du hättest nichts gefunden
-: Er nickt. „Wenn du ihn doch siehst“, sagt er, „sag ihm, es tut mir leid mit dem Schürhaken.“ [list+1 p~ gnade+1]
-> Es zum Köhler zurückbringen
-: Es wehrt sich mit allem, was es hat. [k:P s+3]
+Von ihm heißt es, es {P.tut}, und nichts an seiner Haltung deutet darauf hin, dass es heute noch einmal an die Arbeit zurückmöchte.
+> Du setzt dich dazu und probierst einen Tannenzapfen.
+: Er schmeckt scheußlich, und du nimmst dir trotzdem noch einen, woraufhin {P} näher an dich heranrückt, denn mit seinem Geschmack ist es sonst wohl ziemlich allein. [p+ mut+1]
+> Du gehst zurück und sagst dem Köhler, du hättest nichts gefunden.
+: Er nickt bedrückt. „Falls du ihm doch einmal begegnest“, sagt er, „dann richte ihm bitte aus, dass mir das mit dem Schürhaken leidtut.“ [list+1 p~ gnade+1]
+> Du versuchst, es zu dem Köhler zurückzubringen.
+: Damit ist es ganz und gar nicht einverstanden, und es wehrt sich mit allem, was es hat. [k:P s+3]
 # begegnung.12 wo=d img=P th=w
-Der Fluss fließt bergauf. Nur ein kleines Stück, vielleicht zwanzig Schritte, dann besinnt er sich. In der Mitte steht {P} und sieht zufrieden aus. {P.zeichen}
+An dieser Stelle fließt der Fluss auf einmal bergauf, wenn auch nur zwanzig Schritte weit, bis er es sich wieder anders überlegt, und mitten darin steht {P} und sieht sehr zufrieden mit sich aus. Man sagt ja, es {P.tut}, aber von solchen Kunststücken hattest du noch nicht gehört.
 
-Am Ufer steht eine Müllerin, die Hände in den Hüften. „Seit drei Tagen dreht sich mein Rad verkehrt herum“, sagt sie. „Ich habe schon mehr Korn als vorher. Es wächst mir wieder zusammen.“
-> {P} zeigen, wie schön es ist, wenn Wasser fällt
-: Ihr klettert zum Wasserfall. Es sieht lange zu. Dann springt es, und du kannst schwören, dass es dabei jubelt. [p+ gnade+1]
-> Der Müllerin das zusammengewachsene Korn abkaufen
-: Es sind Ähren, golden und schwer, mitten im falschen Monat. Auf dem Markt reißt man sie dir aus der Hand. [s+5 list+1]
-> <wasser> {W} mit ihm um die Wette schwimmen lassen
-: Der Fluss weiß nicht mehr, wem er gehorchen soll, und fließt vor Schreck wieder richtig. [b+1 p~ s+2]
+Am Ufer wartet eine Müllerin, die Hände in die Hüften gestemmt. „Seit drei Tagen dreht sich mein Mühlrad rückwärts“, klagt sie dir, „und das Mehl wird mir wieder zu Korn.“
+> Du zeigst {P}, wie schön es ist, wenn Wasser nach unten fällt.
+: Ihr klettert zusammen zum Wasserfall hinauf, und nachdem es lange zugesehen hat, springt es mit einem Jubellaut hinunter und wartet unten schon ungeduldig auf dich. [p+ gnade+1]
+> Du kaufst der Müllerin das zurückverwandelte Korn ab.
+: Es sind goldene, schwere Ähren mitten im falschen Monat, und auf dem nächsten Markt reißen sie dir die Leute geradezu aus den Händen. [s+5 list+1]
+> <wasser> Du lässt {W} mit ihm um die Wette schwimmen.
+: Der Fluss weiß am Ende nicht mehr, auf wen von beiden er hören soll, und fließt vor lauter Verwirrung einfach wieder richtig herum. [b+1 p~ s+2]
 # begegnung.13 wo=d th=w
-Der Regen fällt überall, nur nicht auf dich. Du trittst zur Seite. Die trockene Stelle tritt mit. Erst beim dritten Mal entdeckst du {P} auf einem Felsen, das dich konzentriert ansieht, wie jemand, der etwas Schweres balanciert.
+Es regnet überall, nur nicht auf dich, und als du einen Schritt zur Seite trittst, kommt die trockene Stelle einfach mit. Nach einer Weile entdeckst du auf einem Felsen {P}, das dich so angestrengt ansieht wie jemand, der etwas Schweres balanciert.
 
-Es {P.tut}. Offenbar kann man damit auch nett sein.
-> Dich verbeugen
-: Vor Freude verliert es die Beherrschung. Du bist nass bis auf die Knochen, und ihr lacht beide darüber. [p+ gnade+1]
-> Die trockene Stelle mit einem alten Bettler teilen
-: Zu dritt ist es eng. Der Bettler gibt dir einen Rat, den du erst Wochen später verstehen wirst. [gnade+1 F:geheim]
-> Es bitten, mit dem Regen dein Dorf nicht zu vergessen
-: Es legt den Kopf schief, als würde es sich das notieren. [p~]
+Über dieses Wesen hört man sonst, es {P.tut}, aber anscheinend kann man damit auch einfach nur nett sein.
+> Du bedankst dich mit einer tiefen Verbeugung.
+: Vor Freude verliert es die Beherrschung, und du bist im selben Moment nass bis auf die Knochen, aber weil ihr beide darüber lachen müsst, trocknet ihr danach gemeinsam am Feuer. [p+ gnade+1]
+> Du teilst die trockene Stelle mit einem alten Bettler.
+: Zu dritt wird es dort ziemlich eng, und zum Abschied gibt dir der Bettler einen Rat, den du erst Wochen später verstehen wirst. [gnade+1 F:geheim]
+> Du bittest es, den Regen auch zu den trockenen Feldern zu schicken.
+: Es legt den Kopf schief, als würde es sich das irgendwo notieren, und dann zieht die Wolke tatsächlich langsam in diese Richtung ab. [p~]
 # begegnung.14 wo=d img=P th=e
-Der Turm auf dem Hügel war einmal ein Leuchtfeuer. Jetzt brennt wieder Licht dort oben, aber kein warmes. Du steigst hinauf und findest {P}, das sich immer wieder gegen den erloschenen Spiegel wirft und jedes Mal aufblitzt.
+Der Turm auf dem Hügel ist früher einmal ein Leuchtfeuer gewesen, und weil dort oben wieder Licht zu sehen ist, steigst du hinauf. Du findest {P}, das sich immer wieder gegen den blinden Spiegel wirft und jedes Mal dabei aufblitzt, denn man sagt ja, es {P.tut}.
 
-Draußen auf dem Wasser antwortet niemand. {P.zeichen}
-> Den Spiegel putzen
-: Du polierst, bis du dein Gesicht siehst. Beim nächsten Blitz fliegt das Licht meilenweit. Und dann, sehr klein, blinkt es zurück. [gnade+1 p+]
-> Die ganze Nacht mit ihm wach bleiben
-: Gegen Morgen schläft es ein, an deinen Rücken gelehnt. Deine Haare stehen noch zwei Tage ab. [p+ mut+1]
-> Hinunterrufen, dass da draußen keiner mehr ist
-: Es hört auf. Es ist sehr dunkel auf dem Hügel. Du wünschst, du hättest nichts gesagt. [gnade-1 F:schuld]
+Draußen auf dem Wasser ist es dunkel, und so sehr es sich auch bemüht, antwortet ihm von dort niemand.
+> Du nimmst deinen Ärmel und putzt den Spiegel.
+: Du polierst, bis du dein eigenes Gesicht darin siehst, und beim nächsten Blitz fliegt das Licht weit über das Meer, und dann blinkt es, winzig klein, tatsächlich zurück. [gnade+1 p+]
+> Du bleibst die ganze Nacht mit ihm wach.
+: Gegen Morgen schläft es an deinen Rücken gelehnt ein, und auch wenn dir davon noch zwei Tage lang die Haare zu Berge stehen, hättest du dich um nichts in der Welt bewegt. [p+ mut+1]
+> Du sagst ihm, dass da draußen niemand mehr ist.
+: Es hört sofort auf, und auf dem Hügel wird es so dunkel, dass du dir wünschst, du hättest einfach den Mund gehalten. [gnade-1 F:schuld]
 # begegnung.15 wo=d th=e
-Ein Gewitter ohne Wolken. Blitz um Blitz schlägt in dieselbe alte Eiche ein, und in ihrer Krone sitzt {P} und freut sich. Es {P.tut}. Unter dem Baum steht ein Karren, und unter dem Karren liegt ein Händler und betet.
+Aus heiterem Himmel schlägt Blitz um Blitz in dieselbe alte Eiche ein, und in ihrer Krone sitzt {P} und hat offenbar die beste Zeit seines Lebens. Man weiß ja, es {P.tut}, nur liegt unter dem Baum ein Händler unter seinem Karren und betet.
 
-„Sag ihm, es soll aufhören!“, ruft er dir zu. „Ich habe Pulver geladen!“
-> <mut2> Auf die Eiche klettern
-: Es ist die dümmste Idee des Jahres, und sie klappt. {P} ist so beeindruckt, dass es vergisst zu blitzen. [p+ mut+1 s+3]
-> Den Karren wegziehen, und zwar schnell
-: Zehn Schritte. Zwanzig. Dann trifft der nächste Blitz genau die Stelle. Der Händler küsst dir die Hände und dann seinem Esel die Stirn. [gnade+1 s+4 i+rauch]
-> {P} mit einem Kieselstein bewerfen
-: Es hört auf zu blitzen und dreht langsam, sehr langsam den Kopf zu dir. [k:P]
+„Bring es dazu, dass es aufhört!“, ruft er dir zu, als er dich sieht. „Ich habe Pulver geladen!“
+> <mut2> Du kletterst auf die Eiche.
+: Es ist mit Abstand die dümmste Idee des ganzen Jahres, und {P} ist davon so beeindruckt, dass es vor lauter Staunen vergisst, weiter zu blitzen. [p+ mut+1 s+3]
+> Du ziehst den Karren weg, und zwar so schnell du kannst.
+: Ihr seid keine zwanzig Schritte weit gekommen, da trifft der nächste Blitz genau die Stelle, an der er eben noch stand, und der Händler küsst erst dir die Hände und dann seinem Esel die Stirn. [gnade+1 s+4 i+rauch]
+> Du wirfst mit einem Kieselstein nach {P}.
+: Es hört auch wirklich auf zu blitzen, aber dann dreht es sehr langsam den Kopf und sieht dich an. [k:P]
 # begegnung.16 wo=d img=P th=m
-Die Vögel schweigen, und dann merkst du, dass auch der Wind aufgehört hat. Auf der Lichtung steht {P}. {P.zeichen} Es {P.tut}, so steht es in den alten Büchern, und in den alten Büchern steht auch, dass man danach nicht mehr derselbe ist.
+Zuerst verstummen die Vögel, und dann merkst du, dass sich auch der Wind gelegt hat, denn auf der Lichtung vor dir steht {P}. In den alten Büchern heißt es, es {P.tut}, und außerdem steht dort, dass man nach einer solchen Begegnung nicht mehr derselbe Mensch ist wie zuvor.
 
-Es sieht dich nicht an. Es lässt nur zu, dass du es siehst.
-> Den Blick senken
-: Als du wieder aufsiehst, ist die Lichtung leer. In der Mitte liegt etwas, das vorher nicht da war. [i+stern gnade+1]
-> Einen Schritt näher gehen
-: Einen lässt es zu. Beim zweiten stehst du plötzlich am anderen Ende des Waldes, drei Stunden später, und weißt nicht, warum du lächelst. [mut+1 alle+1 p~]
-> <gnade3> Es ansprechen wie jemanden, der auch einmal müde ist
-: Es dreht den Kopf. Lange. Dann kommt es herüber und legt die Stirn an deine. Es fühlt sich an wie eine Entscheidung. [p+]
+Es sieht dich nicht einmal an, sondern lässt nur zu, dass du es siehst, und schon das kommt dir vor wie ein Geschenk.
+> Du senkst voller Respekt den Blick.
+: Als du wieder aufsiehst, ist die Lichtung leer, aber dort, wo es gestanden hat, liegt etwas im Gras, das vorher nicht da war und leise leuchtet. [i+stern gnade+1]
+> Du gehst einen Schritt auf es zu.
+: Den ersten Schritt lässt es zu, doch beim zweiten stehst du plötzlich am anderen Ende des Waldes, drei Stunden später, und weißt selbst nicht, warum du lächelst. [mut+1 alle+1 p~]
+> <gnade3> Du sprichst es an wie jemanden, der vielleicht auch einmal müde ist.
+: Es dreht den Kopf zu dir und sieht dich lange an, bis es schließlich herüberkommt und seine Stirn an deine lehnt, und da weißt du, dass etwas entschieden ist. [p+]
 # begegnung.17 wo=d th=m
-Bauarbeiter haben beim Graben etwas gefunden, das kein Stein ist. Es hat sich seit gestern dreimal bewegt. Der Vorarbeiter will weitergraben, die anderen wollen beten, und aus dem Loch schaut schläfrig {P} und versucht zu verstehen, wohin sein Wald verschwunden ist.
+Beim Bau der neuen Straße haben die Arbeiter etwas ausgegraben, das sie für einen Felsen hielten, bis es sich bewegte. Während der Vorarbeiter weitergraben und der Rest lieber beten möchte, schaut aus dem Loch schläfrig {P} heraus und versucht zu verstehen, wohin sein Wald verschwunden ist.
 
-Es {P.tut}. Vor allem war es offenbar sehr lange nicht wach.
-> Hinunterklettern und ihm erklären, wie viel Zeit vergangen ist
-: Du zeichnest Jahresringe in den Sand. Bei tausend legt es den Kopf auf die Pfoten. Du bleibst, bis es dunkel ist. [p+ gnade+1]
-> Die Arbeiter überreden, die Straße um das Loch herum zu bauen
-: Die Straße macht jetzt eine Kurve, die sich kein Mensch erklären kann. Später nennen sie sie nach dir. [gnade+1 p~ list+1]
-> Dem Vorarbeiter recht geben
-: Die Spitzhacke hebt sich. {P} hebt sich auch. [k:P s+4 gnade-1]
+Es heißt zwar, es {P.tut}, aber vor allem hat es anscheinend sehr lange geschlafen.
+> Du kletterst hinunter und erklärst ihm, wie viel Zeit vergangen ist.
+: Du zeichnest Jahresringe in den Sand, bis es bei tausend den Kopf auf die Pfoten legt, und dann bleibst du bei ihm sitzen, bis es dunkel ist. [p+ gnade+1]
+> Du überredest die Arbeiter, die Straße um das Loch herumzuführen.
+: Seitdem macht sie an dieser Stelle eine Kurve, die sich kein Reisender erklären kann, und wie du später erfährst, hat man sie sogar nach dir benannt. [gnade+1 p~ list+1]
+> Du gibst dem Vorarbeiter recht und lässt ihn weitergraben.
+: Er hebt die Spitzhacke, und im selben Moment erhebt sich auch {P}, und es ist sehr viel größer, als das Loch vermuten ließ. [k:P s+4 gnade-1]
 # begegnung.18 wo=d img=P th=r
-Es sind zu viele Augen im Gebüsch. Zehn Paar, fünfzehn. Dann tritt {P} heraus, und du begreifst, dass die anderen auf seine Entscheidung warten. Es {P.tut}.
+Im Gebüsch sind zu viele Augen, erst zählst du zehn Paar und dann fünfzehn, und schließlich tritt {P} heraus, während alle anderen abwarten, was es entscheiden wird. Von ihm sagt man, es {P.tut}, und hier hat es ganz offensichtlich das Kommando.
 
-Der Kreis um euch schließt sich ohne Hast.
-> {W} vorausschicken, damit die beiden es unter sich ausmachen
-: Sie umrunden sich. Ein Schnauben, ein Stampfen, dann setzt sich {W} hin. Es ist die richtige Antwort. Der Kreis geht auf. [b+1 p~]
-> Dich hinsetzen und das eigene Essen auf den Boden legen
-: Alle nehmen etwas. {P} nimmt nichts. Es setzt sich neben dich und sieht den anderen beim Fressen zu, wie ein Vater. [gnade+1 p+]
-> <klang> {W} rufen lassen, so laut es kann
-: Der Ruf rollt über den Hügel. Fünfzehn Köpfe heben sich. Dann rufen alle mit, und du bekommst eine Gänsehaut, die du nie mehr ganz loswirst. [alle+1 p~]
-> Schreien und mit den Armen fuchteln
-: Zwölf rennen weg. {P} nicht. [k:P mut+1]
+Ohne jede Hast schließt sich der Kreis um euch, und {W} rückt so nah an dich heran, dass du seinen Herzschlag spürst.
+> Du lässt {W} vorgehen, damit die beiden das unter sich ausmachen.
+: Sie umrunden sich eine Weile mit gesenkten Köpfen, bis {W} sich einfach hinsetzt, und das war offenbar die richtige Antwort, denn der Kreis öffnet sich wieder. [b+1 p~]
+> Du setzt dich hin und legst dein Essen vor dich auf den Boden.
+: Alle nehmen sich etwas davon, nur {P} nicht, denn es setzt sich neben dich und sieht den anderen beim Fressen zu, so stolz wie ein Vater. [gnade+1 p+]
+> <klang> Du bittest {W}, so laut zu rufen, wie es nur kann.
+: Der Ruf rollt über die Hügel, bis sich fünfzehn Köpfe heben und alle mit einstimmen, und die Gänsehaut davon wirst du nie mehr ganz los. [alle+1 p~]
+> Du schreist und fuchtelst mit den Armen.
+: Zwölf von ihnen laufen tatsächlich davon, aber {P} gehört leider nicht dazu. [k:P mut+1]
 # begegnung.19 wo=d img=P th=b
-Die Straße ist versperrt von einem Felsen, der gestern noch auf dem Berg war. Oben auf dem Felsen sitzt {P}, schwer atmend und sehr stolz. Es {P.tut}. Hinter dir stauen sich schon vier Fuhrwerke.
+Die Straße ist von einem Felsen versperrt, der gestern noch oben auf dem Berg gelegen hat, und obendrauf sitzt {P}, schwer atmend und sehr stolz. Man hat dir ja erzählt, es {P.tut}, aber du hättest nicht gedacht, dass es sich dafür ausgerechnet diese Straße aussucht.
 
-Es sieht dich erwartungsvoll an. Du ahnst, was es will.
-> Applaudieren
-: Zuerst du, dann zögernd die Fuhrleute. {P} verbeugt sich, hebt den Felsen und trägt ihn wieder hinauf. Danach kommt es zurück und will wissen, was ihr als Nächstes bewegt. [p+ gnade+1]
-> <kraft> {W} gegen es antreten lassen, wer den Felsen weiter schiebt
-: Sie schieben von zwei Seiten, und der Felsen geht senkrecht in die Erde. Beide halten sich für den Sieger. [b+1 p+]
-> Den Felsen umgehen und den Fuhrleuten den Weg zeigen
-: Sie zahlen dir gern dafür. {P} sitzt oben und versteht die Welt nicht mehr. [s+4 list+1]
+Hinter dir stauen sich schon vier Fuhrwerke, und trotzdem sieht es nur dich erwartungsvoll an, sodass du allmählich ahnst, was es gern hätte.
+> Du beginnst zu applaudieren.
+: Nach einem kurzen Zögern klatschen auch die Fuhrleute mit, und {P} verbeugt sich, trägt den Felsen wieder hinauf und kommt dann zurück, um zu fragen, was ihr als Nächstes bewegt. [p+ gnade+1]
+> <kraft> Du lässt {W} gegen es antreten, wer den Felsen weiter schieben kann.
+: Weil sie von zwei Seiten schieben, versinkt der Felsen irgendwann senkrecht im Boden, und weil sich danach beide für den Sieger halten, werden sie sofort Freunde. [b+1 p+]
+> Du zeigst den Fuhrleuten einen Weg um den Felsen herum.
+: Sie bezahlen dich gern dafür, während {P} noch immer oben sitzt und euch nachsieht und die Welt nicht mehr versteht. [s+4 list+1]
 # begegnung.20 wo=d th=b
-Der Boden unter dir gibt nach, und du landest weich, in einem Gang mit glatten Wänden. {P} steht dir gegenüber, eine Ladung Erde vor sich. Es ist schwer zu sagen, wer sich mehr erschrocken hat.
+Der Boden gibt so plötzlich unter dir nach, dass du nicht einmal mehr schreien kannst, und dann landest du weich in einem Gang mit glatten Wänden. Vor dir steht {P} mit einer Ladung Erde, und es ist schwer zu sagen, wer von euch beiden sich mehr erschrocken hat.
 
-Es {P.tut}. Du bist gerade durch die Decke seines Wohnzimmers gefallen.
-> Beim Reparieren helfen
-: Du reichst, es klopft fest. Zur Belohnung zeigt es dir eine Abkürzung, die unter dem halben Land hindurchführt. [p+ gnade+1]
-> Fragen, was es hier unten alles gefunden hat
-: Drei Töpfe, einen Helm, ein Bein aus Holz. Und eine Handvoll Silber, für die es überhaupt keine Verwendung hat. [s+6 p~]
-> So schnell wie möglich hinausklettern
-: Es hilft dir mit einem kräftigen Schubs. Du fliegst weiter, als nötig gewesen wäre. [mut+1]
+Man weiß von ihm, es {P.tut}, und du bist soeben durch die Decke seines Wohnzimmers gefallen.
+> Du hilfst ihm dabei, die Decke zu reparieren.
+: Du reichst ihm die Steine an, die es mit den Pfoten festklopft, und zum Dank zeigt es dir eine Abkürzung unter dem halben Land hindurch, die es gleich mit dir zusammen geht. [p+ gnade+1]
+> Du fragst, was es hier unten schon alles gefunden hat.
+: Stolz zeigt es dir drei Töpfe, einen Helm und ein Holzbein und zuletzt eine Handvoll Silber, für das es überhaupt keine Verwendung hat und das du deshalb behalten darfst. [s+6 p~]
+> Du kletterst so schnell wie möglich wieder hinaus.
+: Es hilft dir dabei mit einem gut gemeinten Schubs, und du fliegst ein ganzes Stück weiter, als es nötig gewesen wäre. [mut+1]
 # begegnung.21 wo=d img=P th=k
-Jemand singt im Tal, und du ertappst dich dabei, dass du seit einer Stunde in die falsche Richtung gehst. Es ist {P}. Es steht auf einem umgestürzten Baum, die Augen geschlossen, und um den Baum herum sitzen Hasen, ein Fuchs und zwei Räuber und halten einander an den Händen.
+Irgendwo im Tal singt jemand, und erst nach einer Stunde bemerkst du, dass du seitdem in die falsche Richtung gehst. Auf einem umgestürzten Baum steht {P} mit geschlossenen Augen, denn man sagt ja, es {P.tut}. Ringsherum sitzen ein paar Hasen, ein Fuchs und zwei Räuber, die einander an den Händen halten.
 
-Als das Lied endet, sieht der eine Räuber den anderen an und lässt hastig los.
-> Mitsingen, so gut du kannst
-: Du triffst jeden dritten Ton. {P} öffnet ein Auge, leidet sichtbar und beschließt, dir Unterricht zu geben. Es wird Jahre dauern. [p+ gnade+1]
-> Den Räubern den Weg zu ehrlicher Arbeit beschreiben
-: „In diesem Zustand“, schluchzt der eine, „würde ich sogar Bäcker werden.“ Sie geben dir, was sie heute gestohlen haben. [s+5 gnade+1]
-> Klatschen und um eine Zugabe bitten
-: Drei Zugaben später ist es Nacht. {P} ist heiser und glücklich. [p~ h alle+1]
+Als das Lied zu Ende ist, sieht der eine Räuber den anderen an und lässt hastig dessen Hand los.
+> Du singst mit, so gut du es eben kannst.
+: Du triffst nur jeden dritten Ton, und {P} öffnet leidend ein Auge und beschließt, dir von nun an Unterricht zu geben, auch wenn das vermutlich Jahre dauern wird. [p+ gnade+1]
+> Du redest den Räubern zu, sich ehrliche Arbeit zu suchen.
+: „In diesem Zustand würde ich sogar Bäcker werden“, schluchzt der eine, und dann schenken sie dir alles, was sie heute gestohlen haben. [s+5 gnade+1]
+> Du klatschst und bittest um eine Zugabe.
+: Aus der einen Zugabe werden drei. Als es Nacht geworden ist, ist {P} heiser und glücklich, und auch deine Gefährten sehen so zufrieden aus wie lange nicht mehr. [p~ h alle+1]
 # begegnung.22 wo=d th=k
-Eine Wandertruppe hat ihren Star verloren. „Es ist weg!“, klagt der Direktor. „Ohne Vorwarnung! Mitten in der Pirouette!“ Du findest {P} hinter dem Zelt, wo es sich die Schminke abreibt. Es {P.tut}. Aber hier hat es das dreimal am Tag tun müssen, bei jedem Wetter.
+Auf einer Wiese steht das Zelt einer Wandertruppe, deren Direktor dir sein Leid klagt, weil ihm sein Star mitten in der Vorstellung davongelaufen ist. Hinter dem Zelt findest du {P}, das sich gerade die Schminke abreibt. Man sagt, es {P.tut}, aber hier hat es das dreimal am Tag tun müssen, und zwar bei jedem Wetter.
 
-Es sieht dich an und schüttelt ganz leicht den Kopf.
-> Es verstecken, bis die Truppe weiterzieht
-: Es passt genau unter deinen Mantel. Der Direktor befragt dich, und du sprichst sehr lange über das Wetter. [p+ list+1]
-> Dem Direktor die Meinung sagen
-: „Dreimal am Tag?“, fragt eine Seiltänzerin hinter dir. „Uns hat er viermal gesagt.“ Die Truppe hat ab heute keinen Direktor mehr. [mut+1 gnade+1 p~]
-> <s4> Es dem Direktor abkaufen
-: Vier Silberstücke, einmal Handschlag. {P} geht hinaus, legt sich ins Gras und tut zum ersten Mal seit Jahren überhaupt nichts. Dann folgt es dir. [s-4 p+]
+Als es dich sieht, schüttelt es ganz leicht den Kopf, und du verstehst, worum es dich bittet.
+> Du versteckst es, bis die Truppe weiterzieht.
+: Es passt genau unter deinen Mantel, und als der Direktor dich ausfragt, sprichst du so lange und so ausführlich über das Wetter, dass er schließlich aufgibt. [p+ list+1]
+> Du gehst zum Direktor und sagst ihm die Meinung.
+: „Dreimal am Tag?“, fragt da eine Seiltänzerin hinter dir. „Uns hat er immer von viermal erzählt.“ Am Abend hat die Truppe keinen Direktor mehr und wirkt darüber sehr erleichtert. [mut+1 gnade+1 p~]
+> <s4> Du kaufst es dem Direktor ab.
+: Für vier Silberstücke und einen Handschlag gehört {P} endlich sich selbst. Es legt sich ins Gras, um zum ersten Mal seit Jahren gar nichts zu tun, und kommt dir erst danach hinterher. [s-4 p+]
 # begegnung.23 wo=d img=P th=h
-Dein Proviant ist fort. In der Mitte des Lagers liegt {P}, kugelrund, umgeben von Brotpapier. Es {P.tut}. Es versucht aufzustehen, als es dich sieht, und rollt stattdessen langsam auf die Seite.
+Als du mit dem Wasser zurückkommst, ist dein Proviant verschwunden, und mitten im Lager liegt {P}, kugelrund und umgeben von leerem Brotpapier. Dass es {P.tut}, hättest du dir vielleicht früher in Erinnerung rufen sollen, denn nun ist es zu spät.
 
-Ein kleines Rülpsen. Es wirkt aufrichtig verlegen.
-> Seufzen und Beeren sammeln gehen
-: Als du zurückkommst, hat es Feuer gemacht. Schlecht, aber mit Mühe. Es will offensichtlich etwas gutmachen und hat dafür viel Zeit. [p+ i+beeren]
-> Ihm den Bauch massieren
-: Es knurrt, dann schnurrt es, und beides klingt gleich. Zum Dank zeigt es dir sein geheimes Lager. Es ist alles aufgegessen. [gnade+1 p~]
-> Es an den Beinen aus dem Lager ziehen
-: Es ist schwerer als erwartet und wacht nach drei Schritten sehr schlecht gelaunt auf. [k:P]
+Es versucht noch aufzustehen, als es dich bemerkt, rollt dabei aber nur langsam auf die Seite und sieht aufrichtig verlegen aus.
+> Du seufzt und gehst Beeren sammeln.
+: Als du zurückkommst, hat es sich bemüht, Feuer zu machen, wenn auch nicht besonders gut, und es scheint entschlossen zu sein, dir für den Schaden sehr lange behilflich zu sein. [p+ i+beeren]
+> Du setzt dich zu ihm und massierst ihm den Bauch.
+: Erst knurrt es und dann schnurrt es, was bei ihm genau gleich klingt, und zum Dank zeigt es dir sein geheimes Vorratslager, das leider ebenfalls schon leer gefressen ist. [gnade+1 p~]
+> Du packst es an den Beinen und ziehst es aus dem Lager.
+: Es ist sehr viel schwerer, als du erwartet hast, und nach drei Schritten wacht es richtig auf und hat ausgesprochen schlechte Laune. [k:P]
 # begegnung.24 wo=d img=P th=u
-Eine Wiese, die auf keinem Plan steht. In der Mitte liegt {P} in der Sonne. Es {P.tut}. Schmetterlinge sitzen auf ihm. Als du näher kommst, öffnet es ein Auge und schließt es wieder. Es ist die höflichste Art, wie dir je jemand gesagt hat, dass du leise sein sollst.
-> Dich dazulegen
-: Du wolltest nur kurz ausruhen. Als du aufwachst, ist es Abend, und dir tut zum ersten Mal seit Wochen nichts weh. Beim Weitergehen seid ihr einer mehr. [p+ hh]
-> Leise außen herum gehen
-: Am Rand der Wiese drehst du dich noch einmal um. Es hat eine Pfote gehoben. Vielleicht wegen einer Fliege. [p~ gnade+1]
-> Dir ein paar von den seltenen Blumen nehmen
-: Eine. Bei der zweiten spürst du einen Blick im Rücken. Du legst sie zurück und die erste auch. [i+samen gnade+1]
+Du findest eine Wiese, die auf keinem Plan verzeichnet ist, und in ihrer Mitte liegt {P} in der Sonne. Man erzählt sich, es {P.tut}, und als wäre das noch nicht friedlich genug, sitzen lauter Schmetterlinge auf ihm.
+
+Als du näher kommst, öffnet es ein Auge und schließt es gleich wieder, und noch nie hat dich jemand auf so höfliche Weise gebeten, leise zu sein.
+> Du legst dich dazu.
+: Eigentlich wolltest du dich nur kurz ausruhen, aber als du aufwachst, ist es Abend, und dir tut zum ersten Mal seit Wochen nichts mehr weh. Als du weitergehst, kommt es mit. [p+ hh]
+> Du gehst leise am Rand der Wiese entlang.
+: Kurz bevor du im Wald verschwindest, drehst du dich noch einmal um, und da hat es eine Pfote gehoben, vielleicht zum Gruß und vielleicht auch nur wegen einer Fliege. [p~ gnade+1]
+> Du pflückst dir ein paar von den seltenen Blumen.
+: Schon bei der zweiten spürst du seinen Blick im Rücken, also legst du sie wieder hin und nimmst nur einen einzelnen schwarzen Samen mit, der ohnehin am Boden lag. [i+samen gnade+1]
 # begegnung.25 wo=d th=u
-Holzfäller haben die Arbeit niedergelegt. „Der Baum da hat geblinzelt“, sagt der Vorarbeiter und zeigt mit der Axt. Zwischen den Stämmen steht {P} und bemüht sich, wie Holz auszusehen. Es {P.tut}, aber lügen kann es nicht besonders gut.
-> Den Holzfällern erzählen, dass der Wald verflucht ist
-: „Wusste ich es doch!“ Sie packen in Rekordzeit. {P} atmet aus, und vier Vögel fliegen erschrocken auf. [list+1 p+]
-> Mit ihnen aushandeln, welche Bäume fallen dürfen
-: {P} geht durch die Reihen und legt an manche Stämme die Stirn. Die lassen sie stehen. Es sind genug andere da. [gnade+1 p~ s+3]
-> <natur> {W} noch mehr Bäume blinzeln lassen
-: {W} schüttelt sich, und überall rascheln Augen, die keine sind. Die Holzfäller lassen sogar ihre Stiefel da. [b+1 p+]
+Am Waldrand haben die Holzfäller ihre Arbeit niedergelegt. „Der Baum da drüben hat geblinzelt“, sagt der Vorarbeiter und zeigt mit der Axt zwischen die Stämme, wo {P} steht und sich größte Mühe gibt, wie Holz auszusehen.
+
+Es heißt, es {P.tut}, aber von Verstellung versteht es wirklich nicht besonders viel.
+> Du erzählst den Holzfällern, dass dieser Wald verflucht ist.
+: „Das habe ich doch gleich gesagt!“, ruft einer, und sie packen in Rekordzeit zusammen, und als sie fort sind, atmet {P} so erleichtert aus, dass vier Vögel erschrocken auffliegen. [list+1 p+]
+> Du handelst mit ihnen aus, welche Bäume sie fällen dürfen.
+: {P} geht durch die Reihen und legt an manche Stämme die Stirn, und die lassen sie stehen, denn es sind schließlich genug andere da. [gnade+1 p~ s+3]
+> <natur> Du bittest {W}, noch mehr Bäume blinzeln zu lassen.
+: {W} schüttelt sich, und auf einmal scheint der ganze Wald euch anzusehen, sodass die Holzfäller beim Davonlaufen sogar ihre Stiefel zurücklassen. [b+1 p+]
 # begegnung.26 wo=d img=P th=g
-Drei Pilzsammler liegen am Weg und kichern. Der vierte liegt auch und kichert nicht mehr. Aus dem Unterholz beobachtet euch {P}. Es {P.tut}. Es sieht nicht schuldbewusst aus. Eher wie jemand, der dreimal gesagt hat: Nicht anfassen.
-> Es um Hilfe bitten
-: Es seufzt, falls Gift seufzen kann, und spuckt dem Vierten etwas in den Mund. Er wird niemals erfahren wollen, was. Aber er lebt. [gnade+1 p~ i+gegengift]
-> <i:gegengift> Das Gegengift geben
-: Er hustet, spuckt und fragt als Erstes nach den Pilzen. {P} schüttelt den Kopf über euch und geht mit. Jemand muss ja aufpassen. [i- p+ gnade+1]
-> Es verjagen
-: Es war nur Warnung. Jetzt ist es Ernst. [k:P]
+Am Weg liegen vier Pilzsammler, von denen drei kichern und einer nicht mehr. Aus dem Unterholz beobachtet euch {P}, und da man von ihm sagt, es {P.tut}, hättest du beinahe die falschen Schlüsse gezogen.
+
+Es sieht nämlich nicht schuldbewusst aus, sondern eher wie jemand, der dreimal davor gewarnt hat, diese Pilze anzufassen.
+> Du bittest es um Hilfe.
+: Es seufzt vernehmlich und spuckt dem Vierten etwas in den Mund. Was das war, wird er wohl niemals wissen wollen, aber er lebt, und dir gibt es auch noch etwas davon mit. [gnade+1 p~ i+gegengift]
+> <i:gegengift> Du gibst dem Vierten dein Gegengift.
+: Er hustet und fragt als Erstes nach den Pilzen, woraufhin {P} kopfschüttelnd aus dem Unterholz kommt und sich euch anschließt, weil hier offenbar jemand aufpassen muss. [i- p+ gnade+1]
+> Du versuchst, es zu verjagen.
+: Bis eben hatte es nur warnen wollen, aber nun ist es wirklich beleidigt. [k:P]
 # begegnung.27 wo=d th=g
-Um den Teich herum wächst nichts, in einem perfekten Kreis. In der Mitte schwimmt {P}, ganz allein. Es {P.tut}. Alle Spuren am Ufer führen weg.
+Rund um einen abgelegenen Teich wächst in einem vollkommenen Kreis nichts mehr, und in seiner Mitte schwimmt ganz allein {P}. Man sagt, es {P.tut}, und wohl deshalb führen alle Spuren am Ufer nur vom Wasser weg.
 
-Es hat dich gesehen und schwimmt ans andere Ende, so weit wie möglich. Es dauert, bis du verstehst: Es macht das deinetwegen.
-> Dich ans Ufer setzen und einfach reden
-: Du redest über nichts. Über Wetter, Schuhe, Käse. Es kommt näher, einen Meter pro Stunde. Am Abend ist es da. [p+ gnade+1]
-> Ihm Handschuhe zeigen und winken
-: Es betrachtet die Handschuhe. Dann streckt es sehr vorsichtig etwas aus, das man mit viel gutem Willen schütteln kann. [p+ list+1]
-> Ihm etwas zu essen über den Teich werfen
-: Es frisst und sieht dir nach, bis du hinter dem Hügel verschwunden bist. [p~]
+Als es dich bemerkt, schwimmt es ans andere Ende, so weit fort, wie es kann, und du brauchst eine Weile, um zu begreifen, dass es das dir zuliebe tut.
+> Du setzt dich ans Ufer und redest einfach mit ihm.
+: Du erzählst vom Wetter, von deinen Schuhen und von Käse, und mit jeder Stunde kommt es ein kleines Stück näher, bis es am Abend direkt vor dir sitzt. [p+ gnade+1]
+> Du ziehst Handschuhe an und winkst ihm zu.
+: Es betrachtet die Handschuhe lange und streckt dann sehr vorsichtig etwas aus, das man mit ein wenig gutem Willen tatsächlich schütteln kann. [p+ list+1]
+> Du wirfst ihm etwas zu essen über den Teich.
+: Es frisst alles auf und sieht dir danach noch so lange hinterher, bis du hinter dem Hügel verschwunden bist. [p~]
 # begegnung.28 wo=d img=P th=j
-Du hörst es nicht kommen. Du merkst nur, dass {W} erstarrt. Dann steht {P} zwischen dir und dem Weg, so nah, dass du seinen Atem im Gesicht spürst. Es {P.tut}.
+Du hast nichts gehört, nur gemerkt, dass {W} neben dir erstarrt ist, und dann steht auf einmal {P} zwischen euch und dem Weg, so nah, dass du seinen Atem im Gesicht spürst. Du denkst daran, dass es {P.tut}, und wünschst dir, es wäre dir nicht gerade jetzt eingefallen.
 
-Es riecht an dir. Du riechst nach Angst, und ihr wisst es beide.
-> Stillhalten
-: Zehn Herzschläge. Zwanzig. Dann geht es an dir vorbei und trifft hinter dir etwas, das dich schon viel länger verfolgt hat. [p~ mut+1]
-> Ihm langsam das Fleisch aus deinem Beutel geben
-: Es frisst dir aus der Hand und lässt alle Finger dran. Danach betrachtet es dich als etwas zwischen Vorrat und Freund. [p+ mut+1]
-> Weglaufen
-: Es ist der älteste Fehler der Welt. Alles, was rennt, ist Beute. [k:P uhr+1]
+Es riecht an dir, und weil du nach Angst riechst, wisst ihr es nun beide.
+> Du bleibst vollkommen still stehen.
+: Es dauert zehn Herzschläge und dann noch einmal zehn, bis es an dir vorbeispringt und hinter dir etwas trifft, das dich offenbar schon sehr viel länger verfolgt hat. [p~ mut+1]
+> Du holst langsam das Fleisch aus deinem Beutel und hältst es ihm hin.
+: Es frisst dir aus der Hand und lässt dabei sogar alle Finger dran, und seitdem bist du für {P} etwas, das irgendwo zwischen einem Vorrat und einem Freund liegt. [p+ mut+1]
+> Du rennst los.
+: Das ist der älteste Fehler der Welt, denn was vor ihm davonläuft, das hält es nun einmal für Beute. [k:P uhr+1]
 # begegnung.29 wo=d th=j
-Ein Jäger prahlt am Wegrand mit einer Falle. Darin sitzt {P}, ganz ruhig, und sieht zu, wie er redet. „Morgen ziehe ich ihm das Fell ab“, sagt er. Hinter ihm biegt {P} langsam, Stab für Stab, das Gitter auf.
+Am Wegrand prahlt ein Jäger mit der Falle, in der er {P} gefangen hat, und verkündet, dass er ihm morgen das Fell abziehen werde. Man sagt, es {P.tut}, aber im Augenblick sitzt es ganz ruhig da und biegt hinter seinem Rücken einen Gitterstab nach dem anderen auf.
 
-Es schaut dich an. Es legt, du könntest schwören, einen Finger an die Lippen.
-> Den Jäger in ein langes Gespräch verwickeln
-: Ihr sprecht über Knoten. Er liebt Knoten. Als er sich umdreht, ist die Falle leer und sein Mittagessen fort. {P} wartet hinter der Kurve auf dich. [list+1 p+]
-> Den Jäger warnen
-: „Unsinn“, sagt er und dreht sich um. Dann schreit er. Du gehst dazwischen, was nicht klug ist. [k:P s+3 mut+1]
-> Weitergehen und nichts gesehen haben
-: Hinter dir hörst du ein Knacken, einen Schrei und sehr schnelle Schritte. Du pfeifst ein Lied. [list+1 p~]
+Als es bemerkt, dass du es siehst, legt es, und darauf könntest du schwören, einen Finger an die Lippen.
+> Du verwickelst den Jäger in ein langes Gespräch.
+: Es stellt sich heraus, dass er Knoten über alles liebt. Als er sich endlich umdreht, ist die Falle leer und sein Teller ebenfalls, und hinter der nächsten Kurve wartet {P} auf dich. [list+1 p+]
+> Du warnst den Jäger.
+: „Unsinn“, sagt er und dreht sich um, bevor er zu schreien beginnt und du dazwischengehst, obwohl das ganz bestimmt nicht klug ist. [k:P s+3 mut+1]
+> Du gehst weiter, als hättest du nichts gesehen.
+: Bald darauf hörst du hinter dir ein Knacken und einen Schrei und dann sehr schnelle Schritte, und du beginnst, ein Lied zu pfeifen. [list+1 p~]
 # begegnung.30 wo=d img=P
-Du findest {P.spur}, dann nichts mehr. Als du dich aufrichtest, steht {P} da und sieht genauso überrascht aus wie du. {P.zeichen}
+Zuerst findest du {P.spur} und dann nichts mehr, bis du dich wieder aufrichtest und {P} vor dir steht, das mindestens so überrascht aussieht wie du. In den Dörfern erzählt man, es {P.tut}, aber dafür scheint es gerade keine Zeit zu haben.
 
-In den Dörfern erzählt man, es {P.tut}. Jetzt gerade tut es das nicht. Es sieht nur auf {W}, und {W} sieht zurück, und du hast das Gefühl, dass gerade ein ganzes Gespräch an dir vorbeigeht.
-> Abwarten, was die beiden beschließen
-: Am Ende gehen sie nebeneinander los. Keiner von beiden hat dich gefragt. Du beeilst dich, um Schritt zu halten. [p+]
-> Dich vorstellen, wie es sich gehört
-: Du nennst deinen Namen und verbeugst dich. Es macht es nach, etwas eleganter als du. [p~ gnade+1]
-> Es herausfordern
-: {P} senkt den Kopf. Es ist kein Nein. [k:P mut+1]
+Es beachtet dich nämlich gar nicht, sondern blickt nur {W} an, und {W} erwidert den Blick, und du hast das Gefühl, dass da ein ganzes Gespräch an dir vorbeigeht.
+> Du wartest ab, was die beiden beschließen.
+: Am Ende gehen sie nebeneinander los, und weil dich keiner der beiden gefragt hat, musst du dich beeilen, um mit ihnen Schritt zu halten. [p+]
+> Du stellst dich vor, wie es sich gehört.
+: Du nennst deinen Namen und verbeugst dich, und es macht dir das nach, wenn auch um einiges eleganter, bevor es wieder im Unterholz verschwindet. [p~ gnade+1]
+> Du forderst es heraus.
+: {P} senkt den Kopf und scharrt mit den Füßen, und du nimmst an, dass das kein Nein ist. [k:P mut+1]
 # begegnung.31 wo=d
-Der alte Mann am Weg behauptet, {P} habe ihm einmal das Leben gerettet. „Es {P.tut}“, sagt er, „und keiner glaubt mir, dass es auch anders kann.“ Seit dreißig Jahren kommt er jeden Abend her und stellt eine Schüssel hin. Seit dreißig Jahren ist sie am Morgen leer.
+Ein alter Mann hält dich am Wegrand auf und behauptet, {P} habe ihm einmal das Leben gerettet. „Alle sagen immer nur, es {P.tut}“, erzählt er dir, „und niemand glaubt mir, dass es auch anders sein kann.“ Seit dreißig Jahren stellt er ihm deshalb jeden Abend eine Schüssel hinaus, und jeden Morgen ist sie leer.
 
-„Meine Beine machen nicht mehr mit“, sagt er. „Würdest du heute?“
-> Die Schüssel hinaustragen
-: {P} kommt bei Mondaufgang. Es sieht dich, dann die Schüssel, dann das Haus. Du nickst. Es geht hinein und legt sich vor sein Bett. [gnade+2]
-> Den Mann auf dem Rücken hinaustragen
-: Er wiegt fast nichts. Als es kommt, weint er nicht, er sagt nur: „Na, du.“ Es sagt es auf seine Weise auch. [gnade+2 mut+1 i+wein]
-> Fragen, was für dich dabei herausspringt
-: „Eine Geschichte“, sagt er. „Mehr habe ich nicht.“ Du gehst trotzdem. Es war eine gute Geschichte. [s+1 list+1 p~]
+„Nur meine Beine machen inzwischen nicht mehr mit“, sagt er und sieht dich bittend an. „Könntest du es heute für mich tun?“
+> Du trägst die Schüssel für ihn hinaus.
+: Als der Mond aufgeht, kommt {P} und sieht erst dich an und dann das Haus, und weil du nickst, geht es hinein, um sich vor sein Bett zu legen. [gnade+2]
+> Du nimmst den Mann auf den Rücken und trägst ihn selbst hinaus.
+: Er wiegt beinahe nichts, und als es kommt, sagt er nur „Na, du“, und auf seine Weise sagt es das auch zu ihm. [gnade+2 mut+1 i+wein]
+> Du fragst, was für dich dabei herausspringt.
+: „Nicht mehr als eine Geschichte“, sagt er, und du gehst trotzdem, und hinterher musst du zugeben, dass es eine wirklich gute Geschichte war. [s+1 list+1 p~]
 
 // ===== WEGE =====
 # weg.1 wo=d
-Die Brücke ist fort. An ihrer Stelle steht ein Mann mit einem Seil, der sehr zufrieden aussieht. „Fünf Silber für jeden“, sagt er. „Drei für Wesen. Die Brücke? Tragisch. Letzte Nacht. Völlig unerklärlich.“ An seinem Gürtel hängt eine Säge.
-> <s5> Bezahlen
-: Er hilft dir sogar beim Festhalten. „Beehren Sie mich bald wieder“, ruft er. „Nächste Woche ist die andere dran.“ [s-5]
-> <i:seil> Dein eigenes Seil benutzen
-: Es hält. Er sieht dir nach, wie man einer verlorenen Einnahme nachsieht. [mut+1]
-> Ihn nach der Säge fragen
-: „Familienerbstück“, sagt er. Dann sehr viel leiser: „Drei für alle, und du hast nichts gesehen.“ [s-3 list+1]
-> Weiter oben eine Furt suchen
-: Das Wasser reicht dir bis zur Brust und {W} bis zum Kinn. Auf der anderen Seite seid ihr beide sehr stolz und sehr nass. [mut+1 uhr+1]
-> <kraft> {W} einen Baum fällen lassen
-: Der Baum fällt genau richtig. Hinter dir gehen zwölf Leute umsonst hinüber und winken. [b+1 gnade+1]
+Wo gestern noch eine Brücke war, steht heute ein Mann mit einem Seil und sieht sehr zufrieden aus. „Fünf Silberstücke kostet die Überfahrt“, sagt er, „und was die Brücke angeht, das ist eine tragische und völlig unerklärliche Geschichte.“ Dabei hängt an seinem Gürtel eine Säge, an der noch frische Späne kleben.
+> <s5> Du bezahlst, damit es weitergeht.
+: Er hilft dir sogar dabei, dich am Seil festzuhalten, und ruft dir nach, dass er dich gern bald wieder begrüßen würde, denn nächste Woche sei die andere Brücke dran. [s-5]
+> <i:seil> Du benutzt dein eigenes Seil.
+: Es hält, und als du dich vom anderen Ufer aus umdrehst, sieht er dir so wehmütig nach, wie man nur einer verlorenen Einnahme nachsehen kann. [mut+1]
+> Du fragst ihn nach der Säge.
+: Sie sei ein Familienerbstück, behauptet er, und dann bietet er dir mit gesenkter Stimme an, dass es für euch alle zusammen nur drei kostet, wenn du nichts gesehen hast. [s-3 list+1]
+> Du suchst lieber weiter oben nach einer Furt.
+: Dort reicht dir das Wasser bis zur Brust und {W} bis zum Kinn, und als ihr drüben ankommt, seid ihr beide sehr nass und sehr stolz. [mut+1 uhr+1]
+> <kraft> Du bittest {W}, einen Baum über den Fluss zu fällen.
+: Er fällt genau richtig, und während du schon weitergehst, balancieren hinter dir zwölf Leute umsonst über das Wasser und winken euch nach. [b+1 gnade+1]
 # weg.2 wo=d
-Ein Wegweiser, an den jemand einen Zettel genagelt hat: „Wer das liest, geht bitte nach links. Links ist es sicher. Rechts bin ich hingegangen. Ich komme zurück und nehme den Zettel dann ab.“ Der Zettel ist vom Regen fast weiß gewaschen.
-> Nach rechts gehen
-: Nach einer Stunde findest du eine Hütte, einen Rucksack und eine zweite Notiz: „Es war wunderschön.“ Im Rucksack ist noch Silber. [s+4 mut+1 F:geheim]
-> Nach links gehen
-: Der Weg ist sicher und langweilig, und du denkst die ganze Zeit an den anderen. [h]
-> Den Zettel neu schreiben, mit frischer Tinte
-: Falls doch noch jemand zurückkommt, soll er ihn wenigstens wiederfinden. [gnade+1]
+An einem Wegweiser hängt ein Zettel, den der Regen fast weiß gewaschen hat, und du musst nah herangehen, um ihn zu entziffern. „Wer das liest, geht bitte nach links, denn dort ist es sicher“, steht darauf. „Ich selbst bin nach rechts gegangen, aber ich komme zurück und nehme den Zettel dann wieder ab.“
+> Du gehst nach rechts, um nachzusehen, was geschehen ist.
+: Nach einer Stunde findest du eine verlassene Hütte und einen Rucksack mit etwas Silber, und daneben liegt ein zweiter Zettel, auf dem nur steht, dass es wunderschön war. [s+4 mut+1 F:geheim]
+> Du hältst dich an den Rat und gehst nach links.
+: Der Weg ist tatsächlich sicher und dazu sehr langweilig, sodass du die ganze Zeit an den anderen denken musst, aber immerhin können sich alle dabei erholen. [h]
+> Du schreibst den Zettel mit frischer Tinte noch einmal ab.
+: Falls der Mensch, der ihn geschrieben hat, doch noch zurückkommt, soll er ihn wenigstens wiederfinden, denkst du und hängst ihn etwas höher auf. [gnade+1]
 # weg.3 wo=d
-Auf der Hochebene steht eine Reihe von Leuten, dreißig vielleicht, einer hinter dem anderen, und keiner weiß, wofür. „Ich dachte, du weißt es“, sagt der Letzte. Vorne steht niemand. Vorne ist nur ein Pfosten.
-
-Trotzdem rücken alle gerade einen Schritt auf.
-> Dich anstellen
-: Du stehst zwei Stunden. Als du dran bist, siehst du den Pfosten und auf einmal auch, wohin du eigentlich wolltest. [gnade+1 h spur+1]
-> Nach vorn gehen und den Pfosten umwerfen
-: Alle blinzeln. „Meine Güte“, sagt eine Frau, „ich habe Kinder!“, und rennt. [mut+1 A+1]
-> Gebäck verkaufen
-: Du hast gar kein Gebäck. Du verkaufst Plätze weiter vorn. [s+5 list+1]
+Auf der Hochebene stehen etwa dreißig Leute in einer Schlange, und als du den Letzten fragst, worauf sie warten, gibt er zu, dass er gehofft hatte, du wüsstest es. Vorne ist nämlich niemand zu sehen, dort steht nur ein Pfosten, und trotzdem rücken alle in regelmäßigen Abständen einen Schritt auf.
+> Du stellst dich hinten an.
+: Nach zwei Stunden bist du an der Reihe, und während du den Pfosten betrachtest, fällt dir auf einmal wieder ein, wohin du eigentlich wolltest und warum. [gnade+1 h spur+1]
+> Du gehst nach vorn und wirfst den Pfosten um.
+: Alle blinzeln, als wären sie gerade aufgewacht, und eine Frau ruft erschrocken, dass sie ja Kinder hat, und rennt davon. [mut+1 A+1]
+> Du verkaufst den Leuten Plätze weiter vorn.
+: Das Geschäft läuft erstaunlich gut, und keiner von ihnen kommt auf die Idee, dich zu fragen, was es dort vorne eigentlich zu sehen gibt. [s+5 list+1]
 # weg.4 wo=d
-Der Schnee liegt so hoch, dass nur noch die Spitzen der Zäune herausschauen. Du bist seit Stunden im Kreis gegangen, das weißt du, weil du gerade an deinem eigenen Hut vorbeikommst. {W} bleibt stehen.
-> {W} entscheiden lassen, wo es weitergeht
-: {W} schließt die Augen, dreht sich einmal und geht los. Bei Einbruch der Nacht siehst du Lichter. [b+1]
+Der Schnee liegt inzwischen so hoch, dass von den Zäunen nur noch die Spitzen herausschauen, und dass du seit Stunden im Kreis gehst, weißt du spätestens, seit du an deinem eigenen verlorenen Hut vorbeigekommen bist. Neben dir bleibt {W} stehen und sieht dich an, als hätte es dazu eine Meinung.
+> Du überlässt es {W}, den Weg zu finden.
+: Es schließt die Augen, dreht sich einmal um sich selbst und stapft los, und als es Nacht wird, siehst du vor euch tatsächlich Lichter. [b+1]
 ~W hat dich bei {O} aus dem Schnee geführt
-> Eine Höhle graben und warten
-: Es ist eng, dunkel und wärmer, als man denkt. Ihr teilt den letzten Kanten und die schlechtesten Witze. [alle+1 uhr+1]
-> <licht> {W} den Weg freischmelzen lassen
-: Hinter euch gefriert er wieder, spiegelglatt. Irgendjemand wird sich darüber noch sehr wundern. [b+1 mut+1]
+> Du gräbst eine Höhle in den Schnee und wartest, bis es aufhört.
+: Darin ist es eng und dunkel, aber auch viel wärmer, als man denkt, und ihr teilt euch den letzten Kanten Brot und deine schlechtesten Witze. [alle+1 uhr+1]
+> <licht> Du bittest {W}, den Weg freizuschmelzen.
+: Ihr kommt gut voran, doch hinter euch gefriert alles wieder spiegelglatt, und irgendjemand wird sich darüber heute noch sehr wundern. [b+1 mut+1]
 # weg.5 wo=d
-Im Wald hängen Schuhe an den Ästen. Hunderte. Kinderschuhe, Stiefel, ein einzelner Tanzschuh aus Silberstoff. Unter jedem Paar liegt ein kleiner Haufen Münzen, und niemand hat je einen davon genommen. Das erkennt man daran, wie hoch das Moos darauf liegt.
-> Deine eigenen Schuhe dazuhängen
-: Du läufst drei Tage barfuß. Am vierten findest du vor deinem Lager ein neues Paar. Es passt besser. [gnade+1 mut+1 h]
-> Eine Münze nehmen, nur eine
-: In der Nacht hörst du Schritte. Viele Schritte. Nur einen Schuh nach dem anderen. [s+4 F:schuld]
-> Den Tanzschuh ansehen
-: Innen steht ein Name. In zwei Wochen wirst du jemanden mit diesem Namen treffen und nichts sagen. [F:geheim gnade+1]
+In diesem Wald hängen an den Ästen Hunderte von Schuhen, Kinderschuhe und Stiefel und sogar ein einzelner Tanzschuh aus Silberstoff. Unter jedem Paar liegt ein kleiner Haufen Münzen, und an dem Moos, das darauf gewachsen ist, erkennst du, dass noch nie jemand gewagt hat, auch nur eine davon mitzunehmen.
+> Du hängst deine eigenen Schuhe dazu.
+: Drei Tage lang läufst du barfuß, und am vierten Morgen steht vor deinem Lager ein neues Paar, das besser passt als jedes, das du bisher hattest. [gnade+1 mut+1 h]
+> Du nimmst dir eine Münze, nur eine einzige.
+: Daraus werden dann doch vier, und in der Nacht hörst du Schritte um dein Lager, als liefe dort jemand mit nur einem Schuh. [s+4 F:schuld]
+> Du siehst dir den Tanzschuh genauer an.
+: Innen ist ein Name eingestickt, und in zwei Wochen wirst du jemandem begegnen, der diesen Namen trägt, und kein Wort darüber verlieren. [F:geheim gnade+1]
 # weg.6 wo=d
-Eine Kutsche liegt im Graben, das Rad gebrochen. Daneben streiten ein Mann und eine Frau darüber, wer gefahren ist. „Du!“, sagt er. „Ich?“, sagt sie. „Ich saß hinten!“ Sie sehen beide zu dir. Auf dem Kutschbock, die Zügel noch im Maul, sitzt {P} und schaut in die andere Richtung.
-> <kraft> {W} die Kutsche heben lassen
-: Ein Ruck, und sie steht. „Er war es trotzdem“, sagt die Frau und gibt dir Silber. [s+4 b+1]
-> {P} fragen, wer gefahren ist
-: Es zeigt auf beide. Dann auf sich. Dann auf beide. Es war eine Gemeinschaftsleistung. [gnade+1 p~]
-> Das Rad reparieren und dir dabei alles anhören
-: Als das Rad wieder dran ist, halten sie sich an den Händen. {P} verdreht die Augen und nimmt die Zügel. [gnade+1 s+3]
+Im Graben liegt eine Kutsche mit gebrochenem Rad, und daneben streiten sich ein Mann und eine Frau darüber, wer von ihnen gefahren ist. Beide hoffen offenbar, dass du ihnen recht gibst, während auf dem Kutschbock {P} sitzt, die Zügel noch im Maul, und sehr auffällig in eine andere Richtung schaut.
+> <kraft> Du bittest {W}, die Kutsche aus dem Graben zu heben.
+: Mit einem einzigen Ruck steht sie wieder auf der Straße, und die Frau gibt dir Silber dafür und erklärt ihrem Mann, dass er es trotzdem gewesen sei. [s+4 b+1]
+> Du fragst {P}, wer gefahren ist.
+: Es zeigt erst auf die beiden und dann auf sich selbst und dann noch einmal auf die beiden, woraus du schließt, dass es eine Gemeinschaftsleistung gewesen sein muss. [gnade+1 p~]
+> Du reparierst das Rad und hörst dir dabei alles an.
+: Als es wieder an der Achse sitzt, halten sich die beiden an den Händen, und {P} verdreht die Augen und nimmt die Zügel auf. [gnade+1 s+3]
 # weg.7 wo=d
-Der Nebel ist so dicht, dass du deine Füße nicht siehst. Eine Stimme neben dir sagt: „Gehst du auch nach {O}?“ Ihr geht eine Weile zusammen und redet über Suppe. Dann lichtet sich der Nebel, und neben dir ist niemand. Auch keine Spuren.
+Der Nebel ist so dicht, dass du deine eigenen Füße nicht mehr siehst, und deshalb freust du dich, als neben dir eine Stimme fragt, ob du auch nach {O} gehst. Ihr unterhaltet euch eine ganze Weile über Suppe, bis der Nebel sich lichtet und du feststellst, dass neben dir niemand ist und dort auch keine Spuren zu sehen sind.
 
-„Ich mag sie mit Lauch“, sagt die Stimme, etwas weiter weg.
-> „Ich auch.“
-: „Schön“, sagt die Stimme, und du hörst, wie jemand sich freut. Der Rest des Weges ist nicht mehr kalt. [gnade+1 alle+1]
-> Fragen, wie lange die Stimme schon hier geht
-: „Ist es noch weit?“, fragt sie zurück. Du sagst: „Nein. Gar nicht mehr.“ Es kommt keine Antwort, aber es fühlt sich gut an. [gnade+2]
-> Schneller gehen
-: Die Schritte neben dir werden auch schneller. Dann bleiben sie zurück, enttäuscht. [mut+1 F:geheim]
+„Am liebsten mag ich sie mit Lauch“, sagt die Stimme, nun schon etwas weiter entfernt.
+> „Ich auch“, antwortest du.
+: „Das ist schön“, sagt die Stimme, und du hörst ihr an, wie sehr sie sich freut, und danach kommt dir der Rest des Weges nicht mehr so kalt vor. [gnade+1 alle+1]
+> Du fragst sie, wie lange sie schon auf diesem Weg ist.
+: Sie will stattdessen wissen, ob es noch weit ist, und als du ihr sagst, dass sie es gleich geschafft hat, kommt keine Antwort mehr, aber die Stille fühlt sich gut an. [gnade+2]
+> Du gehst etwas schneller.
+: Zuerst werden auch die Schritte neben dir schneller, aber dann bleiben sie zurück, und du kannst dir nicht helfen, sie klingen enttäuscht. [mut+1 F:geheim]
 # weg.8 wo=d
-Ein Zelt mitten im Nichts, rot und golden. Darin sitzt eine Händlerin, die behauptet, nur Dinge zu verkaufen, die man später einmal braucht. „Drei Silber das Stück“, sagt sie. „Ich sage nicht, wofür. Das verdirbt es.“
-> <s3> Das kleinste Päckchen nehmen
-: Eine Rauchkugel, in Seide gewickelt. „Oh“, sagt sie mitleidig. „So einer bist du also.“ [s-3 i+rauch]
-> <s3> Das schwerste Päckchen nehmen
-: Ein Netz mit Gewichten. „Interessant“, sagt sie und macht sich eine Notiz. [s-3 i+netz]
-> Fragen, was sie dir umsonst geben würde
-: Sie überlegt lange. „Kauf dir nie Schuhe an einem Dienstag“, sagt sie dann. Du merkst es dir für den Rest deines Lebens. [list+1]
-> {W} etwas aussuchen lassen
-: {W} schnuppert sich durch das ganze Zelt und kommt mit einem Topf Honig zurück. „Das geht aufs Haus“, sagt sie. „Den Blick kann man ja nicht bezahlen.“ [i+honig b+1]
+Mitten im Nichts steht ein rot-goldenes Zelt, und darin sitzt eine Händlerin, die nach eigener Aussage nur Dinge verkauft, die man später einmal brauchen wird. „Jedes Päckchen kostet drei Silberstücke“, sagt sie, „und ich verrate niemandem, wofür es gut ist, denn das würde alles verderben.“
+> <s3> Du nimmst das kleinste Päckchen.
+: Darin findest du eine Rauchkugel, die in Seide gewickelt ist, und die Händlerin sieht dich mitleidig an und meint, dann habest du es wohl nicht leicht im Leben. [s-3 i+rauch]
+> <s3> Du nimmst das schwerste Päckchen.
+: Es ist ein Netz mit Gewichten daran, und während du es noch auseinanderfaltest, macht sie sich mit hochgezogenen Augenbrauen eine Notiz. [s-3 i+netz]
+> Du fragst, was sie dir umsonst geben würde.
+: Sie überlegt lange und rät dir dann, niemals an einem Dienstag Schuhe zu kaufen, und du wirst dich für den Rest deines Lebens daran halten, ohne zu wissen, warum. [list+1]
+> Du lässt {W} etwas aussuchen.
+: {W} schnuppert sich durch das ganze Zelt und kommt mit einem Topf Honig zurück, für den sie kein Silber will, weil man so einen Blick gar nicht bezahlen könne. [i+honig b+1]
 # weg.9 wo=d
-Ein Wolkenbruch treibt dich in eine Kapelle ohne Tür. Drinnen haben sich schon alle anderen gerettet: ein Dieb mit seiner Beute, der Büttel, der ihn verfolgt, eine Braut und ein sehr nasses Huhn. Man schweigt sich an. Das Wasser steigt.
-> Vorschlagen, dass alle auf den Altar klettern
-: Es wird eng und erstaunlich gemütlich. Der Büttel hält das Huhn, der Dieb hält den Schleier. Am Morgen gehen sie in verschiedene Richtungen. [gnade+1 i+medaillon]
-> <wasser> {W} das Wasser draußen halten lassen
-: Eine Wand aus Regen, sauber abgeschnitten an der Schwelle. Die Braut klatscht. Der Dieb schenkt dir aus Rührung etwas, das ihm nicht gehört. [b+1 s+5]
-> Die Braut fragen, wovor sie davonläuft
-: „Ich laufe nicht davon“, sagt sie. „Ich laufe hin. Er wohnt nur sehr weit weg.“ Der Büttel bietet ihr sein Pferd an. [gnade+1 mut+1]
+Ein Wolkenbruch treibt dich in eine Kapelle, in die sich schon alle anderen geflüchtet haben, nämlich ein Dieb mit seiner Beute, der Büttel, der ihn verfolgt, eine Braut und ein sehr nasses Huhn. Alle schweigen sich an, und während sie das tun, steigt vor der Schwelle langsam das Wasser.
+> Du schlägst vor, dass alle auf den Altar klettern.
+: Dort oben wird es eng und mit der Zeit sogar gemütlich, denn der Büttel hält das Huhn und der Dieb den Schleier, und am Morgen gehen alle in verschiedene Richtungen davon. [gnade+1 i+medaillon]
+> <wasser> Du bittest {W}, das Wasser draußen zu halten.
+: Der Regen endet genau an der Schwelle wie eine abgeschnittene Wand, und während die Braut begeistert klatscht, schenkt dir der Dieb vor lauter Rührung etwas, das ihm nicht gehört. [b+1 s+5]
+> Du fragst die Braut, wovor sie davonläuft.
+: „Ich laufe nicht davon, ich laufe zu ihm hin“, erklärt sie dir, „er wohnt nur leider sehr weit weg“, und da bietet ihr der Büttel verlegen sein Pferd an. [gnade+1 mut+1]
 # weg.10 wo=d
-Auf dem Pass steht ein Tisch mit zwei Stühlen und einem Brettspiel. Auf dem einen Stuhl sitzt {P} und hat schon eröffnet. Daneben im Schnee stecken die Wanderstöcke derer, die vorbeigekommen sind. Es sind viele Stöcke.
-> Dich hinsetzen und spielen
-: Ihr spielt bis zum Morgen. Du verlierst, aber knapp. Es kippt den eigenen König um, damit du gehen kannst, und schiebt dir etwas über das Brett. [i+muenze gnade+1 p~]
-> <geist> {W} spielen lassen
-: Elf Züge. {P} starrt auf das Brett, dann auf {W}. Dann steht es auf und geht mit. So einen Gegner lässt man nicht ziehen. [p+ b+1]
-> Den Tisch umwerfen
-: Die Figuren fallen in den Schnee. {P} hebt den Blick. [k:P]
+Auf der Passhöhe steht ein Tisch mit einem Brettspiel, und auf einem der beiden Stühle sitzt {P} und hat bereits eröffnet. Im Schnee daneben stecken die Wanderstöcke all derer, die vor dir hier vorbeigekommen sind, und weil es so viele sind, überlegst du dir genau, was du als Nächstes tust.
+> Du setzt dich hin und spielst.
+: Ihr spielt bis zum Morgen, und obwohl du knapp verlierst, wirft es am Ende den eigenen König um, damit du gehen kannst, und schiebt dir noch eine alte Münze über das Brett. [i+muenze gnade+1 p~]
+> <geist> Du lässt {W} für dich spielen.
+: Nach elf Zügen starrt {P} erst auf das Brett und dann auf {W}, bevor es aufsteht und mitkommt, denn einen solchen Gegner lässt man nicht einfach ziehen. [p+ b+1]
+> Du wirfst den Tisch um.
+: Die Figuren rollen in den Schnee, und {P} sieht ihnen nach und hebt dann sehr langsam den Blick. [k:P]
 # weg.11 wo=d
-In der Ferne brennt eine Stadt, und niemand auf der Straße rennt. „Das ist keine Stadt“, erklärt dir ein Hirte. „Das ist die Erinnerung an eine. Jedes Jahr um diese Zeit. Man kann sogar die Glocken hören.“ Seine Schafe grasen ruhig im Widerschein.
-> Näher herangehen
-: Du gehst durch Straßen aus Licht. Eine Frau reicht dir im Vorbeilaufen ein Kind, das nichts wiegt, und nickt dir zu. Dann ist es Morgen, und du stehst im Gras. [gnade+1 mut+1 F:geheim]
-> Mit dem Hirten zusehen, bis es erlischt
-: „Mein Urgroßvater hat sie angezündet“, sagt er irgendwann. „Ich passe auf, dass sich jemand erinnert.“ [gnade+1 s+1 h]
-> Fragen, ob dort noch etwas zu holen ist
-: „Das fragen alle einmal“, sagt der Hirte und dreht dir den Rücken zu. Im Gras findest du tatsächlich ein geschmolzenes Stück Kette. [list+1 i+kette]
+In der Ferne brennt eine ganze Stadt, und trotzdem rennt auf der Straße niemand. „Das ist nur die Erinnerung an eine Stadt“, erklärt dir ein Hirte, dessen Schafe friedlich im Widerschein grasen. „Sie brennt jedes Jahr um diese Zeit, und wenn der Wind richtig steht, kann man sogar die Glocken hören.“
+> Du gehst näher heran.
+: Du läufst durch Straßen, die nur aus Licht bestehen, und eine Frau legt dir im Vorbeirennen ein Kind in die Arme, das nichts wiegt. Als es Morgen wird, stehst du allein im Gras. [gnade+1 mut+1 F:geheim]
+> Du setzt dich zu dem Hirten, bis alles erloschen ist.
+: „Mein Urgroßvater hat sie angezündet“, sagt er irgendwann in die Stille hinein, „und deshalb passe ich nun auf, dass sich jemand daran erinnert.“ [gnade+1 s+1 h]
+> Du fragst, ob es dort noch etwas zu holen gibt.
+: „Das fragt jeder ein einziges Mal“, sagt der Hirte und dreht dir den Rücken zu, und im Gras findest du tatsächlich ein Stück einer geschmolzenen Kette. [list+1 i+kette]
 # weg.12 wo=d
-Ihr übernachtet auf einem Hügel. Erst am Morgen merkst du, dass er atmet. Er atmet sehr langsam, und auf der Seite, auf der die Sonne aufgeht, öffnet sich gerade etwas, das ein Auge sein könnte.
-> Guten Morgen sagen
-: Der Hügel überlegt den halben Vormittag. Dann, so tief, dass du es nur in den Zähnen spürst: „Morgen.“ Er setzt dich zwei Täler weiter ab. [gnade+1 uhr-1 alle+1]
-> Auf Zehenspitzen hinunterschleichen
-: Du hast noch nie so lange die Luft angehalten. Hinter dir schließt sich das Auge wieder, und jemand träumt weiter. [list+1]
-> {W} am Hügel riechen lassen
-: {W} schnuppert, setzt sich und schweigt andächtig. Den ganzen Tag benimmt es sich danach tadellos. [b+1]
+Ihr habt auf einem Hügel übernachtet, und erst am Morgen fällt dir auf, dass er atmet. Er tut es so langsam, dass man es leicht übersehen kann, aber auf der Seite, auf der gerade die Sonne aufgeht, öffnet sich nun etwas, das eigentlich nur ein Auge sein kann.
+> Du wünschst ihm einen guten Morgen.
+: Darüber denkt der Hügel den halben Vormittag nach und erwidert dann den Gruß, so tief, dass du es nur in den Zähnen spürst, und trägt euch zum Abschied noch zwei Täler weiter. [gnade+1 uhr-1 alle+1]
+> Du schleichst auf Zehenspitzen hinunter.
+: Du hast noch nie so lange die Luft angehalten, und als du endlich unten bist, schließt sich hinter dir das Auge wieder, und jemand träumt einfach weiter. [list+1]
+> Du lässt {W} an dem Hügel riechen.
+: {W} schnuppert daran und setzt sich dann andächtig hin, und für den ganzen Rest des Tages benimmt es sich so tadellos, dass du dir beinahe Sorgen machst. [b+1]
 # weg.13 wo=d
-Zwei Dörfer führen Krieg um einen Apfelbaum, der genau auf der Grenze steht. Seit elf Jahren hat niemand einen Apfel gegessen. Heute ist die Entscheidungsschlacht, aber es regnet, und beide Seiten stehen unter demselben Baum.
-> Einen Apfel pflücken und hineinbeißen
-: Es wird totenstill. „Und?“, fragt schließlich jemand. „Mehlig“, sagst du. Beide Heere sehen sich betreten an. [mut+1 gnade+1]
-> Jedem Dorf einen Ableger verkaufen
-: Zwei Ableger, zwei Preise, ein Friede. Auf dem Heimweg vergleichen sie die Preise. Da bist du schon weit weg. [s+6 list+1]
-> <natur> {W} einen zweiten Baum wachsen lassen
-: Ein Trieb, ein Stamm, eine Krone. Elf Jahre Krieg enden, weil niemandem mehr einfällt, worum es ging. [b+1 gnade+1]
+Zwei Dörfer führen seit elf Jahren Krieg um einen Apfelbaum, der genau auf der Grenze zwischen ihnen steht, und in all dieser Zeit hat niemand einen Apfel davon gegessen. Heute sollte die Entscheidungsschlacht sein, aber weil es regnet, stehen nun beide Heere zusammen unter genau diesem Baum.
+> Du pflückst einen Apfel und beißt hinein.
+: Es wird totenstill, bis schließlich jemand fragt, wie er denn schmecke, und als du „mehlig“ sagst, sehen sich die beiden Heere betreten an. [mut+1 gnade+1]
+> Du verkaufst jedem der Dörfer einen Ableger.
+: Mit zwei Ablegern ist der Friede besiegelt, und als sie auf dem Heimweg die Preise vergleichen, die du ihnen genannt hast, bist du zum Glück schon weit fort. [s+6 list+1]
+> <natur> Du bittest {W}, einen zweiten Baum wachsen zu lassen.
+: Aus einem Trieb wird ein Stamm und aus dem Stamm eine Krone, und dann endet ein elfjähriger Krieg, weil niemandem mehr einfällt, worum es eigentlich ging. [b+1 gnade+1]
 # weg.14 wo=d
-Am Wegrand steht ein Bett. Frisch bezogen, mit einem Kissen, mitten im Wald. Auf dem Nachttisch brennt eine Kerze. Dein letzter richtiger Schlaf ist sechs Tage her. {W} geht dreimal um das Bett herum und sieht dich dann sehr streng an.
-> Auf {W} hören und weitergehen
-: Hinter der nächsten Kurve steht wieder das Bett. Diesmal ist die Decke zurückgeschlagen. Du rennst. [b+1 mut+1]
-> Dich hineinlegen
-: Es ist das weichste Bett der Welt. Als du aufwachst, fühlst du dich herrlich, und dir fehlt ein Tag. Und ein Knopf. [hh uhr+1 F:geheim]
-> Die Kerze auspusten
-: Alle Vögel fangen auf einmal an zu singen. Das Bett ist nur noch ein Haufen Laub, und darin liegt ein alter Schlüssel. [i+schluessel list+1]
+Mitten im Wald steht ein frisch bezogenes Bett, und auf dem Nachttisch daneben brennt eine Kerze. Du hast seit sechs Tagen nicht mehr richtig geschlafen, und während du noch überlegst, wem es wohl gehören könnte, geht {W} dreimal darum herum und sieht dich dann sehr streng an.
+> Du hörst auf {W} und gehst weiter.
+: Hinter der nächsten Kurve steht dasselbe Bett noch einmal, nur ist die Decke diesmal schon zurückgeschlagen, und da fangt ihr beide an zu rennen. [b+1 mut+1]
+> Du legst dich hinein, nur für einen Moment.
+: Es ist das weichste Bett der Welt, und als du aufwachst, fühlst du dich herrlich ausgeruht, allerdings fehlen dir ein ganzer Tag und ein Knopf. [hh uhr+1 F:geheim]
+> Du pustest die Kerze aus.
+: Im selben Moment fangen alle Vögel an zu singen, und statt des Bettes liegt dort nur noch ein Haufen Laub, in dem ein alter Schlüssel steckt. [i+schluessel list+1]
 
 // ===== ORTE =====
 # ort.1 wo=o
-Das Wirtshaus in {O} heißt „Zum letzten Rat“. Am Tresen sitzt jemand, der dir seinen Hocker anbietet, dein Getränk bezahlt und dann fragt: „Du bist {N}, richtig? Es sind schon drei Leute hier gewesen, die nach dir gefragt haben. Zwei davon waren freundlich.“
-> Nach dem dritten fragen
-: „Hat kein Wort gesagt. Hat nur auf deinen Platz gezeigt. Da, wo du jetzt sitzt.“ Du trinkst schneller. [spur+1 F:geheim]
-> Eine Runde für alle ausgeben
-: Danach kennst du jede Geschichte dieses Ortes, und zwei davon stimmen sogar. [s-3 spur+2 gnade+1]
-> Durch die Küche verschwinden
-: Der Koch hält dir wortlos die Tür auf. „Passiert hier öfter“, sagt er. [list+1 uhr-1]
+Das Wirtshaus von {O} heißt „Zum letzten Rat“, und kaum hast du dich an den Tresen gesetzt, bezahlt dir ein Fremder das Getränk. „Du musst {N} sein“, sagt er. „Heute waren schon drei Leute hier, die nach dir gefragt haben, und zwei davon waren sogar freundlich.“
+> Du fragst nach dem dritten.
+: „Der hat kein einziges Wort gesagt“, erzählt der Fremde, „sondern nur auf den Platz gezeigt, auf dem du jetzt sitzt“, und daraufhin trinkst du etwas schneller aus. [spur+1 F:geheim]
+> Du gibst eine Runde für alle aus.
+: Danach kennst du jede Geschichte, die man sich in {O} erzählt, und wie du später feststellst, sind zwei davon sogar wahr. [s-3 spur+2 gnade+1]
+> Du verschwindest durch die Küche.
+: Der Koch hält dir wortlos die Hintertür auf und bemerkt nur, dass das hier öfter vorkommt, als man meinen sollte. [list+1 uhr-1]
 # ort.2 wo=o
-Markttag. Zwischen Käse und Kesseln verkauft ein Mädchen Lügen, das Stück ein Kupfer. „Die hier ist gut gegen Mütter“, preist sie an, „und die hier hält vor Gericht.“ Sie mustert dich. „Für dich habe ich eine teure. Die glaubst du sogar selbst.“
-> <s2> Die teure kaufen
-: „Es war nicht deine Schuld“, flüstert sie. Du gehst weiter. Drei Straßen später wischst du dir das Gesicht ab. [s-2 gnade+1 h]
-> Ihr eine Wahrheit im Tausch anbieten
-: Sie wiegt sie in der Hand. „Schwer“, sagt sie. „Dafür kannst du dir alles aussuchen.“ Du nimmst die Würfel. [i+wuerfel gnade+1]
-> Fragen, wer hier ihre besten Kunden sind
-: Sie nennt dir drei Namen, ohne zu zögern. „Die waren gelogen“, fügt sie hinzu. „Der vierte ist {V}.“ [spur+2 list+1]
+Zwischen den Käseständen auf dem Markt verkauft ein Mädchen Lügen, das Stück für ein Kupfer. „Diese hier hilft gegen Mütter, und die da hält sogar vor Gericht“, preist sie ihre Ware an, und dann mustert sie dich. „Für dich habe ich allerdings eine teurere, denn die wirst du sogar selbst glauben.“
+> <s2> Du kaufst ihr die teure ab.
+: „Es war nicht deine Schuld“, flüstert sie dir ins Ohr, und du gehst weiter, und erst drei Straßen später merkst du, dass du dir das Gesicht abwischen musst. [s-2 gnade+1 h]
+> Du bietest ihr dafür eine Wahrheit im Tausch an.
+: Sie wiegt sie prüfend in der Hand und stellt fest, dass sie sehr schwer ist. Dafür darfst du dir vom ganzen Stand etwas aussuchen, und du nimmst die gezinkten Würfel. [i+wuerfel gnade+1]
+> Du fragst, wer hier ihre besten Kunden sind.
+: Ohne zu zögern nennt sie dir drei Namen und fügt dann hinzu, dass die alle gelogen waren, aber der vierte sei {V}, und das stimme wirklich. [spur+2 list+1]
 # ort.3 wo=o
-In der Schmiede hängt über dem Feuer ein Schild: „Reparaturen aller Art“. Die Schmiedin hämmert an etwas, das kein Metall ist. „Ein Versprechen“, erklärt sie. „Am Rand gesprungen. Kann man wieder hinkriegen, wenn beide mithelfen.“ Sie sieht {W} an. „Eures ist noch ganz gut in Schuss.“
-> {W} hinter den Ohren kraulen
-: „Seht ihr“, sagt sie, ohne aufzublicken. „Genau so. Jeden Tag ein bisschen Öl.“ [b+1 alle+1]
-> <s4> Etwas Nützliches kaufen
-: Sie gibt dir ein Netz. „Hält alles außer Leuten, die gehen wollen“, sagt sie. [s-4 i+netz]
-> Den Blasebalg treten, bis sie fertig ist
-: Als das Versprechen abkühlt, klingt es wie eine Glocke. Sie schenkt dir eine, die so ähnlich klingt. [i+glocke gnade+1]
+In der Schmiede hängt ein Schild, das Reparaturen aller Art verspricht, und tatsächlich hämmert die Schmiedin gerade an etwas, das kein Metall ist. „Das ist ein Versprechen, das am Rand gesprungen ist“, erklärt sie dir. „So etwas bekommt man wieder hin, wenn beide mithelfen. Eures ist übrigens noch gut in Schuss“, und dabei nickt sie zu {W} hinüber.
+> Du kraulst {W} hinter den Ohren.
+: „Genau so macht man das“, sagt sie, ohne von ihrer Arbeit aufzublicken, „jeden Tag ein bisschen Öl, dann hält es ein Leben lang.“ [b+1 alle+1]
+> <s4> Du fragst, ob sie dir etwas Nützliches verkaufen kann.
+: Sie gibt dir ein Netz und versichert dir, dass es alles hält, was man damit fängt, außer natürlich Leute, die wirklich gehen wollen. [s-4 i+netz]
+> Du trittst für sie den Blasebalg, bis sie fertig ist.
+: Als das Versprechen abkühlt, klingt es wie eine kleine Glocke, und zum Dank schenkt sie dir eine, die beinahe denselben Ton hat. [i+glocke gnade+1]
 # ort.4 wo=o
-Auf dem Platz steht ein Pranger, und am Pranger steht {P}. Auf dem Schild um seinen Hals steht „Unruhestifter“. Es {P.tut}, und hier hat das jemandem nicht gefallen. Kinder werfen Kohl. Es hat bisher jeden einzelnen Kohlkopf gefangen und ordentlich gestapelt.
-> Dich danebenstellen, die Hände auch hinter dem Rücken
-: Der erste Kohl trifft dich am Ohr. Der zweite wird nicht mehr geworfen. Jemand schämt sich, dann der Nächste. Am Abend ist das Schloss offen. [p+ gnade+2 A+1]
-> <s4> Die Strafe bezahlen
-: „Vier Silber“, sagt der Büttel. „Und den Kohl nehmt ihr mit.“ Es gibt drei Tage Suppe. {P} kocht. [s-4 p+]
-> <list> {W} nachts das Schloss öffnen lassen
-: Am Morgen steht das Schild noch da, aber es hängt jetzt am Büttel. [p~ b+1 list+1]
-> Einen Kohlkopf kaufen
-: Du wirfst ihn nicht. Aber du hast ihn gekauft, und {P} hat es gesehen. [gnade-1 p!]
+Auf dem Platz steht {P} am Pranger, und auf dem Schild um seinen Hals steht das Wort „Unruhestifter“. Man weiß ja, es {P.tut}, und offenbar hat das hier jemandem nicht gefallen. Die Kinder werfen mit Kohlköpfen, aber es hat bisher jeden einzelnen davon gefangen und ordentlich neben sich aufgestapelt.
+> Du stellst dich daneben, die Hände auch hinter dem Rücken.
+: Der erste Kohlkopf trifft dich am Ohr, aber den zweiten wirft schon niemand mehr, weil sich einer nach dem anderen zu schämen beginnt, und am Abend ist das Schloss offen. [p+ gnade+2 A+1]
+> <s4> Du gehst zum Büttel und bezahlst die Strafe.
+: Vier Silberstücke will er dafür, und den Kohl müsst ihr auch gleich mitnehmen, sodass es drei Tage lang Suppe gibt, die {P} übrigens hervorragend kocht. [s-4 p+]
+> <list> Du lässt {W} in der Nacht das Schloss öffnen.
+: Am nächsten Morgen ist das Schild noch da, allerdings hängt es nun dem Büttel um den Hals, und keiner in {O} kann sich erklären, wie das geschehen ist. [p~ b+1 list+1]
+> Du kaufst dir auch einen Kohlkopf.
+: Am Ende wirfst du ihn zwar nicht, aber du hast ihn gekauft, und {P} hat es gesehen. [gnade-1 p!]
 # ort.5 wo=o
-Im Archiv von {O} arbeitet ein Mann, der seit zwanzig Jahren kein Wort gesprochen hat. Er schiebt dir Zettel zu. „Welches Jahr?“, steht auf dem ersten. Und auf dem zweiten, den er schon geschrieben hatte, bevor du hereinkamst: „Sie lügen dich an.“
-> „Wer?“
-: Er sieht sich um. Dann schreibt er einen Namen und isst den Zettel auf. Aber du hast ihn gelesen: {V}. [spur+2 V-1]
-> Schweigend mit ihm Tee trinken
-: Es wird einer deiner besten Nachmittage. Zum Abschied schreibt er: „Endlich.“ [gnade+1 h spur+1]
-> Ihn bitten, dir eine Urkunde zu zeigen
-: Er nickt, verschwindet und kommt mit Staub im Haar zurück. „Behalte sie“, steht auf dem Zettel. „Hier vermisst nie jemand etwas.“ [i+urkunde spur+1]
+Im Archiv von {O} arbeitet ein Mann, der seit zwanzig Jahren kein Wort gesprochen hat und sich nur mit Zetteln verständigt. Er fragt dich auf dem ersten höflich, welches Jahr du suchst, und schiebt dir dann einen zweiten hin, den er schon geschrieben haben muss, bevor du hereinkamst: „Man lügt dich an.“
+> Du fragst ihn, wer dich anlügt.
+: Er sieht sich nach allen Seiten um, schreibt den Namen auf und isst den Zettel danach auf, aber da hast du ihn schon gelesen, und dort stand {V}. [spur+2 V-1]
+> Du setzt dich zu ihm und trinkst schweigend einen Tee.
+: Es wird einer der besten Nachmittage seit Langem, und zum Abschied überreicht er dir einen Zettel, auf dem einfach nur „Endlich“ steht. [gnade+1 h spur+1]
+> Du bittest ihn um eine Urkunde, die dir weiterhelfen könnte.
+: Er verschwindet zwischen den Regalen und kommt mit Staub im Haar zurück, und auf dem Zettel dazu steht, dass du sie behalten kannst, weil hier noch nie jemand etwas vermisst hat. [i+urkunde spur+1]
 # ort.6 wo=o
-Heute heiraten zwei Leute in {O}, und offenbar fehlt ein Trauzeuge. „Du!“, ruft eine Tante und zieht dich an den Altar. „Du siehst aus wie einer, der Geheimnisse behalten kann.“ Der Bräutigam flüstert: „Die Ringe sind weg.“ Die Braut flüstert: „Ich habe sie versteckt. Ich brauche noch zehn Minuten.“
-> Eine sehr lange Rede halten
-: Du redest über Schafe, das Meer und die Zeit. In der elften Minute nickt dir die Braut zu, mit klarem Blick. Alle weinen. [gnade+1 mut+1 i+wein]
-> <klang> {W} etwas vorführen lassen
-: Niemand hat je erlebt, dass jemand so tanzt. Nach zehn Minuten vermisst keiner mehr die Ringe. Die Braut wirft dir ihren Strauß zu. [b+1 alle+1 gnade+1]
-> Dem Bräutigam die Wahrheit sagen
-: Er setzt sich. „Danke“, sagt er nach einer Weile und geht zu ihr. Es wird keine Hochzeit. Es wird ein gutes Gespräch. [gnade+1 list-1]
+In {O} wird heute geheiratet, und weil offenbar der Trauzeuge fehlt, zieht dich eine Tante kurzerhand an den Altar, denn du siehst ihrer Meinung nach verschwiegen aus. Dort flüstert dir der Bräutigam zu, dass die Ringe verschwunden sind, und gleich darauf flüstert dir die Braut zu, dass sie sie versteckt hat, weil sie noch zehn Minuten zum Nachdenken braucht.
+> Du hältst eine sehr lange Rede.
+: Du sprichst über Schafe und das Meer und die Zeit, bis die Braut dir in der elften Minute mit klarem Blick zunickt, und da weinen ohnehin schon alle. [gnade+1 mut+1 i+wein]
+> <klang> Du lässt {W} etwas vorführen.
+: So hat in {O} noch nie jemand getanzt, und nach zehn Minuten hat jeder die Ringe vergessen, bis auf die Braut, die {W} zum Dank ihren Strauß zuwirft. [b+1 alle+1 gnade+1]
+> Du sagst dem Bräutigam die Wahrheit.
+: Er setzt sich und dankt dir nach einer Weile, bevor er zu ihr hinübergeht, und auch wenn es an diesem Tag keine Hochzeit gibt, wird es doch ein gutes Gespräch. [gnade+1 list-1]
 # ort.7 wo=o
-Vor dem Haus der Heilerin sitzen Wesen in einer Reihe, geduldig wie Leute auf dem Amt. Eine Pfote, ein Flügel, ein Bauch voller Kieselsteine. „Der Nächste!“, ruft sie von drinnen. „Und wenn es wieder verschluckte Nägel sind, gehe ich in Rente!“
-> <verletzt> {W} behandeln lassen
-: Sie arbeitet schnell und schimpft die ganze Zeit. „Du musst besser aufpassen“, sagt sie, und sie meint nicht {W}. [hh]
-> <s3> Einen Tiegel Salbe kaufen
-: „Dünn auftragen“, sagt sie. „Nicht essen. Ich sage es nur, weil es schon vorkam.“ [s-3 i+salbe]
-> Einen Tag lang aushelfen
-: Du hältst, was gehalten werden muss. Am Abend hast du neun Bisse und elf neue Freunde. [gnade+2 h i+gegengift]
-> Die Wartenden zum Lachen bringen
-: Der Bauch voller Kieselsteine lacht so sehr, dass sich das Problem von selbst löst. „Der Nächste!“, ruft sie zufrieden. [alle+1 gnade+1]
+Vor dem Haus der Heilerin sitzen die Wesen in einer Reihe und warten so geduldig wie Leute auf dem Amt, das eine mit einer verletzten Pfote und das nächste mit einem Bauch voller Kieselsteine. Von drinnen ruft sie nach dem Nächsten und droht damit, in Rente zu gehen, falls es schon wieder verschluckte Nägel sein sollten.
+> <verletzt> Du lässt deine Gefährten behandeln.
+: Sie arbeitet schnell und schimpft dabei die ganze Zeit, und als sie sagt, dass man besser aufpassen muss, sieht sie nicht deine Gefährten an, sondern dich. [hh]
+> <s3> Du kaufst ihr einen Tiegel Salbe ab.
+: „Dünn auftragen und auf keinen Fall essen“, sagt sie, und an ihrem Blick erkennst du, dass sie das nur erwähnt, weil es schon einmal vorgekommen ist. [s-3 i+salbe]
+> Du hilfst ihr einen Tag lang aus.
+: Du hältst fest, was festgehalten werden muss, und am Abend hast du neun Bisse, elf neue Freunde und ein Fläschchen Gegengift. [gnade+2 h i+gegengift]
+> Du bringst die Wartenden zum Lachen.
+: Der Bauch voller Kieselsteine lacht so sehr, dass sich das Problem von ganz allein löst, und die Heilerin ruft zufrieden nach dem Nächsten. [alle+1 gnade+1]
 # ort.8 wo=o
-In der Kirche von {O} predigt jemand gegen die Wesen. „Sie waren vor uns da“, ruft er, „und sie warten nur darauf, dass wir gehen!“ Einige nicken. {W} sitzt neben dir in der Bank und hat höflich zugehört. Jetzt drehen sich alle Köpfe zu {W}.
-> Aufstehen und widersprechen
-: Du bist kein guter Redner. Aber du erzählst von einer kalten Nacht und davon, wer dich warm gehalten hat. Eine alte Frau steht auch auf. Dann noch jemand. [mut+1 gnade+1 b+1]
-> {W} einfach sein lassen, wie es ist
-: {W} gähnt, dreht sich einmal und legt den Kopf auf den Schoß der strengsten Frau im Raum. Sie hält die Luft an. Dann streichelt sie es. [b+1 A+1]
-> Leise hinausgehen
-: Hinter euch geht die Predigt weiter. {W} sieht sich noch einmal um. Du nicht. [b-1 list+1]
+In der Kirche von {O} predigt ein Mann gegen die Wesen. „Sie waren vor uns da“, ruft er, „und sie warten nur darauf, dass wir wieder gehen!“ Einige in den Bänken nicken, und {W}, das neben dir sitzt und bisher sehr höflich zugehört hat, bemerkt nun, dass sich alle Köpfe nach ihm umdrehen.
+> Du stehst auf und widersprichst.
+: Eine große Rede wird es nicht, aber du erzählst von einer kalten Nacht und davon, wer dich damals warm gehalten hat, und dann steht noch eine alte Frau auf und nach ihr noch jemand. [mut+1 gnade+1 b+1]
+> Du lässt {W} einfach so sein, wie es ist.
+: Es gähnt, dreht sich einmal um sich selbst und legt den Kopf ausgerechnet der strengsten Frau im ganzen Raum auf den Schoß, die erst die Luft anhält und es dann streichelt. [b+1 A+1]
+> Du nimmst {W} und gehst leise hinaus.
+: Hinter euch geht die Predigt weiter, und während du starr geradeaus blickst, dreht sich {W} noch einmal nach den Leuten um. [b-1 list+1]
 # ort.9 wo=o
-Ein Junge läuft dir seit dem Morgen hinterher und schreibt alles auf, was du tust. „Ich werde Chronist“, erklärt er. „Du bist die erste Person hier, bei der etwas passiert.“ Er blättert zurück. „Gestern hast du dreimal geseufzt. Bei wem?“
-> Ihm sein Heft korrigieren
-: „Fünfmal“, sagst du. Ihr geht alles durch, und beim Durchgehen fällt dir etwas auf, das du übersehen hattest. [spur+2 gnade+1]
-> Ihn um eine Abschrift bitten
-: Er liest dir vor. Es klingt nach jemandem, den du gern kennenlernen würdest. [alle+1 mut+1 i+buch]
-> Ihm eine bessere Geschichte diktieren
-: Darin bist du größer, und {W} kann sprechen. In zwei Wochen erzählt sie ganz {O}. [list+1 A+1]
+Seit dem Morgen läuft dir ein Junge hinterher und schreibt alles auf, was du tust, denn er möchte Chronist werden, und du bist seiner Ansicht nach der erste Mensch in {O}, bei dem überhaupt etwas passiert. „Gestern hast du dreimal geseufzt“, liest er dir vor und zückt den Stift. „Darf ich fragen, weswegen?“
+> Du gehst sein Heft mit ihm durch und verbesserst es.
+: Es waren nämlich fünf Seufzer, und während ihr alles noch einmal zusammen lest, fällt dir eine Kleinigkeit auf, die du bis dahin völlig übersehen hattest. [spur+2 gnade+1]
+> Du bittest ihn um eine Abschrift.
+: Er liest dir gleich ein Stück daraus vor, und es klingt nach jemandem, den du wirklich gern einmal kennenlernen würdest. [alle+1 mut+1 i+buch]
+> Du diktierst ihm eine bessere Geschichte.
+: Darin bist du größer, und {W} kann sprechen, und nach zwei Wochen gibt es in ganz {O} niemanden mehr, der sie nicht für wahr hält. [list+1 A+1]
 # ort.10 wo=o
-Im Keller unter der Mühle wird gewürfelt. {G.titel} hält die Bank und hat gute Laune, was nach allem, was man hört, selten ist. „Setz dich“, sagt {G.er}. „Kein Silber heute. Wir spielen um Gefallen.“
-> Mitspielen
-: Du gewinnst. {G} betrachtet die Würfel, dann dich. „Ein Gefallen“, sagt {G.er}. „Überleg dir gut, wofür.“ [F:dank:G G+1]
-> <i:wuerfel> Mit deinen eigenen Würfeln spielen
-: Sechs, sechs, sechs. {G} lacht, bis {G.ihm} die Tränen kommen. „Ich habe selten so etwas Freches gesehen“, sagt {G.er} und zahlt. [i- s+8 G+1 list+1]
-> Nur zusehen
-: Man lernt viel über Menschen, wenn sie verlieren. Über {G} lernst du: {G.er} lässt die Verzweifelten gewinnen. [spur+1 G+1]
+Im Keller unter der Mühle wird gewürfelt, und an diesem Abend hält {G.titel} die Bank und ist erstaunlich gut gelaunt, was nach allem, was man über {G.ihn} hört, nur selten vorkommt. „Setz dich zu uns“, sagt {G.er}, „und lass dein Silber stecken, denn heute spielen wir nur um Gefallen.“
+> Du spielst mit.
+: Du gewinnst, und {G} betrachtet erst die Würfel und dann dich und rät dir, gut zu überlegen, wofür du diesen Gefallen einmal einlösen willst. [F:dank:G G+1]
+> <i:wuerfel> Du spielst mit deinen eigenen Würfeln.
+: Nach der dritten Sechs in Folge lacht {G}, bis {G.ihm} die Tränen kommen, und zahlt dich aus, weil {G.er} selten etwas so Freches gesehen hat. [i- s+8 G+1 list+1]
+> Du siehst nur zu.
+: Man lernt viel über Menschen, wenn man ihnen beim Spielen zusieht, und über {G} lernst du, dass {G.er} heimlich die Verzweifelten gewinnen lässt. [spur+1 G+1]
 
 // ===== LAGER =====
 # lager.1 wo=d
-Das Feuer ist klein, damit es niemand sieht. {W} liegt so nah daran, dass es nach warmem Fell riecht. Zum ersten Mal seit Tagen hast du Zeit, dir alles noch einmal durch den Kopf gehen zu lassen, und du merkst, dass du das nicht wolltest.
-> Laut darüber reden
-: {W} hört zu, als wäre es das Spannendste der Welt. Danach ist es nicht gut. Aber es ist sortiert. [b+1 h spur+1]
-> {W} von früher erzählen
-: Du erzählst von dem Hund, den du als Kind hattest. {W} rückt ein Stück näher und tut, als wäre es wegen des Feuers. [b+1 h gnade+1]
-> Schlafen, solange es geht
-: Du träumst nichts. Es ist wunderbar. [hh]
+Ihr haltet das Feuer klein, damit es niemand sieht, und {W} liegt so nah daran, dass es nach warmem Fell riecht. Zum ersten Mal seit Tagen kommst du dazu, über alles nachzudenken, was geschehen ist, und du merkst schnell, dass du genau das eigentlich vermeiden wolltest.
+> Du sprichst es laut aus, alles der Reihe nach.
+: {W} hört dir zu, als wäre es das Spannendste der Welt, und auch wenn hinterher nichts davon gelöst ist, hat es doch wenigstens eine Ordnung. [b+1 h spur+1]
+> Du erzählst {W} lieber von früher.
+: Du erzählst von dem Hund, den du als Kind hattest, und {W} rückt ein Stück näher und tut dabei so, als läge das nur am Feuer. [b+1 h gnade+1]
+> Du legst dich hin und schläfst, solange es geht.
+: Du träumst überhaupt nichts, und als du am Morgen aufwachst, kommt dir das vor wie das schönste Geschenk seit Langem. [hh]
 # lager.2 wo=d if=verletzt
-{W} leckt an einer Wunde und hört sofort auf, als du hinsiehst. Es ist nicht tief. Es ist auch nicht nichts. Du setzt dich daneben und suchst in deinem Beutel nach etwas, das hilft. Meistens hilft es schon, dass jemand sucht.
-> <i:salbe> Die Salbe benutzen
-: {W} hält still und sieht dir dabei zu, wie man jemandem zusieht, dem man das Lesen beibringt. Morgen wird es kaum noch humpeln. [i- hh b+1]
-> Die Wunde auswaschen und die Nacht durchwachen
-: Zweimal fährt es hoch, zweimal legst du ihm die Hand auf. Beim dritten Mal schläft es durch. [h v-1 b+1]
-> <i:beeren> Beeren zerdrücken und auftragen
-: Die Hälfte landet auf der Wunde, die andere Hälfte in {W}. Beides scheint zu wirken. [i- h v-1]
-> Den Kopf von {W} in deinen Schoß legen
-: Es ist keine Medizin. Aber der Atem wird ruhiger, und nach einer Stunde merkst du, dass deiner es auch geworden ist. [h b+1]
+Als alle sich hingelegt haben, bemerkst du, dass {W} an einer Wunde leckt und sofort damit aufhört, sobald du hinsiehst. Sie ist nicht tief, aber sie ist auch nicht harmlos, und deshalb setzt du dich dazu und überlegst, was du tun kannst.
+> <i:salbe> Du holst die Salbe heraus und trägst sie auf.
+: {W} hält still und sieht dir so aufmerksam dabei zu, als wollte es lernen, wie das geht, und am nächsten Morgen humpelt es kaum noch. [i- hh b+1]
+> Du wäschst die Wunde aus und bleibst die ganze Nacht wach.
+: Zweimal fährt es aus dem Schlaf hoch, und beide Male legst du ihm die Hand auf, und danach schläft es durch, bis es hell ist. [h v-1 b+1]
+> <i:beeren> Du zerdrückst ein paar Beeren und streichst sie auf die Wunde.
+: Die eine Hälfte landet auf der Wunde und die andere in {W}, und nach allem, was du beurteilen kannst, scheint beides zu helfen. [i- h v-1]
+> Du legst seinen Kopf in deinen Schoß.
+: Medizin ist das natürlich keine, aber sein Atem wird allmählich ruhiger, und nach einer Stunde bemerkst du, dass es deinem genauso geht. [h b+1]
 # lager.3 wo=d if=team2
-{W} und {W2} streiten sich. Es geht um den Platz am Feuer, aber natürlich geht es nicht um den Platz am Feuer. {W2} hat sich breitgemacht. {W} hat etwas gesagt, das man nicht übersetzen muss.
-
-Beide sehen dich an und erwarten ein Urteil.
-> Dich genau zwischen beide setzen
-: Jetzt hat niemand den guten Platz, außer dir. Nach einer Weile lehnt sich von jeder Seite jemand an. [alle+1 h]
-> Ein zweites Feuer machen
-: Es dauert zehn Minuten, dann liegen beide am neuen. Du ziehst um zum alten und hast es für dich. [list+1 h]
-> Sie es austragen lassen
-: Es rumpelt, es faucht, dann ist Ruhe. Am Morgen liegen sie übereinander und schnarchen im selben Takt. [b+1 mut+1]
+Es dauert keine Stunde, bis sich {W} und {W2} um den besten Platz am Feuer streiten, wobei es natürlich in Wahrheit gar nicht um diesen Platz geht. {W2} hat sich breitgemacht, was {W} auf eine Weise kommentiert hat, die man nicht übersetzen muss, und nun sehen beide dich an und erwarten ein Urteil.
+> Du setzt dich genau zwischen die beiden.
+: Nun hat keiner von ihnen den guten Platz, außer dir, und nach einer Weile lehnt sich von jeder Seite jemand an deine Schulter. [alle+1 h]
+> Du machst ein zweites Feuer.
+: Kaum brennt es, liegen beide zusammen daran, sodass du dich zurück an das alte setzt und es für den Rest des Abends ganz für dich allein hast. [list+1 h]
+> Du lässt sie es unter sich ausmachen.
+: Es rumpelt und faucht noch eine Weile, bevor es ruhig wird, und am Morgen liegen sie übereinander und schnarchen im selben Takt. [b+1 mut+1]
 # lager.4 wo=d
-Etwas fehlt in deinem Beutel, und etwas ist zu viel darin. Du legst alles in einer Reihe auf die Decke, wie jeden siebten Tag, und {W} geht die Reihe entlang wie ein Hauptmann. Vor einem Stück bleibt es stehen, das du noch nie gesehen hast.
-> Es genauer ansehen
-: Eine Rauchkugel. An der Schnur hängt ein Zettel: „Für später. Frag nicht.“ Es ist nicht deine Schrift. [i+rauch h F:geheim]
-> {W} fragen, ob es das war
-: {W} blickt in den Himmel. Noch nie hat sich jemand so sehr für Wolken interessiert. [b+1 i+honig h]
-> Alles wieder einpacken und besser zuschnüren
-: Ordnung beruhigt. Du findest ganz unten noch drei Silberstücke, die du längst aufgegeben hattest. [s+3 h]
+Wie an jedem siebten Abend legst du alles, was du besitzt, in einer Reihe auf die Decke, während {W} mit der Miene eines Hauptmanns daran entlanggeht. Diesmal bleibt es vor einem Gegenstand stehen, den du in deinem ganzen Leben noch nie gesehen hast.
+> Du siehst dir das Ding genauer an.
+: Es ist eine Rauchkugel, und an der Schnur hängt ein Zettel, auf dem in einer fremden Handschrift steht, dass sie für später ist und dass du nicht fragen sollst. [i+rauch h F:geheim]
+> Du fragst {W}, ob es etwas damit zu tun hat.
+: Noch nie hat sich jemand so plötzlich und so gründlich für Wolken interessiert, und während es in den Himmel sieht, findest du in deinem Beutel auch noch einen Topf Honig. [b+1 i+honig h]
+> Du packst alles wieder ein und schnürst den Beutel fester zu.
+: Ordnung hat etwas Beruhigendes, und ganz unten in einer Falte stecken noch drei Silberstücke, die du längst verloren geglaubt hattest. [s+3 h]
 # lager.5 wo=d if=tote
-Heute hast du aus Gewohnheit eine Portion zu viel ausgeteilt. Sie steht da und wird kalt. Keiner von den anderen rührt sie an. {W} setzt sich davor, ganz gerade, und hält so etwas wie Wache.
-> Den Namen sagen
-: Es ist das erste Mal seither. Der Name ist noch ganz. Er passt noch immer in deinen Mund. [alle+1 gnade+1 h]
-> Die Portion ins Feuer geben
-: Es prasselt und riecht gut. So hätte es ihm gefallen, findest du. [mut+1 h alle+1]
-> Aufstehen und ein Stück weggehen
-: {W} kommt nach. Es sagt nichts. Es ist einfach da, und du kannst endlich weinen. [b+2 h]
+Beim Austeilen des Essens hast du aus alter Gewohnheit eine Portion zu viel gemacht, und nun steht sie da und wird kalt. Von den anderen rührt sie keiner an, nur {W} setzt sich ganz gerade davor, als wollte es Wache halten.
+> Du sprichst den Namen aus, an den ihr alle denkt.
+: Es ist das erste Mal seither, und du bist überrascht, wie leicht er dir noch immer über die Lippen kommt, und danach erzählt sich das Schweigen am Feuer besser. [alle+1 gnade+1 h]
+> Du gibst die Portion ins Feuer.
+: Es prasselt und riecht gut, und du stellst dir vor, dass das ganz nach dem Geschmack von jemandem gewesen wäre, der jetzt nicht mehr hier sitzt. [mut+1 h alle+1]
+> Du stehst auf und gehst ein Stück in die Dunkelheit.
+: {W} kommt dir nach und bleibt einfach bei dir, ohne irgendetwas zu wollen, und da kannst du endlich weinen. [b+2 h]
 # lager.6 wo=d
-Ein alter Mann kommt ans Feuer, ohne zu fragen, und setzt sich. „Darf ich?“, sagt er dann. Er hat keinen Schatten, oder das Feuer steht ungünstig. „Ich gebe eine Geschichte für einen Löffel Suppe“, sagt er. „Eine wahre kostet zwei.“
-> Eine wahre, zwei Löffel
-: Er erzählt von dir. Von etwas, das noch nicht passiert ist. „Zu früh“, murmelt er, isst auf und geht. [F:geheim spur+1 h]
-> Ihm die ganze Schüssel geben
-: Er weint beim Essen. „Dreihundert Jahre“, sagt er, „und immer hat jemand die Löffel gezählt.“ Am Morgen liegt eine Feder in der Schüssel. [gnade+2 i+feder h]
-> Fragen, wo sein Schatten ist
-: „Verspielt“, sagt er fröhlich. „Gegen einen besseren.“ Er steht auf, und die Dunkelheit steht mit auf. [mut+1 list+1 h]
+Ein alter Mann kommt ans Feuer und setzt sich, und erst danach fragt er, ob er sich setzen darf. Entweder hat er keinen Schatten, oder das Licht fällt ungünstig. „Für einen Löffel Suppe erzähle ich euch eine Geschichte“, bietet er an, „und eine wahre kostet zwei.“
+> Du gibst ihm zwei Löffel für eine wahre Geschichte.
+: Er erzählt von dir, und zwar von etwas, das noch gar nicht passiert ist. Als er das selbst bemerkt, murmelt er, es sei wohl noch zu früh, und geht. [F:geheim spur+1 h]
+> Du gibst ihm gleich die ganze Schüssel.
+: Er weint beim Essen, weil in dreihundert Jahren immer jemand die Löffel gezählt hat, und am nächsten Morgen findest du in der leeren Schüssel eine Feder. [gnade+2 i+feder h]
+> Du fragst ihn, wo sein Schatten geblieben ist.
+: „Den habe ich beim Spielen verloren“, sagt er vergnügt, „und zwar gegen einen besseren“, und als er aufsteht, steht hinter ihm auch die Dunkelheit auf. [mut+1 list+1 h]
 # lager.7 wo=d
-{W} hat heute etwas Neues gelernt und ist entsetzlich stolz darauf. Es zeigt es dir zum vierten Mal. Beim ersten Mal ist ein Busch umgefallen. Beim zweiten Mal du. Jetzt steht es wieder da, die Augen leuchtend, und wartet.
-> „Noch einmal.“
-: Es übt bis zum Umfallen. Beim siebten Mal klappt es richtig, und keiner von euch beiden weiß genau, was gerade passiert ist. [b+1 h mut+1]
+{W} hat heute etwas Neues gelernt und ist so stolz darauf, dass es dir das Kunststück an diesem Abend schon zum vierten Mal zeigen möchte. Beim ersten Mal ist dabei ein Busch umgefallen und beim zweiten Mal du, und nun steht es wieder mit leuchtenden Augen vor dir und wartet auf dein Zeichen.
+> Du bittest es, das Ganze noch einmal zu zeigen.
+: Beim siebten Mal klappt es dann wirklich, und keiner von euch beiden weiß so ganz genau, was da gerade eigentlich passiert ist. [b+1 h mut+1]
 ~W hat dir bei {O} etwas gezeigt, das keiner von euch erklären kann
-> Zeigen, was du selbst kannst
-: Du kannst mit den Ohren wackeln. {W} ist außer sich. Damit hast du heute gewonnen. [b+2 h]
-> Es mit einem echten Ziel versuchen lassen
-: Der Felsen ist jetzt zwei Felsen. Ihr seht euch an und geht sehr schnell woandershin. [mut+1 b+1 h]
+> Du zeigst ihm dafür, was du selbst kannst.
+: Du kannst mit den Ohren wackeln, und {W} ist davon so begeistert, dass du für diesen Abend eindeutig gewonnen hast. [b+2 h]
+> Du suchst ihm ein richtiges Ziel zum Üben.
+: Aus dem Felsen sind danach zwei Felsen geworden, und nachdem ihr euch kurz angesehen habt, beschließt ihr, das Lager lieber woanders aufzuschlagen. [mut+1 b+1 h]
 # lager.8 wo=d
-In der Nacht läuten irgendwo Glocken, und alle deine Gefährten heben gleichzeitig den Kopf. Du zählst mit. Bei zwölf hören sie auf. Dann kommt, nach einer langen Pause, noch ein Schlag.
-
-{W} steht auf und stellt sich zwischen dich und die Dunkelheit.
-> Aufstehen und dich danebenstellen
-: Was immer da draußen steht, sieht jetzt zwei. Es überlegt. Dann knackt ein Ast, und es geht. [b+1 mut+1 h]
-> Das Feuer löschen
-: Ihr liegt still in der Schwärze. Etwas geht einmal um euch herum, ganz nah, und seufzt. [list+1 h F:geheim]
-> „Komm ruhig her!“, rufen
-: Ein verlegener Glöckner tritt ins Licht. Er hatte sich verzählt und wollte sich entschuldigen. Er hat Kuchen dabei. [gnade+1 h i+beeren]
+Mitten in der Nacht läuten irgendwo Glocken, und alle deine Gefährten heben gleichzeitig den Kopf. Du zählst zwölf Schläge und willst dich schon wieder hinlegen, als nach einer langen Pause noch ein dreizehnter folgt, woraufhin {W} aufsteht und sich zwischen dich und die Dunkelheit stellt.
+> Du stehst auf und stellst dich daneben.
+: Was immer dort draußen ist, sieht sich nun zweien gegenüber und scheint es sich zu überlegen, denn kurz darauf knackt ein Ast, und es entfernt sich. [b+1 mut+1 h]
+> Du löschst das Feuer und hältst die Luft an.
+: Ihr liegt still in der Schwärze, während etwas ganz nah um euch herumgeht und dann, ohne euch zu berühren, mit einem Seufzer wieder verschwindet. [list+1 h F:geheim]
+> Du rufst, dass es ruhig näher kommen kann.
+: Daraufhin tritt ein verlegener Glöckner ins Licht, der sich verzählt hat und sich bei allen in der Gegend dafür entschuldigen möchte, und zum Glück hat er Kuchen dabei. [gnade+1 h i+beeren]
 # lager.9 wo=d
-Du flickst deinen Mantel. In der Naht steckt ein Stück Papier, klein gefaltet, sehr alt. Du trägst diesen Mantel, seit du denken kannst. Du hast die Naht nie bemerkt. {W} schnuppert daran und legt dann die Pfote darauf, damit der Wind es nicht nimmt.
-> Es lesen
-: „Falls du zweifelst: Du warst gewollt.“ Mehr steht da nicht. Du liest es sehr oft. [alle+1 gnade+1 h]
-> Es wieder einnähen, ungelesen
-: Es gibt Dinge, die man aufheben muss, bis man sie braucht. Du nähst mit kleinen Stichen. [F:geheim h mut+1]
-> Es verbrennen
-: Die Flamme wird kurz grün. Dir ist, als hätte jemand sehr weit weg aufgeatmet. [mut+1 h list+1]
+Du sitzt am Feuer und flickst deinen Mantel, als du in der Naht ein klein gefaltetes, sehr altes Stück Papier ertastest. Obwohl du diesen Mantel trägst, seit du denken kannst, hast du es nie bemerkt, und {W} legt schnell eine Pfote darauf, damit der Wind es dir nicht wegnimmt.
+> Du faltest es auf und liest es.
+: „Falls du je zweifelst: Du warst gewollt“, steht darauf, und obwohl das alles ist, liest du es an diesem Abend noch sehr oft. [alle+1 gnade+1 h]
+> Du nähst es ungelesen wieder ein.
+: Manche Dinge muss man aufheben, bis man sie wirklich braucht, findest du, und machst die Stiche diesmal besonders klein. [F:geheim h mut+1]
+> Du wirfst es ins Feuer.
+: Für einen Moment brennt die Flamme grün, und dir ist, als hätte irgendwo, sehr weit weg, jemand aufgeatmet. [mut+1 h list+1]
 # lager.10 wo=d
-Regen auf dem Zeltdach. {W} träumt und zuckt dabei mit den Beinen. Du hast nichts zu tun und niemanden, der etwas von dir will. Es ist ein so fremdes Gefühl, dass du dreimal nachsiehst, ob du etwas vergessen hast.
-> Dem Regen zuhören
-: Irgendwann merkst du, dass er einen Rhythmus hat. Irgendwann merkst du gar nichts mehr. [hh]
-> Einen Brief schreiben
-: An wen, das entscheidest du später. Die erste Zeile lautet: „Mir geht es gut.“ Du überlegst, ob das stimmt. Es stimmt beinahe. [gnade+1 h i+brief]
-> Pläne schmieden
-: Mit einem Stock im Schlamm. Der Regen wischt sie weg, aber du hast sie jetzt im Kopf. [spur+1 h list+1]
+Der Regen trommelt auf das Zeltdach, und {W} träumt neben dir und bewegt dabei die Beine. Niemand will heute noch etwas von dir, und dieses Gefühl ist dir so fremd geworden, dass du dreimal nachsiehst, ob du nicht doch etwas vergessen hast.
+> Du legst dich hin und hörst dem Regen zu.
+: Irgendwann fällt dir auf, dass er einen Rhythmus hat, und kurz danach fällt dir gar nichts mehr auf, bis es Morgen ist. [hh]
+> Du schreibst einen Brief.
+: An wen er gehen soll, kannst du später noch entscheiden, aber die erste Zeile lautet: „Mir geht es gut“, und nach einigem Überlegen stellst du fest, dass das beinahe stimmt. [gnade+1 h i+brief]
+> Du zeichnest mit einem Stock Pläne in den Schlamm.
+: Der Regen wischt sie dir zwar immer wieder weg, aber beim dritten Mal brauchst du sie nicht mehr zu zeichnen, weil du sie längst im Kopf hast. [spur+1 h list+1]
 # lager.11 wo=d if=s6
-Das Silber in deinem Beutel klirrt bei jedem Schritt, und heute Nacht sitzt jemand hinter dem Baum und hat das auch gehört. Es ist eine junge Frau, dünn wie ein Zweig, mit einem Messer, das zittert. „Alles“, sagt sie. „Bitte.“
-> Ihr die Hälfte geben und dich nicht wehren
-: „Warum?“, fragt sie. „Weil du bitte gesagt hast.“ Sie rennt nicht. Sie geht rückwärts und lässt dich nicht aus den Augen. [s-4 gnade+2 F:dank]
-> Ihr einen Platz am Feuer anbieten
-: Das Messer fällt ins Laub. Sie isst drei Portionen und schläft im Sitzen ein. Am Morgen ist sie fort, und dein Holz ist gehackt. [gnade+1 h i+dolch]
-> {W} aufstehen lassen
-: Mehr braucht es nicht. Sie ist schon fort, bevor {W} ganz auf den Beinen ist. Du schläfst schlecht. [mut+1 gnade-1]
+Das Silber in deinem Beutel klirrt bei jedem Schritt, und das hat offenbar auch die junge Frau gehört, die nun hinter einem Baum hervortritt. Sie ist dünn wie ein Zweig, und das Messer in ihrer Hand zittert, als sie sagt: „Alles, was du hast. Bitte.“
+> Du gibst ihr die Hälfte, ohne dich zu wehren.
+: Sie will wissen, warum du das tust, und als du antwortest, dass sie schließlich bitte gesagt hat, geht sie langsam rückwärts davon und lässt dich dabei nicht aus den Augen. [s-4 gnade+2 F:dank]
+> Du bietest ihr einen Platz am Feuer an.
+: Das Messer fällt ins Laub, und nach drei Portionen schläft sie im Sitzen ein. Als du am Morgen aufwachst, ist sie fort und dein Feuerholz gehackt. [gnade+1 h i+dolch]
+> Du lässt {W} aufstehen.
+: Mehr ist gar nicht nötig, denn bevor {W} ganz auf den Beinen ist, ist sie schon verschwunden, aber gut schlafen kannst du danach trotzdem nicht. [mut+1 gnade-1]
 # lager.12 wo=d
-Ein Wasserfall, warm, mitten im kalten Wald. Dampf steigt auf. Jemand hat hier vor langer Zeit Bänke in den Fels gehauen, für Hintern in sehr verschiedenen Größen. {W} ist schon drin, bis zum Kinn, und hat einen Ausdruck reinen Glücks.
-> Hineinspringen
-: Du bleibst, bis deine Finger aussehen wie die einer alten Frau. Alle Knochen, die dir wehtaten, haben es vergessen. [hh alle+1]
-> Zuerst nachsehen, wer die Bänke benutzt
-: Auf der größten liegt ein Handtuch. Es ist noch feucht. Du verbeugst dich in Richtung Wald und nimmst eine kleine. [hh gnade+1]
-> Einen Schlauch von dem Wasser abfüllen
-: Wer weiß, wofür es gut ist. {W} findet, du verstehst das Prinzip nicht. [h i+gegengift]
+Mitten im kalten Wald entdeckt ihr einen Wasserfall, der so warm ist, dass er dampft, und irgendjemand hat vor langer Zeit Bänke in den Fels geschlagen, für Badegäste von sehr unterschiedlicher Größe. {W} sitzt schon bis zum Kinn im Wasser und sieht aus wie das glücklichste Wesen der Welt.
+> Du springst hinterher.
+: Du bleibst so lange, bis deine Finger ganz schrumpelig sind, und all die Knochen, die dir seit Wochen wehgetan haben, haben es inzwischen vergessen. [hh alle+1]
+> Du siehst dich zuerst um, wer sonst hierherkommt.
+: Auf der größten Bank liegt ein Handtuch, das noch feucht ist, und deshalb verbeugst du dich vorsichtshalber in Richtung Wald und setzt dich auf eine der kleineren. [hh gnade+1]
+> Du füllst dir etwas von dem Wasser ab.
+: Man weiß ja nie, wofür es einmal gut ist, sagst du dir, während {W} dich ansieht, als hättest du das Prinzip überhaupt nicht verstanden. [h i+gegengift]
 
 // ===== VERWANDLUNG =====
 # wandel.1 wo=d
-Du wachst auf, weil es hell ist, obwohl es Nacht sein müsste. Das Licht kommt von {W}. Es steht ein Stück abseits, als wollte es niemanden stören, und zittert am ganzen Leib. Es hat Angst. Es ist auch etwas anderes, größer als Angst.
+Du wachst davon auf, dass es hell ist, obwohl es eigentlich mitten in der Nacht sein müsste, und dann siehst du, dass das Licht von {W} kommt. Es hat sich ein Stück abseits gestellt, als wollte es niemanden stören, und zittert am ganzen Leib vor Angst und vor etwas anderem, das größer ist als Angst.
 
-Es sieht dich an und wartet. Es würde das hier für dich aufhalten, das begreifst du plötzlich. Wenn du es bittest.
-> „Hab keine Angst. Ich bin da.“
-: Das Licht verschluckt alles. Als du wieder sehen kannst, steht {W} vor dir, und du musst zweimal hinsehen, bis du in den neuen Augen das alte {ALT} findest. [wandel b+1]
-> Es umarmen und bitten, so zu bleiben
-: Das Licht wird schwächer und erlischt. {W} drückt die Stirn in deine Schulter. Vielleicht ein andermal. Vielleicht nie. Es ist gut so. [b+2]
+Es sieht dich an und wartet, und du begreifst, dass es das hier für dich sogar aufhalten würde, wenn du es darum bittest.
+> Du sagst ihm, dass es keine Angst haben muss, weil du da bist.
+: Das Licht verschluckt für einen Moment alles, und als du wieder sehen kannst, steht {W} vor dir, und du musst zweimal hinsehen, bis du in den neuen Augen das alte {ALT} wiederfindest. [wandel b+1]
+> Du nimmst es in den Arm und bittest es, so zu bleiben, wie es ist.
+: Das Licht wird schwächer und erlischt, und {W} drückt die Stirn an deine Schulter. Vielleicht wird es ein andermal so weit sein und vielleicht auch nie, und beides wäre gut. [b+2]
 # wandel.2 wo=d
-{W} frisst seit drei Tagen nicht. Es kratzt sich, es wandert umher, es schaut in jede Pfütze, als hätte es dort jemand anderen erwartet. Heute Abend steigt es auf einen Felsen und ruft, und seine Stimme bricht in der Mitte und wird tiefer.
+{W} frisst seit drei Tagen nichts mehr und schaut in jede Pfütze, als hätte es dort jemand anderen erwartet. An diesem Abend steigt es auf einen Felsen und ruft, und mitten im Ruf bricht seine Stimme und wird tiefer.
 
-Rundherum wird der Wald still. Alle dort scheinen zu wissen, was jetzt kommt.
-> Mit hinaufklettern
-: Oben ist es heiß und hell und riecht nach Gewitter. Dann ist es vorbei. Aus dem {ALT} ist {W} geworden. Es sieht an sich herunter und dann zu dir, als bräuchte es deine Meinung. [wandel b+1 mut+1]
-> Unten warten und ihm den Augenblick lassen
-: Als es herunterkommt, ist es nicht mehr {ALT}. Es ist {W}. Aber es setzt sich auf genau dieselbe Stelle neben dir wie immer. [wandel b+1 gnade+1]
+Im ganzen Wald wird es daraufhin still, als wüssten alle dort besser als du, was jetzt geschehen wird.
+> Du kletterst zu ihm hinauf.
+: Oben ist es heiß und hell, und es riecht nach Gewitter. Als es vorbei ist, sitzt dort kein {ALT} mehr, sondern {W}, das zu dir herübersieht, als bräuchte es dringend deine Meinung. [wandel b+1 mut+1]
+> Du wartest unten, damit dieser Moment ihm allein gehört.
+: Als es wieder herunterkommt, ist aus dem {ALT} ein {W} geworden, und trotzdem setzt es sich auf genau dieselbe Stelle neben dir, auf der es immer gesessen hat. [wandel b+1 gnade+1]
 
 // ===== KAMPF: AUFTAKT UND WECHSEL =====
 # auftakt.1
-{F} nimmt Maß. {F.zeichen} Es gibt einen Augenblick vor jedem Kampf, in dem noch alles möglich ist, sogar Frieden. Dieser hier dauert genau so lang wie ein Lidschlag.
-
-Du musst entscheiden, wer dir jetzt den Rücken freihält. Oder die Brust.
+{F} nimmt bereits Maß, und {F.zeichen}. Vor jedem Kampf gibt es einen Augenblick, in dem noch alles möglich ist, sogar Frieden, aber dieser hier dauert nur so lange wie ein Lidschlag, und dann musst du entschieden haben, wer dir jetzt den Rücken freihält.
 # auftakt.2
-Man erzählt, {F} {F.tut}. Man erzählt es am warmen Ofen. Hier, drei Schritte entfernt, klingt es anders. {F.zeichen}
-
-Deine Gefährten sehen dich an. Jeder von ihnen würde gehen. Nur einer kann der Richtige sein.
+Man erzählt sich, es {F.tut}, aber das erzählt man sich am warmen Ofen, und hier, drei Schritte von {F} entfernt, klingt es ganz anders. {F.zeichen}, und deine Gefährten sehen dich an, denn jeder von ihnen würde für dich gehen, aber nur einer kann der richtige sein.
 # auftakt.3
-Alles wird langsam. Der Staub, dein Atem, die Vögel. {F} steht vor euch und hat seine Entscheidung schon getroffen. {F.zeichen}
-
-Jetzt bist du dran.
+Auf einmal wird alles langsam, der Staub und dein Atem und sogar die Vögel. {F} steht vor euch und hat seine Entscheidung längst getroffen, {F.zeichen}, und nun wartet alles darauf, dass du deine triffst.
 # wechsel.1
-{F} wartet nicht, bis du fertig getrauert hast. Es kommt schon wieder näher. Hinter dir drängen sich die anderen, und du spürst jeden Blick im Rücken.
+{F} wartet nicht, bis du fertig getrauert hast, sondern kommt schon wieder näher, und während sich die anderen hinter dir zusammendrängen, spürst du jeden einzelnen ihrer Blicke im Rücken. Jemand muss jetzt vortreten.
 # wechsel.2
-Du ziehst deinen Gefährten aus dem Staub, so sanft es in der Eile geht. {F} umkreist euch. Jemand muss jetzt vortreten, oder es ist vorbei.
-
+Du ziehst deinen Gefährten aus dem Staub, so sanft es in der Eile eben geht, während {F} euch umkreist und auf eine Lücke wartet. Wenn jetzt niemand vortritt, ist es vorbei.
 // ===== KAMPF =====
 # kampf.1
-{F} holt tief Luft. Seine Brust hebt sich, und in seinem Rachen sammelt sich etwas, das gleich herauskommt. Es steht dabei vollkommen still. Einen Atemzug lang ist seine Kehle ungeschützt, danach ist alles vor ihm in Gefahr.
-> „Jetzt! Auf die Kehle!“
-: {W} ist da, bevor der Atem es ist. {F} verschluckt den eigenen Angriff und taumelt. [q+2]
-> „Hinter den Felsen!“
-: {W} rollt sich weg. Wo es stand, ist jetzt nichts mehr, was man noch benennen könnte. [q+1]
-> „Halt stand!“
-: {W} gehorcht. Es ist ein Befehl, den man bereut, sobald man ihn hört. [q-2]
+{F} bleibt vollkommen still stehen und holt so tief Luft, dass sich seine ganze Brust hebt, denn in seinem Rachen sammelt sich etwas, das gleich herauswill. Für die Dauer dieses Atemzugs ist seine Kehle ungeschützt, danach aber ist alles in Gefahr, was sich vor ihm befindet.
+> „Jetzt, auf die Kehle!“, rufst du.
+: {W} ist schneller als der Atem, und {F} verschluckt sich am eigenen Angriff und taumelt ein paar Schritte zurück. [q+2]
+> „Hinter den Felsen!“, rufst du.
+: {W} rollt sich gerade noch rechtzeitig weg, und wo es eben gestanden hat, ist nun nichts mehr, was man noch benennen könnte. [q+1]
+> „Halt stand!“, rufst du.
+: {W} gehorcht dir, und noch während es das tut, bereust du diesen Befehl. [q-2]
 # kampf.2
-{F} humpelt. Der linke Lauf knickt ein, immer wieder, und es wirft dir dabei Blicke zu. Einen zu viel, findest du. Vielleicht ist es verletzt. Vielleicht hofft es, dass du das denkst.
-> Nachsetzen, solange es schwach ist
-: Es war nicht schwach. {W} rennt geradewegs in den Schlag, der die ganze Zeit auf es gewartet hat. [q-2]
-> Abstand halten und es weiter humpeln lassen
-: Nach einer Weile vergisst {F}, welches Bein es war. Als es das merkt, ist {W} schon hinter ihm. [q+2]
-> Einen Stein nach dem linken Lauf werfen
-: Es springt mühelos zur Seite. Gut. Jetzt weißt du es wenigstens. [q+1]
+{F} humpelt, weil ihm der linke Lauf immer wieder einknickt, und jedes Mal wirft es dir dabei einen Blick zu, und zwar einen zu viel, wie du findest. Vielleicht ist es wirklich verletzt, vielleicht hofft es aber auch nur, dass du genau das denkst.
+> „Setz nach, solange es schwach ist!“, rufst du.
+: Schwach ist es allerdings nie gewesen, und {W} rennt geradewegs in den Schlag hinein, der die ganze Zeit darauf gewartet hat. [q-2]
+> Du rufst {W} ein Stück zurück und siehst dir das Humpeln in Ruhe an.
+: Nach einer Weile vergisst {F}, welches Bein es eigentlich war, und als ihm das auffällt, steht {W} schon hinter ihm. [q+2]
+> Du wirfst einen Stein nach dem linken Lauf.
+: Es springt mühelos zur Seite, und damit wisst ihr nun wenigstens beide, woran ihr seid. [q+1]
 # kampf.3
-Ihr kämpft am Rand einer Böschung. {F} steht oben, {W} unten, und jeder Angriff rollt bergab auf euch zu wie eine Lawine. Aber die Erde dort oben ist weich vom Regen, und {F} ist schwer.
-> Unter ihm graben lassen, bis der Rand nachgibt
-: Ein Riss, ein Rutschen, ein sehr überraschtes Gesicht. {F} kommt mit dem halben Hang herunter. [q+2]
-> Bergauf stürmen
-: Mut ist schön. Steigung ist stärker. {W} kommt schneller wieder unten an, als es hinaufgelaufen ist. [q-2]
-> Seitlich ausweichen, bis ihr auf gleicher Höhe seid
-: Es kostet Kraft, aber jetzt steht ihr euch gegenüber, wie es sich gehört. [q+1]
+Ihr kämpft an einer Böschung, und weil {F} oben steht und {W} unten, rollt jeder Angriff wie eine Lawine auf euch herunter. Allerdings ist die Erde dort oben vom Regen aufgeweicht, und dir fällt auf, wie tief {F} mit jedem Schritt darin einsinkt.
+> „Grab unter ihm, bis der Rand nachgibt!“, rufst du.
+: Zuerst zeigt sich nur ein Riss, dann kommt {F} mit dem halben Hang und einem sehr überraschten Gesicht zu euch herunter. [q+2]
+> „Den Hang hinauf, los!“, rufst du.
+: Das ist zwar mutig, aber die Steigung ist stärker, und {W} kommt schneller wieder unten an, als es hinaufgelaufen ist. [q-2]
+> Du lässt {W} seitlich ausweichen, bis beide auf gleicher Höhe sind.
+: Das kostet Kraft, aber danach stehen sich die beiden wenigstens so gegenüber, wie es sich gehört. [q+1]
 # kampf.4
-{F} greift an, trifft daneben und greift sofort wieder an. Und noch einmal. Es schlägt nach allem, auch nach seinem eigenen Schatten. Es ist wütend, und Wut macht stark, blind und müde, in dieser Reihenfolge.
-> {W} tänzeln lassen, bis es sich verausgabt
-: Ausweichen, ausweichen, ausweichen. Der letzte Schlag von {F} ist nur noch eine Geste. Dann ist {W} dran. [q+2]
-> Schlag um Schlag erwidern
-: Es ist ein ehrlicher Tausch, und {F} hat gerade mehr zu geben. [q-1]
-> Es noch wütender machen
-: Es funktioniert besser, als dir lieb ist. Aber es sieht {W} nicht mehr kommen. [q+1]
+{F} greift an und verfehlt und greift sofort wieder an, und dabei schlägt es nach allem, was sich bewegt, auch nach seinem eigenen Schatten. Es ist außer sich vor Wut, und du weißt, dass Wut erst stark macht und dann blind und zuletzt sehr müde.
+> „Weich ihm aus, bis es nicht mehr kann!“, rufst du.
+: Es dauert, aber irgendwann ist der letzte Schlag von {F} nur noch eine Geste, und dann ist {W} an der Reihe. [q+2]
+> Du lässt {W} jeden Schlag erwidern.
+: Es ist ein ehrlicher Tausch, nur hat {F} im Augenblick leider mehr zu geben. [q-1]
+> Du reizt {F}, bis es noch wütender wird.
+: Das gelingt dir besser, als dir lieb ist, aber dafür achtet es nur noch auf dich und sieht {W} nicht kommen. [q+1]
 # kampf.5 if=wild
-Zwischen zwei Angriffen siehst du es: Hinter {F}, im Dornbusch, bewegen sich drei kleine Paar Augen. {F} hat euch nicht angegriffen. Es hat sich zwischen euch und den Busch gestellt.
-> {W} zurückrufen und langsam rückwärts gehen
-: Fünf Schritte. Zehn. {F} lässt die Schultern sinken. Es verfolgt euch nicht, es atmet nur sehr lange aus. [q+2 gnade+1]
-> Auf den Busch zielen, um es abzulenken
-: {W} weigert sich. Es sieht dich an, als hättest du in einer fremden Sprache gesprochen. {F} hat dich verstanden. [q-2 b-1 gnade-1]
-> Weiterkämpfen, aber weg vom Busch
-: Ihr verlagert euch, Schritt für Schritt. {F} versteht, was du tust, und schlägt etwas weniger fest zu. [q+1]
+Zwischen zwei Angriffen bemerkst du, dass sich hinter {F} im Dornbusch drei Paar kleine Augen bewegen, und da begreifst du, dass es euch gar nicht angegriffen hat. Es hat sich nur zwischen euch und diesen Busch gestellt.
+> Du rufst {W} zurück und gehst langsam rückwärts.
+: Nach zehn Schritten lässt {F} die Schultern sinken, und statt euch zu verfolgen, atmet es nur sehr lange aus. [q+2 gnade+1]
+> Du lässt {W} auf den Busch zielen, um es abzulenken.
+: {W} weigert sich und sieht dich an, als hättest du in einer fremden Sprache gesprochen, aber {F} hat dich sehr gut verstanden. [q-2 b-1 gnade-1]
+> Du kämpfst weiter, ziehst {F} dabei aber von dem Busch weg.
+: Schritt für Schritt verlagert ihr den Kampf, und weil {F} merkt, was du da tust, schlägt es auch etwas weniger fest zu. [q+1]
 # kampf.6
-Regen setzt ein, so dicht, dass du kaum noch etwas siehst. {F} verschwindet darin. Du hörst Schritte links, dann rechts, dann nichts. {W} dreht sich im Kreis und sucht deinen Blick.
-> „Augen zu. Hör hin.“
-: {W} schließt die Augen. Ein Platschen, ein Drehen, ein Treffer. {F} hatte nicht mit Vertrauen gerechnet. [q+2]
-> „Rücken an die Wand!“
-: Jetzt kann {F} nur noch von einer Seite kommen. Es kommt von dieser Seite, aber ihr wusstet es. [q+1]
-> „Lauf los und such es!“
-: {W} rennt in den Regen. Du hörst den Aufprall, und dann hörst du, wer aufgeschrien hat. [q-2]
+Es fängt so heftig an zu regnen, dass du kaum noch etwas erkennst, und {F} nutzt das und verschwindet einfach darin. Du hörst Schritte, erst links und dann rechts und dann gar nicht mehr, während {W} sich im Kreis dreht und deinen Blick sucht.
+> „Mach die Augen zu und hör hin“, sagst du.
+: {W} schließt tatsächlich die Augen, und beim nächsten Platschen dreht es sich um und trifft, denn mit so viel Vertrauen hatte {F} nicht gerechnet. [q+2]
+> „Rücken an die Wand!“, rufst du.
+: Von nun an kann {F} nur noch aus einer Richtung kommen, und das tut es auch, aber diesmal seid ihr darauf vorbereitet. [q+1]
+> „Lauf los und such es!“, rufst du.
+: {W} rennt in den Regen hinein, und kurz darauf hörst du einen Aufprall und einen Schrei, an dem du leider die Stimme erkennst. [q-2]
 # kampf.7
-{F} hat {W} in die Enge getrieben, zwischen Mauer und Karren. Es lässt sich Zeit für den letzten Schritt. Über ihm, am Kran, schwingt ein Netz voller Fässer sacht im Wind.
-> „Das Seil, {W}! Beiß das Seil durch!“
-: Acht Fässer. Sieben davon verfehlen {F}. Das achte nicht. [q+2]
-> Selbst auf den Karren springen und schreien
-: {F} dreht sich nach dir um. Es ist genau das, was du wolltest, und du wolltest es noch nie so wenig. {W} nutzt es. [q+1 mut+1]
-> Hoffen, dass {W} stark genug ist
-: Es ist stark. Es steht nur mit dem Rücken zur Wand, und die Wand ist auf niemandes Seite. [q-1]
+{F} hat {W} zwischen einer Mauer und einem Karren in die Enge getrieben und lässt sich mit dem letzten Schritt nun Zeit. Dabei achtet es nicht auf den Kran über seinem Kopf, an dem ein Netz voller Fässer sacht im Wind schwingt.
+> „Beiß das Seil durch!“, rufst du {W} zu.
+: Von den acht Fässern verfehlen sieben ihr Ziel, aber das achte trifft {F} genau so, wie du es dir vorgestellt hast. [q+2]
+> Du springst selbst auf den Karren und schreist, so laut du kannst.
+: {F} dreht sich nach dir um, was du zwar gewollt hast, aber im selben Moment überhaupt nicht mehr willst, und {W} nutzt die Gelegenheit. [q+1 mut+1]
+> Du hoffst, dass {W} stark genug ist.
+: Stark ist es durchaus, nur steht es mit dem Rücken zur Wand, und dort helfen ihm seine Kräfte nicht viel. [q-1]
 # kampf.8
-Ein Patt. {F} und {W} haben sich ineinander verbissen und drücken, Stirn an Stirn, und keiner gibt nach. Du siehst die Muskeln zittern. Wer jetzt zuerst loslässt, verliert den Stand. Oder gewinnt den Schwung.
-> „Loslassen und zur Seite!“
-: {F} fällt über die eigene Kraft und pflügt mit dem Kinn einen Graben. [q+2]
-> „Drücken! Mit allem, was du hast!“
-: Einen Fingerbreit gewinnt {W}. Dann noch einen. Es kostet fast alles. [q0]
-> {W} anfeuern und beim Namen rufen
-: Etwas in {W} richtet sich auf. {F} hat niemanden, der ruft, und spürt es. [q+1 b+1]
+{F} und {W} haben sich ineinander verkeilt und drücken Stirn an Stirn, ohne dass einer von beiden auch nur einen Fingerbreit nachgibt. Du siehst ihre Muskeln zittern und weißt, dass derjenige, der zuerst loslässt, entweder den Stand verliert oder den Schwung gewinnt.
+> „Lass los und spring zur Seite!“, rufst du.
+: {F} fällt über seine eigene Kraft nach vorn und pflügt dabei mit dem Kinn einen langen Graben. [q+2]
+> „Drück weiter, mit allem, was du hast!“, rufst du.
+: {W} gewinnt einen Fingerbreit und dann noch einen, aber das kostet es fast alles, was es noch übrig hatte. [q0]
+> Du feuerst {W} an und rufst immer wieder seinen Namen.
+: Da richtet sich etwas in {W} auf, und {F} spürt das, denn für {F} ruft niemand. [q+1 b+1]
 # kampf.9 if=gef
-{G} pfeift, zwei kurze Töne, und {F} ändert sofort die Richtung. Drei Töne, und es duckt sich. Du fängst an, die Sprache zu verstehen. Es sind gar nicht so viele Wörter.
-> Selbst pfeifen, zwei kurze Töne
-: {F} schwenkt um, mitten im Sprung, und landet auf dem Rücken. {G} starrt dich an, die Lippen noch gespitzt. [q+2 list+1]
-> Warten, bis {G} Luft holt, und dann angreifen
-: Genau dazwischen, in der Stille, ist {F} ganz allein. {W} auch, aber {W} ist das gewohnt. [q+1]
-> {W} auf {G} losgehen lassen
-: {F} braucht kein Kommando, um sich vor {G.ihn} zu werfen. Es trifft {W} mit voller Wucht. [q-2]
+Immer wenn {G} zweimal kurz pfeift, ändert {F} sofort die Richtung, und wenn es drei Töne sind, dann duckt es sich. Nach einer Weile verstehst du diese Sprache fast so gut wie die beiden, denn sie hat gar nicht so viele Wörter.
+> Du pfeifst selbst zweimal kurz.
+: {F} schwenkt mitten im Sprung um und landet auf dem Rücken, und {G} starrt dich an, die Lippen noch immer gespitzt. [q+2 list+1]
+> Du wartest, bis {G} Luft holen muss, und lässt {W} dann angreifen.
+: In dieser kurzen Stille ist {F} ganz auf sich allein gestellt, und das ist es im Gegensatz zu {W} überhaupt nicht gewohnt. [q+1]
+> Du lässt {W} auf {G} losgehen.
+: Um sich vor {G.ihn} zu werfen, braucht {F} kein Kommando, und es trifft {W} dabei mit voller Wucht. [q-2]
 # kampf.10 if=gef
-Du siehst, wie {F} vor jedem Angriff zu {G} hinüberblickt. Nicht um Befehle zu holen. Um sicherzugehen, dass es {G.ihm} gut geht. Und du siehst, dass {G} es nicht bemerkt.
-> „Es hat Angst um dich!“, rufst du {G.ihm} zu
-: {G} blinzelt. Für einen Moment sieht {G.er} {F} an wie zum ersten Mal. In diesem Moment gehört das Feld euch. [q+2 gnade+1]
-> <list> {W} so tun lassen, als griffe es {G} an
-: {F} wirft sich in einen Schlag, der nie kommt. {W} steht schon auf der anderen Seite. [q+2 list+1]
-> Es ausnutzen und hart zuschlagen
-: Es ist wirksam. Es fühlt sich an, als hättest du jemandem beim Beten auf den Kopf gehauen. [q+1 gnade-1]
-> Ignorieren und weitermachen
-: Der Kampf bleibt, was er ist: laut, staubig, offen. [q0]
+Dir fällt auf, dass {F} vor jedem Angriff zu {G} hinüberblickt, und zwar nicht, um sich Befehle zu holen, sondern um sicherzugehen, dass {G.ihm} nichts geschehen ist. {G} selbst hat davon offenbar noch nie etwas bemerkt.
+> „Es hat Angst um dich!“, rufst du {G.ihm} zu.
+: {G} blinzelt und sieht {F} an wie zum allerersten Mal, und solange die beiden sich ansehen, gehört das Feld euch. [q+2 gnade+1]
+> <list> Du lässt {W} so tun, als griffe es {G} an.
+: {F} wirft sich in einen Schlag, der niemals kommt, denn {W} steht zu diesem Zeitpunkt längst auf der anderen Seite. [q+2 list+1]
+> Du nutzt den nächsten dieser Blicke aus und lässt {W} hart zuschlagen.
+: Das wirkt zwar, aber es fühlt sich an, als hättet ihr jemanden beim Beten gestört. [q+1 gnade-1]
+> Du kümmerst dich nicht weiter darum.
+: Also bleibt der Kampf, was er die ganze Zeit schon war, nämlich laut, staubig und vollkommen offen. [q0]
 # kampf.11 if=vorn
-{F} taumelt. Es ist fast vorbei. {W} blickt zu dir zurück, den letzten Schlag schon in den Gliedern, und wartet auf ein Wort. {F} hebt den Kopf nicht mehr. Es wartet auch.
-> „Beende es.“
-: {W} beendet es, schnell und ohne Grausamkeit. [q+2]
-> „Lass es aufstehen, wenn es kann.“
-: Es kann. Aber es greift nicht mehr an. Es steht nur da und versucht zu verstehen, wer ihr seid. [q+2 gnade+1]
-> Dich umdrehen und feiern
-: Man dreht sich nie um. Das lernt man genau einmal. [q-2]
+{F} taumelt nur noch und kann sich kaum mehr auf den Beinen halten. {W} hat den letzten Schlag schon in den Gliedern und blickt trotzdem zu dir zurück, weil es auf ein Wort von dir wartet, und auch {F}, das den Kopf nicht mehr hebt, scheint darauf zu warten.
+> „Bring es zu Ende“, sagst du.
+: {W} tut es schnell und ohne jede Grausamkeit, und du bist froh, dass du nicht mehr sagen musstest. [q+2]
+> „Lass es aufstehen, wenn es kann“, sagst du.
+: Es kann tatsächlich, aber es greift nicht mehr an, sondern steht nur da und versucht zu verstehen, wer ihr eigentlich seid. [q+2 gnade+1]
+> Du drehst dich um und reißt jubelnd die Arme hoch.
+: Dass man sich in einem Kampf niemals umdrehen darf, lernt man meistens genau einmal, und bei dir ist es heute so weit. [q-2]
 # kampf.12 if=hinten
-{W} liegt halb auf der Seite. Es will aufstehen und schafft es nicht gleich. {F} kommt näher, ohne Eile. Du hast noch Zeit für einen einzigen Satz.
-> „Bleib unten. Warte.“
-: {W} rührt sich nicht. {F} beugt sich hinunter, um nachzusehen. Das war ein Fehler. [q+2]
-> „Steh auf! Los!“
-: Es steht auf, weil du es bist, der es sagt. Es hätte eine Pause gebraucht. [q-1 b+1]
-> Dich selbst dazwischenstellen
-: {F} bleibt stehen. Menschen tun das eigentlich nicht. Die Verwirrung reicht für drei Atemzüge, und die braucht {W}. [q+1 mut+1 b+1]
+{W} liegt halb auf der Seite und versucht aufzustehen, aber es schafft es nicht gleich, und {F}, das ihm dabei zusieht, kommt nun ohne Eile näher. Für einen einzigen Satz bleibt dir gerade noch Zeit.
+> „Bleib unten und warte“, flüsterst du.
+: {W} rührt sich nicht, und als {F} sich neugierig hinunterbeugt, um nachzusehen, ob noch Leben in ihm ist, bereut es das sofort. [q+2]
+> „Steh auf, los!“, rufst du.
+: Es steht auf, weil du es bist, der es sagt, obwohl es eigentlich dringend eine Pause gebraucht hätte. [q-1 b+1]
+> Du stellst dich selbst zwischen die beiden.
+: Weil Menschen so etwas normalerweise nicht tun, bleibt {F} verwirrt stehen, und diese drei Atemzüge sind genau das, was {W} gebraucht hat. [q+1 mut+1 b+1]
 # kampf.13
-Ein morscher Steg, darunter schwarzes Wasser. {F} ist schwerer als {W}, und jeder Schritt lässt die Bretter stöhnen. Es hat es selbst bemerkt und setzt die Füße jetzt vorsichtig auf die Balken.
-> <wasser> {W} ins Wasser springen und von unten kommen lassen
-: Eine Stille. Eine Blase. Dann bricht der Steg auf, und zwar genau dort. [q+2]
-> {W} auf und ab springen lassen
-: Das dritte Brett gibt nach, dann das vierte. {F} hängt bis zur Hüfte im Holz und schimpft. [q+2]
-> Auf dem Steg weiterkämpfen, als wäre nichts
-: Ihr tretet beide auf dieselbe schlechte Stelle. {F} hat die längeren Beine. [q-1]
-> Zurück ans feste Ufer
-: Dort ist es ein gewöhnlicher Kampf. Gewöhnlich ist manchmal genug. [q0]
+Ihr seid auf einen morschen Steg geraten, unter dem schwarzes Wasser steht, und weil {F} sehr viel schwerer ist als {W}, stöhnen die Bretter bei jedem seiner Schritte. Es hat das selbst schon gemerkt und setzt die Füße nun ganz vorsichtig auf die Balken.
+> <wasser> „Spring ins Wasser und komm von unten!“, rufst du {W} zu.
+: Eine Weile steigt nur eine einzelne Blase auf, und dann bricht der Steg auf, und zwar genau dort, wo {F} steht. [q+2]
+> „Spring auf den Brettern auf und ab!“, rufst du.
+: Erst gibt das dritte Brett nach und dann das vierte, und danach hängt {F} bis zur Hüfte im Holz und schimpft. [q+2]
+> Du kämpfst auf dem Steg weiter, als wäre nichts.
+: Beide treten sie auf dieselbe schlechte Stelle, nur hat {F} leider die längeren Beine und kommt schneller wieder heraus. [q-1]
+> Du rufst {W} zurück ans feste Ufer.
+: Dort wird daraus wieder ein ganz gewöhnlicher Kampf, und manchmal ist das schon viel wert. [q0]
 # kampf.14 th=f
-Alles um {F} brennt, und es steht mitten darin wie in einem warmen Bad. Die Hitze drückt {W} zurück. Aber Feuer frisst, und du siehst, dass rundherum schon nicht mehr viel zum Fressen da ist.
-> Warten, bis die Flammen nichts mehr haben
-: Sie werden kleiner, dann blau, dann Rauch. {F} steht plötzlich sehr nackt da. [q+2]
-> <wasser> {W} den Regen vorwegnehmen lassen
-: Es zischt so laut, dass dir die Ohren klingen. Aus dem Dampf kommt nur einer angelaufen. {W}. [q+2 b+1]
-> Durch das Feuer springen
-: {W} ist auf der anderen Seite, aber es ist nicht mehr dasselbe {W}, das gesprungen ist. Es riecht nach Fell. [q-1]
+Rings um {F} brennt alles, und es steht mitten darin wie in einem warmen Bad, während die Hitze {W} Schritt für Schritt zurückdrängt. Aber auch Feuer muss fressen, und du siehst, dass dort drüben schon jetzt nicht mehr viel zum Fressen übrig ist.
+> Du wartest, bis die Flammen nichts mehr finden.
+: Sie werden kleiner und dann blau, und schließlich ist nur noch Rauch übrig, in dem {F} auf einmal sehr nackt aussieht. [q+2]
+> <wasser> Du lässt {W} alles unter Wasser setzen.
+: Es zischt so laut, dass dir die Ohren klingen, und der Einzige, der danach aus dem Dampf gelaufen kommt, ist {W}. [q+2 b+1]
+> „Spring durch das Feuer!“, rufst du.
+: {W} kommt zwar auf der anderen Seite an, aber es riecht dabei nach verbranntem Fell, und es sieht aus, als bereute es das bereits. [q-1]
 # kampf.15 th=w
-Das Wasser steigt. {F} hat es mitgebracht oder gerufen, es macht keinen Unterschied. Es reicht {W} schon bis zum Bauch, und {F} bewegt sich darin wie ein Gedanke. Links ragt ein Felsen aus der Flut.
-> „Auf den Felsen!“
-: Von dort oben gehört die Schwerkraft euch. {F} muss jetzt zu euch kommen. [q+2]
-> <licht> „Das Wasser, {W}. Einmal, mit allem.“
-: Ein Blitz, ein Dampfstoß, und das ganze Becken sagt {F} seine Meinung. [q+2]
-> Im Wasser weiterkämpfen
-: {W} schluckt mehr davon, als es austeilt. [q-2]
+Das Wasser steigt, und ob {F} es nun mitgebracht hat oder gerufen, macht keinen Unterschied, denn {W} reicht es schon bis zum Bauch, während {F} so mühelos hindurchgleitet wie ein Gedanke. Nur auf der linken Seite ragt noch ein Felsen aus der Flut.
+> „Auf den Felsen!“, rufst du.
+: Von dort oben habt ihr endlich die bessere Stellung, und nun ist es {F}, das zu euch kommen muss. [q+2]
+> <licht> „Triff das Wasser, {W}, mit allem, was du hast!“, rufst du.
+: Auf den Blitz folgt ein Dampfstoß, und das ganze Becken wendet sich auf einmal gegen {F}. [q+2]
+> Du kämpfst im Wasser weiter.
+: {W} schluckt davon allerdings sehr viel mehr, als es austeilt. [q-2]
 # kampf.16 th=ot
-{F} ist da und gleichzeitig nicht da. {W} schlägt hindurch wie durch Rauch. Aber jedes Mal, bevor es selbst angreift, wird es für einen Herzschlag dicht. Der Boden knirscht dann unter ihm.
-> „Warte auf das Knirschen!“
-: Nichts. Nichts. Knirschen. {W} trifft etwas, das sehr überrascht ist, getroffen zu werden. [q+2]
-> <geist> {W} ihm dorthin folgen lassen, wo es hingeht
-: Für einen Augenblick seid ihr allein auf dem Feld, du und der Staub. Dann kommen beide zurück, und nur eins davon steht. [q+2]
-> Einfach schneller zuschlagen
-: Zehn Schläge ins Leere machen müde. Den elften teilt {F} aus. [q-2]
-> Mehl in die Luft werfen
-: Du weißt nicht, warum du Mehl dabeihast. Aber jetzt sieht man, wo es ist. [q+1]
+{F} ist zwar da, aber irgendwie auch nicht, denn jeder Schlag von {W} geht hindurch wie durch Rauch. Nur wenn es selbst angreifen will, wird es für einen Herzschlag dicht, und dann hörst du jedes Mal, wie der Boden unter ihm knirscht.
+> „Warte, bis es knirscht!“, rufst du.
+: Zweimal geschieht gar nichts, aber beim dritten Mal knirscht es, und {W} trifft etwas, das darüber sehr überrascht ist. [q+2]
+> <geist> „Folge ihm dorthin, wo es verschwindet“, sagst du leise zu {W}.
+: Für einen Augenblick bist du ganz allein auf dem Feld, und als die beiden wieder auftauchen, steht nur noch einer von ihnen aufrecht. [q+2]
+> Du lässt {W} einfach schneller zuschlagen.
+: Zehn Schläge ins Leere machen vor allem müde, und den elften teilt dann {F} aus. [q-2]
+> Du wirfst eine Handvoll Mehl in die Luft.
+: Warum du überhaupt Mehl dabeihast, kannst du dir selbst nicht erklären, aber nun sieht man wenigstens, wo {F} sich aufhält. [q+1]
 # kampf.17 th=l
-Auf einmal sind da drei {F}. Sie grinsen alle drei. Sie umkreisen {W} im selben Takt, und keines hinterlässt eine Spur im nassen Sand. Halt. Eines schon.
-> Auf die Fußspuren zeigen
-: {W} rennt an zwei Trugbildern vorbei und mitten in das dritte. Das Grinsen fällt dreimal gleichzeitig. [q+2]
-> Das mittlere angreifen, es ist immer das mittlere
-: Es ist nie das mittlere. [q-2]
-> <list> {W} sein eigenes Spiel spielen lassen
-: {W} setzt sich hin und gähnt. Die drei sehen sich irritiert an. Das echte kommt näher, um nachzusehen. [q+2]
+Auf einmal gibt es {F} dreimal, und alle drei grinsen und umkreisen {W} im selben Takt. Du siehst schon nicht mehr, welches davon das echte ist, bis dir auffällt, dass nur ein einziges von ihnen Spuren im nassen Sand hinterlässt.
+> Du zeigst auf die Fußspuren.
+: {W} rennt an zwei Trugbildern vorbei und mitten in das dritte hinein, und da vergeht allen dreien gleichzeitig das Grinsen. [q+2]
+> „Das mittlere, es ist immer das mittlere!“, rufst du.
+: Wie sich herausstellt, ist es nie das mittlere. [q-2]
+> <list> Du lässt {W} sein eigenes Spiel mit ihm spielen.
+: {W} setzt sich hin und gähnt, und weil die drei sich das nicht erklären können, kommt das echte irgendwann näher, um nachzusehen. [q+2]
 # kampf.18 th=gu
-Ein süßer Geruch liegt in der Luft, und deine Knie werden weich. {F} hat aufgehört anzugreifen. Es wartet nur noch. Was es verströmt, tut die Arbeit für es, langsam und gründlich. Der Wind kommt von links.
-> Auf die Windseite wechseln
-: Zehn Schritte, und die Luft ist wieder Luft. {F} atmet jetzt seine eigene Medizin. [q+2]
-> Tief Luft holen und es schnell zu Ende bringen
-: Tief Luft holen war der falsche Teil dieses Plans. [q-2]
-> <licht> {W} den Dunst anzünden lassen
-: Es macht nur „wuff“, ganz leise. Danach hat niemand auf der Wiese mehr Augenbrauen. {F} auch nicht. [q+1]
-> Ein nasses Tuch über Mund und Nase ziehen
-: Es riecht nach altem Hemd, und es hilft. {W} hält die Luft an und dich im Auge. [q+1]
+Ein süßer Geruch liegt in der Luft, von dem dir die Knie weich werden, und du merkst, dass {F} längst aufgehört hat anzugreifen. Es muss nur noch abwarten, bis das, was es verströmt, die Arbeit für es erledigt hat. Der Wind kommt, soweit du es spüren kannst, von links.
+> Du wechselst mit {W} auf die Windseite.
+: Nach zehn Schritten könnt ihr wieder frei atmen, und nun ist es {F}, das seine eigene Medizin zu schmecken bekommt. [q+2]
+> Du holst tief Luft, um es schnell zu Ende zu bringen.
+: Wie du leider zu spät bemerkst, war das tiefe Luftholen der falsche Teil dieses Plans. [q-2]
+> <licht> Du lässt {W} den Dunst anzünden.
+: Man hört nur ein ganz leises „Wuff“, aber danach hat niemand auf der Wiese mehr Augenbrauen, und das gilt auch für {F}. [q+1]
+> Du ziehst dir ein nasses Tuch über Mund und Nase.
+: Es riecht nach altem Hemd, aber es hilft, und {W} hält einfach die Luft an und lässt dich dabei nicht aus den Augen. [q+1]
 # kampf.19 th=bh
-{F} ist einfach zu stark. Jeder Schlag, den {W} abfängt, schiebt es einen Schritt zurück. Aber {F} braucht nach jedem Schlag eine Pause, einen halben Atemzug, in dem es sich wieder aufrichtet.
-> In die Pausen schlagen
-: Ein Schlag von {F}, zwei von {W}. Es ist wie Tanzen mit einem Schrank. [q+2]
-> Kraft gegen Kraft
-: Es wird viel Staub aufgewirbelt. Als er sich legt, liegt {W} darunter. [q-2]
-> Es dazu bringen, auf etwas Hartes zu schlagen
-: {W} duckt sich, und der Brunnen hinter ihm bekommt, was es bekommen hätte. {F} schüttelt die Pfote. [q+2 list+1]
+{F} ist einfach zu stark, denn jeder Schlag, den {W} abfängt, schiebt es wieder einen Schritt weiter zurück. Allerdings braucht {F} danach auch jedes Mal einen halben Atemzug, bis es sich wieder aufgerichtet hat.
+> „Schlag zu, sobald es sich ausruht!“, rufst du.
+: Auf jeden Schlag von {F} kommen nun zwei von {W}, und es sieht beinahe so aus, als tanzte da jemand mit einem Schrank. [q+2]
+> Du lässt {W} mit aller Kraft dagegenhalten.
+: Dabei wird sehr viel Staub aufgewirbelt, und als er sich endlich gelegt hat, liegt {W} darunter. [q-2]
+> Du bringst {F} dazu, auf etwas Hartes zu schlagen.
+: {W} duckt sich, und der Brunnen hinter ihm bekommt ab, was ihm gegolten hat, sodass {F} sich fluchend die Pfote schüttelt. [q+2 list+1]
 # kampf.20 th=e
-Die Luft summt. {F} lädt sich auf, und jedes Haar auf deinen Armen zeigt in seine Richtung. Neben dir ragt ein alter Zaunpfahl aus Eisen aus der Erde.
-> {W} hinter den Eisenpfahl rufen
-: Der Blitz hat eine Schwäche für Eisen. Der Pfahl glüht, {W} nicht, und {F} ist leer. [q+2]
-> Schneller sein als der Blitz
-: Nein. [q-2]
-> <kraft> {W} den Pfahl herausreißen und werfen lassen
-: Er steckt jetzt vor {F} im Boden, und jeder Blitz geht artig dort hinein. {F} ist den Tränen nahe. [q+2]
-> Flach hinlegen, beide
-: Es donnert über euch hinweg. Ihr riecht beide etwas angebrannt, aber ihr seid noch da. [q+1]
+Die Luft beginnt zu summen, weil {F} sich auflädt, und jedes einzelne Haar auf deinen Armen zeigt bereits in seine Richtung. Dir bleiben nur ein paar Herzschläge, und neben dir ragt ein alter Zaunpfahl aus Eisen aus der Erde.
+> Du rufst {W} hinter den Eisenpfahl.
+: Blitze haben nun einmal eine Schwäche für Eisen, und so glüht am Ende der Pfahl und nicht {W}, während {F} vollkommen leer dasteht. [q+2]
+> „Du bist schneller als der Blitz, {W}!“, rufst du.
+: Das hat noch nie jemand geschafft, und {W} ist leider keine Ausnahme. [q-2]
+> <kraft> Du lässt {W} den Pfahl herausreißen und nach {F} werfen.
+: Er bleibt genau vor {F} im Boden stecken, und von da an fährt jeder Blitz brav dort hinein, bis {F} den Tränen nahe ist. [q+2]
+> Du wirfst dich mit {W} flach auf den Boden.
+: Es donnert über euch hinweg, und auch wenn ihr danach beide etwas angebrannt riecht, seid ihr doch noch da. [q+1]
 # kampf.21 th=mk
-{F} kämpft nicht wie ein Tier. Es kämpft wie jemand, der ein altes Lied aufsagt. Jede Bewegung hat ihren Platz. Nach dem dritten Vers weißt du, wie der vierte geht.
-> {W} im vierten Vers dazwischengehen lassen
-: Dort, wo die Pause ist, steht plötzlich {W}. {F} verliert den Takt und zum ersten Mal die Haltung. [q+2]
-> Dich verneigen, wenn die Strophe endet
-: {F} hält inne. Es erwidert die Verneigung. Danach ist der Kampf ein anderer, beinahe eine Unterhaltung. [q+1 gnade+1]
-> Dagegenhalten, so laut und wild ihr könnt
-: Es kennt auch die Strophe für laute, wilde Gegner. [q-2]
+{F} kämpft nicht wie ein Tier, sondern wie jemand, der ein altes Lied aufsagt, bei dem jede Bewegung ihren festen Platz hat. Du siehst aufmerksam zu, und nach der dritten Strophe weißt du genau, wie die vierte gehen wird.
+> „Geh mitten in der vierten Strophe dazwischen“, sagst du zu {W}.
+: Genau dort, wo die Pause sein müsste, steht plötzlich {W}, und {F} verliert den Takt und zum ersten Mal auch die Haltung. [q+2]
+> Du verneigst dich, als die Strophe zu Ende ist.
+: {F} hält inne und erwidert die Verneigung, und was danach kommt, ist beinahe schon eher eine Unterhaltung als ein Kampf. [q+1 gnade+1]
+> Du lässt {W} so laut und so wild dagegenhalten, wie es nur kann.
+: Wie sich zeigt, kennt {F} auch eine Strophe für laute und wilde Gegner. [q-2]
 # kampf.22 th=jr
-{F} lässt euch nicht aus den Augen. Jedes Mal, wenn {W} zurückweicht, wird es schneller. Jedes Mal, wenn {W} stehen bleibt, bleibt es auch stehen. Es ist eine sehr alte Regel, und einer von euch hat sie gerade verstanden.
-> „Nicht weichen. Geh auf es zu.“
-: Ein Schritt nach vorn. Noch einer. In den Augen von {F} dreht sich etwas um. Auf einmal ist es selbst die Beute. [q+2]
-> „Weg hier, und dann von der Seite!“
-: Wegrennen kann {F} besser lesen als ihr. Es ist schon da, als {W} ankommt. [q-2]
-> Stehen bleiben und warten, wer zuerst blinzelt
-: Eine Ewigkeit. Dann schüttelt {F} den Kopf, als hätte es eine Fliege geärgert. [q+1]
+{F} lässt euch keinen Moment aus den Augen, und jedes Mal, wenn {W} zurückweicht, wird es schneller. Sobald {W} aber stehen bleibt, bleibt es ebenfalls stehen, und da erkennst du, dass hier eine sehr alte Regel gilt, die man nur kennen muss.
+> „Weich nicht zurück, sondern geh auf es zu“, sagst du.
+: {W} geht einen Schritt nach vorn und dann noch einen, und in den Augen von {F} siehst du, wie aus dem Jäger auf einmal die Beute wird. [q+2]
+> „Weg hier, und dann von der Seite!“, rufst du.
+: Mit Davonlaufen kennt {F} sich besser aus als ihr, und so ist es längst da, als {W} auf der anderen Seite ankommt. [q-2]
+> Du lässt {W} stehen bleiben und wartest, wer zuerst blinzelt.
+: Es dauert eine Ewigkeit, bis {F} den Kopf schüttelt, als hätte es nur eine Fliege geärgert, und den Blick abwendet. [q+1]
 # kampf.23 th=s
-{F} will gar nicht kämpfen. Man sieht es an jedem Schlag, er kommt immer ein wenig zu spät und tut immer ein wenig zu wenig weh. Aber irgendetwas zwingt es. Es sieht dich an, als wüsstest du vielleicht einen Ausweg.
-> „Du musst das nicht tun.“
-: Es bleibt stehen. Etwas in ihm ringt mit etwas anderem. {W} tritt vor und stupst es an, ganz leicht, und es kippt um vor Erleichterung. [q+2 gnade+1]
-> <heil> {W} sich danebensetzen lassen
-: Ihr seht zwei Wesen dabei zu, wie sie nebeneinander im Gras sitzen. Es ist der stillste Teil des Kampfes, und er entscheidet ihn. [q+2]
-> Es schnell und hart beenden
-: Es wehrt sich nicht richtig. Das macht es nicht leichter. [q+1 gnade-1]
+{F} will eigentlich gar nicht kämpfen, und das merkst du an jedem seiner Schläge, die immer ein wenig zu spät kommen und ein wenig zu sanft sind. Trotzdem hört es nicht auf, als würde es dazu gezwungen, und dabei sieht es dich an, als wüsstest du vielleicht einen Ausweg.
+> „Du musst das nicht tun“, sagst du.
+: Es bleibt stehen und ringt mit sich, bis {W} vortritt und es ganz leicht anstupst, und da kippt es vor lauter Erleichterung einfach um. [q+2 gnade+1]
+> <heil> Du lässt {W} sich neben es setzen.
+: Und so sitzen die beiden nebeneinander im Gras, und auch wenn es der stillste Teil des Kampfes ist, entscheidet er ihn. [q+2]
+> Du bringst es schnell und hart zu Ende.
+: Es wehrt sich nicht einmal richtig, und das macht es dir nicht leichter, sondern schwerer. [q+1 gnade-1]
 # kampf.24
-Die Sonne steht tief, genau hinter {F}. {W} blinzelt und trifft daneben, einmal, zweimal. Du legst die Hand über die Augen und siehst, wie lang die Schatten geworden sind.
-> „Dreht euch! Bring es dazu, in die Sonne zu sehen!“
-: Ein halber Kreis, und jetzt blinzelt {F}. {W} hat auf einmal sehr viel Zeit. [q+2]
-> „Achte auf seinen Schatten!“
-: {W} schaut auf den Boden statt in das Licht. Der Schatten verrät jeden Schlag, bevor er kommt. [q+2]
-> „Mach die Augen auf!“
-: Das ist kein Rat. {W} macht sie trotzdem auf und sieht nur Weiß. [q-1]
+Die Sonne steht tief und genau hinter {F}, sodass {W} geblendet ist und schon zum zweiten Mal danebentrifft. Du legst dir die Hand über die Augen, um überhaupt etwas zu erkennen, und siehst, wie lang die Schatten auf dem Boden geworden sind.
+> „Dreht euch, bis die Sonne in seinen Augen steht!“, rufst du.
+: Nach einem halben Kreis ist es {F}, das blinzeln muss, und {W} hat auf einmal sehr viel Zeit. [q+2]
+> „Achte auf seinen Schatten!“, rufst du.
+: {W} sieht nun auf den Boden statt in das Licht, und dort verrät sich jeder Schlag schon, bevor er kommt. [q+2]
+> „Mach die Augen auf!“, rufst du.
+: Ein guter Rat ist das nicht, aber {W} befolgt ihn trotzdem und sieht danach nur noch Weiß. [q-1]
 # kampf.25
-{F} hat {W} gepackt und drückt zu. {W} strampelt, dann strampelt es weniger. Es sind vielleicht noch zehn Sekunden. Zu deinen Füßen liegt ein Eimer, und im Eimer ist, dem Geruch nach, Fischabfall.
-> Den Eimer über {F} ausleeren
-: Es gibt Dinge, über die man lange nicht hinwegkommt. {F} lässt alles los, um sich das Gesicht zu wischen. [q+2 list+1]
-> „Beiß zu, {W}!“
-: {W} beißt. {F} brüllt. Der Griff lockert sich um genau das, was nötig ist. [q+1]
-> Mit bloßen Händen an {F} zerren
-: Du bist sehr tapfer und wiegst so viel wie ein Bein von {F}. Es sind keine zehn Sekunden mehr. [q-1 mut+1]
-> Warten, ob {W} sich selbst befreit
-: Fünf Sekunden. Drei. Es befreit sich nicht. [q-2 b-1]
+{F} hat {W} gepackt und drückt zu, und {W} strampelt zuerst heftig und dann immer schwächer, sodass euch vielleicht noch zehn Sekunden bleiben. Zu deinen Füßen steht ein Eimer, der dem Geruch nach voller Fischabfälle ist.
+> Du leerst den Eimer über {F} aus.
+: Es gibt Dinge, über die man lange nicht hinwegkommt, und {F} lässt sofort alles los, um sich das Gesicht zu wischen. [q+2 list+1]
+> „Beiß zu, {W}!“, rufst du.
+: {W} beißt, so fest es noch kann, und {F} brüllt auf, und dabei lockert sich der Griff gerade so weit, wie es nötig ist. [q+1]
+> Du zerrst mit bloßen Händen an {F}.
+: Das ist zwar sehr tapfer, aber du wiegst ungefähr so viel wie eines seiner Beine, und zehn Sekunden sind es nun auch nicht mehr. [q-1 mut+1]
+> Du wartest ab, ob {W} sich selbst befreien kann.
+: Du zählst von fünf herunter bis eins, und es kann sich nicht befreien. [q-2 b-1]
 # kampf.26
-Zuschauer sind gekommen, sie kommen immer. Ein Kind hat sich nach vorn gedrängt und steht jetzt viel zu nah. {F} holt gerade aus, und wenn {W} ausweicht, trifft der Schlag den Falschen.
-> Zu dem Kind hechten
-: Du hast es, ihr rollt durch den Staub. {W} kann jetzt ausweichen und tut es, und der Gegenschlag sitzt. [q+1 gnade+2]
-> {W} den Schlag nehmen lassen
-: {W} hat das Kind auch gesehen. Es bleibt stehen, bevor du etwas sagst. Es tut dir mehr weh als alles heute. [q-1 b+2 gnade+1]
-> „Ausweichen!“
-: {W} hört zum ersten Mal nicht auf dich. Es stellt sich davor. Später wird es dich lange ansehen. [q-2 b-1]
+Wie immer sind Zuschauer gekommen, und ein Kind hat sich so weit nach vorn gedrängt, dass es viel zu nah am Geschehen steht. In diesem Augenblick holt {F} aus, und wenn {W} jetzt ausweicht, dann trifft der Schlag jemanden, der mit alldem gar nichts zu tun hat.
+> Du hechtest zu dem Kind.
+: Du bekommst es zu fassen und rollst mit ihm durch den Staub, und weil {W} nun ausweichen kann, sitzt auch der Gegenschlag. [q+1 gnade+2]
+> Du lässt {W} den Schlag nehmen.
+: {W} hat das Kind ebenfalls gesehen und bleibt stehen, noch bevor du etwas sagst, und das tut dir mehr weh als alles andere an diesem Tag. [q-1 b+2 gnade+1]
+> „Weich aus!“, rufst du.
+: Zum ersten Mal hört {W} nicht auf dich, sondern stellt sich davor, und später am Abend wird es dich deswegen sehr lange ansehen. [q-2 b-1]
 # kampf.27
-{F} weicht zurück, und {W} setzt nach, und {F} weicht weiter zurück. Es geht zu leicht. Ihr seid schon fast in der engen Gasse, und dort wäre für {W} kein Platz mehr, sich zu drehen.
-> „Stopp. Keinen Schritt weiter.“
-: {W} steht wie angewurzelt. Aus der Gasse kommt ein enttäuschtes Knurren und dann, weil ihm nichts Besseres einfällt, {F} selbst. Genau vor {W}. [q+2]
-> „Hinterher!“
-: In der Gasse ist es sehr eng, sehr dunkel und sehr schnell vorbei. [q-2]
-> <licht> {W} in die Gasse leuchten lassen
-: Man sieht alles: die Falle, die Kisten, {F} mit erhobener Pfote. Es ist eine peinliche Situation. [q+2]
+{F} weicht zurück, und sobald {W} nachsetzt, weicht es noch ein Stück weiter zurück, und das geht dir alles ein wenig zu leicht. Ihr seid schon fast in einer engen Gasse, in der {W} keinen Platz mehr hätte, um sich umzudrehen.
+> „Halt, keinen Schritt weiter“, sagst du.
+: {W} bleibt wie angewurzelt stehen, und nach einem enttäuschten Knurren kommt {F} selbst aus der Gasse heraus, weil ihm nichts Besseres mehr einfällt. [q+2]
+> „Hinterher!“, rufst du.
+: In der Gasse ist es sehr eng und sehr dunkel, und vor allem ist es dort sehr schnell vorbei. [q-2]
+> <licht> Du lässt {W} in die Gasse hineinleuchten.
+: Nun sieht man alles, die Falle und die Kisten und {F} mit erhobener Pfote, und das ist für {F} eine ausgesprochen peinliche Situation. [q+2]
 # kampf.28
-Für einen Moment hören beide auf. Sie atmen. {F} sieht auf das Blut an seiner Pfote, und du weißt nicht, wessen es ist. Es ist die Art von Pause, in der man noch etwas sagen kann.
-> „Reicht das nicht?“
-: {F} überlegt wirklich. Als es wieder angreift, fehlt etwas. Der Wille vielleicht. [q+1 gnade+1]
-> {W} in Ruhe Luft holen lassen
-: Drei tiefe Züge. Als {F} kommt, ist {W} so wach wie am Anfang. [q+1]
-> Die Pause brechen und zuschlagen
-: Es ist wirksam und nicht schön. {F} hatte dir gerade geglaubt. [q+2 gnade-1]
-> Selbst eine Pause machen und nach dem Beutel sehen
-: Als du aufsiehst, ist {F} viel näher, als es war. [q-2]
+Für einen Moment hören beide auf und ringen nach Luft, und {F} betrachtet das Blut an seiner Pfote, von dem du nicht weißt, wessen Blut es ist. Es ist eine von diesen Pausen, in denen man noch etwas sagen kann.
+> „Reicht das nicht allmählich?“, fragst du.
+: {F} scheint darüber wirklich nachzudenken, und als es dann doch wieder angreift, fehlt etwas, vielleicht der Wille. [q+1 gnade+1]
+> Du lässt {W} in Ruhe zu Atem kommen.
+: Drei tiefe Atemzüge genügen, und als {F} wieder angreift, ist {W} so wach wie ganz am Anfang. [q+1]
+> Du nutzt die Pause und lässt {W} zuschlagen.
+: Das wirkt zwar, aber schön ist es nicht, denn {F} hatte dir gerade angefangen zu vertrauen. [q+2 gnade-1]
+> Du siehst in der Zwischenzeit in deinem Beutel nach.
+: Als du wieder aufblickst, ist {F} sehr viel näher, als es eben noch war. [q-2]
 
 // ===== NACH DEM KAMPF: SIEG =====
 # siegwild.1
-{F} liegt im Gras und sieht zu {W} hinauf. Es ist nicht böse. Es ist die Art, wie man jemanden ansieht, der endlich einmal zugehört hat. {W} tritt einen Schritt zurück und lässt ihm Platz.
-> Ihm aufhelfen
-: Es kommt auf die Beine, wackelig, und geht keine zwei Schritte weit fort. Dann noch einmal zwei Schritte, in eure Richtung. [p+ gnade+1]
-> Seine Wunden versorgen und es gehen lassen
-: Es sieht sich am Waldrand noch einmal um. Du hast so ein Gefühl, dass es sich euren Geruch merkt. [p~ gnade+1]
-> Weitergehen
-: Hinter euch richtet es sich langsam auf. Es folgt euch nicht. [mut+1]
+{F} liegt im Gras und blickt zu {W} hinauf, aber nicht böse, sondern eher so, wie man jemanden ansieht, der einem endlich einmal zugehört hat. {W} tritt einen Schritt zurück, um ihm Platz zu lassen, und sieht dann fragend zu dir herüber.
+> Du hilfst ihm auf.
+: Es kommt wackelig auf die Beine und geht zwei Schritte von euch weg, und nach kurzem Überlegen macht es wieder zwei Schritte in eure Richtung. [p+ gnade+1]
+> Du versorgst seine Wunden und lässt es gehen.
+: Am Waldrand sieht es sich noch einmal nach euch um, und du hast so ein Gefühl, dass es sich euren Geruch gemerkt hat. [p~ gnade+1]
+> Du gehst mit {W} weiter.
+: Hinter euch richtet es sich langsam wieder auf, und auch als ihr euch umdreht, folgt es euch nicht. [mut+1]
 # siegwild.2
-Es ist vorbei. {F} hat den Kopf gesenkt, und der Wald macht wieder Geräusche. Unter der Stelle, die es verteidigt hat, schimmert etwas im Laub.
-> Nachsehen
-: Ein kleiner Vorrat, sorgsam versteckt: Beeren, eine Glocke, ein Milchzahn. Du nimmst nur die Beeren und deckst den Rest wieder zu. [i+beeren p~]
-> {F} fragen, was es da bewacht
-: Es schiebt das Laub beiseite. Ein leeres Nest. Es ist schon lange leer. Ihr sitzt eine Weile zusammen davor. Dann geht es mit euch. [p+ gnade+1]
-> Alles nehmen
-: Silber ist auch dabei. {F} sieht zu und rührt sich nicht. Es prägt sich nur alles ein. [s+5 p! gnade-1]
+Es ist vorbei, und während {F} den Kopf senkt, kehren allmählich auch die Geräusche der Umgebung zurück. Dort, wo es die ganze Zeit gestanden hat und nicht weichen wollte, siehst du nun etwas aus der Erde hervorschauen.
+> Du siehst nach, was dort versteckt ist.
+: Es ist ein kleiner, sorgsam angelegter Vorrat aus Beeren, einer Glocke und einem Milchzahn, und du nimmst nur ein paar von den Beeren und deckst den Rest wieder zu. [i+beeren p~]
+> Du fragst {F}, was es da bewacht.
+: Es schiebt die Erde beiseite und zeigt dir ein Nest, das schon lange leer sein muss, und nachdem ihr eine Weile zusammen davorgesessen habt, geht es mit euch. [p+ gnade+1]
+> Du nimmst alles mit, was du findest.
+: Es ist sogar Silber dabei, und {F} sieht dir zu, ohne sich zu rühren, und prägt sich dabei nur alles sehr genau ein. [s+5 p! gnade-1]
 # siegwild.3
-{W} steht noch, schwer atmend, und {F} steht auch noch, und dann fangen beide gleichzeitig an zu gähnen. Der Kampf ist aus, ohne dass jemand es beschlossen hätte.
-> Dein Brot in drei Teile brechen
-: Man isst schweigend. Am Ende leckt {F} sich das Maul und schaut fragend, wohin es jetzt geht. [p+]
-> {W} loben, bis es sich windet
-: {W} tut, als wäre das nichts gewesen. Es geht die nächste Stunde auf Zehenspitzen. [b+1 mut+1]
-> Den Weg freimachen
-: {F} geht an euch vorbei, so nah, dass sein Fell deine Hand streift. Es war keine Absicht. Oder doch. [p~]
+{W} steht noch immer schwer atmend da, und {F} steht auch noch, und dann müssen beide im selben Moment gähnen. Damit ist der Kampf offenbar zu Ende, ohne dass ihn jemand für beendet erklärt hätte, und nun sehen sie beide dich an.
+> Du brichst dein Brot in drei Teile.
+: Ihr esst schweigend, und als nichts mehr übrig ist, leckt sich {F} das Maul und will offenbar wissen, wohin es jetzt geht. [p+]
+> Du lobst {W} so lange, bis es sich windet.
+: {W} tut zwar so, als wäre das alles nichts gewesen, aber die nächste Stunde geht es auf Zehenspitzen. [b+1 mut+1]
+> Du trittst zur Seite und machst den Weg frei.
+: {F} geht so nah an euch vorbei, dass es deine Hand streift, und du überlegst noch lange, ob das wohl Absicht war. [p~]
 # siegfig.1
-{F} liegt am Boden, und {G} lässt sich daneben auf die Knie fallen, als hätte {G.er} den Rest der Welt vergessen. „Steh auf“, flüstert {G.er}. „Bitte steh auf.“ {F} hebt den Kopf, nur ein wenig. Es reicht.
+{F} liegt am Boden, und {G} lässt sich daneben auf die Knie fallen, als hätte {G.er} den Rest der Welt vergessen. „Steh auf“, flüstert {G.er}, „bitte steh auf“, und {F} hebt immerhin ein wenig den Kopf, und mehr wollte {G.er} gar nicht wissen.
 
-{G} sieht zu dir hoch. „Na los“, sagt {G.er}. „Bring es zu Ende.“
-> {G.ihm} die Hand reichen
-: {G} starrt die Hand an, als wäre sie eine Falle. Dann nimmt {G.er} sie. [G+2 gnade+1]
+Erst danach fällt {G.ihm} wieder ein, dass du auch noch da bist. „Na los“, sagt {G.er} und sieht zu dir hoch, „bring es zu Ende.“
+> Du reichst {G.ihm} die Hand.
+: {G} starrt sie an, als wäre sie eine Falle, und es dauert sehr lange, aber dann greift {G.er} danach. [G+2 gnade+1]
 ~G {G.ihm} die Hand gereicht hast, als {G.er} am Boden lag
-> <i:salbe> {F} versorgen
-: „Warum?“, fragt {G}. Du bist beschäftigt und antwortest nicht. {F} leckt dir über die Finger. [i- G+3 gnade+2 F:dank:G]
+> <i:salbe> Du holst die Salbe heraus und versorgst {F}.
+: {G} will wissen, warum du das tust, aber du bist beschäftigt und antwortest nicht, und währenddessen leckt {F} dir über die Finger. [i- G+3 gnade+2 F:dank:G]
 ~G {G.sein}en Gefährten versorgt hast, nachdem ihr gekämpft hattet
-> „Verschwinde. Und komm nicht wieder.“
-: {G} hebt {F} hoch, so schwer es ist, und trägt es davon. {G.Er} dreht sich nicht um. Noch nicht. [G-1 mut+1 F:rache:G]
+> „Verschwinde und komm nicht wieder“, sagst du.
+: {G} hebt {F} hoch, so schwer es auch ist, und trägt es davon, ohne sich noch einmal umzudrehen, jedenfalls heute nicht. [G-1 mut+1 F:rache:G]
 ~G {G.ihn} davongejagt hast
 # siegfig.2
-Stille. {G} steht mit hängenden Armen da. Ohne {F} neben sich wirkt {G.er} plötzlich viel kleiner. „Das war alles, was ich hatte“, sagt {G.er}, mehr zu sich selbst.
-> Fragen, warum {G.er} das alles tut
-: Erst lacht {G}. Dann erzählt {G.er}, und es dauert länger, als der Kampf gedauert hat. Du verstehst es nicht ganz. Du verstehst genug. [G+2 spur+2 gnade+1]
+Danach ist es sehr still. {G} steht mit hängenden Armen da und wirkt, seit {F} nicht mehr kämpfend neben {G.ihm} steht, auf einmal viel kleiner als vorher. „Das war alles, was ich hatte“, sagt {G.er}, und es klingt, als spräche {G.er} dabei mehr mit sich selbst als mit dir.
+> Du fragst, warum {G.er} das alles tut.
+: Zuerst lacht {G} nur, doch dann erzählt {G.er}, und zwar länger, als der ganze Kampf gedauert hat, und auch wenn du nicht alles davon verstehst, verstehst du doch genug. [G+2 spur+2 gnade+1]
 ~G zugehört hast, nachdem alles vorbei war
-> {G.ihm} das Silber abnehmen
-: Es ist nicht viel. {G} hilft dir sogar, die Tasche zu öffnen. [s+6 G-2 list+1]
-> Gehen, ohne etwas zu sagen
-: Nach zwanzig Schritten hörst du {G} rufen: „Das nächste Mal!“ Es klingt fast wie eine Bitte. [G-1 mut+1]
+> Du nimmst {G.ihm} das Silber ab.
+: Viel ist es nicht, und das Beschämende daran ist, dass {G} dir sogar noch hilft, die Tasche zu öffnen. [s+6 G-2 list+1]
+> Du gehst, ohne etwas zu sagen.
+: Nach zwanzig Schritten hörst du {G} rufen, dass es beim nächsten Mal anders ausgehen wird, und es klingt fast wie eine Bitte. [G-1 mut+1]
 # siegfig.3
-{F} gibt auf, und es gibt vor allem {G} auf. Es sieht {G.ihn} an, dann {W}, und dann setzt es sich hin, genau in die Mitte zwischen euch. {G} wird rot vor Wut. „Komm sofort her!“ {F} rührt sich nicht.
-> „Lass es selbst entscheiden.“
-: {F} denkt lange nach. Dann geht es zurück zu {G}, aber langsam, und mit einem Blick, der sagt: Das war das letzte Mal. {G} hat ihn gesehen. [G+1 gnade+1]
+{F} gibt auf, und wie es aussieht, gibt es dabei vor allem {G} auf, denn es sieht erst {G.ihn} an und dann {W} und setzt sich schließlich genau in die Mitte zwischen euch. „Komm sofort her!“, ruft {G} mit hochrotem Gesicht, aber {F} rührt sich nicht von der Stelle.
+> „Lass es doch selbst entscheiden“, sagst du.
+: Es denkt lange nach und geht dann zurück zu {G}, aber mit einem Blick, der deutlich sagt, dass das hier das letzte Mal war, und {G} hat diesen Blick gesehen. [G+1 gnade+1]
 ~G {G.sein}em Gefährten die Wahl gelassen hast
-> Ihm einen Platz bei euch anbieten
-: {F} steht auf. {G} öffnet den Mund und schließt ihn wieder. Es geht keine drei Atemzüge, dann seid ihr einer mehr. [p+ G-3 F:rache:G]
+> Du bietest ihm einen Platz bei euch an.
+: {F} steht auf und kommt zu euch herüber, während {G} den Mund öffnet und wieder schließt. Damit seid ihr nun einer mehr. [p+ G-3 F:rache:G]
 ~G {G.ihm} den einzigen Gefährten genommen hast
-> Dich um {W} kümmern und die beiden allein lassen
-: Als du aufsiehst, sind sie fort. Im Staub sind zwei Spuren, weit auseinander, und nach einer Weile etwas näher. [b+1 h]
+> Du kümmerst dich um {W} und lässt die beiden allein.
+: Als du wieder aufsiehst, sind sie fort, und im Staub führen zwei Spuren davon, die erst weit auseinander liegen und nach einer Weile etwas näher zusammenrücken. [b+1 h]
 
 // ===== NACH DEM KAMPF: NIEDERLAGE =====
 # nieder.1 wo=d
-Du kommst zu dir, und es riecht nach Heu. {W} liegt neben dir, verbunden, und schläft. Eine Bäuerin rührt in einem Topf. „Zwei Tage“, sagt sie, ohne sich umzudrehen. „Jemand hat euch vor meine Tür gelegt. Hat geklopft und war fort.“
-> Fragen, wie es ausgesehen hat
-: „Groß“, sagt sie. „Und es sah aus, als täte es ihm leid.“ [spur+1 h uhr+1]
-> Aufstehen und sofort weiter
-: Beim dritten Versuch klappt es. Sie packt dir Beeren ein und schüttelt dabei den Kopf. [i+beeren mut+1]
-> Bleiben, bis {W} wieder laufen kann
-: Du melkst, du mistest, du schläfst. Am vierten Tag steht {W} in der Tür und wartet auf dich. [hh uhr+2 gnade+1]
+Als du zu dir kommst, riecht es nach Heu, und {W} liegt frisch verbunden neben dir und schläft. Am Herd steht eine Bäuerin und rührt in einem Topf. „Zwei Tage“, sagt sie, ohne sich nach dir umzudrehen. „So lange ist es her, dass jemand euch vor meine Tür gelegt hat, und als ich aufgemacht habe, war er schon wieder fort.“
+> Du fragst, wie dieser Jemand ausgesehen hat.
+: „Groß“, sagt sie nach einigem Nachdenken, „und von hinten sah es so aus, als täte es ihm leid.“ [spur+1 h uhr+1]
+> Du stehst auf und willst sofort weiter.
+: Beim dritten Versuch gelingt dir das sogar, und sie packt dir Beeren für unterwegs ein und schüttelt dabei den Kopf. [i+beeren mut+1]
+> Du bleibst, bis {W} wieder laufen kann.
+: Du melkst ihre Kühe und mistest den Stall aus, und dazwischen schläfst du viel, bis am vierten Tag {W} in der Tür steht und auf dich wartet. [hh uhr+2 gnade+1]
 # nieder.2 wo=d
-Verloren. Das Wort hat einen Geschmack, wie Blut und Staub. {F} hat euch nicht verfolgt. Es hat euch angesehen, und dann hat es sich umgedreht, als wärt ihr die Mühe nicht mehr wert. Dein Beutel ist leichter als vorhin.
-> Suchen, was fehlt
-: Das Silber. Alles, was lose war. Dafür findest du im Gras einen Tiegel, den jemand anderes hier verloren hat, an einem ähnlichen Tag. [s-6 i+salbe]
-> {W} tragen
-: Es ist schwer, und dir zittern die Knie, und du setzt es kein einziges Mal ab. [b+2 gnade+1]
+Ihr habt verloren, und das schmeckt nach Blut und Staub. Am schlimmsten ist, dass man euch nicht einmal verfolgt hat, sondern sich einfach umdrehte und ging, als wärt ihr die Mühe nicht wert. Erst nach einer Weile merkst du, dass auch dein Beutel leichter ist als vorhin.
+> Du suchst im Gras nach dem, was fehlt.
+: Das Silber ist fort, aber dafür findest du einen Tiegel Salbe, den hier jemand anderes verloren haben muss, vermutlich an einem ganz ähnlichen Tag. [s-6 i+salbe]
+> Du nimmst {W} auf den Arm und trägst es.
+: Es ist schwer, und dir zittern schon bald die Knie, aber du setzt es auf dem ganzen Weg kein einziges Mal ab. [b+2 gnade+1]
 ~W wurde nach einer Niederlage bei {O} den ganzen Weg getragen
-> Dir schwören, dass das nie wieder passiert
-: Schwüre sind billig. Aber dieser hier hält dich in der Nacht warm. [mut+2]
+> Du schwörst dir, dass das nie wieder geschehen wird.
+: Schwüre sind zwar billig, aber dieser hier hält dich wenigstens die ganze Nacht über warm. [mut+2]
 # nieder.3 wo=d
-Du wachst in einem Käfig auf Rädern auf. Die Straße rumpelt unter dir. Vorn auf dem Bock sitzen zwei Gestalten und streiten darüber, was ihr wert seid. „Der Mensch nichts“, sagt die eine. „Aber das Wesen da hinten.“
-> <list> {W} den Schlüssel holen lassen
-: Eine Pfote, ein Klimpern, ein sanfter Klick. Bis sie es merken, seid ihr zwei Hügel weiter. [b+1 list+1]
-> Den Boden durchtreten
-: Das dritte Brett gibt nach. Ihr fallt auf die Straße und liegt still, bis das Rumpeln verklungen ist. [v+1 mut+1]
-> Die beiden gegeneinander aufhetzen
-: „Hat er dir vom anderen Käufer erzählt?“, fragst du leise. Zehn Minuten später liegen beide im Graben, und der Schlüssel steckt. [list+2 s+3]
+Du wachst in einem Käfig auf, der auf Rädern steht und über eine schlechte Straße rumpelt. Vorn auf dem Bock streiten sich zwei Gestalten darüber, was sie für euch bekommen werden. „Der Mensch bringt gar nichts“, sagt die eine, „aber für das Wesen da hinten zahlen sie uns, was wir wollen.“
+> <list> Du lässt {W} den Schlüssel stehlen.
+: Du hörst nur ein Klimpern und ein sanftes Klicken, und bis die beiden etwas davon merken, seid ihr schon zwei Hügel weiter. [b+1 list+1]
+> Du trittst so lange gegen den Boden, bis er nachgibt.
+: Beim dritten Brett ist es so weit, und ihr fallt auf die Straße und bleibt still liegen, bis das Rumpeln in der Ferne verklungen ist. [v+1 mut+1]
+> Du hetzt die beiden gegeneinander auf.
+: „Hat er dir eigentlich von dem anderen Käufer erzählt?“, fragst du, und zehn Minuten später liegen beide im Graben, und der Schlüssel steckt. [list+2 s+3]
 # nieder.4 wo=o
-In {O} wissen sie es schon. Niemand lacht. Das wäre leichter. Ein Kind bringt dir Wasser und fragt, ob es sehr wehgetan hat, zu verlieren. {A} steht in der Tür und wartet, was du antwortest.
-> „Ja.“
-: Das Kind nickt sehr ernst. „Mir auch immer“, sagt es. {A} setzt sich neben dich, und eine Weile sagt niemand etwas. [A+1 gnade+1 h]
-> „Beim nächsten Mal nicht.“
-: {A} lächelt nicht, aber {A.er} schiebt dir den besseren Stuhl hin. [mut+1 A+1]
-> „Es war Absicht.“
-: Das Kind glaubt dir. {A} nicht. {A.Er} sagt es nicht, und dafür bist du {A.ihm} dankbar. [list+1]
+In {O} wissen sie bereits, wie es ausgegangen ist, und dass niemand darüber lacht, macht es nur schlimmer. Ein Kind bringt dir einen Becher Wasser und möchte wissen, ob es sehr wehtut, wenn man verliert, und {A}, {A.der} in der Tür stehen geblieben ist, wartet offensichtlich ebenfalls auf deine Antwort.
+> „Ja“, sagst du.
+: „Mir auch immer“, sagt das Kind und nickt sehr ernst. Dann setzt sich {A} neben dich, und eine Weile sagt niemand mehr etwas. [A+1 gnade+1 h]
+> „Beim nächsten Mal wird es nicht wehtun“, sagst du.
+: {A} lächelt darüber zwar nicht, aber {A.er} schiebt dir den besseren Stuhl hin. [mut+1 A+1]
+> „Das war Absicht“, sagst du.
+: Das Kind glaubt dir das sofort, und {A} glaubt es dir kein bisschen, aber {A.er} sagt nichts dazu, und dafür bist du {A.ihm} sehr dankbar. [list+1]
 # nieder.5 wo=d
-Ihr seid einen Hang hinuntergestürzt, und das hat euch gerettet. Hier unten ist es still. Zwischen den Farnen steht eine Tür im Fels, die von oben niemand sehen kann. Sie ist nur angelehnt.
-> Hineingehen
-: Ein Unterschlupf, seit Jahren verlassen, das Bett noch gemacht. An der Wand steht: „Wer das findet, hat wohl auch verloren. Nimm, was du brauchst.“ [hh i+laterne]
-> Erst rufen
-: „Komm rein“, sagt niemand. Aber es klang freundlich. Ihr schlaft tief, und am Morgen ist Feuer im Ofen. [h F:geheim i+honig]
-> Lieber draußen bleiben
-: Der Farn ist weich genug. {W} legt sich so, dass du den Hang nicht sehen musst. [b+1]
+Ihr seid einen Hang hinuntergestürzt, und das hat euch vermutlich das Leben gerettet, denn hier unten sucht euch niemand. Zwischen den Farnen entdeckst du eine Tür im Fels, die man von oben unmöglich sehen kann, und als du die Hand daranlegst, merkst du, dass sie nur angelehnt ist.
+> Du gehst hinein.
+: Dahinter liegt ein verlassener Unterschlupf mit einem gemachten Bett, und an der Wand steht, dass jeder, der das hier findet, wohl auch verloren hat und sich nehmen soll, was er braucht. [hh i+laterne]
+> Du rufst zuerst, ob jemand da ist.
+: „Komm herein“, antwortet dir eine freundliche Stimme, obwohl drinnen niemand ist, und als ihr am nächsten Morgen aufwacht, brennt im Ofen schon ein Feuer. [h F:geheim i+honig]
+> Du bleibst lieber draußen.
+: Der Farn ist auch weich genug, und {W} legt sich so neben dich, dass du den Hang nicht mehr ansehen musst. [b+1]
 
 // ===== WARNUNG UND ABSCHIED =====
 # tod.warnung1
-{W} liegt da, und das Blut hört nicht auf. Es versucht noch immer aufzustehen, weil du es bist, der es braucht. Seine Beine gehorchen nicht mehr. Du kniest dich hin und spürst unter der Hand, wie das Herz stolpert.
+{W} liegt am Boden, und das Blut hört nicht auf zu fließen. Trotzdem versucht es noch immer aufzustehen, weil du es bist, der es braucht, nur gehorchen ihm die Beine nicht mehr. Als du dich zu ihm kniest, spürst du unter deiner Hand, wie sein Herz stolpert.
 
-Du bist nicht dumm. Du weißt, was du siehst. Noch ein einziger Fehler, und {W} stirbt hier.
-> Alles abbrechen und {W} auf den Armen wegtragen
-: Du rennst, und es ist dir egal, wer dich dabei sieht. Hinter dir fällt etwas, das du verloren hast. Unter deiner Hand schlägt das Herz weiter. [gerettet s-3 b+1]
-> <i:salbe> Die Salbe auf die Wunde pressen und verschwinden
-: Es brennt, {W} schreit, und Schreien ist gut. Schreien ist Leben. Du trägst es fort, ohne dich umzusehen. [i- gerettet b+1]
-> {W} bitten, noch einmal aufzustehen
-: Und {W} steht auf. Für dich. Es macht einen Schritt nach vorn, dann noch einen. Den dritten nicht mehr. [stirbt]
+Du musst dir nichts vormachen, denn du weißt genau, was du da siehst. Wenn du jetzt noch einen einzigen Fehler machst, dann stirbt {W} hier.
+> Du brichst alles ab und trägst {W} auf den Armen fort.
+: Du rennst, ohne darauf zu achten, wer dich dabei sieht oder was dir unterwegs aus der Tasche fällt, denn unter deiner Hand schlägt das Herz noch, und das ist alles, was zählt. [gerettet s-3 b+1]
+> <i:salbe> Du presst die Salbe auf die Wunde und bringst {W} fort.
+: Es brennt so sehr, dass {W} aufschreit, und du bist froh darüber, denn wer schreit, der lebt noch, und dann trägst du es davon, ohne dich umzusehen. [i- gerettet b+1]
+> Du bittest {W}, noch ein einziges Mal aufzustehen.
+: Und {W} steht tatsächlich auf, weil du es darum gebeten hast, und geht einen Schritt und dann noch einen, aber den dritten schafft es nicht mehr. [stirbt]
 # tod.warnung2
-„Hör auf“, sagt jemand. Vielleicht warst du es selbst. {W} schwankt zwischen dir und dem, was es umbringen wird, und sieht nicht mehr richtig. Es hat aufgehört, sich zu schützen. Es schützt nur noch dich.
+„Hör auf“, sagt jemand, und vielleicht bist du das sogar selbst gewesen. {W} schwankt und kann längst nicht mehr richtig sehen, und trotzdem stellt es sich noch immer zwischen dich und das, was es umbringen wird. Dabei schützt es sich selbst schon gar nicht mehr, sondern nur noch dich.
 
-Wenn du jetzt weitermachst, wird es das bis zum Ende tun. Es ist kein langer Weg mehr bis dahin.
-> Aufgeben, laut und vor allen
-: Es ist kein stolzer Satz. Er kostet dich vieles und rettet das Einzige, worauf es ankommt. {W} fällt dir in die Arme. [gerettet gnade+1 b+2]
-> <team2> {W2} dazwischenschicken und {W} herausziehen
-: {W2} hat schon verstanden. Ein Wall aus Fell und Trotz, und dahinter ziehst du {W} aus dem Licht. [gerettet b+1]
-> „Nur noch dieses eine Mal!“
-: {W} hört deine Stimme und wirft sich nach vorn. Es war wirklich nur noch dieses eine Mal. [stirbt]
+Wenn du jetzt weitermachst, dann wird es das bis zum Ende tun, und dir ist klar, dass dieses Ende nicht mehr weit ist.
+> Du gibst auf, und zwar laut und vor allen.
+: Es ist kein stolzer Satz, und er kostet dich vieles, aber er rettet das Einzige, worauf es dir ankommt, denn im selben Moment fällt {W} dir in die Arme. [gerettet gnade+1 b+2]
+> <team2> Du schickst {W2} dazwischen und ziehst {W} heraus.
+: {W2} hat schon verstanden, noch bevor du den Namen ganz ausgesprochen hast, und während es sich breitmacht wie eine Mauer, bringst du {W} dahinter in Sicherheit. [gerettet b+1]
+> „Nur noch dieses eine Mal!“, rufst du.
+: {W} hört deine Stimme und wirft sich noch einmal nach vorn, und es ist dann auch wirklich das letzte Mal gewesen. [stirbt]
 # tod.warnung3
-{W} atmet noch. Es klingt, als würde jemand Papier zerreißen, sehr langsam. Alles, was heute falsch gelaufen ist, liegt vor dir im Staub, und du zählst mit: Das warst du. Das auch. Und das.
+{W} atmet noch, aber es klingt, als würde jemand sehr langsam Papier zerreißen. Während du danebenkniest, gehst du in Gedanken alles durch, was heute falsch gelaufen ist, und stellst fest, dass das meiste davon deine eigene Entscheidung gewesen ist.
 
-Es bleibt noch eine Entscheidung übrig, die nicht falsch ist.
-> Dich über {W} legen und warten, was geschieht
-: Es wird sehr still. Der Schlag kommt nicht. Vielleicht gibt es Dinge, die sogar Feinde nicht tun. Du trägst {W} hinaus. [gerettet gnade+1 b+2]
-> Um Hilfe rufen, so laut du kannst
-: Jemand hört dich. Fremde Hände, eine Trage, eine Decke. „Gerade noch“, sagt eine Stimme. Du fragst nicht, was sie meint. [gerettet h]
-> Die Zähne zusammenbeißen und weitermachen
-: Du drehst dich nur kurz weg, um die Lage einzuschätzen. Als du dich wieder umdrehst, ist da kein Geräusch von Papier mehr. [stirbt]
+Eine Entscheidung hast du allerdings noch übrig, und wenigstens diese eine sollte nicht falsch sein.
+> Du legst dich schützend über {W} und wartest, was geschieht.
+: Es wird sehr still, und der Schlag, auf den du wartest, kommt nicht, weil es vielleicht Dinge gibt, die sogar Feinde nicht tun, und nach einer Weile trägst du {W} hinaus. [gerettet gnade+1 b+2]
+> Du rufst um Hilfe, so laut du kannst.
+: Jemand hat dich gehört, und fremde Hände bringen eine Trage und eine Decke. „Das war gerade noch rechtzeitig“, sagt eine Stimme, und du fragst lieber nicht, was sie damit meint. [gerettet h]
+> Du beißt die Zähne zusammen und machst weiter.
+: Du wendest dich nur kurz ab, um die Lage einzuschätzen, und als du dich wieder umdrehst, ist das Geräusch von zerreißendem Papier nicht mehr zu hören. [stirbt]
 # tod.abschied img=W
-Es ist nicht wie in den Liedern. Es gibt kein Licht, und der Wind hört nicht auf. {W} liegt da und sieht aus, als schliefe es, nur dass es im Schlaf immer gezuckt hat. Du sitzt daneben, bis es kalt wird. Dann sitzt du noch immer da.
+Es ist nicht so wie in den Liedern, denn es gibt kein Licht, und auch der Wind hört nicht auf zu wehen. {W} liegt da und sieht aus, als würde es schlafen, nur dass es im Schlaf sonst immer gezuckt hat. Du bleibst daneben sitzen, bis es kalt wird, und auch danach bleibst du noch sitzen.
 
-Die anderen kommen einer nach dem anderen. Keiner sieht dich an. Oder sie sehen dich alle an, du kannst es nicht sagen.
-> {W} begraben, mit den eigenen Händen
-: Die Erde ist hart. Du brauchst die ganze Nacht. Am Ende legst du einen Stein darauf, und dir fällt kein Satz ein, der groß genug wäre. [vorbei gnade+1]
-> Den anderen sagen, dass es deine Schuld war
-: Es ist lange still. Dann legt sich jemand neben dich, und noch jemand. Es ist keine Vergebung. Es ist etwas anderes, und du brauchst es mehr. [vorbei alle+1]
-> Weitergehen, bevor du nicht mehr kannst
-: Du gehst. Einmal drehst du dich um und zählst durch, aus Gewohnheit. [vorbei mut+1]
+Einer nach dem anderen kommen die anderen dazu, und du könntest nicht sagen, ob sie dich alle ansehen oder ob gerade niemand von ihnen dich ansehen kann.
+> Du begräbst {W} mit deinen eigenen Händen.
+: Die Erde ist so hart, dass du die ganze Nacht dafür brauchst, und als du zuletzt einen Stein darauflegst, fällt dir kein Satz ein, der groß genug dafür wäre. [vorbei gnade+1]
+> Du sagst den anderen, dass es deine Schuld gewesen ist.
+: Lange bleibt es still, bis sich jemand neben dich legt und nach ihm noch jemand, und auch wenn das keine Vergebung ist, brauchst du es in diesem Moment mehr als alles andere. [vorbei alle+1]
+> Du gehst weiter, bevor du es nicht mehr kannst.
+: Nur einmal drehst du dich um und zählst aus alter Gewohnheit, ob alle da sind. [vorbei mut+1]
 
 // ===== FÄDEN: WAS ZURÜCKKOMMT =====
 # faden.wildfreund1 wo=d img=P
-Du kennst die Spur. {P} steht auf dem Weg, als hätte es hier auf dich gewartet, vielleicht seit gestern, vielleicht seit eurer letzten Begegnung. Es trägt etwas im Maul und legt es dir vor die Füße, sehr vorsichtig.
-> Dich hinknien und es begrüßen
-: Es drückt den Kopf gegen deine Hand. Diesmal geht es nicht wieder. [p+ fadenweg gnade+1]
-> Das Geschenk annehmen
-: Ein Topf Honig, nur an einer Seite angeleckt. Es sieht dir zu, bis du probiert hast. Dann läuft es davon, federleicht. [i+honig fadenweg]
+Die Spur auf dem Weg kommt dir bekannt vor, und als du ihr ein Stück gefolgt bist, steht dort {P}, als hätte es seit eurer letzten Begegnung an genau dieser Stelle auf dich gewartet. Es trägt etwas im Maul, das es dir nun sehr vorsichtig vor die Füße legt, und dann tritt es einen Schritt zurück, um zu sehen, was du damit machst.
+> Du kniest dich hin und begrüßt es.
+: Es drückt den Kopf gegen deine Hand, und schon bevor du wieder aufstehst, ist dir klar, dass es diesmal nicht mehr fortgehen wird. [p+ fadenweg gnade+1]
+> Du nimmst das Geschenk an.
+: Es ist ein Topf Honig, der nur an einer Seite ein wenig angeleckt ist, und nachdem es sich davon überzeugt hat, dass er dir schmeckt, läuft es federleicht davon. [i+honig fadenweg]
 # faden.wildfreund2 wo=d
-Räuber. Vier Stück, mit Knüppeln und wenig Fantasie. „Das übliche“, sagt der Größte müde. Du greifst schon nach deinem Beutel, da sagt der Kleinste: „Du, Chef.“ Hinter ihnen ist {P} aus dem Wald getreten. Es {P.tut}. Und es kann sich offenbar gut an dich erinnern.
-> Freundlich winken
-: Der Chef dreht sich um. Dann rennen vier Knüppel in vier Richtungen. {P} setzt sich und sieht sehr zufrieden aus. [s+4 fadenweg mut+1]
-> „Darf ich vorstellen?“
-: Die Räuber werden sehr höflich. Einer verbeugt sich sogar. {P} begleitet dich danach noch ein Stück. Und dann noch ein Stück. [p+ fadenweg]
+Vier Räuber versperren dir den Weg, mit Knüppeln und mit wenig Fantasie. „Das Übliche“, sagt der größte von ihnen müde, und du greifst schon nach deinem Beutel, als ihn der kleinste am Ärmel zupft. Hinter ihnen ist nämlich {P} aus dem Wald getreten, und man erzählt sich ja, es {P.tut}, und offenbar kann es sich noch sehr gut an dich erinnern.
+> Du winkst ihm freundlich zu.
+: Der Anführer dreht sich um, und dann rennen vier Räuber in vier verschiedene Richtungen davon, während {P} sich hinsetzt und sehr zufrieden mit sich aussieht. [s+4 fadenweg mut+1]
+> „Darf ich vorstellen?“, fragst du.
+: Die Räuber werden auf einmal sehr höflich, und einer verbeugt sich sogar. Danach begleitet {P} dich noch ein Stück und dann noch ein Stück, bis du begreifst, dass es bleiben wird. [p+ fadenweg]
 # faden.wildfeind1 wo=d img=P
-Drei Nächte lang war jemand hinter dir. In der vierten zeigt es sich. {P}. Es hat nichts vergessen. Es {P.tut}, aber heute ist es aus einem anderen Grund hier, und den kennt ihr beide.
-> Dich entschuldigen
-: Du sagst es einfach. Es legt die Ohren an, hört bis zum Ende zu und geht dann, ohne dich anzurühren. Das Gewicht in deinem Nacken ist fort. [fadenweg gnade+2]
-> Dich ihm stellen
-: Es hatte viel Zeit, sich diesen Augenblick auszumalen. [k:P fadenweg mut+1]
-> Alles, was du an Essen hast, auf den Boden legen
-: Es frisst nichts davon. Aber es setzt sich dahinter, wie hinter eine Grenze. Du verstehst: bis hierhin, und nicht weiter. [fadenweg gnade+1]
+Drei Nächte lang hast du gespürt, dass jemand hinter dir hergeht, und in der vierten zeigt es sich endlich, und es ist {P}. Man sagt zwar, es {P.tut}, aber heute ist es aus einem anderen Grund hier, denn es hat nicht vergessen, was damals zwischen euch geschehen ist, und du hast es auch nicht vergessen.
+> Du entschuldigst dich bei ihm.
+: Es legt die Ohren an und hört dir bis zum Ende zu, bevor es fortgeht, ohne dich anzurühren. Mit ihm verschwindet auch das Gewicht, das du seit Tagen im Nacken gespürt hast. [fadenweg gnade+2]
+> Du stellst dich ihm.
+: Es hatte sehr viel Zeit, sich diesen Augenblick auszumalen, und genau so sieht es dich nun auch an. [k:P fadenweg mut+1]
+> Du legst alles vor ihm auf den Boden, was du zu essen hast.
+: Es rührt nichts davon an, aber es setzt sich dahinter wie hinter eine Grenze, und du verstehst, dass es dich bis hierhin gehen lässt und nicht weiter. [fadenweg gnade+1]
 # faden.verlassen1 wo=d img=P
-Am Rand des Lagers sitzt jemand, den du kennst. {P}. Es ist dünner geworden. Über der Schulter hat es eine Narbe, von der du nichts weißt. Es kommt nicht näher. Es ist nur nahe genug, um gesehen zu werden.
-> Hingehen und lange nichts sagen
-: Es schnuppert an deiner Hand, als müsste es erst nachsehen, ob du es noch bist. Dann seufzt es und rollt sich auf seinem alten Platz zusammen. [zurueck fadenweg gnade+1]
-> Eine Schüssel hinstellen und ins Zelt gehen
-: Am Morgen ist sie leer, und daneben liegt eine Blume. Es ist weitergezogen. Es wollte nur wissen, ob du noch eine Schüssel übrig hast. [fadenweg gnade+1 alle+1]
+Am Rand des Lagers sitzt jemand, den du sehr gut kennst. Es ist {P}, das einmal zu euch gehört hat, und es ist dünner geworden und hat eine Narbe an der Schulter, von der du nichts weißt. Es kommt nicht näher, sondern bleibt gerade so nah sitzen, dass du es sehen musst.
+> Du gehst hin und sagst sehr lange nichts.
+: Es schnuppert an deiner Hand, als müsste es erst nachsehen, ob du es wirklich noch bist, und dann seufzt es und rollt sich auf seinem alten Platz zusammen. [zurueck fadenweg gnade+1]
+> Du stellst ihm eine Schüssel hin und gehst in dein Zelt.
+: Am Morgen ist die Schüssel leer, und daneben liegt eine Blume, denn es ist weitergezogen und wollte nur wissen, ob du noch eine Schüssel für es übrig hast. [fadenweg gnade+1 alle+1]
 # faden.dank1 wo=o
-Jemand hat dein Zimmer bezahlt. Und das Abendessen. Und die Reparatur an deinem Stiefel, von der du noch gar nichts wusstest. „Bestellt von {H}“, sagt die Wirtin. „Ich soll ausrichten: Das ist noch lange nicht alles.“
-> {H} suchen und dich bedanken
-: {H} sitzt im Hof und wird rot. „Du hast damals auch nicht gefragt“, sagt {H.er}. Ihr redet, bis die Laterne ausgeht. [H+1 fadenweg h spur+1]
-> Es annehmen und gut schlafen
-: Weiße Laken. Du hattest vergessen, dass es weiße Laken gibt. Unter dem Kissen liegt ein Beutel mit Silber. [hh s+6 fadenweg]
-> Das Geld für jemanden dalassen, der es nötiger hat
-: Die Wirtin nickt und schreibt es an die Tafel. Darunter stehen schon elf Namen. „Das macht hier inzwischen jeder“, sagt sie. „Seit {H}.“ [fadenweg gnade+2]
+Als du dein Zimmer bezahlen willst, ist es schon bezahlt, und das gilt auch für das Abendessen und sogar für die Reparatur an deinem Stiefel, von der du selbst noch gar nichts wusstest. „Das war {H}“, erklärt dir die Wirtin, „und ich soll ausrichten, dass das noch lange nicht alles ist.“
+> Du suchst {H}, um dich zu bedanken.
+: {H} sitzt draußen im Hof und wird rot. „Du hast damals auch nicht lange gefragt“, sagt {H.er}, und dann redet ihr, bis die Laterne ausgeht. [H+1 fadenweg h spur+1]
+> Du nimmst es an und schläfst dich gründlich aus.
+: Du hattest schon ganz vergessen, dass es weiße Laken gibt, und als du am Morgen das Kissen aufschüttelst, liegt darunter auch noch ein Beutel mit Silber. [hh s+6 fadenweg]
+> Du bittest die Wirtin, das Geld jemandem zu geben, der es nötiger hat.
+: Sie nickt und schreibt es an die Tafel, auf der schon elf andere Namen stehen, und erzählt dir, dass das hier inzwischen jeder so macht, seit {H} damit angefangen hat. [fadenweg gnade+2]
 # faden.dank2 wo=d
-Der Weg ist versperrt von sechs Bewaffneten, und du bist zu müde zum Rennen. Da kommt jemand um die Kurve, pfeifend, mit einem Korb Eier. {H}. „Ach, hier steckst du!“, ruft {H.er} dir zu, viel zu laut. „Der ganze Trupp wartet schon! Alle vierzig!“
-> Mitspielen
-: „Vierzig?“, sagst du streng. „Ich hatte fünfzig bestellt.“ Die sechs sehen sich an und haben plötzlich einen Termin. [list+1 fadenweg H+1]
-> Mit offenem Mund dastehen
-: Auch das wirkt. „Etwas schüchtern“, erklärt {H}. Hinter der Kurve lacht ihr, bis die Eier kaputt sind. [fadenweg H+1 alle+1]
+Sechs Bewaffnete versperren dir den Weg, und du bist viel zu müde, um davonzulaufen, als jemand mit einem Korb voller Eier pfeifend um die Kurve kommt. Es ist {H}. „Ach, hier steckst du!“, ruft {H.er} dir viel zu laut entgegen. „Der ganze Trupp wartet schon auf dich, alle vierzig!“
+> Du spielst mit.
+: „Vierzig?“, fragst du streng. „Ich hatte fünfzig bestellt“, und da sehen sich die sechs an und erinnern sich plötzlich an einen dringenden Termin. [list+1 fadenweg H+1]
+> Du stehst mit offenem Mund da.
+: „Etwas schüchtern“, erklärt {H} den Bewaffneten, und auch das wirkt, und hinter der nächsten Kurve lacht ihr so sehr, dass die Eier kaputtgehen. [fadenweg H+1 alle+1]
 # faden.schuld1 wo=o
-Auf deinem Tisch liegt ein Zettel. „Fällig“, steht darauf, sonst nichts. Du hattest gehofft, dass man es vergisst. Man vergisst es nie. Auf dem Stuhl gegenüber sitzt eine kleine, höfliche Gestalt mit einem Rechenbrett.
-> <s6> Bezahlen
-: Sechs Silberstücke. Die Gestalt schiebt sechs Kugeln nach rechts, lächelt und schenkt dir zum Abschied eine siebte. [s-6 fadenweg i+muenze]
-> Um eine andere Art der Bezahlung bitten
-: „Ein Jahr Glück“, schlägt sie vor. „Oder einen Tag Arbeit.“ Du arbeitest. Es ist ein sehr langer Tag. [fadenweg uhr+1 gnade+1]
-> Durch das Fenster verschwinden
-: Draußen auf der Gasse liegt ein Zettel. „Zuzüglich Zinsen“, steht darauf. [list+1 s-2 mut+1]
+Auf deinem Tisch liegt ein Zettel, auf dem nur ein einziges Wort steht, nämlich „Fällig“. Du hattest gehofft, dass man es vergessen würde, aber so etwas wird nie vergessen, und auf dem Stuhl gegenüber wartet bereits eine kleine, höfliche Gestalt mit einem Rechenbrett auf den Knien.
+> <s6> Du bezahlst, was du schuldig bist.
+: Für deine sechs Silberstücke schiebt sie sechs Kugeln nach rechts, und dann lächelt sie und schenkt dir zum Abschied eine seltsame alte Münze. [s-6 fadenweg i+muenze]
+> Du fragst, ob du auch auf andere Weise bezahlen kannst.
+: Sie bietet dir an, entweder ein Jahr Glück abzugeben oder einen Tag für sie zu arbeiten, und du arbeitest lieber, auch wenn es ein außerordentlich langer Tag wird. [fadenweg uhr+1 gnade+1]
+> Du verschwindest durch das Fenster.
+: Draußen auf der Gasse liegt schon der nächste Zettel, und auf dem steht „zuzüglich Zinsen“, und als du in deinen Beutel siehst, fehlen darin tatsächlich zwei Silberstücke. [list+1 s-2 mut+1]
 # faden.schuld2 wo=d
-Etwas geht neben dir her, seit du damals etwas mitgenommen oder etwas versprochen hast, du weißt es kaum noch. Heute bleibt es vor dir stehen. Man kann hindurchsehen. Es hält die Hand auf.
-> Ihm geben, was dir am schwersten fällt
-: Du erzählst, was du getan hast, bis zum Ende. Als du fertig bist, hat die Gestalt ein Gesicht und nickt. Dann ist da nur noch Weg. [fadenweg gnade+2 alle+1]
-> <s4> Ihm Silber geben
-: Es lässt die Münzen fallen, eine nach der anderen. Aber es tritt zur Seite. Für heute. [s-4 fadenweg]
-> Durch es hindurchgehen
-: Es ist, als ginge man durch einen Winter. Auf der anderen Seite sind deine Fingernägel blau, und es ist fort. [fadenweg mut+1 v+1]
+Seit du damals etwas mitgenommen oder etwas versprochen hast, du weißt es selbst kaum noch, geht jemand neben dir her, den außer dir niemand sieht. Heute bleibt diese Gestalt zum ersten Mal vor dir stehen, so durchsichtig, dass du hinter ihr den Weg erkennen kannst, und hält die Hand auf.
+> Du gibst ihr, was dir am schwersten fällt, nämlich die Wahrheit.
+: Du erzählst bis zum Ende, was du getan hast. Als du fertig bist, hat die Gestalt auf einmal ein Gesicht und nickt dir zu, und danach ist da nur noch der Weg. [fadenweg gnade+2 alle+1]
+> <s4> Du gibst ihr Silber.
+: Sie lässt die Münzen eine nach der anderen fallen, aber sie tritt doch zur Seite, jedenfalls für heute. [s-4 fadenweg]
+> Du gehst einfach durch sie hindurch.
+: Es fühlt sich an, als gingest du durch einen ganzen Winter, und auf der anderen Seite sind zwar deine Fingernägel blau, aber die Gestalt ist fort. [fadenweg mut+1 v+1]
 # faden.rache1 wo=o
-Jemand hat die Tür von außen verriegelt. Dann riechst du den Rauch. Unten auf der Gasse steht {H} und sieht zu deinem Fenster herauf. Kein Triumph in {H.sein}em Gesicht. Nur eine Art von Müdigkeit, die man lange mit sich herumträgt.
-> Durch das Fenster springen und {H} zur Rede stellen
-: Ihr steht euch gegenüber, beide mit Ruß im Gesicht. „Ich dachte, danach geht es mir besser“, sagt {H}. „Und?“ – „Nein.“ [fadenweg H+1 mut+1 v+1]
-> <wasser> {W} das Feuer löschen lassen
-: Es dampft. {H} sieht dem Dampf nach. „Dann eben nicht“, sagt {H.er} und geht, langsamer, als man flieht. [fadenweg b+1]
-> Um Verzeihung rufen, aus dem brennenden Fenster
-: {H} steht lange da. Dann schiebt {H.er} den Riegel zurück. {H.Er} sagt nichts dabei. Du auch nicht. [fadenweg H+2 gnade+1]
+Du wachst auf, weil es nach Rauch riecht, und als du hinauswillst, merkst du, dass jemand die Tür von außen verriegelt hat. Unten auf der Gasse steht {H} und sieht zu deinem Fenster herauf, und in {H.sein}em Gesicht liegt kein Triumph, sondern nur die Müdigkeit von jemandem, der sehr lange etwas mit sich herumgetragen hat.
+> Du springst durch das Fenster und stellst {H} zur Rede.
+: Ihr steht euch gegenüber, beide mit Ruß im Gesicht. „Ich dachte, danach würde es mir besser gehen“, sagt {H}, und als du fragst, ob es denn so ist, schüttelt {H.er} den Kopf. [fadenweg H+1 mut+1 v+1]
+> <wasser> Du lässt {W} das Feuer löschen.
+: {H} sieht dem Dampf nach, bis nichts mehr davon übrig ist. „Dann eben nicht“, sagt {H.er} schließlich und geht davon, und zwar viel langsamer, als man flieht. [fadenweg b+1]
+> Du bittest {H} aus dem brennenden Fenster heraus um Verzeihung.
+: {H} steht sehr lange da, bevor {H.er} heraufkommt und den Riegel zurückschiebt, und keiner von euch beiden sagt dabei ein Wort. [fadenweg H+2 gnade+1]
 ~H {H.ihn} um Verzeihung gebeten hast, als es brannte
 # faden.rache2 wo=d
-Der Mann mit dem Steckbrief ist sehr höflich. „Kopfgeld“, erklärt er. „Privat. Von jemandem, der sich an dich erinnert.“ {P} neben ihm knurrt, offenbar gehört es zum Geschäft. „Ich mache das wirklich nicht gern vor dem Mittagessen.“
-> Kämpfen
-: „Schade“, sagt er und faltet den Steckbrief ordentlich zusammen. [k:P fadenweg mut+1]
-> Ihn zum Mittagessen einladen
-: Beim Nachtisch fragt er, was du angestellt hast. Du erzählst es ihm. „Dafür nur vierzig?“, sagt er empört und zerreißt das Blatt. [fadenweg gnade+1 list+1]
-> <s5> Das Kopfgeld überbieten
-: Er zählt nach, bedankt sich und empfiehlt dir ein gutes Gasthaus. Er schreibt sogar deinen Namen richtig. [s-5 fadenweg]
+Der Mann, der dir mit einem Steckbrief in der Hand entgegenkommt, ist ausgesprochen höflich. „Es geht um ein privates Kopfgeld“, erklärt er, „von jemandem, der sich an dich erinnert“, und weil {P} neben ihm schon knurrt, fügt er hinzu, dass er so etwas vor dem Mittagessen eigentlich gar nicht gern macht.
+> Du nimmst den Kampf an.
+: „Schade“, sagt er und faltet den Steckbrief ordentlich zusammen, bevor er {P} ein Zeichen gibt. [k:P fadenweg mut+1]
+> Du lädst ihn zum Mittagessen ein.
+: Beim Nachtisch möchte er wissen, was du eigentlich angestellt hast, und als du es ihm erzählst, findet er das Kopfgeld so unverschämt niedrig, dass er empört das Blatt zerreißt. [fadenweg gnade+1 list+1]
+> <s5> Du bietest ihm mehr, als das Kopfgeld wert ist.
+: Er zählt nach und bedankt sich, und dann empfiehlt er dir noch ein gutes Gasthaus und streicht deinen Namen sorgfältig von seiner Liste. [s-5 fadenweg]
 # faden.geheim1 wo=o
-Ein Mädchen zieht dich am Ärmel. „Ich weiß, was du gemacht hast“, sagt es. Dir wird kalt. Es sieht nach links und rechts. „Ich verrate es nicht. Aber ich will wissen, ob es dir leidtut.“
-> „Ja.“
-: „Gut“, sagt sie. „Dann ist es ja nur halb so schlimm.“ Sie hüpft davon und lässt dich mit der anderen Hälfte stehen. [fadenweg gnade+1]
-> „Nein.“
-: Sie überlegt. „Meine Oma sagt, das kommt noch“, sagt sie und schenkt dir einen Keks, für später. [fadenweg mut+1 i+beeren]
-> „Wer hat dir das erzählt?“
-: „Das, was in deinem Schatten sitzt“, sagt sie verwundert, als müsstest du das doch wissen. [spur+1 list+1]
+Ein Mädchen zieht dich am Ärmel. „Ich weiß, was du gemacht hast“, sagt es, und dir wird kalt, obwohl du gar nicht weißt, was genau es damit meint. Es sieht sich nach beiden Seiten um, bevor es weiterspricht. „Ich verrate es niemandem, aber ich möchte gern wissen, ob es dir leidtut.“
+> „Ja“, sagst du.
+: „Gut“, sagt sie, „dann ist es ja nur noch halb so schlimm“, und dann hüpft sie davon und lässt dich mit der anderen Hälfte stehen. [fadenweg gnade+1]
+> „Nein“, sagst du.
+: Sie denkt darüber nach und erklärt dir, dass das nach Ansicht ihrer Oma schon noch kommen wird, und schenkt dir für diesen Fall eine Handvoll Beeren. [fadenweg mut+1 i+beeren]
+> „Wer hat dir das erzählt?“, fragst du.
+: „Na, das, was in deinem Schatten sitzt“, sagt sie verwundert, als müsstest gerade du das doch am besten wissen. [spur+1 list+1]
 # faden.geheim2 wo=d
-In dieser Nacht träumst du von etwas, das du gesehen und niemandem erzählt hast. Als du aufwachst, sitzt {W} vor dir, und du begreifst, dass du im Schlaf gesprochen hast. Alles. Mit Namen.
-> {W} den Rest auch noch erzählen
-: Es dauert bis zum Morgen. {W} hat dabei die ganze Zeit eine Pfote auf deinem Fuß. Danach träumst du nicht mehr davon. [fadenweg b+2 gnade+1]
+In dieser Nacht träumst du von etwas, das du einmal gesehen und danach niemandem erzählt hast. Als du aufwachst, sitzt {W} aufrecht vor dir, und an seinem Blick erkennst du, dass du im Schlaf gesprochen haben musst, und zwar über alles und mit allen Namen.
+> Du erzählst {W} auch noch den Rest.
+: Du brauchst dafür bis zum Morgen, und {W} lässt dabei die ganze Zeit eine Pfote auf deinem Fuß liegen, und danach träumst du nie wieder davon. [fadenweg b+2 gnade+1]
 ~W kennt dein größtes Geheimnis
-> „Das bleibt unter uns.“
-: {W} neigt den Kopf. Es hat noch nie jemandem etwas weitererzählt. Trotzdem ist es gut, dass du es gesagt hast. [fadenweg b+1]
-> So tun, als wäre nichts gewesen
-: {W} lässt dir das durchgehen. Es merkt sich nur, dass du es getan hast. [list+1]
+> „Das bleibt unter uns“, sagst du.
+: {W} neigt den Kopf, und auch wenn es noch nie jemandem etwas weitererzählt hat, bist du froh, dass du es gesagt hast. [fadenweg b+1]
+> Du tust so, als wäre nichts gewesen.
+: {W} lässt dir das zwar durchgehen, aber es merkt sich, dass du es versucht hast. [list+1]
 `);
 })(typeof self !== 'undefined' ? self : globalThis);

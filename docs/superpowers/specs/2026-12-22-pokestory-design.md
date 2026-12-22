@@ -1,6 +1,7 @@
 # Pokestory – Entwurf (dritter Modus)
 
-Stand: 22.12.2026, v197. Freigegeben im Chat, mit doppelt so vielen Kapiteln und Szenen wie vorgeschlagen.
+Stand: 22.12.2026, v201 (seit v197 im Spiel). Freigegeben im Chat, mit doppelt so vielen Kapiteln und Szenen wie vorgeschlagen.
+v201: alle Texte in zusammenhängende Prosa umgeschrieben, weil sie sich abgehakt lasen.
 
 ## Absicht
 
@@ -19,6 +20,16 @@ kommt darin nicht vor; Bilder zeigen nur, wem man begegnet. Text steht im Mittel
 - `ps-kapitel1.js`, `ps-kapitel2.js` je 6 Kapitelarten mit 14 Szenen. `ps-szenen.js` Begegnungen, Wege, Orte, Lager, Kämpfe, Fäden.
 - `ps-daten.js` Namen, Orte, Dinge, kurze Bausteine. `ps-wesen.js` Verhalten aller 1025 Arten in eigenen Worten, aus den Beschreibungstexten.
 - Szenenformat: Kommentar über `parse()` in `pokestory.js`. Nach Textänderungen `node tools/pokestory-pruefen.js` ausführen.
+
+## Lesefluss
+
+- Jede Seite liest sich als ein Text: Antwortsatz und Folge bilden einen Absatz, dann folgt ein Übergangssatz (`uebergang()`,
+  Bausteine `suche`, `zurSache`, `wende`, `hinaus`, `zurueck`, `weiter`, `stadt`, `abend`, `abschied` …), dann die Szene.
+- Antworten sind ganze Sätze („Du …“ oder „„…“, sagst du.“). Das Ergebnis schließt direkt daran an und wiederholt sie nicht.
+- Sätze sind verbunden (weil, obwohl, während, sodass, bevor), im Mittel 15 bis 20 Wörter; Stummelsätze nur als Ausnahme.
+  Keine losen Stimmungssätze. Der Prüfer meldet Antworten ohne ganzen Satz und zu viele Kurzsätze.
+- Eine Szene, die selbst anschließt (`SCHON`: „Weil …“, „Nachdem …“, „Als …“), bekommt keinen Übergang, außer der Ort wechselt.
+- `st.verlauf` hält die letzten Absätze des Kapitels; sie stehen gedimmt über dem neuen Abschnitt.
 
 ## Regeln
 
