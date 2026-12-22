@@ -37,8 +37,32 @@ const euro = v => v == null ? '–' : v.toLocaleString('de-DE', { style: 'curren
 // ---------- Screens ----------
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  window.scrollTo(0, 0);
+  hudSync(); window.scrollTo(0, 0);
 }
+// Oberfläche außerhalb der Kämpfe (hud.css): gilt für alle Ansichten außer Free for all, Cardlocke und Pokestory.
+// Die Leiste unten wechselt zwischen den Ansichten der offenen Session.
+const hudAt = () => { const id = document.querySelector('.screen.on')?.id; return id === 'battle' && $('btMode').hidden ? 'ffa' : id; };
+function hudSync() {
+  const at = hudAt(), hud = !['ffa', 'clx', 'ps'].includes(at), dock = ['scan', 'rank', 'case', 'battle'].includes(at) && !(at === 'scan' && camMode);
+  document.body.classList.toggle('hud', hud);
+  document.querySelector('meta[name=theme-color]').content = hud ? '#111d47' : '#101828';
+  $('dock').hidden = !dock;
+  $('dock').querySelectorAll('button').forEach(b => b.dataset.go === at ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+$('dock').onclick = e => {
+  const go = e.target.closest('[data-go]')?.dataset.go, at = hudAt(); if (!go || !cur) return;
+  if (go === at) return go === 'scan' ? $('brScroll').scrollTo({ top: 0, behavior: 'smooth' }) : window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (at === 'scan') { br.scroll = $('brScroll').scrollTop; scanDetails(); if (go === 'rank') return afterScan(); }
+  if (go === 'scan') openScan(cur, true); else if (go === 'rank') { renderRank(); show('rank'); } else if (go === 'case') openCase(); else openBattleMenu();
+};
+const goHome = () => { renderHome(); show('home'); };
+document.querySelectorAll('.goHome').forEach(b => b.onclick = goHome);
+// Blätter von unten: Tippen daneben, ✕ oder Escape schließt
+const sheet = (id, on) => { $(id).classList.toggle('on', on); if (on) sheetVon = document.activeElement; else sheetVon?.focus?.({ preventScroll: true }); };
+let sheetVon = null;
+for (const id of ['newDlg', 'actDlg', 'setDlg', 'dlg']) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-zu]')) sheet(id, false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const top = ['dlg', 'setDlg', 'actDlg', 'newDlg'].find(id => $(id).classList.contains('on')); if (top) sheet(top, false); } });
+const setHtml = (el, h) => { if (el._h !== h || !el.firstChild) el.innerHTML = el._h = h; }; // unverändert: nicht neu zeichnen (Live-Sessions)
 
 // ---------- Gemeinsame Session: Änderungen an Scans auch hochladen ----------
 const persons = n => n + (n === 1 ? ' Person' : ' Personen');
@@ -440,7 +464,7 @@ function diff(a, b) { if (!a || !b) return 255; let s = 0; for (let i = 0; i < a
 
 async function startCamera() {
   photoMode = false;
-  $('btnShot').textContent = 'Jetzt scannen';
+  $('shotTx').textContent = 'Jetzt scannen';
   setStatus('Kamera wird gestartet …');
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
@@ -460,7 +484,7 @@ async function startCamera() {
     if (!camOn()) return;
     photoMode = true;
     guide.style.display = 'none';
-    $('btnShot').textContent = 'Foto aufnehmen';
+    $('shotTx').textContent = 'Foto aufnehmen';
     setStatus('Keine Live-Kamera verfügbar. Foto-Modus: pro Karte ein Foto, Karte bildfüllend.');
     getWorker().catch(() => { });
   }
@@ -590,7 +614,7 @@ const brNorm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 function setCam(on) {
   camMode = on; $('wanted').hidden = false;
   if (on) br.scroll = $('brScroll').scrollTop; // vor dem Ausblenden merken
-  $('scan').classList.toggle('browse', !on);
+  $('scan').classList.toggle('browse', !on); hudSync();
   if (on) {
     $('brQ').blur();
     $('scanTop').after($('wanted'));
@@ -604,6 +628,7 @@ function setCam(on) {
 }
 $('btnCam').onclick = () => { unlockAudio(); setCam(true); };
 $('btnList').onclick = () => setCam(false);
+$('btnScanBack').onclick = () => camMode ? setCam(false) : goHome();
 
 async function openBrowse() {
   const s = cur, key = s.lang + '|' + setsOf(s).map(x => x.id).join(',');
@@ -704,11 +729,12 @@ function brMore(step = BR_STEP) {
 const brIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && br.at < br.items.length) brMore(); }, { root: $('brScroll'), rootMargin: '900px 0px' });
 function brHint(t) {
   const n = br.hits.toLocaleString('de-DE') + (br.hits === 1 ? ' Karte' : ' Karten');
-  $('brHint').textContent = t || (!br.key ? '' : $('brQ').value.trim() ? n.replace(/Karten?$/, 'Treffer') : n + ' · antippen zum Hinzufügen');
+  $('brHint').textContent = t || (!br.key ? '' : $('brQ').value.trim() ? n.replace(/Karten?$/, 'Treffer') : n + ', antippen fügt hinzu');
 }
 // Zähler oben und die „2×“-Marken auf den Karten
 function syncCount() {
-  $('count').textContent = cur.scans.length;
+  const c = $('count'), neu = String(cur.scans.length); if (c.textContent !== neu) { c.textContent = neu; c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick'); }
+  c.nextElementSibling.textContent = neu === '1' ? 'Karte' : 'Karten';
   $('brUndo').hidden = !cur.scans.some(myScan);
   const n = brCounts();
   for (const el of $('brList').querySelectorAll('.bc')) { const k = n.get(el.dataset.id) || 0; el.classList.toggle('has', !!k); el.querySelector('.n').textContent = k ? k + '×' : ''; }
@@ -763,11 +789,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCamera(); else startCamera();
 });
 
-function openScan(s) {
+let scanFor = null; // zuletzt im Scanner geöffnete Session: über die Leiste zurück bleiben Suche und Position erhalten
+function openScan(s, keep) {
   if (!s.orden) checkOrden(true, s);
+  keep = keep && scanFor === s; scanFor = s;
   cur = s; unlockAudio(); ensureWatch(s);
-  $('scanName').textContent = s.name + (isShared(s) ? ' · gemeinsam' : '') + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
-  $('brQ').value = ''; br.set = ''; br.scroll = 0;
+  $('scanName').textContent = s.name;
+  $('scanSub').textContent = (LANG_NAME[s.lang] || s.lang) + ', ' + (setsOf(s).length ? setLabel(setsOf(s)) : 'alle Sets') + (isShared(s) ? ', gemeinsam' : '');
+  if (!keep) { $('brQ').value = ''; br.set = ''; br.scroll = 0; }
   toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.'); brHint('');
   guideClass(''); show('scan'); renderDiag(); setCam(false); syncCount();
   renderWanted(); if (!s.wanted) pickWanted(s);
@@ -846,42 +875,45 @@ function nextOrden() {
 }
 $('opOk').onclick = () => { $('ordenPop').classList.remove('on'); popOpen = false; nextOrden(); };
 // Orden-Schatulle: eigene immer, in gemeinsamer Session auch die der anderen
-let caseWho = '', caseBack = 'home';
-function openCase(from) { caseBack = from; caseWho = ''; renderCase(); show('case'); }
+let caseWho = '';
+function openCase() { caseWho = ''; renderCase(); show('case'); }
 function renderCase() {
-  const sh = cur && cur.shared && caseBack === 'rank' ? cur.shared : null;
+  const sh = cur?.shared || null;
   const others = sh ? Object.keys(sh.orden || {}).filter(n => n !== sh.me) : [];
   if (caseWho && !others.includes(caseWho)) caseWho = '';
   $('caseWho').innerHTML = others.length ? ['', ...others].map(n => '<button data-who="' + esc(n) + '" aria-pressed="' + (n === caseWho) + '">' + esc(n || (sh.me + ' (du)')) + '</button>').join('') : '';
   const got = caseWho ? sh.orden[caseWho] || {} : cur?.orden?.got || {};
   const fixed = Orden.LIST.filter(o => got[o.id]).length;
   const wanted = Object.keys(got).filter(id => /^wanted\d+$/.test(id)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
-  $('caseMeta').textContent = (caseWho ? caseWho + ': ' : '') + fixed + ' von ' + Orden.LIST.length + ' Orden' + (wanted.length ? ' + ' + wanted.length + '× Kopfgeld' : '') + (caseWho ? '' : ' · in dieser Session');
-  const tile = (o, t) => t ? '<div class="medal on" title="' + esc(o.text) + '"><div class="mi">' + o.icon + '</div><b>' + esc(o.title) + '</b><span>' + esc(o.text) + '</span><i>' + esc(fmtDate(t)) + '</i></div>'
-    : '<div class="medal"><div class="mi">?</div><b>???</b><span>verborgen</span></div>';
-  $('caseGrid').innerHTML = Orden.LIST.map(o => tile(o, got[o.id])).join('') + wanted.map(id => tile(Orden.byId(id), got[id])).join('');
+  const left = Orden.LIST.length - fixed;
+  $('caseMeta').textContent = (caseWho ? caseWho + ': ' : '') + fixed + ' von ' + Orden.LIST.length + ' verdient' + (wanted.length ? ', dazu ' + wanted.length + '× Kopfgeld' : '');
+  $('caseBar').firstElementChild.style.width = fixed / Orden.LIST.length * 100 + '%';
+  const tile = (o, t) => '<li><span class="coin">' + o.icon + '</span><b>' + esc(o.title) + '</b><span>' + esc(o.text) + '</span><small>' + esc(fmtDate(t)) + '</small></li>';
+  const on = [...Orden.LIST.filter(o => got[o.id]), ...wanted.map(id => Orden.byId(id))].sort((a, b) => got[b.id] - got[a.id]);
+  setHtml($('caseGrid'), (on.length ? '<ul class="medals">' + on.map(o => tile(o, got[o.id])).join('') + '</ul>' : '<p class="leer">' + (caseWho ? esc(caseWho) + ' hat noch keine Orden.' : 'Noch keine Orden in dieser Session. Scanne Karten, dann decken sie sich auf.') + '</p>') +
+    (left ? '<h3>Noch ' + left + ' verborgen</h3><div class="slots" aria-hidden="true">' + '<i>?</i>'.repeat(left) + '</div>' : ''));
 }
 $('caseWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { caseWho = b.dataset.who; renderCase(); } };
-$('btnCaseBack').onclick = () => { if (caseBack === 'rank' && cur) { renderRank(); show('rank'); } else { renderHome(); show('home'); } };
-$('btnCase').onclick = () => openCase('rank');
 $('wNext').onclick = () => { if (cur) { const old = cur.wanted; pickWanted(cur).then(() => { if (cur.wanted === old) toastMsg('Keine andere Karte gefunden.'); }); } };
+function scanDetails() { // Details für alle Karten nachladen (z. B. nach Offline-Phase)
+  const s = cur; Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s && $('rank').classList.contains('on')) renderRank(); });
+}
 function afterScan() {
-  // Details für alle Karten nachladen (z. B. nach Offline-Phase)
-  Promise.all(Object.keys(cur.cards).map(id => ensureCard(id, cur.lang))).then(() => { if ($('rank').classList.contains('on')) renderRank(); });
+  scanDetails();
   if (cur.scans.some(s => s.flagged)) { renderReview(); show('review'); } else { renderRank(); show('rank'); }
 }
 
 // ---------- Prüfen ----------
 function renderReview() {
   const list = cur.scans.filter(s => s.flagged);
-  if (!list.length) { $('rvList').innerHTML = '<p class="muted">Alles geprüft.</p>'; return; }
+  if (!list.length) { $('rvList').innerHTML = '<p class="leer">Alles geprüft.</p>'; return; }
   $('rvList').innerHTML = list.map(s => {
     const opts = s.cands.map(c => '<button class="opt' + (c.id === s.cardId ? ' sel' : '') + '" data-s="' + esc(s.id) + '" data-c="' + esc(c.id) + '">' +
-      (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<span style="display:block;aspect-ratio:63/88"></span>') + esc(c.name) + '<br><span class="muted">' + esc(c.id) + '</span></button>').join('');
-    return '<div class="rv" id="rv-' + esc(s.id) + '"><b>Nummer ' + esc(s.num) + '</b> <span class="muted">gelesen: „' + esc(s.ocr || '–') + '“</span>' +
+      (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<span style="display:block;aspect-ratio:63/88"></span>') + esc(c.name) + '<span class="muted">' + esc(c.id) + '</span></button>').join('');
+    return '<div class="rv" id="rv-' + esc(s.id) + '"><h2>Nummer ' + esc(s.num) + '</h2><p class="muted">' + (s.ocr ? 'Gelesen: „' + esc(s.ocr) + '“' : 'Name nicht lesbar') + '</p>' +
       '<div class="opts">' + (opts || '<span class="muted">Keine Vorschläge, bitte suchen.</span>') + '</div>' +
       '<form class="srch" data-s="' + esc(s.id) + '"><input name="q" placeholder="Kartenname suchen" autocomplete="off"><button>Suchen</button></form>' +
-      '<div class="row" style="margin-top:8px"><button class="ghost" data-keep="' + esc(s.id) + '"' + (s.cardId ? '' : ' disabled') + '>Auswahl passt</button><button class="ghost" data-del="' + esc(s.id) + '">Scan löschen</button></div></div>';
+      '<div class="two"><button data-keep="' + esc(s.id) + '"' + (s.cardId ? '' : ' disabled') + '>Auswahl passt</button><button class="ghost" data-del="' + esc(s.id) + '">Scan löschen</button></div></div>';
   }).join('');
 }
 $('rvList').addEventListener('click', e => {
@@ -950,10 +982,10 @@ function trophy(n, inline) {
 function renderRank() {
   if (!cur.orden) checkOrden(true);
   $('rkTitle').textContent = cur.name;
-  $('rkMeta').innerHTML = esc(fmtDate(cur.created) + ' · ' + (LANG_NAME[cur.lang] || cur.lang) + (setsOf(cur).length ? ' · ' + setLabel(setsOf(cur)) : '')) +
-    (isShared(cur) ? ' <span class="live">LIVE</span> ' + esc(persons((cur.shared.players || []).length) + ' · du bist ' + cur.shared.me) : cur.shared ? ' · gemeinsame Session beendet' : '');
+  $('rkMeta').innerHTML = (isShared(cur) ? '<span class="live">live</span> ' + esc(persons((cur.shared.players || []).length) + ', du bist ' + cur.shared.me + '. ') : cur.shared ? 'Gemeinsame Session beendet. ' : '') +
+    esc(fmtDate(cur.created) + ', ' + (setsOf(cur).length ? setLabel(setsOf(cur)) : LANG_NAME[cur.lang] || cur.lang));
   $('btnInvite').hidden = !isShared(cur);
-  $('btnDel').textContent = isShared(cur) && !cur.shared.owner ? 'Session verlassen' : 'Session löschen';
+  $('delTx').textContent = isShared(cur) && !cur.shared.owner ? 'Session verlassen' : 'Session löschen';
   if (isShared(cur)) ensureWatch(cur);
   const scans = visibleScans();
   renderWho();
@@ -964,45 +996,52 @@ function renderRank() {
   let sum = 0, any = false;
   for (const s of scans) { const p = s.cardId ? cur.cards[s.cardId]?.price : null; if (p != null) { sum += p; any = true; } }
   $('stValue').textContent = any ? euro(sum) : '–';
+  $('stTotal').nextElementSibling.textContent = scans.length === 1 ? 'Karte' : 'Karten';
   const w = cur.wanted, nf = (cur.wantedFound || []).length;
-  $('stWanted').innerHTML = '<b>WANTED</b>' + (w?.img ? '<img alt="" src="' + esc(w.img + '/low.webp') + '">' : '<img alt="">') +
-    '<div class="nm">' + esc(w ? w.name : 'noch keine') + '</div>' +
-    '<span>' + esc(w?.localId || '') + (nf ? (w ? ' · ' : '') + nf + '× gefunden' : '') + '</span>';
+  setHtml($('stWanted'), '<b>WANTED</b>' + (w?.img ? '<img alt="" src="' + esc(w.img + '/low.webp') + '">' : '<span class="back"></span>') +
+    '<span class="nm">' + esc(w ? w.name : 'noch keine') + '</span><span>' + esc(w?.localId || '') + '</span>' + (nf ? '<span>' + nf + '× gefunden</span>' : ''));
   const fl = scans.filter(s => s.flagged).length;
-  $('rkFlag').innerHTML = fl ? '<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><span class="grow flag" style="flex:1">' + fl + ' Karte' + (fl > 1 ? 'n' : '') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button></div>' : '';
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
+  $('rkFlag').innerHTML = fl ? '<span>' + fl + (fl > 1 ? ' Karten' : ' Karte') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button>' : '';
+  document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === view)); if (b.dataset.v === view) b.parentNode.style.setProperty('--i', i); });
   if (view === 'recent') return renderRecent();
   const gs = groups();
-  if (!gs.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
+  if (!gs.length) return rkEmpty();
   const max = gs[0].n, wins = new Map();
   for (const b of cur.battles || []) { const w = b.winner; if (!w) continue; const k = view === 'cards' ? w.id : Recog.speciesName(w.name || '').toLowerCase(); wins.set(k, (wins.get(k) || 0) + 1); }
-  const rows = gs.map((e, i) => {
-    const nw = view === 'rarity' ? 0 : wins.get(view === 'cards' ? e.id : e.key) || 0;
-    const c = e.card;
-    const sub = view === 'cards'
-      ? esc((c?.localId ? c.localId + '/' + (c.total || e.num.split('/')[1]) : e.num) + (c?.setName ? ' · ' + c.setName : '')) +
-        (c?.price != null ? ' · ~' + esc(euro(c.price)) : '') +
-        (c ? ' · <a href="' + esc(cmLink(c)) + '" target="_blank" rel="noopener">Auf Cardmarket ansehen</a>' : '')
-      : '';
+  const winsOf = e => view === 'rarity' ? 0 : wins.get(view === 'cards' ? e.id : e.key) || 0;
+  const cm = c => c ? '<a href="' + esc(cmLink(c)) + '" target="_blank" rel="noopener" aria-label="' + esc(c.name) + ' auf Cardmarket ansehen">Cardmarket</a>' : '';
+  const numOf = e => e.card?.localId ? e.card.localId + '/' + (e.card.total || e.num.split('/')[1]) : e.num;
+  const row = (e, i) => {
+    const nw = winsOf(e), c = e.card;
+    const sub = view === 'cards' ? '<span class="sub">' + esc(numOf(e) + (c?.setName ? ', ' + c.setName : '')) + '</span><span class="sub">' + (c?.price != null ? '~' + esc(euro(c.price)) + ' ' : '') + cm(c) + '</span>' : '';
     const img = view === 'cards' && c?.img ? '<span class="imw"><img alt="" loading="lazy" src="' + esc(c.img) + '">' + (nw ? trophy(nw) : '') + '</span>' : '';
-    return '<div class="rk"><span class="pos">' + (i + 1) + '</span>' + img + '<div class="grow"><div class="nm">' + esc(e.label) + (nw && !img ? ' ' + trophy(nw, true) : '') + '</div>' +
-      (sub ? '<div class="muted" style="font-size:13px">' + sub + '</div>' : '') +
-      (e.flagged ? '<div class="flag">' + e.flagged + '× unsicher</div>' : '') +
-      '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
-  });
+    return '<div class="rk" style="--w:' + Math.max(4, e.n / max * 100).toFixed(1) + '%"><span class="pos">' + (i + 1) + '</span>' + img + '<div class="grow"><span class="nm">' + esc(e.label) + (nw && !img ? ' ' + trophy(nw, true) : '') + '</span>' + sub +
+      (e.flagged ? '<span class="flag">' + e.flagged + '× unsicher</span>' : '') + '</div><span class="cnt">' + e.n + '×</span></div>';
+  };
+  // Podium: Plätze 1–3 mit Kartenbild (nicht bei Seltenheit), danach die Liste
+  const pod = view === 'rarity' ? 0 : Math.min(3, gs.length);
+  const step = (e, i) => {
+    const c = e.card, nw = winsOf(e), hi = c?.img ? c.img.replace(/\/low\.webp$/, '/high.webp') : '';
+    return '<li class="p' + (i + 1) + '"><span class="pimg">' + (hi ? '<img alt="" decoding="sync" src="' + esc(hi) + '" data-low="' + esc(c.img) + '">' : '<span class="back"></span>') + (nw ? trophy(nw) : '') + '</span>' +
+      '<span class="nm">' + esc(e.label) + '</span>' + (view === 'cards' ? '<span class="sub">' + esc(numOf(e)) + '</span><span class="sub">' + (c?.price != null ? '~' + esc(euro(c.price)) : '') + '</span><span class="sub">' + cm(c) + '</span>' : '') +
+      (e.flagged ? '<span class="flag">' + e.flagged + '× unsicher</span>' : '') + '<span class="step"><b>' + e.n + '×</b><span>Platz ' + (i + 1) + '</span></span></li>';
+  };
+  const rows = gs.map((e, i) => i < pod ? '' : row(e, i));
   const rest = rows.length - RK_TOP, open = rkOpen === rkKey();
-  $('rkList').innerHTML = rows.slice(0, RK_TOP).join('') + (rest < 1 ? '' :
-    '<button type="button" class="ghost rkMore" data-rkmore aria-expanded="' + open + '">' + (open ? 'Ab Platz ' + (RK_TOP + 1) + ' einklappen ▴' : rest + (rest === 1 ? ' weiterer Platz ▾' : ' weitere Plätze ▾')) + '</button>' +
-    (open ? rows.slice(RK_TOP).join('') + '<button type="button" class="ghost rkMore" data-rkmore="end">Einklappen ▴</button>' : ''));
+  setHtml($('rkList'), (pod ? '<ol class="pod">' + gs.slice(0, pod).map(step).join('') + '</ol>' : '') + rows.slice(0, RK_TOP).join('') + (rest < 1 ? '' :
+    '<button type="button" class="rkMore" data-rkmore aria-expanded="' + open + '">' + (open ? 'Ab Platz ' + (RK_TOP + 1) + ' einklappen' : rest + (rest === 1 ? ' weiteren Platz zeigen' : ' weitere Plätze zeigen')) + '</button>' +
+    (open ? rows.slice(RK_TOP).join('') + '<button type="button" class="rkMore" data-rkmore="end">Einklappen</button>' : '')));
 }
+function rkEmpty() { setHtml($('rkList'), '<div class="leer"><p>' + (who ? esc(who) + ' hat noch keine Karten.' : 'Noch keine Karten in dieser Session.') + '</p>' + (who ? '' : '<button type="button" class="pri" data-scannen>Erste Karte scannen</button>') + '</div>'); }
+$('rkList').addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.low) { t.src = t.dataset.low; t.removeAttribute('data-low'); } }, true); // großes Bild fehlt: kleines nehmen
 // Filter pro Person (nur gemeinsame Sessions)
 function renderWho() {
   if (!cur.shared) { $('rkWho').innerHTML = ''; who = ''; return; }
   const names = [...new Set([...(cur.shared.players || []), ...cur.scans.map(s => s.player).filter(Boolean)])];
   if (who && !names.includes(who)) who = '';
   const n = p => cur.scans.filter(s => s.player === p).length;
-  $('rkWho').innerHTML = '<button data-who="" aria-pressed="' + (!who) + '">Alle · ' + cur.scans.length + '</button>' +
-    names.sort((a, b) => n(b) - n(a)).map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (who === p) + '">' + esc(p) + ' · ' + n(p) + '</button>').join('');
+  $('rkWho').innerHTML = '<button data-who="" aria-pressed="' + (!who) + '">Alle <b>' + cur.scans.length + '</b></button>' +
+    names.sort((a, b) => n(b) - n(a)).map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (who === p) + '">' + esc(p) + ' <b>' + n(p) + '</b></button>').join('');
 }
 $('rkWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { who = b.dataset.who; renderRank(); } };
 const inviteLink = s => location.origin + location.pathname + '?s=' + encodeURIComponent(s.shared.code);
@@ -1016,17 +1055,17 @@ $('btnInvite').onclick = async () => {
 const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
 function renderRecent() {
   const list = visibleScans().slice().reverse();
-  if (!list.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
-  $('rkList').innerHTML = list.map(s => {
+  if (!list.length) return rkEmpty();
+  setHtml($('rkList'), list.map(s => {
     const c = s.cardId ? cur.cards[s.cardId] : null;
     const name = c?.name || 'Unbekannt';
     const num = c?.localId ? c.localId + '/' + (c.total || String(s.num).split('/')[1] || '') : s.num;
     const time = new Date(s.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    return '<div class="rk">' + (c?.img ? '<img alt="" loading="lazy" src="' + esc(c.img) + '">' : '<img alt="">') +
-      '<div class="grow"><div class="nm">' + esc(name) + '</div><div class="muted" style="font-size:13px">' + esc(num + (c?.setName ? ' · ' + c.setName : '')) + '</div>' +
-      '<div class="tm">' + esc(time) + ' Uhr' + (s.player ? ' · ' + esc(s.player) : '') + (s.flagged ? ' · <span class="flag">unsicher</span>' : '') + '</div></div>' +
-      '<button class="del" data-delscan="' + esc(s.id) + '" aria-label="' + esc(name) + ' entfernen">' + TRASH + '</button></div>';
-  }).join('');
+    return '<div class="rk">' + (c?.img ? '<span class="imw"><img alt="" loading="lazy" src="' + esc(c.img) + '"></span>' : '<span class="imw"><span class="back"></span></span>') +
+      '<div class="grow"><span class="nm">' + esc(name) + '</span><span class="sub">' + esc(num + (c?.setName ? ', ' + c.setName : '')) + '</span>' +
+      '<span class="sub">' + esc(time) + ' Uhr' + (s.player ? ', ' + esc(s.player) : '') + '</span>' + (s.flagged ? '<span class="flag">unsicher</span>' : '') + '</div>' +
+      '<button class="ic del" data-delscan="' + esc(s.id) + '" aria-label="' + esc(name) + ' entfernen">' + TRASH + '</button></div>';
+  }).join(''));
 }
 $('rkList').addEventListener('click', e => {
   const more = e.target.closest('[data-rkmore]');
@@ -1035,13 +1074,13 @@ $('rkList').addEventListener('click', e => {
     if (more.dataset.rkmore === 'end') $('rkList').querySelector('[data-rkmore]')?.scrollIntoView({ block: 'center' });
     return;
   }
+  if (e.target.closest('[data-scannen]')) return openScan(cur);
   const b = e.target.closest('[data-delscan]'); if (!b || !cur) return;
   dropScan(b.dataset.delscan); renderRank();
 });
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rkOpen = ''; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
-$('btnMore').onclick = () => openScan(cur);
-$('btnBattle').onclick = () => openBattleMenu();
+$('btnActs').onclick = () => { $('actH').textContent = cur.name; $('copyBox').style.display = 'none'; sheet('actDlg', true); };
 
 // ---------- Kampfmodus (Free for all) ----------
 // Jede verschiedene Pokémon-Karte der Session kämpft (in gemeinsamen Sessions die aller Spieler).
@@ -1286,7 +1325,7 @@ function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
   $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' || mode === 'pick' ? '⚔️ Free for all' : '⚔️ Kampf';
   $('btSpeed').hidden = $('btSpeed3').hidden = mode === 'menu' || mode === 'pick';
   $('battle').classList.toggle('ffa', mode === 'ffa'); $('btLive').hidden = true;
-  $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btInfo').textContent = '';
+  $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btInfo').textContent = ''; hudSync();
 }
 const clModeName = r => r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal';
 function openBattleMenu() {
@@ -1294,9 +1333,16 @@ function openBattleMenu() {
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false;
   battleUi('menu'); show('battle');
   const r = cur.cardlocke;
-  $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ' · ' + clModeName(r) + ' · weiterspielen'
+  $('mdName').textContent = cur.name;
+  modePic('mFfa', Battle.ARENAS[ffaArena] ? ffaArena : 'classic'); modePic('mCl', r && r.phase !== 'over' && Battle.ARENAS[r.arena] ? r.arena : 'dungeon');
+  $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'
     : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
   $('mPsSub').textContent = PokestoryUI.menueText(cur);
+}
+// Bild der Kachel: das zuletzt gewählte Stadion und die Arena, in der der Run gerade steht
+function modePic(id, ar) {
+  const cv = $(id).querySelector('canvas'); if (cv.dataset.ar === ar) return; cv.dataset.ar = ar;
+  setTimeout(() => { const b = ArenaArt.bg(ar), h = b.width * cv.height / cv.width; cv.getContext('2d').drawImage(b, 0, (b.height - h) * 0.45, b.width, h, 0, 0, cv.width, cv.height); }, 0);
 }
 $('mFfa').onclick = () => openFfaPick();
 $('mCl').onclick = () => openCardlocke();
@@ -2268,8 +2314,6 @@ $('clx').addEventListener('click', e => {
 });
 $('clLog').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clSheetToggle('log'); } };
 
-$('btnHome').onclick = () => { renderHome(); show('home'); };
-
 function shareText() {
   const prevView = view; view = "cards";
   const gs = groups(); view = prevView;
@@ -2286,8 +2330,8 @@ function csvText() {
   return rows.map(r => r.map(v => { const s = String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n');
 }
 function showCopy(text, hint) {
-  $('copyBox').style.display = 'block'; $('copyHint').textContent = hint; $('copyText').value = text;
-  $('copyText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  sheet('actDlg', true); $('copyBox').style.display = 'block'; $('copyHint').textContent = hint; $('copyText').value = text;
+  $('copyText').scrollIntoView({ block: 'nearest' });
 }
 $('btnShare').onclick = async () => {
   const text = shareText();
@@ -2310,15 +2354,16 @@ $('btnCsv').onclick = async () => {
 
 // ---------- Dialog ----------
 function ask(text, yes) {
-  $('dlgText').textContent = text; $('dlg').classList.add('on');
-  $('dlgYes').onclick = () => { $('dlg').classList.remove('on'); yes(); };
-  $('dlgNo').onclick = () => $('dlg').classList.remove('on');
+  $('dlgText').textContent = text; sheet('dlg', true);
+  $('dlgYes').onclick = () => { sheet('dlg', false); yes(); };
+  $('dlgNo').onclick = () => sheet('dlg', false);
 }
 function forgetCur() {
   if (watching === cur && unwatch) { unwatch(); unwatch = null; watching = null; }
   db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
 }
 $('btnDel').onclick = () => {
+  sheet('actDlg', false);
   if (isShared(cur) && !cur.shared.owner)
     return ask('Session „' + cur.name + '“ auf diesem Handy entfernen? Die anderen behalten sie. Mit dem Link und deinem Namen kommst du wieder rein.', forgetCur);
   if (isShared(cur)) return ask('Gemeinsame Session „' + cur.name + '“ für ALLE löschen? ' + cur.scans.length + ' Karten von allen Personen gehen verloren.', async () => {
@@ -2328,15 +2373,27 @@ $('btnDel').onclick = () => {
 };
 
 // ---------- Start ----------
+const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7.500" width="7" height="9" rx="1.200"/></svg>';
+const lastUse = s => Math.max(s.created || 0, s.scans.at(-1)?.t || 0);
+// die zuletzt gezogenen verschiedenen Karten mit Bild, neueste zuerst
+function lastPics(s, n) { const out = [], ids = new Set(); for (let i = s.scans.length - 1; i >= 0 && out.length < n; i--) { const id = s.scans[i].cardId, img = id && s.cards[id]?.img; if (img && !ids.has(id)) { ids.add(id); out.push(img); } } return out; }
+const nCards = s => s.scans.length + (s.scans.length === 1 ? ' Karte' : ' Karten');
 function renderHome() {
-  const list = [...db.sessions].sort((a, b) => b.created - a.created);
-  $('sessList').innerHTML = list.length ? list.map(s =>
-    '<div class="sess"><div class="grow"><b>' + esc(s.name) + '</b><span class="muted">' + fmtDate(s.created) + ' · ' + s.scans.length + ' Karten · ' + esc(LANG_NAME[s.lang] || s.lang) + (isShared(s) ? ' · gemeinsam' : '') + '</span></div>' +
-    '<button data-open="' + esc(s.id) + '">Rangliste</button><button class="pri" data-scan="' + esc(s.id) + '">Scannen</button></div>').join('')
-    : '<p class="muted">Noch keine Sessions.</p>';
+  const list = [...db.sessions].sort((a, b) => b.created - a.created), top = [...list].sort((a, b) => lastUse(b) - lastUse(a))[0];
+  const pics = top ? lastPics(top, 5) : [], fan = [...pics, ...Array(Math.max(0, 3 - pics.length)).fill('')];
+  // Fächer: neueste Karte in der Mitte, ältere abwechselnd rechts und links
+  const spot = i => { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); return k + (fan.length % 2 ? 0 : -0.5); };
+  setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
+    (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><div class="two"><button class="pri" data-scan="' + esc(top.id) + '">Scannen</button><button data-open="' + esc(top.id) + '">Rangliste</button></div></div>'
+      : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
+  $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
+  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button>' +
+    '<button class="ic" data-scan="' + esc(s.id) + '" aria-label="In ' + esc(s.name) + ' scannen">' + CAM + '</button></div>'; }).join(''));
 }
-$('sessList').onclick = e => {
+$('btnNew').onclick = () => sheet('newDlg', true);
+$('sessList').onclick = $('homeTop').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if ('neu' in b.dataset) return sheet('newDlg', true);
   const s = db.sessions.find(x => x.id === (b.dataset.open || b.dataset.scan)); if (!s) return;
   cur = s; who = ''; ensureWatch(s);
   if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s) renderRank(); }); }
@@ -2358,9 +2415,9 @@ $('newForm').onsubmit = async e => {
     } catch (err) {
       console.warn(err); $('sErr').textContent = 'Gemeinsame Session ging nicht (Internet? Firebase eingerichtet?). ' + (err?.code || err?.message || '');
       return;
-    } finally { $('sGo').disabled = false; $('sGo').textContent = 'Neue Session'; }
+    } finally { $('sGo').disabled = false; $('sGo').textContent = 'Session starten'; }
   }
-  db.sessions.push(s); save(); $('sName').value = '';
+  db.sessions.push(s); save(); $('sName').value = ''; sheet('newDlg', false);
   getSets(s.lang).catch(() => { });
   cur = s; who = ''; ensureWatch(s);
   renderRank(); show('rank'); toastMsg('');
@@ -2436,7 +2493,7 @@ $('setList').onchange = e => {
   savePicked(); renderSetList();
 };
 $('setQ').oninput = renderSetList;
-$('sSetBtn').onclick = () => { $('setQ').value = ''; renderSetList(); $('setDlg').classList.add('on'); };
+$('sSetBtn').onclick = () => { $('setQ').value = ''; renderSetList(); $('setDlg').classList.add('on'); $('setList').scrollTop = 0; };
 $('setDone').onclick = () => $('setDlg').classList.remove('on');
 $('setClear').onclick = () => { pickedSets.clear(); savePicked(); renderSetList(); };
 async function fillSets() {

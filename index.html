@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartenscanner</title>
 <meta name="description" content="Pokémon-Karten per Kamera scannen und eine Rangliste der Session sehen.">
-<meta name="theme-color" content="#101828">
+<meta name="theme-color" content="#111d47">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -37,8 +37,9 @@ a{color:var(--acc)}
 .card{background:var(--panel);border-radius:16px;padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="hud.css?v=1">
 </head>
-<body>
+<body class="hud">
 <!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große) -->
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
   <filter id="aniWarpS" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
@@ -50,15 +51,7 @@ a{color:var(--acc)}
     <feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
-<style>
-#lock{position:fixed;inset:0;z-index:50;background:var(--bg,#101828);display:flex;align-items:center;justify-content:center;padding:24px}
-#lock.off{display:none}
-#lock form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
-#lock h1{margin:0;font-size:28px}
-#lock input{min-height:48px;border-radius:12px;border:1px solid var(--line,#333);background:var(--panel,#1a2233);padding:0 14px;font-size:18px}
-#lockErr{color:#ff8a8a;min-height:1.3em;margin:0}
-</style>
-<div id="lock"><form id="lockForm" autocomplete="off">
+<div id="lock" class="ov"><form id="lockForm" autocomplete="off">
   <h1>Kartenscanner</h1>
   <label for="lockPw" class="muted">Passwort</label>
   <input id="lockPw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -67,81 +60,19 @@ a{color:var(--acc)}
 </form></div>
 
 <!-- Start -->
-<style>
-#home h1{font-size:40px;font-weight:900;letter-spacing:-.02em}
-#home .hero{padding:24px 0 20px}
-#home .hero p{margin:8px 0 0;color:var(--mute)}
-#newForm{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#newForm .full{grid-column:1/-1}
-#newForm label{font-size:14px;color:var(--mute);display:grid;gap:4px}
-#sessList{display:grid;gap:10px;margin-top:12px}
-[hidden]{display:none!important}
-.chk{display:flex;align-items:center;gap:10px;font-size:15px}
-.chk input{width:22px;height:22px;accent-color:#ffcc33;flex:none}
-.who{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.who:empty{display:none}
-.who button,#jPlayers button{min-height:34px;padding:0 12px;border-radius:17px;background:var(--panel);border:1px solid var(--line);font-size:14px}
-.who button[aria-pressed=true],#jPlayers button[aria-pressed=true]{background:var(--acc);color:#1b1400;border-color:var(--acc)}
-#jPlayers{display:flex;gap:6px;flex-wrap:wrap}
-#jPlayers:empty{display:none}
-.live{display:inline-block;font-size:11px;font-weight:800;color:#1b1400;background:var(--ok,#3ddc84);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
-.sess{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:12px 14px}
-.sess .grow{flex:1}
-.sess b{display:block}
-</style>
+<style>[hidden]{display:none!important}</style>
 <section id="home" class="screen on"><div class="wrap">
-  <div class="hero">
-    <h1>Kartenscanner</h1>
-  </div>
-  <form id="newForm" class="card">
-    <label class="full">Name der Session<input id="sName" autocomplete="off" placeholder="z. B. Booster-Abend"></label>
-    <label>Kartensprache
-      <select id="sLang">
-        <option value="de">Deutsch</option><option value="en">Englisch</option><option value="fr">Französisch</option>
-        <option value="it">Italienisch</option><option value="es">Spanisch</option><option value="pt">Portugiesisch</option>
-      </select>
-    </label>
-    <label>Sets (optional)
-      <button type="button" id="sSetBtn" class="ghost setBtn">Alle Sets</button>
-    </label>
-    <label class="full chk"><input type="checkbox" id="sShared"> Gemeinsam mit anderen (Link zum Mitmachen)</label>
-    <label class="full" id="sMeWrap" hidden>Dein Name in der Session<input id="sMe" autocomplete="off" maxlength="30" placeholder="z. B. Jan"></label>
-    <button class="pri full" type="submit" id="sGo">Neue Session</button>
-    <p id="sErr" class="full" role="alert" style="color:#ff8a8a;margin:0"></p>
-  </form>
-  <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
+  <h1>Kartenscanner</h1>
+  <div id="homeTop"></div>
+  <button id="btnNew" type="button">Neue Session</button>
+  <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
-  <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 198</p>
+  <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
+  <p class="ver">Version 199</p>
 </div></section>
 
-<!-- Scan -->
+<!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
 <style>
-#scan{padding:0;position:fixed;inset:0;background:#000}
-#scan.on{display:block}
-#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,calc(58vh*63/88));aspect-ratio:63/88;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .2s}
-#guide.busy{border-color:var(--acc)}
-#guide.ok{border-color:var(--ok)}
-#guide.warn{border-color:var(--hot)}
-#guide::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;border-top:1px dashed rgba(255,255,255,.5)}
-#scanTop{position:absolute;left:0;right:0;top:0;padding:calc(6px + var(--safe-t)) 10px 6px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000);font-size:12px;line-height:1.25}
-#scanTop button{min-height:32px;padding:0 10px;font-size:13px;border-radius:9px}
-#scanName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wanted{position:absolute;left:10px;top:calc(48px + var(--safe-t));display:none;align-items:center;gap:8px;padding:5px 10px 5px 5px;background:#000a;border:1px solid var(--acc);border-radius:10px;max-width:58vw;z-index:2}
-#wanted.on{display:flex}
-#wanted img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;background:#222;flex:none}
-#wanted b{display:block;font-size:10px;letter-spacing:.12em;color:var(--acc)}
-#wanted span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wanted button{min-height:26px;padding:0 6px;font-size:14px;background:transparent;border:0;color:#fff9}
-#wantedPop{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;z-index:10;text-align:center}
-#wantedPop.on{display:flex}
-#wantedPop img{width:min(60vw,260px);aspect-ratio:63/88;object-fit:cover;border-radius:12px;border:3px solid var(--acc);box-shadow:0 0 40px #ffcc3366}
-#ordenPop{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;z-index:11;text-align:center}
-#ordenPop.on{display:flex}
-#ordenPop .big{font-size:84px;line-height:1;width:140px;height:140px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffcc3344,#0000 70%);border:3px solid var(--acc);animation:opIn .5s ease-out}
-@keyframes opIn{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
-.caseBtn{width:100%;margin:0 0 12px}
 .bthead{display:flex;gap:8px;align-items:center;padding:0 0 8px}
 .bthead .grow{flex:1;min-width:0}
 .bthead b{font-size:15px}
@@ -193,11 +124,7 @@ a{color:var(--acc)}
 .btRank li span{margin-left:6px;font-size:13px}
 .btAct{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #btAgain{grid-column:1/-1}
-#rkChamp{font-size:13px;margin:-4px 0 8px}
 /* Cardlocke */
-.mode{display:grid;gap:10px;margin:8px 0}
-.modeBtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;min-height:auto;height:auto}
-.modeBtn b{font-size:17px}
 #btField{position:relative}
 .arenaTag{font-size:12.5px;margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .clRow.dead img{filter:grayscale(1) brightness(.55)}
@@ -423,189 +350,77 @@ button.mv.on{border-color:var(--acc)}
 .mK{width:40px}.mT{width:46px}
 .mHead{font-size:11px;color:var(--muted,#999)}
 .mHd{flex:1;padding-left:8px}
-#rkChamp:empty{display:none}
-#caseGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:16px;background:linear-gradient(#3a2414,#24160c);border:3px solid #6b4423;box-shadow:inset 0 2px 12px #0008}
-.medal{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 4px;border-radius:12px;background:#0003;min-height:118px}
-.medal .mi{width:54px;height:54px;display:grid;place-items:center;font-size:30px;border-radius:50%;border:2px dashed #fff3;color:#fff4;font-weight:700}
-.medal b{font-size:12px;line-height:1.2;color:#fff6}
-.medal span{font-size:11px;line-height:1.2;color:#fff5}
-.medal i{font-size:10px;color:#fff6;font-style:normal}
-.medal.on .mi{border:2px solid var(--acc);background:radial-gradient(#ffcc3355,#0000 75%);color:inherit}
-.medal.on b{color:var(--acc)}
-.medal.on span{color:#fffc}
-#wantedPop h2{margin:0;font-size:28px;color:var(--acc)}
-#scanTop .grow{flex:1}
-#count{font-size:18px;font-weight:900;color:var(--acc)}
-#toast{position:absolute;left:12px;right:12px;bottom:calc(92px + var(--safe-b));background:rgba(16,24,40,.92);border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;min-height:64px}
-#toast img{width:44px;height:61px;object-fit:cover;border-radius:4px;background:#222}
-#toast .grow{flex:1}
-#toast b{display:block;font-size:17px}
-#scanBot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--safe-b));display:flex;gap:10px;background:linear-gradient(#0000,#000c)}
-#scanBot button{flex:1;padding:0 6px;font-size:14px}
-#status{position:absolute;left:0;right:0;top:calc(112px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
-#photoIn{display:none}
-/* Kartenliste (Start des Scanners): Suchleiste, Sets, Karten zum Antippen */
-#scan.browse{background:var(--bg)}
-#scan.browse.on{display:flex;flex-direction:column}
-#scan:not(.browse) #browse,#scan.browse>:not(#scanTop):not(#browse),#scan.browse #btnDiag{display:none!important}
-#scanTop .grow{flex:1}
-#scan.browse #scanTop{position:static;background:none;flex:none}
-#browse{flex:1;min-height:0;display:flex;flex-direction:column}
-#brForm{display:flex;gap:8px;padding:2px 12px 8px}
-.brIn{position:relative;flex:1}
-#brQ{min-height:50px;font-size:18px;border-radius:12px;padding-right:48px}
-#brClr{position:absolute;right:3px;top:3px;width:44px;min-height:44px;padding:0;background:transparent;color:var(--mute)}
-#btnCam{flex:none;width:56px;min-height:50px;padding:0;display:grid;place-items:center}
-#btnCam svg{width:26px;height:26px}
-#brSets{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:none;scrollbar-width:none}
-#brSets::-webkit-scrollbar{display:none}
-#brSets:empty{display:none}
-#brSets button{flex:none;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
-#brSets button[aria-pressed=true]{background:var(--acc);color:#1b1400;border-color:var(--acc)}
-#brBar{display:flex;gap:8px;align-items:center;padding:0 12px 8px;min-height:44px;flex:none}
-#brHint{flex:1;line-height:1.25;overflow-wrap:anywhere}
-#brUndo{flex:none;min-height:36px;padding:0 12px;font-size:13px}
-#brScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(24px + var(--safe-b));-webkit-overflow-scrolling:touch}
-#brScroll #wanted{position:static;max-width:none;margin-bottom:8px;background:var(--panel)}
-#brScroll #wanted>div{flex:1}
-#brScroll #wanted button{min-width:44px;min-height:44px}
-#brList{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;align-items:start}
-#brList h3{grid-column:1/-1;position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:8px 0;font-size:15px;display:flex;gap:8px;justify-content:space-between}
-#brList h3 small{color:var(--mute);font-weight:500;flex:none}
-#brList>p{grid-column:1/-1;margin:8px 0}
-.bc{position:relative;display:block;width:100%;min-height:0;padding:0;background:transparent;border-radius:8px;text-align:left;font-size:12px;line-height:1.25;touch-action:manipulation}
-.bc .pic{display:block;position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;background:var(--panel)}
-.bc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.bc .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:6px;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
-.bc .tx{display:block;padding:4px 2px 2px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bc .tx b{color:var(--ink)}
-.bc.has .pic{box-shadow:0 0 0 2px var(--ok)}
-.bc .n{position:absolute;right:4px;top:4px;min-width:28px;padding:3px 6px;border-radius:12px;background:var(--ok);color:#06281a;font-size:13px;font-weight:900;text-align:center}
-.bc .n:empty{display:none}
-.bc.add{animation:bcAdd .3s}
-@keyframes bcAdd{40%{transform:scale(.93)}}
-#diag{display:none;position:absolute;left:8px;right:8px;top:calc(110px + var(--safe-t));max-height:44vh;overflow:auto;background:rgba(0,0,0,.85);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;z-index:2}
-#diag p{margin:4px 0;overflow-wrap:anywhere}
-#diag img{display:block;width:100%;border-radius:4px;margin:2px 0 6px}
-#btnDiag[aria-pressed=true]{background:var(--acc);color:#1b1400}
 </style>
+<!-- Scan -->
 <section id="scan" class="screen browse">
   <video id="video" playsinline muted autoplay></video>
   <div id="guide"></div>
-  <div id="scanTop">
-    <div class="grow"><div id="scanName" class="muted"></div><div><span id="count">0</span> <span class="muted">Karten</span></div></div>
-    <button id="btnDiag" class="ghost" aria-pressed="false">Diagnose</button>
+  <div id="scanTop" class="top">
+    <button id="btnScanBack" type="button" class="ic" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tt"><h2 id="scanName"></h2><div id="scanSub"></div></div>
+    <div id="cnt"><b id="count">0</b><span>Karten</span></div>
+    <button id="btnDiag" aria-pressed="false">Diagnose</button>
     <button id="btnDone" class="pri">Fertig</button>
   </div>
-  <div id="wanted"><img id="wImg" alt=""><div style="min-width:0"><b>WANTED</b><span id="wName"></span></div><button id="wNext" aria-label="Andere Wanted-Karte">↻</button></div>
+  <div id="wanted"><img id="wImg" alt=""><div><b>WANTED</b><span id="wName"></span></div><button id="wNext" aria-label="Andere Wanted-Karte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button></div>
   <div id="browse">
     <form id="brForm" role="search">
-      <div class="brIn"><input id="brQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Name oder Nummer" aria-label="Karte suchen: Name oder Nummer"><button type="button" id="brClr" aria-label="Eingabe löschen" hidden>✕</button></div>
-      <button type="button" id="btnCam" class="pri" aria-label="Karte mit der Kamera scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>
+      <input id="brQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Name oder Nummer" aria-label="Karte suchen: Name oder Nummer"><button type="button" id="brClr" aria-label="Eingabe löschen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" id="btnCam" class="pri" aria-label="Karte mit der Kamera scannen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button>
     </form>
-    <div id="brSets"></div>
-    <div id="brBar"><span id="brHint" class="muted" role="status"></span><button id="brUndo" class="ghost" hidden>Rückgängig</button></div>
+    <div id="brSets" class="chips"></div>
+    <div id="brBar"><span id="brHint" role="status"></span><button id="brUndo" type="button" hidden>Rückgängig</button></div>
     <div id="brScroll"><div id="brList"></div><div id="brEnd"></div></div>
   </div>
   <div id="status">Kamera wird gestartet …</div>
   <div id="diag"></div>
   <div id="toast"><div class="grow muted">Karte in den Rahmen halten, Nummer unten gut sichtbar.</div></div>
   <div id="scanBot">
-    <button id="btnUndo" class="ghost">Rückgängig</button>
-    <button id="btnList" class="ghost">Kartenliste</button>
-    <button id="btnShot" class="ghost">Jetzt scannen</button>
+    <button id="btnUndo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Rückgängig</button>
+    <button id="btnShot" type="button"><i aria-hidden="true"></i><span id="shotTx">Jetzt scannen</span></button>
+    <button id="btnList" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="7.500" rx="1.300"/><rect x="13.500" y="4" width="6.500" height="7.500" rx="1.300"/><rect x="4" y="14" width="6.500" height="6" rx="1.300"/><rect x="13.500" y="14" width="6.500" height="6" rx="1.300"/></svg>Kartenliste</button>
   </div>
   <input id="photoIn" type="file" accept="image/*" capture="environment">
 </section>
 
-<!-- Prüfen -->
-<style>
-#review h2{font-size:26px}
-.rv{background:var(--panel);border-radius:16px;padding:14px;margin-top:12px}
-.rv .opts{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scroll-snap-type:x mandatory}
-.opt{flex:none;width:96px;background:#0c1320;border:2px solid transparent;border-radius:10px;padding:6px;text-align:center;font-size:12px;scroll-snap-align:start;min-height:0}
-.opt img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#222;display:block}
-.opt.sel{border-color:var(--acc)}
-.rv .srch{display:flex;gap:8px;margin-top:8px}
-.rv .srch button{flex:none}
-</style>
 <!-- Beitreten -->
 <section id="join" class="screen"><div class="wrap">
-  <p class="muted" style="margin:24px 0 4px">Gemeinsame Session</p>
-  <h2 id="jTitle" style="margin:0 0 4px">Lädt …</h2>
-  <p id="jMeta" class="muted" style="margin:0 0 18px"></p>
-  <form id="jForm" class="card" style="display:flex;flex-direction:column;gap:12px">
-    <div id="jPlayers"></div>
+  <h1 id="jTitle">Lädt …</h1>
+  <p id="jMeta" class="muted"></p>
+  <form id="jForm">
+    <div id="jPlayers" class="chips"></div>
     <label>Dein Name<input id="jName" autocomplete="off" maxlength="30" placeholder="Name eingeben oder oben antippen"></label>
-    <p id="jHint" class="muted" style="margin:0;font-size:13px">Mit demselben Namen kommst du später wieder in die Session, auch von einem anderen Handy.</p>
+    <p id="jHint" class="muted">Mit demselben Namen kommst du später wieder in die Session, auch von einem anderen Handy.</p>
+    <p id="jErr" class="err" role="alert"></p>
     <button class="pri" type="submit" id="jGo" disabled>Beitreten</button>
-    <p id="jErr" role="alert" style="color:#ff8a8a;margin:0"></p>
+    <button id="jCancel" type="button" class="ghost">Abbrechen</button>
   </form>
-  <button id="jCancel" class="ghost" style="margin-top:12px;width:100%">Abbrechen</button>
 </div></section>
 
+<!-- Prüfen -->
 <section id="review" class="screen"><div class="wrap">
-  <h2>Karten prüfen</h2>
+  <h1>Karten prüfen</h1>
   <p class="muted">Bei diesen Karten war die Erkennung unsicher. Tippe auf die richtige Karte, suche nach dem Namen oder lösche den Scan.</p>
   <div id="rvList"></div>
-  <div class="row" style="margin-top:20px"><button id="btnRvDone" class="pri" style="flex:1">Zur Rangliste</button></div>
+  <button id="btnRvDone" class="pri">Zur Rangliste</button>
 </div></section>
 
-<!-- Rangliste -->
-<style>
-#rank .head{display:flex;gap:6px;align-items:center;padding:0 0 8px}
-#rank .head .grow{flex:1;min-width:0}
-#rank h2{font-size:16px;font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rkMeta{font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rank .head button{min-height:30px;padding:0 10px;font-size:13px;flex:none}
-#rank .live{font-size:10px}
-.stats{display:grid;grid-template-columns:1fr 1fr 1.05fr;grid-template-areas:"t u w" "v v w";gap:8px;margin-bottom:14px;text-align:left}
-.stats>:nth-child(1){grid-area:t}.stats>:nth-child(2){grid-area:u}.stats>:nth-child(3){grid-area:v}
-.stat.wt{grid-area:w;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:1px solid var(--acc);text-align:center;min-width:0}
-.stat.wt img{width:100%;max-width:120px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#222}
-.stat.wt b{font-size:10px;letter-spacing:.14em}
-.stat.wt .nm{font-size:11px;font-weight:700;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat.wt span{font-size:10px;line-height:1.2}
-.stat{background:var(--panel);border-radius:14px;padding:12px}
-.stat b{display:block;font-size:26px;font-weight:900;color:var(--acc);line-height:1.1}
-.stat span{font-size:13px;color:var(--mute)}
-.tabs{display:flex;gap:6px;background:var(--panel);border-radius:12px;padding:4px;margin-bottom:12px}
-.tabs button{flex:1;background:transparent;min-height:40px}
-.tabs button[aria-selected=true]{background:var(--acc);color:#1b1400}
-.rk{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
-.rk .pos{width:30px;font-weight:900;font-size:18px;color:var(--mute);text-align:right;flex:none}
-.rk img{width:48px;height:67px;object-fit:cover;border-radius:5px;background:#222;flex:none}
-.rk .imw{position:relative;flex:none;display:block}
-.tro{position:absolute;right:-9px;bottom:-7px;width:30px;height:30px;filter:drop-shadow(0 1px 2px #000a)}
-.tro svg{width:100%;height:100%;display:block}
-.tro.inl{position:static;display:inline-block;width:22px;height:22px;vertical-align:-5px}
-.rk .grow{flex:1}
-.rk .nm{font-weight:700}
-.rk .cnt{font-weight:900;font-size:22px;color:var(--acc);flex:none}
-.rk .bar{height:6px;background:var(--acc);border-radius:3px;margin-top:6px;opacity:.75}
-.rk a{font-size:13px}
-.rkMore{display:block;width:100%;margin:10px 0}
-.tabs button{padding:0 6px;font-size:14px}
-.rk .del{flex:none;width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:transparent;border:1px solid var(--line)}
-.rk .del svg{width:20px;height:20px;stroke:#ff8a8a}
-.rk .tm{font-size:12px;color:var(--mute)}
-.flag{color:var(--hot);font-size:13px;font-weight:700}
-#rankAct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
-#copyBox{display:none;margin-top:12px}
-#copyBox textarea{width:100%;min-height:160px;background:#0c1320;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,monospace}
-</style>
+<!-- Orden -->
 <section id="case" class="screen"><div class="wrap">
-  <div class="head"><div class="grow"><div id="caseMeta" class="muted"></div><h2>Orden-Schatulle</h2></div><button id="btnCaseBack" class="ghost">Zurück</button></div>
-  <div id="caseWho" class="who"></div>
+  <header class="top"><button type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2>Orden</h2><div id="caseMeta"></div></div></header>
+  <div id="caseWho" class="chips"></div>
+  <div id="caseBar" aria-hidden="true"><i></i></div>
   <div id="caseGrid"></div>
 </div></section>
 
 <section id="battle" class="screen"><div class="wrap">
   <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button><button id="btSpeed3" aria-pressed="false">×3</button></div>
-  <div id="btMode" class="mode" hidden>
-    <button id="mFfa" class="modeBtn"><b>⚔️ Free for all</b><span class="muted">Alle Karten der Session kämpfen gegeneinander. Das Stadion wählst du.</span></button>
-    <button id="mCl" class="modeBtn"><b>🃏 Cardlocke</b><span class="muted" id="mClSub"></span></button>
-    <button id="mPs" class="modeBtn"><b>📖 Pokestory</b><span class="muted" id="mPsSub"></span></button>
+  <div id="btMode" hidden>
+    <header class="top"><button type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2>Kampf</h2><div id="mdName"></div></div></header>
+    <button id="mFfa" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>Free for all</b><span>Alle Karten der Session kämpfen gegeneinander. Das Stadion wählst du.</span></span></button>
+    <button id="mCl" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>Cardlocke</b><span id="mClSub"></span></span></button>
+    <button id="mPs" class="md"><span><b>Pokestory</b><span id="mPsSub"></span></span></button>
   </div>
   <div id="btPick" hidden></div>
   <div id="btField"><canvas id="btCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
@@ -940,7 +755,7 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
-<link rel="stylesheet" href="pokestory.css?v=1">
+<link rel="stylesheet" href="pokestory.css?v=2">
 <section id="ps" class="screen" aria-label="Pokestory"></section>
 
 <!-- Cardlocke: Vollbild. Arena im Hintergrund, Anzeigen darüber -->
@@ -968,8 +783,10 @@ button.mv.on{border-color:var(--acc)}
   </div>
 </section>
 
+<!-- Rangliste -->
 <section id="rank" class="screen"><div class="wrap">
-  <div class="head"><div class="grow"><div id="rkMeta" class="muted"></div><h2 id="rkTitle">Rangliste</h2></div><button id="btnCase" class="ghost" aria-label="Orden-Schatulle">🏅</button><button id="btnHome" class="ghost">Alle Sessions</button></div>
+  <header class="top"><button id="btnHome" type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2 id="rkTitle">Rangliste</h2><div id="rkMeta"></div></div><button id="btnActs" type="button" class="ic" aria-label="Teilen, exportieren, löschen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.400"/></svg></button></header>
+  <div id="rkWho" class="chips"></div>
   <div class="stats">
     <div class="stat"><b id="stTotal">0</b><span>Karten</span></div>
     <div class="stat"><b id="stUnique">0</b><span>verschiedene</span></div>
@@ -977,8 +794,7 @@ button.mv.on{border-color:var(--acc)}
     <div class="stat wt" id="stWanted"></div>
   </div>
   <div id="rkFlag"></div>
-  <div id="rkChamp" class="muted"></div>
-  <div id="rkWho" class="who"></div>
+  <div id="rkChamp"></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-v="cards" aria-selected="true">Karten</button>
     <button role="tab" data-v="species" aria-selected="false">Pokémon</button>
@@ -986,47 +802,54 @@ button.mv.on{border-color:var(--acc)}
     <button role="tab" data-v="recent" aria-selected="false">Zuletzt</button>
   </div>
   <div id="rkList"></div>
-  <p class="muted">Richtwert = Cardmarket-Trend über alle Sprachen (TCGdex), nur zur Orientierung. Den genauen Preis in deiner Sprache zeigt „Cardmarket“.</p>
-  <div id="rankAct">
-    <button id="btnMore" class="pri">Weiter scannen</button>
-    <button id="btnBattle" class="pri">⚔️ Kampf</button>
-    <button id="btnInvite" class="pri" hidden>Leute einladen</button>
-    <button id="btnShare">Teilen</button>
-    <button id="btnCsv">Export (CSV)</button>
-    <button id="btnDel" class="ghost">Session löschen</button>
-  </div>
-  <div id="copyBox"><p class="muted" id="copyHint"></p><textarea id="copyText" readonly></textarea></div>
+  <p class="foot">Richtwert = Cardmarket-Trend über alle Sprachen (TCGdex), nur zur Orientierung. Den genauen Preis in deiner Sprache zeigt „Cardmarket“.</p>
 </div></section>
 
-<!-- Dialog -->
-<style>
-#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
-#dlg.on{display:flex}
-#dlg .card{max-width:420px;width:100%}
-#dlg p{margin:0 0 16px}
-#dlg .row button{flex:1}
-</style>
-<style>
-#setDlg{position:fixed;inset:0;background:#000a;display:none;align-items:stretch;justify-content:center;padding:16px;z-index:9}
-#setDlg.on{display:flex}
-#setDlg .card{max-width:480px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:100%}
-#setDlg input[type=search]{width:100%}
-#setList{overflow:auto;flex:1;min-height:120px;margin:0 -6px}
-.setRow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid #ffffff14;font-size:16px;cursor:pointer}
-.setRow input{width:22px;height:22px;flex:none;accent-color:#ffcc33}
-.setRow span{flex:1}
-.setRow small{color:#9aa4b8;white-space:nowrap}
-.setBtn{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-</style>
-<div id="setDlg" role="dialog" aria-modal="true" aria-label="Sets wählen"><div class="card">
+<!-- Leiste unten: wechselt zwischen den Ansichten einer Session -->
+<nav id="dock" aria-label="Session" hidden>
+  <button type="button" data-go="scan" aria-label="Scannen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7.500" width="7" height="9" rx="1.200"/></svg><span><span>Scannen</span></span></button>
+  <button type="button" data-go="rank" aria-label="Rangliste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V20M9 10H5.500A1.500 1.500 0 0 0 4 11.500V20h16v-4.500a1.500 1.500 0 0 0-1.500-1.500H15"/></svg><span><span>Rangliste</span></span></button>
+  <button type="button" data-go="case" aria-label="Orden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.500" r="5.500"/><path d="M8.500 10L5.500 3.500h4L12 8l2.500-4.500h4L15.500 10M12 12.300v4.400"/></svg><span><span>Orden</span></span></button>
+  <button type="button" data-go="battle" aria-label="Kampf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M12.700 18.300l5.600-5.600M11.300 18.300l-5.600-5.600M16.500 16.500L20 20M7.500 16.500L4 20"/></svg><span><span>Kampf</span></span></button>
+</nav>
+
+<!-- Dialoge und Blätter -->
+<div id="newDlg" class="ov sheet" role="dialog" aria-modal="true" aria-labelledby="newH"><form id="newForm" class="card">
+  <div class="shH"><h2 id="newH">Neue Session</h2><button type="button" class="ic" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label>Name<input id="sName" autocomplete="off" placeholder="z. B. Booster-Abend"></label>
+  <label>Kartensprache
+    <select id="sLang">
+      <option value="de">Deutsch</option><option value="en">Englisch</option><option value="fr">Französisch</option>
+      <option value="it">Italienisch</option><option value="es">Spanisch</option><option value="pt">Portugiesisch</option>
+    </select>
+  </label>
+  <label>Sets
+    <button type="button" id="sSetBtn" class="setBtn">Alle Sets</button>
+  </label>
+  <label class="sw"><span>Gemeinsam mit anderen<small>Du bekommst einen Link zum Mitmachen.</small></span><input type="checkbox" id="sShared" role="switch"></label>
+  <label id="sMeWrap" hidden>Dein Name in der Session<input id="sMe" autocomplete="off" maxlength="30" placeholder="z. B. Jan"></label>
+  <p id="sErr" class="err" role="alert"></p>
+  <button class="pri" type="submit" id="sGo">Session starten</button>
+</form></div>
+<div id="actDlg" class="ov sheet" role="dialog" aria-modal="true" aria-labelledby="actH"><div class="card">
+  <div class="shH"><h2 id="actH">Session</h2><button type="button" class="ic" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="acts">
+    <button id="btnInvite" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.700"/><path d="M3.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M18.500 7v6M15.500 10h6"/></svg>Leute einladen</button>
+    <button id="btnShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v6.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V12"/></svg>Rangliste teilen</button>
+    <button id="btnCsv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.500h16M4 14.700h16M10 4v16"/></svg>Als Tabelle exportieren (CSV)</button>
+    <button id="btnDel" class="del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M9 6.500V4h6v2.500M6.500 6.500l.8 13.500h9.400l.8-13.500M10.300 10.500v5.500M13.700 10.500v5.500"/></svg><span id="delTx">Session löschen</span></button>
+  </div>
+  <div id="copyBox"><p class="muted" id="copyHint"></p><textarea id="copyText" readonly aria-label="Text zum Kopieren"></textarea></div>
+</div></div>
+<div id="setDlg" class="ov sheet hoch" role="dialog" aria-modal="true" aria-label="Sets wählen"><div class="card">
+  <div class="shH"><h2>Sets wählen</h2><p id="setCount" class="muted"></p></div>
   <input id="setQ" type="search" placeholder="Set suchen, z. B. Prismatische" autocomplete="off">
   <div id="setList"></div>
-  <p id="setCount" class="muted" style="margin:0"></p>
   <div class="row"><button id="setClear" type="button" class="ghost">Alle abwählen</button><button id="setDone" type="button" class="pri">Fertig</button></div>
 </div></div>
-<div id="ordenPop" role="dialog" aria-modal="true"><p class="muted" style="margin:0;letter-spacing:.1em;text-transform:uppercase;font-size:13px">Neuer Orden</p><div class="big" id="opIcon"></div><h2 id="opTitle" style="margin:0;font-size:26px;color:var(--acc)"></h2><p id="opText" style="margin:0"></p><button id="opOk" class="pri" style="min-width:200px">Weiter</button></div>
-<div id="wantedPop" role="dialog" aria-modal="true"><h2>Wanted gefunden!</h2><img id="wpImg" alt=""><p id="wpName" style="margin:0;font-weight:700"></p><p id="wpCount" class="muted" style="margin:0"></p><button id="wpOk" class="pri" style="min-width:200px">Weiter, neue Karte</button></div>
-<div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
+<div id="ordenPop" class="ov pop" role="dialog" aria-modal="true" aria-labelledby="opTitle"><div class="coin" id="opIcon"></div><p class="muted">Neuer Orden</p><h2 id="opTitle"></h2><p id="opText"></p><button id="opOk" class="pri">Weiter</button></div>
+<div id="wantedPop" class="ov pop" role="dialog" aria-modal="true"><h2>Wanted gefunden!</h2><img id="wpImg" alt=""><p id="wpName"></p><p id="wpCount" class="muted"></p><button id="wpOk" class="pri">Weiter, neue Karte</button></div>
+<div id="dlg" class="ov sheet" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
@@ -1045,6 +868,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="ps-szenen.js?v=1"></script>
 <script src="pokestory.js?v=1"></script>
 <script src="pokestory-ui.js?v=1"></script>
-<script src="app.js?v=88"></script>
+<script src="app.js?v=89"></script>
 </body>
 </html>
