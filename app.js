@@ -1453,6 +1453,11 @@ function clFs(on) {
 }
 
 // Anordnung: Arena so groß wie möglich (3:4); Hochformat zwischen Lineal und Leiste, Querformat in der Mitte
+function clArenaBox() { // oberster und unterster Punkt, den Karten in der Arena erreichen (relativ zum Bildausschnitt)
+  const A = Battle.ARENAS[clFightOn && arena ? arena.sim.arenaId : cur?.cardlocke?.arena] || Battle.ARENAS.classic, V = A.view || { x: 0, y: 0, w: 216, h: 288 }, F = A.feet;
+  const ys = F.e ? [F.e[1] - F.e[3], F.e[1] + F.e[3]] : F.p.map(q => q[1]);
+  return { y0: Math.min(...ys) - 36 - V.y, y1: Math.max(...ys) + 5 - V.y, vw: V.w }; // 36: Kartenhöhe samt Lebensbalken
+}
 function clLayout() {
   const X = $('clx'); if (!clOn()) return;
   const W = X.clientWidth, H = X.clientHeight, wide = W > H * 1.05;
@@ -1460,8 +1465,13 @@ function clLayout() {
   let st;
   if (!wide) {
     const comp = $('clCompass').getBoundingClientRect(), bot = $('clBot').getBoundingClientRect(), log = $('clLog').getBoundingClientRect();
-    const y0 = comp.bottom + 8, y1 = bot.top - 10, w = Math.min(W, Math.max(120, y1 - y0) * 0.75), h = w / 0.75;
-    st = { l: (W - w) / 2, t: y1 - h, w, h };
+    const y0 = comp.bottom + 8, y1 = bot.top - 10;
+    let w = Math.min(W, Math.max(120, y1 - y0) * 0.75);
+    // Das begehbare Feld (samt Karten am Rand) muss zwischen Log/Schaden/Trainerkarte und Leiste passen: sonst rauszoomen und nach unten rücken
+    const b = clArenaBox(), pT = Math.max(...['clLog', 'clDmg', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
+    w = Math.max(w * 0.6, Math.min(w, (bot.top - 3 - pT) / (b.y1 - b.y0) * b.vw));
+    const h = w / 0.75, t = Math.max(y1 - h, pT - b.y0 * w / b.vw);
+    st = { l: (W - w) / 2, t, w, h };
     X.style.setProperty('--fT', Math.round(log.bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
     clGeo = { wide: false };
   } else {
@@ -1475,6 +1485,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Log bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: log.left, w: side, t: low ? log.top : log.bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : map.bottom + 24, b: H - bar.top + 22 } };
   }
+  $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   clSheetPlace(); clSheetFit(); clPopFit();
 }
@@ -1501,6 +1512,7 @@ function clIdle() {
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
   const prev = new Set(arena?.opts.idle && arena.sim.arenaId === id ? arena.sim.slots.filter(Boolean).map(f => f.cid) : []);
   if (arena) arena.stop();
+  clLayout();
   const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id });
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
   arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame });

@@ -15,7 +15,7 @@
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · cart: Lore · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
-  const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 };
+  const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
   const ARENAS = {
     classic: { n: 'Steinring', em: '🏛️', feet: { e: [108, 188, 88, 74] }, edge: { e: [108, 182, 104, 97] }, fall: true, tags: 'klassischer Ring ohne Besonderheiten', feat: ['Wer über den Rand gestoßen wird, fällt aus dem Ring.'] },
@@ -80,7 +80,7 @@
       ev: ['arrows', 'dark'], tags: 'Stachelfallen, Falltüren, Schalter, Spiegel',
       feat: ['Wer auf den Schalter tritt, löst Pfeilfallen aus und fährt die Stacheln kurz ein.', 'Falltüren klappen unter Gewicht auf.', 'Pulverfässer explodieren. Feuer zündet sie sofort.', 'Spiegel werfen Angriffe zurück.', 'In Truhen und hinter der Zellentür liegen Schätze.'] },
     // Neu: drei Ebenen. Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
-    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: HUGE, feet: { p: [[-14, 66], [230, 66], [240, 88], [240, 332], [226, 354], [-10, 354], [-24, 332], [-24, 88]] },
+    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: MAX, feet: { p: [[-14, 66], [230, 66], [240, 88], [240, 332], [226, 354], [-10, 354], [-24, 332], [-24, 88]] },
       levels: [{ x0: 28, y0: 140, x1: 188, y1: 262, z: 1, h: 16 }, { x0: 70, y0: 172, x1: 146, y1: 218, z: 2, h: 14 }],
       stairs: [{ x0: 90, y0: 262, x1: 126, y1: 288, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 118, x1: 126, y1: 140, d: 'n', lo: 0, hi: 1 }, { x0: 6, y0: 190, x1: 28, y1: 220, d: 'w', lo: 0, hi: 1 }, { x0: 188, y0: 190, x1: 210, y1: 220, d: 'e', lo: 0, hi: 1 },
         { x0: 95, y0: 218, x1: 121, y1: 242, d: 's', lo: 1, hi: 2 }, { x0: 95, y0: 154, x1: 121, y1: 172, d: 'n', lo: 1, hi: 2 }],

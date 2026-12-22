@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 159</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 160</p>
 </div></section>
 
 <!-- Scan -->
@@ -556,6 +556,7 @@ button.mv.on{border-color:var(--acc)}
 #clBack{position:absolute;left:-8%;top:-8%;width:116%;height:116%;object-fit:cover;filter:blur(20px) brightness(.48) saturate(1.25);pointer-events:none}
 #clx::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 55%,rgba(6,5,4,.8) 100%)}
 #clStage{position:absolute;z-index:0;left:0;top:0;width:216px;height:288px}
+#clStage.inset{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%)}
 #clCanvas{display:block;width:100%;height:100%;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 95%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 95%,transparent 100%)}
 #clx button{min-height:0;border-radius:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #clx button:focus-visible,#clLog:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
@@ -950,11 +951,11 @@ button.mv.on{border-color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=2"></script>
 <script src="orden.js?v=5"></script>
-<script src="arenas.js?v=1"></script>
-<script src="arena-art.js?v=1"></script>
+<script src="arenas.js?v=2"></script>
+<script src="arena-art.js?v=2"></script>
 <script src="battle.js?v=57"></script>
 <script src="clart.js?v=8"></script>
 <script src="cardlocke.js?v=34"></script>
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>
