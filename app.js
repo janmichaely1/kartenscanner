@@ -1193,7 +1193,7 @@ function ffaStats(f, t) {
 const ffaDl = rows => rows.map(([n, v, k]) => '<div><dt>' + n + '</dt><dd' + (k ? ' data-v="' + k + '"' : '') + '>' + esc(v) + '</dd></div>').join('');
 const ffaMoves = f => '<div class="fMvs">' + f.moves.map(m => '<div class="fMv" style="--c:' + Battle.COL[m.k] + '"><p><b>' + esc(m.def.n) + '</b><span>' + esc(m.def.metronome ? 'Abklingzeit je nach Attacke' : (KEY_DE[m.k] || m.k) + ' · ' + m.cd.toFixed(1).replace('.', ',') + ' s Abklingzeit') + '</span></p><p>' +
   Battle.describe(m.def).map(x => '<span class="fE">' + esc(x) + '</span>').join(' · ') + '</p></div>').join('') + '</div>';
-const ffaRar = f => Battle.isCc30(f.id) ? 'Classic Collection' : cur?.cards[f.id]?.rarity || f.rar || '';
+const ffaRar = f => Battle.isCc30(f.id) ? 'Classic Collection' : Battle.isGallery(f) ? 'Art Rare (' + (/-GG/i.test(f.id) ? 'Galar' : 'Trainer') + '-Galerie)' : cur?.cards[f.id]?.rarity || f.rar || '';
 // Angetipptes Pokémon: Werte und Attacken stehen unter der Arena, an der Stelle der Live-Rangliste (null = Rangliste)
 let ffaSel = null;
 function ffaShow(f) {
