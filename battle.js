@@ -1418,7 +1418,7 @@
     }
     img(f) {
       if (this.imgs.has(f.id)) return this.imgs.get(f.id);
-      const im = new Image(); im.decoding = 'async'; im.src = String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
+      const im = new Image(); im.decoding = 'async'; const B = root.Bilder; im.onerror = () => { const u = B && B.weiter(im.src); if (u) im.src = u; }; im.src = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
     }
     start() {
       this.running = true; let last = performance.now();

@@ -10,7 +10,7 @@
     ziel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11v13.500a2.500 2.500 0 0 0 2.500 2.500H8.500A2.500 2.500 0 0 1 6 17.500zM17 14h4v3.500a2.500 2.500 0 0 1-2 2.450M9 8h5M9 11.500h5"/></svg>'
   };
   let A = null, blatt = null, lad = null, sperre = false;
-  const esc = s => A.esc(s), hoch = u => String(u || '').replace(/\/low\.webp$/, '/high.webp');
+  const esc = s => A.esc(s), hoch = u => root.Bilder ? root.Bilder.gross(u) : String(u || '').replace(/\/low\.webp$/, '/high.webp');
   const portrait = (p, g) => `<span class="psP${g ? ' gross' : ''}" style="background-image:url('${esc(p.img)}')" aria-hidden="true"></span>`;
   const zustand = p => ['wohlauf', 'angeschlagen', 'verletzt', 'am Ende der Kräfte'][p.z] || 'wohlauf';
   const naehe = p => p.v < 0 ? 'misstraut dir' : ['kennt dich kaum', 'geht mit dir', 'verlässt sich auf dich', 'vertraut dir', 'ist dir treu', 'würde alles für dich tun'][Math.min(5, p.v)];

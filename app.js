@@ -162,6 +162,7 @@ const allCache = {};
 function getAllCards(lang) {
   if (!allCache[lang]) allCache[lang] = getJSON(API + lang + '/cards').then(list => {
     const byName = new Map();
+    for (const c of list) if (!c.image) { const u = Bilder.basis(c.id, lang); if (u) { c.image = u; c.ersatz = true; } } // TCGdex ohne Bild: andere Quelle
     for (const c of list) { const k = c.name; if (!byName.has(k)) byName.set(k, []); byName.get(k).push(c); }
     return { list, byName };
   }).catch(e => { delete allCache[lang]; throw e; });
@@ -217,7 +218,7 @@ let lastLookup = '';
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
   const have = cur.cards[id];
-  if (have && have.full && have.types && have.bt >= 2 && (have.img || have.bt >= 3)) return; // ohne Bild einmal mit Ersatzbild-Suche neu laden
+  if (have && have.full && have.types && have.bt >= 2 && (have.img || have.bt >= 4)) return; // ohne Bild einmal mit Ersatzbild-Suche neu laden
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
     const cm = c.pricing?.cardmarket || {};
@@ -227,12 +228,14 @@ async function ensureCard(id, lang) {
     // Kampfwerte: KP, stärkster Angriff, Rückzug, Schwäche/Resistenz (Typen englisch)
     const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
     const atks = (c.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d);
-    const bt = E ? 3 : 0; // 2 = inkl. englischer Seltenheit, 3 = Ersatzbild gesucht
+    const bt = E ? 4 : 0; // 2 = inkl. englischer Seltenheit, 4 = Ersatzbild in allen Quellen gesucht
+    let img = c.image ? c.image + '/low.webp' : '';
+    if (!img) { const f = Bilder.basis(id, lang) ? await Bilder.finden(Bilder.basis(id, lang) + '/low.webp') : null; img = f && f.ok === 1 ? f.url : E?.image ? E.image + '/low.webp' : (have?.img || ''); }
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
-      // Bild: Kartensprache, sonst die englische Ausgabe (gleiches Motiv), sonst ein vorhandenes
-      img: c.image ? c.image + '/low.webp' : E?.image ? E.image + '/low.webp' : (have?.img || ''), imgEn: !c.image && !!E?.image, price: typeof price === 'number' ? price : null,
+      // Bild: Kartensprache (TCGdex, sonst andere Quellen), sonst die englische Ausgabe (gleiches Motiv), sonst ein vorhandenes
+      img, imgEn: lang !== 'en' && Bilder.englisch(img), price: typeof price === 'number' ? price : null,
       hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', atkEn: (E?.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d)[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
       weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), rarEn: E?.rarity || '', bt
     };
@@ -838,7 +841,7 @@ function wantedHit(pick) {
   const w = cur.wanted;
   (cur.wantedFound = cur.wantedFound || []).push(w.id);
   cur.wanted = null; save(); renderWanted();
-  $('wpImg').src = w.img ? w.img + '/high.webp' : '';
+  $('wpImg').src = w.img ? Bilder.gross(w.img + '/low.webp') : '';
   $('wpName').textContent = w.name + ' · ' + w.localId;
   $('wpCount').textContent = 'Wanted gefunden in dieser Session: ' + cur.wantedFound.length;
   $('wantedPop').classList.add('on'); popOpen = true;
@@ -939,7 +942,7 @@ $('rvList').addEventListener('submit', async e => {
     const res = (Array.isArray(list) ? list : []).map(c => {
       const st = sets[setIdOf(c.id)] || {};
       const hit = String(parseInt(c.localId, 10)) === n[0] && String(st.official) === n[1];
-      return { id: c.id, name: c.name, img: c.image ? c.image + '/low.webp' : '', hit };
+      return { id: c.id, name: c.name, img: (c.image = c.image || Bilder.basis(c.id, cur.lang)) ? c.image + '/low.webp' : '', hit };
     }).sort((a, b) => b.hit - a.hit);
     s.cands = res.map(({ id, name, img }) => ({ id, name, img }));
     save(); renderReview();
@@ -1021,7 +1024,7 @@ function renderRank() {
   // Podium: Plätze 1–3 mit Kartenbild (nicht bei Seltenheit), danach die Liste
   const pod = view === 'rarity' ? 0 : Math.min(3, gs.length);
   const step = (e, i) => {
-    const c = e.card, nw = winsOf(e), hi = c?.img ? c.img.replace(/\/low\.webp$/, '/high.webp') : '';
+    const c = e.card, nw = winsOf(e), hi = c?.img ? Bilder.gross(c.img) : '';
     return '<li class="p' + (i + 1) + '"><span class="pimg">' + (hi ? '<img alt="" decoding="sync" src="' + esc(hi) + '" data-low="' + esc(c.img) + '">' : '<span class="back"></span>') + (nw ? trophy(nw) : '') + '</span>' +
       '<span class="nm">' + esc(e.label) + '</span>' + (view === 'cards' ? '<span class="sub">' + esc(numOf(e)) + '</span><span class="sub">' + (c?.price != null ? '~' + esc(euro(c.price)) : '') + '</span><span class="sub">' + cm(c) + '</span>' : '') +
       (e.flagged ? '<span class="flag">' + e.flagged + '× unsicher</span>' : '') + '<span class="step"><b>' + e.n + '×</b><span>Platz ' + (i + 1) + '</span></span></li>';
@@ -1148,7 +1151,7 @@ async function openBattle() {
   battleUi('ffa');
   $('btEnd').hidden = true; $('btLog').textContent = ''; $('btCanvas').hidden = false; setSpeedBtn();
   show('battle');
-  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => { const c = s.cards[id]; return !(c?.bt >= 2 && (c.img || c.bt >= 3)); });
+  const ids = [...new Set(s.scans.map(x => x.cardId).filter(Boolean))].filter(id => { const c = s.cards[id]; return !(c?.bt >= 2 && (c.img || c.bt >= 4)); });
   for (let i = 0; i < ids.length; i += 4) {
     $('btInfo').textContent = 'Lade Kartenwerte … ' + i + '/' + ids.length;
     await Promise.all(ids.slice(i, i + 4).map(id => ensureCard(id, s.lang)));
@@ -1214,7 +1217,7 @@ function battleEnd(s, sm) {
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
   $('btLive').hidden = true; // ab hier zeigt die Auswertung alles
   $('btEnd').hidden = false;
-  $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? w.img.replace('/low.webp', '/high.webp') : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
+  $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? Bilder.gross(w.img) : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
     meterHtml(sm) +
     '<h3 class="btH">Rangliste</h3><ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
     '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btStad">Anderes Stadion</button><button id="btRank">Zur Übersicht</button></div>';
@@ -1242,9 +1245,9 @@ async function clPoolIds(s) {
   return brief;
 }
 function poolRec(id, b, E) {
-  if (!E || !/^pok/i.test(E.category || '') || !(parseInt(E.hp, 10) > 0)) return { skip: true };
+  if (!E || !/^pok/i.test(E.category || '') || !(parseInt(E.hp, 10) > 0)) return { skip: true, v: 2 };
   const img = b?.image ? b.image + '/low.webp' : E.image ? E.image + '/low.webp' : '';
-  if (!img) return { skip: true };
+  if (!img) return { skip: true, v: 2 };
   const dmgOf = a => parseInt(String(a?.damage ?? '').replace(/[^0-9]/g, ''), 10) || 0;
   const atks = (E.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((x, y) => y.d - x.d);
   const en = String(E.name || '');
@@ -1257,7 +1260,7 @@ function poolRec(id, b, E) {
 // Fehlende Kartenwerte laden (4 gleichzeitig), solange clActiveFor === s; liefert alle Pool-IDs
 async function clLoad(s, onProg) {
   const P = (clPool[s.lang] = clPool[s.lang] || {});
-  const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id]);
+  const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
   clPoolIdCache.set(s, ids);
   let i = 0, done = ids.length - todo.length, dirty = 0;
   onProg?.(done, ids.length);
@@ -1266,7 +1269,7 @@ async function clLoad(s, onProg) {
       const id = todo[i++];
       try {
         const r = await fetch(API + 'en/cards/' + encodeURIComponent(id));
-        if (r.status === 404) P[id] = { skip: true };
+        if (r.status === 404) P[id] = { skip: true, v: 2 };
         else if (r.ok) P[id] = poolRec(id, brief.get(id), await r.json());
         else continue;
       } catch (e) { continue; } // offline: beim nächsten Mal
@@ -1280,25 +1283,17 @@ async function clLoad(s, onProg) {
   await clCheckImgs(s, P, ids, onProg);
   return ids;
 }
-// Kartenbild wirklich da? ik: 1 = Bild lädt, -1 = kein Bild (nach 3 Tagen neu prüfen). Ohne geprüftes Bild keine Cardlocke-Karte.
+// Kartenbild wirklich da? ik: 1 = Bild lädt, -1 = kein Bild (nach 3 Tagen neu prüfen). Lädt es nicht, probiert Bilder.finden die anderen Quellen. Ohne geprüftes Bild keine Cardlocke-Karte.
 const IMG_RETRY = 3 * 864e5;
-function clImgOk(url) {
-  return new Promise(res => {
-    const im = new Image(), t = setTimeout(() => { im.src = ''; res(0); }, 15000);
-    im.onload = () => { clearTimeout(t); res(im.naturalWidth > 0 ? 1 : -1); };
-    im.onerror = () => { clearTimeout(t); res(navigator.onLine === false ? 0 : -1); }; // offline: offen lassen
-    im.src = url;
-  });
-}
 async function clCheckImgs(s, P, ids, onProg) {
-  const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && now - (c.ikT || 0) > IMG_RETRY)); });
+  const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && (c.ikv !== 2 || now - (c.ikT || 0) > IMG_RETRY))); });
   if (!todo.length) return;
   let i = 0, done = 0, dirty = 0;
   onProg?.(0, todo.length, 'Prüfe Kartenbilder');
   const worker = async () => {
     while (i < todo.length && clActiveFor === s) {
-      const c = P[todo[i++]], ok = await clImgOk(c.img);
-      if (ok) { c.ik = ok; c.ikT = Date.now(); if (++dirty >= 20) { dirty = 0; savePool(); } }
+      const c = P[todo[i++]], { ok, url } = await Bilder.finden(c.img);
+      if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
       onProg?.(++done, todo.length, 'Prüfe Kartenbilder');
     }
   };
@@ -1657,7 +1652,7 @@ const clLiveOf = (m, j, bank) => !clFightOn ? null : !bank ? clFightMap.get(j) :
 function clShCard(s, r, P, j, bank) {
   const m = bank ? r.bank[j] : r.team[j], c = P[m.id], f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
   const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
-  let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true, m.animatic) + '</div><div>' +
+  let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(KEY_DE[f.k] || TYPE_DE[c.type] || c.type) + '</span>' +
@@ -1820,7 +1815,7 @@ function clLearnPop(s, r, P) {
   if (!m || !c) { r.learnQ.shift(); save(); return clRender(); }
   const d = Battle.atk(q.move.k, q.move.tier, q.move.v), first = !q.seen, cur2 = m.moves && m.moves.length ? m.moves : [null];
   const name = mv => mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || 'eigene Attacke';
-  let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true) + '</span></div>' +
+  let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true) + '</span></div>' +
     '<h3>' + esc(c.name) + ' will ' + esc(d.n) + ' lernen!</h3><p style="text-align:center"><span class="mv"><i style="background:' + Battle.COL[q.move.k] + '"></i>' + esc(KEY_DE[q.move.k] || q.move.k) + ' · ' + '★'.repeat(q.move.tier) + '</span> <span class="muted">Level ' + (q.level || m.level) + '</span></p>' +
     '<ul class="mvInfo"><li>' + clCdTxt(q.move.k, { k: q.move.k, tier: q.move.tier, ...d }) + '</li>' + Battle.describe({ k: q.move.k, tier: q.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   let foot;
@@ -1998,7 +1993,7 @@ function clFlunArt(r, e) {
   });
   clFlunP.then(list => {
     if (!list.length) { clFlunP = null; return; }
-    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/high.webp'; save();
+    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/low.webp'; e.img = Bilder.gross(e.img); save();
     if (r.event === e && cur?.cardlocke === r) clRender();
   });
   return '<div class="flunWait">🐟⚡</div>';
@@ -2017,7 +2012,7 @@ function clRocketArt(r, e) {
   });
   clRocketP.then(list => {
     if (!list.length) { clRocketP = null; return; }
-    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/high.webp'; save();
+    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/low.webp'; e.img = Bilder.gross(e.img); save();
     if (r.event === e && cur?.cardlocke === r) clRender();
   });
   return '<div class="flunWait">🚀😼</div>';
