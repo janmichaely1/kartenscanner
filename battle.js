@@ -276,6 +276,8 @@
     dreamMist: { k: 'psychic', n: 'Traumnebel', arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
+    // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
+    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 3 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
@@ -314,6 +316,7 @@
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
   for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
+  SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
   for (const id in SIG) SIG[id].sig = true;
   // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
@@ -338,6 +341,8 @@
   Object.values(SIG).forEach(areaUp);
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
   const LOOKS = {
+    auraSphere: 'lucario',
+    auraSphereM: 'lucario',
     blaze: 'charmander charmeleon charizard magby magmar magmortar litwick lampent chandelure salandit salazzle sizzlipede centiskorch heatran cyndaquil quilava typhlosion',
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
     phoenix: 'moltres ho-oh fletchling fletchinder talonflame torchic combusken blaziken oricorio',
@@ -437,6 +442,7 @@
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
       trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
+      sphere: 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
       volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
@@ -612,7 +618,7 @@
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
-      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.rocks = [];
+      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.rocks = [];
       this.teams = !!opts.teams;
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
@@ -720,6 +726,7 @@
       if (t - f.enterT < 0.5 || f.hole) return;
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (this.offEdge(f)) this.ringOut(f, f.kb.src); else { if (!this.arena.fall) this.clamp(f); if (env) env.kbWalls(f, ox, oy); } f.moving = true; return; }
+      if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
       if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
@@ -772,7 +779,7 @@
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
-      this.updateZones(dt);
+      this.updateZones(dt); if (this.shots.length) this.updateShots(dt);
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
@@ -784,6 +791,22 @@
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
         this.zones.length = 0; this.rocks.length = 0;
         this.done = true; this.events.push({ e: 'end', winner: w, t });
+      }
+    }
+    // Fliegende Kugeln: weiter, bis sie etwas berühren oder die Arena verlassen
+    updateShots(dt) {
+      const V = this.arena.view || { x: 0, y: 0, w: W, h: H };
+      for (let i = this.shots.length - 1; i >= 0; i--) {
+        const s = this.shots[i], d = s.def, n = Math.max(1, Math.ceil(d.speed * dt / 5)), q = d.speed * dt / n; let hit = false;
+        for (let j = 0; j < n && !hit; j++) {
+          s.x += s.ux * q; s.y += s.uy * q;
+          hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= 12) || this.rocks.some(o => o.until > this.t && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
+        }
+        if (hit) {
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: s.x, y: s.y, r: d.r, t: this.t, shake: d.shake, big: true });
+          this.area(s.a, s.x, s.y, d.r, d.mult, d.knock, d);
+        } else if (s.x > V.x - 20 && s.x < V.x + V.w + 20 && s.y > V.y - 20 && s.y < V.y + V.h + 30) continue;
+        this.shots.splice(i, 1);
       }
     }
     updateZones(dt) {
@@ -931,6 +954,7 @@
         if (d.drag) a.drag = { until: t + delay, w: d.w, ux, uy, on: new Map() }; // Vielender: nimmt Gegner auf den Hörnern mit
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
+      if (d.arch === 'sphere') a.holdUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
@@ -1045,7 +1069,7 @@
       for (const o of [...this.rocks]) if (o.hp > 0 && Math.hypot(o.x - x, (o.y - y) / 0.75) <= r + o.r) this.hitObst(o, a.dmg * mult * 0.8, a, def.k || a.k); // Flächen beschädigen Hindernisse
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
-        const fall = 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
+        const fall = def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
         this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
@@ -1210,6 +1234,12 @@
             hits++;
           }
           break;
+        }
+        case 'sphere': { // Aurasphäre losschicken: Richtung zum Ziel (oder nächsten Gegner) in diesem Moment
+          if (!a.alive) return;
+          const c = b && b.alive ? b : this.foesOf(a).sort((f, g) => dist(f, a) - dist(g, a))[0], l = c ? Math.hypot(c.x - a.x, c.y - a.y) || 1 : 1;
+          this.shots.push({ a, def: d, k: d.k || a.k, x: a.x, y: a.y, ux: c ? (c.x - a.x) / l : p.ux, uy: c ? (c.y - a.y) / l : p.uy, t0: t });
+          return;
         }
         case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
           if (!b || !b.alive) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
@@ -1602,6 +1632,7 @@
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
+      for (const s of this.sim.shots) { this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
       for (const s of this.strikes) this.drawStrike(s, t);
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
@@ -2031,7 +2062,19 @@
       if (d.arch === 'proj') return this.fx.push({ k: ev.k, ax: Math.round(ev.ax), ay: Math.round(ev.ay) - 14, bx: Math.round(ev.bx), by: Math.round(ev.by) - 14, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
       this.casts.push({ ...ev, seed: Math.random() * 100 });
     }
+    // Aurasphäre: blaue Energiekugel mit hellem Kern und umlaufenden Bögen (s = Radius)
+    auraBall(x, y, s, t) {
+      const g = this.ctx; g.globalAlpha = 0.3; this.disc(x, y, s * 1.7 + Math.sin(t * 24), '#2a6aff'); g.globalAlpha = 1;
+      this.disc(x, y, s, '#1f5ce0'); this.disc(x, y, s * 0.78, '#4aa8ff'); this.disc(x - s * 0.12, y - s * 0.12, s * 0.45, '#d8f4ff');
+      this.ringPx(x, y, s * 1.35, s * (0.35 + 0.25 * Math.sin(t * 9)), '#9fe0ff', 0.7); this.ringPx(x, y, s * (0.35 + 0.25 * Math.cos(t * 9)), s * 1.35, '#6ac0ff', 0.7);
+    }
     drawCast(c, t) {
+      if (c.def.arch === 'sphere') { // lädt an Lucarios Platz auf und wird langsam größer
+        if (!c.a.alive) return;
+        const q = Math.min(1, (t - c.t0) / (c.t1 - c.t0)), x = c.a.x + c.ux * 13, y = c.a.y - 15 + c.uy * 8, an = Math.random() * 6.28;
+        this.auraBall(x, y, 1 + 6 * q, t); if (Math.random() < 0.7) this.part(x + Math.cos(an) * 20, y + Math.sin(an) * 16, -Math.cos(an) * 45, -Math.sin(an) * 36, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#4aa8ff', 1);
+        return;
+      }
       if (t > c.t1) return;
       const d = c.def, P = this.P(c.k), p = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1)));
       const A = { x: c.a.x, y: c.a.y - 14 }, bx = c.bx, by = c.by;
@@ -2369,6 +2412,7 @@
         case 'bloom': for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 15, 1.0, ['#ffc2e8', '#ff8fd0', '#ffffff', '#a6f08a'][i % 4], 1, 25); } break;
         case 'tentacles': this.burst(x, y, 18, ['#3fa7ff', '#8fd3ff', '#1f4fa8'], 40, 0.5, 80); break;
         case 'spinKick': case 'tailSweep': for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; this.part(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.35, Math.cos(a) * 80, Math.sin(a) * 45, 0.35, i % 2 ? P[0] : '#d8d0c0', 1, 20); } break;
+        case 'aura': this.burst(x, y - 8, 30, ['#ffffff', '#9fe0ff', '#4aa8ff', '#1f5ce0'], 80, 0.5); break;
         case 'sludge': this.burst(x, y - 6, n, ['#a04de0', '#6a2a9a', '#d8a0ff'], 45, 0.6, 40); break;
         case 'jaws': this.burst(x, y - 12, 14, ['#ffffff', P[0], P[1]], 70, 0.3); break;
         case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
@@ -2587,6 +2631,12 @@
           const c = Math.min(1, p / 0.4), gap = 11 * (1 - c), col = /^Gift/.test(s.def?.n || '') ? ['#e6c8ff', '#8a4dff'] : ['#ffffff', P[2]];
           this.R(col[1], x - 12, y - 27 - gap, 24, 3); this.R(col[1], x - 12, y - 3 + gap, 24, 3);
           for (let i = -3; i <= 3; i++) { const l = i % 2 ? 5 : 8, fx = x + i * 3.4; for (let j = 0; j < l; j++) { const w = Math.max(1, 3 - Math.floor(j / 3)); this.R(col[0], fx - w / 2, y - 24 - gap + j, w, 1); this.R(col[0], fx - w / 2, y - 4 + gap - j, w, 1); } }
+          break;
+        }
+        case 'aura': { // Aurasphäre zerplatzt
+          const q = Math.min(1, p * 2.2); g.globalAlpha = 0.75 * (1 - p); this.disc(x, y - 8, r * q, '#2a6aff', r * q * 0.8); this.disc(x, y - 8, r * q * 0.65, '#7ac8ff', r * q * 0.52); g.globalAlpha = 1;
+          if (p < 0.3) this.disc(x, y - 8, r * 0.5 * (1 - p / 0.3), '#ffffff');
+          this.ringPx(x, y - 4, r * (0.3 + p * 0.8), r * (0.3 + p * 0.8) * 0.65, '#d8f4ff', 1.2); this.ringPx(x, y - 4, r * (0.15 + p * 0.7), r * (0.15 + p * 0.7) * 0.65, '#4aa8ff', 1);
           break;
         }
         case 'sludge': { // Matschbombe: Giftklumpen zerplatzt

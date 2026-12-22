@@ -116,7 +116,7 @@ fighting: [
   ['v4', 2.2, /cross chop|chop|slash|claw|sacred sword|arm thrust|kreuzhieb|schlitzer|klaue/, x => req(x.punch || x.claw || x.blade || x.humanoid, 1 * n(x.fighter) + .8 * n(x.claw) + .8 * n(x.blade))],
   ['v5', 1.6, /rock slide|stone edge|rock wrecker|head smash|landslide|rockfall|steinhagel|steinkante|felswerfer|bergsturz/, x => 2.2 * n(x.rock) + .9 * n(x.heavy)],
   ['spinKick', 5, /rolling kick|triple kick|low kick|kick|spin|fußkick/, x => req(x.kick && x.fighter)],
-  ['pillar', NO],
+  ['pillar', NO], ['auraSphere', NO],
 ],
 dark: [
   ['s1', 3, /scratch|night slash|claw|slash|fury swipes|kratzer|nachthieb|klaue|schlitzer/, x => req(x.claw || x.blade || x.wing, 1.2 * n(x.claw))],
@@ -145,7 +145,7 @@ metal: [
   ['v3', 2.6, /magnet bomb|mirror shot|flash cannon|explosion|gear|magnetbombe|spiegelsalve|explosion/, x => 1.6 * n(x.mag) + .5 * n(x.ball)],
   ['v4', 3, /flash cannon|steel beam|beam|laser|cannon|lichtkanone|stahlstrahl|strahl/, x => .8 * n(x.mag) + .6 * n(x.legend) + .3 * n(x.mage)],
   ['v5', 1.8, /iron defense|king's shield|barricade|fortress|protect|bulwark|eisenabwehr|königsschild/, x => 1.2 * n(x.guard) + 1.2 * n(x.heavy) + .7 * n(x.armor)],
-  ['kingBlade', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
+  ['kingBlade', NO], ['auraSphereM', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
 ],
