@@ -8,6 +8,7 @@
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
+  const FIT = typeof module !== 'undefined' && module.exports ? require('./fit.js') : root.Fit; // welche Attacke zu welchem Pokémon passt
   const { ARENAS, inPoly, inShape, inHaz, shapeCenter } = AR;
   // Punkt in die Fläche ziehen (m < 1: etwas weiter nach innen)
   function clampShape(sh, x, y, m = 1) {
@@ -243,7 +244,8 @@
   };
   const EXTRA_P = 0.25;
   // Angriff nach Typ, Stufe und Variante (0 = Grundangriff, 1 = zweite Variante, 2 = Sonder-Attacke)
-  const atk = (k, tier, v) => (v === 2 ? EXTRA[k] : v ? VAR[k] : ATTACKS[k])?.[tier - 1];
+  // v als Text = Aussehen-Attacke (SIG)
+  const atk = (k, tier, v) => typeof v === 'string' ? SIG[v] : (v === 2 ? EXTRA[k] : v ? VAR[k] : ATTACKS[k])?.[tier - 1];
   // Variante einer Karte: fest nach Karten-ID
   // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
   const TRAP_P = 0.15, SHIELD_P = 0.3;
@@ -283,8 +285,36 @@
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdMul: 1.3 }, // v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'beam', range: 90, w: 8, delay: 0.45, mult: 0.9, knock: -18, vis: 'ribbons' },
+    // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
+    bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 10, vis: 'jaws' },
+    webShot: { k: 'grass', n: 'Fadenschuss', arch: 'zone', range: 95, r: 22, dur: 2.6, tick: 0.5, mult: 0.85, root: true, from: 'proj', vis: 'zWeb' },
+    scaleWind: { k: 'grass', n: 'Silberhauch', arch: 'zone', range: 90, r: 24, dur: 2.6, tick: 0.45, mult: 1.25, pull: -18, from: 'proj', delay: 0.35, vis: 'zScales' },
+    hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.1, knock: 26, vis: 'dashLine', shake: 0.2, cdMul: 1.1 },
+    xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, knock: 10, vis: 'bigSlash' },
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, mult: 0.95, knock: 8, from: 'proj', vis: 'sludge' },
+    venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
+    shadowBall: { k: 'psychic', n: 'Spukball', arch: 'aoe', range: 110, r: 22, delay: 0.6, mult: 1.0, knock: 12, from: 'proj', vis: 'darkPulse' },
+    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 20, delay: 0.7, mult: 1.05, knock: 10, from: 'sky', fall: 'moon', vis: 'moonbeam' },
+    jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
+    crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
+    hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
+    bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 10, from: 'self', vis: 'sound' },
+    uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'dashline', range: 72, len: 82, w: 12, delay: 0.3, mult: 0.95, knock: 10, vis: 'dashLine' },
+    leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
+    psyBlade: { k: 'psychic', n: 'Psychoklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
+    crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
+    razorShell: { k: 'water', n: 'Kalkklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
+    firePunch: { k: 'fire', n: 'Feuerschlag', arch: 'melee', range: 32, dash: true, mult: 1.0, knock: 20, vis: 'punch', shake: 0.15 },
+    blazeKick: { k: 'fire', n: 'Feuerfeger', arch: 'aoe', self: true, r: 30, delay: 0.35, mult: 0.95, knock: 22, from: 'self', vis: 'spinKick' },
+    iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
+    steelWing: { k: 'metal', n: 'Stahlflügel', arch: 'dashline', range: 75, len: 78, w: 13, delay: 0.35, mult: 1.0, knock: 16, vis: 'ramDash' },
+    steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', arch: 'melee', range: 34, mult: 1.15, knock: 8, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
+  // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
+  for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
+  for (const id in SIG) SIG[id].sig = true;
   // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
   for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
@@ -306,10 +336,10 @@
     hydroCannon: 'squirtle wartortle blastoise clauncher clawitzer remoraid octillery horsea seadra kingdra',
     tentacle: 'tentacool tentacruel frillish jellicent mareanie toxapex grapploct clobbopus',
     bloom: 'bulbasaur ivysaur venusaur oddish gloom vileplume bellossom chikorita bayleef meganium budew roselia roserade petilil lilligant sunkern sunflora cherubi cherrim shaymin comfey florges floette flabébé',
-    woodHammer: 'trevenant phantump turtwig grotle torterra exeggutor tropius grookey thwackey rillaboom seedot nuzleaf shiftry sudowoodo bonsly skiddo gogoat',
+    woodHammer: 'trevenant phantump turtwig grotle torterra exeggutor tropius grookey thwackey rillaboom seedot nuzleaf shiftry ogerpon sudowoodo bonsly skiddo gogoat',
     magnet: 'magnemite magneton magnezone voltorb electrode klink klang klinklang rotom regieleki tynamo eelektrik eelektross',
     thunderFang: 'raikou electrike manectric shinx luxio luxray jolteon yamper boltund zeraora pawmi pawmo pawmot blitzle zebstrika',
-    psyHammer: 'golett golurk hattrem hatterene bronzor bronzong baltoy claydol',
+    psyHammer: 'golett golurk tinkatink tinkatuff tinkaton hattrem hatterene bronzor bronzong baltoy claydol',
     dreamMist: 'drowzee hypno munna musharna cresselia darkrai',
     spinKick: 'hitmonlee hitmontop tyrogue mienfoo mienshao hawlucha meditite medicham scraggy scrafty',
     pillar: 'timburr gurdurr conkeldurr machop machoke machamp geodude graveler golem onix rhyhorn rhydon rhyperior regirock sudowoodo bonsly',
@@ -318,7 +348,7 @@
     kingBlade: 'honedge doublade aegislash pawniard bisharp kingambit scizor escavalier cobalion zacian',
     ram: 'aron lairon aggron steelix shieldon bastiodon cufant copperajah probopass forretress beldum metang metagross registeel',
     tailSweep: 'dratini dragonair rayquaza axew fraxure haxorus gible gabite garchomp trapinch vibrava flygon goomy sliggoo goodra dragalge dracozolt dracovish',
-    skyDive: 'dragonite bagon shelgon salamence noibat noivern swablu altaria latias latios deino zweilous hydreigon druddigon reshiram zekrom charizard',
+    skyDive: 'dragonite bagon salamence noibat noivern swablu altaria latias latios hydreigon druddigon reshiram zekrom charizard',
     bellyFlop: 'snorlax munchlax jigglypuff wigglytuff chansey blissey happiny slakoth vigoroth slaking lickitung lickilicky wooloo dubwool regigigas miltank skwovet greedent',
     featherGale: 'pidgey pidgeotto pidgeot spearow fearow doduo dodrio hoothoot noctowl taillow swellow starly staravia staraptor pidove tranquill unfezant rufflet braviary tornadus chatot squawkabilly',
     ribbons: 'sylveon flabébé floette florges spritzee aromatisse',
@@ -330,10 +360,35 @@
   function speciesKey(name) {
     return String(name || '').toLowerCase().replace(/^.*['’]s\s+/, '').replace(/^(mega|radiant|dark|light|shining|ancient)\s+/, '').replace(/[\s-]+(ex|gx|v|vmax|vstar|v-union|break|lv\.x|prime|legend|star|δ)\b.*$/i, '').trim();
   }
-  function sigFor(c, k) {
-    const sp = speciesKey(c.en || c.name), ids = LOOK.get(sp) || LOOK.get(sp.replace(/^(alolan|galarian|hisuian|paldean)\s+/, '')) || [];
-    return ids.find(id => SIG[id].k === k) || null;
+  // ---- Die zwei Attacken, die am besten zu einem Pokémon passen (fit.js) ----
+  // Im Free for all hat es beide (duo), in Cardlocke wird je Run eine davon ausgelost (pick).
+  // Name → Art wie in fit.js: ohne Mega, Formen, Zweitnamen von Tag-Teams …; Regionalformen bleiben
+  function fitKey(name) {
+    return speciesKey(name).split(' & ')[0].replace(/^(m|primal|black|white|dusk mane|dawn wings|ultra|origin forme|rapid strike|single strike|special delivery|shadow rider|ice rider|surfing|flying|cool|ash|detective|mow|fan|heat|frost|wash|\w+ mask)\s+/, '')
+      .replace(/^(unown|deoxys|castform|burmy|wormadam|shellos|gastrodon)\s.*$/, '$1').replace(/(\s+(on the ball|fb|e4|gl?|c|x|y|☆|★|◇|δ))+$/, '').replace(/’/g, "'").replace(/\s+(?=[♀♂])/g, '').trim();
   }
+  const FIT_TIER = 1.1, FIT_WORD = 2.5, SOFT = d => !!(d.arch === 'trap' || d.allyHeal || d.cleanse || d.bubble);
+  // Alle passenden Attacken einer Karte, beste zuerst. lo: Mindeststufe (Lernen, Animatic: alle Stufen darüber), solo: ohne Team (Heilung für andere zählt nicht)
+  function fitList(c, k, o = {}) {
+    const own = tierOf(effDmg(c)), key = fitKey(c.en || c.name), base = key.replace(/^(alolan|galarian|hisuian|paldean)\s+/, ''), row = (FIT.DATA[key] || {})[k] || (FIT.DATA[base] || {})[k];
+    const looks = LOOK.get(key) || LOOK.get(base) || [], words = ((c.atkEn || '') + ' | ' + (c.atk || '')).toLowerCase().replace(/-/g, ' '), id0 = String(c.cid || c.id || key), out = [];
+    (FIT.IDS[k] || []).forEach((id, i) => {
+      const m = /^([svx])([1-5])$/.exec(id), ch = row ? row[i] : m ? (m[1] === 's' ? '4' : m[1] === 'v' ? '3' : '1') : looks.includes(id) ? '9' : '-';
+      if (ch === '-') return;
+      const tier = m ? +m[2] : Math.max(own, o.lo || 1), v = m ? 'svx'.indexOf(m[1]) : id, d = atk(k, tier, v), diff = Math.abs(tier - own), top = ch === '9'; // Paradeattacke darf 2 Stufen abweichen
+      if (!d || (o.lo ? tier < o.lo : diff > (top ? 2 : 1)) || (m && m[1] === 'x' && own < 5)) return;
+      let h = 7; for (const q of id0 + id) h = (h * 31 + q.charCodeAt(0)) >>> 0;
+      out.push({ k, tier, v, d, s: +ch - (o.lo ? 0 : FIT_TIER * diff * (top ? 0.6 : 1)) + (FIT.WORDS[k][i] && FIT.WORDS[k][i].test(words) ? FIT_WORD : 0) - (o.solo && d.allyHeal ? 6 : 0) + (h >>> 5) % 100 / 160 }); // kleiner fester Zufall je Karte
+    });
+    return out.sort((a, b) => b.s - a.s);
+  }
+  function pairOf(c, k, solo) {
+    const L = fitList(c, k, { solo }), a = L.shift(); if (!a) { const tier = tierOf(effDmg(c)); return [{ k, tier, v: 0 }, { k, tier, v: 1 }]; }
+    const w = x => x.s - (x.d.arch === a.d.arch && !!x.d.self === !!a.d.self ? 0.8 : 0) - (SOFT(x.d) && SOFT(a.d) ? 3 : 0); // zwei verschiedene Angriffsarten, höchstens eine reine Hilfe
+    const b = L.sort((x, y) => w(y) - w(x))[0] || a;
+    return [a, b].map(({ k, tier, v }) => ({ k, tier, v }));
+  }
+  const kindOf = c => { const k = TYPE_KEY[c.type] || 'normal'; return k === 'water' && isIce(c.en || c.name) ? 'ice' : k; }; // Attackentyp einer Karte
   const tierOf = dmg => dmg >= 180 ? 5 : dmg >= 120 ? 4 : dmg >= 70 ? 3 : dmg >= 30 ? 2 : 1;
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
@@ -517,27 +572,29 @@
   const BONUS_CHAIN = { tier: 3, k: 'electric', ...ATTACKS.electric.find(d => d.n === 'Kettenblitz'), bonusChain: true };
   function makeFighter(c) {
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
-    const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
+    const lv = Math.max(1, c.level || 1), k = kindOf(c);
     // Basiswerte (KP, Schaden): Bonus nach Seltenheit (rarMul), ex-Karten −20 %, dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (c.ex ? EX_MALUS : 1) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
-    let tier = tierOf(d0), sid = sigFor(c, k), def0 = sid ? { tier, sig: true, ...SIG[sid] } : { tier, k, ...atk(k, tier, varOf(c, k, tier)) }, cdBase = cd;
+    // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
+    const cdBase = cd, duo = !!c.duo && !c.mew, pair = pairOf(c, k, duo), big = speciesKey(c.en || c.name) === 'snorlax';
     // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und doppeltem Schaden
-    const def = sid === 'bellyFlop' && speciesKey(c.en || c.name) === 'snorlax' ? { ...def0, r: def0.r * 2, mult: def0.mult * 2, snorlax: true } : def0;
+    const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: d.mult * 2, snorlax: true } : d; };
+    const def = ownDef(pair[c.pick === 1 ? 1 : 0]), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.pika ? 0.75 : 1); // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
-    const moves = (!c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
+    const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (!c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true } : scoped(def, k, c), cd }; // Mew: Metronom
       const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite und Trainer Christoph: doppelte KP
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
-    return { ...c, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   const DOT_KINDS = new Set(['tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'cart', 'weather', 'ghost', 'fallen']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -573,8 +630,10 @@
       const rr = ang0 != null ? 0.75 : 0.85;
       [f.x, f.y] = this.spawnPos(ang, rr);
       if (f.mew) this.mewRoll(f);
+      if (f.duo) this.rollMove(f);
       f.trig = trigOf(f.def, f.k);
-      f.mspd = 26 * (2.4 / (f.def && f.def.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : f.def && f.def.walkCd && f.def.cdMul ? f.cd / f.def.cdMul : f.cd)); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
+      const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : cd));
+      f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
@@ -686,8 +745,8 @@
         }
         if (!f.alive) continue;
         this.move(f, dt);
-        if (f.moves.length > 1) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.cur) f.cur.next = f.next; }
+        if (f.moves.length > 1 && !f.duo) this.pickMove(f);
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
       }
       if (this.env) this.env.step(dt);
       this.updateZones(dt);
@@ -726,9 +785,9 @@
                 if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
                 if (d.burnAlways) f.st.burn = { until: t + 3.2, src: a }; // Glutfalle: verbrennt immer
               }
-              if (d.trapCdBack && a.alive) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer
+              if (d.trapCdBack && a.alive && (!a.duo || a.lastD === d)) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer (Free for all: nur die Pause nach der Falle selbst)
                 const m = a.moves.find(x => x.def === d || (x.def && x.def.n === d.n));
-                if (m) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
+                if (m && !a.duo) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
               }
               if (d.slow) f.st.slow = Math.max(f.st.slow || 0, t + 3);
             } else if (!inn) z.inside.delete(f);
@@ -787,7 +846,7 @@
       }
       if (z.left > 0 || !a.alive) return;
       const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
-      if (m && a.moves.length > 1) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
+      if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
     }
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     guardOf(b) {
@@ -804,6 +863,11 @@
       if (m.own && f.mew) return; // Mew würfelt seine eigene Attacke selbst
       f.k = m.k; f.def = m.def; f.cd = m.cd; f.trig = m.trig; f.tier = m.def.tier;
     }
+    // Free for all: nach jedem Einsatz (und dessen Abklingzeit) entscheidet der Zufall, welche der beiden Attacken kommt
+    rollMove(f) {
+      const m = f.moves[this.rnd() < 0.5 ? 0 : 1];
+      f.cur = m; f.k = m.k; f.def = m.def; f.cd = m.cd; f.trig = trigOf(m.def, m.k); f.tier = m.def.tier;
+    }
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
@@ -815,7 +879,7 @@
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
       const d = a.def;
-      let b = a.tgt;
+      let b = a.tgt; a.lastD = d;
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
@@ -2279,6 +2343,8 @@
         case 'bloom': for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 15, 1.0, ['#ffc2e8', '#ff8fd0', '#ffffff', '#a6f08a'][i % 4], 1, 25); } break;
         case 'tentacles': this.burst(x, y, 18, ['#3fa7ff', '#8fd3ff', '#1f4fa8'], 40, 0.5, 80); break;
         case 'spinKick': case 'tailSweep': for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; this.part(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.35, Math.cos(a) * 80, Math.sin(a) * 45, 0.35, i % 2 ? P[0] : '#d8d0c0', 1, 20); } break;
+        case 'sludge': this.burst(x, y - 6, n, ['#a04de0', '#6a2a9a', '#d8a0ff'], 45, 0.6, 40); break;
+        case 'jaws': this.burst(x, y - 12, 14, ['#ffffff', P[0], P[1]], 70, 0.3); break;
         case 'fangs': case 'bigSlash': this.burst(x, y - 12, 16, ['#ffffff', P[0], P[1]], 75, 0.3); break;
         case 'ribbons': this.burst(ev.x2, ev.y2 - 12, 10, ['#ffffff', '#ffc2e8', '#ff8fd0'], 40, 0.5, -10); break;
         case 'beamIce': for (let i = 0; i < 26; i++) this.part(ev.x2, ev.y2 - 12, (Math.random() - 0.5) * 110, -20 - Math.random() * 70, 0.6, ['#ffffff', '#d4f6ff', '#9fe7ff'][i % 3], i % 4 ? 1 : 2, 180); break;
@@ -2489,6 +2555,18 @@
           if (p < 0.55) { this.psyHammerPx(x, y - 16, ang, len, P, t, 1); for (let k = 1; k < 6; k++) { const g2 = this.ctx; g2.globalAlpha = 0.18 * (6 - k) / 6; this.psyHammerPx(x, y - 16, ang - k * 0.22, len, P, t, 0); g2.globalAlpha = 1; } }
           else { const q = (p - 0.55) / 0.45; this.psyHammerPx(x, y - 16, 0.25, len, P, t, 1); this.ringPx(x + len * 0.9, y + 2, 6 + q * r, (6 + q * r) * 0.55, q < 0.5 ? '#ffffff' : P[2], 1.4); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + s.seed; this.linePx(x + len * 0.9, y + 2, x + len * 0.9 + Math.cos(a) * 14 * q, y + 2 + Math.sin(a) * 7 * q, '#4a3a2a'); } }
           this.ringPx(x, y, r * sw, r * sw * 0.6, P[1], 0.8);
+          break;
+        }
+        case 'jaws': { // Kiefer schnappt zu (Käferbiss, Giftzahn, Kiemenbiss, Hyperzahn)
+          const c = Math.min(1, p / 0.4), gap = 11 * (1 - c), col = /^Gift/.test(s.def?.n || '') ? ['#e6c8ff', '#8a4dff'] : ['#ffffff', P[2]];
+          this.R(col[1], x - 12, y - 27 - gap, 24, 3); this.R(col[1], x - 12, y - 3 + gap, 24, 3);
+          for (let i = -3; i <= 3; i++) { const l = i % 2 ? 5 : 8, fx = x + i * 3.4; for (let j = 0; j < l; j++) { const w = Math.max(1, 3 - Math.floor(j / 3)); this.R(col[0], fx - w / 2, y - 24 - gap + j, w, 1); this.R(col[0], fx - w / 2, y - 4 + gap - j, w, 1); } }
+          break;
+        }
+        case 'sludge': { // Matschbombe: Giftklumpen zerplatzt
+          g.globalAlpha = 0.55 * (1 - p); this.disc(x, y - 1, r * Math.min(1, p * 2.4), '#4a1a6a', r * Math.min(1, p * 2.4) * 0.6); g.globalAlpha = 1;
+          for (let i = 0; i < 14; i++) { const a = i * 2.4 + (s.seed || 0), rr = r * Math.min(1, p * 1.8) * (0.4 + (i % 4) * 0.2), h = Math.sin(Math.min(1, p * 1.3) * Math.PI) * (8 + (i % 3) * 5); this.disc(x + Math.cos(a) * rr, y - 4 - h + Math.sin(a) * rr * 0.55, (i % 3 ? 2 : 3) * (1 - p * 0.6), i % 2 ? '#a04de0' : '#6a2a9a'); }
+          if (p < 0.6) for (let i = 0; i < 4; i++) this.ringPx(x - 9 + i * 6, y - 10 - p * 16 - (i % 2) * 4, 2, 2, '#d8a0ff');
           break;
         }
         case 'fangs': { // Kiefer aus Blitzen schnappen zu
@@ -2720,6 +2798,18 @@
           const zq = (t * 0.7) % 1; text(this.ctx, 'Z', x + 4 + zq * 6, y - 16 - zq * 12, '#ffffff'); text(this.ctx, 'Z', x - 6 + ((zq + 0.5) % 1) * 6, y - 12 - ((zq + 0.5) % 1) * 12, '#ffe0ff');
           break;
         }
+        case 'zWeb': { // Fadenschuss: klebriges Netz am Boden
+          g.globalAlpha *= 0.85;
+          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; this.linePx(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, '#e8eef4'); }
+          for (let q = 1; q <= 4; q++) { const rr = r * q / 4.2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, b = a + Math.PI / 4, mx = (Math.cos(a) + Math.cos(b)) * 0.42 * rr, my = (Math.sin(a) + Math.sin(b)) * 0.42 * rr * 0.6; this.linePx(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6, x + mx, y + my, '#c4d0dc'); this.linePx(x + mx, y + my, x + Math.cos(b) * rr, y + Math.sin(b) * rr * 0.6, '#c4d0dc'); } }
+          for (let i = 0; i < 5; i++) if ((i + Math.floor(t * 6)) % 3 === 0) this.R('#ffffff', x + Math.cos(i * 2.4) * r * 0.6, y + Math.sin(i * 2.4) * r * 0.36, 2, 1);
+          break;
+        }
+        case 'zScales': { // Silberhauch: glitzernder Schuppenwind
+          for (let arm = 0; arm < 4; arm++) for (let q = 0.2; q < 1; q += 0.08) { const a = -t * 6 + arm * 1.57 + q * 2.6, rr = r * q; this.R(q > 0.7 ? '#e8f4ee' : '#a8d8b8', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5); }
+          for (let i = 0; i < 16; i++) { if ((i + Math.floor(t * 12)) % 3 === 0) continue; const a = t * 2.4 + i * 2.4, rr = r * Math.sqrt((i + 1) / 16), sx = x + Math.cos(a) * rr, sy = y - 8 + Math.sin(a) * rr * 0.5 - (i % 4) * 3; this.R(i % 3 ? '#ffffff' : '#c8f0ff', sx, sy, 2, 1); this.R('#8ad0a0', sx, sy + 1); }
+          break;
+        }
         case 'zFeathers': { // Orkanfedern: Wind drückt nach außen, Federn wirbeln
           for (let arm = 0; arm < 4; arm++) for (let q = 0.15; q < 1; q += 0.07) { const a = -t * 7 + arm * 1.57 + q * 2.5, rr = r * q; this.R(q > 0.75 ? '#ffffff' : '#d8d4e8', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5); }
           for (let i = 0; i < 6; i++) { const a = t * 3 + i * 1.05, rr = r * (0.4 + (i % 3) * 0.25), fx = x + Math.cos(a) * rr, fy = y - 8 + Math.sin(a) * rr * 0.5; this.R('#c8843f', fx, fy, 3, 1); this.R('#f0d0a0', fx + 1, fy - 1, 2, 1); }
@@ -2798,7 +2888,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

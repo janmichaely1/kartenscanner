@@ -176,22 +176,27 @@
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) };
-      if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd); } // Animatic: unabhängig vom Schillern
+      if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } // Animatic: unabhängig vom Schillern
       return o;
     });
     return run.offer;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
   // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
-  function animaticMove(c, rnd) {
+  // Ab v177 nur Attacken, die zum Pokémon passen: Zufall aus den 5 passendsten, die es noch nicht kann (known: weitere Attacken)
+  function animaticMove(c, rnd, run, known) {
     if (!c || isMew(c)) return null;
-    const k0 = B.TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && B.isIce(c.en || c.name) ? 'ice' : k0;
-    const own = B.tierOf(B.effDmg(c)), lo = Math.max(2, own), ownV = B.varOf(c, k, own);
-    for (let i = 0; i < 20; i++) {
-      const tier = lo + Math.floor(rnd() * (6 - lo)), v = B.pickV(k, tier, rnd());
-      if (!(tier === own && v === ownV) && B.atk(k, tier, v)) return { k, tier, v };
-    }
-    return { k, tier: lo, v: lo === own ? (ownV === 1 ? 0 : 1) : 0 };
+    const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.pairOf(c, k)[atkPick(run, c.id, rnd)], have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
+    const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
+    while (L.length < 2 && q > 1) L = get(--q); // zu wenig Passendes ab dieser Stufe: auch niedrigere Stufen
+    const x = pickOne(L, rnd);
+    return x ? { k, tier: x.tier, v: x.v } : null;
+  }
+  // Eigene Attacke: Von den zwei passenden (B.pairOf) wird beim ersten Erscheinen einer Karte eine für den ganzen Run ausgelost (run.atk: Karten-ID → 0/1)
+  function atkPick(run, id, rnd) {
+    if (!run) return 0;
+    const a = run.atk = run.atk || {}; if (a[id] !== 0 && a[id] !== 1) a[id] = (rnd || Math.random)() < 0.5 ? 0 : 1;
+    return a[id];
   }
   // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set; ungenutzte bleiben, jede Zehnerstufe nur einmal
   function grantRerolls(run, nSets) {
@@ -508,7 +513,7 @@
     const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
     const c = pickOne(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
-    setAt(run, idx, member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd) : null));
+    setAt(run, idx, member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd, run) : null));
     return at(run, idx);
   }
   // Flunschliks Rache: ein zufälliges Pokémon aus dem Team ist weg (Pokéball bleibt verschont)
@@ -547,10 +552,7 @@
   // (Stufe mindestens wie die eigene, mind. 2; nie eine, die sie schon kann). Mew lernt nichts. Wartet in run.learnQ, bis der Spieler entscheidet.
   const LEARN_FROM = 5, LEARN_CHANCE = 0.05;
   const sameMove = (a, b) => !!a && !!b && a.k === b.k && a.tier === b.tier && (a.v || 0) === (b.v || 0);
-  function learnMove(c, m, rnd) {
-    for (let i = 0; i < 30; i++) { const mv = animaticMove(c, rnd); if (!mv) return null; if (!(m.moves || []).some(x => sameMove(x, mv))) return mv; }
-    return null;
-  }
+  const learnMove = (c, m, rnd, run) => animaticMove(c, rnd, run, m.moves);
   // before: Map id -> Level vor der Aktion. Würfelt für jedes gewonnene Level ab LEARN_FROM.
   function rollLearn(run, before, poolMap, rnd) {
     let n = 0; run.learnQ = run.learnQ || [];
@@ -559,7 +561,7 @@
       const c = poolMap && poolMap[m.id]; if (!c || isMew(c)) continue;
       for (let lv = old + 1; lv <= m.level; lv++) {
         if (lv < LEARN_FROM || run.learnQ.some(q => q.id === m.id) || rnd() >= LEARN_CHANCE) continue;
-        const mv = learnMove(c, m, rnd); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }
+        const mv = learnMove(c, m, rnd, run); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }
       }
     }
     return n;
@@ -629,7 +631,7 @@
   const api = {
     TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

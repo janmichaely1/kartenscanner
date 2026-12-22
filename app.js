@@ -209,7 +209,7 @@ async function ensureCard(id, lang) {
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
       // Bild: Kartensprache, sonst die englische Ausgabe (gleiches Motiv), sonst ein vorhandenes
       img: c.image ? c.image + '/low.webp' : E?.image ? E.image + '/low.webp' : (have?.img || ''), imgEn: !c.image && !!E?.image, price: typeof price === 'number' ? price : null,
-      hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
+      hp: parseInt(c.hp, 10) || 0, dmg: atks[0]?.d || 0, atk: atks[0]?.name || '', atkEn: (E?.attacks || []).map(a => ({ name: a.name, d: dmgOf(a) })).sort((a, b) => b.d - a.d)[0]?.name || '', retreat: c.retreat ?? E?.retreat ?? 1,
       weak: (E?.weaknesses || []).map(w => w.type), resist: (E?.resistances || []).map(w => w.type), rarEn: E?.rarity || '', bt
     };
     save(); checkOrden();
@@ -1061,7 +1061,7 @@ function battleCards(s) {
     if (!c || !c.hp || !/^pok/i.test(c.catEn || c.category || '')) continue;
     if (!c.img) { noImg++; continue; } // ohne Bild erst mitmachen, wenn eins da ist
     const owner = s.shared ? [...e.who].sort((a, b) => b[1] - a[1])[0]?.[0] || '' : '';
-    out.push(Battle.sarFix({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, rar: c.rarEn || c.rarity || '', stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) }));
+    out.push(Battle.sarFix({ id, name: c.name, en: c.en || '', img: c.img, type: (c.types || [])[0] || 'Colorless', hp: c.hp, dmg: c.dmg, atk: c.atk, atkEn: c.atkEn || '', duo: true, retreat: c.retreat, weak: c.weak || [], resist: c.resist || [], level: e.n, owner, rar: c.rarEn || c.rarity || '', stars: artStars(c.rarEn || c.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/i.test(String(c.en || c.name).trim()) || /\sex(\s|$)/i.test(c.name) , mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim()) }));
   }
   out.noImg = noImg;
   return out;
@@ -1332,9 +1332,17 @@ function openCardlocke() {
 // Trainer-Effekt für eine eigene Karte (Larry & Jarry: nach Teamplatz)
 const clTrMods = (r, c, m) => r && c ? CL.trainerMods(r, c, r.team.findIndex(x => x.id === m.id)) : {};
 // Fighter-Werte einer eigenen Karte (KP, Schaden, Attacken mit Abklingzeit) wie im Kampf
+// Welche der zwei passenden Attacken eine Karte in diesem Run hat; neu ausgeloste gleich merken
+let clPickT = 0;
+function clAtkPick(r, id) {
+  if (!r) return 0;
+  const neu = !r.atk || r.atk[id] == null, v = CL.atkPick(r, id);
+  if (neu) { clearTimeout(clPickT); clPickT = setTimeout(save, 200); }
+  return v;
+}
 function clFighter(s, m) {
   const c = clPoolMap(s)[m.id]; if (!c) return null;
-  return Battle.makeFighter({ ...c, ...clTrMods(s.cardlocke, c, m), level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, pika: CL.hasBoost(s.cardlocke || {}, 'pika') && clIsPika(c), mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
+  return Battle.makeFighter({ ...c, ...clTrMods(s.cardlocke, c, m), pick: clAtkPick(s.cardlocke, m.id), level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, pika: CL.hasBoost(s.cardlocke || {}, 'pika') && clIsPika(c), mew: /^mew$/i.test(Recog.speciesName(String(c.en || c.name)).trim()) });
 }
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity); // Rahmenfarbe nach Seltenheit
 // Animatic: Bild lebt. Normale Karten nur im Bildfenster, Full Arts (Art Rare, Ultra Rare, Gold …) auf der ganzen Karte
@@ -1688,7 +1696,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 
 // Eigene Karten als Kämpfer (für Leerlauf und Kampf gleich)
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
-const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), ...extra } : null; };
+const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   const boostK = CL.energyBoost(r), pika = CL.hasBoost(r, 'pika');
   return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, boostK, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
