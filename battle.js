@@ -426,7 +426,8 @@
   // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex) und RGB Rare (Mew in Rot, Grün, Blau): Werte und Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares
   const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)|\brgb\b/i.test(String(r || ''));
   // v170: Secret Rares wie Super Art Rares; Classic Collection (Celebrations) wie Gold; Shiny Rares sind im Kampf immer schillernd
-  const isSecret = r => /secret/i.test(String(r || '')), isClassic = r => /classic collection/i.test(String(r || '')), isShinyRar = c => /\bshiny\b/i.test(String((c && (c.rar || c.rarEn || c.rarity)) || ''));
+  // v173: Goldkarten der Mega-Ära (Mega Hyper, Futuristic), Black White Rares und RGB-Mew ebenfalls ganz wie Super Art Rares
+  const isSarRar = r => isBwr(r) || /secret|mega hyper|futuristi[cs]/i.test(String(r || '')), isClassic = r => /classic collection/i.test(String(r || '')), isShinyRar = c => /\bshiny\b/i.test(String((c && (c.rar || c.rarEn || c.rarity)) || ''));
   function rarTier(r) {
     if (isBwr(r) || isClassic(r)) return 5;
     r = String(r || '').toLowerCase();
@@ -460,19 +461,19 @@
   }
   // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
   function sarFix(c) {
-    if (!c || !(isSarId(c.id) || isSecret(c.rarEn || c.rar))) return c;
+    if (!c || !(isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare) und Secret Rare +66 % (v171, vorher +54 %), Gold (Hyper, Mega Hyper, Gold, Futuristic, Black White, RGB, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White und RGB Rare +66 % (v171, vorher +54 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) +35 %, Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66;
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
-    if (st >= 2 || isSecret(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
-    if (isBwr(r) || isClassic(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.4;
+    if (st >= 2 || isSarRar(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
+    if (isClassic(r) || /hyper|gold/.test(r)) return 1.4;
     if (st === 1 || /illustration/.test(r)) return 1.35;
     if (/mega attack/.test(r)) return 1.25;
     if (/ultra|full art/.test(r)) return 1.1;
