@@ -103,7 +103,7 @@ function refreshViews(s) {
   if (cur !== s) return;
   if ($('rank').classList.contains('on')) renderRank();
   if ($('review').classList.contains('on') && !$('review').contains(document.activeElement)) renderReview();
-  if ($('scan').classList.contains('on')) $('count').textContent = s.scans.length;
+  if ($('scan').classList.contains('on')) syncCount();
   if ($('case').classList.contains('on')) renderCase();
 }
 
@@ -441,9 +441,11 @@ function diff(a, b) { if (!a || !b) return 255; let s = 0; for (let i = 0; i < a
 async function startCamera() {
   photoMode = false;
   $('btnShot').textContent = 'Jetzt scannen';
+  setStatus('Kamera wird gestartet …');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
-    video.srcObject = stream;
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    if (!camOn() || stream) { st.getTracks().forEach(t => t.stop()); return; } // inzwischen zurück zur Liste
+    stream = st; video.srcObject = stream;
     await video.play().catch(() => { });
     try { const tr = stream.getVideoTracks()[0]; const cap = tr.getCapabilities?.(); if (cap?.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { }
     try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { }
@@ -451,9 +453,11 @@ async function startCamera() {
     await getWorker().catch(() => setStatus('Texterkennung konnte nicht geladen werden. Internet prüfen.'));
     if (worker) setStatus('Karte in den Rahmen halten');
     getAllCards(cur.lang).catch(() => setStatus('Kartendatenbank nicht erreichbar. Internet prüfen.'));
+    if (stream !== st) return;
     state = 'armed'; prevSig = null; lockSig = null; failSig = null; fails = 0;
     clearInterval(loopT); loopT = setInterval(tick, 200);
   } catch (e) {
+    if (!camOn()) return;
     photoMode = true;
     guide.style.display = 'none';
     $('btnShot').textContent = 'Foto aufnehmen';
@@ -470,7 +474,7 @@ function stopCamera() {
 }
 
 async function tick() {
-  if (!stream || busy || popOpen || findMode || !worker || document.hidden) return;
+  if (!stream || busy || popOpen || !camMode || !worker || document.hidden) return;
   const rect = guideRectInVideo(); if (!rect) return;
   const sig = signature(rect);
   const motion = diff(sig, prevSig); prevSig = sig;
@@ -523,7 +527,7 @@ async function attempt(src, sw, sh, rect, sig) {
     state = 'locked'; lockSig = sig;
     guideClass(sure ? 'ok' : 'warn'); beep(sure);
     renderToast(scan);
-    $('count').textContent = cur.scans.length;
+    syncCount();
     setStatus(sure ? 'Erkannt. Nächste Karte' : 'Unsicher, zum Prüfen vorgemerkt. Nächste Karte');
     wantedHit(pick);
     checkOrden();
@@ -534,7 +538,7 @@ async function attempt(src, sw, sh, rect, sig) {
   } finally { busy = false; }
 }
 
-function toastMsg(t) { $('toast').innerHTML = '<div class="grow muted">' + esc(t) + '</div>'; }
+function toastMsg(t) { if (t) brHint(t); $('toast').innerHTML = '<div class="grow muted">' + esc(t) + '</div>'; }
 function renderToast(scan) {
   const c = scan.cardId ? cur.cards[scan.cardId] : null;
   const name = c?.name || 'Unbekannte Karte';
@@ -561,93 +565,211 @@ $('photoIn').onchange = async e => {
     await attempt(img, W, H, { x: (W - w) / 2, y: (H - h) / 2, w, h }, null);
   } catch (err) { toastMsg('Foto konnte nicht gelesen werden.'); }
 };
-$('btnUndo').onclick = () => {
+$('btnUndo').onclick = $('brUndo').onclick = () => {
   const last = cur ? [...cur.scans].reverse().find(myScan) : null;
   if (!last) return;
   const name = last.cardId && cur.cards[last.cardId] ? cur.cards[last.cardId].name : '';
   const s = dropScan(last.id) || last;
-  $('count').textContent = cur.scans.length;
+  syncCount();
   state = 'armed'; lockSig = null; guideClass('');
-  toastMsg('Letzter Scan entfernt' + (name ? ': ' + name : '') + '.');
+  toastMsg('Letzte Karte entfernt' + (name ? ': ' + name : '') + '.');
 };
 $('btnDone').onclick = () => { stopCamera(); afterScan(); };
 
-// ---------- Suche per Nummer ----------
-// Nummer vor dem Schrägstrich reicht. Gesucht wird in den gewählten Sets (samt Gallery-Subsets).
-// Genau ein Treffer: direkt hinzufügen. Mehrere: Auswahl anzeigen.
-let findHits = [], findMode = false;
+// ---------- Kartenliste (Start des Scanners) ----------
+// Zeigt alle Karten der gewählten Sets (samt Gallery-Subsets; ohne Auswahl: alle Sets). Antippen fügt hinzu.
+// Eingabe filtert nach Name und/oder Nummer ("glurak", "146", "146/198", "TG12", "pikachu 25").
+// Die Kamera läuft nur, wenn sie über das Symbol neben der Suchleiste geöffnet wurde (spart Akku).
+let camMode = false;
+const camOn = () => camMode && $('scan').classList.contains('on');
+const br = { key: '', cards: [], sets: [], set: '', items: [], at: 0, byId: new Map(), scroll: 0, exact: [], hits: 0 };
+const BR_STEP = 60;
 const numKey = v => { const m = /^([A-Z]*)0*(\d+)$/i.exec(String(v).trim()); return m ? m[1].toUpperCase() + m[2] : String(v).trim().toUpperCase(); };
-// Umschalter: Kamera-Scan <-> Nummerneingabe. Im Nummernmodus ist die Kamera aus (spart Akku).
-function setFindMode(on) {
-  findMode = on;
-  $('btnFind').textContent = on ? 'Kamera' : 'Nummer';
-  $('btnFind').setAttribute('aria-pressed', String(on));
-  $('btnShot').hidden = on;
-  if (on) { stopCamera(); openFind(); } else closeFind();
+const brNorm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function setCam(on) {
+  camMode = on; $('wanted').hidden = false;
+  if (on) br.scroll = $('brScroll').scrollTop; // vor dem Ausblenden merken
+  $('scan').classList.toggle('browse', !on);
+  if (on) {
+    $('brQ').blur();
+    $('scanTop').after($('wanted'));
+    toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
+    startCamera();
+  } else {
+    stopCamera();
+    $('brScroll').prepend($('wanted'));
+    openBrowse();
+  }
 }
-function openFind() {
-  if (!cur) return;
-  $('findDlg').classList.add('on');
-  $('findNum').value = ''; $('findList').innerHTML = ''; findHits = [];
-  $('findHint').textContent = setsOf(cur).length ? 'Sucht in: ' + setLabel(setsOf(cur)) : 'Keine Sets gewählt, es wird in allen Sets gesucht.';
-  setTimeout(() => $('findNum').focus(), 50);
+$('btnCam').onclick = () => { unlockAudio(); setCam(true); };
+$('btnList').onclick = () => setCam(false);
+
+async function openBrowse() {
+  const s = cur, key = s.lang + '|' + setsOf(s).map(x => x.id).join(',');
+  if (br.key === key) { renderBrowse(); $('brScroll').scrollTop = br.scroll; return; }
+  Object.assign(br, { key: '', cards: [], sets: [], set: '', items: [], at: 0, byId: new Map(), scroll: 0, exact: [], hits: 0 });
+  $('brSets').innerHTML = ''; $('brList').innerHTML = '<p class="muted">Karten laden …</p>';
+  let sets, all;
+  try { [sets, all] = await Promise.all([getSets(s.lang), getAllCards(s.lang)]); }
+  catch (e) {
+    if (cur === s) $('brList').innerHTML = '<p class="muted">Kartendatenbank nicht erreichbar. Internet prüfen.</p><p><button type="button" data-retry>Erneut versuchen</button></p>';
+    return;
+  }
+  if (cur !== s || br.key === key) return;
+  const chosen = new Set(expandSets(setsOf(s).map(x => x.id), sets));
+  const bySet = new Map();
+  for (const c of all.list) {
+    const sid = setIdOf(c.id); if (chosen.size && !chosen.has(sid)) continue;
+    const st = sets[sid] || {}, lid = String(c.localId), k = numKey(lid), pre = /^\D*/.exec(k)[0];
+    if (!bySet.has(sid)) bySet.set(sid, []);
+    bySet.get(sid).push({ id: c.id, name: c.name, localId: lid, img: c.image || '', setTotal: st.official ?? st.total, setName: st.name || sid, sid, k, pre, n: parseInt(k.slice(pre.length), 10) || 0, nn: ' ' + brNorm(c.name) });
+  }
+  const order = new Map(Object.keys(sets).map((id, i) => [id, i])); // neueste Sets zuerst
+  const main = id => Object.keys(EXTRA).find(o => bySet.has(o) && EXTRA[o].includes(id)) || [...bySet.keys()].find(o => o !== id && id.startsWith(o) && /^[a-z]+$/i.test(id.slice(o.length))) || id; // Gallery-Subset steht nach seinem Set
+  const mains = new Map([...bySet.keys()].map(id => [id, main(id)]));
+  br.sets = [...bySet.keys()].sort((a, b) => (order.get(mains.get(b)) ?? -1) - (order.get(mains.get(a)) ?? -1) || (mains.get(a) === a ? -1 : 0) - (mains.get(b) === b ? -1 : 0));
+  for (const sid of br.sets) br.cards.push(...bySet.get(sid).sort((a, b) => (a.pre ? 1 : 0) - (b.pre ? 1 : 0) || a.pre.localeCompare(b.pre) || a.n - b.n || a.k.localeCompare(b.k)));
+  for (const c of br.cards) br.byId.set(c.id, c);
+  br.key = key;
+  $('brSets').innerHTML = chosen.size && br.sets.length > 1 ? ['', ...br.sets].map(id => '<button type="button" data-set="' + esc(id) + '">' + esc(id ? sets[id]?.name || id : 'Alle Sets') + '</button>').join('') : '';
+  renderBrowse();
+  // Karten ohne Bild in dieser Sprache: englisches Bild (gleiches Motiv) nachladen
+  if (s.lang !== 'en' && br.cards.some(c => !c.img)) getAllCards('en').then(en => {
+    if (br.key !== key) return;
+    const im = new Map(en.list.map(c => [c.id, c.image]));
+    for (const c of br.cards) if (!c.img) c.img = im.get(c.id) || '';
+    for (const el of $('brList').querySelectorAll('.bc')) { const c = br.byId.get(el.dataset.id); if (c?.img && !el.querySelector('img')) el.querySelector('.pic').insertAdjacentHTML('beforeend', brImg(c)); }
+  }).catch(() => { });
 }
-function closeFind() {
-  $('findDlg').classList.remove('on'); $('findNum').blur();
-  setStatus('Karte in den Rahmen halten');
-  if (!stream && !photoMode && $('scan').classList.contains('on')) startCamera();
+
+// 0 = passt nicht, 1 = passt, 2 = genau diese Nummer
+function brMatch(c, toks) {
+  let r = 1;
+  for (const t of toks) {
+    if (t.num) {
+      const v = String(c.n);
+      if (t.total && !String(c.setTotal ?? '').startsWith(t.total)) return 0;
+      if (t.num === v) r = 2; else if (!v.startsWith(t.num)) return 0;
+    } else if (t.lid && c.pre && c.k.startsWith(t.lid)) { if (c.k === t.lid) r = 2; }
+    else if (!c.nn.includes(t.name)) return 0;
+  }
+  return r;
 }
-$('btnFind').onclick = () => { unlockAudio(); setFindMode(!findMode); };
-$('findClose').onclick = () => setFindMode(false);
-// Nach dem Hinzufügen im Nummernmodus bleiben, bereit für die nächste Nummer
-function findReady() { $('findNum').value = ''; $('findList').innerHTML = ''; findHits = []; $('findNum').focus(); }
-$('findForm').onsubmit = async e => {
-  e.preventDefault();
-  const raw = $('findNum').value.split('/')[0].trim(); if (!raw) return;
-  const q = numKey(raw), lettered = /[A-Z]/i.test(raw), n = parseInt(raw.replace(/^\D+/, ''), 10);
-  $('findHint').textContent = 'Suche …'; $('findList').innerHTML = '';
-  try {
-    const [sets, all] = await Promise.all([getSets(cur.lang), getAllCards(cur.lang)]);
-    const chosen = new Set(expandSets(setsOf(cur).map(x => x.id), sets));
-    const order = Object.keys(sets);
-    findHits = all.list.filter(c => (!chosen.size || chosen.has(setIdOf(c.id))) &&
-      (lettered ? numKey(c.localId) === q : parseInt(String(c.localId).replace(/^\D+/, ''), 10) === n))
-      .sort((a, b) => order.indexOf(setIdOf(b.id)) - order.indexOf(setIdOf(a.id))).slice(0, 60)
-      .map(c => { const s = sets[setIdOf(c.id)] || {}; return { id: c.id, name: c.name, localId: c.localId, img: c.image || '', setTotal: s.official ?? s.total, setName: s.name || setIdOf(c.id) }; });
-  } catch (err) { $('findHint').textContent = 'Kartendatenbank nicht erreichbar.'; return; }
-  if (!findHits.length) { $('findHint').textContent = 'Keine Karte mit Nummer ' + raw + (setsOf(cur).length ? ' in den gewählten Sets.' : '.'); return; }
-  if (findHits.length === 1) { addFound(findHits[0]); $('findHint').textContent = 'Hinzugefügt: ' + findHits[0].name + '. Nächste Nummer:'; findReady(); return; }
-  $('findHint').textContent = findHits.length + ' Karten mit Nummer ' + raw + '. Tippe die richtige an:';
-  $('findList').innerHTML = findHits.map((c, i) => '<button type="button" data-i="' + i + '">' + (c.img ? '<img alt="" loading="lazy" src="' + esc(c.img + '/low.webp') + '">' : '<img alt="">') +
-    '<b>' + esc(c.name) + '</b><span class="muted">' + esc(c.localId + (c.setTotal ? '/' + c.setTotal : '') + ' · ' + c.setName) + '</span></button>').join('');
+function brTokens(q) {
+  return q.replace(/\s*\/\s*/g, '/').trim().split(/\s+/).filter(Boolean).flatMap(w => {
+    const m = /^#?0*(\d+)(?:\/0*(\d*))?$/.exec(w);
+    if (m) return [{ num: m[1], total: m[2] || '' }];
+    const head = w.split('/')[0], lid = /^[a-z]{1,4}\d+$/i.test(head) || /^[a-z]{2,4}$/i.test(head) ? numKey(head) : '';
+    return (brNorm(lid ? head : w).split(' ').filter(Boolean)).map(name => ({ name, lid }));
+  });
+}
+function renderBrowse() {
+  if (!br.key) return;
+  const q = $('brQ').value, toks = brTokens(q), base = br.set ? br.cards.filter(c => c.sid === br.set) : br.cards;
+  const items = [], group = (title, list) => { if (list.length) { items.push({ h: title, n: list.length }); for (const c of list) items.push(c); } };
+  const bySets = list => { const g = new Map(); for (const c of list) { if (!g.has(c.sid)) g.set(c.sid, []); g.get(c.sid).push(c); } for (const l of g.values()) group(l[0].setName, l); };
+  br.exact = [];
+  let hits = base;
+  if (toks.length) {
+    hits = [];
+    for (const c of base) { const m = brMatch(c, toks); if (m) { hits.push(c); if (m === 2) br.exact.push(c); } }
+  }
+  if (br.exact.length && br.exact.length < hits.length) { // genaue Nummer nach oben
+    const ex = new Set(br.exact);
+    group('Genau diese Nummer', br.exact); group('Weitere Treffer', hits.filter(c => !ex.has(c)));
+  } else bySets(hits);
+  br.items = items; br.at = 0; br.hits = hits.length; br.first = hits[0];
+  $('brClr').hidden = !q;
+  $('wanted').hidden = !!toks.length; // Treffer sollen ganz oben stehen
+  $('brSets').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === br.set)));
+  $('brList').innerHTML = hits.length ? '' : '<p class="muted">' + (toks.length ? 'Keine Karte zu „' + esc(q.trim()) + '“' + (br.set || setsOf(cur).length ? ' in den gewählten Sets.' : '.') : 'Für diese Sets gibt es in dieser Sprache keine Karten.') + '</p>';
+  $('brScroll').scrollTop = 0;
+  brMore(br.scroll && !toks.length ? Math.max(BR_STEP, br.seen || 0) : BR_STEP);
+  brHint('');
+}
+const brImg = c => '<img alt="" loading="lazy" decoding="async" src="' + esc(c.img + '/low.webp') + '">';
+function brCounts() { const m = new Map(); for (const s of cur?.scans || []) if (s.cardId) m.set(s.cardId, (m.get(s.cardId) || 0) + 1); return m; }
+function brMore(step = BR_STEP) {
+  const part = br.items.slice(br.at, br.at + step), n = brCounts(), multi = br.sets.length > 1;
+  br.at += part.length; br.seen = br.at;
+  $('brList').insertAdjacentHTML('beforeend', part.map(c => {
+    if (c.h) return '<h3><span>' + esc(c.h) + '</span><small>' + c.n.toLocaleString('de-DE') + (c.n === 1 ? ' Karte' : ' Karten') + '</small></h3>';
+    const k = n.get(c.id) || 0;
+    return '<button type="button" class="bc' + (k ? ' has' : '') + '" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + ', Nummer ' + c.localId + ', ' + c.setName + ' hinzufügen') + '"><span class="pic"><span class="no">' + esc(c.name) + '</span>' + (c.img ? brImg(c) : '') +
+      '<span class="n">' + (k ? k + '×' : '') + '</span></span><span class="tx"><b>' + esc(c.localId) + '</b> ' + esc(c.name) + '</span>' + (multi && $('brQ').value.trim() ? '<span class="tx" style="padding-top:0">' + esc(c.setName) + '</span>' : '') + '</button>';
+  }).join(''));
+  brIO.unobserve($('brEnd')); if (br.at < br.items.length) brIO.observe($('brEnd'));
+}
+const brIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && br.at < br.items.length) brMore(); }, { root: $('brScroll'), rootMargin: '900px 0px' });
+function brHint(t) {
+  const n = br.hits.toLocaleString('de-DE') + (br.hits === 1 ? ' Karte' : ' Karten');
+  $('brHint').textContent = t || (!br.key ? '' : $('brQ').value.trim() ? n.replace(/Karten?$/, 'Treffer') : n + ' · antippen zum Hinzufügen');
+}
+// Zähler oben und die „2×“-Marken auf den Karten
+function syncCount() {
+  $('count').textContent = cur.scans.length;
+  $('brUndo').hidden = !cur.scans.some(myScan);
+  const n = brCounts();
+  for (const el of $('brList').querySelectorAll('.bc')) { const k = n.get(el.dataset.id) || 0; el.classList.toggle('has', !!k); el.querySelector('.n').textContent = k ? k + '×' : ''; }
+}
+let brLast = { id: '', t: 0 };
+function brAdd(c) {
+  const now = Date.now();
+  if (brLast.id === c.id && now - brLast.t < 350) return; // versehentlicher Doppeltipp
+  brLast = { id: c.id, t: now };
+  addFound(c);
+  const n = brCounts().get(c.id);
+  brHint('Hinzugefügt: ' + c.name + ' · ' + c.localId + (n > 1 ? ' · jetzt ' + n + '×' : ''));
+  const el = [...$('brList').querySelectorAll('.bc')].find(x => x.dataset.id === c.id);
+  if (el) { el.classList.remove('add'); void el.offsetWidth; el.classList.add('add'); }
+  // Tippt man gerade, ersetzt die nächste Eingabe die alte
+  if (document.activeElement === $('brQ')) $('brQ').select();
+}
+let brT = null;
+$('brQ').oninput = () => { clearTimeout(brT); br.scroll = 0; $('brClr').hidden = !$('brQ').value; brT = setTimeout(renderBrowse, 90); };
+$('brQ').onfocus = () => setTimeout(() => { if (document.activeElement === $('brQ')) $('brQ').select(); }, 0);
+$('brClr').onclick = () => { $('brQ').value = ''; br.scroll = 0; renderBrowse(); $('brQ').focus(); };
+// Enter: bei genau einem Treffer (oder genau einer passenden Nummer) direkt hinzufügen, sonst Tastatur zu
+$('brForm').onsubmit = e => {
+  e.preventDefault(); clearTimeout(brT); unlockAudio(); if (!br.key) return;
+  if (!$('brQ').value.trim()) return $('brQ').blur();
+  renderBrowse();
+  const one = br.exact.length === 1 ? br.exact[0] : br.hits === 1 ? br.first : null;
+  if (one) brAdd(one); else $('brQ').blur();
 };
-$('findList').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const c = findHits[+b.dataset.i]; addFound(c); $('findHint').textContent = 'Hinzugefügt: ' + c.name + '. Nächste Nummer:'; findReady(); };
+$('brSets').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { br.set = b.dataset.set; br.scroll = 0; renderBrowse(); } };
+$('brList').onclick = e => {
+  if (e.target.closest('[data-retry]')) return openBrowse();
+  const c = br.byId.get(e.target.closest('.bc')?.dataset.id); if (!c) return;
+  unlockAudio(); brAdd(c);
+};
+$('brList').onmousedown = e => { if (e.target.closest('.bc')) e.preventDefault(); }; // Tastatur beim Antippen offen lassen
+$('brScroll').addEventListener('touchmove', () => $('brQ').blur(), { passive: true }); // Wischen schließt die Tastatur
+$('brList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true); // kein Bild: Name bleibt sichtbar
 function addFound(pick) {
   const ln = parseInt(pick.localId, 10);
   const scan = { id: uid(), t: Date.now(), cardId: pick.id, num: (isNaN(ln) ? pick.localId : ln) + '/' + (pick.setTotal || ''), ocr: '', manual: true, flagged: false, cands: [] };
   if (!cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: pick.localId, total: pick.setTotal };
   pushScan(scan);
-  beep(true); renderToast(scan);
-  $('count').textContent = cur.scans.length;
-  setStatus('Per Nummer hinzugefügt: ' + pick.name);
+  beep(true); renderToast(scan); syncCount();
   wantedHit(pick);
   checkOrden();
   ensureCard(pick.id, cur.lang).then(() => { if (cur?.scans.at(-1) === scan) renderToast(scan); });
 }
 $('btnDiag').onclick = () => { diagOn = !diagOn; try { localStorage.setItem(KEY + '.diag', diagOn ? '1' : '0'); } catch (e) { } renderDiag(); };
 document.addEventListener('visibilitychange', () => {
-  if (!$('scan').classList.contains('on') || photoMode) return;
-  if (document.hidden) stopCamera(); else if (!findMode) startCamera();
+  if (!camOn() || photoMode) return;
+  if (document.hidden) stopCamera(); else startCamera();
 });
 
 function openScan(s) {
-  if (findMode) { findMode = false; $('findDlg').classList.remove('on'); $('btnFind').textContent = 'Nummer'; $('btnShot').hidden = false; }
   if (!s.orden) checkOrden(true, s);
   cur = s; unlockAudio(); ensureWatch(s);
   $('scanName').textContent = s.name + (isShared(s) ? ' · gemeinsam' : '') + ' · ' + (LANG_NAME[s.lang] || s.lang) + (setsOf(s).length ? ' · ' + setLabel(setsOf(s)) : '');
-  $('count').textContent = s.scans.length;
-  toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.');
-  guideClass(''); show('scan'); renderDiag(); startCamera();
+  $('brQ').value = ''; br.set = ''; br.scroll = 0;
+  toastMsg('Karte in den Rahmen halten, Nummer unten gut sichtbar.'); brHint('');
+  guideClass(''); show('scan'); renderDiag(); setCam(false); syncCount();
   renderWanted(); if (!s.wanted) pickWanted(s);
 }
 

@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 165</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 166</p>
 </div></section>
 
 <!-- Scan -->
@@ -406,25 +406,55 @@ button.mv.on{border-color:var(--acc)}
 #toast .grow{flex:1}
 #toast b{display:block;font-size:17px}
 #scanBot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--safe-b));display:flex;gap:10px;background:linear-gradient(#0000,#000c)}
-#scanBot button{flex:1}
+#scanBot button{flex:1;padding:0 6px;font-size:14px}
 #status{position:absolute;left:0;right:0;top:calc(112px + var(--safe-t));text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 #photoIn{display:none}
-#findDlg{display:none;position:absolute;left:0;right:0;bottom:calc(62px + var(--safe-b));max-height:46%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 12px calc(14px + var(--safe-b));z-index:5;box-shadow:0 -6px 30px #000a}
-#findDlg.on{display:block}
-#btnFind[aria-pressed=true]{background:var(--acc);color:#1b1400}
-#findForm{display:flex;gap:8px}
-#findForm input{flex:1;min-width:0;font-size:20px}
-#findHint{margin:8px 0}
-#findList{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#findList button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:0;font-size:12px;line-height:1.2;text-align:center}
-#findList img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#0003}
-#findList b{font-size:13px}
+/* Kartenliste (Start des Scanners): Suchleiste, Sets, Karten zum Antippen */
+#scan.browse{background:var(--bg)}
+#scan.browse.on{display:flex;flex-direction:column}
+#scan:not(.browse) #browse,#scan.browse>:not(#scanTop):not(#browse),#scan.browse #btnDiag{display:none!important}
+#scanTop .grow{flex:1}
+#scan.browse #scanTop{position:static;background:none;flex:none}
+#browse{flex:1;min-height:0;display:flex;flex-direction:column}
+#brForm{display:flex;gap:8px;padding:2px 12px 8px}
+.brIn{position:relative;flex:1}
+#brQ{min-height:50px;font-size:18px;border-radius:12px;padding-right:48px}
+#brClr{position:absolute;right:3px;top:3px;width:44px;min-height:44px;padding:0;background:transparent;color:var(--mute)}
+#btnCam{flex:none;width:56px;min-height:50px;padding:0;display:grid;place-items:center}
+#btnCam svg{width:26px;height:26px}
+#brSets{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:none;scrollbar-width:none}
+#brSets::-webkit-scrollbar{display:none}
+#brSets:empty{display:none}
+#brSets button{flex:none;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+#brSets button[aria-pressed=true]{background:var(--acc);color:#1b1400;border-color:var(--acc)}
+#brBar{display:flex;gap:8px;align-items:center;padding:0 12px 8px;min-height:44px;flex:none}
+#brHint{flex:1;line-height:1.25;overflow-wrap:anywhere}
+#brUndo{flex:none;min-height:36px;padding:0 12px;font-size:13px}
+#brScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(24px + var(--safe-b));-webkit-overflow-scrolling:touch}
+#brScroll #wanted{position:static;max-width:none;margin-bottom:8px;background:var(--panel)}
+#brScroll #wanted>div{flex:1}
+#brScroll #wanted button{min-width:44px;min-height:44px}
+#brList{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;align-items:start}
+#brList h3{grid-column:1/-1;position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:8px 0;font-size:15px;display:flex;gap:8px;justify-content:space-between}
+#brList h3 small{color:var(--mute);font-weight:500;flex:none}
+#brList>p{grid-column:1/-1;margin:8px 0}
+.bc{position:relative;display:block;width:100%;min-height:0;padding:0;background:transparent;border-radius:8px;text-align:left;font-size:12px;line-height:1.25;touch-action:manipulation}
+.bc .pic{display:block;position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;background:var(--panel)}
+.bc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bc .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:6px;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.bc .tx{display:block;padding:4px 2px 2px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .tx b{color:var(--ink)}
+.bc.has .pic{box-shadow:0 0 0 2px var(--ok)}
+.bc .n{position:absolute;right:4px;top:4px;min-width:28px;padding:3px 6px;border-radius:12px;background:var(--ok);color:#06281a;font-size:13px;font-weight:900;text-align:center}
+.bc .n:empty{display:none}
+.bc.add{animation:bcAdd .3s}
+@keyframes bcAdd{40%{transform:scale(.93)}}
 #diag{display:none;position:absolute;left:8px;right:8px;top:calc(110px + var(--safe-t));max-height:44vh;overflow:auto;background:rgba(0,0,0,.85);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;z-index:2}
 #diag p{margin:4px 0;overflow-wrap:anywhere}
 #diag img{display:block;width:100%;border-radius:4px;margin:2px 0 6px}
 #btnDiag[aria-pressed=true]{background:var(--acc);color:#1b1400}
 </style>
-<section id="scan" class="screen">
+<section id="scan" class="screen browse">
   <video id="video" playsinline muted autoplay></video>
   <div id="guide"></div>
   <div id="scanTop">
@@ -433,18 +463,22 @@ button.mv.on{border-color:var(--acc)}
     <button id="btnDone" class="pri">Fertig</button>
   </div>
   <div id="wanted"><img id="wImg" alt=""><div style="min-width:0"><b>WANTED</b><span id="wName"></span></div><button id="wNext" aria-label="Andere Wanted-Karte">↻</button></div>
+  <div id="browse">
+    <form id="brForm" role="search">
+      <div class="brIn"><input id="brQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Name oder Nummer" aria-label="Karte suchen: Name oder Nummer"><button type="button" id="brClr" aria-label="Eingabe löschen" hidden>✕</button></div>
+      <button type="button" id="btnCam" class="pri" aria-label="Karte mit der Kamera scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    </form>
+    <div id="brSets"></div>
+    <div id="brBar"><span id="brHint" class="muted" role="status"></span><button id="brUndo" class="ghost" hidden>Rückgängig</button></div>
+    <div id="brScroll"><div id="brList"></div><div id="brEnd"></div></div>
+  </div>
   <div id="status">Kamera wird gestartet …</div>
   <div id="diag"></div>
   <div id="toast"><div class="grow muted">Karte in den Rahmen halten, Nummer unten gut sichtbar.</div></div>
   <div id="scanBot">
     <button id="btnUndo" class="ghost">Rückgängig</button>
-    <button id="btnFind" class="ghost">Nummer</button>
+    <button id="btnList" class="ghost">Kartenliste</button>
     <button id="btnShot" class="ghost">Jetzt scannen</button>
-  </div>
-  <div id="findDlg" role="dialog" aria-modal="true" aria-label="Karte per Nummer suchen">
-    <form id="findForm"><input id="findNum" inputmode="numeric" autocomplete="off" enterkeyhint="search" placeholder="Nummer, z. B. 146" aria-label="Nummer im Set"><button class="pri" type="submit">Suchen</button><button type="button" id="findClose" class="ghost" aria-label="Schließen">✕</button></form>
-    <p id="findHint" class="muted"></p>
-    <div id="findList"></div>
   </div>
   <input id="photoIn" type="file" accept="image/*" capture="environment">
 </section>
@@ -957,6 +991,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=61"></script>
 <script src="clart.js?v=8"></script>
 <script src="cardlocke.js?v=36"></script>
-<script src="app.js?v=78"></script>
+<script src="app.js?v=79"></script>
 </body>
 </html>
