@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 158</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 159</p>
 </div></section>
 
 <!-- Scan -->
@@ -675,8 +675,8 @@ button.mv.on{border-color:var(--acc)}
 @keyframes clSwap{50%{box-shadow:0 0 0 1px #000,0 0 18px 3px #ecc665}}
 
 /* Mitte: Auswahl, Events, nächster Kampf */
-#clMid{position:absolute;z-index:4;left:10px;right:10px;top:var(--fT);bottom:var(--fB);display:flex;align-items:center;justify-content:center;pointer-events:none}
-#clx #clPop{pointer-events:auto;width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;padding:0;-webkit-user-select:text;user-select:text;animation:clPopIn .25s ease-out}
+#clMid{position:absolute;z-index:4;left:8px;right:8px;top:var(--fT);bottom:var(--fB);display:flex;align-items:center;justify-content:center;pointer-events:none}
+#clx #clPop{pointer-events:auto;width:min(100%,560px);max-height:100%;display:flex;flex-direction:column;padding:0;-webkit-user-select:text;user-select:text;animation:clPopIn .25s ease-out}
 #clx #clPop[hidden],#clx #clSheet[hidden]{display:none}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
@@ -695,6 +695,20 @@ button.mv.on{border-color:var(--acc)}
 #clx #clSheet .scr{padding:14px 14px 14px}
 @keyframes clShIn{from{opacity:0;transform:translateY(14px)}}
 #clx #clSheet{background:linear-gradient(180deg,#1d1813,#0d0b09)}
+/* Gewachsene Fenster (clPopFit, clSheetFit): ohne Scrollen, dafür über den Anzeigen */
+#clMid[data-lv="1"],#clMid[data-lv="2"]{top:calc(var(--safe-t) + 66px)}
+#clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 14px)}
+#clx.pl1 #clLog,#clx.pl1 #clDmg,#clx.pl1 #clTrainer,#clx.pl2 #clBot{visibility:hidden}
+#clx #clSheet[data-lv="1"]{max-height:calc(100% - var(--safe-t) - 66px - var(--fB))}
+#clx .ci .clCards{width:calc(100%*var(--cw,1));margin-left:auto;margin-right:auto}
+#clx .clList.tl{grid-template-columns:repeat(auto-fill,minmax(min(50% - 4px,165px),1fr))}
+#clx .ci:has(.tl) .mvInfo{columns:2;column-gap:22px}#clx .ci:has(.tl) .mvInfo li{break-inside:avoid}
+#clx .clList.tl button{min-width:0;min-height:0;gap:8px;padding:5px 6px;font-size:12px;line-height:1.25;margin:0}
+#clx .clList.tl button>span:not(.imgWrap):not(.shineWrap):not(.aniWrap):not(.gymChk){flex:1;min-width:0;overflow-wrap:anywhere}
+#clx .clList.tl button b{display:block;font-size:13px}#clx .clList.tl button .muted{font-size:12px}
+#clx .ci:has(.tl) .evArt svg{width:112px}#clx .ci:has(.tl) .stoneBig{width:72px;height:72px}#clx .ci:has(.tl) .boostBig{width:60px;height:60px}
+#clx .aniBig.aniWrap{max-width:min(180px,21vh)}
+#clx .clList.tl img{width:38px}
 #clx.sheetOn:not(.wide) #clMid{visibility:hidden} /* Hochformat: Info-Fenster ersetzt das Pop-up, bis es zu ist */
 #clCompass .ruler{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent)}
 #clx .shx{position:absolute;top:4px;right:4px;z-index:3;width:32px;height:32px;display:grid;place-items:center;font-size:15px;color:#e9e0c9;background:linear-gradient(#3a342d,#1a1612);border:1px solid #80858b}
@@ -706,7 +720,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .muted{color:var(--dim)}
 #clPop button,#clSheet button{min-height:42px;padding:0 14px;border-radius:2px;font:700 14px/1.2 Archivo,system-ui,sans-serif;color:#ede4cd;background:linear-gradient(#3d372f,#1c1814);border:1px solid #777c82;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.45)}
-#clx .scr>button,#clx .enc button{display:block;width:100%;margin-top:8px}
+#clx .ci>button,#clx .enc button{display:block;width:100%;margin-top:8px}
 #clx #clPop .pri,#clx #clSheet .pri{font:800 15px/1 Cinzel,Georgia,serif;letter-spacing:.03em;color:#2c1a03;background:linear-gradient(#ffeaa8,#e8b648 48%,#ad7621);border:1px solid #4a3008;
   box-shadow:inset 0 1px 0 #fff8d8,inset 0 -2px 0 rgba(0,0,0,.25),0 3px 10px rgba(0,0,0,.5)}
 #clx #clSheet .danger{color:#ffe2dc;background:linear-gradient(#8a2a22,#4a120e);border-color:#b8564a}
@@ -841,6 +855,11 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide #clParty{position:absolute;left:0;bottom:0;width:var(--sideW)}
 #clx.wide #clBar{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,auto);gap:12px}
 #clx.wide #clMid{left:var(--stL);right:auto;width:var(--stW);padding:0 6px}
+#clx.wide #clMid[data-lv="2"]{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 28px),820px)}#clx.wide #clMid[data-lv="2"] #clPop{width:100%}
+#clx.wide .clCards{max-width:105vh}
+/* wenig Höhe (Handy quer): Inhalt zweispaltig, z. B. links Bild und Text, rechts die Karten */
+#clx.wide.low:not(.trPick) #clMid[data-lv="2"] .ci,#clx.wide #clSheet[data-lv="1"] .ci{columns:2;column-gap:18px}
+#clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
 </style>
 <!-- Cardlocke: Vollbild. Arena im Hintergrund, Anzeigen darüber -->
 <section id="clx" class="screen" aria-label="Cardlocke">
@@ -936,6 +955,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=57"></script>
 <script src="clart.js?v=8"></script>
 <script src="cardlocke.js?v=34"></script>
-<script src="app.js?v=75"></script>
+<script src="app.js?v=76"></script>
 </body>
 </html>

@@ -1323,11 +1323,11 @@ function clSheetClose() { if (!clSheet) return; clSheet = null; clMvOpen = null;
 function clSheetDraw() {
   const el = $('clSheet'), body = clSheet && cur ? clSheetBody() : null;
   $('clx').classList.toggle('sheetOn', body != null);
-  if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; return; }
+  if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
-  el.innerHTML = '<div class="scr">' + body + '</div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
+  el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
   el.setAttribute('aria-label', { card: 'Karteninfos', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer' }[clSheet.k] || '');
-  clSheetPlace(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
+  clSheetPlace(); clSheetFit(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
   const el = $('clSheet'), G = clGeo; el.style.left = el.style.right = el.style.top = el.style.width = el.style.bottom = el.style.maxHeight = '';
@@ -1476,7 +1476,7 @@ function clLayout() {
     clGeo = { wide: true, L: { x: log.left, w: side, t: low ? log.top : log.bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : map.bottom + 24, b: H - bar.top + 22 } };
   }
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
-  clSheetPlace();
+  clSheetPlace(); clSheetFit(); clPopFit();
 }
 let clLayoutTO = 0;
 function clLayoutSoon() { clearTimeout(clLayoutTO); clLayoutTO = setTimeout(() => { if (!clOn()) return; clLayout(); if (!clFightOn) clIdle(); }, 120); }
@@ -1537,18 +1537,18 @@ function clTeamList(s, attr, filter, teamOnly) {
   const row = (m, j, ball) => {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
-    return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b>' + (ball ? ' ' + ClArt.ball('ballTag') : '') + ' <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
+    return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b>' + (ball ? ' ' + ClArt.ball('ballTag') : '') + ' <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
       (m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
   };
   const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
-  return '<div class="clList">' + r.team.map((m, j) => row(m, j, false)).join('') + (bank ? '<div class="muted clListSub">' + ClArt.ball('ballTag') + ' Im Pokéball</div>' + bank : '') + '</div>';
+  return '<div class="clList tl">' + r.team.map((m, j) => row(m, j, false)).join('') + bank + '</div>';
 }
 // Arenakampf: Karten aus Team und Pokéball wählen (so viele, wie der Arenaleiter Pokémon hat)
 function clGymPickList(s) {
   const P = clPoolMap(s), r = s.cardlocke, pk = CL.duel(r).pick || [], full = pk.length >= CL.gymNeed(r);
   const row = (m, where) => { const c = P[m.id] || { name: m.id }, on = pk.includes(m.id);
     return '<button class="gymPick' + (on ? ' on' : '') + '" data-gympick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + ' · ' + where + '</span></span><span class="gymChk">' + (on ? '✔' : '') + '</span></button>'; };
-  return '<div class="clList">' + r.team.map(m => row(m, 'Team')).join('') + (r.bank || []).map(m => row(m, 'Pokéball')).join('') + '</div>';
+  return '<div class="clList tl">' + r.team.map(m => row(m, 'Team')).join('') + (r.bank || []).map(m => row(m, 'Pokéball')).join('') + '</div>';
 }
 // Neue Attacke: großes Pop-up mit der Karte, die sich hineindreht
 function clLearnPop(s, r, P) {
@@ -1601,8 +1601,8 @@ function clRender() {
     if (clPick != null) {
       const o = r.offer[clPick], bk = r.bank || [];
       p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.MAX_BANK ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel', null, true) +
-        (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList">' +
-          bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · trägt ' + esc(CL.ITEMS[m.item].n) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
+        (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList tl">' +
+          bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b> <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · ' + esc(CL.ITEMS[m.item].n) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
         (bk.length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
@@ -1685,9 +1685,42 @@ let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann d
 function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; reveal = überraschender Auftritt; foot = Knopf, der unten stehen bleibt
   const pop = $('clPop'), wait = clPopHold - Date.now(), all = html + (foot || '');
   if (html && wait > 0) { pop.hidden = true; clearTimeout(clPopSet.to); clPopSet.to = setTimeout(() => clOn() && clRender(), wait + 20); return; }
-  if (all !== clPopHtml) { pop.innerHTML = html ? '<div class="scr">' + html + '</div>' + (foot ? '<div class="pfoot">' + foot + '</div>' : '') : ''; clPopHtml = all; }
+  if (all !== clPopHtml) { pop.innerHTML = html ? '<div class="scr"><div class="ci">' + html + '</div></div>' + (foot ? '<div class="pfoot">' + foot + '</div>' : '') : ''; clPopHtml = all; }
   pop.hidden = !html;
+  clPopFit();
   pop.classList.toggle('reveal', !!(html && reveal));
+}
+// Pop-ups und Info-Fenster ohne Scrollen: Inhalt so groß wie möglich (Zoom). Reicht der Platz nicht, wächst das Fenster:
+// Stufe 1 über Log, Schaden und Trainerkarte, Stufe 2 auch über Leiste und Team. Erst danach wird der Inhalt kleiner.
+let clPopLv = 0, clShLv = 0;
+function clZoomFit(el, min, max) { // größter passender Zoom zwischen min und max, sonst 0 (dann steht min)
+  const sc = el.querySelector('.scr'), ft = el.querySelector('.pfoot'); if (!sc) return 1;
+  for (let i = Math.round(max * 20), lo = Math.round(min * 20); i >= lo; i--) {
+    const z = i / 20; sc.style.zoom = z; if (ft) ft.style.zoom = z; el.style.setProperty('--cw', Math.min(1, z));
+    if (sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1) return z;
+  }
+  return 0;
+}
+function clPopFit() {
+  const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); clPopLv = 0; mid.dataset.lv = 0;
+  if (!pop.hidden) {
+    if (tr) clZoomFit(pop, 0.6, 1.1);
+    else for (const [lv, min] of X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]]) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
+  }
+  clLvShow();
+}
+function clSheetFit() {
+  const el = $('clSheet'), wide = $('clx').classList.contains('wide'); clShLv = 0; el.dataset.lv = 0;
+  if (!el.hidden) {
+    if (clSheet?.k === 'log') { if (!wide) clShLv = el.dataset.lv = 1; } // Verlauf: so hoch wie möglich, darf scrollen
+    else if (wide) { if (!clZoomFit(el, 0.8, 1.1)) { el.dataset.lv = 1; el.style.width = Math.min($('clx').clientWidth - 28, Math.max(500, el.offsetWidth)) + 'px'; clZoomFit(el, 0.6, 1.1); } } // zu wenig Höhe: breiter und zweispaltig
+    else if (!clZoomFit(el, 1, 1.15)) { clShLv = el.dataset.lv = 1; clZoomFit(el, 0.6, 1.1); }
+  }
+  clLvShow();
+}
+function clLvShow() { // was unter einem gewachsenen Fenster läge, ausblenden
+  const X = $('clx'), sh = !$('clSheet').hidden && !X.classList.contains('wide'), lv = sh ? clShLv : $('clPop').hidden ? 0 : clPopLv;
+  X.classList.toggle('pl1', lv >= 1); X.classList.toggle('pl2', lv >= 2);
 }
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
