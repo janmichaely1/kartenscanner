@@ -325,8 +325,10 @@
   for (const id of ['blaze', 'psyHammer']) if (SIG[id]) SIG[id].ult = true; // v152: nur noch die zwei mit rund 8 s Abklingzeit bekommen die große Inszenierung
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) { d.paraFix = 2; d.cdAdd = (d.cdAdd || 0) + 1; }
-  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, Donnerschlag, Kraftschlag, Gigaschlag, Pfeilerschlag (Kampf: Chance auf 60 % mehr Schaden)
-  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '')) d.typeP = 0.4;
+  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, Donnerschlag (der Kampf-Effekt wirkt immer, keine Chance)
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
+  // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
+  for (const d of [...ATTACKS.fighting, ...VAR.fighting, ...Object.values(SIG).filter(d => d.k === 'fighting')]) if (d.knock > 0) d.knock = Math.round(d.knock * 13) / 10;
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
   for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') d.paraFix = 0.75;
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
@@ -407,7 +409,7 @@
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
   const TYPE_FX = { fire: '20 % je Treffer: verbrennt', water: '20 % je Treffer: verlangsamt', ice: '20 % je Treffer: verlangsamt, friert oft kurz ein',
     grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
-    dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: '20 % je Treffer: 60 % mehr Schaden' };
+    dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
   const pct = x => Math.round(x * 100) + ' %';
   const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
@@ -478,7 +480,7 @@
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + num(d.trapCdBack) + ' s');
-    if (TYPE_FX[d.k] && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
     return out;
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
@@ -975,7 +977,6 @@
         if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
         if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
         if (b.resist.includes(a.type)) d *= 0.8;
-        if ((def.k || a.k) === 'fighting' && rnd() < (def.typeP ?? TYPE_P)) { d *= 1.6; crit = true; }
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
