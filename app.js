@@ -1163,7 +1163,7 @@ const clAniLayers = src => '<span class="aniClip" aria-hidden="true"><img alt=""
 // Team-Porträt im Hub: das Porträt zeigt ohnehin nur das Bild, also lebt das ganze Porträt
 const clAniPortrait = (src, full) => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic' + (full ? ' full' : '') + '" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span>';
 const clAniTxt = cls => '<span class="aniTxt' + (cls ? ' ' + cls : '') + '" role="img" aria-label="Animatic">' + [...'Animatic'].map((ch, i) => '<em style="--i:' + i + '">' + ch + '</em>').join('') + '</span>';
-const clAniNote = o => o && o.ani ? '<br>' + clAniTxt('sm') + '<span class="muted">: 2 Attacken sofort und doppelte Erfahrung für jeden besiegten Gegner.</span>' : '';
+const clAniNote = o => o && o.ani ? '<br>' + clAniTxt('sm') + '<span class="muted">: ' + (o.id && cur && clIsMew(clPoolMap(cur)[o.id] || {}) ? 'D' : '2 Attacken sofort und d') + 'oppelte Erfahrung für jeden besiegten Gegner.</span>' : '';
 const clAniKicker = (c, o, fresh) => '<div class="aniKicker' + (fresh ? ' reveal' : '') + '"><div class="aniHead">' + clAniTxt('big') + '</div><small>Ein lebendiges Pokémon ist aufgetaucht!</small>' +
   clImg(c, o.shiny, false, true, 'aniBig') + '<small class="aniPerks">2 Attacken sofort · doppelte Erfahrung</small></div>';
 const clImg = (c, shiny, frame, ani, cls) => { // schillernd: Glanz läuft über die Karte; Animatic: Bild bewegt sich
@@ -1267,23 +1267,23 @@ function clDmgDraw() {
 }
 const clTrainerInfo = t => '<p><b>Start:</b> ' + esc(t.s) + '</p><p><b>Fähigkeit:</b> ' + esc(t.d) + '</p>';
 
-// Unten: Team-Porträts. Rot = KP, im Kampf blau = Attacke lädt, sonst grün = Weg zum nächsten Level
+// Unten: Team-Porträts. Rot = KP, im Kampf blau = Abklingzeit je Attacke (rechts die zweite, ohne zweite Attacke leer), sonst grün = Weg zum nächsten Level
 function clParty() {
   const s = cur, r = s?.cardlocke, P = s ? clPoolMap(s) : {}, el = $('clParty');
   let h = ''; clPartyEls = []; const duo = r?.trainer === 'duo';
   for (let j = 0; j < CL.MAX_TEAM; j++) {
     const m = r?.team[j], c = m && P[m.id];
-    if (!m) { h += '<div class="pslot empty" aria-hidden="true"><span class="bars"><span class="bar hp"></span><span class="bar xp"></span></span><span class="pfr"></span><span class="pname"></span></div>'; continue; }
+    if (!m) { h += '<div class="pslot empty" aria-hidden="true"><span class="bars"><span class="bar hp"></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"></span><span class="bar ch"></span></span>' : '<span class="bar xp"></span>') + '</span><span class="pfr"></span><span class="pname"></span></div>'; continue; }
     const sel = clSheet?.k === 'card' && clSheet.j === j, swap = clBankSwap != null && !clFightOn;
     const xp = Math.min(1, (m.kp || 0) / CL.kosNeeded(m.level, m.shiny)), full = c && ((c.stars || 0) > 0 || CL.rarTier(c.rarEn || c.rarity) >= 4);
     const dead = clFightOn && clDead.has(m.id);
     h += '<button class="pslot' + (sel ? ' sel' : '') + (swap ? ' swapT' : '') + (m.shiny ? ' shiny' : '') + (m.animatic ? ' ani' : '') + (dead ? ' dead' : '') + '" data-pj="' + j + '" aria-label="' + esc((c?.name || 'Karte') + ', Level ' + m.level + (m.animatic ? ', Animatic' : '') + (swap ? '. Hier tauschen' : '. Infos')) + '">' +
-      '<span class="bars"><span class="bar hp"><i style="width:100%"></i></span><span class="bar ' + (clFightOn ? 'ch' : 'xp') + '"><i style="width:' + (clFightOn ? 0 : Math.round(xp * 100)) + '%"></i></span></span>' +
+      '<span class="bars"><span class="bar hp"><i style="width:100%"></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
       '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" src="' + esc(c.img) + '"' + (full ? ' class="full"' : '') + '>' + (m.animatic ? clAniPortrait(esc(c.img), full) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clItemBadge(m) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
       '<span class="pname">' + (m.animatic ? '<span class="aniName">' + esc(c?.name || '…') + '</span>' : esc(c?.name || '…')) + '</span></button>';
   }
   el.innerHTML = h;
-  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: b.querySelector('.bar.ch i, .bar.xp i'), pfr: b.querySelector('.pfr'), hpV: 1, nx: null, dead: false }; });
+  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: [...b.querySelectorAll('.bar.ch i')], pfr: b.querySelector('.pfr'), hpV: 1, nx: [], dur: [], dead: false }; });
 }
 const clFlash = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und Angriffe aufblitzen lassen
@@ -1292,10 +1292,15 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
     if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hpV = hp; }
-    const mv = f.moves.length > 1 ? f.moves.reduce((a, b) => b.next < a.next ? b : a) : null, nx = mv ? mv.next : f.next, cd = (mv ? mv.cd : f.cd) || 1;
-    e.ch.style.width = (f.alive ? Math.max(0, Math.min(1, 1 - (nx - t) / cd)) * 100 : 0).toFixed(1) + '%';
-    if (e.nx != null && nx > e.nx + 0.05 && f.alive) { e.root.style.setProperty('--gc', Battle.COL[f.k] || '#fff'); clFlash(e.root, 'cast'); }
-    e.nx = nx;
+    f.moves.forEach((m, i) => { // je Attacke ein Balken: leer nach dem Einsatz, voll = bereit
+      if (!e.ch[i]) return;
+      const nx = f.moves.length > 1 ? m.next : f.next;
+      const used = e.nx[i] != null && nx > e.nx[i] + 0.05;
+      if (used && f.alive) { e.root.style.setProperty('--gc', Battle.COL[f.moves.length > 1 ? m.k : f.k] || '#fff'); clFlash(e.root, 'cast'); }
+      if ((used || e.nx[i] === Infinity) && nx < Infinity && nx !== e.nx[i]) e.dur[i] = nx - t; // Klingenwirbel: Infinity, solange Klingen kreisen; lädt erst danach
+      e.ch[i].style.width = (f.alive && nx < Infinity ? Math.max(0, Math.min(1, 1 - (nx - t) / (e.dur[i] || m.cd || 1))) * 100 : 0).toFixed(1) + '%';
+      e.nx[i] = nx;
+    });
     if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (nuz ? '💀' : 'K.O.') + '</span>'); }
   }
 }
@@ -1550,7 +1555,7 @@ function clTeamList(s, attr, filter, teamOnly) {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
     return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b>' + (ball ? ' ' + ClArt.ball('ballTag') : '') + ' <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
-      (m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
+      (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
   };
   const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
   return '<div class="clList tl">' + r.team.map((m, j) => row(m, j, false)).join('') + bank + '</div>';
@@ -1794,7 +1799,7 @@ function clEventHtml(s, r, P) {
   } else if (e.type === 'wonder') {
     if (e.result) {
       const c = P[e.result.id];
-      h += '<h3>🎁 Wundertausch</h3><p>Du bekommst:</p><div class="clCards">' + clCardBtn(c, 'disabled', 'neu', e.result.shiny, 'Lv ' + e.result.level + (e.result.shiny ? ' · ✨' : '') + (e.result.animatic ? ' · ' + clAniTxt('sm') : ''), e.result.animatic) + '</div>' + (e.result.animatic ? '<p>' + clAniNote({ ani: true }).slice(4) + '</p>' : '') + '<button class="pri" id="clNext">Weiter</button>';
+      h += '<h3>🎁 Wundertausch</h3><p>Du bekommst:</p><div class="clCards">' + clCardBtn(c, 'disabled', 'neu', e.result.shiny, 'Lv ' + e.result.level + (e.result.shiny ? ' · ✨' : '') + (e.result.animatic ? ' · ' + clAniTxt('sm') : ''), e.result.animatic) + '</div>' + (e.result.animatic ? '<p>' + clAniNote({ ani: true, id: e.result.id }).slice(4) + '</p>' : '') + '<button class="pri" id="clNext">Weiter</button>';
     } else h += '<h3>🎁 Wundertausch</h3><p class="muted">Gib eine Karte ab und bekomm eine zufällige aus deinen Sets, egal wie stark. Das Level bleibt.</p>' + clTeamList(s, 'data-wonder') + '<button id="clNo">Ablehnen</button>';
   } else if (e.type === 'wheel') {
     if (!e.spin) h += '<h3>🎡 Glücksrad!</h3><p class="muted">Setz eine Karte aufs Rad: +1, +2 oder +3 Level, ein zufälliges Item, −1 Level (mindestens Level 1) oder 💀 – dann verlässt die Karte deine Cardlocke. Jedes Feld ist gleich groß.</p>' +

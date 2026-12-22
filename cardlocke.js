@@ -174,7 +174,7 @@
     return run.offer;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
-  // nie die eigene Attacke. Mew bekommt ein zweites Metronom (null = eigene Attacke).
+  // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
   function animaticMove(c, rnd) {
     if (!c || isMew(c)) return null;
     const k0 = B.TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && B.isIce(c.en || c.name) ? 'ice' : k0;
@@ -199,17 +199,17 @@
     for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
     run.offer = best; run.rerolls--; return true;
   }
-  // ani: Animatic (immer 2 Attacken: eigene + mv)
+  // ani: Animatic (2 Attacken: eigene + mv; Mew ohne mv nur eine)
   const member = (id, level, shiny, ani, mv) => {
     const m = { id, level: level || 1, shiny: !!shiny, moves: [null], kos: 0 };
-    if (ani) { m.animatic = true; m.moves = [null, mv || null]; }
+    if (ani) { m.animatic = true; if (mv) m.moves = [null, mv]; }
     return m;
   };
   const fromPick = (pick, level) => member(pick.id, level, pick.shiny, pick.ani, pick.mv);
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
   function makeAnimatic(m, mv) {
     m.animatic = true; m.moves = m.moves && m.moves.length ? m.moves : [null];
-    if (m.moves.length < 2) m.moves.push(mv || null);
+    if (mv && m.moves.length < 2) m.moves.push(mv);
   }
   function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
