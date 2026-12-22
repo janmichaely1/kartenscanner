@@ -1296,9 +1296,17 @@ function openBattleMenu() {
   const r = cur.cardlocke;
   $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ' · ' + clModeName(r) + ' · weiterspielen'
     : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
+  $('mPsSub').textContent = PokestoryUI.menueText(cur);
 }
 $('mFfa').onclick = () => openFfaPick();
 $('mCl').onclick = () => openCardlocke();
+// Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
+PokestoryUI.init({
+  get cur() { return cur; }, esc, sichern: save, zeige: show, menue: openBattleMenu,
+  pool: s => clPool[s.lang], ids: s => clPoolIdCache.get(s),
+  lade: (s, onProg) => { clActiveFor = s; return clLoad(s, onProg); }, stopp: () => { clActiveFor = null; },
+  karte: id => getJSON(API + cur.lang + '/cards/' + encodeURIComponent(id))
+});
 
 // ---------- Cardlocke: Ablauf und Oberfläche ----------
 // Run in s.cardlocke (nur auf diesem Gerät), Rekord in s.clBest. Regeln in cardlocke.js.

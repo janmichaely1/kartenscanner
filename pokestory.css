@@ -1,0 +1,69 @@
+/* Pokestory: Leseansicht. Jede Kapitelart hat ihren eigenen Farbton (--h), Text steht im Mittelpunkt. */
+#ps{--h:170;--grund:#13201e;--tief:#0c1514;--flaeche:#1b2b28;--linie:#35504a;--text:#ece9dc;--leise:#a5b8b0;--ton:#8fcdb6;
+  --grund:oklch(22% .028 var(--h));--tief:oklch(17% .025 var(--h));--flaeche:oklch(27% .034 var(--h));--linie:oklch(41% .045 var(--h));--leise:oklch(76% .03 var(--h));--ton:oklch(82% .095 var(--h));
+  position:fixed;inset:0;z-index:20;padding:0;overflow:hidden;background:var(--grund);color:var(--text);font-family:Alegreya,'Iowan Old Style',Palatino,Georgia,serif;transition:background-color .9s}
+#ps.on{display:flex;flex-direction:column}
+#ps button{font-family:inherit;color:inherit}
+#psKopf{display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe-t)) 8px 6px;max-width:680px;width:100%;margin:0 auto}
+#psKopf button{background:none;min-width:44px;padding:0;font-size:0}
+#psKopf svg,#psLeiste svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#psTitel{flex:1;text-align:center;font-size:15px;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
+#psSeite{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#psText{max-width:620px;margin:0 auto;padding:8px 22px 28px;font-size:20px;line-height:1.5;hyphens:auto;hyphenate-limit-chars:9 4 4}
+#psText p{margin:0 0 .75em;text-wrap:pretty}
+#psText.neu>*{animation:psAuf .5s both cubic-bezier(.2,.7,.3,1)}
+#psText.neu>*:nth-child(2){animation-delay:.06s}#psText.neu>*:nth-child(3){animation-delay:.12s}#psText.neu>*:nth-child(n+4){animation-delay:.18s}
+@keyframes psAuf{from{opacity:0;transform:translateY(8px)}}
+.psAnt{color:var(--ton);font-style:italic}
+.psFolge{color:var(--leise)}
+#psText .psFolge{margin-bottom:1.1em;padding-bottom:1.1em;position:relative}
+.psFolge::after{content:"";position:absolute;left:0;bottom:0;width:38px;height:1px;background:var(--ton);opacity:.6}
+.psKap{text-align:center;padding:26px 0 30px}
+.psKap span{display:block;color:var(--ton);font-size:17px;font-style:italic}
+.psKap h2{font:600 32px/1.15 Alegreya,Palatino,Georgia,serif;margin:6px 0 0;text-wrap:balance;hyphens:manual}
+.psBild{position:relative;margin:2px -22px 16px;aspect-ratio:16/10;max-height:66vh;overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 74%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 74%,#0000)}
+.psBild img{position:absolute;width:122%;left:-11%;top:0;transform:translateY(-11%);max-width:none}
+@media (min-width:660px){.psBild{margin-inline:0;-webkit-mask-image:radial-gradient(closest-side,#000 70%,#0000);mask-image:radial-gradient(closest-side,#000 70%,#0000)}}
+#psWahl{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+#psWahl button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:54px;padding:10px 16px;border-radius:10px;background:var(--flaeche);border:1px solid var(--linie);font-size:19px;line-height:1.28;font-weight:500;hyphens:manual;transition:background-color .15s,border-color .15s}
+#psWahl button:active,#psWahl button.an{background:var(--linie);border-color:var(--ton)}
+#psWahl .psP{margin-left:-6px}
+#ps button:focus-visible{outline:3px solid var(--ton);outline-offset:2px}
+.psP{flex:none;width:38px;height:38px;border-radius:50%;background:var(--tief) 50% 16%/178% no-repeat;border:1.5px solid var(--ton)}
+.psP.gross{width:58px;height:58px}
+.psD{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--ton);margin-left:-4px}
+.psD svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#psLeiste{display:flex;justify-content:center;gap:4px;background:var(--tief);padding:4px 8px calc(4px + var(--safe-b))}
+#psLeiste[hidden]{display:none}
+#psLeiste button{flex:1;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;font-size:14px;font-weight:500;line-height:1.2;padding:5px 4px;min-height:50px;color:var(--leise)}
+#psLeiste button.wink{color:var(--ton)}
+#psBlatt{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;background:#0009}
+#psBlatt[hidden]{display:none}
+#psBlatt>div{background:var(--grund);border-top:1px solid var(--linie);border-radius:18px 18px 0 0;max-height:88%;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px calc(24px + var(--safe-b));width:100%;max-width:680px;margin:0 auto;animation:psHoch .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes psHoch{from{transform:translateY(40px);opacity:0}}
+.psBk{display:flex;align-items:center;gap:10px;position:sticky;top:-14px;margin:-14px -20px 6px;padding:14px 20px 8px;background:var(--grund);z-index:1}
+.psBk h3{flex:1;font:600 26px/1.15 Alegreya,Palatino,Georgia,serif}
+.psBk button{background:none;font-size:18px;padding:0 6px;color:var(--ton);font-weight:500}
+#psBlatt{font-size:18px;line-height:1.42}
+#psBlatt h4{font:600 18px/1.3 Alegreya,Palatino,Georgia,serif;color:var(--ton);margin:22px 0 4px}
+#psBlatt p{margin:0 0 10px}
+.psL{list-style:none;margin:0;padding:0}
+.psL>li{padding:12px 0;border-top:1px solid var(--linie)}
+.psL>li:first-child{border-top:0}
+.psL b{font-weight:600;font-size:19px}
+.psL small,.psKl{color:var(--leise);font-size:16px}
+.psZ{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;padding:0;min-height:62px;font-weight:400;line-height:1.35}
+.psZ span:last-child{flex:1}
+.psZ small{display:block}
+.psWund{color:#ffb3a1!important}
+.psKnopf{background:var(--flaeche);border:1px solid var(--linie);border-radius:10px;font-size:18px;font-weight:500;margin-top:8px}
+#ps .psKnopf:disabled{opacity:.45}
+#ps .psKnopf.haupt{background:var(--ton);color:#10201c;border-color:transparent;font-weight:600}
+.psGanz{display:block;width:min(66vw,280px);margin:4px auto 18px;border-radius:4.5% / 3.2%;box-shadow:0 14px 40px #0008}
+.psZitat{font-style:italic;border:0;margin:0 0 10px;padding:0}
+#psStart{max-width:520px;margin:0 auto;padding:6vh 24px 40px;text-align:center;font-size:20px;line-height:1.45}
+#psStart h2{font:600 46px/1.05 Alegreya,Palatino,Georgia,serif;margin:0 0 14px;color:var(--ton)}
+#psStart label{display:block;text-align:left;margin:26px 0 6px;color:var(--leise);font-size:17px}
+#psStart input{background:var(--tief);border-color:var(--linie);font:500 20px Alegreya,Georgia,serif;min-height:52px}
+#psStart .psKnopf{width:100%;min-height:54px;font-size:20px;margin-top:14px}
+#psStart .muted,#psStart small{color:var(--leise);font-size:16px}

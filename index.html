@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kartenscanner">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Cinzel:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Cinzel:wght@600;700;800&family=Alegreya:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#101828;--panel:#1a2438;--line:#2b3954;--ink:#f3f5fa;--mute:#9aa7bf;--acc:#ffcc33;--hot:#ff5a5f;--ok:#3ddc97;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -112,7 +112,7 @@ a{color:var(--acc)}
   <h2 style="margin:28px 0 0;font-size:20px">Bisherige Sessions</h2>
   <div id="sessList"></div>
   <p class="muted" style="margin-top:24px">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 196</p>
+  <p class="muted" style="text-align:center;font-size:11px;margin:18px 0 0;opacity:.6">Version 197</p>
 </div></section>
 
 <!-- Scan -->
@@ -605,6 +605,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="btMode" class="mode" hidden>
     <button id="mFfa" class="modeBtn"><b>⚔️ Free for all</b><span class="muted">Alle Karten der Session kämpfen gegeneinander. Das Stadion wählst du.</span></button>
     <button id="mCl" class="modeBtn"><b>🃏 Cardlocke</b><span class="muted" id="mClSub"></span></button>
+    <button id="mPs" class="modeBtn"><b>📖 Pokestory</b><span class="muted" id="mPsSub"></span></button>
   </div>
   <div id="btPick" hidden></div>
   <div id="btField"><canvas id="btCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
@@ -938,6 +939,10 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide.low:not(.trPick) #clMid[data-lv="2"] .ci,#clx.wide #clSheet[data-lv="1"] .ci{columns:2;column-gap:18px}
 #clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
 </style>
+<!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
+<link rel="stylesheet" href="pokestory.css?v=1">
+<section id="ps" class="screen" aria-label="Pokestory"></section>
+
 <!-- Cardlocke: Vollbild. Arena im Hintergrund, Anzeigen darüber -->
 <section id="clx" class="screen" aria-label="Cardlocke">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -1033,6 +1038,13 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=88"></script>
 <script src="clart.js?v=8"></script>
 <script src="cardlocke.js?v=41"></script>
-<script src="app.js?v=86"></script>
+<script src="ps-wesen.js?v=1"></script>
+<script src="ps-daten.js?v=1"></script>
+<script src="ps-kapitel1.js?v=1"></script>
+<script src="ps-kapitel2.js?v=1"></script>
+<script src="ps-szenen.js?v=1"></script>
+<script src="pokestory.js?v=1"></script>
+<script src="pokestory-ui.js?v=1"></script>
+<script src="app.js?v=87"></script>
 </body>
 </html>
