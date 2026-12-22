@@ -1076,7 +1076,32 @@ function artStars(r) {
 function setSpeedBtn() { $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); $('btSpeed3').setAttribute('aria-pressed', String(btSpeed === 3)); if (arena) arena.speed = btSpeed; }
 const setSpeed = v => { btSpeed = btSpeed === v ? 1 : v; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); }; // ×2 / ×3 an, nochmal tippen = normal
 $('btSpeed').onclick = () => setSpeed(2); $('btSpeed3').onclick = () => setSpeed(3);
-$('btBack').onclick = () => { if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
+$('btBack').onclick = () => { if (!$('btPick').hidden) return openBattleMenu(); if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
+// Free for all: erst das Stadion wählen (Zufall zuerst), dann geht es los
+let ffaArena = (() => { try { return localStorage.getItem(KEY + '.ffaArena') || 'random'; } catch (e) { return 'random'; } })();
+function openFfaPick() {
+  if (!cur) return;
+  if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false;
+  battleUi('pick'); show('battle');
+  if (ffaArena !== 'random' && !Battle.ARENAS[ffaArena]) ffaArena = 'random';
+  const tile = (id, pic, n, sub) => '<button data-ffa="' + id + '" class="stBtn' + (id === ffaArena ? ' last' : '') + '"><span class="stPic">' + pic + '</span><b>' + esc(n) + '</b><span class="muted">' + esc(sub) + '</span></button>', ids = Object.keys(Battle.ARENAS);
+  $('btPick').innerHTML = '<h2>Stadion wählen</h2><div class="stGrid">' + tile('random', '<span class="stDice">🎲</span>', 'Zufall', 'jedes Mal ein anderes Stadion') +
+    ids.map(id => { const a = Battle.ARENAS[id]; return tile(id, '<canvas width="216" height="162" aria-hidden="true"></canvas>', a.em + ' ' + a.n, a.tags || ''); }).join('') + '</div>';
+  // Vorschaubilder nacheinander malen, damit die Auswahl sofort da ist
+  const cvs = [...$('btPick').querySelectorAll('canvas')];
+  const next = i => { const cv = cvs[i]; if (!cv?.isConnected || $('btPick').hidden) return; const b = ArenaArt.bg(ids[i]), h = b.width * 0.75; cv.getContext('2d').drawImage(b, 0, (b.height - h) * 0.6, b.width, h, 0, 0, cv.width, cv.height); setTimeout(next, 0, i + 1); };
+  setTimeout(next, 30, 0);
+}
+$('btPick').onclick = e => {
+  const b = e.target.closest('[data-ffa]'); if (!b) return;
+  ffaArena = b.dataset.ffa; try { localStorage.setItem(KEY + '.ffaArena', ffaArena); } catch (e) { }
+  openBattle();
+};
+let ffaLast = ''; // Zufall: nicht zweimal hintereinander dasselbe Stadion
+function ffaArenaId() {
+  if (Battle.ARENAS[ffaArena]) return ffaLast = ffaArena;
+  const ids = Object.keys(Battle.ARENAS).filter(id => id !== ffaLast); return ffaLast = ids[Math.floor(Math.random() * ids.length)];
+}
 async function openBattle() {
   if (!cur) return;
   const s = cur;
@@ -1097,18 +1122,48 @@ async function openBattle() {
     $('btEnd').innerHTML = '<p>Für einen Kampf braucht es mindestens 2 Pokémon-Karten mit Bild und Werten.' + (ids.length ? ' Einige Kartenwerte konnten nicht geladen werden (Internet?).' : '') + '</p><button class="pri" id="btRank">Zur Übersicht</button>';
     return;
   }
-  const sim = new Battle.Sim(cards);
+  const sim = new Battle.Sim(cards, Math.random, { arena: ffaArenaId() });
+  $('btTitle').textContent = sim.arena.em + ' ' + sim.arena.n;
   $('btLog').textContent = cards.noImg ? cards.noImg + (cards.noImg === 1 ? ' Karte ohne Bild macht' : ' Karten ohne Bild machen') + ' noch nicht mit.' : '';
   let lastInfo = 0;
   arena = new Battle.Arena($('btCanvas'), sim, {
     onFrame(sm) {
       const now = performance.now(); if (now - lastInfo < 250) return; lastInfo = now;
       $('btInfo').textContent = 'Im Ring ' + sm.alive().length + ' · Warteschlange ' + sm.queue.length + ' · K.o. ' + sm.ko.length + ' von ' + sm.total;
+      ffaLive(sm);
     },
     onKo(ev) { $('btLog').textContent = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt'; },
     onEnd(sm) { if (cur === s) battleEnd(s, sm); }
   });
-  arena.speed = btSpeed; window.__lastSpeed = btSpeed; arena.start();
+  arena.speed = btSpeed; window.__lastSpeed = btSpeed; ffaLiveInit(); arena.start();
+}
+// Unter der Arena, live: links Platz 1–3 der Lebenden mit K.o.s, rechts Damagemeter mit Zeit im Ring
+let ffaRows = new Map(), ffaTopEls = [];
+const setTxt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+function ffaLiveInit() {
+  ffaRows = new Map();
+  $('btTop').innerHTML = [1, 2, 3].map(i => '<li class="p' + i + ' none"><span class="lvP">' + i + '</span><span class="lvI"><img alt="" hidden></span><span class="lvT"><span class="lvK">' + ClArt.statIcon('ko') + '<b></b></span><span class="lvN"></span></span></li>').join('');
+  ffaTopEls = [...$('btTop').children].map(li => ({ li, img: li.querySelector('img'), k: li.querySelector('.lvK b'), n: li.querySelector('.lvN'), f: null }));
+  $('btDmg').innerHTML = ''; $('btDmg').scrollTop = 0; $('btLive').hidden = false;
+}
+function ffaLive(sm) {
+  const top = sm.liveTop(3), M = sm.liveMeter(), mx = Math.max(1, M[0]?.d || 0), box = $('btDmg');
+  ffaTopEls.forEach((e, i) => {
+    const f = top[i] || null;
+    if (e.f !== f) { e.f = f; e.li.classList.toggle('none', !f); e.img.hidden = !f?.img; if (f?.img) e.img.src = f.img; e.n.textContent = f ? f.name : ''; }
+    setTxt(e.k, f ? String(f.kills || 0) : '');
+  });
+  M.forEach(({ f, d, time }, i) => {
+    let r = ffaRows.get(f);
+    if (!r) {
+      const el = document.createElement('li');
+      el.innerHTML = '<span class="lvI">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><span class="lvB"><i style="background:' + Battle.COL[f.k] + '"></i><span class="lvN">' + esc(f.name) + '</span><b></b></span><span class="lvZ"></span>';
+      r = { el, bar: el.querySelector('i'), d: el.querySelector('b'), z: el.querySelector('.lvZ') }; ffaRows.set(f, r);
+    }
+    if (box.children[i] !== r.el) box.insertBefore(r.el, box.children[i] || null);
+    r.el.classList.toggle('out', !f.alive);
+    r.bar.style.width = (d / mx * 100).toFixed(1) + '%'; setTxt(r.d, d.toLocaleString('de-DE')); setTxt(r.z, mmss(time));
+  });
 }
 // Schadensmeter: verursachter Schaden (Balken), besiegte Gegner, Zeit im Ring ab Betreten
 const mmss = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
@@ -1128,16 +1183,18 @@ function battleEnd(s, sm) {
   if (s.battles.length > 200) s.battles.splice(0, s.battles.length - 200);
   save();
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
+  $('btLive').hidden = true; // ab hier zeigt die Auswertung alles
   $('btEnd').hidden = false;
   $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? w.img.replace('/low.webp', '/high.webp') : '') + '"><div><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><div class="muted">' + esc(tag(w).replace(/^ · /, '') || 'Lv 1') + '</div></div></div>' +
     meterHtml(sm) +
     '<h3 class="btH">Rangliste</h3><ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
-    '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btRank">Zur Übersicht</button></div>';
+    '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btStad">Anderes Stadion</button><button id="btRank">Zur Übersicht</button></div>';
   setTimeout(() => $('btEnd').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   checkOrden();
 }
 $('btEnd').onclick = e => {
   if (e.target.id === 'btAgain') openBattle();
+  else if (e.target.id === 'btStad') openFfaPick();
   else if (e.target.id === 'btRank') $('btBack').click();
 };
 // ---------- Cardlocke: Kartenpool ----------
@@ -1234,10 +1291,11 @@ function clPoolMap(s) {
 window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; }, get arena() { return arena; }, render: () => { clRanked = clRank(cur); clRender(); }, fightEnd: sm => clFightEnd(cur, sm), fighterOf: (j, noItem) => { const m = cur.cardlocke.team[j]; return clFighter(cur, noItem ? { ...m, item: null } : m); } };
 
 // ---------- Kampf-Menü: Free for all oder Cardlocke ----------
-function battleUi(mode) { // 'menu' | 'ffa' | 'cl'
-  $('btMode').hidden = mode !== 'menu';
-  $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' ? '⚔️ Kampf · Free for all' : '⚔️ Kampf';
-  $('btSpeed').hidden = $('btSpeed3').hidden = mode === 'menu';
+function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
+  $('btMode').hidden = mode !== 'menu'; $('btPick').hidden = mode !== 'pick';
+  $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' || mode === 'pick' ? '⚔️ Free for all' : '⚔️ Kampf';
+  $('btSpeed').hidden = $('btSpeed3').hidden = mode === 'menu' || mode === 'pick';
+  $('battle').classList.toggle('ffa', mode === 'ffa'); $('btLive').hidden = true;
   $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btInfo').textContent = '';
 }
 const clModeName = r => r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal';
@@ -1249,7 +1307,7 @@ function openBattleMenu() {
   $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ' · ' + clModeName(r) + ' · weiterspielen'
     : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
 }
-$('mFfa').onclick = () => openBattle();
+$('mFfa').onclick = () => openFfaPick();
 $('mCl').onclick = () => openCardlocke();
 
 // ---------- Cardlocke: Ablauf und Oberfläche ----------

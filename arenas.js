@@ -176,7 +176,8 @@
     }
     ev(v, d) { this.sim.events.push({ e: 'env', v, t: this.sim.t, ...d }); }
     // Schaden als Anteil der max. KP; zählt nur dann für jemanden, wenn er dem anderen Team angehört
-    hurt(f, pct, kind, a) { this.sim.hurt(f, Math.max(1, Math.round(f.maxHp * pct)), kind, a && a !== f && (!this.sim.teams || a.team !== f.team) ? a : null); }
+    foe(a, f) { return !!a && a !== f && (!this.sim.teams || a.team !== f.team); } // Free for all: jeder andere ist Gegner
+    hurt(f, pct, kind, a) { this.sim.hurt(f, Math.max(1, Math.round(f.maxHp * pct)), kind, this.foe(a, f) ? a : null); }
     stun(f, s) { const t = this.sim.t; if (!f.alive) return; f.st.stun = Math.max(f.st.stun || 0, t + s); f.st.root = Math.max(f.st.root || 0, t + s); f.kb = null; f.dash = null; }
     later(at, fn) { this.q.push({ at, fn }); }
     // Warnkreis am Boden, danach Einschlag
@@ -274,7 +275,7 @@
       const S = this.sim, t = S.t, ys = this.A.feet.p.map(q => q[1]), y0 = Math.min(...ys) + 16, y1 = Math.max(...ys) - 12;
       for (let i = 0; i < 2; i++) { const al = S.alive(), f = al.length && S.rnd() < 0.6 ? al[Math.floor(S.rnd() * al.length)] : null, y = Math.max(y0, Math.min(y1, f ? f.y : y0 + S.rnd() * (y1 - y0))), dir = i ? -1 : 1;
         this.ev('arrowrow', { y, dir, t1: t + 1 }); this.danger.push({ row: true, x: 108, y, r: 9, t0: t, t1: t + 1, kind: 'arrow' });
-        this.later(t + 1, () => { this.ev('arrowfly', { y, dir }); for (const g of S.alive()) if (Math.abs(g.y - y) < 9 && (!a || g.team !== a.team || !S.teams)) { this.hurt(g, 0.07, 'arrow', a); S.knock(g, dir, 0, 8, null); } }); }
+        this.later(t + 1, () => { this.ev('arrowfly', { y, dir }); for (const g of S.alive()) if (Math.abs(g.y - y) < 9 && (!a || this.foe(a, g))) { this.hurt(g, 0.07, 'arrow', a); S.knock(g, dir, 0, 8, null); } }); }
     }
     totem(a) { const S = this.sim, t = S.t, foes = S.foesOf(a).sort((f, g) => ell(f.x, f.y, a.x, a.y) - ell(g.x, g.y, a.x, a.y)).slice(0, 3); this.ev('totem', { x: a.x, y: a.y });
       foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const sx = f.x < 108 ? 36 : 180; this.ev('zap', { x0: sx, y0: 128, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
@@ -295,14 +296,14 @@
       // brennendes Gras: verbrennt, wer drinsteht, springt auf Nachbarn über
       for (const g of this.grass) {
         if (g.st === 'burn') {
-          for (const f of al) if (f.alive && inHaz(g, f.x, f.y) && !(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 2.2, src: g.a && g.a.team !== f.team ? g.a : null };
+          for (const f of al) if (f.alive && inHaz(g, f.x, f.y) && !(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 2.2, src: this.foe(g.a, f) ? g.a : null };
           if (g.spread && g.spread <= t) { g.spread = 0; for (const n of this.grass) if (n.st === 'norm' && Math.hypot(n.x - g.x, n.y - g.y) < 84) this.ignite(n, g.a); for (const o of [...S.rocks]) if (o.hp > 0 && FLAME.has(o.kind) && Math.hypot((o.x - g.x) / (g.rx + 14), (o.y - g.y) / (g.ry + 12)) < 1) this.burnObst(o, g.a); }
           if (g.until <= t) { g.st = 'ash'; g.until = t + 14; }
         } else if (g.st === 'ash' && g.until <= t) { g.st = 'norm'; g.until = 0; }
       }
       // brennende Hindernisse, Giftpflanzen, Ranken, Magnetfels
       for (const o of [...S.rocks]) {
-        if (o.burn && o.burnNext <= t && o.hp > 0) { o.burnNext = t + 0.5; const a = o.burnA; for (const f of this.near(o.x, o.y, o.r + 10)) if (!(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 1.6, src: a && a.team !== f.team ? a : null }; S.hitObst(o, 14, a, 'fire'); if (o.hp > 0 && t - o.burn > 5) o.burn = 0; }
+        if (o.burn && o.burnNext <= t && o.hp > 0) { o.burnNext = t + 0.5; const a = o.burnA; for (const f of this.near(o.x, o.y, o.r + 10)) if (!(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 1.6, src: this.foe(a, f) ? a : null }; S.hitObst(o, 14, a, 'fire'); if (o.hp > 0 && t - o.burn > 5) o.burn = 0; }
         if (!(o.hp > 0)) { if (o.kind !== 'wmachine') continue; }
         if (o.kind === 'toxic') { if (o.nx == null) o.nx = t + 3 + S.rnd() * 3; if (o.nx <= t) { if (this.near(o.x, o.y, 40).length) { o.nx = t + 6; o.actT = t; this.clouds.push({ x: o.x, y: o.y, r: 24, t0: t, until: t + 2.6, next: t + 0.5 }); this.ev('toxic', { x: o.x, y: o.y }); } else o.nx = t + 0.6; } }
         else if (o.kind === 'vine') { if (o.nx == null) o.nx = t + 2 + S.rnd() * 3; if (o.nx <= t) { const f = this.near(o.x, o.y, 42).filter(f => f.k !== 'grass')[0]; if (f) { o.nx = t + 5; o.actT = t; o.tg = f; this.later(t + 0.45, () => { if (!f.alive || !(o.hp > 0) || ell(f.x, f.y, o.x, o.y) > 52) return; this.ev('vine', { x: f.x, y: f.y }); this.hurt(f, 0.04, 'vine'); if (f.alive) f.st.root = Math.max(f.st.root || 0, t + 1.5); }); } else o.nx = t + 0.5; } }
