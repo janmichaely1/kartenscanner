@@ -917,6 +917,10 @@ $('btnRvDone').onclick = () => { renderRank(); show('rank'); };
 
 // ---------- Rangliste ----------
 let view = 'cards', who = '';
+// Nur die ersten 10 Plätze, der Rest zum Ausklappen (bleibt bei Live-Updates offen, neuer Reiter klappt wieder ein)
+const RK_TOP = 10;
+let rkOpen = '';
+const rkKey = () => cur.id + '|' + view + '|' + who;
 const visibleScans = () => who && cur.shared ? cur.scans.filter(s => s.player === who) : cur.scans;
 function groups() {
   const g = new Map();
@@ -972,7 +976,7 @@ function renderRank() {
   if (!gs.length) { $('rkList').innerHTML = '<p class="muted">Noch keine Karten in dieser Session.</p>'; return; }
   const max = gs[0].n, wins = new Map();
   for (const b of cur.battles || []) { const w = b.winner; if (!w) continue; const k = view === 'cards' ? w.id : Recog.speciesName(w.name || '').toLowerCase(); wins.set(k, (wins.get(k) || 0) + 1); }
-  $('rkList').innerHTML = gs.map((e, i) => {
+  const rows = gs.map((e, i) => {
     const nw = view === 'rarity' ? 0 : wins.get(view === 'cards' ? e.id : e.key) || 0;
     const c = e.card;
     const sub = view === 'cards'
@@ -985,7 +989,11 @@ function renderRank() {
       (sub ? '<div class="muted" style="font-size:13px">' + sub + '</div>' : '') +
       (e.flagged ? '<div class="flag">' + e.flagged + '× unsicher</div>' : '') +
       '<div class="bar" style="width:' + Math.max(4, e.n / max * 100) + '%"></div></div><span class="cnt">' + e.n + '×</span></div>';
-  }).join('');
+  });
+  const rest = rows.length - RK_TOP, open = rkOpen === rkKey();
+  $('rkList').innerHTML = rows.slice(0, RK_TOP).join('') + (rest < 1 ? '' :
+    '<button type="button" class="ghost rkMore" data-rkmore aria-expanded="' + open + '">' + (open ? 'Ab Platz ' + (RK_TOP + 1) + ' einklappen ▴' : rest + (rest === 1 ? ' weiterer Platz ▾' : ' weitere Plätze ▾')) + '</button>' +
+    (open ? rows.slice(RK_TOP).join('') + '<button type="button" class="ghost rkMore" data-rkmore="end">Einklappen ▴</button>' : ''));
 }
 // Filter pro Person (nur gemeinsame Sessions)
 function renderWho() {
@@ -1021,10 +1029,16 @@ function renderRecent() {
   }).join('');
 }
 $('rkList').addEventListener('click', e => {
+  const more = e.target.closest('[data-rkmore]');
+  if (more) {
+    rkOpen = rkOpen === rkKey() ? '' : rkKey(); renderRank();
+    if (more.dataset.rkmore === 'end') $('rkList').querySelector('[data-rkmore]')?.scrollIntoView({ block: 'center' });
+    return;
+  }
   const b = e.target.closest('[data-delscan]'); if (!b || !cur) return;
   dropScan(b.dataset.delscan); renderRank();
 });
-document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; renderRank(); } };
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rkOpen = ''; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
 $('btnMore').onclick = () => openScan(cur);
 $('btnBattle').onclick = () => openBattleMenu();
