@@ -1606,7 +1606,7 @@ function clShCard(s, r, P, j, bank) {
   const m = bank ? r.bank[j] : r.team[j], c = P[m.id], f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
   const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
   let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true, m.animatic) + '</div><div>' +
-    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
+    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(KEY_DE[f.k] || TYPE_DE[c.type] || c.type) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' K.o.</dd></dl>' +
@@ -1819,7 +1819,7 @@ function clRender() {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all;
       p = (aniO ? clAniKicker(P[aniO.id], aniO, fresh) : '') + '<h3>' + (all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><div class="clCards">' +
-        r.offer.map((o, i) => clCardBtn(P[o.id], all ? 'disabled' : 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, [o.shiny ? '✨ schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh ? 'reveal' : '')).join('') + '</div>' +
+        r.offer.map((o, i) => clCardBtn(P[o.id], all ? 'disabled' : 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh ? 'reveal' : '')).join('') + '</div>' +
         (r.rerolls > 0 ? '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>' : '') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
         (r.team.length && !st ? '<button id="clSkip">Überspringen</button>' : '');

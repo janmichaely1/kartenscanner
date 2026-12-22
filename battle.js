@@ -423,10 +423,12 @@
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
-  // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex): Werte und Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares
-  const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)/i.test(String(r || ''));
+  // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex) und RGB Rare (Mew in Rot, Grün, Blau): Werte und Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares
+  const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)|\brgb\b/i.test(String(r || ''));
+  // v170: Secret Rares wie Super Art Rares; Classic Collection (Celebrations) wie Gold; Shiny Rares sind im Kampf immer schillernd
+  const isSecret = r => /secret/i.test(String(r || '')), isClassic = r => /classic collection/i.test(String(r || '')), isShinyRar = c => /\bshiny\b/i.test(String((c && (c.rar || c.rarEn || c.rarity)) || ''));
   function rarTier(r) {
-    if (isBwr(r)) return 5;
+    if (isBwr(r) || isClassic(r)) return 5;
     r = String(r || '').toLowerCase();
     if (/special illustration|hyper|secret|rainbow|gold|futuristic|futuristisch/.test(r)) return 5;
     if (/mega attack|illustration|ultra|shiny/.test(r)) return 4;
@@ -458,7 +460,7 @@
   }
   // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
   function sarFix(c) {
-    if (!c || !isSarId(c.id)) return c;
+    if (!c || !(isSarId(c.id) || isSecret(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
@@ -469,8 +471,8 @@
   const SAR_MUL = 1.54;
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
-    if (st >= 2 || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
-    if (isBwr(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
+    if (st >= 2 || isSecret(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
+    if (isBwr(r) || isClassic(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
     if (st === 1 || /illustration/.test(r)) return 1.35;
     if (/mega attack/.test(r)) return 1.25;
     if (/ultra|full art/.test(r)) return 1.1;
@@ -513,6 +515,7 @@
   // Kettenblitz, den Trainer Volkner bei Treffern auslöst
   const BONUS_CHAIN = { tier: 3, k: 'electric', ...ATTACKS.electric.find(d => d.n === 'Kettenblitz'), bonusChain: true };
   function makeFighter(c) {
+    if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     const lv = Math.max(1, c.level || 1), k0 = TYPE_KEY[c.type] || 'normal', k = k0 === 'water' && isIce(c.en || c.name) ? 'ice' : k0;
     // Basiswerte (KP, Schaden): Bonus nach Seltenheit (rarMul), ex-Karten −20 %, dazu +5 % pro Level
     const d0 = effDmg(c);
@@ -2796,7 +2799,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
