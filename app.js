@@ -1425,6 +1425,7 @@ function clShMenu(s, r) {
     '<dt>Siege</dt><dd>' + (r.wins || 0) + '</dd><dt>Rekord</dt><dd>Stufe ' + best + '</dd>' + (r.rerolls > 0 ? '<dt>Neu ziehen</dt><dd>' + r.rerolls + '×</dd>' : '') + '</dl>' +
     (r.badges?.length ? '<p>Arenaorden: ' + r.badges.map(t => CL.GYMS[t]?.emoji || '🏅').join(' ') + '</p>' : '');
   else h += '<p class="muted" style="text-align:center">Rekord: Stufe ' + best + '</p>';
+  if (r) h += clArenaInfo(Battle.ARENAS[r.arena] || Battle.ARENAS.classic); // was in der aktuellen Arena passiert
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
   if (clFsOk()) h += '<button data-fs="1">' + (clFsEl() ? 'Vollbild beenden' : 'Vollbild') + '</button>';
   h += '<button data-exit="1">Cardlocke verlassen</button>';
@@ -1472,6 +1473,7 @@ function clLayout() {
 let clLayoutTO = 0;
 function clLayoutSoon() { clearTimeout(clLayoutTO); clLayoutTO = setTimeout(() => { if (!clOn()) return; clLayout(); if (!clFightOn) clIdle(); }, 120); }
 addEventListener('resize', clLayoutSoon);
+if (window.ResizeObserver) { const ro = new ResizeObserver(clLayoutSoon); ro.observe($('clBot')); ro.observe($('clCompass')); } // Leiste und Porträts sind beim Öffnen noch leer: sobald sie stehen, die Arena darüber einpassen
 document.fonts?.ready?.then(() => clLayoutSoon()); // Schrift geladen: Höhen können sich minimal ändern
 document.addEventListener('fullscreenchange', () => { clLayoutSoon(); if (clSheet?.k === 'menu') clSheetDraw(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && clSheet) clSheetClose(); });
@@ -1657,7 +1659,8 @@ function clRender() {
   }
   clPopSet(p);
 }
-const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ((ar.haz || []).some(z => z.k === 'lava') ? ' · Lava!' : (ar.haz || []).some(z => z.k === 'swamp') ? ' · Sumpf' : (ar.haz || []).some(z => z.k === 'shallow') ? ' · Flachwasser bremst' : (ar.haz || []).some(z => z.k === 'spikes') ? ' · Stachelfallen' : '') + (ar.grass ? ' · hohes Gras' : '') + ((ar.obst || []).length ? ' · zerstörbare Hindernisse' : '') + (ar.kb ? ' · rutschig' : '');
+const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung; alle Besonderheiten stehen im Menü
+const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
 function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; reveal = überraschender Auftritt; foot = Knopf, der unten stehen bleibt
   const pop = $('clPop'), wait = clPopHold - Date.now(), all = html + (foot || '');
