@@ -51,8 +51,8 @@
       s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 5 % Chance, zusätzlich Kettenblitz einzusetzen.' },
     lee: { n: 'Schwarzgurt-Lee', img: TCG + 'de/hgss/hgss4/85/high.webp', start: { type: 'Fighting', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Attacken mit Rückstoß machen 20 % mehr Schaden und stoßen doppelt so weit zurück.' },
-    marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Wasser-Pokémon.', d: 'Die Attacken Surfer und Tsunami sind 50 % breiter.' },
+    marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL }, boosts: [{ k: 'energy', t: 'Water' }],
+      s: 'Wähle 1 von 3 Wasser-Pokémon. Dazu bekommst du den Teambooster Wasser-Energie: 10 % mehr Schaden für Wasser- und Eis-Attacken.', d: 'Die Attacken Surfer und Tsunami sind 50 % breiter.' },
     breeder: { n: 'Züchter', img: TCG + 'de/sm/sm3.5/63/high.webp', start: { all: true, level: 1 },
       s: 'Du beginnst mit 3 verschiedenen Pokémon auf Level 1.', d: 'Karten, die du besitzt, kommen in der Kartenauswahl doppelt so oft vor.' },
     duo: { n: 'Larry & Jarry', img: TCG + 'de/swsh/swsh5/135/high.webp', start: { picks: 2, level: 2 },
@@ -96,6 +96,7 @@
     const run = { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], arena: 'classic', arenaSince: 0, bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
     const t = TRAINERS[trainer]; if (!t) return run;
     run.trainer = trainer;
+    if (t.boosts) run.boosts = t.boosts.map(b => ({ ...b })); // Teambooster zum Start (Marinus: Wasser-Energie)
     if (t.fixed) { run.team.push({ ...member(t.fixed.card.id, t.fixed.level, t.fixed.shiny), noEvolve: !!t.fixed.noEvolve }); run.phase = 'fight'; }
     else run.start = { ...t.start, left: t.start.picks || 1 }; // Startwahl läuft
     return run;
