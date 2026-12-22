@@ -66,7 +66,8 @@
     ],
     // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
     ice: [
-      { n: 'Pulverschnee', arch: 'zone', range: 85, r: 13, dur: 2, tick: 0.5, mult: 1.2, slow: true, from: 'proj', vis: 'zSnow' },
+      // v225: Schneestoß in einem kurzen Kegel vor dem Anwender: trifft sofort alle darin, verlangsamt 2 s
+      { n: 'Pulverschnee', arch: 'cone', range: 52, len: 64, ang: 0.56, delay: 0.2, mult: 0.75, slowFor: 2, vis: 'snowCone', cdFix: 2.2 },
       { n: 'Schneegestöber', arch: 'zone', range: 90, r: 18, dur: 2.5, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Schneesturm', arch: 'zone', range: 95, r: 24, dur: 3, tick: 0.5, mult: 1.15, slow: true, from: 'proj', vis: 'zSnow' },
       { n: 'Eisspeer', arch: 'beam', range: 120, w: 9, delay: 0.55, mult: 1.0, knock: 20, vis: 'beamIce' },
@@ -454,6 +455,7 @@
     const shape = {
       melee: d.back ? 'Rast auf ein Ziel zu, trifft und fliegt sofort durch die Luft zurück' : d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
+      cone: 'Kurzer Kegel vor dir: trifft alle Gegner darin',
       beam: 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
@@ -1327,6 +1329,16 @@
           const c = b && b.alive ? b : this.foesOf(a).sort((f, g) => dist(f, a) - dist(g, a))[0], l = c ? Math.hypot(c.x - a.x, c.y - a.y) || 1 : 1;
           this.shots.push({ a, def: d, k: d.k || a.k, x: a.x, y: a.y, ux: c ? (c.x - a.x) / l : p.ux, uy: c ? (c.y - a.y) / l : p.uy, t0: t });
           return;
+        }
+        case 'cone': { // Kegel vor dem Anwender, zeigt zum Ziel
+          const c = b && b.alive && !b.sh ? b : null, dx = c ? c.x - a.x : p.ux, dy = c ? (c.y - a.y) / 0.75 : p.uy, dir = Math.atan2(dy, dx), ux = Math.cos(dir), uy = Math.sin(dir) * 0.75;
+          const inn = (x, y, m = 0) => { const ex = x - a.x, ey = (y - a.y) / 0.75, l = Math.hypot(ex, ey); if (l > d.len + m) return false; const q = Math.atan2(ey, ex) - dir; return l < 12 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) <= d.ang + Math.min(0.5, (6 + m) / l); };
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: a.x + ux * d.len * 0.6, y: a.y + uy * d.len * 0.6, ax: a.x, ay: a.y, dir, len: d.len, ang: d.ang, r: d.len * 0.35, t });
+          if (this.env) for (const q of [0.4, 0.8]) this.env.touch(d.k || a.k, a.x + ux * d.len * q, a.y + uy * d.len * q, d.len * q * 0.5, a, d);
+          for (const o of [...this.rocks]) if (o.hp > 0 && inn(o.x, o.y, o.r)) this.hitObst(o, a.dmg * d.mult * 0.8, a, d.k || a.k);
+          for (const f of this.foesOf(a)) if (inn(f.x, f.y)) { const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 1, small: true }); hits++; if (hd > 0 && f.alive && d.slowFor) f.st.slow = Math.max(f.st.slow || 0, t + d.slowFor); }
+          if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: a.x + ux * d.len, y: a.y + uy * d.len, t, quiet: true });
+          break;
         }
         case 'judgment': { // Licht steigt auf; nach 0,6 s öffnet sich der Himmel, dann verteilen sich die Einschläge über 10 s
           const at = [], step = d.dur / d.cnt; for (let i = 0; i < d.cnt; i++) at.push(t + 0.6 + (i + this.rnd() * 0.9) * step);
@@ -2603,7 +2615,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2661,6 +2673,7 @@
         case 'soulChain': break;
         case 'solarFall': for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 35, 0.6 + Math.random() * 0.5, ['#ffffff', '#fff3a0', '#ffd84a', '#7ad84a'][i % 4], i % 3 ? 1 : 2, 120); } break;
         case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
+        case 'snowCone': for (let i = 0; i < 46; i++) { const a = ev.dir + (Math.random() - 0.5) * 2 * ev.ang, v = ev.len * (1.4 + Math.random() * 1.6); this.part(ev.ax + Math.cos(a) * 10, ev.ay - 12 + Math.sin(a) * 6, Math.cos(a) * v, Math.sin(a) * v * 0.75 + 6, 0.3 + Math.random() * 0.3, ['#ffffff', '#ffffff', '#d4f6ff', '#9fe7ff'][i % 4], i % 3 ? 1 : 2, 24); } break;
         case 'judgeHit': { // goldene Funken steigen auf, dazu ein paar in der Typfarbe
           for (let i = 0; i < 22; i++) this.part(x + (Math.random() - 0.5) * r * 1.3, y - Math.random() * 6, (Math.random() - 0.5) * 26, -30 - Math.random() * 70, 0.5 + Math.random() * 0.5, i % 5 === 0 ? P[1] : ['#ffffff', '#fff6c8', '#ffd86a'][i % 3], i % 4 ? 1 : 2, 0);
           this.glows.push({ x, y: y - 6, r: r * 1.2, c: '#ffd86a', c2: '#ffffff', t0: t, dur: 0.4 }); break;
@@ -2971,6 +2984,14 @@
           if (brk < 1) { g.globalAlpha = 1 - brk; this.icicle(x, y + brk * 10, (24 + 50 * e) * (1 - brk * 0.4), 13 + 3 * e); g.globalAlpha = 1; }
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
           break;
+        }
+        case 'snowCone': { // Pulverschnee: Schneestoß fächert sich auf, Flocken wirbeln, Reif bleibt kurz am Boden
+          const e = 1 - (1 - Math.min(1, p / 0.45)) ** 2, f = p > 0.5 ? (1 - p) / 0.5 : 1, X = s.ax, Y = s.ay, at = (l, a) => [X + Math.cos(s.dir + a) * l, Y + Math.sin(s.dir + a) * l * 0.75];
+          g.fillStyle = '#d4f6ff'; g.globalAlpha = 0.34 * f; g.beginPath(); g.moveTo(X, Y); for (let i = 0; i <= 10; i++) g.lineTo(...at(s.len * e, s.ang * (i / 5 - 1))); g.closePath(); g.fill();
+          g.fillStyle = '#ffffff'; g.globalAlpha = 0.3 * f; g.beginPath(); g.moveTo(X, Y); for (let i = 0; i <= 10; i++) g.lineTo(...at(s.len * e * 0.8, s.ang * 0.62 * (i / 5 - 1))); g.closePath(); g.fill();
+          g.globalAlpha = 0.9 * f; for (let i = 0; i < 9; i++) { const a = s.ang * (i / 4 - 1), [cx, cy] = at(s.len * e * (0.92 + 0.08 * Math.sin(i * 2.3 + s.seed)), a), rr = 3 + (i * 7 % 3); this.disc(cx, cy - 5, rr + 1, '#9fe7ff', rr * 0.8); this.disc(cx, cy - 6, rr, '#ffffff', rr * 0.7); } // Schneewolken an der Front
+          for (let i = 0; i < 44; i++) { const u = (i * 0.618 + s.seed) % 1, l = s.len * Math.min(1, e * (0.35 + 0.65 * u) + p * 0.12), a = s.ang * 0.95 * Math.sin(i * 1.93 + p * 4), [fx, fy] = at(l, a), h = 5 + (i % 6) * 2.4 * (1 - p); this.R(i % 3 ? '#ffffff' : '#9fe7ff', fx, fy - h, i % 4 ? 1 : 2, i % 4 ? 1 : 2); if (i % 9 === 0) { this.R('#ffffff', fx - 2, fy - h, 5, 1); this.R('#ffffff', fx, fy - h - 2, 1, 5); } } // Flocken
+          g.globalAlpha = 1; break;
         }
         case 'judgeHit': { // Urteilskraft: Lichtsäule, goldene Ringe, Sternkreuz
           const q = Math.min(1, p / 0.18), f = 1 - p, H = 118 * (0.55 + 0.45 * q), w = r * 0.62 * f * (0.5 + 0.5 * q);
