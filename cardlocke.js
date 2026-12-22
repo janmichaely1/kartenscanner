@@ -184,7 +184,7 @@
   // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
   // Ab v177 nur Attacken, die zum Pokémon passen: Zufall aus den 5 passendsten, die es noch nicht kann (known: weitere Attacken)
   function animaticMove(c, rnd, run, known) {
-    if (!c || isMew(c)) return null;
+    if (!c || fixedMoves(c)) return null;
     const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.pairOf(c, k)[atkPick(run, c.id, rnd)], have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
     const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
     while (L.length < 2 && q > 1) L = get(--q); // zu wenig Passendes ab dieser Stufe: auch niedrigere Stufen
@@ -538,7 +538,8 @@
   function randomMove(rnd) { const k = pickOne(ATK_KEYS, rnd), tier = 1 + Math.floor(rnd() * 5); return { k, tier, v: B.pickV(k, tier, rnd()) }; } // v: Variante (10 Angriffe je Typ)
   // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
   const isMew = c => /^mew(\s|$)/i.test(String(c?.en || '').trim());
-  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && isMew(poolMap[m.id])); } // Mew nutzt immer zufällige Attacken
+  const fixedMoves = c => isMew(c) || B.isArceus(c); // lernen nichts: Mew nutzt immer zufällige Attacken, Arceus hat als zweite immer Urteilskraft
+  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id])); }
   function learn(run, idx, move, replaceIdx, poolMap) {
     const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
@@ -557,7 +558,7 @@
     let n = 0; run.learnQ = run.learnQ || [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const old = before.get(m.id); if (old == null || m.level <= old) continue;
-      const c = poolMap && poolMap[m.id]; if (!c || isMew(c)) continue;
+      const c = poolMap && poolMap[m.id]; if (!c || fixedMoves(c)) continue;
       for (let lv = old + 1; lv <= m.level; lv++) {
         if (lv < LEARN_FROM || run.learnQ.some(q => q.id === m.id) || rnd() >= LEARN_CHANCE) continue;
         const mv = learnMove(c, m, rnd, run); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }

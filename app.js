@@ -1857,7 +1857,7 @@ function clTeamList(s, attr, filter, teamOnly) {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
     return '<button ' + attr + '="' + j + '">' + clImgItem(c, m) + '<span><b>' + esc(c.name) + '</b>' + (ball ? ' ' + ClArt.ball('ballTag') : '') + ' <span class="muted">Lv ' + m.level + clMark(m) + (m.item && CL.ITEMS[m.item] ? ' · ' + esc(CL.ITEMS[m.item].n) : '') + '</span><br><span class="muted" style="font-size:12px">' +
-      (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || '')).join(' · ') + '</span></span></button>';
+      (Battle.isArceus(c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''))).join(' · ') + '</span></span></button>';
   };
   const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
   return '<div class="clList tl">' + r.team.map((m, j) => row(m, j, false)).join('') + bank + '</div>';
@@ -1945,7 +1945,7 @@ function clRender() {
         '<ul class="mvInfo"><li>' + clCdTxt(bs.tm.k, { k: bs.tm.k, tier: bs.tm.tier, ...d }) + '</li>' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
       if (clTmRepl != null && CL.at(r, clTmRepl)) { const m = CL.at(r, clTmRepl);
         p += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' + m.moves.map((mv, i) => '<button data-tmrepl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clTmBack">Andere Karte</button>';
-      } else p += '<p>Welche Karte lernt sie? Mew lernt keine Attacken.</p>' + clTeamList(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P));
+      } else p += '<p>Welche Karte lernt sie? Mew und Arceus lernen keine Attacken.</p>' + clTeamList(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P));
     } else {
       p = '<div class="evKicker">🏆 Teambooster! 🏆</div><p class="muted" style="text-align:center">Such dir einen aus. Er gilt für den ganzen Run.</p><div class="boostPick">' +
         bs.offer.map((b, i) => '<button data-boost="' + i + '">' + clBoostIcon(b, 'boostBig') + '<b>' + esc(clBoostName(b)) + '</b><span class="muted">' + esc(clBoostDesc(b)) + '</span></button>').join('') + '</div>';
@@ -2099,7 +2099,7 @@ function clEventHtml(s, r, P) {
       const m = CL.at(r, clLearn);
       h += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' +
         m.moves.map((mv, i) => '<button data-repl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clCancel">Andere Karte</button>';
-    } else h += '<p>Welche Karte lernt sie? Jede Karte kann höchstens 2 Attacken. Mew nutzt immer zufällige Attacken und lernt keine.</p>' + clTeamList(s, 'data-learn', (m, j) => CL.canLearn(r, j, P)) + '<button id="clNo">Ablehnen</button>';
+    } else h += '<p>Welche Karte lernt sie? Jede Karte kann höchstens 2 Attacken. Mew nutzt immer zufällige Attacken, Arceus hat immer Urteilskraft: Beide lernen keine.</p>' + clTeamList(s, 'data-learn', (m, j) => CL.canLearn(r, j, P)) + '<button id="clNo">Ablehnen</button>';
   } else if (e.type === 'wonder') {
     if (e.result) {
       const c = P[e.result.id];

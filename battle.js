@@ -119,7 +119,7 @@
     ],
     dragon: [
       { n: 'Drachenatem', arch: 'proj', mult: 1.2 }, // v113: 120 %
-      { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, knock: 14, dash: true, vis: 'triSlash' },
+      { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, full: 0.1, dash: true, vis: 'triSlash' },
       { n: 'Drachenpuls', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.95, knock: 14, from: 'proj', vis: 'boom', shake: 0.2 },
       { n: 'Drachenwirbel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.4, mult: 1.0, pull: 20, move: 22, from: 'self', delay: 0.3, vis: 'zDragon' },
       { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 32, gap: 0.14, fall: 0.45, delay: 0.45, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4, cdAdd: 1 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor; v162: +1 s Abklingzeit
@@ -295,9 +295,11 @@
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.1, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
-    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.9, poisonAll: true, typeP: 0, puddle: 2.5, from: 'proj', vis: 'sludge', cdFix: 4.5 },
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.9, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, from: 'proj', vis: 'sludge', cdFix: 4.5 },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
+    // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 20 + Level Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
+    judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, dur: 10, fall: 0.6, mult: 0.5, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 12, cdAbs: true },
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse' },
@@ -424,6 +426,7 @@
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
 
   function cdFor(base, def, retreat) {
+    if (def.cdAbs) return def.cdFix; // Urteilskraft: immer genau 12 s, egal welcher Rückzug
     if (def.cdFix) return def.cdFix * (2.1 + 0.35 * Math.max(0, Math.min(4, retreat || 0))) / 2.8; // v192: genannter Wert gilt bei Rückzug 2, mehr oder weniger Rückzug verschiebt ihn wie bei allen Attacken
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
     return (cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0)) * (def.cdAll || 1); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
@@ -459,6 +462,7 @@
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
+      judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt || 20) + ' Lichter auf zufällige Stellen der ganzen Arena (20 + 1 je Level)',
       dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
       trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
       sphere: d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
@@ -467,7 +471,8 @@
     if (shape) out.push(shape);
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.full) out.push(pct(d.full) + ' Chance auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
@@ -490,7 +495,7 @@
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
     if (d.poisonAll) out.push('Vergiftet immer');
-    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: jede Sekunde 1 Gift mehr für Gegner darin');
+    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: verlangsamt und gibt Gegnern darin jede Sekunde 1 Gift');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Aufprall mit 25 % mehr Schaden');
     if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
@@ -612,6 +617,8 @@
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: breitere Wellen, Schwarzgurt-Lee: Rückstoß-Attacken)
   const WAVES = new Set(['Surfer', 'Tsunami']), hasKnock = d => d.knock > 0 || !!(d.final && d.final.knock > 0);
+  // Arceus (alle Varianten, auch im Tag Team): zweite Attacke ist immer Urteilskraft
+  const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
   function scoped(d, k, c) {
     if (c.item === 'scope' && !d.self && !d.dash) d = { ...d, range: (d.range || RANGE[k] || 60) * SCOPE };
     if (c.waveW && WAVES.has(d.n)) d = { ...d, w: d.w * c.waveW, w0: d.w, trW: c.waveW };
@@ -629,7 +636,7 @@
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
-    const cdBase = cd, duo = !!c.duo && !c.mew, pair = pairOf(c, k, duo), big = speciesKey(c.en || c.name) === 'snorlax';
+    const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), big = speciesKey(c.en || c.name) === 'snorlax';
     // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und doppeltem Schaden
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: d.mult * 2, snorlax: true } : d; };
     const def = ownDef(pair[c.pick === 1 ? 1 : 0]), tier = def.tier;
@@ -637,9 +644,10 @@
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1); // Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
-    const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (!c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
+    const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k, tier, v: 'judgment' }] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd }; // Mew: Metronom
       const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
+      if (d2.arch === 'judgment') d2.cnt += lv; // ein Licht mehr je Level
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite und Trainer Christoph: doppelte KP
@@ -653,7 +661,7 @@
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
-      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.rocks = [];
+      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.rocks = [];
       this.teams = !!opts.teams;
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
@@ -685,7 +693,7 @@
       const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : cd));
       f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
-      if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = f.next + j * 0.6 * m.cd; });
+      if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
     // Startplatz: auf einem Bogen der Fläche, nicht in Hindernissen oder Gefahrenzonen
@@ -812,11 +820,16 @@
         const x0 = f.x, y0 = f.y; this.move(f, dt);
         if (!(f.kb && f.kb.until > t) && !(f.dash && f.dash.until > t)) { const q = Math.min(1, dt * 6); f.vx = (f.vx || 0) + ((f.x - x0) / dt - (f.vx || 0)) * q; f.vy = (f.vy || 0) + ((f.y - y0) / dt - (f.vy || 0)) * q; } // geglättetes Tempo (Matschbombe zielt voraus)
         if (f.moves.length > 1 && !f.duo) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && !(f.busyUntil > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
       this.updateZones(dt); if (this.shots.length) this.updateShots(dt);
+      for (let i = this.judg.length - 1; i >= 0; i--) { // Urteilskraft: Lichter fallen, auch wenn Arceus inzwischen besiegt ist
+        const j = this.judg[i], d = j.def;
+        while (j.at.length && j.at[0] <= t) { j.at.shift(); const [x, y] = this.randomSpot(4); this.events.push({ e: 'drop', def: d, k: j.k, drop: 'judge', x, y, t0: t, t1: t + d.fall }); this.pending.push({ sub: true, at: t + d.fall, a: j.a, def: d, x, y }); }
+        if (!j.at.length) this.judg.splice(i, 1);
+      }
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
@@ -903,7 +916,7 @@
           z.next += d.tick;
           if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
-          if (d.pool) { for (const f of inside) { this.addPoison(a, f); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
+          if (d.pool) { for (const f of inside) { this.addPoison(a, f); f.st.slow = Math.max(f.st.slow || 0, t + 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
@@ -1007,7 +1020,7 @@
         if (d.drag) a.drag = { until: t + delay, w: d.w, ux, uy, on: new Map() }; // Vielender: nimmt Gegner auf den Hörnern mit
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
-      if (d.arch === 'sphere') a.holdUntil = t + delay; // bleibt zum Aufladen stehen
+      if (d.arch === 'sphere' || d.arch === 'judgment') a.holdUntil = t + delay; if (d.arch === 'judgment') a.busyUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
@@ -1030,7 +1043,7 @@
         }
       }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
-      if (!d.self && !d.lob && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+      if (!d.self && !d.lob && d.arch !== 'judgment' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
@@ -1311,6 +1324,12 @@
           this.shots.push({ a, def: d, k: d.k || a.k, x: a.x, y: a.y, ux: c ? (c.x - a.x) / l : p.ux, uy: c ? (c.y - a.y) / l : p.uy, t0: t });
           return;
         }
+        case 'judgment': { // Licht steigt auf; nach 0,6 s öffnet sich der Himmel, dann verteilen sich die Einschläge über 10 s
+          const at = [], step = d.dur / d.cnt; for (let i = 0; i < d.cnt; i++) at.push(t + 0.6 + (i + this.rnd() * 0.9) * step);
+          const j = { a, def: d, k: d.k || a.k, at, x: a.x, y: a.y, t0: t, until: t + 0.6 + d.dur + d.fall };
+          this.judg.push(j); this.events.push({ e: 'judgment', j, t });
+          return;
+        }
         case 'dream': { // Traumfresser: der Schatten hinter dem Ziel schlägt zu; Heilung erst beim Auftauchen
           const c = b && b.alive && !b.sh ? b : this.foesOf(a).filter(f => Math.hypot(f.x - p.x, f.y - p.y) < 70).sort((f, g) => Math.hypot(f.x - p.x, f.y - p.y) - Math.hypot(g.x - p.x, g.y - p.y))[0];
           if (!c) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
@@ -1486,7 +1505,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bg(sim.arenaId || 'classic'); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
@@ -1533,6 +1552,7 @@
         else if (ev.e === 'strike') this.strikeFx(ev);
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
+        else if (ev.e === 'judgment') this.skies.push({ j: ev.j, open: false });
         else if (ev.e === 'flock') this.flocks.push(ev);
         else if (ev.e === 'zstrike' && ev.storm) this.stormBolt(ev);
         else if (ev.e === 'zstrike') this.strikeFx({ vis: 'bolt', k: ev.k, x: ev.x, y: ev.y, r: 8 });
@@ -1710,6 +1730,7 @@
         else ctx.fillRect(V.x, V.y, V.w, V.h);
         ctx.globalAlpha = 1;
       }
+      if (this.skies.length) this.drawSky(t, false);
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
@@ -1740,6 +1761,7 @@
       }
       for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
+      if (this.skies.length) this.drawSky(t, true);
       this.drawFocus(t);
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
@@ -2192,6 +2214,36 @@
       if (s > 5) { this.R('#ff5ad8', x + dx * s * 0.12 - 1, y - 2, 2, 3); this.R('#ff5ad8', x + dx * s * 0.6 - 1, y - 2, 2, 3); }
       this.ringPx(x, y, s * 1.5, s * 1.5, '#c9a8ff', 0.5);
     }
+    // Heiligenschein: Doppelring mit Strahlen und vier Edelsteinen in der Typfarbe, dreht sich langsam (o: 1 = nur vorn, -1 = nur hinten, 0 = ganz)
+    haloPx(x, y, rx, ry, t, P, o = 0) {
+      const ok = a => !o || (Math.sin(a) >= 0) === (o > 0), n = Math.round(rx * 4.2);
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (!ok(a)) continue; const hx = x + Math.cos(a) * rx, hy = y + Math.sin(a) * ry; this.R('#a8681a', hx - 1, hy + 1, 3, 2); this.R(i % 2 ? '#ffd86a' : '#fff6c8', hx, hy, 2, 1); if (i % 2) this.R('#e0a030', x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8, 1, 1); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * 0.6, L = i % 3 ? 0.14 : 0.3; if (!ok(a)) continue; for (let k = 0; k <= 5; k++) { const q = 1.03 + L * k / 5; this.R(k < 3 ? '#ffffff' : '#ffd86a', x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, k < 3 ? 2 : 1, 1); } if (i % 3 === 0) { const gx = x + Math.cos(a) * rx * 0.9, gy = y + Math.sin(a) * ry * 0.9; this.disc(gx, gy, 3, '#fff6c8', 2.4); this.disc(gx, gy, 2, P[2], 1.6); } }
+    }
+    // Urteilskraft: Licht steigt auf, der Himmel öffnet sich (Heiligenschein, goldene Wolken, warmes Licht über der Arena)
+    drawSky(t, front) {
+      const V = this.view, g = this.ctx; if (front) this.skies = this.skies.filter(s => t < s.j.until + 0.8);
+      const s = this.skies.reduce((m, q) => (!m || q.j.until > m.j.until ? q : m), null); if (!s) return;
+      const first = Math.min(...this.skies.map(q => q.j.t0)), k = Math.max(0, Math.min(1, (t - first - 0.45) / 0.5, (s.j.until + 0.8 - t) / 0.9)), cx = V.x + V.w / 2, cy = V.y + 30, P = this.P(s.j.k);
+      if (front) for (const q of this.skies) { // aufsteigendes Licht
+        const u = (t - q.j.t0) / 0.5;
+        if (u < 1) { const e = u * u, x0 = q.j.x, y0 = q.j.y - 46, hx = x0 + (cx - x0) * e, hy = y0 + (cy - y0) * e; g.globalCompositeOperation = 'lighter'; for (let i = 18; i >= 0; i--) { const ee = Math.max(0, u - i * 0.022) ** 2, f = 1 - i / 19; g.globalAlpha = 0.75 * f; this.disc(x0 + (cx - x0) * ee, y0 + (cy - y0) * ee, 2 + 8 * f, i > 9 ? '#a86a14' : i > 3 ? '#ffc84a' : '#fff0b8'); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; this.disc(hx, hy, 7, '#ffffff'); }
+        else if (!q.open) { q.open = true; this.flashUntil = t + 0.22; this.flashCol = '#fff2c0'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.35); this.quakeUntil = Math.max(this.quakeUntil, t + 0.35); for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 150; this.part(cx, cy, Math.cos(a) * v, Math.sin(a) * v * 0.6, 0.6 + Math.random() * 0.6, ['#ffffff', '#fff6c8', '#ffd86a', P[1]][i % 4], i % 3 ? 1 : 2, 30); } }
+      }
+      if (k <= 0) return;
+      if (!front) { // Himmel: Glanz, Wolkenkranz, hintere Ringhälfte
+        g.globalAlpha = 0.34 * k; g.fillStyle = '#1a1030'; g.fillRect(V.x, V.y, V.w, V.h); // die Arena tritt zurück, das Licht wirkt heller
+        const gr = g.createRadialGradient(cx, cy, 4, cx, cy, V.h * 0.72); gr.addColorStop(0, '#fff6d0'); gr.addColorStop(0.18, '#e8b040'); gr.addColorStop(0.5, '#6a4410'); gr.addColorStop(1, '#000000');
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.62 + 0.06 * Math.sin(t * 2.2)) * k; g.fillStyle = gr; g.fillRect(V.x, V.y, V.w, V.h); g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = 0.9 * k; const n = 13; // Wolken reißen auf und ziehen langsam
+        for (const [c, dy, m] of [['#b8842e', 5, 1.08], ['#f0c868', 2, 1], ['#fff4cc', -2, 0.72]]) for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, gap = 0.3 * k, x = cx + (u + Math.sign(u || 1) * gap) * V.w * 0.52 + Math.sin(t * 0.5 + i) * 3, y = V.y + 3 + Math.abs(Math.sin(i * 2.1)) * 5 + dy, rr = (15 + 7 * Math.abs(Math.cos(i * 1.7))) * m; this.disc(x, y, rr, c, rr * 0.45); }
+        g.globalAlpha = k; this.haloPx(cx, cy, 62 * (0.6 + 0.4 * k), 17 * (0.6 + 0.4 * k), t, P, -1);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * k; this.disc(cx, cy, 24 + 2 * Math.sin(t * 5), '#ffcf5a', 9); g.globalAlpha = 0.9 * k; this.disc(cx, cy, 13, '#ffffff', 5); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      } else {
+        g.globalAlpha = k; this.haloPx(cx, cy, 62 * (0.6 + 0.4 * k), 17 * (0.6 + 0.4 * k), t, P, 1); g.globalAlpha = 1;
+        if (Math.random() < 0.5) this.part(V.x + Math.random() * V.w, V.y + 30 + Math.random() * V.h * 0.6, (Math.random() - 0.5) * 6, 10 + Math.random() * 12, 1.4, Math.random() < 0.7 ? '#ffe08a' : '#ffffff', 1); // goldener Staub
+      }
+    }
     // Traumfresser: Karte versinkt in einer Schattenpfütze bzw. steigt wieder daraus auf
     drawSunk(f, t) {
       const s = f.sh, X = Math.round(s ? s.x : f.x), Y = Math.round(s ? s.y : f.y), g = this.ctx, H = (f.elite ? 42 : 28) + 8, W2 = f.elite ? 30 : 20;
@@ -2220,6 +2272,15 @@
       if (Math.random() < 0.5) this.part(x + (Math.random() - 0.5) * 16, y - Math.random() * hh, 0, -14, 0.5, '#6a2ec8', 1);
     }
     drawCast(c, t) {
+      if (c.def.arch === 'judgment') { // Arceus sammelt Licht: Zeichen am Boden, Heiligenschein, Kugel über der Karte
+        if (!c.a.alive || t > c.t1) return;
+        const q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0))), e = q * (2 - q), x = c.a.x, y = c.a.y, g = this.ctx, P = this.P(c.k), oy = y - 48;
+        g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, y - 130, 0, y + 6); gr.addColorStop(0, '#ffd86a00'); gr.addColorStop(1, '#ffd86a'); g.fillStyle = gr; g.globalAlpha = 0.4 * e; g.fillRect(x - 24 * e, y - 130, 48 * e, 134); g.globalAlpha = 0.45 * e; g.fillRect(x - 10 * e, y - 130, 20 * e, 134); g.globalAlpha = 0.4 * e; this.disc(x, y + 1, 34 * e, '#d89a2a', 16 * e); g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = e; this.haloPx(x, y + 1, 33 * e, 16 * e, t * 2.2, P, 1); this.haloPx(x, y - 16, 38 * e, 11 * e, -t * 1.6, P, 1);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; this.disc(x, oy, 3 + 15 * q + Math.sin(t * 30), '#ffb82a'); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; this.disc(x, oy, 2 + 8 * q, '#ffe08a'); this.disc(x, oy, 1 + 5.5 * q, '#ffffff');
+        for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, R0 = 30 + Math.random() * 22; this.part(x + Math.cos(a) * R0, oy + Math.sin(a) * R0 * 0.8, -Math.cos(a) * R0 * 2.4, -Math.sin(a) * R0 * 1.9, 0.4, ['#ffffff', '#ffe08a', P[1]][Math.floor(Math.random() * 3)], Math.random() < 0.3 ? 2 : 1); }
+        g.globalAlpha = 1; return;
+      }
       if (c.def.arch === 'dream') return; // zeichnen drawSunk und dreamShade
       if (c.def.arch === 'sphere') { // lädt an Lucarios Platz auf und wird langsam größer
         if (!c.a.alive) return;
@@ -2449,6 +2510,16 @@
       g.globalAlpha = ga;
     }
     drawFall(kind, x, y, q, P, t) {
+      if (kind === 'judge') { // Urteilskraft: goldweißes Licht fällt aus der Himmelsöffnung
+        const V = this.view, g = this.ctx, sx = x + (V.x + V.w / 2 - x) * 0.28, sy = V.y + 26, k = q * q, hx = sx + (x - sx) * k, hy = sy + (y - 6 - sy) * k, dx = sx - x, dy = sy - y + 6, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+        g.globalAlpha = 0.3 + 0.5 * q; this.ringPx(x, y, 24 - 11 * q, (24 - 11 * q) * 0.55, '#ffd86a', 0.7); this.ringPx(x, y, 7 + 3 * Math.sin(t * 18), 4, '#fff6c8', 0.9); // Zielkreis
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 26; i >= 1; i--) { const f = 1 - i / 27, d = i * 3.1; if (hy + uy * d < V.y - 4) continue; g.globalAlpha = 0.8 * f; this.disc(hx + ux * d, hy + uy * d, Math.max(1, 5.5 * f), i > 15 ? '#8a5a10' : i > 7 ? '#d89a2a' : '#ffe08a'); }
+        g.globalAlpha = 0.4; this.disc(hx, hy, 12, '#ffc83a'); g.globalAlpha = 0.6; this.disc(hx, hy, 8, P[2]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        this.disc(hx, hy, 5, '#ffe9a0'); this.disc(hx, hy, 3.4, '#ffffff'); const s = 9 + 3 * Math.sin(t * 40); for (let i = 1; i < s; i++) { g.globalAlpha = 1 - i / s; this.R('#ffffff', hx - i, hy, 1, 1); this.R('#ffffff', hx + i, hy, 1, 1); this.R('#ffffff', hx, hy - i, 1, 1); this.R('#ffffff', hx, hy + i, 1, 1); }
+        g.globalAlpha = 1; if (Math.random() < 0.7) this.part(hx + (Math.random() - 0.5) * 8, hy, (Math.random() - 0.5) * 14, -8, 0.5, Math.random() < 0.6 ? '#ffe08a' : '#ffffff', 1);
+        return;
+      }
       if (kind === 'hail') { // v213: dickes Hagelkorn fällt aus der Wolke am Himmel bis auf den Boden
         const top = Math.max(60, y - this.view.y - 14), hx = x - 14 * (1 - q), hy = y - 4 - top * (1 - q), sh = 2 + q * 5, g = this.ctx, ga = g.globalAlpha;
         this.disc(x, y + 1, sh, '#0006', sh * 0.45);
@@ -2526,7 +2597,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2584,6 +2655,10 @@
         case 'soulChain': break;
         case 'solarFall': for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 35, 0.6 + Math.random() * 0.5, ['#ffffff', '#fff3a0', '#ffd84a', '#7ad84a'][i % 4], i % 3 ? 1 : 2, 120); } break;
         case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
+        case 'judgeHit': { // goldene Funken steigen auf, dazu ein paar in der Typfarbe
+          for (let i = 0; i < 22; i++) this.part(x + (Math.random() - 0.5) * r * 1.3, y - Math.random() * 6, (Math.random() - 0.5) * 26, -30 - Math.random() * 70, 0.5 + Math.random() * 0.5, i % 5 === 0 ? P[1] : ['#ffffff', '#fff6c8', '#ffd86a'][i % 3], i % 4 ? 1 : 2, 0);
+          this.glows.push({ x, y: y - 6, r: r * 1.2, c: '#ffd86a', c2: '#ffffff', t0: t, dur: 0.4 }); break;
+        }
         case 'hailHit': for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 80; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.5 - 45, 0.4 + Math.random() * 0.4, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 220); } break;
         case 'shatter': for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 120; this.part(x, y - 10, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 40, 0.7 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
@@ -2891,6 +2966,16 @@
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
           break;
         }
+        case 'judgeHit': { // Urteilskraft: Lichtsäule, goldene Ringe, Sternkreuz
+          const q = Math.min(1, p / 0.18), f = 1 - p, H = 118 * (0.55 + 0.45 * q), w = r * 0.62 * f * (0.5 + 0.5 * q);
+          g.globalCompositeOperation = 'lighter';
+          for (const [k, c, al] of [[1, '#c88a1a', 0.35], [0.6, '#ffd86a', 0.45], [0.26, '#ffffff', 0.85]]) { const gr = g.createLinearGradient(0, y - H, 0, y); gr.addColorStop(0, c + '00'); gr.addColorStop(0.55, c); gr.addColorStop(1, c); g.globalAlpha = al * f; g.fillStyle = gr; g.fillRect(x - w * k, y - H, w * 2 * k, H); }
+          g.globalAlpha = 0.5 * f; this.disc(x, y, r * (0.35 + 0.65 * q), '#ffcf4a', r * (0.35 + 0.65 * q) * 0.55); g.globalAlpha = 0.9 * f; this.disc(x, y, r * 0.42 * f, '#ffffff', r * 0.22 * f);
+          g.globalCompositeOperation = 'source-over'; g.globalAlpha = f;
+          this.ringPx(x, y, r * (0.3 + p * 0.95), r * (0.3 + p * 0.95) * 0.58, '#fff6c8', 1.1); this.ringPx(x, y, r * (0.15 + p * 0.75), r * (0.15 + p * 0.75) * 0.58, P[1], 0.8);
+          const L = 20 * Math.sin(Math.min(1, p * 2.2) * Math.PI); for (let i = 0; i < L; i++) { const a = 1 - i / L; g.globalAlpha = a * f; this.R('#ffffff', x - i, y - 9, 1, 1); this.R('#ffffff', x + i, y - 9, 1, 1); this.R('#ffffff', x, y - 9 - i * 1.4, 1, 2); this.R('#ffffff', x, y - 9 + i * 0.6, 1, 1); } // Sternkreuz
+          g.globalAlpha = 1; break;
+        }
         case 'hailHit': { // Hagelkorn zerplatzt: Stoßring, Eisbrocken hüpfen weg und schmelzen
           const q = Math.min(1, p / 0.35), melt = p > 0.7 ? (1 - p) / 0.3 : 1;
           g.globalAlpha = 0.35 * melt; this.disc(x, y, r * (0.4 + 0.5 * q), '#d4f6ff', r * 0.55 * (0.4 + 0.5 * q)); g.globalAlpha = 1;
@@ -3158,7 +3243,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { isArceus, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
