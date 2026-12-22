@@ -60,8 +60,8 @@ document.querySelectorAll('.goHome').forEach(b => b.onclick = goHome);
 // Blätter von unten: Tippen daneben, ✕ oder Escape schließt
 const sheet = (id, on) => { $(id).classList.toggle('on', on); if (on) sheetVon = document.activeElement; else sheetVon?.focus?.({ preventScroll: true }); };
 let sheetVon = null;
-for (const id of ['newDlg', 'actDlg', 'setDlg', 'dlg']) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-zu]')) sheet(id, false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const top = ['dlg', 'setDlg', 'actDlg', 'newDlg'].find(id => $(id).classList.contains('on')); if (top) sheet(top, false); } });
+for (const id of ['newDlg', 'actDlg', 'setDlg', 'pkDlg', 'dlg']) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-zu]')) sheet(id, false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const top = ['dlg', 'pkDlg', 'setDlg', 'actDlg', 'newDlg'].find(id => $(id).classList.contains('on')); if (top) sheet(top, false); } });
 const setHtml = (el, h) => { if (el._h !== h || !el.firstChild) el.innerHTML = el._h = h; }; // unverändert: nicht neu zeichnen (Live-Sessions)
 
 // ---------- Gemeinsame Session: Änderungen an Scans auch hochladen ----------
@@ -1234,9 +1234,19 @@ function meterHtml(sm) {
   const all = sm.ranking.slice().sort((a, b) => (b.dealt || 0) - (a.dealt || 0));
   const max = Math.max(1, all[0]?.dealt || 0), kills = sm.ko.length;
   return '<h3 class="btH">Schadensmeter <span class="muted">· ' + kills + ' Pokémon besiegt · Kampfdauer ' + mmss(sm.t) + '</span></h3><div class="meter"><div class="mRow mHead"><span class="mN"></span><div class="mHd">Schaden</div><span class="mK">K.o.</span><span class="mT">im Ring</span></div>' +
-    all.map((f, i) => '<div class="mRow"><span class="mN">' + (i + 1) + '</span><div class="mBar"><i style="width:' + Math.round((f.dealt || 0) / max * 100) + '%;background:' + Battle.COL[f.k] + '"></i>' +
+    all.map((f, i) => '<div class="mRow" role="button" tabindex="0" data-rk="' + sm.ranking.indexOf(f) + '"><span class="mN">' + (i + 1) + '</span><div class="mBar"><i style="width:' + Math.round((f.dealt || 0) / max * 100) + '%;background:' + Battle.COL[f.k] + '"></i>' +
       '<b>' + esc(f.name) + '</b><span>' + ClArt.statIcon('dmg') + Math.round(f.dealt || 0) + '</span></div><span class="mK" title="besiegt">' + ClArt.statIcon('ko') + (f.kills || 0) + '</span><span class="mT" title="Zeit im Ring">⏱ ' + mmss(f.ringTime || 0) + '</span></div>').join('') + '</div>';
 }
+// Karte mit allen Werten daneben und den Attacken darunter: Champion und Fenster der Auswertung
+const ffaCard = (f, sm, kick) => '<img alt="" src="' + esc(f.img ? Bilder.gross(f.img) : '') + '"><div class="g"><div class="muted">' + kick + '</div><h3>' + esc(f.name) + '</h3><dl>' +
+  ffaDl([['Typ', TYPE_DE[f.type] || f.type], ['Level', String(f.level)], ...(ffaRar(f) ? [['Seltenheit', ffaRar(f)]] : []), ...(f.owner ? [['Spieler', f.owner]] : []), ...ffaStats(f, sm.t)]) + '</dl></div>' + ffaMoves(f);
+let ffaEnd = null; // zuletzt ausgewerteter Kampf
+function ffaPop(i) {
+  const f = ffaEnd?.ranking[i]; if (!f) return;
+  $('pkBody').innerHTML = ffaCard(f, ffaEnd, i ? 'Platz ' + (i + 1) + ' von ' + ffaEnd.ranking.length : '🏆 Champion');
+  $('pkDlg').setAttribute('aria-label', f.name); sheet('pkDlg', true); $('pkDlg').firstElementChild.scrollTop = 0;
+}
+$('pkX').onclick = () => sheet('pkDlg', false);
 function battleEnd(s, sm) {
   const w = sm.ranking[0];
   // je Spieler: beste Karte (K.o., Schaden) und Ring-Raus-Stöße insgesamt, für Orden
@@ -1248,15 +1258,17 @@ function battleEnd(s, sm) {
   const tag = f => (f.stars ? ' · ' + '★'.repeat(f.stars) : '') + (f.level > 1 ? ' · Lv ' + f.level : '') + (f.owner ? ' · ' + f.owner : '');
   ffaSel = null; if (arena) arena.sel = null; $('btLive').hidden = $('btSel').hidden = true; // ab hier zeigt die Auswertung alles
   $('btEnd').hidden = false;
-  $('btEnd').innerHTML = '<div class="champ"><img alt="" src="' + esc(w.img ? Bilder.gross(w.img) : '') + '"><div class="g"><div class="muted">🏆 Champion</div><h3>' + esc(w.name) + '</h3><dl>' +
-    ffaDl([['Typ', TYPE_DE[w.type] || w.type], ['Level', String(w.level)], ...(ffaRar(w) ? [['Seltenheit', ffaRar(w)]] : []), ...(w.owner ? [['Spieler', w.owner]] : []), ...ffaStats(w, sm.t)]) + '</dl></div>' + ffaMoves(w) + '</div>' +
+  ffaEnd = sm;
+  $('btEnd').innerHTML = '<div class="champ">' + ffaCard(w, sm, '🏆 Champion') + '</div>' +
     meterHtml(sm) +
-    '<h3 class="btH">Rangliste</h3><ol class="btRank">' + sm.ranking.map(f => '<li><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
+    '<h3 class="btH">Rangliste</h3><ol class="btRank">' + sm.ranking.map((f, i) => '<li tabindex="0" data-rk="' + i + '"><b>' + esc(f.name) + '</b><span class="muted">' + esc(tag(f)) + '</span></li>').join('') + '</ol>' +
     '<div class="btAct"><button class="pri" id="btAgain">Nochmal kämpfen</button><button id="btStad">Anderes Stadion</button><button id="btRank">Zur Übersicht</button></div>';
   setTimeout(() => $('btEnd').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   checkOrden();
 }
+$('btEnd').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.rk) { e.preventDefault(); e.target.click(); } };
 $('btEnd').onclick = e => {
+  const rk = e.target.closest('[data-rk]'); if (rk) return ffaPop(+rk.dataset.rk);
   if (e.target.id === 'btAgain') openBattle();
   else if (e.target.id === 'btStad') openFfaPick();
   else if (e.target.id === 'btRank') $('btBack').click();
