@@ -6,8 +6,8 @@
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rival']; // weitere Events hier ergänzen
-  const EVENT_SHARE = { flunschlik: 0.02 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rival', 'rocket']; // weitere Events hier ergänzen
+  const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
   function pickEvent(rnd) {
     let x = rnd();
     for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
@@ -246,7 +246,7 @@
     return run.gym;
   }
   // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
-  const duel = run => run.rival || run.gym; // Kampf mit Kämpferwahl: Rivale (Event) zuerst, sonst Arenaleiter
+  const duel = run => run.rival || run.rocket || run.gym; // Kampf mit Kämpferwahl: Rivale oder Team Rocket (Events) zuerst, sonst Arenaleiter
   const gymNeed = run => duel(run) ? Math.min(duel(run).n || GYM_MAX, run.team.length + (run.bank || []).length) : 0;
   function toggleGymPick(run, id) {
     const g = duel(run); if (!g) return false;
@@ -262,7 +262,7 @@
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
-    if (run.rival) return run.rival.team.map(e => ({ ...e })); // Rivalenkampf: Team steht schon fest
+    if (run.rival || run.rocket) return (run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
@@ -397,6 +397,56 @@
     let boost = null;
     if (won) { boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost'; }
     return { tr, won, levelUps, boost };
+  }
+  // Team-Rocket-Überfall (Event): Rocket will ein Item oder einen Stein. Hergeben oder kämpfen.
+  // Rocket setzt nur Pokémon ein, die Team Rocket mal besessen hat (Anime: Jessie, James, Mauzi; Spiele: Giovanni, Rüpel, Vorstände);
+  // Karten mit „Rocket“ im Namen zählen auch. Fehlen solche (oder gibt es nur Duplikate), füllen Finsternis-Pokémon auf.
+  const ROCKET_MONS = ['Ekans', 'Arbok', 'Koffing', 'Weezing', 'Meowth', 'Persian', 'Wobbuffet', 'Lickitung', 'Bellsprout', 'Weepinbell',
+    'Victreebel', 'Seviper', 'Wurmple', 'Cascoon', 'Dustox', 'Yanmega', 'Woobat', 'Frillish', 'Pumpkaboo', 'Gourgeist',
+    'Mimikyu', 'Morpeko', 'Growlithe', 'Chimecho', 'Cacnea', 'Carnivine', 'Mime Jr.', 'Mr. Mime', 'Yamask', 'Foongus',
+    'Amoonguss', 'Inkay', 'Malamar', 'Mareanie', 'Magikarp', 'Gyarados', 'Zubat', 'Golbat', 'Crobat', 'Rattata',
+    'Raticate', 'Grimer', 'Muk', 'Drowzee', 'Houndour', 'Houndoom', 'Murkrow', 'Rhyhorn', 'Rhydon', 'Nidoking',
+    'Nidoqueen', 'Kangaskhan', 'Dugtrio', 'Onix', 'Mewtwo', 'Machop', 'Cubone', 'Sandshrew', 'Hitmontop', 'Vileplume'];
+  const ROCKET_RE = new RegExp('(^|[^a-z])(' + ROCKET_MONS.map(n => n.toLowerCase().replace(/[.]/g, '\\.')).join('|') + ')(?![a-z])|rocket', 'i');
+  const isRocketMon = c => !!c && ROCKET_RE.test((c.en || '') + ' | ' + (c.name || ''));
+  function rocketTeam(run, ranked, rnd) {
+    const c = curve(run.stage), lv = c.lvl + 1, n = Math.min(4, 2 + Math.floor(run.stage / 15)), got = new Set(), out = [];
+    const take = list => { for (const x of pickIn(list.filter(y => !got.has(y.id)), clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), n - out.length, rnd, null, false, null, run.stage, GATE_FOE)) { got.add(x.id); out.push({ id: x.id, level: lv }); } };
+    take(ranked.filter(isRocketMon)); // zuerst die typischen Rocket-Pokémon, jede Karte nur einmal
+    if (out.length < n) take(ranked.filter(x => x.type === 'Darkness')); // dann Finsternis
+    if (out.length < n) take(ranked);
+    return out;
+  }
+  function rocketLoot(run, rnd) { // was Rocket haben will: ein getragenes Item oder ein Stein aus dem Beutel
+    const opts = [...[...run.team, ...(run.bank || [])].filter(m => m.item && ITEMS[m.item] && !ITEMS[m.item].life).map(m => ({ kind: 'item', id: m.id, key: m.item })),
+      ...Object.entries(run.bag || {}).filter(([, k]) => k > 0).map(([type]) => ({ kind: 'stone', type }))];
+    return opts.length ? pickOne(opts, rnd) : null;
+  }
+  const rocketEvent = (run, ranked, rnd) => ({ loot: rocketLoot(run, rnd), team: rocketTeam(run, ranked, rnd) });
+  function lootThere(run, l) { if (!l) return false; if (l.kind === 'stone') return (run.bag[l.type] || 0) > 0; const m = [...run.team, ...(run.bank || [])].find(x => x.id === l.id); return !!m && m.item === l.key; }
+  function loseLoot(run, l) { if (!lootThere(run, l)) return false; if (l.kind === 'stone') { if (!--run.bag[l.type]) delete run.bag[l.type]; } else [...run.team, ...(run.bank || [])].find(x => x.id === l.id).item = null; return true; }
+  function giveRocket(run) { const e = run.event; if (!e || e.type !== 'rocket') return false; loseLoot(run, e.loot); endEvent(run); return true; }
+  function fightRocket(run) {
+    const e = run.event; if (!e || e.type !== 'rocket' || !e.team || !e.team.length) return false;
+    run.rocket = { loot: e.loot, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight'; return true;
+  }
+  // Ende des Rocket-Kampfs: zählt nicht als Stufe, kein Leben weg. Sieg: Beute bleibt, dazu ein zufälliges Item (wer es trägt, wählt man). Niederlage: Beute weg.
+  function afterRocket(run, res, won, rnd) {
+    const levelUps = [];
+    for (const m of [...run.team, ...(run.bank || [])]) {
+      const k = (res && res.kills && res.kills[m.id]) || 0;
+      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
+      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+    }
+    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
+    if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
+    const loot = run.rocket.loot; run.rocket = null;
+    const lost = !won && loseLoot(run, loot);
+    let prize = null;
+    if (won) { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); prize = ks.length ? pickOne(ks, rnd) : null; }
+    if (prize && run.team.length) { run.event = { type: 'shop', items: [prize], pick: prize, rocket: true }; run.phase = 'event'; } // Beute aussuchen lassen: wer trägt das Item?
+    else run.phase = run.team.length ? 'fight' : 'pick';
+    return { won, loot, lost, prize, levelUps };
   }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
@@ -573,7 +623,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

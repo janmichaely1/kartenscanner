@@ -1631,9 +1631,9 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen, spun = e.type === 'wheel' && e.spin;
-    const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : e.type === 'flunschlik' ? clFlunArt(r, e) : e.type === 'rival' && e.tr ? '<div class="rivalArt"><img alt="" src="' + esc(CL.TRAINERS[e.tr].img) + '"><b>VS</b></div>' : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
+    const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : e.type === 'flunschlik' ? clFlunArt(r, e) : e.type === 'rocket' ? clRocketArt(r, e) : e.type === 'shop' && e.rocket && e.pick ? '<div class="stoneFound">' + ClArt.itemIcon(e.pick, 'stoneBig') + '</div>' : e.type === 'rival' && e.tr ? '<div class="rivalArt"><img alt="" src="' + esc(CL.TRAINERS[e.tr].img) + '"><b>VS</b></div>' : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
     if (e.type === 'rival' && !e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random)); save(); } // Rivale vor dem Bild festlegen
-    const kick = e.type === 'flunschlik' ? '<div class="evKicker flunKick">⚡ Oh nein! ⚡</div>' : e.type === 'rival' ? '<div class="evKicker">⚔️ Herausforderung! ⚔️</div>' : '<div class="evKicker">✨ Überraschung! ✨</div>';
+    const kick = e.type === 'flunschlik' ? '<div class="evKicker flunKick">⚡ Oh nein! ⚡</div>' : e.type === 'rival' ? '<div class="evKicker">⚔️ Herausforderung! ⚔️</div>' : e.type === 'rocket' ? '<div class="evKicker flunKick">🚀 Überfall! 🚀</div>' : e.type === 'shop' && e.rocket ? '<div class="evKicker">🎁 Beute! 🎁</div>' : '<div class="evKicker">✨ Überraschung! ✨</div>';
     p = (spun ? '' : kick + '<div class="evArt">' + art + '</div>') + body;
     if (first && r.event) { e.seen = true; save(); }
     return clPopSet(p, first);
@@ -1656,6 +1656,11 @@ function clRender() {
       p = '<div class="enc gym rival"><img class="rivalThumb" alt="" src="' + esc(t.img) + '"><p class="k">Rivalenkampf · zählt nicht als Stufe</p><p class="h">' + esc(t.n) + '</p><p class="q">„' + esc(tk.q) + '“</p>' +
         '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p>' + arTag + '</div>';
       p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Kämpfer +1 Level und ein Teambooster. Niederlage: Kämpfer −1 Level' + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg') + '.</p>' + clGymPickList(s);
+    } else if (r.rocket) {
+      const need = CL.gymNeed(r), got = (r.rocket.pick || []).length, rn = r.rocket.team.length, l = r.rocket.loot && CL.lootThere(r, r.rocket.loot) ? r.rocket.loot : null;
+      p = '<div class="enc gym rival">' + (r.rocket.img ? '<img class="rivalThumb" alt="" src="' + esc(r.rocket.img) + '">' : '<div class="em">🚀</div>') + '<p class="k">Team Rocket · zählt nicht als Stufe</p><p class="h">Jessie, James &amp; Mauzi</p><p class="q">„Gib schon her, das wird ein Kinderspiel!“</p>' +
+        '<p class="muted">' + rn + ' Pokémon · Level ' + r.rocket.team[0].level + '</p>' + arTag + '</div>';
+      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, clPoolMap(s), l)) + ' ist weg' : 'nichts passiert') + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg') + '.</p>' + clGymPickList(s);
     } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · doppelte KP · 2 Attacken · −10 % Abklingzeit</p>' + arTag + '</div>';
     else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
@@ -1696,6 +1701,23 @@ function clFlunArt(r, e) {
 // Pokémon-Center-Shop: roter Kopf mit Pokéball, Regal mit Preisschildern (alter Preis durchgestrichen, heute 0 ₽)
 const clPcHead = () => '<div class="pcHead">' + ClArt.ball('pcBall') + '<span>Pokémon-Center-Shop</span>' + ClArt.ball('pcBall') + '</div>';
 const clPcPrice = k => { let h = 7; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (3 + h % 18) * 100; }; // fester Fantasiepreis je Item (300–2.000 ₽)
+// Team Rocket: Bild ist eine zufällige „Jessie & James“-Karte (deutsch, sonst englisch); fehlt sie, eine Mauzi-Karte
+let clRocketP = null;
+function clRocketArt(r, e) {
+  if (e.img) return '<div class="rivalArt"><img alt="Team Rocket" src="' + esc(e.img) + '"><b>🚀</b></div>';
+  if (!clRocketP) clRocketP = Promise.all(['de', 'en'].map(l => getAllCards(l).catch(() => null))).then(([de, en]) => {
+    const find = (all, re) => all ? all.list.filter(c => c.image && re.test(c.name || '')) : [];
+    for (const [all, re] of [[de, /jessie\s*(&|und)\s*james/i], [en, /jessie\s*&\s*james/i], [de, /^mauzi\b/i], [en, /^meowth\b/i]]) { const a = find(all, re); if (a.length) return a; }
+    return [];
+  });
+  clRocketP.then(list => {
+    if (!list.length) { clRocketP = null; return; }
+    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/high.webp'; save();
+    if (r.event === e && cur?.cardlocke === r) clRender();
+  });
+  return '<div class="flunWait">🚀😼</div>';
+}
+const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 function clEventHtml(s, r, P) {
   const e = r.event; let h = '';
   if (e.type === 'trader') {
@@ -1735,7 +1757,10 @@ function clEventHtml(s, r, P) {
     }
   } else if (e.type === 'shop') {
     if (!e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
-    if (e.pick && CL.ITEMS[e.pick]) {
+    if (e.rocket && CL.ITEMS[e.pick]) { // Beute aus dem Team-Rocket-Kampf
+      const it = CL.ITEMS[e.pick];
+      h += '<h3>' + esc(it.n) + '</h3><p class="muted">' + esc(it.d) + '</p><p>Team Rocket hat es auf der Flucht verloren. Wer soll es tragen? Ein altes Item wird ersetzt.</p>' + clTeamList(s, 'data-buy') + '<button id="clNo">Liegen lassen</button>';
+    } else if (e.pick && CL.ITEMS[e.pick]) {
       const it = CL.ITEMS[e.pick];
       h += clPcHead() + '<div class="pcPicked">' + ClArt.itemIcon(e.pick, 'shopIco') + '<b>' + esc(it.n) + '</b></div><p class="pcHello">„Wer soll es tragen? Jede Karte trägt höchstens ein Item, ein altes wird ersetzt.“</p>' + clTeamList(s, 'data-buy') + '<button id="clItemBack">Anderes Item</button>';
     } else h += clPcHead() + '<p class="pcHello">„Willkommen im Pokémon-Center! Heute ist alles gratis. Such dir etwas aus.“</p><div class="shopItems pcShelf">' +
@@ -1754,6 +1779,13 @@ function clEventHtml(s, r, P) {
     const t = CL.TRAINERS[e.tr], tk = CL.RIVAL_TALK[e.tr];
     h += '<h3>⚔️ ' + esc(t.n) + ' fordert dich heraus!</h3><p class="q">„' + esc(tk.q) + '“</p><p class="muted">' + e.team.length + ' Pokémon · zählt nicht als Stufe. Sieg: deine Kämpfer +1 Level und ein Teambooster. Niederlage: deine Kämpfer −1 Level' + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg') + '.</p>' +
       '<button class="pri" id="clRivalGo">Herausforderung annehmen</button><button id="clNo">Ablehnen</button>';
+  } else if (e.type === 'rocket') {
+    if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
+    const l = e.loot && CL.lootThere(r, e.loot) ? e.loot : null, nz = r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg';
+    h += '<h3>🚀 Team-Rocket-Überfall!</h3><p class="q">„Hände hoch! Das gehört ab sofort Team Rocket!“ Mauzi: „Und keine Tricks, klar?“</p>' +
+      (l ? '<p>Jessie, James und Mauzi haben es auf <b>' + esc(clLootTxt(r, P, l)) + '</b> abgesehen.</p>' : '<p>Jessie, James und Mauzi suchen Ärger, finden aber nichts zum Klauen.</p>') +
+      '<p class="muted">' + e.team.length + ' Pokémon · zählt nicht als Stufe. Sieg: ' + (l ? 'du behältst alles, und ' : '') + 'Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, P, l)) + ' ist weg' : 'nichts passiert') + nz + '.</p>' +
+      '<button class="pri" id="clRocketGo">Kämpfen!</button>' + (l ? '<button id="clRocketGive">Hergeben</button>' : '<button id="clNo">Weglaufen</button>');
   } else if (e.type === 'flunschlik') {
     if (!e.lost) { const m = CL.flunschlik(r, Math.random); e.lost = m ? { id: m.id, level: m.level, shiny: !!m.shiny } : { none: true }; save(); }
     const c = e.lost.id && P[e.lost.id];
@@ -1772,7 +1804,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.rival ? 'Rivale ' + CL.TRAINERS[r.rival.tr].n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', r.gym || r.elite || r.rival ? 'lose' : 'gain');
+  clLog(r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? 'Rivale ' + CL.TRAINERS[r.rival.tr].n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', r.gym || r.elite || r.rival || r.rocket ? 'lose' : 'gain');
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic' });
   clFightMap = new Map();
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
@@ -1792,6 +1824,16 @@ function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); // Zeichenschleife beenden
   const mine = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: mine.map(f => ({ id: f.cid, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d) }; // verursachter Schaden
+  if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
+    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
+    const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
+    const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills }, won, Math.random);
+    CL.rollLearn(r, lv0, PM, Math.random);
+    clMsg = { cls: won ? 'win' : 'lose', html: (won ? '<b>Sieg gegen Team Rocket!</b><br>„Das war ja wieder nichts!“ Team Rocket fliegt in hohem Bogen davon.' + (rr.prize ? '<br>🎁 Dabei fällt ein Item herunter!' : '')
+      : '<b>Niederlage gegen Team Rocket.</b>' + (rr.lost ? '<br>🚀 ' + esc(lootTxt) + ' ist weg.' : '')) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
+    clBanner(won ? 'Sieg' : 'Niederlage', 'Team Rocket', won ? 'win' : 'lose');
+    save(); return clRender();
+  }
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr];
@@ -1896,6 +1938,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clReroll') CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)));
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' }; CL.endEvent(r); }
   else if (d.care != null && r.event?.type === 'daycare' && !r.event.gone) { const m = CL.toCare(r, +d.care, Math.random); if (m) r.event.gone = m.id; }
+  else if (b.id === 'clRocketGo' && r.event?.type === 'rocket') { const img = r.event.img; if (CL.fightRocket(r)) { r.rocket.img = img; clMsg = { html: '🚀 Team Rocket wartet im Ring. Wähle deine Kämpfer!' }; } }
+  else if (b.id === 'clRocketGive' && r.event?.type === 'rocket') { const t = clLootTxt(r, P, r.event.loot); CL.giveRocket(r); clMsg = { cls: 'lose', html: '🚀 Team Rocket schnappt sich ' + esc(t) + ' und düst davon.' }; }
   else if (b.id === 'clRivalGo' && r.event?.type === 'rival') { const t = CL.TRAINERS[r.event.tr]; if (CL.acceptRival(r)) clMsg = { html: '⚔️ ' + esc(t.n) + ' wartet im Ring. Wähle deine Kämpfer!' }; }
   else if (b.id === 'clNo' || b.id === 'clNext') { CL.endEvent(r); clLearn = null; }
   else if (d.learn != null && r.event?.move) {
