@@ -1591,9 +1591,11 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
     if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hpV = hp; }
+    const push = (f.pushN || 0) !== (e.pushN || 0); e.pushN = f.pushN || 0; // Gedankenwelle: Abklingzeit verlängert, kein eigener Einsatz
     f.moves.forEach((m, i) => { // je Attacke ein Balken: leer nach dem Einsatz, voll = bereit
       if (!e.ch[i]) return;
       const nx = f.moves.length > 1 ? m.next : f.next;
+      if (push && nx < Infinity) { e.dur[i] = Math.max(e.dur[i] || m.cd || 1, nx - t); e.nx[i] = nx; }
       const used = e.nx[i] != null && nx > e.nx[i] + 0.05;
       if (used && f.alive) { e.root.style.setProperty('--gc', Battle.COL[f.moves.length > 1 ? m.k : f.k] || '#fff'); clFlash(e.root, 'cast'); }
       if ((used || e.nx[i] === Infinity) && nx < Infinity && nx !== e.nx[i]) e.dur[i] = nx - t; // Klingenwirbel: Infinity, solange Klingen kreisen; lädt erst danach

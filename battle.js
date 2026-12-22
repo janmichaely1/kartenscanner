@@ -91,7 +91,7 @@
     ],
     psychic: [
       { n: 'Psystrahl', arch: 'proj' },
-      { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.8, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
+      { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.75, cdPlus: 1.5, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
       { n: 'Telekinese', arch: 'aoe', range: 110, r: 18, delay: 0.8, mult: 1.05, knock: 12, lift: true, from: 'lift', vis: 'slam', shake: 0.2 },
       { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 2, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.35, shake: 0.15 },
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 20, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
@@ -494,6 +494,7 @@
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
+    if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: verlangsamt und gibt Gegnern darin jede Sekunde 1 Gift');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
@@ -1058,6 +1059,8 @@
       if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === def.n) a.next -= VT.cd; return; }
       const m = a.moves.find(x => x.def && x.def.n === def.n); if (m) { m.next -= VT.cd; if (a.cur === m) a.next = m.next; }
     }
+    // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
+    delayAll(f, s) { const t = this.t; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
@@ -1151,7 +1154,7 @@
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
         const fall = def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
-        const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true }); if (def.poisonAll && hd > 0) this.addPoison(a, f);
+        const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true }); if (def.poisonAll && hd > 0) this.addPoison(a, f); if (def.cdPlus && hd > 0 && f.alive) this.delayAll(f, def.cdPlus);
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
@@ -1581,6 +1584,7 @@
           this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
+        } else if (ev.e === 'delay') { this.num(ev.x, ev.y - 30, '+' + ev.s + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
         } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
