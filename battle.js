@@ -535,12 +535,14 @@
   // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
   // 30th Classic Collection: TCGdex führt alle 30 Karten mit Seltenheit „None“, sie zählen wie die Classic Collection aus Celebrations (Gold)
   const isCc30 = id => /^30th-c-/i.test(String(id || '')), CC_RAR = 'Classic Collection';
-  // Trainer-Galerie (TG) und Galar-Galerie (GG, Zenit der Könige): im Kartendatensatz nur Rare, Holo oder Ultra Rare, zählen wie Art Rares (v207). Die goldenen Secret Rares darin bleiben wie Super Art Rares
-  const AR_RAR = 'Illustration rare', isGallery = c => !!c && /^swsh[\d.]+(tg|gg)?-(TG|GG)\d+$/i.test(String(c.id || '')) && !isSarRar(c.rarEn || c.rar) && !((c.stars || 0) >= 2);
+  // Trainer-Galerie (TG) und Galar-Galerie (GG, Zenit der Könige): im Kartendatensatz nur Rare, Holo oder Ultra Rare, zählen wie Art Rares (v207). 
+  const AR_RAR = 'Illustration rare', isGallery = c => !!c && /^swsh[\d.]+(tg|gg)?-(TG|GG)\d+$/i.test(String(c.id || ''));
+  // v208: Die Alt Arts der Galerien (V, VMAX, VSTAR) und die goldenen Secret Rares zählen wie Super Art Rares
   function sarFix(c) {
-    if (isGallery(c)) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
+    const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
+    if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
-    if (!c || !(isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
+    if (!c || !(galSar || isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
