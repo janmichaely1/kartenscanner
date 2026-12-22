@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const boostK = CL.energyBoost(r), pika = CL.hasBoost(r, 'pika');
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, boostK, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, boostK, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }; let l;
@@ -67,7 +67,7 @@
   }
   // Stärke der eigenen Karten: jede einzeln gegen dieselben Gegner; gemerkt, bis sich Karte oder Stufe ändern
   async function staerken(x, ms) {
-    const r = x.run, key = m => [m.id, m.level, m.item || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
+    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
     const C = x.merk.st = x.merk.st || {}, neu = ms.filter(m => x.P[m.id] && C[key(m)] == null);
     if (neu.length) {
       const mitte = ms.filter(m => !neu.includes(m)); if (mitte.length) neu.push(...mitte); // alle zusammen messen, sonst sind die Werte nicht vergleichbar

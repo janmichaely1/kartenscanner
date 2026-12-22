@@ -633,7 +633,15 @@
     heart: { n: 'Herz', d: 'Ein zusätzliches Leben (nicht bei Nuzlocke)', life: true },
     focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 3 s keinen Schaden' },
     quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
-    berry: { n: 'Sinelbeere', d: 'Heilt einmal pro Kampf 25 % der KP, wenn die KP unter 30 % fallen' },
+    // Beeren (berry: true): wirken von selbst, einmal, dann sind sie für immer weg. w = Gewicht beim Auslosen (sonst 1), min = KP-Schwelle
+    berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 25 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
+    sitrus: { n: 'Tsitrubeere', d: 'Unter 50 % KP: heilt 40 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.5, w: 0.1 },
+    lum: { n: 'Prunusbeere', d: 'Entfernt alle Zustände bei Verbrennung, Gift, Lähmung, Verwirrung oder Einfrieren. Wird dabei verbraucht', berry: true, w: 0.6 },
+    ganlon: { n: 'Linganbeere', d: 'Unter 50 % KP: Schild für 6 s (−30 % Schaden). Wird dabei verbraucht', berry: true, min: 0.5, w: 0.6 },
+    liechi: { n: 'Lydzibeere', d: 'Unter 30 % KP: +30 % Schaden für 8 s. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
+    salac: { n: 'Salkabeere', d: 'Unter 30 % KP: 6 s doppelt so schnell. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
+    lansat: { n: 'Lansatbeere', d: 'Unter 30 % KP: Die nächsten 3 Angriffe sind Volltreffer. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.3 },
+    leppa: { n: 'Jonagobeere', d: 'Unter 30 % KP: Alle Attacken sind sofort wieder bereit. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
     lifeorb: { n: 'Lebensorb', d: '+20 % Schaden, jede eigene Attacke kostet 2 % der max. KP' },
     belt: { n: 'Expertengurt', d: '+20 % Schaden gegen Gegner, die schwach gegen den eigenen Typ sind' },
     luckyegg: { n: 'Glücks-Ei', d: 'K.O.s zählen doppelt für das Level-up' },
@@ -827,7 +835,9 @@
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
       const sp = f.mspd * (env ? env.speed(f) : 1) * (f.st.haste > t ? 2 : 1) * (f.st.slow > t ? 0.55 : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
-      f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f); this.clamp(f); if (env) env.walls(f, ox, oy);
+      f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
+      { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
+      this.clamp(f); if (env) env.walls(f, ox, oy);
       f.moving = Math.hypot(vx, vy) > 0.2;
     }
     step(dt) {
@@ -835,6 +845,7 @@
       this.t += dt; const t = this.t;
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
+        if (f.item || f.berry) this.nibble(f);
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
         if (f.tick <= t) {
           f.tick = t + 1;
@@ -1018,7 +1029,7 @@
       const t = this.t, rnd = this.rnd;
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
-      const d = a.def.full && rnd() < a.def.full ? { ...a.def, vt: true } : a.def; // vt: dieser Einsatz ist ein Volltreffer
+      const d = (a.def.full && rnd() < a.def.full) || a.vtN > 0 ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
       let b = a.tgt; a.lastD = a.def;
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
       a.keepMove = false;
@@ -1122,6 +1133,7 @@
         if (def.vt) { d *= VT.dmg; crit = true; if (!def.vtDone) { def.vtDone = true; this.fullHit(a, b, def); } }
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
+        if (a.st && a.st.power && a.st.power.until > t) d *= a.st.power.mul; // Lydzibeere
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
@@ -1170,7 +1182,7 @@
       switch (k) {
         case 'fire': if (b.alive) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
         case 'water': b.st.slow = t + 4; break;
-        case 'ice': b.st.slow = t + 4; if (b.alive && rnd() < 0.6) b.st.root = Math.max(b.st.root || 0, t + 0.4); break; // kann kurz einfrieren (0,4 s)
+        case 'ice': b.st.slow = t + 4; if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = t + 0.4; } break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
         case 'electric': if (b.alive) this.paralyze(b); break; // Lähmung 10 s
         case 'psychic': b.st.conf = true; break;
@@ -1450,13 +1462,31 @@
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
-      if (b.item === 'berry' && !b.berryUsed && b.hp > 0 && b.hp < b.maxHp * 0.3) { b.berryUsed = true; this.heal(b, Math.round(b.maxHp * 0.25)); this.events.push({ e: 'berry', f: b, t: this.t }); }
+      this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
         this.refill.push({ slot: b.slot, at: this.t + 0.9 });
+      }
+    }
+    // Beeren: Itemplatz (item) und eigener Beerenplatz (berry, eingesammelt). Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
+    nibble(f) {
+      if (!f.item && !f.berry) return;
+      for (const s of ['item', 'berry']) {
+        const k = f[s], I = k && ITEMS[k]; if (!I || !I.berry || !f.alive || !(f.hp > 0)) continue;
+        const t = this.t, st = f.st;
+        if (I.min ? f.hp >= f.maxHp * I.min : !((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t)) continue;
+        f[s] = null; this.events.push({ e: 'berry', f, k, t });
+        if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.25));
+        else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.4));
+        else if (k === 'lum') this.cleanse(f, 1, 1);
+        else if (k === 'ganlon') { st.shield = Math.max(st.shield || 0, t + 6); this.events.push({ e: 'shield', f, t }); }
+        else if (k === 'liechi') st.power = { until: t + 8, mul: 1.3 };
+        else if (k === 'salac') st.haste = Math.max(st.haste || 0, t + 6);
+        else if (k === 'lansat') f.vtN = 3;
+        else if (k === 'leppa') { f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); }
       }
     }
     heal(a, h) {
@@ -1663,7 +1693,7 @@
         } else if (ev.e === 'focus') { // Items
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'FOKUSBAND!', '#ffd84a'); this.burst(A.x, A.y, 16, ['#ffffff', '#ffe98a', '#ffb300'], 40, 0.6, -20);
         } else if (ev.e === 'berry') {
-          const A = this.center(ev.f); this.num(A.x, A.y - 22, 'BEERE!', '#ff7ab8'); this.burst(A.x, A.y - 4, 10, ['#ff7ab8', '#7dff8a', '#ffffff'], 26, 0.5, -30);
+          const A = this.center(ev.f), c = AR.BERRY_COL[ev.k] || AR.BERRY_COL.berry; this.num(A.x, A.y - 22, ITEMS[ev.k].n.toUpperCase() + '!', c[1]); this.burst(A.x, A.y - 4, 12, [c[0], c[1], '#ffffff'], 28, 0.5, -30);
         } else if (ev.e === 'thorns') {
           const A = this.center(ev.a); this.num(A.x + 6, A.y - 8, String(ev.d), '#c8b48a'); this.burst(A.x, A.y, 6, ['#c8b48a', '#8a7a5a'], 24, 0.35, 0);
         } else if (ev.e === 'barrier') {

@@ -29,7 +29,7 @@
     forest: { n: 'Waldlichtung', em: '🌲', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 50, y: 226, rx: 28, ry: 14 }, { x: 166, y: 166, rx: 28, ry: 14 }, { x: 110, y: 270, rx: 24, ry: 12 }, { x: 106, y: 122, rx: 24, ry: 12 }],
       haz: [{ k: 'shallow', x: 172, y: 258, rx: 22, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 46, y: 134, rx: 22, ry: 11, dps: 0, slow: true }],
-      obst: [o(40, 166, 8, 'tree', 130), o(176, 226, 8, 'tree', 130), o(146, 128, 8, 'tree', 130), o(70, 262, 8, 'tree', 130), o(8, 204, 8, 'tree', 130), o(208, 190, 8, 'tree', 130), o(108, 196, 7, 'berrybush', 70, { loot: 'heal' }), o(136, 232, 6, 'toxic', 80), o(80, 160, 5, 'vine', 70), o(188, 142, 9, 'rootgate', 110, { secret: 'spring', only: ['fire', 'grass', 'fighting', 'metal'] })],
+      obst: [o(40, 166, 8, 'tree', 130), o(176, 226, 8, 'tree', 130), o(146, 128, 8, 'tree', 130), o(70, 262, 8, 'tree', 130), o(8, 204, 8, 'tree', 130), o(208, 190, 8, 'tree', 130), o(108, 196, 7, 'berrybush', 70, { loot: 'berry' }), o(136, 232, 6, 'toxic', 80), o(80, 160, 5, 'vine', 70), o(188, 142, 9, 'rootgate', 110, { secret: 'spring', only: ['fire', 'grass', 'fighting', 'metal'] })],
       ev: ['wind', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'fog'] }, tags: 'Bäume, hohes Gras, Giftpflanze, Ranken',
       feat: ['Feuer entzündet hohes Gras und Bäume, Wasser löscht.', 'Hohes Gras versteckt: Geschosse gehen öfter daneben.', 'Bäume kippen um und treffen alle darunter.', 'Giftpflanze und Ranke greifen an, wer zu nah kommt.', 'Hinter den Wurzeln liegt eine Heilquelle (Feuer, Pflanze, Kampf oder Metall öffnet sie).'] },
     temple: { n: 'Tempelruine', em: '🗿', fall: true, view: BIG, feet: { p: [[48, 96], [168, 96], [216, 142], [216, 246], [168, 292], [48, 292], [0, 246], [0, 142]] },
@@ -58,15 +58,15 @@
     // Routen wie in den klassischen Spielen: Grasweg mit hohem Gras, Inselroute im Meer, Felsenhöhle
     route: { n: 'Grasweg', em: '🌾', fall: false, view: BIG, feet: { p: [[26, 52], [190, 52], [222, 92], [222, 262], [196, 300], [20, 300], [-6, 262], [-6, 92]] },
       grass: [{ x: 38, y: 256, rx: 32, ry: 16 }, { x: 180, y: 162, rx: 30, ry: 16 }, { x: 50, y: 108, rx: 28, ry: 14 }, { x: 166, y: 264, rx: 26, ry: 13 }], // hohes Gras: verdeckt die Karten unten
-      obst: [o(108, 176, 7, 'bush', 80, { loot: 'heal' }), o(30, 182, 7, 'bush', 80), o(200, 218, 7, 'bush', 80, { loot: 'haste' }), o(166, 96, 7, 'bush', 80), o(84, 282, 7, 'bush', 80, { loot: 'heal' }), o(128, 72, 7, 'bush', 80), o(136, 232, 6, 'sign', 100), o(66, 150, 8, 'boulder', 200), o(12, 140, 8, 'tree', 130), o(196, 118, 9, 'crackwall', 110, { secret: 'loot', only: ['fighting', 'metal', 'dragon', 'normal'] })],
+      obst: [o(108, 176, 7, 'berrybush', 80, { loot: 'berry' }), o(30, 182, 7, 'bush', 80), o(200, 218, 7, 'bush', 80, { loot: 'haste' }), o(166, 96, 7, 'bush', 80), o(84, 282, 7, 'berrybush', 80, { loot: 'berry' }), o(128, 72, 7, 'bush', 80), o(136, 232, 6, 'sign', 100), o(66, 150, 8, 'boulder', 200), o(12, 140, 8, 'tree', 130), o(196, 118, 9, 'crackwall', 110, { secret: 'loot', only: ['fighting', 'metal', 'dragon', 'normal'] })],
       ev: ['sunbeam', 'wind'], wx: { p: 0.1, k: ['rain', 'sun', 'storm', 'fog'] }, tags: 'hohes Gras, Beeren, versteckte Höhle',
-      feat: ['Hohes Gras versteckt und brennt. Das Feuer springt auf Nachbarbüschel über.', 'In manchen Büschen stecken Beeren oder Tempo-Samen.', 'Die rissige Felswand verbirgt eine Höhle mit Schatz (Kampf, Metall, Drache, Farblos).', 'Lichtstrahlen heilen, wer darin steht.'] },
+      feat: ['Hohes Gras versteckt und brennt. Das Feuer springt auf Nachbarbüschel über.', 'Zerstörte Beerenbüsche lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft. In einem Busch steckt ein Tempo-Samen.', 'Die rissige Felswand verbirgt eine Höhle mit Schatz (Kampf, Metall, Drache, Farblos).', 'Lichtstrahlen heilen, wer darin steht.'] },
     island: { n: 'Inselroute', em: '🏝️', fall: true, sea: true, view: BIG, feet: { p: [[30, 110], [118, 92], [190, 112], [224, 172], [214, 252], [158, 294], [60, 296], [2, 252], [-8, 180]] },
       haz: [{ k: 'shallow', x: 156, y: 250, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 142, rx: 22, ry: 11, dps: 0, slow: true }],
-      obst: [o(22, 172, 7, 'palm', 110), o(194, 210, 7, 'palm', 110), o(40, 250, 7, 'palm', 110), o(180, 136, 7, 'palm', 110), o(92, 256, 7, 'rock', 160), o(124, 134, 7, 'rock', 160), o(108, 196, 7, 'clam', 110, { loot: 'power' })],
+      obst: [o(22, 172, 7, 'palm', 110, { loot: 'berry' }), o(194, 210, 7, 'palm', 110, { loot: 'berry' }), o(40, 250, 7, 'palm', 110, { loot: 'berry' }), o(180, 136, 7, 'palm', 110, { loot: 'berry' }), o(92, 256, 7, 'rock', 160), o(124, 134, 7, 'rock', 160), o(108, 196, 7, 'clam', 110, { loot: 'power' })],
       geys: [{ x: 76, y: 200, r: 16, kind: 'water', T: 12, off: 5 }, { x: 160, y: 190, r: 16, kind: 'water', T: 12, off: 11 }],
       ev: ['tide', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Flut, Wasserfontänen, Palmen',
-      feat: ['Bei Flut steht der Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Fontänen schleudern hoch und löschen Verbrennungen.', 'In der Riesenmuschel steckt eine Kraftperle.', 'Wer über den Rand gestoßen wird, versinkt im Meer.'] },
+      feat: ['Bei Flut steht der Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Fontänen schleudern hoch und löschen Verbrennungen.', 'In der Riesenmuschel steckt eine Kraftperle.', 'Zerstörte Palmen lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft.', 'Wer über den Rand gestoßen wird, versinkt im Meer.'] },
     cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: BIG, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
       haz: [{ k: 'shallow', x: 162, y: 268, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 122, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(196, 134, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
@@ -191,6 +191,10 @@
   const lostKeys = sim => (sim.arena.obst || []).filter(o => o.key && o.hp > 0 && !sim.rocks.some(r => r.key === o.key && r.hp > 0)).map(o => o.key);
 
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75);
+  // Beeren: Farben [dunkel, hell] und Mischung je Fundort (Tsitrubeere immer 1 : 10 zur Sinelbeere)
+  const BERRY_COL = { berry: ['#3a6ae0', '#8ab0ff'], sitrus: ['#e8b820', '#fff08a'], lum: ['#4aa83c', '#b0f08a'], ganlon: ['#7a4ac8', '#c8a0ff'], liechi: ['#d83a3a', '#ff9a8a'], salac: ['#2ab0a0', '#9af4e0'], lansat: ['#e84a9a', '#ffb0d8'], leppa: ['#e0702a', '#ffc08a'] };
+  const BERRY_P = 0.5; // Chance je Kampf, dass schon eine Beere daliegt
+  const BERRY_MIX = { route: { berry: 1, sitrus: 0.1, lum: 0.6, leppa: 0.6 }, forest: { berry: 1, sitrus: 0.1, ganlon: 0.6 }, island: { berry: 0.5, sitrus: 0.05, liechi: 0.6, salac: 0.6, lansat: 0.3 } };
   class Env {
     constructor(sim, wx, quiet) {
       const A = sim.arena; this.sim = sim; this.A = A;
@@ -202,6 +206,10 @@
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
+      if (sim.teams && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
+        const B = (A.obst || []).filter(o => o.loot === 'berry'), o = B[Math.floor(sim.rnd() * B.length)], [x, y] = o ? [o.x + (o.x < 108 ? 16 : -16), o.y + 8] : sim.randomSpot(30);
+        this.drop(this.berry(), x, y); this.picks[this.picks.length - 1].until = Infinity;
+      }
     }
     ev(v, d) { this.sim.events.push({ e: 'env', v, t: this.sim.t, ...d }); }
     // Schaden als Anteil der max. KP; zählt nur dann für jemanden, wenn er dem anderen Team angehört
@@ -270,7 +278,7 @@
         for (const p of this.sim.rocks) if (p !== o && p.hp > 0 && ell(p.x, p.y, o.x, o.y) <= r + p.r + 6) this.later(t + 0.18, () => { if (p.hp > 0) this.sim.hitObst(p, p.boom ? 999 : 60, a, k); });
         this.touch(k, o.x, o.y, r, a);
       }
-      if (o.loot) this.drop(o.loot, o.x, o.y + 4);
+      if (o.loot) this.drop(o.loot === 'berry' ? this.berry() : o.loot, o.x, o.y + 4);
       if (o.ghost) this.ghost(o.x, o.y, a);
       if (o.secret) { // versteckter Bereich
         const [sx, sy] = this.sim.clampXY(o.x, o.y + 6, 0.93); this.ev('reveal', { x: o.x, y: o.y, s: o.secret, kind: o.kind });
@@ -278,7 +286,10 @@
         else { this.drop('heal', sx - 10, sy + 4); this.drop('power', sx + 10, sy + 4); this.drop('shield', sx, sy + 12); }
       }
     }
-    drop(k, x, y) { const t = this.sim.t; [x, y] = this.sim.clampXY(x, y, 0.95); this.picks.push({ k, x, y, t0: t, until: t + 14 }); }
+    // Cardlocke: eine Beere zum Mitnehmen (Mischung je Arena); Free for all: Beere, die sofort heilt
+    berry() { const M = BERRY_MIX[this.sim.arenaId]; if (!this.sim.teams || !M) return 'heal'; let x = this.sim.rnd() * Object.values(M).reduce((a, w) => a + w, 0); for (const k in M) if ((x -= M[k]) < 0) return k; return 'berry'; }
+    drop(k, x, y) { const t = this.sim.t; [x, y] = this.sim.clampXY(x, y, 0.95); this.picks.push({ k, x, y, t0: t, until: t + (BERRY_COL[k] ? 25 : 14) }); }
+    canTake(f, p) { return !BERRY_COL[p.k] || !f.berry; } // Beerenplatz voll: liegen lassen
     ghost(x, y, a) { const t = this.sim.t; this.ghosts.push({ x, y, a: a || null, t0: t, until: t + 7 }); this.ev('ghost', { x, y }); }
 
     // ---- Ereignisse ----
@@ -380,11 +391,11 @@
         f.tslow = !!(bb && ell(f.x, f.y, bb.x, bb.y) <= bb.r); if (f.tslow) { f.next += dt * 0.5; if (f.moves.length > 1) for (const m of f.moves) m.next += dt * 0.5; }
         if (A.ports && !(f.portT > t) && !(f.dash && f.dash.until > t)) for (const p of A.ports) { const i = ell(f.x, f.y, ...p.a) < 8 ? 1 : ell(f.x, f.y, ...p.b) < 8 ? 2 : 0; if (i) { const [x, y] = i === 1 ? p.b : p.a, s = f.tgt && f.tgt.alive ? Math.sign(f.tgt.x - x) || 1 : 1; this.ev('port', { x0: f.x, y0: f.y, x, y, c: p.c }); [f.x, f.y] = S.clampXY(x + s * 10, y + 4, 0.98); f.portT = t + 5; f.kb = null; break; } }
         if (A.sw && t - this.swT > 9 && ell(f.x, f.y, A.sw.x, A.sw.y) < 9) { this.swT = t; this.ev('switch', { x: A.sw.x, y: A.sw.y }); if (A.sw.act === 'arrows') { this.arrows(f); for (const h of this.haz) if (h.k === 'spikes') this.set(h, 'down', 5); } else this.totem(f); }
-        for (let i = this.picks.length - 1; i >= 0; i--) { const p = this.picks[i]; if (p.until <= t) { this.picks.splice(i, 1); continue; } if (t - p.t0 > 0.4 && ell(f.x, f.y, p.x, p.y) < 12) { this.picks.splice(i, 1); this.take(f, p.k); } }
+        for (let i = this.picks.length - 1; i >= 0; i--) { const p = this.picks[i]; if (p.until <= t) { this.picks.splice(i, 1); continue; } if (t - p.t0 > 0.4 && this.canTake(f, p) && ell(f.x, f.y, p.x, p.y) < 12) { this.picks.splice(i, 1); this.take(f, p.k); } }
         if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
-    take(f, k) { const t = this.sim.t; this.ev('pick', { x: f.x, y: f.y, k }); if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
+    take(f, k) { const t = this.sim.t; this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f.berry = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
     fallIn(f) { const S = this.sim, t = S.t, [x, y] = S.randomSpot(24); f.kb = null; f.dash = null; f.hole = { t0: t, t1: t + 0.9, x0: f.x, y0: f.y, x, y }; f.liftUntil = Math.max(f.liftUntil || 0, t + 0.9); this.stun(f, 1.3); this.ev('fallin', { x: f.x, y: f.y }); }
     // Umgebung schiebt: nie über den Rand, nie durch Mauern
     shift(f, dx, dy) { const S = this.sim, [ox, oy] = [f.x, f.y]; f.x += dx; f.y += dy; S.clamp(f); this.walls(f, ox, oy); }
@@ -416,7 +427,7 @@
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       if (this.A.cart) { const c = cartAt(this.A.cart, t); if (c.st !== 'idle' && Math.abs(f.y - this.A.cart.y) < 13) vy += (f.y < this.A.cart.y ? -1 : 1) * 1.3; }
       const low = f.hp < f.maxHp * 0.6;
-      let g = null, gd = low ? 70 : 34; for (const p of this.picks) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < gd) { gd = d; g = p; } }
+      let g = null, gd = low ? 70 : 34; for (const p of this.picks) { if (!this.canTake(f, p)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
       if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < 80 && d > 8) g = h; }
       if (g) { const d = Math.hypot(g.x - f.x, g.y - f.y) || 1; vx = vx * 0.35 + (g.x - f.x) / d; vy = vy * 0.35 + (g.y - f.y) / d; }
       return [vx, vy];
@@ -445,6 +456,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -16,11 +16,14 @@
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rival', 'rocket']; // weitere Events hier ergänzen
   const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
+  const EVENT_W = { shop: 1.3 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger als jedes andere (v232)
   function pickEvent(rnd) {
     let x = rnd();
     for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
     const rest = EVENTS.filter(k => !EVENT_SHARE[k]), left = 1 - Object.values(EVENT_SHARE).reduce((a, v) => a + v, 0);
-    return rest[Math.min(rest.length - 1, Math.floor(x / left * rest.length))];
+    let y = x / left * rest.reduce((a, k) => a + (EVENT_W[k] || 1), 0);
+    for (const k of rest) if ((y -= EVENT_W[k] || 1) < 0) return k;
+    return rest[rest.length - 1];
   }
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
@@ -456,7 +459,7 @@
     const loot = run.rocket.loot; run.rocket = null;
     const lost = !won && loseLoot(run, loot);
     let prize = null;
-    if (won) { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); prize = ks.length ? pickOne(ks, rnd) : null; }
+    if (won) { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); prize = ks.length ? pickItem(ks, rnd) : null; }
     if (prize && run.team.length) { run.event = { type: 'shop', items: [prize], pick: prize, rocket: true }; run.phase = 'event'; } // Beute aussuchen lassen: wer trägt das Item?
     else run.phase = run.team.length ? 'fight' : 'pick';
     return { won, loot, lost, prize, levelUps };
@@ -466,15 +469,25 @@
     const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
     let item = null;
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
-    else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickOne(ks, rnd) : null; if (item) m.item = item; } // zufälliges Item (kein Herz), ersetzt ein altes
+    else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item) m.item = item; } // zufälliges Item (kein Herz), ersetzt ein altes
     else dropAt(run, idx);
     return { res, seg, id: m.id, level: m.level, item };
   }
   // Shop: 3 verschiedene Items zur Auswahl (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
+  // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
+  function pickItem(keys, rnd) { const w = k => ITEMS[k].w || 1; let x = rnd() * keys.reduce((a, k) => a + w(k), 0); for (const k of keys) if ((x -= w(k)) < 0) return k; return keys[keys.length - 1]; }
+  // Nach jedem Kampf: gegessene Beeren sind weg, eingesammelte gehören der Karte (eigener Platz, zählt nicht als Item). list: eigene Kämpfer
+  function keepBerries(run, list) {
+    for (const f of list) {
+      const m = [...run.team, ...(run.bank || [])].find(x => x.id === f.cid); if (!m) continue;
+      if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
+      if (f.berry) m.berry = f.berry; else delete m.berry;
+    }
+  }
   function shopOffer(run, rnd) {
     const keys = Object.keys(ITEMS).filter(k => !(ITEMS[k].life && run.mode === 'nuzlocke')), out = [];
-    while (out.length < 3 && keys.length) out.push(keys.splice(Math.floor(rnd() * keys.length), 1)[0]);
+    while (out.length < 3 && keys.length) { const k = pickItem(keys, rnd); out.push(k); keys.splice(keys.indexOf(k), 1); }
     return out;
   }
   // Item kaufen: Herz = zusätzliches Leben; sonst trägt die Karte idx das Item (ersetzt ein altes)
@@ -646,7 +659,7 @@
     TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
-    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
