@@ -1246,7 +1246,7 @@
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
-      this.cutins = []; this.rays = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastRay = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
+      this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
@@ -1485,7 +1485,7 @@
       }
       for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
-      this.drawRays(t); this.drawFocus(t);
+      this.drawFocus(t);
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
       ctx.globalCompositeOperation = 'lighter';
@@ -1802,11 +1802,11 @@
       const n = Math.round(4 + tier * 3 + r * 0.3);
       for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r, y - 4, (Math.random() - 0.5) * (40 + r * 3), -40 - Math.random() * (40 + tier * 20), 0.5 + Math.random() * 0.5, DEBRIS[k][i % DEBRIS[k].length], tier >= 4 && i % 3 === 0 ? 2 : 1, 220);
     }
-    // ---- Wow-Ebene (v146): Ankündigung, Einschlag, Lichtstrahlen, Bodenrisse, Impact-Frame, K.o.-Stempel ----
+    // ---- Wow-Ebene (v146): Ankündigung, Einschlag, Bodenrisse, Impact-Frame, K.o.-Stempel ----
     ultCast(ev) {
       const d = ev.def, t = this.sim.t, now = this.now || performance.now();
       this.cutins.push({ s: d.n, k: ev.k, f: ev.a, t0: now, dur: 1000 });
-      this.focus = { f: ev.a, k: ev.k, noRays: d.noRays, t0: t, t1: t + Math.max(0.55, (ev.t1 || t) - t + 0.05) };
+      this.focus = { f: ev.a, k: ev.k, t0: t, t1: t + Math.max(0.55, (ev.t1 || t) - t + 0.05) };
       this.darkUntil = Math.max(this.darkUntil, this.focus.t1 + 0.15);
       this.slowUntil = now + 280; this.slowK = 0.35; this.ifArmed = true;
     }
@@ -1814,7 +1814,6 @@
       const t = this.sim.t, now = this.now || performance.now();
       this.lastUltHit = now;
       if (this.ifArmed && now - this.lastIF > 700) { this.ifArmed = false; this.lastIF = now; this.impF = { t0: now, x, y: y - 8 }; this.zoom = { t0: now, dur: 420, x, y: y - 10, amt: 0.12 }; this.stopUntil = Math.max(this.stopUntil, now + 170); if (ground) this.addCracks(k, x, y, Math.max(22, r * 1.6)); }
-      if (!noRays && now - this.lastRay > 110) { this.lastRay = now; this.rays.push({ x, y: y - 8, k, t0: t, dur: sub ? 0.6 : 0.85, seed: Math.random() * 6, a: sub ? 0.5 : 1 }); }
       this.focus = null;
       const P = this.P(k);
       for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160; this.part(x, y - 8, Math.cos(a) * v, Math.sin(a) * v * 0.6, 0.35 + Math.random() * 0.3, i % 3 ? P[0] : '#ffffff', i % 4 ? 1 : 2, 0); }
@@ -1843,31 +1842,13 @@
       }
       this.ctx.globalAlpha = 1;
     }
-    drawRays(t) {
-      this.rays = this.rays.filter(r => t - r.t0 < r.dur);
-      const g = this.ctx; g.globalCompositeOperation = 'lighter';
-      for (const r of this.rays) {
-        const p = (t - r.t0) / r.dur, P = this.P(r.k), L = 30 + 190 * Math.min(1, p * 4), n = 12;
-        for (let i = 0; i < n; i++) {
-          const a = r.seed + i * Math.PI * 2 / n + p * 0.35, w = 0.05 + 0.04 * ((i * 7) % 3) / 2;
-          g.globalAlpha = r.a * (1 - p) * (i % 2 ? 0.28 : 0.42); g.fillStyle = i % 3 === 0 ? '#ffffff' : i % 2 ? P[1] : P[0];
-          g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x + Math.cos(a - w) * L, r.y + Math.sin(a - w) * L * 0.7); g.lineTo(r.x + Math.cos(a + w) * L, r.y + Math.sin(a + w) * L * 0.7); g.closePath(); g.fill();
-        }
-        g.globalAlpha = r.a * (1 - p) * 0.8; this.disc(r.x, r.y, 10 * (1 - p) + 3, '#ffffff', 7 * (1 - p) + 2);
-      }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    }
-    drawFocus(t) { // Aufladen: Aura am Angreifer und Speedlines, die auf ihn zulaufen
+    drawFocus(t) { // Aufladen: Aura am Angreifer (v158: ohne Speedlines)
       const F = this.focus; if (!F || t > F.t1 || !F.f.alive) return;
       const g = this.ctx, P = this.P(F.k), q = Math.min(1, (t - F.t0) / Math.max(0.01, F.t1 - F.t0)), cx = F.f.x, cy = F.f.y - 14;
       g.globalCompositeOperation = 'lighter';
       g.globalAlpha = 0.3 + 0.25 * q + 0.1 * Math.sin(t * 40); this.disc(cx, F.f.y - 2, 16 + 8 * q, P[1], 8 + 4 * q);
       g.globalAlpha = 0.5; this.ringPx(cx, F.f.y - 2, 26 * (1 - q) + 10, (26 * (1 - q) + 10) * 0.55, P[0], 1);
       g.globalCompositeOperation = 'source-over';
-      if (!F.noRays) for (let i = 0; i < 30; i++) {
-        const a = Math.random() * Math.PI * 2, R0 = 34 + Math.random() * 24, R1 = R0 + 40 + Math.random() * 110;
-        g.globalAlpha = 0.25 + Math.random() * 0.35; this.linePx(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1, cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, i % 3 ? '#ffffff' : P[0], 1);
-      }
       g.globalAlpha = 1;
       if (Math.random() < 0.9) for (let i = 0; i < 2; i++) this.part(cx + (Math.random() - 0.5) * 30, F.f.y + 2, (Math.random() - 0.5) * 10, -40 - Math.random() * 40, 0.5, Math.random() < 0.5 ? P[0] : P[1], Math.random() < 0.3 ? 2 : 1, -20);
     }
@@ -1899,7 +1880,7 @@
       const F = this.impF; if (!F) return; const age = now - F.t0; if (age > 130) { this.impF = null; return; }
       const g = this.ctx, V = this.view;
       if (age < 55) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fillRect(V.x, V.y, V.w, V.h); }
-      else { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(V.x, V.y, V.w, V.h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + Math.random() * 0.1, R0 = 18 + Math.random() * 20; this.linePx(F.x + Math.cos(a) * R0, F.y + Math.sin(a) * R0, F.x + Math.cos(a) * 300, F.y + Math.sin(a) * 300, '#000000', 2); } }
+      else { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(V.x, V.y, V.w, V.h); }
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     }
     drawStamps(now) { // großes „K.O.!“ nach einem Treffer der starken Attacke
