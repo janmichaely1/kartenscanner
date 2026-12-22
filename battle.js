@@ -1808,6 +1808,27 @@
       }
       if (q < 1) { const hx = x1 + ux * L, hy = y1 + uy * L; this.R('#ffe0ff', hx - 2, hy - 2, 4, 4); this.R('#d45bff', hx - 1, hy - 1, 2, 2); }
     }
+    // Welches Pokémon liegt unter dem Finger? Etwas Rand ringsum, denn sie bewegen sich; bei mehreren das nächste
+    pick(clientX, clientY) {
+      const r = this.cv.getBoundingClientRect(), V = this.view, x = V.x + (clientX - r.left) / r.width * V.w, y = V.y + (clientY - r.top) / r.height * V.h;
+      let best = null, bd = Infinity;
+      for (const f of this.sim.alive()) {
+        if (f.bx == null) continue;
+        const dx = Math.abs(x - f.bx - f.bw / 2), dy = Math.abs(y - f.by - f.bh / 2), d = Math.hypot(dx, dy);
+        if (dx <= f.bw / 2 + 9 && dy <= f.bh / 2 + 10 && d < bd) { best = f; bd = d; }
+      }
+      return best;
+    }
+    // Angetipptes Pokémon: goldene Ecken um die Karte
+    drawSel(x, y, w, h, t) {
+      const g = this.ctx, o = 3 + Math.round(Math.sin(t * 5) * 0.5 + 0.5), x0 = x - o, y0 = y - o, x1 = x + w + o, y1 = y + h + o;
+      for (const [c, k] of [['#1a1000', 3], ['#ffd84a', 1]]) { // dunkle Kante, darauf Gold
+        const q = (k - 1) / 2; g.fillStyle = c;
+        for (const [cx, sx] of [[x0, 1], [x1 - 1, -1]]) for (const [cy, sy] of [[y0, 1], [y1 - 1, -1]]) {
+          g.fillRect((sx > 0 ? cx : cx - 7) - q, cy - q, 8 + 2 * q, 1 + 2 * q); g.fillRect(cx - q, (sy > 0 ? cy : cy - 7) - q, 1 + 2 * q, 8 + 2 * q);
+        }
+      }
+    }
     drawFighter(f, t) {
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
@@ -1842,7 +1863,9 @@
         else if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
       }
+      f.bx = x; f.by = y; f.bw = FW; f.bh = FH; // wo die Karte gerade zu sehen ist (zum Antippen)
       ctx.fillStyle = '#0007'; ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1);
+      if (this.sel === f && f.alive) this.drawSel(x, y, FW, FH + 5, t);
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); // Elite: roter Rahmen
