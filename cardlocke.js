@@ -313,7 +313,7 @@
     run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
     let boost = null;
     if (wasGym || wasElite) { // Teambooster: 2 zur Wahl, danach geht es normal weiter
-      boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost';
+      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
     }
     return { event, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack };
   }
@@ -408,7 +408,7 @@
     const tr = run.rival.tr; run.rival = null;
     run.phase = run.team.length ? 'fight' : 'pick';
     let boost = null;
-    if (won) { boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost'; }
+    if (won) { boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost'; }
     return { tr, won, levelUps, boost };
   }
   // Team-Rocket-Überfall (Event): Rocket will ein Item oder einen Stein. Hergeben oder kämpfen.
@@ -593,8 +593,9 @@
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie; unabhängig vom Schillern
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
-  function boostOffer(run, rnd, pikaPool, types) { // types: Kartentypen im Team (Energie passt dazu)
-    const kinds = Object.keys(BOOSTS).filter(k => !(BOOSTS[k].once && hasBoost(run, k)) && (k !== 'pika' || pikaPool) && (!['candy', 'tm'].includes(k) || run.team.length));
+  function boostOffer(run, rnd, isPika, types) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · types: Kartentypen im Team (Energie passt dazu)
+    const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
+    const kinds = Object.keys(BOOSTS).filter(k => !(BOOSTS[k].once && hasBoost(run, k)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
     const out = [];
     while (out.length < 2 && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];

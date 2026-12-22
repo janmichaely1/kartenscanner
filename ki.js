@@ -39,7 +39,7 @@
   const clone = r => JSON.parse(JSON.stringify({ ...r, log: undefined }));
   const pct = v => Math.round(v * 100) + ' %';
   const isMew = c => CL.isMew(c);
-  const isPika = c => /^pikachu(\s|$)/i.test(String(c && (c.en || c.name) || ''));
+  const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const boostK = CL.energyBoost(r), pika = CL.hasBoost(r, 'pika');
     return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, boostK, pika: pika && isPika(c) } : null; }).filter(Boolean);

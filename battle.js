@@ -554,8 +554,7 @@
     swsh10: [161, 163, 167, 172, 175, 177], // Astralglanz
     'swsh10.5': [72, 74], // Pokémon GO
     swsh11: [177, 180, 184, 186], // Verlorener Ursprung
-    swsh12: [177, 181, 184, 186], // Silberne Sturmwinde
-    swshp: ['SWSH179', 'SWSH180', 'SWSH181', 'SWSH182', 'SWSH183', 'SWSH184'] // Promos (Evoli-Entwicklungen)
+    swsh12: [177, 181, 184, 186] // Silberne Sturmwinde
   };
   const SAR_SET = new Set(Object.entries(SAR_ALT).flatMap(([s, l]) => l.map(n => s + '-' + String(n).toUpperCase())));
   const SAR_RAR = 'Special Illustration Rare';
@@ -564,6 +563,27 @@
     const loc = id.slice(i + 1), n = /^\d+$/.test(loc) ? String(parseInt(loc, 10)) : loc.toUpperCase();
     return SAR_SET.has(id.slice(0, i) + '-' + n);
   }
+  // v230: Promos stehen im Kartendatensatz fast alle nur als „Promo“ oder „Common“. Hier zählen sie so wie die gleiche Kartenart in den normalen Sets
+  // (Bilder aller Promos ab Schwarz & Weiß einzeln durchgesehen, Nachdrucke über Name, KP und Attacken abgeglichen). Set → Seltenheit → Nummern
+  const PROMO_TAB = {
+    basep: { 'Common': '1-2 4 7 15 19-20 26-27 29-32 35-39 44-46 49', 'Rare': '3 5 8-14 17-18 21-25 28 34 43 47-48 50 52-53', 'Uncommon': '6 33 51' },
+    np: { 'Common': '3 5-8 10 12-13 16-19 24', 'Rare': '1-2 14-15 20-21 23 25 29-35 37-40', 'Uncommon': '4 9 11 22' },
+    dpp: { 'Common': '1-3 6 14-16 22-23', 'Rare': '4 13 20-21 24 26-27 32-36 40-44 49-52', 'Rare Holo LV.X': '9-12 17-19 28-31 37-39 45-47 53 56', 'Uncommon': '7-8' },
+    hgssp: { 'Common': '24-25', 'Rare': '1-15 19-23', 'Uncommon': '16-17' },
+    bwp: { 'Common': '1-3 6-8 10-18 25-27 33 35 52 54-55 65 77 94 97', 'Illustration rare': '43 73-74', 'Rare': '4-5 9 19-24 32 36-38 40-42 44-48 51 53 56-64 66-72 75-76 78-87 90 92 96 98-99 101', 'Uncommon': '34 49 88-89 91 93' },
+    xyp: { 'Common': '1-3 11-12 36-38 40 88-89 92 95 131-132 138 143 202', 'Illustration rare': '74-83 110-120 185-186 67a', 'Rare': '5-6 10 13-16 21-24 26 31-32 39 46 49-52 56 59-60 64-65 67-68 90 93-94 96 100-101 109 127-130 137 140-142 144-147 152-153 156 160 162-165 178-179 184 187-197', 'Special illustration rare': '121-126 150a', 'Ultra Rare': '7-9 17-20 25 28-30 34-35 41-45 53-55 61-63 66 69-73 84-87 97-98 102-104 106-108 133-136 148-151 154-155 157-158 166-168 170-171 173-175 180-183 198 200 198a 200a', 'Uncommon': '4 47-48 57-58 139 161' },
+    smp: { 'Common': '1-4 6-9 22-24 29 40 42-44 51 76 81 83 86 98 108-114 119-120 153-154 157 162-163 177 183-184 190 194 198-200 206 227 234-235 244', 'Illustration rare': '228', 'Rare': '10-11 13 15 18-21 25-28 30-31 45 47-49 52-55 61 64-65 72-75 77 85 87-89 92-96 99 105-107 115-118 123-124 127-132 135-136 140 142-145 149-152 158-161 164-165 170 179-182 185-186 202-205 207-209 214-215 218-226 237-238 243', 'Secret Rare': '80 155-156 247-248', 'Special illustration rare': '210', 'Ultra Rare': '5 14 16-17 32-39 50 56-60 62-63 66-71 79 82 84 90-91 100-104 121-122 125-126 133-134 137-139 141 146-147 166-169 171-176 178 187-189 191-193 195-197 201 211-213 216-217 229-230 232-233 236 239-242', 'Uncommon': '12 41 46 97 245' },
+    swshp: { 'Common': '12 40 82 92-93 117 153 173 175 190 212 231-232 234 303', 'Holo Rare V': '4 14-19 21 30 43 49 55-57 61 63-65 78 83 100-101 104-111 130-131 133-134 139-143 147-151 154-166 176 194 196 198-203 215-219 223-225 235 237-239 250 252 257-259 263 266 280-281 285 287-290 294-295 299-301 306', 'Holo Rare VMAX': '5 45 62 87 102-103 261 264 267 286', 'Holo Rare VSTAR': '195 197 214 236 249 254 256 265 268 291 298 307', 'Illustration rare': '20 282-284', 'Radiant Rare': '230', 'Rare': '1-3 6-11 13 22-25 27-29 31-39 41-42 47-48 51-54 58-60 66-75 79 89-91 94-95 112-116 118-119 123-129 136-138 168-172 177 185-189 191-193 205-211 220-222 233 240-247 269 271-279 304-305', 'Rare Holo LV.X': '135', 'Rare Holo Star': '144', 'Rare PRIME': '132', 'Secret Rare': '76-77 145', 'Shiny rare V': '84-86 96 98 292-293', 'Shiny rare VMAX': '97 99', 'Special illustration rare': '179-184 204 260 262', 'Ultra Rare': '44 50 213 229 248 253 255 297', 'Uncommon': '26 46 80-81 88 122 174 270' },
+    svp: { 'Common': '23-24 26 47 61 90 101-102 107 111 115 137-138 190-191 200 214 225 500', 'Double rare': '4 16-18 28-35 49-50 54-55 67-68 86-87 100 103-106 110 126-128 142-147 160-162 177-180 193 196-198 205 215-218', 'Hyper rare': '163-164', 'Illustration rare': '13-14 27 44 51-52 65-66 75 85 88 97-98 123 129-130 141 159 173 189 203 206-212', 'Rare': '1-3 5-12 19-22 25 36-43 46 48 57 59-60 62-64 89 91-96 99 109 112-113 116-117 119-122 133 136 139-140 148-149 151-152 155-158 167-169 182-188 192 199 201-202 213', 'Shiny Ultra Rare': '72-74 78 81 84', 'Shiny rare': '69-71 76-77 79-80 82-83', 'Special illustration rare': '53 131-132', 'Ultra Rare': '56 125 165-166 174-176 194-195 204', 'Uncommon': '15 58 108 118 134-135 153-154 170-172 181' },
+    mep: { 'Common': '67-69 78-79 87 94-98 111 115-116', 'Double rare': '11-13 25 29-30 34-36 71-73 81 89-91 99-100', 'Illustration rare': '9-10 22 26-27 31 37-63 70 80 88 101-103 106 117', 'Mega Attack Rare': '23 32-33', 'Rare': '1 3-7 15-21 64 66 74-77 82 85-86 93 104-105 112 114', 'Special illustration rare': '24 107-110', 'Uncommon': '2 8 14 65 83-84 113' },
+    miscp: { 'Rare': '1' }
+  };
+  const PROMO = new Map();
+  for (const s in PROMO_TAB) for (const r in PROMO_TAB[s]) for (const t of PROMO_TAB[s][r].split(' ')) {
+    const m = /^(\d+)-(\d+)$/.exec(t);
+    if (m) for (let i = +m[1]; i <= +m[2]; i++) PROMO.set(s + '-' + i, r); else PROMO.set(s + '-' + t, r);
+  }
+  const promoRar = id => { const m = /^(\w+)-(?:SWSH|SM|XY|BW|HGSS|DP)?0*(\d+[a-z]?)$/.exec(String(id || '')); return (m && PROMO.get(m[1] + '-' + m[2])) || ''; };
   // Karte (Pool-Datensatz oder Kämpfer) als Super Art Rare markieren: 2 Sterne, Seltenheit Gold
   // 30th Classic Collection: TCGdex führt alle 30 Karten mit Seltenheit „None“, sie zählen wie die Classic Collection aus Celebrations (Gold)
   const isCc30 = id => /^30th-c-/i.test(String(id || '')), CC_RAR = 'Classic Collection';
@@ -571,6 +591,8 @@
   const AR_RAR = 'Illustration rare', isGallery = c => !!c && /^swsh[\d.]+(tg|gg)?-(TG|GG)\d+$/i.test(String(c.id || ''));
   // v208: Die Alt Arts der Galerien (V, VMAX, VSTAR) und die goldenen Secret Rares zählen wie Super Art Rares
   function sarFix(c) {
+    const pr = c && promoRar(c.id); // Promo: echte Seltenheit statt „Promo“
+    if (pr) { c.stars = /special illustration/i.test(pr) ? 2 : /illustration/i.test(pr) ? 1 : 0; if ('rar' in c) c.rar = pr; if ('rarEn' in c || !('rar' in c)) c.rarEn = pr; }
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
     if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
@@ -3297,7 +3319,7 @@
     }
   }
 
-  const api = { isArceus, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { promoRar, isArceus, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
