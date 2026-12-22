@@ -86,7 +86,8 @@
     electric: [
       { n: 'Funke', arch: 'proj' },
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
-      { n: 'Donnerschlag', arch: 'aoe', range: 120, r: 22, delay: 0.45, mult: 0.9, knock: 10, from: 'sky', vis: 'thunder', shake: 0.15 },
+      // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
+      { n: 'Donnerschläge', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.4 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
       { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
     ],
@@ -345,7 +346,7 @@
   // v217: Klingen-Attacken: 25 % Chance auf Volltreffer (statt doppeltem Schaden), einmal je Einsatz gewürfelt: +50 % Schaden, Abklingzeit der Attacke −1 s, sobald sie trifft
   const VT = { p: 0.25, dmg: 1.5, cd: 1 };
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = VT.p; }
-  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, Donnerschlag (der Kampf-Effekt wirkt immer, keine Chance)
+  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, dazu Donnerschläge (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
   for (const d of [...ATTACKS.fighting, ...VAR.fighting, ...Object.values(SIG).filter(d => d.k === 'fighting')]) if (d.knock > 0) d.knock = Math.round(d.knock * 13) / 10;
@@ -476,6 +477,7 @@
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
+    if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.full) out.push(pct(d.full) + ' Chance auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
@@ -615,6 +617,7 @@
     heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
     scope: { n: 'Fernglas', d: '+15 % Reichweite' }
   };
+  const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
@@ -823,7 +826,7 @@
         const x0 = f.x, y0 = f.y; this.move(f, dt);
         if (!(f.kb && f.kb.until > t) && !(f.dash && f.dash.until > t)) { const q = Math.min(1, dt * 6); f.vx = (f.vx || 0) + ((f.x - x0) / dt - (f.vx || 0)) * q; f.vy = (f.vy || 0) + ((f.y - y0) / dt - (f.vy || 0)) * q; } // geglättetes Tempo (Matschbombe zielt voraus)
         if (f.moves.length > 1 && !f.duo) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && !(f.busyUntil > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && !(f.busyUntil > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) { if (!f.keepMove) this.rollMove(f); } else if (f.cur) f.cur.next = f.next; }
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
@@ -994,6 +997,10 @@
       const d = a.def.full && rnd() < a.def.full ? { ...a.def, vt: true } : a.def; // vt: dieser Einsatz ist ein Volltreffer
       let b = a.tgt; a.lastD = a.def;
       a.next = t + a.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
+      a.keepMove = false;
+      if (d.charges && !(a.mew && (!a.cur || a.cur.own))) { // Aufladungen: gespeicherte Einsätze, jede lädt für sich nach (tat = Zeitpunkt, an dem alle wieder voll sind)
+        const cd = a.next - t, T = a.tat = a.tat || {}; T[d.n] = Math.max(t, T[d.n] || 0) + cd; a.next = Math.max(t + CHARGE_GAP, T[d.n] - cd * (d.charges - 1)); a.keepMove = a.next < t + CHARGE_GAP + 0.01; // Free for all: die zweite Aufladung folgt direkt
+      }
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
@@ -1220,7 +1227,7 @@
           if (d.back && a.alive && !(a.st.stun > t)) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
-          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: (a.castN || 0) % 2, r: 12, t, shake: d.shake });
           this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
           if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
@@ -2308,6 +2315,11 @@
         return;
       }
       if (t > c.t1) return;
+      if (c.def.vis === 'thunderSlash') { // beim Ansturm: Blitze knistern um die Karte, ein geladener Hieb wird ausgeholt
+        if (!c.a.alive) return; const q = (t - c.t0) / (c.t1 - c.t0 || 1), X = c.a.x, Y = c.a.y - 15, sd = Math.floor(t * 24), P = this.P(c.k);
+        for (let i = 0; i < 3; i++) { const a = sd * 1.7 + i * 2.1; this.boltPx(X + Math.cos(a) * 14, Y + Math.sin(a) * 11, X + Math.cos(a) * 25, Y + Math.sin(a) * 19, P, 1, sd + i); }
+        const hx = X + c.ux * 10 - c.uy * 12, hy = Y + c.uy * 8 - 10 + 8 * q; this.disc(hx, hy, 5 + 2 * Math.sin(t * 40), '#ffe14d'); this.disc(hx, hy, 3, '#ffffff'); return;
+      }
       const d = c.def, P = this.P(c.k), p = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1)));
       const A = { x: c.a.x, y: c.a.y - 14 }, bx = c.bx, by = c.by;
       if (d.arch === 'beam') { // Aufladen am Angreifer
@@ -2615,7 +2627,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -2673,6 +2685,10 @@
         case 'soulChain': break;
         case 'solarFall': for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110; this.part(x, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 35, 0.6 + Math.random() * 0.5, ['#ffffff', '#fff3a0', '#ffd84a', '#7ad84a'][i % 4], i % 3 ? 1 : 2, 120); } break;
         case 'glacier': for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; this.part(x, y - 6, Math.cos(a) * v, Math.sin(a) * v * 0.55 - 30, 0.8 + Math.random() * 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'][i % 4], i % 3 ? 1 : 2, 200); } break;
+        case 'thunderSlash': { // Funken fliegen in Hiebrichtung, kurzer Lichtblitz
+          const dir = ev.alt ? 1 : -1; for (let i = 0; i < 34; i++) { const a = Math.atan2(ev.uy, ev.ux) + (Math.random() - 0.5) * 1.8, v = 60 + Math.random() * 150; this.part(x, y - 13, Math.cos(a) * v + dir * 20, Math.sin(a) * v * 0.7 - 20, 0.25 + Math.random() * 0.35, ['#ffffff', '#fff8b0', '#ffe14d', '#7ad0ff'][i % 4], i % 3 ? 1 : 2, 60); }
+          this.glows.push({ x, y: y - 12, r: 15, c: '#ffe14d', c2: '#ffffff', t0: t, dur: 0.18 }); break;
+        }
         case 'snowCone': for (let i = 0; i < 46; i++) { const a = ev.dir + (Math.random() - 0.5) * 2 * ev.ang, v = ev.len * (1.4 + Math.random() * 1.6); this.part(ev.ax + Math.cos(a) * 10, ev.ay - 12 + Math.sin(a) * 6, Math.cos(a) * v, Math.sin(a) * v * 0.75 + 6, 0.3 + Math.random() * 0.3, ['#ffffff', '#ffffff', '#d4f6ff', '#9fe7ff'][i % 4], i % 3 ? 1 : 2, 24); } break;
         case 'judgeHit': { // goldene Funken steigen auf, dazu ein paar in der Typfarbe
           for (let i = 0; i < 22; i++) this.part(x + (Math.random() - 0.5) * r * 1.3, y - Math.random() * 6, (Math.random() - 0.5) * 26, -30 - Math.random() * 70, 0.5 + Math.random() * 0.5, i % 5 === 0 ? P[1] : ['#ffffff', '#fff6c8', '#ffd86a'][i % 3], i % 4 ? 1 : 2, 0);
@@ -2984,6 +3000,15 @@
           if (brk < 1) { g.globalAlpha = 1 - brk; this.icicle(x, y + brk * 10, (24 + 50 * e) * (1 - brk * 0.4), 13 + 3 * e); g.globalAlpha = 1; }
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
           break;
+        }
+        case 'thunderSlash': { // Donnerschläge: breiter Blitz-Hieb quer übers Ziel (jeder zweite gespiegelt, zusammen ein X), Blitz fährt von oben ein, Entladungen knistern nach
+          const m = s.alt ? 1 : -1, cut = Math.min(1, p / 0.22), f = p > 0.35 ? (1 - p) / 0.65 : 1, cy = y - 14, N = 46, at = q => { const b = (q - 0.5) * 2; return [x + m * b * 25, cy + b * 19 - (1 - b * b) * 7]; };
+          if (p < 0.35) { g.globalAlpha = 1 - p / 0.35; this.boltPx(x + m * -20, Math.max(this.view.y, cy - 120), ...at(0.5), P, 2, s.seed + Math.floor(t * 30)); g.globalAlpha = 1; } // Einschlag von oben
+          g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * f; for (let i = 0; i < N * cut; i += 3) { const q = i / N, [px, py] = at(q); this.disc(px, py, 2 + Math.sin(q * Math.PI) * 9, '#c89a10'); } g.globalCompositeOperation = 'source-over';
+          for (const [c, w] of [['#b08a00', 6.5], ['#ffe14d', 5], ['#fff8b0', 3.2], ['#ffffff', 1.8]]) { g.globalAlpha = f; for (let i = 0; i < N * cut; i++) { const q = i / N, [px, py] = at(q), h = Math.sin(q * Math.PI) * w * (0.35 + 0.65 * f); if (h > 0.4) this.R(c, px, py - h, 2, h * 2); } } // Klinge aus Licht, zu den Enden spitz
+          g.globalAlpha = f; for (let i = 0; i < 4; i++) { const q = 0.12 + i * 0.25; if (q > cut) continue; const [px, py] = at(q), a = s.seed + i * 1.9 + Math.floor(t * 22) * 0.7, L = 10 + (i % 2) * 7; this.boltPx(px, py, px + Math.cos(a) * L, py + Math.sin(a) * L * 0.8, P, 1, s.seed + i + Math.floor(t * 22)); } // Entladungen
+          this.ringPx(x, y, 8 + p * 26, 4 + p * 13, p < 0.5 ? '#ffffff' : '#ffe14d', 0.9);
+          g.globalAlpha = 1; break;
         }
         case 'snowCone': { // Pulverschnee: Schneestoß fächert sich auf, Flocken wirbeln, Reif bleibt kurz am Boden
           const e = 1 - (1 - Math.min(1, p / 0.45)) ** 2, f = p > 0.5 ? (1 - p) / 0.5 : 1, X = s.ax, Y = s.ay, at = (l, a) => [X + Math.cos(s.dir + a) * l, Y + Math.sin(s.dir + a) * l * 0.75];
