@@ -296,7 +296,8 @@
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, mult: 0.95, knock: 8, from: 'proj', vis: 'sludge' },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
-    shadowBall: { k: 'psychic', n: 'Spukball', arch: 'aoe', range: 110, r: 22, delay: 0.6, mult: 1.0, knock: 12, from: 'proj', vis: 'darkPulse' },
+    // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
+    shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse' },
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 20, delay: 0.7, mult: 1.05, knock: 10, from: 'sky', fall: 'moon', vis: 'moonbeam' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
@@ -446,7 +447,7 @@
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
       trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
-      sphere: 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
+      sphere: d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
       volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
@@ -816,6 +817,7 @@
         const s = this.shots[i], d = s.def, n = Math.max(1, Math.ceil(d.speed * dt / 5)), q = d.speed * dt / n; let hit = false;
         for (let j = 0; j < n && !hit; j++) {
           s.x += s.ux * q; s.y += s.uy * q;
+          if (d.pierce) { this.pierceHits(s, d); continue; }
           hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= 12) || this.rocks.some(o => o.until > this.t && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
         }
         if (hit) {
@@ -823,6 +825,17 @@
           this.area(s.a, s.x, s.y, d.r, d.mult, d.knock, d);
         } else if (s.x > V.x - 20 && s.x < V.x + V.w + 20 && s.y > V.y - 20 && s.y < V.y + V.h + 30) continue;
         this.shots.splice(i, 1);
+      }
+    }
+    // Spukball: trifft jeden Gegner im Weg genau einmal und betäubt ihn
+    pierceHits(s, d) {
+      const t = this.t; s.hit = s.hit || new Set();
+      for (const f of this.foesOf(s.a)) {
+        if (!f.alive || s.hit.has(f) || ell(f.x, f.y, s.x, s.y) > d.r) continue;
+        s.hit.add(f); this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: f.x, y: f.y, r: d.r, t, small: true });
+        const hd = this.hitUnit(s.a, f, s.a.dmg * d.mult, d, { fx: 1 });
+        if (hd > 0 && f.alive) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; }
+        if (this.env) this.env.touch(s.k, f.x, f.y, d.r, s.a, d);
       }
     }
     updateZones(dt) {
@@ -1654,7 +1667,7 @@
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
-      for (const s of this.sim.shots) { this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
+      for (const s of this.sim.shots) { if (s.def.pierce) { this.spukBall(s.x, s.y - 13, 9 + 3 * Math.sin((t - s.t0) * 9), t, s.ux); if (Math.random() < 0.8) this.part(s.x - s.ux * 8 + (Math.random() - 0.5) * 12, s.y - 13 - s.uy * 8 + (Math.random() - 0.5) * 12, -s.ux * 22, -s.uy * 22 - 8, 0.6, ['#c9a8ff', '#8a4dff', '#4a2280'][Math.floor(Math.random() * 3)], Math.random() < 0.4 ? 2 : 1); continue; } this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
       for (const s of this.strikes) this.drawStrike(s, t);
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
@@ -2113,10 +2126,20 @@
       this.disc(x, y, s, '#1f5ce0'); this.disc(x, y, s * 0.78, '#4aa8ff'); this.disc(x - s * 0.12, y - s * 0.12, s * 0.45, '#d8f4ff');
       this.ringPx(x, y, s * 1.35, s * (0.35 + 0.25 * Math.sin(t * 9)), '#9fe0ff', 0.7); this.ringPx(x, y, s * (0.35 + 0.25 * Math.cos(t * 9)), s * 1.35, '#6ac0ff', 0.7);
     }
+    // Spukball: dunkle Geisterkugel mit violettem Schein, Augen und züngelndem Rand (s = Radius, pulsiert)
+    spukBall(x, y, s, t, ux = 1) {
+      const g = this.ctx, ga = g.globalAlpha, dx = ux < 0 ? -1 : 1;
+      g.globalAlpha = ga * 0.28; this.disc(x, y, s * 1.75, '#8a4dff'); g.globalAlpha = ga;
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + t * 2.5, l = s * (1.12 + 0.22 * Math.sin(t * 11 + i * 2.1)); this.disc(x + Math.cos(a) * l * 0.85, y + Math.sin(a) * l * 0.85, Math.max(1, s * 0.3), i % 2 ? '#6a2ec8' : '#8a4dff'); }
+      this.disc(x, y, s, '#2b1240'); this.disc(x, y, s * 0.8, '#150820'); this.disc(x - s * 0.3, y - s * 0.4, s * 0.22, '#6a3ab0');
+      if (s > 5) { this.R('#ff5ad8', x + dx * s * 0.12 - 1, y - 2, 2, 3); this.R('#ff5ad8', x + dx * s * 0.6 - 1, y - 2, 2, 3); }
+      this.ringPx(x, y, s * 1.5, s * 1.5, '#c9a8ff', 0.5);
+    }
     drawCast(c, t) {
       if (c.def.arch === 'sphere') { // lädt an Lucarios Platz auf und wird langsam größer
         if (!c.a.alive) return;
         const q = Math.min(1, (t - c.t0) / (c.t1 - c.t0)), x = c.a.x + c.ux * 13, y = c.a.y - 15 + c.uy * 8, an = Math.random() * 6.28;
+        if (c.def.pierce) { this.spukBall(x, y, 1 + 8 * q, t, c.ux); if (Math.random() < 0.7) this.part(x + Math.cos(an) * 20, y + Math.sin(an) * 16, -Math.cos(an) * 45, -Math.sin(an) * 36, 0.35, Math.random() < 0.5 ? '#c9a8ff' : '#6a2ec8', 1); return; }
         this.auraBall(x, y, 1 + 6 * q, t); if (Math.random() < 0.7) this.part(x + Math.cos(an) * 20, y + Math.sin(an) * 16, -Math.cos(an) * 45, -Math.sin(an) * 36, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#4aa8ff', 1);
         return;
       }
