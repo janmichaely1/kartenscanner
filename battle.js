@@ -99,7 +99,7 @@
     fighting: [
       { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
-      { n: 'Erdbeben', arch: 'aoe', self: true, r: 72, delay: 0.4, mult: 0.8, knock: 12, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1 }, // v126: doppelte Fläche, verlangsamt 1 s
+      { n: 'Erdbeben', arch: 'aoe', self: true, r: 72, delay: 0.4, mult: 0.8, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1 }, // v126: doppelte Fläche, verlangsamt 1 s
       { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, delay: 0.85, mult: 1.0, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 },
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.45, mult: 1.2, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true }
     ],
@@ -305,7 +305,7 @@
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
     bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 10, from: 'self', vis: 'sound' },
-    uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'dashline', range: 72, len: 82, w: 12, delay: 0.3, mult: 0.95, knock: 10, vis: 'dashLine' },
+    uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, vis: 'punch' }, // v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
     leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
@@ -447,7 +447,7 @@
     if (d.metronome) return ['Metronom: jedes Mal eine zufällige Attacke irgendeines Typs und jeder Stufe', ...(d.rgb ? ['RGB-Mew: 30 % kürzere Abklingzeit'] : [])];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      melee: d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
+      melee: d.back ? 'Rast auf ein Ziel zu, trifft und fliegt sofort durch die Luft zurück' : d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       beam: 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
@@ -981,7 +981,7 @@
       if (d.arch === 'proj' && d.pspeed) delay = (d.delay || 0.1) + dd / d.pspeed; // eigenes Tempo (z. B. Klingenwurf)
       else if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
       else if (d.from === 'proj') delay = 0.15 + dd / 140;
-      else if (d.arch === 'melee') delay = (d.dash ? 0.3 : 0.18) + (d.windup || 0);
+      else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
       else delay = d.delay || 0.3;
       if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
         const [nx, ny] = this.clampXY(b.x + ux * 13, b.y + uy * 10, 0.97);
@@ -1029,7 +1029,7 @@
     }
     // Schweben (v191: gilt für alles, was hochhebt): kann nicht laufen, nicht angreifen, nicht weggestoßen oder mitgezogen werden, nimmt weiter Schaden
     float(f, dur, keep) { const t = this.t; if (!f.alive || f.sh) return; if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.floatUntil > this.t || b.item === 'heavy') return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || b.item === 'heavy') return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
     fullHit(a, b, def) {
       this.events.push({ e: 'full', a, b, x: b.x, y: b.y, t: this.t });
@@ -1189,6 +1189,7 @@
           break;
         }
         case 'melee': {
+          if (d.back && a.alive && !(a.st.stun > t)) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, r: 12, t, shake: d.shake });
