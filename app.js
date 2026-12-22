@@ -1605,7 +1605,7 @@ function clShCard(s, r, P, j, bank) {
   const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
   let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: String(c.img || '').replace('/low.webp', '/high.webp') }, m.shiny, true, m.animatic) + '</div><div>' +
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
-    (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
+    (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(KEY_DE[f.k] || TYPE_DE[c.type] || c.type) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' K.o.</dd></dl>' +
     '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
