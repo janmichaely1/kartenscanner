@@ -294,7 +294,8 @@
     scaleWind: { k: 'grass', n: 'Silberhauch', arch: 'zone', range: 90, r: 24, dur: 2.6, tick: 0.45, mult: 1.25, pull: -18, from: 'proj', delay: 0.35, vis: 'zScales' },
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.1, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
-    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, mult: 0.95, knock: 8, from: 'proj', vis: 'sludge' },
+    // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.9, poisonAll: true, typeP: 0, puddle: 2.5, from: 'proj', vis: 'sludge', cdFix: 4.5 },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
@@ -320,6 +321,7 @@
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
   for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
+  delete SIG.sludgeP.typeP; delete SIG.sludgeG.typeP; // Psycho und Pflanze behalten zusätzlich ihren Typ-Effekt
   SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
   for (const id in SIG) SIG[id].sig = true;
   // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
@@ -487,6 +489,8 @@
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
+    if (d.poisonAll) out.push('Vergiftet immer');
+    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: jede Sekunde 1 Gift mehr für Gegner darin');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Aufprall mit 25 % mehr Schaden');
     if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
@@ -805,7 +809,8 @@
           if (h.dps > 0) f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
         }
         if (!f.alive) continue;
-        this.move(f, dt);
+        const x0 = f.x, y0 = f.y; this.move(f, dt);
+        if (!(f.kb && f.kb.until > t) && !(f.dash && f.dash.until > t)) { const q = Math.min(1, dt * 6); f.vx = (f.vx || 0) + ((f.x - x0) / dt - (f.vx || 0)) * q; f.vy = (f.vy || 0) + ((f.y - y0) / dt - (f.vy || 0)) * q; } // geglättetes Tempo (Matschbombe zielt voraus)
         if (f.moves.length > 1 && !f.duo) this.pickMove(f);
         if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
       }
@@ -898,6 +903,7 @@
           z.next += d.tick;
           if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
+          if (d.pool) { for (const f of inside) { this.addPoison(a, f); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
@@ -975,12 +981,14 @@
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
-      const aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y, dd = Math.hypot(aimX - a.x, aimY - a.y);
+      let aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y;
+      if (d.lob) { const T = 0.15 + Math.hypot(b.x - a.x, b.y - a.y) / d.lob; [aimX, aimY] = this.clampXY(b.x + (b.vx || 0) * T * 0.8, b.y + (b.vy || 0) * T * 0.8, 0.97); } // langsamer Wurf: dorthin, wo das Ziel gleich ist
+      const dd = Math.hypot(aimX - a.x, aimY - a.y);
       const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
       if (d.arch === 'proj' && d.pspeed) delay = (d.delay || 0.1) + dd / d.pspeed; // eigenes Tempo (z. B. Klingenwurf)
       else if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
-      else if (d.from === 'proj') delay = 0.15 + dd / 140;
+      else if (d.from === 'proj') delay = 0.15 + dd / (d.lob || 140);
       else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
       else delay = d.delay || 0.3;
       if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
@@ -1022,7 +1030,7 @@
         }
       }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
-      if (!d.self && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+      if (!d.self && !d.lob && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
@@ -1037,6 +1045,8 @@
       if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === def.n) a.next -= VT.cd; return; }
       const m = a.moves.find(x => x.def && x.def.n === def.n); if (m) { m.next -= VT.cd; if (a.cur === m) a.next = m.next; }
     }
+    // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
+    addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
     ringOut(f, src) {
@@ -1128,7 +1138,7 @@
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
         const fall = def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
-        this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true });
+        const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true }); if (def.poisonAll && hd > 0) this.addPoison(a, f);
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
@@ -1239,6 +1249,7 @@
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
+          if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r, t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
           if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           if (d.abyss) for (const f of this.foesOf(a)) if (f.alive && ell(f.x, f.y, x, y) <= d.r && f.hp < f.maxHp * d.abyss) { f.abyssT = t; this.ringOut(f, a); } // Abgrund verschlingt schwache Gegner
@@ -1550,6 +1561,7 @@
           this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
+        } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
         } else if (ev.e === 'rise') {
@@ -2229,7 +2241,15 @@
       if (d.arch === 'multi' && d.cloud) { this.marker(bx, by, d.r, P, t, p); this.hailCloud(bx, by, d.r, p, t); return; } // Hagelwolken ziehen auf
       if (d.arch === 'multi') { this.marker(bx, by, d.r, P, t, p); this.orb(A.x, A.y - 10 - p * 6, 1 + p * 3, P); return; }
       switch (d.from) {
-        case 'proj': { const x = A.x + (bx - A.x) * p, y = A.y + (by - 14 - A.y) * p - Math.sin(p * Math.PI) * 12; this.orb(x, y, 2 + Math.floor(d.tier / 2), P); break; }
+        case 'proj': {
+          if (d.lob) { // Matschbombe: wabbeliger Klumpen fliegt langsam im hohen Bogen und tropft
+            const x = A.x + (bx - A.x) * p, y = A.y - 14 + (by - A.y + 10) * p - Math.sin(p * Math.PI) * 42, w = 1 + 0.18 * Math.sin(t * 16), sh = 4 + p * 4;
+            this.disc(A.x + (bx - A.x) * p, A.y + (by - A.y) * p + 1, sh, '#0006', sh * 0.45); if (p > 0.45) this.marker(bx, by, d.r, P, t, p);
+            this.disc(x, y, 9 * w, '#3a1258', 9 / w); this.disc(x, y, 7.5 * w, '#7a2eb0', 7.5 / w); this.disc(x - 1, y - 1, 5 * w, '#a04de0', 5 / w); this.disc(x - 3, y - 3, 2, '#e0b0ff', 1.6); this.disc(x + 3, y + 2, 1.6, '#8ad84a', 1.4); this.disc(x - 4, y + 3, 1.2, '#8ad84a', 1);
+            if (Math.random() < 0.55) this.part(x + (Math.random() - 0.5) * 10, y + 6, (Math.random() - 0.5) * 8, 10, 0.5, Math.random() < 0.6 ? '#a04de0' : '#6a2a9a', 2, 90);
+            break;
+          }
+          const x = A.x + (bx - A.x) * p, y = A.y + (by - 14 - A.y) * p - Math.sin(p * Math.PI) * 12; this.orb(x, y, 2 + Math.floor(d.tier / 2), P); break; }
         case 'sky': {
           this.marker(bx, by, d.r, P, t, p);
           if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
@@ -2961,9 +2981,16 @@
     drawZone(z, t, layer = 'over') {
       const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
-      if (layer === 'under' ? !['zLava', 'zThunder', 'zBlades', 'zLeafStorm'].includes(d.vis) : d.vis === 'zLava') return;
+      if (layer === 'under' ? !['zLava', 'zThunder', 'zBlades', 'zLeafStorm', 'zSludge'].includes(d.vis) : d.vis === 'zLava' || d.vis === 'zSludge') return;
       g.globalAlpha = Math.max(0.2, life);
       if (layer === 'under') {
+        if (d.vis === 'zSludge') { // Giftlache: zäher Schlamm mit Blasen
+          const k = Math.min(1, (t - z.t0) / 0.18), rr = r * (0.6 + 0.4 * k); g.globalAlpha = 0.9 * life; this.disc(x, y, rr, '#3a1258', rr * 0.55); for (let i = 0; i < 9; i++) { const a = i * 0.7 + z.t0, q = rr * (0.86 + 0.14 * Math.sin(i * 2.7)); this.disc(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.55, 4 + i % 3, '#3a1258', 2.4); }
+          this.disc(x, y, rr * 0.86, '#7a2eb0', rr * 0.46); this.disc(x - rr * 0.15, y - 1, rr * 0.6, '#a04de0', rr * 0.3); this.R('#d8a0ff', x - rr * 0.45, y - rr * 0.18, 6, 1); this.R('#d8a0ff', x - rr * 0.3, y - rr * 0.26, 3, 1);
+          for (let i = 0; i < 6; i++) { const q = (t * 1.3 + i * 0.37) % 1, a = i * 2.4 + Math.floor(t * 1.3 + i * 0.37), px = x + Math.cos(a) * rr * 0.6, py = y + Math.sin(a) * rr * 0.32; if (q < 0.85) { this.disc(px, py, 1 + q * 2.4, '#c070ff', 1 + q * 1.8); this.R('#f0d8ff', px - 1, py - 1 - q); } else this.ringPx(px, py, 4, 2, '#d8a0ff', 0.7); }
+          if (Math.random() < 0.3) this.part(x + (Math.random() - 0.5) * rr * 1.4, y - 2, 0, -14 - Math.random() * 10, 0.7, Math.random() < 0.5 ? '#a04de0' : '#8ad84a', 1);
+          g.globalAlpha = 1; return;
+        }
         if (d.vis === 'zLeafStorm') { g.globalAlpha = 0.22 * life; this.disc(x, y, r, '#1f7a2e', r * 0.62); this.leavesPx(z, t, life, true); g.globalAlpha = 1; return; }
         if (d.vis === 'zBlades') { this.bladesPx(z, t, true); g.globalAlpha = 1; return; }
         if (d.vis === 'zLava') { // Lavasee mit Kruste und blubbernden Stellen
