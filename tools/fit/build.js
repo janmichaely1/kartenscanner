@@ -37,7 +37,7 @@ const L = { // von Hand: Merkmale, die in den Daten nicht stehen
   trick: list('mawile klefki grimmsnarl impidimp morgrem hatterene mimikyu whimsicott ribombee tinkatink tinkatuff tinkaton jynx'),
   batlike: list('zubat golbat crobat noibat noivern gligar gliscor woobat swoobat'),
   buzz: list('ledyba ledian yanma yanmega volbeat illumise kricketot kricketune venonat venomoth- vikavolt beautifly- masquerain combee vespiquen orbeetle nincada rabsca shuckle- mothim- cutiefly ribombee ninjask-'),
-  dashbug: list('accelgor pheromosa lokix nymble ninjask buzzwole durant wimpod genesect shedinja scyther- yanmega- yanma- beedrill- rellor slither-wing'),
+  dashbug: list('accelgor pheromosa lokix nymble ninjask buzzwole durant wimpod genesect shedinja scyther yanmega yanma beedrill rellor slither-wing'),
   leafblade: list('treecko- grovyle sceptile leafeon kartana lurantis fomantis virizion iron-leaves gallade meowscarada- hisuian-lilligant- cacturne- tsareena-'),
   shellblade: list('oshawott dewott samurott kabutops golisopod barbaracle binacle- greninja- keldeo'),
   blazekick: list('blaziken combusken cinderace raboot infernape monferno incineroar- hitmonlee'),
