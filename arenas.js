@@ -20,7 +20,7 @@
   const ARENAS = {
     classic: { n: 'Steinring', em: '🏛️', feet: { e: [108, 188, 88, 74] }, edge: { e: [108, 182, 104, 97] }, fall: true, tags: 'klassischer Ring ohne Besonderheiten', feat: ['Wer über den Rand gestoßen wird, fällt aus dem Ring.'] },
     volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: BIG, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
-      haz: [{ k: 'lava', x: 108, y: 196, rx: 34, ry: 21, dps: 0.06 }, { k: 'lava', x: 26, y: 154, rx: 16, ry: 10, dps: 0.06 }, { k: 'lava', x: 190, y: 246, rx: 16, ry: 10, dps: 0.06 }],
+      haz: [{ k: 'lava', x: 108, y: 196, rx: 34, ry: 21, dps: 0.06, fix: true }, { k: 'lava', x: 26, y: 154, rx: 16, ry: 10, dps: 0.06 }, { k: 'lava', x: 190, y: 246, rx: 16, ry: 10, dps: 0.06 }],
       slab: { x0: 88, x1: 128, y: 196, rx: 13, ry: 8, T: 9 },
       geys: [{ x: 62, y: 262, r: 16, kind: 'lava', T: 11, off: 3 }, { x: 154, y: 138, r: 16, kind: 'lava', T: 11, off: 8.5 }],
       obst: [o(70, 126, 8, 'basalt', 170), o(200, 180, 8, 'basalt', 170), o(16, 220, 8, 'basalt', 170), o(146, 274, 8, 'basalt', 170), o(44, 196, 6, 'firecr', 70, { boom: 'fire' }), o(172, 204, 6, 'firecr', 70, { boom: 'fire' }), o(110, 142, 6, 'firecr', 70, { boom: 'fire' }), o(106, 258, 6, 'firecr', 70, { boom: 'fire' })],
@@ -40,7 +40,7 @@
       ev: ['sandstorm', 'quake'], tags: 'Spiegel, Teleporter, Zeitblase, brüchiger Boden',
       feat: ['Spiegel werfen Geschosse und Strahlen auf einen Gegner zurück.', 'Sonnentore bringen dich auf die andere Seite.', 'In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um. Sandstürme verkürzen die Reichweite.'] },
     glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: BIG, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
-      haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice' }],
+      haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice', fix: true }],
       obst: [o(40, 160, 7, 'pine', 120), o(176, 236, 7, 'pine', 120), o(18, 222, 7, 'pine', 120), o(160, 142, 7, 'snowman', 100, { loot: 'shield' }), o(80, 128, 6, 'icecr', 70, { boom: 'ice' }), o(136, 268, 6, 'icecr', 70, { boom: 'ice' }), o(56, 254, 6, 'crystal', 90), o(200, 174, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
       ev: ['blizzard', 'icefall'], tags: 'zugefrorener See, Frostkristalle, Schneesturm',
       feat: ['Rückstoß rutscht hier weiter.', 'Feuer schmilzt den See, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Schneestürme und Eiszapfen.'] },
@@ -161,6 +161,31 @@
     for (let k = 0; k < 6 && D[cur] > 0; k++) { let nx = -1; for (const j of N.nb[cur]) if (D[j] >= 0 && (nx < 0 ? D[j] < D[cur] : D[j] < D[nx])) nx = j; if (nx < 0) break; cur = nx; const c = N.ctr(cur); if (k ? wide(A, x, y, ...c) : lineWalk(A, x, y, ...c)) best = c; }
     return best;
   }
+
+  // ---- Besuch einer Arena (v180) ----
+  // Beim Betreten ist jedes Element nur mit SPAWN_P da: Geräte, Fallen, Fässer, Pflanzen, Flächen, Geysire, Tore, Schalter und Ereignisse.
+  // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
+  // off = Kennungen der fehlenden Elemente. Cardlocke merkt sie sich für den ganzen Aufenthalt (cardlocke.js: arenaOff).
+  const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign']);
+  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports'], SINGLES = ['slab', 'bubble', 'cart', 'sw'];
+  const plain = o => COVER.has(o.kind) && !o.boom && !o.loot && !o.secret && !o.mirror && !o.topple;
+  function rollOff(id, rnd) {
+    const A = ARENAS[id], off = [], miss = k => { if (rnd() >= SPAWN_P) off.push(k); }; if (!A) return off;
+    for (const l of LISTS) (A[l] || []).forEach((q, i) => { if (!q.fix && !(l === 'obst' && plain(q))) miss(l + i); });
+    for (const s of SINGLES) if (A[s]) miss(s);
+    for (const e of A.ev || []) miss('ev:' + e);
+    return off;
+  }
+  function visit(id, off) {
+    const A = ARENAS[id]; if (id === 'classic') return A; if (A.levels) navOf(A); // Wegenetz einmal rechnen, alle Besuche teilen es
+    const gone = new Set(off), V = { ...A, off: [...gone] };
+    for (const l of LISTS) if (A[l]) V[l] = A[l].map((q, i) => ({ ...q, key: l + i })).filter(q => !gone.has(q.key));
+    for (const s of SINGLES) if (gone.has(s)) V[s] = null;
+    if (A.ev) V.ev = A.ev.filter(e => !gone.has('ev:' + e));
+    return V;
+  }
+  // zerstörte Hindernisse (Kennungen): kommen erst beim nächsten Betreten wieder
+  const lostKeys = sim => (sim.arena.obst || []).filter(o => o.key && o.hp > 0 && !sim.rocks.some(r => r.key === o.key && r.hp > 0)).map(o => o.key);
 
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75);
   class Env {
@@ -415,6 +440,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME };
+  const api = { ARENAS, SPAWN_P, rollOff, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -326,9 +326,9 @@
       run.arenaSince = 0;
       if (hasBoost(run, 'cross') && ids.length > 1) { // Wegekreuz: 2 Arenen zur Wahl
         const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
-        run.arenaChoice = [a, b]; return a;
+        run.arenaChoice = [a, b]; run.arenaUp = null; return a;
       }
-      run.arena = pickOne(ids, rnd); return run.arena;
+      run.arena = pickOne(ids, rnd); run.arenaUp = null; return run.arena;
     }
     run.arenaSince = since + 1; return null;
   }
@@ -620,7 +620,15 @@
     if (!run.boost || !run.boost.tm || !learn(run, idx, run.boost.tm, replaceIdx, poolMap)) return false;
     endBoost(run); return true;
   }
-  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; return true; }
+  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; run.arenaUp = null; return true; }
+  // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
+  function arenaOff(run, rnd) {
+    const id = run.arena || 'classic';
+    if (!run.arenaUp || run.arenaUp.id !== id) run.arenaUp = { id, off: B.AR.rollOff(id, rnd || Math.random) };
+    return run.arenaUp.off;
+  }
+  // nach dem Kampf: Zerstörtes bleibt weg, bis man die Arena neu betritt
+  function arenaLost(run, sim) { if (run.arenaUp && run.arenaUp.id === sim.arenaId) run.arenaUp.off = [...new Set([...run.arenaUp.off, ...B.AR.lostKeys(sim)])]; }
   // Energie-Bonus je Attackentyp: {fire: 0.2, …}; Wasser-Energie gilt auch für Eis-Attacken
   function energyBoost(run) {
     const out = {};
@@ -631,7 +639,7 @@
   const api = {
     TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
