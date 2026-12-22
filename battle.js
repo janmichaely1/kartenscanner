@@ -466,13 +466,13 @@
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare) und Secret Rare +66 % (v171, vorher +54 %), Gold (Hyper, Mega Hyper, Gold, Futuristic) +35 %,
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare) und Secret Rare +66 % (v171, vorher +54 %), Gold (Hyper, Mega Hyper, Gold, Futuristic, Black White, RGB, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) +35 %, Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66;
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
     if (st >= 2 || isSecret(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
-    if (isBwr(r) || isClassic(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
+    if (isBwr(r) || isClassic(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.4;
     if (st === 1 || /illustration/.test(r)) return 1.35;
     if (/mega attack/.test(r)) return 1.25;
     if (/ultra|full art/.test(r)) return 1.1;
