@@ -284,7 +284,7 @@
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, mult: 1.15, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15 },
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 2.0, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3, cdAdd: 1, recoil: 0.1 }, // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
-    bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit fest 4,5 s · v110: Ausholen 1,5 s, 150 %
+    bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'beam', range: 90, w: 8, delay: 0.45, mult: 0.9, knock: -18, vis: 'ribbons' },
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
@@ -407,7 +407,7 @@
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
 
   function cdFor(base, def, retreat) {
-    if (def.cdFix) return def.cdFix; // feste Abklingzeit (unabhängig von Rückzug und Stufe)
+    if (def.cdFix) return def.cdFix * (2.1 + 0.35 * Math.max(0, Math.min(4, retreat || 0))) / 2.8; // v192: genannter Wert gilt bei Rückzug 2, mehr oder weniger Rückzug verschiebt ihn wie bei allen Attacken
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
     return cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
   }
