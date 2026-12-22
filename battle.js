@@ -165,7 +165,7 @@
       { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 16, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 3, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
-      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.12, fall: 0.36, delay: 0.35, mult: 0.88, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
+      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.88, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
       // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
       { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 1.6, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdMul: 1.464 }
     ],
@@ -353,7 +353,7 @@
   // v194: alle Elektro-Attacken +10 % Abklingzeit (cdAll: auf die ganze Abklingzeit)
   for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) d.cdAll = 1.1;
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
-  for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') d.paraFix = 0.75;
+  for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') { d.paraFix = 0.75; d.mult = Math.round(d.mult * 900) / 1000; d.cdAdd = (d.cdAdd || 0) - 0.5; } // v223: −10 % Schaden, −0,5 s Abklingzeit
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
@@ -456,7 +456,7 @@
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       beam: 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
-      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
+      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
@@ -1275,10 +1275,11 @@
         case 'multi': {
           if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken + d.cnt * d.gap });
           if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
-          if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
+          let vx = 0, vy = 0; // drift (v223): die Hagelwolke zieht langsam weiter, möglichst dorthin, wohin das Ziel läuft
+          if (d.drift) { const l = b && b.alive ? Math.hypot(b.vx || 0, b.vy || 0) : 0, ang = l > 4 ? Math.atan2(b.vy, b.vx) : this.rnd() * Math.PI * 2; vx = Math.cos(ang) * d.drift; vy = Math.sin(ang) * d.drift * 0.75; }
+          if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, vx, vy, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
           for (let i = 0; i < d.cnt; i++) {
-            const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, x = p.x + Math.cos(ang) * rr, y = p.y + Math.sin(ang) * rr * 0.75;
-            const at = t + i * d.gap + d.fall;
+            const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, at = t + i * d.gap + d.fall, [mx, my] = d.drift ? this.clampXY(p.x + vx * (at - t), p.y + vy * (at - t)) : [p.x, p.y], x = mx + Math.cos(ang) * rr, y = my + Math.sin(ang) * rr * 0.75;
             this.events.push({ e: 'drop', def: d, k: a.k, drop: d.drop, x, y, t0: t + i * d.gap, t1: at });
             this.pending.push({ sub: true, at, a, def: d, x, y });
           }
@@ -1763,7 +1764,7 @@
           this.crowPx(cx, cy - (1 - life) * 40, Math.sin(a) < 0 ? 1 : -1, t * 14 + i, 1);
         }
       }
-      for (const c of this.clouds) this.hailCloud(c.x, c.y, c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
+      for (const c of this.clouds) this.hailCloud(...(c.vx || c.vy ? this.sim.clampXY(c.x + c.vx * (t - c.t0), c.y + c.vy * (t - c.t0)) : [c.x, c.y]), c.r, Math.min(1, (t - c.t0) / 0.2, (c.t1 - t) / 0.4), t);
       for (const d of this.drops) { const q = (t - d.t0) / (d.t1 - d.t0); if (q < 0) continue; if (d.drop === 'lava') this.drawLavaBomb(d, Math.min(1, q), t); else this.drawFall(d.drop, d.x, d.y, Math.min(1, q), this.P(d.k), t); }
       if (this.skies.length) this.drawSky(t, true);
       this.drawFocus(t);
