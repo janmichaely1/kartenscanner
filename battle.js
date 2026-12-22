@@ -1396,6 +1396,7 @@
   const PHOENIX = ['a.......a', 'ab.....ba', 'abb...bba', '.abbcbba.', '..bcdcb..', '...cdc...', '....c....'];
   const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
 
+  const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   class Arena {
     constructor(canvas, sim, opts = {}) {
       this.cv = canvas; this.ctx = canvas.getContext('2d');
@@ -1606,7 +1607,7 @@
       const V = this.view; ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, -V.x * this.S, -V.y * this.S); ctx.imageSmoothingEnabled = false;
       const now = this.now || 0;
       if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); } } // Kamera-Ruck zum Einschlag
-      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A), Math.round((Math.random() - 0.5) * 1.5 * A)); } else this.shakeAmp = 2;
+      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, V.x, V.y);
       if (this.sim.arenaId === 'classic' || !this.sim.arenaId) { root.ArenaArt.classicAnim(this, t); this.drawTorches(t); this.drawRunes(t); } else root.ArenaArt.under(this, t);
       for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); }
