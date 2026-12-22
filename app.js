@@ -1565,13 +1565,13 @@ function clLearnPop(s, r, P) {
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
-// Trainerwahl: oben die Karten mit Namen, unten im Kasten Start und Fähigkeit der angetippten Karte
+// Trainerwahl: oben die Karten mit Namen, unten im Kasten Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
 function clTrainerPick() {
   const t = CL.TRAINERS[clNew.tr], ty = t?.start?.type, none = ty && clLoadDone && clRanked.length && !clRanked.some(c => c.type === ty);
-  const p = '<h3>Wähle deinen Trainer</h3><div class="trGrid">' + Object.entries(CL.TRAINERS).map(([k, x]) =>
+  const p = '<h3>Trainer (optional)</h3><div class="trGrid">' + Object.entries(CL.TRAINERS).map(([k, x]) =>
     '<button class="trCard' + (clNew.tr === k ? ' on' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '"><img alt="" src="' + esc(x.img) + '"><b>' + esc(x.n) + '</b></button>').join('') + '</div>';
-  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine ' + esc(TYPE_DE[ty]) + '-Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') : '<p class="muted">Tippe eine Karte an, um ihre Fähigkeit zu sehen.</p>') + '</div>' +
-    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo"' + (t ? '' : ' disabled') + '>Run starten</button></div>';
+  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine ' + esc(TYPE_DE[ty]) + '-Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') : '<p class="muted">Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p class="muted">Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>') + '</div>' +
+    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
   return clPopSet(p, false, foot);
 }
 function clRender() {
@@ -1888,11 +1888,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (d.mode) { clNew = { mode: d.mode, tr: null }; return clRender(); } // weiter zur Trainerwahl
   if (clNew && b.id === 'clTrBack') { clNew = null; return clRender(); }
-  if (clNew && d.tr) { const y = $('clPop').querySelector('.scr')?.scrollTop || 0; clNew.tr = d.tr; clRender(); const sc = $('clPop').querySelector('.scr'); if (sc) sc.scrollTop = y; return; }
+  if (clNew && d.tr) { const y = $('clPop').querySelector('.scr')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.scr'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
-    const t = CL.TRAINERS[clNew.tr]; if (!t) return;
+    const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
     s.cardlocke = CL.newRun(clNew.mode, clNew.tr); clNew = null; clTrackInit = false; clRanked = clRank(s);
-    clLog('Neuer Run · ' + clModeName(s.cardlocke) + ' · Trainer: ' + t.n + '.', 'gain'); if (t.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
+    clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
     save(); return clRender();
   }
   if (!r) return;
