@@ -359,6 +359,8 @@
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
+  // v229: Attacken mit „Welle“ im Namen (Hitzewelle, Gedankenwelle, Schallwelle, Donnerwelle): Schaden und Radius +15 % (Donnerwelle ist ein Geschoss ohne Radius)
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/welle/i.test(d && d.n || '')) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1150) / 1000; if (d.r) d.r = Math.round(d.r * 11.5) / 10; }
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
   const LOOKS = {
     auraSphere: 'lucario',
