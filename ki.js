@@ -162,7 +162,7 @@
     const q = await werte(x, L, { max: 12, min: 4, ms: 2400 });
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
-    if (r.rerolls > 0 && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
+    if ((r.freeRoll || r.rerolls > 0) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: r.freeRoll ? 'Zieht gratis neue Karten' : 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
     if (b.i == null) return { sel: '#clSkip', txt: 'Überspringt die Kartenwahl', why: 'Keine der drei Karten macht das Team besser.' };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
     return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen drei: ' : '') + vergleich(q, b.n, erste ? null : 0) };
@@ -190,6 +190,10 @@
 
   async function ereignis(x) {
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
+    if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
+      const W = ['daycare', 'shop', 'attack', 'wheel', 'rival', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
+    }
     if (e.type === 'trader') {
       const o = e.offer; if (!o || !r.team[o.give]) return weiter;
       const R = clone(r); CL.acceptTrade(R, o); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w + 0.01;
@@ -220,7 +224,7 @@
       const mit = (k, j) => { const R = clone(r); CL.at(R, j).item = k; return { own: own(R, P) }; };
       if (e.pick) {
         const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
-        if (e.rocket && CL.at(r, j).item && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
+        if ((e.rocket || e.found) && CL.at(r, j).item && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
         return { sel: '[data-buy="' + j + '"]', txt: name(x, r.team[j].id) + ' trägt: ' + CL.ITEMS[e.pick].n, why: vergleich(q, i + 1, 0), quick: plan.item === e.pick };
       }
       const js = await traeger(), O = [], L = [{ own: own(r, P) }];
@@ -250,7 +254,7 @@
     return weiter;
   }
   const trainerwahl = x => { // jeder Run anders; nur Trainer, deren Typ es in den Sets gibt
-    const ks = Object.keys(CL.TRAINERS).filter(k => { const t = CL.TRAINERS[k].start; return !t || !t.type || x.ranked.filter(c => c.type === t.type).length >= 3; });
+    const ks = Object.keys(CL.TRAINERS).filter(k => CL.startCount(k, x.ranked) >= 3);
     return ks[Math.floor(Math.random() * ks.length)];
   };
 
@@ -277,7 +281,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, r.freeRoll, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = [0, 3000, 1700, 850]; // Bedenkzeit vor jedem Schritt, je nach Tempo ×1/×2/×3
   const wartezeit = p => Math.max(p.min || 0, (PAUSE[A.tempo] || 1700) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Modus wählt der Mensch

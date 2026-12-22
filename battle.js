@@ -661,10 +661,18 @@
     if (c.item === 'scope' && !d.self && !d.dash) d = { ...d, range: (d.range || RANGE[k] || 60) * SCOPE };
     if (c.waveW && WAVES.has(d.n)) d = { ...d, w: d.w * c.waveW, w0: d.w, trW: c.waveW };
     if (c.knockUp && hasKnock(d)) d = { ...d, trDmg: c.knockUp.dmg };
+    if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: c.trapUp.stun }; // Koga
     return d;
   }
   // Kettenblitz, den Trainer Volkner bei Treffern auslöst
   const BONUS_CHAIN = { tier: 3, k: 'electric', ...ATTACKS.electric.find(d => d.n === 'Kettenblitz'), bonusChain: true };
+  const FREEZE_T = 1.5; // Grusha: so lange eingefroren (keine Bewegung, kein Angriff)
+  // Geister-Pokémon (in den Spielen Typ Geist, auf den Karten meist Psycho): Trainer Nio
+  const GHOSTS = new Set(('gastly haunter gengar misdreavus mismagius shuppet banette duskull dusclops dusknoir sableye drifloon drifblim spiritomb froslass rotom giratina yamask cofagrigus runerigus frillish jellicent ' +
+    'litwick lampent chandelure golett golurk phantump trevenant pumpkaboo gourgeist honedge doublade aegislash hoopa sandygast palossand mimikyu dhelmise lunala marshadow decidueye blacephalon sinistea polteageist cursola ' +
+    'dreepy drakloak dragapult spectrier shedinja basculegion annihilape greavard houndstone skeledirge gimmighoul gholdengo bramblin brambleghast ceruledge poltchageist sinistcha').split(' '));
+  const isGhost = c => { const n = String((c && (c.en || c.name)) || '').toLowerCase(); return /flutter mane/.test(n) || n.split(/[^a-zé]+/).some(w => GHOSTS.has(w)); };
+  const hasTrap = c => { const k = kindOf(c); return pairOf(c, k).findIndex(m => { const d = atk(k, m.tier, m.v); return !!d && d.arch === 'trap'; }); }; // Platz der Fallen-Attacke unter den zwei eigenen, sonst −1
   function makeFighter(c) {
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     const lv = Math.max(1, c.level || 1), k = kindOf(c);
@@ -850,7 +858,7 @@
         if (f.tick <= t) {
           f.tick = t + 1;
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * BURN_PCT)), 'burn', f.st.burn.src);
-          if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, POISON_DMG * f.st.poison.stacks, 'poison', f.st.poison.src);
+          if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, POISON_DMG * f.st.poison.stacks * ((f.st.poison.src && f.st.poison.src.poisonMul) || 1), 'poison', f.st.poison.src); // Janina: doppelter Giftschaden
           if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
         for (const h of this.haz) if (f.alive && !h.off && inHaz(h, f.x, f.y) && !(this.env && (f.hole || this.env.safe(f)))) { // Lava / Sumpf: Schaden alle 0,5 s
@@ -939,7 +947,7 @@
                 const m = a.moves.find(x => x.def === d || (x.def && x.def.n === d.n));
                 if (m && !a.duo) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
               }
-              if (d.slow) f.st.slow = Math.max(f.st.slow || 0, t + 3);
+              if (d.slow) this.slow(a, f, 3);
             } else if (!inn) z.inside.delete(f);
           }
           continue;
@@ -957,7 +965,7 @@
           z.next += d.tick;
           if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
-          if (d.pool) { for (const f of inside) { this.addPoison(a, f); f.st.slow = Math.max(f.st.slow || 0, t + 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
+          if (d.pool) { for (const f of inside) { this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
@@ -975,7 +983,7 @@
           } else for (const f of inside) {
             this.hitUnit(a, f, per, d, { fx: 0.25, small: true, quiet: true });
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + 0.6);
-            if (d.slow) f.st.slow = Math.max(f.st.slow || 0, t + 1);
+            if (d.slow) this.slow(a, f, 1);
           }
         }
       }
@@ -1103,6 +1111,18 @@
       if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === def.n) a.next -= VT.cd; return; }
       const m = a.moves.find(x => x.def && x.def.n === def.n); if (m) { m.next -= VT.cd; if (a.cur === m) a.next = m.next; }
     }
+    // Verlangsamen. Trainer Grusha: 33 % Chance, den Gegner stattdessen einzufrieren (einmal pro Attacke und Ziel ausgelost)
+    slow(a, f, dur) {
+      const t = this.t; if (!f.alive) return;
+      if (a && a.freezeP && a !== f && this.once(a, 'frz', f) && this.rnd() < a.freezeP) {
+        const u = t + FREEZE_T; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.st.frost = Math.max(f.st.frost || 0, u); f.st.iced = u; f.dash = null;
+        this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t }); return;
+      }
+      if (f.st.iced > t) return; // gerade eingefroren statt verlangsamt
+      f.st.slow = Math.max(f.st.slow || 0, t + dur);
+    }
+    // Trainer-Chancen: je Attacke und Ziel nur einmal würfeln (Zonen treffen sonst viel öfter als ein Geschoss)
+    once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
     delayAll(f, s) { const t = this.t; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
@@ -1125,6 +1145,7 @@
         return 0;
       }
       if (!o.self && a !== b && b.st.evade && b.st.evade.until > t && rnd() < b.st.evade.p) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // ausgewichen: kein Schaden
+      if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
@@ -1138,6 +1159,7 @@
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
       if (!o.self && def.trDmg) d *= def.trDmg; // Schwarzgurt-Lee: Attacken mit Rückstoß
+      if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (b.st.shield > t) d *= 0.7;
       const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
@@ -1147,6 +1169,7 @@
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k, def.typeP);
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
+      if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
       if (a.chainP && !o.self && !o.pop && a !== b && !def.bonusChain && a.alive && a.chainCast !== a.castN && rnd() < a.chainP) { // Volkner: höchstens ein Kettenblitz pro Attacke
         const g = b.alive ? b : this.foesOf(a).sort((x, y) => dist(x, b) - dist(y, b))[0];
@@ -1181,8 +1204,8 @@
       ch = 1;
       switch (k) {
         case 'fire': if (b.alive) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
-        case 'water': b.st.slow = t + 4; break;
-        case 'ice': b.st.slow = t + 4; if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = t + 0.4; } break; // kann kurz einfrieren (0,4 s)
+        case 'water': this.slow(a, b, 4); break;
+        case 'ice': this.slow(a, b, 4); if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = Math.max(b.st.frost || 0, t + 0.4); } break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
         case 'electric': if (b.alive) this.paralyze(b); break; // Lähmung 10 s
         case 'psychic': b.st.conf = true; break;
@@ -1203,7 +1226,7 @@
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
-        if (def.slowFor && f.alive) f.st.slow = Math.max(f.st.slow || 0, this.t + def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
+        if (def.slowFor && f.alive) this.slow(a, f, def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
         if (def.levitate && f.alive) { // Schwebebann: hochheben, festhalten, nach Ablauf herunterschmettern
           this.float(f, def.levitate);
           this.pending.push({ slamUnit: f, at: f.floatUntil, a, def });
@@ -1227,6 +1250,7 @@
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
+        if (b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return; }
         let dmg = b.maxHp * d.pct; if (b.st.shield > t) dmg *= 0.7; dmg *= this.guardOf(b);
         dmg = Math.max(1, Math.round(dmg));
         this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
@@ -1354,11 +1378,11 @@
           break;
         }
         case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (250 %, Verbrennung endet)
+          const lit = new Set(this.foesOf(a).filter(f => f.st.burn && f.st.burn.until > t)); // vorher festhalten: überspringendes Feuer (Feuerspucker) zählt erst beim nächsten Lodern
           for (const f of this.foesOf(a)) {
-            if (f.st.burn && f.st.burn.until > t) {
-              f.st.burn = null;
+            if (lit.has(f)) {
               this.events.push({ e: 'strike', def: d, vis: 'blazeBig', f, k: a.k, x: f.x, y: f.y, r: 14, t, big: true, shake: d.shake, flash: d.flash });
-              this.hitUnit(a, f, a.dmg * d.burst, d, { fx: 0 });
+              this.hitUnit(a, f, a.dmg * d.burst, d, { fx: 0 }); f.st.burn = null; // erst danach löschen, damit das Feuer bei einem K.o. überspringen kann
             } else {
               f.st.burn = { until: t + 3.2, src: a };
               this.events.push({ e: 'strike', def: d, vis: 'blazeSmall', f, k: a.k, x: f.x, y: f.y, r: 8, t, small: true });
@@ -1379,7 +1403,7 @@
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: a.x + ux * d.len * 0.6, y: a.y + uy * d.len * 0.6, ax: a.x, ay: a.y, dir, len: d.len, ang: d.ang, r: d.len * 0.35, t });
           if (this.env) for (const q of [0.4, 0.8]) this.env.touch(d.k || a.k, a.x + ux * d.len * q, a.y + uy * d.len * q, d.len * q * 0.5, a, d);
           for (const o of [...this.rocks]) if (o.hp > 0 && inn(o.x, o.y, o.r)) this.hitObst(o, a.dmg * d.mult * 0.8, a, d.k || a.k);
-          for (const f of this.foesOf(a)) if (inn(f.x, f.y)) { const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 1, small: true }); hits++; if (hd > 0 && f.alive && d.slowFor) f.st.slow = Math.max(f.st.slow || 0, t + d.slowFor); }
+          for (const f of this.foesOf(a)) if (inn(f.x, f.y)) { const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 1, small: true }); hits++; if (hd > 0 && f.alive && d.slowFor) this.slow(a, f, d.slowFor); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: a.x + ux * d.len, y: a.y + uy * d.len, t, quiet: true });
           break;
         }
@@ -1464,9 +1488,18 @@
       b.hp -= d; b.hitT = this.t;
       this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
+      if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.2 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 20 % KP
+      if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
+        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = {}; b.kb = null; b.dash = null; b.invulnUntil = this.t + 1;
+        if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
+        this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
+      }
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) a.kills = (a.kills || 0) + 1;
+        if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // Siegfried: +25 % je K.o. bis Kampfende
+        const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
+        if (bs && bs.burnJump) for (const f of this.foesOf(bs).filter(f => f !== b).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, bs.burnJump)) { f.st.burn = { until: this.t + 3.2, src: bs }; this.events.push({ e: 'burnJump', x0: b.x, y0: b.y, x: f.x, y: f.y, t: this.t }); }
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
         this.refill.push({ slot: b.slot, at: this.t + 0.9 });
       }
@@ -1669,6 +1702,14 @@
           const h = ev.a.sh || ev.a; for (let i = 0; i < 18; i++) { const T = 0.45 + Math.random() * 0.35, sx = ev.x + (Math.random() - 0.5) * 20, sy = ev.y - 14 + (Math.random() - 0.5) * 18; this.part(sx, sy, (h.x - sx) / T, (h.y - sy) / T, T, ['#ff8ae0', '#c9a8ff', '#7ff0ff'][i % 3], i % 3 ? 2 : 1); }
         } else if (ev.e === 'cleanse') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 14, ['#ffffff', '#c8ffb0', '#7ad84a', '#aef0ff'], 30, 0.6, -30); this.num(x, y - 30, 'GEREINIGT', '#a6f08a');
+        } else if (ev.e === 'deflect') { this.burst(ev.x, ev.y - 14, 16, ['#ffffff', '#c8d0e0', '#8a95a8'], 60, 0.4, 60); this.num(ev.x, ev.y - 30, 'ABGEPRALLT', '#dfe6f4');
+        } else if (ev.e === 'freeze') { this.burst(ev.x, ev.y - 14, 18, ['#ffffff', '#d4f6ff', '#7fdcff'], 32, 0.6, 30); this.num(ev.x, ev.y - 30, 'EINGEFROREN', '#9fe7ff');
+        } else if (ev.e === 'lifted') { this.burst(ev.x, ev.y - 6, 14, ['#f5a3ff', '#d45bff', '#ffffff'], 26, 0.7, -40); this.num(ev.x, ev.y - 34, 'SCHWEBT', '#f5a3ff');
+        } else if (ev.e === 'rescue') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 20, ['#ff9ac8', '#ffffff', '#6dff7a'], 34, 0.8, -40); this.num(A.x, A.y - 26, 'ERSTE HILFE!', '#ff9ac8');
+        } else if (ev.e === 'revive') { this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
+        } else if (ev.e === 'burnJump') { // Funken fliegen vom besiegten zum nächsten Gegner
+          for (let i = 0; i < 12; i++) { const T = 0.25 + Math.random() * 0.2, sx = ev.x0 + (Math.random() - 0.5) * 12, sy = ev.y0 - 12 + (Math.random() - 0.5) * 12; this.part(sx, sy, (ev.x - sx) / T, (ev.y - 12 - sy) / T, T, ['#ff9a3c', '#ffd04d', '#ff5a1a'][i % 3], i % 3 ? 2 : 1); }
+          this.burst(ev.x, ev.y - 10, 12, ['#ff9a3c', '#ffd04d', '#ffffff'], 30, 0.6, -20);
         } else if (ev.e === 'evade') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 8, ['#2b1240', '#8a4dff', '#d4c8ff'], 25, 0.35, 0); this.num(x, y - 30, 'AUSGEWICHEN', '#c8a8ff');
         } else if (ev.e === 'miss') {
@@ -2074,6 +2115,7 @@
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
+      if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
       if (f.alive && f.st.bubble > t) { // Projektilschild: schillernde Blase um die Karte
@@ -3349,7 +3391,7 @@
     }
   }
 
-  const api = { promoRar, isArceus, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -71,6 +71,34 @@
       fixed: { level: 5, shiny: true, noEvolve: true, card: { id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
       s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und Schaden.' }
   };
+  // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
+  const typStart = (type, wort) => ({ start: { type, picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 ' + wort + '-Pokémon.' }), normStart = { start: { picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Karten.' };
+  Object.assign(TRAINERS, {
+    fire: { n: 'Feuerspucker', img: TCG + 'de/me/me02/089/high.webp', ...typStart('Fire', 'Feuer'), d: 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten Gegner über.' },
+    erika: { n: 'Erika', img: TCG + 'de/sm/sm12/191/high.webp', ...typStart('Grass', 'Pflanzen'), d: 'Deine Pflanzen-Pokémon haben 30 % mehr KP.' },
+    sabrina: { n: 'Sabrina', img: TCG + 'de/sm/sm9/154/high.webp', ...typStart('Psychic', 'Psycho'), d: 'Attacken deiner Psycho-Pokémon lassen getroffene Gegner zu 5 % für 1,5 s schweben.' },
+    grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Angriffe, die verlangsamen, frieren den Gegner zu 33 % stattdessen für 1,5 s ein.' },
+    janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
+    jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
+    siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Jeder K.o. durch einen Drachen gibt ihm bis zum Ende des Kampfes 25 % mehr Schaden.' },
+    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', ...typStart('Fairy', 'Fee'), d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
+    norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
+    nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
+    koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen doppelt so lange und betäuben 3 statt 2 s.' },
+    angler: { n: 'Angler', img: TCG + 'de/sm/sm7/130/high.webp', start: { picks: 1, level: START_LEVEL },
+      fixed: { level: 1, evo: { level: 10, card: { id: 'sv03.5-130', name: 'Garados', en: 'Gyarados', img: TCG + 'de/sv/sv03.5/130/low.webp', type: 'Water', hp: 190, dmg: 200, atk: 'Hyper Beam', retreat: 4, weak: ['Lightning'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Magikarp', stars: 0, ex: false } },
+        card: { id: 'sv03.5-129', name: 'Karpador', en: 'Magikarp', img: TCG + 'de/sv/sv03.5/129/low.webp', type: 'Water', hp: 30, dmg: 0, atk: '', retreat: 1, weak: ['Lightning'], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
+      s: 'Karpador auf Level 1, dazu wählst du 1 von 3 Karten.', d: 'Karpador steigt nach jeder gewonnenen Stufe ein Level und wird auf Level 10 zu Garados. Deine Garados haben 50 % mehr KP und Schaden.' },
+    hiker: { n: 'Wanderer', img: TCG + 'de/sm/sm7/133/high.webp', start: { flt: 'heavy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Rückzug 2 oder mehr.', d: 'Deine Pokémon haben 5 % mehr KP pro Rückzugspunkt.' },
+    collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern 3-mal so oft.' },
+    oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Bei jeder dritten Kartenwahl darfst du einmal alle 3 Karten neu ziehen.' },
+    giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
+    tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
+  });
+  // Startwahl nach Eigenschaft statt nach Typ
+  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2 };
+  const startFits = (st, c) => (!st.type || c.type === st.type) && (!st.flt || !START_FLT[st.flt] || START_FLT[st.flt](c));
+  const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
   // Rivalenkampf (Event): Sprüche der Trainer als Gegner
   const RIVAL_TALK = {
     volkner: { q: 'Mir war langweilig. Mal sehen, ob du mich unter Strom setzen kannst!', win: 'Endlich mal Spannung! Danke für den Kampf.', lose: 'Hm. Doch wieder langweilig.' },
@@ -78,8 +106,26 @@
     marinus: { q: 'Spürst du die Brandung? Gleich rollt sie über dich hinweg!', win: 'Du hast die Welle geritten. Respekt!', lose: 'Weggespült. Die See verzeiht nichts.' },
     breeder: { q: 'Meine Kleinen brauchen Auslauf. Du kommst gerade recht!', win: 'Gut gemacht! Meine Lieblinge brauchen jetzt ein Nickerchen.', lose: 'Siehst du? Viel Liebe und gutes Futter!' },
     duo: { q: 'Schwert und Schild! Zu zweit sind wir unbesiegbar!', win: 'Unmöglich … unsere Formation!', lose: 'Ha! Das Schwert trifft, der Schild hält!' },
-    christoph: { q: 'Mein Flemmli ★ brennt heller als alles, was du hast!', win: 'Mein Flemmli … braucht eine Pause.', lose: 'Siehst du das Leuchten? Das ist Training!' }
+    christoph: { q: 'Mein Flemmli ★ brennt heller als alles, was du hast!', win: 'Mein Flemmli … braucht eine Pause.', lose: 'Siehst du das Leuchten? Das ist Training!' },
+    fire: { q: 'Achtung, heiß! Hier fliegen gleich die Funken!', win: 'Puh. Da ist mir glatt die Flamme ausgegangen.', lose: 'Na, angebrannt? Pusten hilft!' },
+    erika: { q: 'Wie schön die Blumen heute duften. Kämpfen wir im Garten?', win: 'Du hast einen grünen Daumen für den Sieg.', lose: 'Alles braucht Zeit zum Wachsen. Du auch.' },
+    sabrina: { q: 'Ich wusste, dass du kommst. Und wie es ausgeht.', win: 'Das habe ich … nicht kommen sehen.', lose: 'Genau so, wie ich es gesehen habe.' },
+    grusha: { q: 'Mir ist kalt. Bringen wir es schnell hinter uns.', win: 'Du hast das Eis gebrochen. Gut gemacht.', lose: 'Eiskalt erwischt.' },
+    janina: { q: 'Ein Ninja kündigt sich nicht an. Ups, jetzt habe ich es getan!', win: 'Du bist flinker als ein Ninja!', lose: 'Schon ein kleiner Tropfen Gift genügt.' },
+    jasmin: { q: 'Ä-ähm … meine Pokémon sind hart wie Stahl. Bereit?', win: 'Oh … so stark! Danke für den Kampf.', lose: 'Stahl gibt nicht so leicht nach.' },
+    siegfried: { q: 'Drachen dulden nur würdige Gegner. Zeig, was du kannst!', win: 'Die Drachen erkennen dich an.', lose: 'Der Zorn der Drachen wächst mit jedem Sieg.' },
+    nurse: { q: 'Keine Sorge, hinterher heile ich alle wieder!', win: 'Toll gemacht! Und jetzt alle zur Untersuchung.', lose: 'Na, na. Da braucht jemand Pause und Pflege.' },
+    norman: { q: 'Normal heißt nicht harmlos. Das wirst du gleich merken.', win: 'Außergewöhnlich. Ich bin stolz auf diesen Kampf.', lose: 'Die Grundlagen, Kind. Immer die Grundlagen.' },
+    nio: { q: '… Hörst du sie auch? Sie wollen spielen …', win: '… Sie sagen, du bist nett …', lose: '… Sie kommen immer wieder …' },
+    koga: { q: 'Pass auf, wohin du trittst! Fwahaha!', win: 'Du bist jeder Falle ausgewichen!', lose: 'Fwahaha! Mitten hinein getappt!' },
+    angler: { q: 'Psst! Du verscheuchst die Fische. Na gut, ein Kampf!', win: 'So ein Fang ist mir noch nie entwischt.', lose: 'Geduld, Kleiner. Auch Karpador wird mal groß.' },
+    hiker: { q: 'Hier oben ist die Luft dünn, aber meine Pokémon stehen fest!', win: 'Uff! Du hast mich umgehauen wie eine Lawine.', lose: 'Fest wie ein Fels! Hoho!' },
+    collector: { q: 'Oh, das glitzert! Zeig mal deine Sammlung!', win: 'Deine Karten funkeln ja noch mehr als meine!', lose: 'Diese Karten sind mein ganzer Stolz!' },
+    oak: { q: 'Ein Feldversuch! Hast du kurz Zeit für die Wissenschaft?', win: 'Faszinierend! Das muss in den Pokédex.', lose: 'Sehr aufschlussreich. Gleich notieren!' },
+    giovanni: { q: 'Du stehst meinen Geschäften im Weg.', win: 'Hm. Du wärst eine Bereicherung für mein Team.', lose: 'Macht setzt sich durch. Immer.' },
+    tourist: { q: 'Moment, erst ein Foto! So, jetzt kämpfen wir!', win: 'Das wird das beste Urlaubsfoto überhaupt!', lose: 'Juhu! Das schicke ich nach Hause!' }
   };
+  const isGyarados = c => /\b(gyarados|garados)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const OWN_BOOST = 2, isTorchicLine = c => /\b(torchic|combusken|blaziken|flemmli|jungglut|lohgock)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const trainerOf = run => (run && TRAINERS[run.trainer]) || null;
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
@@ -90,12 +136,27 @@
       case 'marinus': return { waveW: 1.5 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
       case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 2 } : {};
+      case 'fire': return { burnJump: 2 };
+      case 'erika': return c.type === 'Grass' ? { hpMul: 1.3 } : {};
+      case 'sabrina': return c.type === 'Psychic' ? { floatP: 0.05 } : {};
+      case 'grusha': return { freezeP: 0.33 };
+      case 'janina': return { poisonMul: 2 };
+      case 'jasmin': return c.type === 'Metal' ? { deflect: true } : {};
+      case 'siegfried': return c.type === 'Dragon' ? { koRage: 0.25 } : {};
+      case 'nurse': return { rescue: 0.33 };
+      case 'norman': return c.type === 'Colorless' ? { dmgMul: 1.2 } : {};
+      case 'nio': return B.isGhost(c) ? { revive: 0.25 } : {};
+      case 'koga': return { trapUp: { dur: 2, stun: 3 } };
+      case 'angler': return isGyarados(c) ? { hpMul: 1.5, dmgMul: 1.5 } : {};
+      case 'hiker': return c.retreat > 0 ? { hpMul: 1 + 0.05 * c.retreat } : {};
     }
     return {};
   }
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
-    const m = trainerMods(run, c, slot);
+    const m = trainerMods(run, c, slot), T = trainerOf(run);
+    const neu = { erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '+25 % Schaden je K.o. bis Kampfende', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' % KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 5 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
@@ -108,16 +169,16 @@
     run.trainer = trainer;
     if (t.boosts) run.boosts = t.boosts.map(b => ({ ...b })); // Teambooster zum Start (Marinus: Wasser-Energie)
     if (t.fixed) { run.team.push({ ...member(t.fixed.card.id, t.fixed.level, t.fixed.shiny), noEvolve: !!t.fixed.noEvolve }); run.phase = 'fight'; }
-    else run.start = { ...t.start, left: t.start.picks || 1 }; // Startwahl läuft
+    if (t.start) { run.phase = 'pick'; run.start = { ...t.start, left: t.start.picks || 1 }; } // Startwahl läuft (Angler: zusätzlich zum festen Karpador)
     return run;
   }
   // Karten, aus denen die Startwahl zieht: nur der Typ des Trainers (gibt es ihn in den Sets nicht: alle), nie dieselbe Karte zweimal
   function startPool(run, ranked) {
-    const st = run.start, own = teamIds(run), typed = st.type ? ranked.filter(c => c.type === st.type) : ranked;
+    const st = run.start, own = teamIds(run), typed = ranked.filter(c => startFits(st, c));
     return (typed.length ? typed : ranked).filter(c => !own.has(c.id));
   }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
-  const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => (!run.start.type || c.type === run.start.type) && minStage(c) <= 1).length >= 3;
+  const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
   const rarTier = r => B.rarTier(r);
@@ -176,8 +237,11 @@
     const w = offerWindow(run.stage), st = run.start, list = st ? startPool(run, ranked) : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
     let cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage, undefined, own);
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
+    if (st && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
+    if (run.trainer === 'oak' && !run.offer) { run.pickN = (run.pickN || 0) + 1; run.freeRoll = run.pickN % 3 === 0; } // Prof. Eich: bei jeder dritten Kartenwahl einmal gratis neu ziehen
     run.offer = cards.map(c => {
-      const o = { id: c.id, shiny: rnd() < shinyRate(run) };
+      const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
+      if (st && st.flt === 'trap') { const i = B.hasTrap(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Koga: der Starter hat sicher seine Fallen-Attacke
       if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } // Animatic: unabhängig vom Schillern
       return o;
     });
@@ -208,11 +272,11 @@
     run.rrTens = tens; run.rerolls = (run.rerolls || 0) + add; return add;
   }
   function reroll(run, ranked, rnd, boost) {
-    if (run.phase !== 'pick' || !(run.rerolls > 0)) return false;
+    if (run.phase !== 'pick' || !(run.rerolls > 0 || run.freeRoll)) return false;
     const old = new Set((run.offer || []).map(o => o.id));
     let best = null;
     for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
-    run.offer = best; run.rerolls--; return true;
+    run.offer = best; if (run.freeRoll) run.freeRoll = false; else run.rerolls--; return true;
   }
   // ani: Animatic (2 Attacken: eigene + mv; Mew ohne mv nur eine)
   const member = (id, level, shiny, ani, mv) => {
@@ -226,13 +290,17 @@
     m.animatic = true; m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (mv && m.moves.length < 2) m.moves.push(mv);
   }
-  function nextPhase(run) { run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
+  // Giovanni: gefundene Items warten, bis kein anderes Event ansteht, und kommen dann als „Fund“ (wer soll es tragen?)
+  function popFind(run) { if (!run.event && (run.finds || []).length && run.team.length) { const k = run.finds.shift(); run.event = { type: 'shop', items: [k], pick: k, found: true }; } return !!run.event; }
+  const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
+  function nextPhase(run) { popFind(run); run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
   function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
     run.bank = run.bank || [];
     if (run.start) { // Startwahl eines Trainers
       if (run.start.all) return takeStart(run) ? 'add' : 'needRelease';
-      run.team.push(fromPick(pick, run.start.level)); run.offer = null;
+      const neu = fromPick(pick, run.start.level); run.team.push(neu); run.offer = null;
+      if (run.start.item) neu.item = pickItem(lootKeys(), Math.random); // Giovanni
       if (--run.start.left <= 0) { run.start = null; nextPhase(run); }
       return 'add';
     }
@@ -306,19 +374,24 @@
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     const careBack = careReturn(run);
     if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
-    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickEvent(rnd) : null;
+    let grow = null; // Angler: Karpador wächst mit jeder gewonnenen Stufe
+    const fx = trainerOf(run) && trainerOf(run).fixed;
+    if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }
+    if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
+    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd) : null;
     if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
     run.elite = !gymNext && run.stage >= ELITE_FROM && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
-    run.event = event ? { type: event } : null; run.gymNext = gymNext;
+    run.event = event; run.gymNext = gymNext;
     const arenaChanged = rollArena(run, rnd);
-    run.phase = wasGym ? (event ? 'event' : 'fight') : 'pick';
+    if (wasGym) popFind(run);
+    run.phase = wasGym ? (run.event ? 'event' : 'fight') : 'pick';
     let boost = null;
     if (wasGym || wasElite) { // Teambooster: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
     }
-    return { event, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack };
+    return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
@@ -346,7 +419,23 @@
     run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = 'fight';
     return 'fallback';
   }
-  function endEvent(run) { run.event = null; run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
+  function endEvent(run) { run.event = null; if (popFind(run)) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
+  const FIND_RATE = 0.075; // Giovanni: Item nach einer gewonnenen Stufe
+  // Neues Event. Giovanni: kein Team-Rocket-Überfall. Urlauberin: 2 verschiedene zur Wahl
+  function rollEvent(run, rnd) {
+    const roll = no => { let k = pickEvent(rnd); for (let i = 0; i < 60 && no(k); i++) k = pickEvent(rnd); return k; };
+    const a = roll(k => run.trainer === 'giovanni' && k === 'rocket');
+    return run.trainer === 'tourist' ? { type: 'choice', opts: [a, roll(k => k === a)] } : { type: a };
+  }
+  function chooseEvent(run, i) { const e = run.event; if (!e || e.type !== 'choice' || !e.opts[i]) return false; run.event = { type: e.opts[i] }; return true; }
+  // Angler: Karpador wird auf Level 10 zu Garados (nicht, wenn man genau diese Garados-Karte schon hat)
+  function trainerEvolve(run) {
+    const t = trainerOf(run), ev = t && t.fixed && t.fixed.evo; if (!ev) return null;
+    const m = [...run.team, ...(run.bank || [])].find(m => m.id === t.fixed.card.id && m.level >= ev.level);
+    if (!m || teamIds(run).has(ev.card.id)) return null;
+    m.id = ev.card.id; for (const q of run.learnQ || []) if (q.id === t.fixed.card.id) q.id = m.id;
+    return m;
+  }
   const maxLosses = run => run.mode === 'nuzlocke' ? 1 : 3 + (run.extraLives || 0);
   // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
   // Pension (Event): Karte bleibt 3–7 gewonnene Kämpfe weg und kommt mit genauso vielen Level mehr zurück
@@ -387,7 +476,10 @@
         return [{ id: fx.card.id, level: lv + 2, shiny: true }, ...mates.map(x => ({ id: x.id, level: lv }))];
       }
     }
-    return pick(ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv }));
+    // übrige Trainer: passende Pokémon wie bei ihrer Startwahl
+    if (tr === 'angler') { const g = pick(ranked.filter(isGyarados), 1, 0.3, false)[0], ev = T.fixed.evo.card; return [{ id: g ? g.id : ev.id, level: lv + 1 }, ...pick(typed('Water'), n - 1, 0.1, true).map(x => ({ id: x.id, level: lv }))]; }
+    const own = tr === 'giovanni' ? ranked.filter(isRocketMon) : T && T.start ? ranked.filter(x => startFits(T.start, x)) : ranked;
+    return pick(own.length ? own : ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, shiny: tr === 'collector' }));
   }
   function rivalEvent(run, ranked, rnd) {
     const keys = Object.keys(TRAINERS), tr = pickOne(keys, rnd);
@@ -602,7 +694,7 @@
   };
   const ENERGY_PCT = 0.1, PIN_MUL = 4;
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
-  const shinyRate = run => SHINY_RATE * (hasBoost(run, 'pin') ? PIN_MUL : 1);
+  const shinyRate = run => SHINY_RATE * (hasBoost(run, 'pin') ? PIN_MUL : 1) * (run.trainer === 'collector' ? 3 : 1); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie; unabhängig vom Schillern
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
@@ -656,7 +748,7 @@
   }
 
   const api = {
-    TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
