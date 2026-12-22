@@ -289,7 +289,7 @@
     bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 10, vis: 'jaws' },
     webShot: { k: 'grass', n: 'Fadenschuss', arch: 'zone', range: 95, r: 22, dur: 2.6, tick: 0.5, mult: 0.85, root: true, from: 'proj', vis: 'zWeb' },
     scaleWind: { k: 'grass', n: 'Silberhauch', arch: 'zone', range: 90, r: 24, dur: 2.6, tick: 0.45, mult: 1.25, pull: -18, from: 'proj', delay: 0.35, vis: 'zScales' },
-    hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.1, knock: 26, vis: 'dashLine', shake: 0.2, cdMul: 1.1 },
+    hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.1, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, knock: 10, vis: 'bigSlash' },
     sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, mult: 0.95, knock: 8, from: 'proj', vis: 'sludge' },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
@@ -300,7 +300,7 @@
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
     bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 10, from: 'self', vis: 'sound' },
     uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'dashline', range: 72, len: 82, w: 12, delay: 0.3, mult: 0.95, knock: 10, vis: 'dashLine' },
-    leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
+    leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
     crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     razorShell: { k: 'water', n: 'Kalkklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
@@ -441,6 +441,7 @@
     // Wirkung auf Gegner
     if (d.knock > 0) out.push(d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß');
     if (d.knock < 0) out.push('Zieht Gegner heran');
+    if (d.drag) out.push('Zieht getroffene Gegner mit sich');
     if (d.trDmg) out.push('Schwarzgurt-Lee: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
     if (d.trW) out.push('Marinus: ' + pct(d.trW - 1) + ' breiter');
     if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
@@ -683,6 +684,19 @@
       for (const o of this.rocks) { const dx = f.x - o.x, dy = (f.y - o.y) / 0.75, d = Math.hypot(dx, dy), m = o.r + 9; if (d < m) { const k = d ? m / d : 1; f.x = o.x + (d ? dx * k : m); f.y = o.y + (d ? dy * k : 0) * 0.75; } }
     }
     clamp(f) { [f.x, f.y] = clampShape(this.arena.feet, f.x, f.y); }
+    // Vielender: Wen der Angreifer unterwegs berührt, den schiebt er bis zum Ende der Strecke vor sich her (nie über den Rand)
+    dragAlong(a) {
+      const g = a.drag, t = this.t; if (!a.alive || t > g.until + 0.1) { a.drag = null; return; }
+      for (const f of this.foesOf(a)) {
+        const rx = f.x - a.x, ry = f.y - a.y, perp = rx * g.uy - ry * g.ux;
+        if (!g.on.has(f)) { // Eisenkugel, Schwebende und Projektilschild lassen sich nicht mitnehmen
+          if (Math.hypot(rx, ry) > g.w + 3 || f.item === 'heavy' || f.floatUntil > t || f.st.bubble > t) continue;
+          g.on.set(f, Math.max(-g.w * 0.6, Math.min(g.w * 0.6, perp)));
+        }
+        const q = g.on.get(f); f.kb = null; f.dash = null; f.st.root = Math.max(f.st.root || 0, t + 0.1);
+        f.x = a.x + g.ux * 6 + g.uy * q; f.y = a.y + g.uy * 6 - g.ux * q; this.clamp(f);
+      }
+    }
     // zufällige Stelle in der Arena (m: Abstand zum Rand)
     randomSpot(m = 0) {
       const sh = this.arena.feet, pts = sh.e ? [[sh.e[0] - sh.e[2], sh.e[1] - sh.e[3]], [sh.e[0] + sh.e[2], sh.e[1] + sh.e[3]]] : sh.p;
@@ -748,6 +762,7 @@
         if (f.moves.length > 1 && !f.duo) this.pickMove(f);
         if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
       }
+      for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
       this.updateZones(dt);
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
@@ -905,6 +920,7 @@
         ex = a.x + ux * d.len; ey = a.y + uy * d.len;
         [ex, ey] = this.clampXY(ex, ey);
         a.dash = { x: ex, y: ey, until: t + delay };
+        if (d.drag) a.drag = { until: t + delay, w: d.w, ux, uy, on: new Map() }; // Vielender: nimmt Gegner auf den Hörnern mit
       }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.haste) a.st.haste = t + d.haste;
@@ -1116,10 +1132,11 @@
           if (this.env) for (let q = 8; q <= L; q += 16) this.env.touch(d.k || a.k, sx + ux * q, sy + uy * q, d.w || 8, a, d);
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
-            if (along < -6 || along > L + 6 || Math.abs(perp) > d.w) continue;
+            if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
             this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.8, small: true });
             const side = perp >= 0 ? 1 : -1; this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
+          if (d.drag) a.drag = null;
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: p.ex, y: p.ey, t });
           break;
         }
