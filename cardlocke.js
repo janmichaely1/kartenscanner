@@ -153,7 +153,7 @@
     const out = [];
     // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
     // own: eigene Karten doppelt so oft (Trainer Züchter)
-    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (own && own.has(c.id) ? OWN_BOOST : 1) * (STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[rarTier(c.rarEn || c.rar)];
+    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (own && own.has(c.id) ? OWN_BOOST : 1) * (B.isBwr(c.rarEn || c.rar) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[rarTier(c.rarEn || c.rar)];
     while (out.length < k && pool.length) {
       let x = rnd() * pool.reduce((a, c) => a + w(c), 0), i = 0;
       while (i < pool.length - 1 && (x -= w(pool[i])) > 0) i++;

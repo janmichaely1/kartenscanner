@@ -423,7 +423,10 @@
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
+  // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex): Werte und Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares
+  const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)/i.test(String(r || ''));
   function rarTier(r) {
+    if (isBwr(r)) return 5;
     r = String(r || '').toLowerCase();
     if (/special illustration|hyper|secret|rainbow|gold|futuristic|futuristisch/.test(r)) return 5;
     if (/mega attack|illustration|ultra|shiny/.test(r)) return 4;
@@ -467,7 +470,7 @@
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
     if (st >= 2 || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
-    if (/hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
+    if (isBwr(r) || /hyper|gold|futuristic|futuristisch/.test(r)) return 1.35;
     if (st === 1 || /illustration/.test(r)) return 1.35;
     if (/mega attack/.test(r)) return 1.25;
     if (/ultra|full art/.test(r)) return 1.1;
@@ -2793,7 +2796,7 @@
     }
   }
 
-  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, tierOf, rarTier, isBwr, rarMul, SAR_MUL, isSarId, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
