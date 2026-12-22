@@ -133,6 +133,7 @@ dark: [
   ['sludge', 5, /sludge|poison|acid|toxic|smog|gas|venom|matsch|gift|säure/, x => req(x.poison, .8 - .8 * n(x.bite))],
   ['crunch', 4.8, /crunch|bite|\bfang|jaw|chomp|knirscher|biss|zahn|kiefer/, x => req(x.bite && !x.poison && !x.bird, 1 * n(x.bigjaw) + .4 * n(x.quad))],
   ['venomFang', 5, /poison fang|bite|fang|crunch|giftzahn|knirscher|biss/, x => req(x.poison && x.bite)],
+  ['dreamEater', NO],
 ],
 metal: [
   ['s1', 2.8, /metal claw|slash|claw|cut|metallklaue|schlitzer|schnitt/, x => req(x.claw || x.blade || x.wing, 1.2 * n(x.claw) + 1 * n(x.blade))],

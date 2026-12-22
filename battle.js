@@ -114,8 +114,8 @@
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: Infinity, tick: 0.4, blades: 5, bladeCut: 0.15, mult: 0.7, delay: 0.1, vis: 'zBlades', cdFix: 2 }, // v163: 5 Klingen kreisen, jeder Treffer (70 %) verbraucht eine; solange welche kreisen −15 % erlittener Schaden; Abklingzeit (fest 2 s) startet erst nach der letzten Klinge
-      { n: 'Schwertregen', arch: 'multi', range: 90, r: 28, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.45, knock: 6, drop: 'sword', vis: 'sparks' },
-      { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.0, mult: 1.2, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
+      { n: 'Schwertregen', arch: 'multi', range: 90, r: 33, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.6, knock: 6, drop: 'sword', vis: 'sparks' },
+      { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.75, mult: 1.5, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
     ],
     dragon: [
       { n: 'Drachenatem', arch: 'proj', mult: 1.2 }, // v113: 120 %
@@ -297,6 +297,8 @@
     sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, mult: 0.95, knock: 8, from: 'proj', vis: 'sludge' },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
+    // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
+    dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse' },
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 20, delay: 0.7, mult: 1.05, knock: 10, from: 'sky', fall: 'moon', vis: 'moonbeam' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
@@ -347,6 +349,7 @@
   const LOOKS = {
     auraSphere: 'lucario',
     auraSphereM: 'lucario',
+    dreamEater: 'darkrai',
     blaze: 'charmander charmeleon charizard magby magmar magmortar litwick lampent chandelure salandit salazzle sizzlipede centiskorch heatran cyndaquil quilava typhlosion',
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
     phoenix: 'moltres ho-oh fletchling fletchinder talonflame torchic combusken blaziken oricorio',
@@ -446,6 +449,7 @@
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
+      dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
       trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
       sphere: d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
       volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
@@ -454,6 +458,7 @@
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
     if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
@@ -704,7 +709,7 @@
     alive() { return this.slots.filter(f => f && f.alive); }
     // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
     liveList() { return [...this.alive(), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: (f.alive ? this.t : f.koT) - f.enterT })).sort((a, b) => b.f.alive - a.f.alive || b.k - a.k || b.d - a.d || b.time - a.time); }
-    foesOf(a) { return this.alive().filter(x => x !== a && (!this.teams || x.team !== a.team)); }
+    foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.teams || x.team !== a.team)); }
     pickTarget(a) {
       const foes = this.foesOf(a); if (!foes.length) return null;
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
@@ -740,13 +745,13 @@
     }
     move(f, dt) {
       const t = this.t, env = this.env, ox = f.x, oy = f.y;
-      if (t - f.enterT < 0.5 || f.hole) return;
+      if (t - f.enterT < 0.5 || f.hole || f.sh) return;
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (this.offEdge(f)) this.ringOut(f, f.kb.src); else { if (!this.arena.fall) this.clamp(f); if (env) env.kbWalls(f, ox, oy); } f.moving = true; return; }
       if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
-      if (!f.tgt || !f.tgt.alive || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
+      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
       let vx = 0, vy = 0;
       const b = f.tgt, way = env && b ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y), trig = f.trig * (env ? env.rng(f) : 1);
       if (f.dodgeUntil > t) { vx = f.dodgeX * 2.6; vy = f.dodgeY * 2.6; }
@@ -758,7 +763,7 @@
         else { const s = Math.sin(t * 0.9 + f.slot * 1.7) > 0 ? 1 : -1; vx = -uy * 0.35 * s; vy = ux * 0.35 * s; }
       }
       for (const o of this.slots) {
-        if (!o || o === f || !o.alive) continue;
+        if (!o || o === f || !o.alive || o.sh) continue;
         if (this.teams && o === f.tgt) continue; // Teamkampf: zum eigenen Ziel darf man nah heran (Nahkampf, Flächen um sich)
         const dx = (f.x - o.x) / 34, dy = (f.y - o.y) / 30, d = Math.hypot(dx, dy);
         if (d < 1 && d > 0) { vx += dx / d * (1 - d) * 2.2; vy += dy / d * (1 - d) * 2.2; }
@@ -779,6 +784,7 @@
       this.t += dt; const t = this.t;
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
+        if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
         if (f.tick <= t) {
           f.tick = t + 1;
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * BURN_PCT)), 'burn', f.st.burn.src);
@@ -792,7 +798,7 @@
         if (!f.alive) continue;
         this.move(f, dt);
         if (f.moves.length > 1 && !f.duo) this.pickMove(f);
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && f.tgt && f.tgt.alive && !f.tgt.sh && dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt))) { this.attack(f); if (f.duo) this.rollMove(f); else if (f.cur) f.cur.next = f.next; }
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
@@ -804,6 +810,7 @@
       if (teamEnd || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && this.alive().length <= 1)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
         if (this.teams) { this.winTeam = this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
+        for (const f of this.alive()) if (f.sh) this.surface(f);
         for (const f of [...this.alive(), ...this.ko]) f.ringTime = (f.alive ? t : f.koT) - f.enterT; // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
         this.zones.length = 0; this.rocks.length = 0;
@@ -977,7 +984,7 @@
       if (d.leap) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 10); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + delay }; a.leapT0 = t; a.leapT1 = t + delay; } // Sprung aufs Ziel
       let ex, ey;
       if (d.arch === 'dashline') { // durch das Ziel hindurch rasen, im Ring bleiben
-        ex = a.x + ux * d.len; ey = a.y + uy * d.len;
+        const far = d.len * (this.env ? this.env.night(a) : 1); ex = a.x + ux * far; ey = a.y + uy * far;
         [ex, ey] = this.clampXY(ex, ey);
         a.dash = { x: ex, y: ey, until: t + delay };
         if (d.drag) a.drag = { until: t + delay, w: d.w, ux, uy, on: new Map() }; // Vielender: nimmt Gegner auf den Hörnern mit
@@ -990,6 +997,7 @@
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay });
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
+      if (d.vanish && a.alive) { a.sh = { t0: t, until: t + d.vanish, hit: t + delay, x: a.x, y: a.y, b, side: ux < 0 ? -1 : 1, heal: 0 }; a.kb = null; a.dash = null; a.moving = false; } // versinkt im Boden
       this.pending.push({ at: t + delay, a, b, def: d, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
       for (let i = 1; i < (d.volley || 0); i++) { // Salve: weitere Geschosse kurz nacheinander aufs selbe Ziel
         const t0 = t + i * (d.vgap || 0.1);
@@ -1011,17 +1019,19 @@
       }
     }
     // Schweben (v191: gilt für alles, was hochhebt): kann nicht laufen, nicht angreifen, nicht weggestoßen oder mitgezogen werden, nimmt weiter Schaden
-    float(f, dur, keep) { const t = this.t; if (!f.alive) return; if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.floatUntil > this.t || b.item === 'heavy') return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    float(f, dur, keep) { const t = this.t; if (!f.alive || f.sh) return; if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.floatUntil > this.t || b.item === 'heavy') return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
+    surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
     ringOut(f, src) {
-      if (!f.alive) return;
+      if (!f.alive || f.sh) return;
       f.fallT = this.t; f.kb = null;
       if (src && src !== f) src.rings = (src.rings || 0) + 1;
       this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t, abyss: f.abyssT === this.t });
       this.hurt(f, f.hp, 'fall', src);
     }
     hitUnit(a, b, base, def, o = {}) {
-      if (!b.alive) return 0;
+      if (!b.alive || b.sh) return 0;
       const t = this.t, rnd = this.rnd;
       if (!o.self && !o.pop && a !== b && b.st.bubble > t) { // Projektilschild blockt den Angriff ganz und platzt
         b.st.bubble = 0; this.events.push({ e: 'pop', f: b, t, x: b.x, y: b.y });
@@ -1170,7 +1180,7 @@
           break;
         }
         case 'beam': {
-          let len = d.range; // Hindernisse stoppen den Strahl
+          let len = d.range * (this.env ? this.env.night(a) : 1); // Hindernisse stoppen den Strahl
           if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0)) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
@@ -1272,8 +1282,18 @@
           this.shots.push({ a, def: d, k: d.k || a.k, x: a.x, y: a.y, ux: c ? (c.x - a.x) / l : p.ux, uy: c ? (c.y - a.y) / l : p.uy, t0: t });
           return;
         }
+        case 'dream': { // Traumfresser: der Schatten hinter dem Ziel schlägt zu; Heilung erst beim Auftauchen
+          const c = b && b.alive && !b.sh ? b : this.foesOf(a).filter(f => Math.hypot(f.x - p.x, f.y - p.y) < 70).sort((f, g) => Math.hypot(f.x - p.x, f.y - p.y) - Math.hypot(g.x - p.x, g.y - p.y))[0];
+          if (!c) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
+          if (a.sh) a.sh.b = c;
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: d.k, x: c.x, y: c.y, r: 14, t });
+          const had = c.hp + (c.barrier || 0), hd = Math.min(had, this.hitUnit(a, c, a.dmg * d.mult, d, { fx: 1 })), h = Math.round(hd * d.drain);
+          if (hd > 0 && this.env) this.env.touch(d.k || a.k, c.x, c.y, 8, a, d);
+          if (h > 0) { this.events.push({ e: 'dreamDrain', a, x: c.x, y: c.y, t }); if (a.sh) a.sh.heal = h; else this.heal(a, h); }
+          return;
+        }
         case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
-          if (!b || !b.alive) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
+          if (!b || !b.alive || b.sh) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
           const end = t + d.chain + d.split;
           b.chainT = t; b.splitT = t + d.chain; b.splitUntil = end; b.kb = null; b.dash = null;
           b.st.root = Math.max(b.st.root || 0, end);
@@ -1315,7 +1335,7 @@
           for (let i = 0; i < d.cnt && cur; i++) {
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
             this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); m *= 0.75; hits++;
-            const from = cur; cur = this.alive().filter(f => !done.has(f) && (!this.teams || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
+            const from = cur; cur = this.alive().filter(f => !f.sh && !done.has(f) && (!this.teams || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
           }
           this.events.push({ e: 'strike', def: d, vis: 'chain', k: a.k, pts, t }); if (this.env) for (const q of pts.slice(1)) this.env.touch(d.k || a.k, q.x, q.y, 8, a, d);
           break;
@@ -1326,7 +1346,7 @@
       if (d.selfShield && hits && a.alive) { a.st.shield = t + d.selfShield; this.events.push({ e: 'shield', f: a, t }); }
     }
     hurt(b, d, kind, a) {
-      if (!b.alive) return;
+      if (!b.alive || b.sh) return;
       if (DOT_KINDS.has(kind)) { const g = this.guardOf(b); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
@@ -1512,6 +1532,10 @@
           this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
+        } else if (ev.e === 'rise') {
+          this.burst(ev.x, ev.y, 22, ['#150820', '#2b1240', '#6a2ec8', '#8a4dff'], 45, 0.6, 30, 2);
+        } else if (ev.e === 'dreamDrain') { // Traumfunken fliegen vom Ziel zu Darkrai
+          const h = ev.a.sh || ev.a; for (let i = 0; i < 18; i++) { const T = 0.45 + Math.random() * 0.35, sx = ev.x + (Math.random() - 0.5) * 20, sy = ev.y - 14 + (Math.random() - 0.5) * 18; this.part(sx, sy, (h.x - sx) / T, (h.y - sy) / T, T, ['#ff8ae0', '#c9a8ff', '#7ff0ff'][i % 3], i % 3 ? 2 : 1); }
         } else if (ev.e === 'cleanse') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 14, ['#ffffff', '#c8ffb0', '#7ad84a', '#aef0ff'], 30, 0.6, -30); this.num(x, y - 30, 'GEREINIGT', '#a6f08a');
         } else if (ev.e === 'evade') {
@@ -1661,7 +1685,8 @@
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = 0.35 * (1 - (t - g.t) / 0.18); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
-        if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
+        for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
+        if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
@@ -2135,7 +2160,35 @@
       if (s > 5) { this.R('#ff5ad8', x + dx * s * 0.12 - 1, y - 2, 2, 3); this.R('#ff5ad8', x + dx * s * 0.6 - 1, y - 2, 2, 3); }
       this.ringPx(x, y, s * 1.5, s * 1.5, '#c9a8ff', 0.5);
     }
+    // Traumfresser: Karte versinkt in einer Schattenpfütze bzw. steigt wieder daraus auf
+    drawSunk(f, t) {
+      const s = f.sh, X = Math.round(s ? s.x : f.x), Y = Math.round(s ? s.y : f.y), g = this.ctx, H = (f.elite ? 42 : 28) + 8, W2 = f.elite ? 30 : 20;
+      const q = s ? Math.min(1, (t - s.t0) / 0.38) : 1 - Math.min(1, (t - f.riseT) / 0.5), k = q * q * (3 - 2 * q); // 0 = oben, 1 = ganz im Boden
+      const pud = s ? (q < 1 ? q : Math.max(0.35, 1 - (t - s.t0 - 0.38) * 1.6) + 0.06 * Math.sin(t * 9)) : Math.min(1, q * 2.2), pr = W2 * (0.35 + 0.75 * pud);
+      g.globalAlpha = 0.35 * pud; this.disc(X, Y + 2, pr * 1.35, '#8a4dff', pr * 0.5); g.globalAlpha = Math.min(1, pud * 1.4); this.disc(X, Y + 2, pr, '#150820', pr * 0.36); this.disc(X, Y + 2, pr * 0.65, '#000000', pr * 0.22); g.globalAlpha = 1;
+      if (q < 1) {
+        g.save(); g.beginPath(); g.rect(X - 60, Y - 140, 120, 143); g.clip(); g.translate(0, Math.round(k * H)); this.drawFighter(f, t);
+        g.globalAlpha = Math.min(0.92, k * 1.3); g.fillStyle = '#150820'; g.fillRect(f.bx, f.by, f.bw, f.bh); // wird zum Schatten
+        if (k > 0.25) { g.globalAlpha = Math.min(1, k * 1.5); this.R('#7ff0ff', X - 7, f.by + 9, 4, 2); this.R('#7ff0ff', X + 4, f.by + 9, 4, 2); }
+        g.restore(); g.globalAlpha = 1;
+        for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1, hh = (7 + 7 * Math.abs(Math.sin(i * 1.7 + t * 9))) * Math.min(1, pud * 1.3); for (let j = 0; j < hh; j++) this.R(j > hh - 3 ? '#8a4dff' : '#150820', X + a * pr * 0.95 + Math.sin(t * 8 + i + j * 0.35) * 2, Y + 3 - j, j < hh * 0.5 ? 3 : 2, 1); } // Schattenflammen am Rand
+        if (Math.random() < 0.6) this.part(X + (Math.random() - 0.5) * pr * 1.8, Y, (Math.random() - 0.5) * 8, -22 - Math.random() * 25, 0.6, Math.random() < 0.5 ? '#8a4dff' : '#2b1240', 2);
+      }
+    }
+    // Kleiner Schatten mit leuchtenden Augen: wächst schräg hinter dem Ziel aus dem Boden, beugt sich vor, schlägt zu, versinkt
+    dreamShade(s, b, t) {
+      const p0 = s.t0 + 0.25, up = Math.max(0, Math.min(1, (t - p0) / 0.35)), down = Math.max(0, Math.min(1, (t - s.hit - 0.15) / 0.4)), k = up * (1 - down) ; if (t < p0 || down >= 1) return;
+      const g = this.ctx, hit = Math.max(0, 1 - Math.abs(t - s.hit) / 0.14), w2 = b.elite ? 26 : 17, x = b.x + s.side * (w2 + 1 - hit * 7), y = b.y - 5, hh = 40 * k, lean = -s.side * (4 + hit * 8);
+      g.globalAlpha = 0.9 * Math.min(1, k * 2 + 0.2); this.disc(x, y + 1, 12, '#8a4dff', 4); this.disc(x, y + 1, 10, '#0a0414', 3); g.globalAlpha = 1;
+      const at = v => x + lean * v * v + Math.sin(t * 7 + v * 5) * 1.2 * (1 - v);
+      for (let j = 0; j < hh; j++) { const v = j / 40, top = hh - j, w = Math.max(1, (v < 0.55 ? 7 - v * 5 : 7.5) * (top < 6 ? Math.sqrt(top / 6) : 1)); this.R('#6a2ec8', at(v) - w - 1, y - j, w * 2 + 2, 1); }
+      for (let j = 0; j < hh - 1; j++) { const v = j / 40, top = hh - j, w = Math.max(0.5, (v < 0.55 ? 7 - v * 5 : 7.5) * (top < 6 ? Math.sqrt(top / 6) : 1)); this.R('#0a0414', at(v) - w, y - j, w * 2, 1); }
+      if (hh > 12) { const v = (hh - 8) / 40, ex = at(v), ey = y - hh + 8, gl = hit > 0.2 ? '#ffffff' : '#7ff0ff'; g.globalAlpha = 0.35; this.disc(ex, ey, 9, '#3fc8ff', 5); g.globalAlpha = 1; this.R(gl, ex - 5, ey, 4, 2); this.R(gl, ex + 2, ey, 4, 2); this.R(gl, ex - 5, ey - 1, 2, 1); this.R(gl, ex + 4, ey - 1, 2, 1); this.R('#ff3a5a', ex - 3, ey, 1, 2); this.R('#ff3a5a', ex + 3, ey, 1, 2); }
+      if (hh > 26) for (const o of [0, 1]) { const ax = at(0.55) - s.side * (6 + hit * 14), ay = y - hh * 0.55 - o * 7 + hit * 4; this.linePx(at(0.5), y - hh * 0.5 - o * 3, ax, ay, '#0a0414', 3); for (let c = -1; c <= 1; c++) this.R('#c9a8ff', ax - s.side * 2, ay + c * 2, 2, 1); } // Arme mit Krallen
+      if (Math.random() < 0.5) this.part(x + (Math.random() - 0.5) * 16, y - Math.random() * hh, 0, -14, 0.5, '#6a2ec8', 1);
+    }
     drawCast(c, t) {
+      if (c.def.arch === 'dream') return; // zeichnen drawSunk und dreamShade
       if (c.def.arch === 'sphere') { // lädt an Lucarios Platz auf und wird langsam größer
         if (!c.a.alive) return;
         const q = Math.min(1, (t - c.t0) / (c.t1 - c.t0)), x = c.a.x + c.ux * 13, y = c.a.y - 15 + c.uy * 8, an = Math.random() * 6.28;

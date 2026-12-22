@@ -211,7 +211,7 @@
     later(at, fn) { this.q.push({ at, fn }); }
     // Warnkreis am Boden, danach Einschlag
     warn(x, y, r, dur, kind, fn) { const t = this.sim.t, d = { x, y, r, t0: t, t1: t + dur, kind }; this.danger.push(d); this.later(t + dur, () => { this.ev('impact', { x, y, r, kind }); fn(this.near(x, y, r)); }); return d; }
-    near(x, y, r) { return this.sim.alive().filter(f => ell(f.x, f.y, x, y) <= r); }
+    near(x, y, r) { return this.sim.alive().filter(f => !f.sh && ell(f.x, f.y, x, y) <= r); }
     // wirkt die Fläche gerade? off = harmlos (erstarrt, gefroren, eingefahren)
     flag(h) { h.off = h.st === 'crust' || h.st === 'ice' || h.st === 'burnt' || h.st === 'down'; h.slick = h.st === 'ice'; }
     set(h, st, dur, a) { h.st = st; h.until = dur ? this.sim.t + dur : 0; h.a = a || null; h.cd = this.sim.t + 0.8; this.flag(h); }
@@ -311,7 +311,7 @@
 
     // ---- je Rechenschritt ----
     step(dt) {
-      const S = this.sim, t = S.t, A = this.A, al = S.alive();
+      const S = this.sim, t = S.t, A = this.A, al = S.alive().filter(f => !f.sh); // im Boden versunken (Traumfresser): Umgebung wirkt nicht
       if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
@@ -400,7 +400,8 @@
     }
     // Nahkampf reicht nicht durch Mauern
     reach(f, b) { return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
-    rng(f) { const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
+    night(f) { return this.wx && this.wx.k === 'dark' && f.ck === 'dark' ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
+    rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
     speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && f.ck !== 'ice' ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4); }
