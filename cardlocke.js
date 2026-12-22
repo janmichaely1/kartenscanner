@@ -28,7 +28,6 @@
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
   const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2']; // Glücksrad: 9 gleich große Felder (Reihenfolge wie ClArt.WHEEL_SEG)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
-  const EX_MALUS = 0.8;
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
   // Entwicklungssteine je Typ (englische Typnamen wie in den Kartendaten)
@@ -119,11 +118,11 @@
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
   const rarTier = r => B.rarTier(r);
-  function power(c) { const b = B.rarMul(c) * (c.ex ? EX_MALUS : 1); return (c.hp || 60) * B.effDmg(c) * b * b; }
+  function power(c) { const b = B.rarMul(c) * B.exMul(c); return (c.hp || 60) * B.effDmg(c) * b * b; }
   // Super Art Rares (2 Sterne) werden ohne ihren Seltenheitsbonus eingeordnet: sie können dadurch vergleichsweise früh auftauchen,
   // bleiben aber durch STAR_CHANCE und TIER_CHANCE (Gold) sehr selten. Im Kampf zählt der volle Bonus.
   const SAR_EARLY = c => (c.stars || 0) >= 2;
-  function rankPower(c) { if (!SAR_EARLY(c)) return power(c); const b = c.ex ? EX_MALUS : 1; return (c.hp || 60) * B.effDmg(c) * b * b; }
+  function rankPower(c) { if (!SAR_EARLY(c)) return power(c); const b = B.exMul(c); return (c.hp || 60) * B.effDmg(c) * b * b; }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && !c.noPool && c.id).map(c => ({ ...c, power: rankPower(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
