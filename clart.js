@@ -30,6 +30,15 @@
     wheel: rays('#7dff8a') +
       '<g class="evSpin" style="transform-origin:60px 44px"><circle cx="60" cy="44" r="30" fill="#3ddc84"/><path d="M60 44 L60 14 A30 30 0 0 1 90 44Z" fill="#ffd84a"/><path d="M60 44 L90 44 A30 30 0 0 1 60 74Z" fill="#ff9a3c"/><path d="M60 44 L60 74 A30 30 0 0 1 30 44Z" fill="#4a2280"/>' +
       '<circle cx="60" cy="44" r="30" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="44" r="5" fill="#fff"/></g><path d="M60 8 l-6 -6 h12z" fill="#fff" stroke="#333"/>' + spark(18, 66, 5) + spark(102, 22, 5),
+    daycare: rays('#ffd59a') + // Pension: gemütliches Haus mit Herz-Schild, Zaun und Ei
+      '<ellipse cx="60" cy="85" rx="48" ry="4" fill="#000" opacity=".3"/><rect x="26" y="38" width="62" height="45" fill="#fbecc8" stroke="#7a5a3a" stroke-width="2"/>' +
+      '<path d="M18 40 L57 12 L96 40Z" fill="#c0623a" stroke="#6a2e14" stroke-width="2" stroke-linejoin="round"/><rect x="74" y="16" width="8" height="14" fill="#9a4a2a" stroke="#6a2e14" stroke-width="1.5"/>' +
+      '<rect x="50" y="58" width="16" height="25" rx="7" fill="#8a5a34" stroke="#5a3418" stroke-width="2"/><circle cx="62" cy="71" r="1.6" fill="#ffd84a"/>' +
+      '<rect x="31" y="49" width="13" height="12" rx="1" fill="#a8e0ff" stroke="#5a3418" stroke-width="1.5"/><rect x="71" y="49" width="13" height="12" rx="1" fill="#a8e0ff" stroke="#5a3418" stroke-width="1.5"/>' +
+      '<g class="evBob"><path d="M57 34 c-6 -6 -12 1 -6 6 l6 5 l6 -5 c6 -5 0 -12 -6 -6Z" fill="#ff5a8a" stroke="#8a1a3a" stroke-width="1.5"/></g>' +
+      '<path d="M92 83 V66 M100 83 V66 M108 83 V66 M89 71 H111 M89 78 H111" stroke="#fff6e0" stroke-width="3" stroke-linecap="round"/>' +
+      '<ellipse cx="14" cy="76" rx="7" ry="9" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.5"/><path d="M8 74 q3 -3 6 0 q3 3 6 0" fill="none" stroke="#3ddc84" stroke-width="2"/>' +
+      spark(100, 22, 5) + spark(18, 30, 4),
     shop: rays('#ff8a8a') + // Pokémon-Center: weißes Haus, rotes Dach mit Pokéball, blaues Shop-Schild, Glastür
       '<ellipse cx="60" cy="85" rx="46" ry="4" fill="#000" opacity=".3"/><rect x="16" y="34" width="88" height="49" fill="#f6f3ec" stroke="#7a6a64" stroke-width="2"/>' +
       '<rect x="16" y="76" width="88" height="7" fill="#e8343c"/><rect x="22" y="46" width="18" height="14" rx="1" fill="#a8e0ff" stroke="#3a6a8a" stroke-width="1.5"/><rect x="80" y="46" width="18" height="14" rx="1" fill="#a8e0ff" stroke="#3a6a8a" stroke-width="1.5"/>' +

@@ -6,7 +6,7 @@
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.9, 0.8, 0.7]; // je Rahmenfarbe: grau, grün, blau −10 %, gelb −10 %, lila −20 %, gold −30 %
   const SHINY_RATE = 0.004, EVENT_RATE = 0.075, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik']; // weitere Events hier ergänzen
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rival']; // weitere Events hier ergänzen
   const EVENT_SHARE = { flunschlik: 0.02 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
   function pickEvent(rnd) {
     let x = rnd();
@@ -60,6 +60,15 @@
     christoph: { n: 'Christoph', img: 'christoph.webp',
       fixed: { level: 5, shiny: true, noEvolve: true, card: { id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
       s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und Schaden.' }
+  };
+  // Rivalenkampf (Event): Sprüche der Trainer als Gegner
+  const RIVAL_TALK = {
+    volkner: { q: 'Mir war langweilig. Mal sehen, ob du mich unter Strom setzen kannst!', win: 'Endlich mal Spannung! Danke für den Kampf.', lose: 'Hm. Doch wieder langweilig.' },
+    lee: { q: 'Ein Schwarzgurt kneift nie. Verbeugen, und los!', win: 'Starker Stand, starker Schlag. Ich verneige mich.', lose: 'Mehr Training! Hundert Tritte, dann komm wieder.' },
+    marinus: { q: 'Spürst du die Brandung? Gleich rollt sie über dich hinweg!', win: 'Du hast die Welle geritten. Respekt!', lose: 'Weggespült. Die See verzeiht nichts.' },
+    breeder: { q: 'Meine Kleinen brauchen Auslauf. Du kommst gerade recht!', win: 'Gut gemacht! Meine Lieblinge brauchen jetzt ein Nickerchen.', lose: 'Siehst du? Viel Liebe und gutes Futter!' },
+    duo: { q: 'Schwert und Schild! Zu zweit sind wir unbesiegbar!', win: 'Unmöglich … unsere Formation!', lose: 'Ha! Das Schwert trifft, der Schild hält!' },
+    christoph: { q: 'Mein Flemmli ★ brennt heller als alles, was du hast!', win: 'Mein Flemmli … braucht eine Pause.', lose: 'Siehst du das Leuchten? Das ist Training!' }
   };
   const OWN_BOOST = 2, isTorchicLine = c => /\b(torchic|combusken|blaziken|flemmli|jungglut|lohgock)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const trainerOf = run => (run && TRAINERS[run.trainer]) || null;
@@ -211,7 +220,7 @@
       if (--run.start.left <= 0) { run.start = null; nextPhase(run); }
       return 'add';
     }
-    const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id); // auch Bank-Karten steigen auf
+    const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id) || careMembers(run).find(m => m.id === pick.id); // auch Bank- und Pensions-Karten steigen auf
     if (have) { have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return 'levelup'; }
     if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, run.team.length || run.wins ? 1 : START_LEVEL)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
     if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, 1); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
@@ -237,21 +246,23 @@
     return run.gym;
   }
   // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
-  const gymNeed = run => run.gym ? Math.min(run.gym.n || GYM_MAX, run.team.length + (run.bank || []).length) : 0;
+  const duel = run => run.rival || run.gym; // Kampf mit Kämpferwahl: Rivale (Event) zuerst, sonst Arenaleiter
+  const gymNeed = run => duel(run) ? Math.min(duel(run).n || GYM_MAX, run.team.length + (run.bank || []).length) : 0;
   function toggleGymPick(run, id) {
-    if (!run.gym) return false;
-    const pk = run.gym.pick = run.gym.pick || [], i = pk.indexOf(id);
+    const g = duel(run); if (!g) return false;
+    const pk = g.pick = g.pick || [], i = pk.indexOf(id);
     if (i >= 0) { pk.splice(i, 1); return true; }
     if (pk.length >= gymNeed(run) || ![...run.team, ...(run.bank || [])].some(m => m.id === id)) return false;
     pk.push(id); return true;
   }
   function gymReady(run) {
-    if (!run.gym) return false;
-    const own = new Set([...run.team, ...(run.bank || [])].map(m => m.id)); run.gym.pick = (run.gym.pick || []).filter(id => own.has(id)); // weg sind weg
-    return gymNeed(run) > 0 && run.gym.pick.length === gymNeed(run);
+    const g = duel(run); if (!g) return false;
+    const own = new Set([...run.team, ...(run.bank || [])].map(m => m.id)); g.pick = (g.pick || []).filter(id => own.has(id)); // weg sind weg
+    return gymNeed(run) > 0 && g.pick.length === gymNeed(run);
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
+    if (run.rival) return run.rival.team.map(e => ({ ...e })); // Rivalenkampf: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
@@ -277,6 +288,7 @@
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
+    const careBack = careReturn(run);
     if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
     const event = won >= EVENT_FROM && rnd() < eventChance(run) ? pickEvent(rnd) : null;
     if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +3 %
@@ -290,7 +302,7 @@
     if (wasGym || wasElite) { // Teambooster: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost';
     }
-    return { event, gymNext, elite: run.elite, levelUps, arenaChanged, boost };
+    return { event, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
@@ -321,6 +333,71 @@
   function endEvent(run) { run.event = null; run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
   const maxLosses = run => run.mode === 'nuzlocke' ? 1 : 3 + (run.extraLives || 0);
   // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
+  // Pension (Event): Karte bleibt 3–7 gewonnene Kämpfe weg und kommt mit genauso vielen Level mehr zurück
+  const CARE_MIN = 3, CARE_MAX = 7;
+  function careMembers(run) { return (run.daycare || []).map(d => d.m); }
+  const careOk = (run, idx) => idx < 0 ? !!at(run, idx) : !!run.team[idx] && run.team.length > 1; // im Team bleibt mindestens 1
+  function toCare(run, idx, rnd) {
+    if (!careOk(run, idx)) return null;
+    const m = at(run, idx), n = CARE_MIN + Math.floor(rnd() * (CARE_MAX - CARE_MIN + 1));
+    dropAt(run, idx); (run.daycare = run.daycare || []).push({ m, n, back: (run.wins || 0) + n });
+    return m;
+  }
+  function careReturn(run) { // nach jedem Sieg: fällige Karten zurück ins Team, sonst in den Pokéball; ist beides voll, wartet sie
+    const back = [];
+    for (const d of [...(run.daycare || [])]) {
+      if ((run.wins || 0) < d.back) continue;
+      const room = run.team.length < MAX_TEAM ? run.team : (run.bank = run.bank || []).length < MAX_BANK ? run.bank : null;
+      if (!room) continue;
+      d.m.level += d.n; room.push(d.m); back.push({ id: d.m.id, n: d.n, level: d.m.level, bank: room === run.bank });
+      run.daycare.splice(run.daycare.indexOf(d), 1);
+    }
+    if (run.daycare && !run.daycare.length) delete run.daycare;
+    return back;
+  }
+  // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
+  function rivalTeam(run, ranked, tr, rnd) {
+    const c = curve(run.stage), lv = c.lvl + 1, n = Math.max(2, Math.min(6, 2 + Math.floor(run.stage / 12)));
+    const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
+    const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
+    const T = TRAINERS[tr];
+    switch (tr) {
+      case 'volkner': case 'lee': case 'marinus': return pick(typed(T.start.type), n, 0.1, true).map(x => ({ id: x.id, level: lv }));
+      case 'breeder': return pick(ranked, Math.min(6, n + 2), 0, false).map(x => ({ id: x.id, level: Math.max(1, lv - 2) })); // viele verschiedene, etwas schwächer
+      case 'duo': return pick(ranked, 2, 0.15, false).map(x => ({ id: x.id, level: lv + 3 })); // nur 2, dafür stark: Platz 1 Larry, Platz 2 Jarry
+      case 'christoph': { // Flemmli ★ plus Feuer-Karten, die Flemmli-Reihe zuerst
+        const fx = T.fixed, line = ranked.filter(isTorchicLine), rest = pick(typed('Fire').filter(x => !isTorchicLine(x)), n - 1, 0.1, true);
+        const mates = [...pick(line, Math.min(line.length, n - 1), 0.1, false), ...rest].slice(0, n - 1);
+        return [{ id: fx.card.id, level: lv + 2, shiny: true }, ...mates.map(x => ({ id: x.id, level: lv }))];
+      }
+    }
+    return pick(ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv }));
+  }
+  function rivalEvent(run, ranked, rnd) {
+    const keys = Object.keys(TRAINERS), tr = pickOne(keys, rnd);
+    return { tr, team: rivalTeam(run, ranked, tr, rnd) };
+  }
+  function acceptRival(run) {
+    const e = run.event; if (!e || e.type !== 'rival' || !e.team) return false;
+    run.rival = { tr: e.tr, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight'; return true;
+  }
+  // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Teambooster. Niederlage: Kämpfer −1 Level, kein Leben weg.
+  function afterRival(run, res, won, rnd) {
+    const pick = new Set(run.rival.pick || []), levelUps = [];
+    for (const m of [...run.team, ...(run.bank || [])]) {
+      const k = (res && res.kills && res.kills[m.id]) || 0;
+      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
+      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+      if (pick.has(m.id)) m.level = won ? m.level + 1 : Math.max(1, m.level - 1);
+    }
+    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
+    if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift()); // ohne Team holt der Pokéball eine Karte nach
+    const tr = run.rival.tr; run.rival = null;
+    run.phase = run.team.length ? 'fight' : 'pick';
+    let boost = null;
+    if (won) { boost = run.boost = { offer: boostOffer(run, rnd, !!(res && res.pika), res && res.types), next: run.phase }; run.phase = 'boost'; }
+    return { tr, won, levelUps, boost };
+  }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
@@ -344,7 +421,7 @@
     const m = at(run, idx); if (!m) return false;
     m.item = key; return true;
   }
-  const teamIds = run => new Set([...run.team, ...(run.bank || [])].map(m => m.id)); // Team und Bank
+  const teamIds = run => new Set([...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.id)); // Team, Bank und Pension
   // Bank: bis zu 3 Karten ruhen (kämpfen nicht, behalten Level, Item, Attacken); im Team bleibt immer mindestens 1
   function toBank(run, idx) {
     run.bank = run.bank || [];
@@ -428,7 +505,7 @@
     }
     return n;
   }
-  const levelsOf = run => new Map([...(run.team || []), ...(run.bank || [])].map(m => [m.id, m.level]));
+  const levelsOf = run => new Map([...(run.team || []), ...(run.bank || []), ...careMembers(run)].map(m => [m.id, m.level])); // Pension mit: kommt sie zurück, zählen ihre Level fürs Attacken-Lernen
   // Antwort auf die erste wartende Attacke: replaceIdx null = dazulernen (nur bei 1 Attacke), 0/1 = ersetzen, -1 = ablehnen
   function answerLearn(run, replaceIdx) {
     const q = (run.learnQ || [])[0]; if (!q) return false;
@@ -496,7 +573,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
