@@ -204,7 +204,7 @@
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.97, knock: 12, vis: 'phantomDash' },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
-      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 17, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
+      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 25, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
       { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
@@ -2811,7 +2811,7 @@
           for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2 + s.seed; for (let k = 0; k < r * 1.6; k += 2) this.R(k % 6 < 2 ? '#8a4dff' : '#150820', x + Math.cos(a0) * (hr + k), y + Math.sin(a0) * (hr + k) * 0.5, 2, 1); }
           const rise = Math.min(1, p / 0.35) * (p > 0.75 ? Math.max(0, (1 - p) / 0.25) : 1);
           for (let i = 0; i < 5; i++) {
-            const hx = x - 16 + i * 8 + Math.sin(i * 2.3 + s.seed) * 2, h = rise * (22 + (i % 2) * 14 + (i === 2 ? 10 : 0)), bend = Math.sin(t * 6 + i) * 2 * rise; if (h < 2) continue;
+            const hx = x + (i - 2) * r * 0.43 + Math.sin(i * 2.3 + s.seed) * 2, h = rise * (22 + (i % 2) * 14 + (i === 2 ? 10 : 0)), bend = Math.sin(t * 6 + i) * 2 * rise; if (h < 2) continue;
             for (let k = 0; k < h; k++) { const wx = hx + bend * (k / h); this.R('#0a0414', wx - 1, y - k, 5, 1); this.R(k % 3 ? '#2b1240' : '#4a2280', wx, y - k, 3, 1); }
             const tx = hx + bend, ty = y - h; // Hand mit Krallen
             this.R('#0a0414', tx - 3, ty - 3, 9, 4); for (let f = 0; f < 4; f++) { this.R('#0a0414', tx - 3 + f * 2.5, ty - 8, 2, 6); this.R('#c9a8ff', tx - 3 + f * 2.5, ty - 9, 1, 1); } this.R('#8a4dff', tx, ty - 2, 3, 1);
