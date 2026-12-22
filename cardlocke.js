@@ -627,6 +627,11 @@
     if (!run.arenaUp || run.arenaUp.id !== id) run.arenaUp = { id, off: B.AR.rollOff(id, rnd || Math.random) };
     return run.arenaUp.off;
   }
+  // Wetter (v198): ohne Wetter wird zu Beginn jedes Kampfes neu gewürfelt (Chance je Arena), sonst hält es an. Nach jedem Kampf hört es zu 20 % auf, beim Arenawechsel immer
+  const WX_END = 0.2;
+  function arenaWx(run, rnd) { arenaOff(run, rnd); const U = run.arenaUp; if (!U.wx) U.wx = B.AR.rollWx(U.id, rnd || Math.random); return U.wx; }
+  const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
+  function wxAfter(run, rnd) { const k = curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes bleibt weg, bis man die Arena neu betritt
   function arenaLost(run, sim) { if (run.arenaUp && run.arenaUp.id === sim.arenaId) run.arenaUp.off = [...new Set([...run.arenaUp.off, ...B.AR.lostKeys(sim)])]; }
   // Energie-Bonus je Attackentyp: {fire: 0.2, …}; Wasser-Energie gilt auch für Eis-Attacken
@@ -639,7 +644,7 @@
   const api = {
     TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

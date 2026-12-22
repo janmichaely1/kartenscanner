@@ -24,60 +24,60 @@
       slab: { x0: 88, x1: 128, y: 196, rx: 13, ry: 8, T: 9 },
       geys: [{ x: 62, y: 262, r: 16, kind: 'lava', T: 11, off: 3 }, { x: 154, y: 138, r: 16, kind: 'lava', T: 11, off: 8.5 }],
       obst: [o(70, 126, 8, 'basalt', 170), o(200, 180, 8, 'basalt', 170), o(16, 220, 8, 'basalt', 170), o(146, 274, 8, 'basalt', 170), o(44, 196, 6, 'firecr', 70, { boom: 'fire' }), o(172, 204, 6, 'firecr', 70, { boom: 'fire' }), o(110, 142, 6, 'firecr', 70, { boom: 'fire' }), o(106, 258, 6, 'firecr', 70, { boom: 'fire' })],
-      ev: ['meteor', 'quake'], tags: 'Lava, Geysire, Glutkristalle, Meteoriten',
+      ev: ['meteor', 'quake'], wx: { p: 0.1, k: ['sun'] }, tags: 'Lava, Geysire, Glutkristalle, Meteoriten',
       feat: ['Lava verbrennt. Wasser und Eis lassen sie kurz erstarren.', 'Eine Steinscholle treibt über die Lava und trägt sicher hinüber.', 'Glutkristalle explodieren, wenn sie zerbrechen.', 'Lavageysire kündigen sich mit Blubbern an.', 'Meteoriten und Erdbeben.'] },
     forest: { n: 'Waldlichtung', em: '🌲', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 50, y: 226, rx: 28, ry: 14 }, { x: 166, y: 166, rx: 28, ry: 14 }, { x: 110, y: 270, rx: 24, ry: 12 }, { x: 106, y: 122, rx: 24, ry: 12 }],
       haz: [{ k: 'shallow', x: 172, y: 258, rx: 22, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 46, y: 134, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 166, 8, 'tree', 130), o(176, 226, 8, 'tree', 130), o(146, 128, 8, 'tree', 130), o(70, 262, 8, 'tree', 130), o(8, 204, 8, 'tree', 130), o(208, 190, 8, 'tree', 130), o(108, 196, 7, 'berrybush', 70, { loot: 'heal' }), o(136, 232, 6, 'toxic', 80), o(80, 160, 5, 'vine', 70), o(188, 142, 9, 'rootgate', 110, { secret: 'spring', only: ['fire', 'grass', 'fighting', 'metal'] })],
-      ev: ['wind', 'sunbeam', 'rain'], tags: 'Bäume, hohes Gras, Giftpflanze, Ranken',
+      ev: ['wind', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'fog'] }, tags: 'Bäume, hohes Gras, Giftpflanze, Ranken',
       feat: ['Feuer entzündet hohes Gras und Bäume, Wasser löscht.', 'Hohes Gras versteckt: Geschosse gehen öfter daneben.', 'Bäume kippen um und treffen alle darunter.', 'Giftpflanze und Ranke greifen an, wer zu nah kommt.', 'Hinter den Wurzeln liegt eine Heilquelle (Feuer, Pflanze, Kampf oder Metall öffnet sie).'] },
     temple: { n: 'Tempelruine', em: '🗿', fall: true, view: BIG, feet: { p: [[48, 96], [168, 96], [216, 142], [216, 246], [168, 292], [48, 292], [0, 246], [0, 142]] },
       edge: { p: [[42, 84], [174, 84], [228, 136], [228, 252], [174, 304], [42, 304], [-12, 252], [-12, 136]] },
       obst: [o(56, 146, 7, 'pillar', 120, { topple: true }), o(160, 146, 7, 'pillar', 120, { topple: true }), o(56, 244, 7, 'pillar', 120, { topple: true }), o(160, 244, 7, 'pillar', 120, { topple: true }), o(108, 118, 8, 'statue', 180), o(108, 274, 8, 'statue', 180), o(38, 194, 7, 'mirror', 160, { mirror: true }), o(178, 194, 7, 'mirror', 160, { mirror: true })],
       crumb: [{ x: 82, y: 170, r: 11 }, { x: 134, y: 170, r: 11 }, { x: 82, y: 222, r: 11 }, { x: 134, y: 222, r: 11 }],
       ports: [{ a: [30, 154], b: [186, 236], c: 'sun' }], bubble: { x: 108, y: 194, ax: 58, ay: 40, r: 24, T: 26 },
-      ev: ['sandstorm', 'quake'], tags: 'Spiegel, Teleporter, Zeitblase, brüchiger Boden',
-      feat: ['Spiegel werfen Geschosse und Strahlen auf einen Gegner zurück.', 'Sonnentore bringen dich auf die andere Seite.', 'In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um. Sandstürme verkürzen die Reichweite.'] },
+      ev: ['quake'], wx: { p: 0.15, k: ['sandstorm', 'sun'] }, tags: 'Spiegel, Teleporter, Zeitblase, brüchiger Boden',
+      feat: ['Spiegel werfen Geschosse und Strahlen auf einen Gegner zurück.', 'Sonnentore bringen dich auf die andere Seite.', 'In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um, auch bei Erdbeben.'] },
     glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: BIG, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
       haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice', fix: true }],
       obst: [o(40, 160, 7, 'pine', 120), o(176, 236, 7, 'pine', 120), o(18, 222, 7, 'pine', 120), o(160, 142, 7, 'snowman', 100, { loot: 'shield' }), o(80, 128, 6, 'icecr', 70, { boom: 'ice' }), o(136, 268, 6, 'icecr', 70, { boom: 'ice' }), o(56, 254, 6, 'crystal', 90), o(200, 174, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
-      ev: ['blizzard', 'icefall'], tags: 'zugefrorener See, Frostkristalle, Schneesturm',
-      feat: ['Rückstoß rutscht hier weiter.', 'Feuer schmilzt den See, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Schneestürme und Eiszapfen.'] },
+      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zugefrorener See, Frostkristalle, Eiszapfen',
+      feat: ['Rückstoß rutscht hier weiter.', 'Feuer schmilzt den See, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
     bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, view: HUGE, feet: { p: [[-24, 138], [240, 138], [240, 240], [-24, 240]] }, edge: { p: [[-40, 126], [256, 126], [256, 252], [-40, 252]] },
       obst: [o(48, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(168, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(-6, 160, 6, 'lantern', 90, { boom: 'fire', small: true }), o(222, 218, 6, 'lantern', 90, { boom: 'fire', small: true }), o(108, 154, 6, 'coil', 200)],
       crumb: [{ x: 18, y: 214, r: 11 }, { x: 78, y: 170, r: 11 }, { x: 108, y: 216, r: 11 }, { x: 138, y: 206, r: 11 }, { x: 198, y: 164, r: 11 }],
-      ev: ['wind', 'storm'], tags: 'einstürzende Bohlen, Blitzableiter, Sturmböen',
+      ev: ['wind'], wx: { p: 0.15, k: ['storm', 'rain', 'fog'] }, tags: 'einstürzende Bohlen, Blitzableiter, Sturmböen',
       feat: ['Lockere Bohlen brechen unter Gewicht ein. Wer hindurchfällt, landet mit Schaden woanders.', 'Elektro lädt den Blitzableiter: Er trifft Gegner in der Nähe.', 'Böen schieben alle ein Stück, stoßen aber niemanden hinunter.', 'Laternen gehen in Flammen auf.', 'Wer über den Rand gestoßen wird, fällt.'] },
     graveyard: { n: 'Geisterfriedhof', em: '🪦', fall: false, view: BIG, feet: { p: [[24, 98], [160, 92], [222, 146], [214, 268], [86, 304], [-10, 216]] },
       haz: [{ k: 'swamp', x: 154, y: 250, rx: 28, ry: 15, dps: 0.03, slow: true }],
       obst: [o(56, 142, 7, 'grave', 110, { ghost: true }), o(158, 138, 7, 'grave', 110, { ghost: true }), o(60, 244, 7, 'grave', 110, { ghost: true }), o(116, 194, 7, 'grave', 110, { ghost: true }), o(196, 200, 7, 'grave', 110, { ghost: true }), o(20, 196, 7, 'deadtree', 110, { topple: true }), o(180, 164, 7, 'deadtree', 110, { topple: true }), o(92, 262, 8, 'crypt', 110, { secret: 'loot', only: ['fairy', 'psychic', 'fighting', 'metal', 'fire'] })],
       ports: [{ a: [100, 124], b: [112, 284], c: 'ghost' }],
-      ev: ['fog', 'ghosts'], tags: 'Giftsumpf, Geisterportale, Nebel',
-      feat: ['Feuer lässt das Sumpfgas explodieren, Eis friert den Sumpf ein.', 'Zerbrochene Gräber lassen einen Geist frei. Er jagt die Gegner dessen, der das Grab zerstört hat.', 'Zwei Geisterportale verbinden oben und unten.', 'Nebel verkürzt die Reichweite.', 'In der Gruft liegt ein Schatz.'] },
+      ev: ['ghosts'], wx: { p: 0.2, k: ['fog', 'dark'] }, tags: 'Giftsumpf, Geisterportale, Geistergräber',
+      feat: ['Feuer lässt das Sumpfgas explodieren, Eis friert den Sumpf ein.', 'Zerbrochene Gräber lassen einen Geist frei. Er jagt die Gegner dessen, der das Grab zerstört hat.', 'Zwei Geisterportale verbinden oben und unten.', 'In der Gruft liegt ein Schatz.'] },
     // Routen wie in den klassischen Spielen: Grasweg mit hohem Gras, Inselroute im Meer, Felsenhöhle
     route: { n: 'Grasweg', em: '🌾', fall: false, view: BIG, feet: { p: [[26, 52], [190, 52], [222, 92], [222, 262], [196, 300], [20, 300], [-6, 262], [-6, 92]] },
       grass: [{ x: 38, y: 256, rx: 32, ry: 16 }, { x: 180, y: 162, rx: 30, ry: 16 }, { x: 50, y: 108, rx: 28, ry: 14 }, { x: 166, y: 264, rx: 26, ry: 13 }], // hohes Gras: verdeckt die Karten unten
       obst: [o(108, 176, 7, 'bush', 80, { loot: 'heal' }), o(30, 182, 7, 'bush', 80), o(200, 218, 7, 'bush', 80, { loot: 'haste' }), o(166, 96, 7, 'bush', 80), o(84, 282, 7, 'bush', 80, { loot: 'heal' }), o(128, 72, 7, 'bush', 80), o(136, 232, 6, 'sign', 100), o(66, 150, 8, 'boulder', 200), o(12, 140, 8, 'tree', 130), o(196, 118, 9, 'crackwall', 110, { secret: 'loot', only: ['fighting', 'metal', 'dragon', 'normal'] })],
-      ev: ['rain', 'sunbeam', 'wind'], tags: 'hohes Gras, Beeren, versteckte Höhle',
-      feat: ['Hohes Gras versteckt und brennt. Das Feuer springt auf Nachbarbüschel über.', 'In manchen Büschen stecken Beeren oder Tempo-Samen.', 'Die rissige Felswand verbirgt eine Höhle mit Schatz (Kampf, Metall, Drache, Farblos).', 'Regen löscht Feuer und stärkt Wasser, Sonnenstrahlen heilen.'] },
+      ev: ['sunbeam', 'wind'], wx: { p: 0.1, k: ['rain', 'sun', 'storm', 'fog'] }, tags: 'hohes Gras, Beeren, versteckte Höhle',
+      feat: ['Hohes Gras versteckt und brennt. Das Feuer springt auf Nachbarbüschel über.', 'In manchen Büschen stecken Beeren oder Tempo-Samen.', 'Die rissige Felswand verbirgt eine Höhle mit Schatz (Kampf, Metall, Drache, Farblos).', 'Lichtstrahlen heilen, wer darin steht.'] },
     island: { n: 'Inselroute', em: '🏝️', fall: true, sea: true, view: BIG, feet: { p: [[30, 110], [118, 92], [190, 112], [224, 172], [214, 252], [158, 294], [60, 296], [2, 252], [-8, 180]] },
       haz: [{ k: 'shallow', x: 156, y: 250, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 142, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(22, 172, 7, 'palm', 110), o(194, 210, 7, 'palm', 110), o(40, 250, 7, 'palm', 110), o(180, 136, 7, 'palm', 110), o(92, 256, 7, 'rock', 160), o(124, 134, 7, 'rock', 160), o(108, 196, 7, 'clam', 110, { loot: 'power' })],
       geys: [{ x: 76, y: 200, r: 16, kind: 'water', T: 12, off: 5 }, { x: 160, y: 190, r: 16, kind: 'water', T: 12, off: 11 }],
-      ev: ['tide', 'storm', 'sunbeam'], tags: 'Flut, Wasserfontänen, Palmen',
+      ev: ['tide', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Flut, Wasserfontänen, Palmen',
       feat: ['Bei Flut steht der Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Fontänen schleudern hoch und löschen Verbrennungen.', 'In der Riesenmuschel steckt eine Kraftperle.', 'Wer über den Rand gestoßen wird, versinkt im Meer.'] },
     cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: BIG, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
       haz: [{ k: 'shallow', x: 162, y: 268, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 122, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(196, 134, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
       cart: { y: 230, x0: -26, x1: 242, T: 13, off: 4 },
-      ev: ['quake', 'dark'], tags: 'Sprengkristalle, Lore, Magnetfels, Steinschlag',
+      ev: ['quake'], wx: { p: 0.1, k: ['dark'] }, tags: 'Sprengkristalle, Lore, Magnetfels, Steinschlag',
       feat: ['Sprengkristalle explodieren und zünden sich gegenseitig.', 'Eine Lore rast über die Schienen. Vorher klingelt es.', 'Elektro oder Metall lädt den Magnetfels: Er zieht alle an, Metall doppelt.', 'Hinter der rissigen Wand liegt eine Heilquelle.', 'Bei Erdbeben fallen Tropfsteine von der Decke.'] },
     dungeon: { n: 'Verlies', em: '🗝️', fall: false, view: BIG, feet: { p: [[4, 106], [212, 106], [212, 292], [4, 292]] },
       haz: [{ k: 'spikes', x: 50, y: 236, rx: 18, ry: 11, dps: 0.05 }, { k: 'spikes', x: 166, y: 162, rx: 18, ry: 11, dps: 0.05 }],
       obst: [o(28, 122, 7, 'chest', 120, { loot: 'power' }), o(56, 122, 7, 'chest', 120, { loot: 'shield' }), o(198, 280, 6, 'barrel', 80, { boom: 'fire' }), o(18, 280, 6, 'barrel', 80, { boom: 'fire' }), o(204, 134, 6, 'barrel', 80, { boom: 'fire' }), o(178, 214, 7, 'mirror', 160, { mirror: true }), o(38, 184, 7, 'mirror', 160, { mirror: true }), o(176, 116, 9, 'cell', 110, { secret: 'loot', only: ['metal', 'fighting', 'electric'] })],
       crumb: [{ x: 88, y: 158, r: 12, door: true }, { x: 128, y: 246, r: 12, door: true }], sw: { x: 108, y: 206, act: 'arrows' },
-      ev: ['arrows', 'dark'], tags: 'Stachelfallen, Falltüren, Schalter, Spiegel',
+      ev: ['arrows'], wx: { p: 0.1, k: ['dark'] }, tags: 'Stachelfallen, Falltüren, Schalter, Spiegel',
       feat: ['Wer auf den Schalter tritt, löst Pfeilfallen aus und fährt die Stacheln kurz ein.', 'Falltüren klappen unter Gewicht auf.', 'Pulverfässer explodieren. Feuer zündet sie sofort.', 'Spiegel werfen Angriffe zurück.', 'In Truhen und hinter der Zellentür liegen Schätze.'] },
     // Neu: drei Ebenen. Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
     pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: MAX, feet: { p: [[-14, 66], [230, 66], [240, 88], [240, 332], [226, 354], [-10, 354], [-24, 332], [-24, 88]] },
@@ -88,21 +88,22 @@
       grass: [{ x: 58, y: 320, rx: 26, ry: 13 }, { x: 162, y: 100, rx: 26, ry: 12 }],
       obst: [o(108, 194, 8, 'wmachine', 0), o(42, 154, 6, 'pillar', 120, { topple: true }), o(174, 154, 6, 'pillar', 120, { topple: true }), o(42, 250, 6, 'pillar', 120, { topple: true }), o(174, 250, 6, 'pillar', 120, { topple: true }), o(210, 250, 6, 'toxic', 80), o(2, 150, 6, 'toxic', 80), o(150, 322, 5, 'vine', 70), o(62, 98, 5, 'vine', 70), o(212, 316, 6, 'boomcr', 80, { boom: 'electric' }), o(2, 104, 6, 'boomcr', 80, { boom: 'electric' })],
       ports: [{ a: [-8, 244], b: [226, 196], c: 'leaf' }], sw: { x: 108, y: 250, act: 'totem' },
-      ev: ['rain', 'quake'], tags: 'drei Ebenen mit Treppen, Wettermaschine',
-      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] }
+      ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
+      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] }
   };
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----
   const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate']);
-  const WEATHER = { // Wetter: Dauer, stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
-    sun: { n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { n: 'REGEN', up: 'water', down: 'fire' }, hail: { n: 'HAGEL', up: 'ice' }, storm: { n: 'GEWITTER', up: 'electric' },
-    sandstorm: { n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
-    fog: { n: 'NEBEL', rng: 0.7 }, dark: { n: 'DUNKELHEIT', rng: 0.75 }, wind: { n: 'STURMBÖE', push: 10 }
+  const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
+    // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
+    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
+    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
+    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE' };
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
-  const EV_FIRST = [5, 4], EV_GAP = [10, 6], WX_DUR = 7, MACHINE_DUR = 12;
+  const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
   // ---- reine Zeitfunktionen (Bewegung hängt nur von t ab, läuft also auch im Leerlauf) ----
   const slabAt = (s, t) => { const q = (1 - Math.cos(t / s.T * Math.PI * 2)) / 2; return { x: s.x0 + (s.x1 - s.x0) * q, y: s.y, rx: s.rx, ry: s.ry, vx: (s.x1 - s.x0) / 2 * Math.sin(t / s.T * Math.PI * 2) * Math.PI * 2 / s.T }; };
@@ -176,6 +177,8 @@
     for (const e of A.ev || []) miss('ev:' + e);
     return off;
   }
+  // Wetter zu Kampfbeginn: Kennung oder null. In Cardlocke bleibt es über mehrere Kämpfe (cardlocke.js: arenaWx)
+  function rollWx(id, rnd) { const W = ARENAS[id] && ARENAS[id].wx; return W && rnd() < W.p ? W.k[Math.floor(rnd() * W.k.length)] : null; }
   function visit(id, off) {
     const A = ARENAS[id]; if (id === 'classic') return A; if (A.levels) navOf(A); // Wegenetz einmal rechnen, alle Besuche teilen es
     const gone = new Set(off), V = { ...A, off: [...gone] };
@@ -189,15 +192,16 @@
 
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75);
   class Env {
-    constructor(sim) {
+    constructor(sim, wx, quiet) {
       const A = sim.arena; this.sim = sim; this.A = A;
       this.haz = (A.haz || []).map(h => ({ ...h, st: h.st || 'norm', base: h.st || 'norm', until: 0, cd: 0 })); for (const h of this.haz) this.flag(h);
       this.grass = (A.grass || []).map(g => ({ ...g, st: 'norm', until: 0 }));
       this.crumb = (A.crumb || []).map(c => ({ ...c, st: 'ok', load: 0, until: 0 }));
-      this.wx = null; this.q = []; this.danger = []; this.picks = []; this.ghosts = []; this.beam = null; this.tide = null; this.clouds = [];
+      this.wx = null; this.baseWx = WEATHER[wx] ? wx : null; this.gust = null; this.q = []; this.danger = []; this.picks = []; this.ghosts = []; this.beam = null; this.tide = null; this.clouds = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1); this.cartHit = new Set(); this.cartN = -1;
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
+      if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
     }
     ev(v, d) { this.sim.events.push({ e: 'env', v, t: this.sim.t, ...d }); }
     // Schaden als Anteil der max. KP; zählt nur dann für jemanden, wenn er dem anderen Team angehört
@@ -253,7 +257,7 @@
       } else if (o.kind === 'magnet' && (k === 'electric' || k === 'metal')) { o.devT = t + 7; o.actT = t; o.act = t + 2.5; this.ev('magnet', { x: o.x, y: o.y }); }
       else if (o.kind === 'wmachine') { const w = { fire: 'sun', water: 'rain', ice: 'hail', electric: 'storm' }[k]; if (w && !(this.wx && this.wx.k === w && this.wx.until > t + 4)) { o.devT = t + 1.5; o.actT = t; this.weather(w, MACHINE_DUR); } }
     }
-    weather(k, dur, x) { const t = this.sim.t; this.wx = { k, t0: t, until: t + dur, next: t + 1, dir: this.sim.rnd() < 0.5 ? -1 : 1, ...x }; this.ev('weather', { k, n: WEATHER[k].n }); }
+    weather(k, dur, quiet) { const t = this.sim.t; this.wx = { k, t0: t, until: t + dur, next: t + 1, dir: this.sim.rnd() < 0.5 ? -1 : 1 }; if (!quiet) this.ev('weather', { k, n: WEATHER[k].n }); }
 
     // ---- Hindernis getroffen / zerbrochen ----
     // Rückgabe: Faktor auf den Schaden am Hindernis
@@ -280,8 +284,8 @@
     // ---- Ereignisse ----
     event(k) {
       const S = this.sim, t = S.t, rnd = S.rnd; this.lastEv = k;
-      if (WEATHER[k]) { this.weather(k, k === 'wind' ? 3.2 : WX_DUR); return; }
       this.ev('event', { k, n: EV_NAME[k] || k });
+      if (k === 'wind') { this.gust = { k: 'wind', t0: t, until: t + GUST_DUR, dir: rnd() < 0.5 ? -1 : 1 }; return; }
       const spot = () => { const al = S.alive(); if (al.length && rnd() < 0.45) { const f = al[Math.floor(rnd() * al.length)]; return S.clampXY(f.x + (rnd() - 0.5) * 26, f.y + (rnd() - 0.5) * 20, 0.98); } return S.randomSpot(8); };
       if (k === 'meteor') for (let i = 0; i < 5; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.45, () => this.warn(x, y, 17, 1.1, 'meteor', L => { for (const f of L) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); if (f.alive) f.st.burn = { until: S.t + 2.2, src: null }; } this.smash(x, y, 17, 'fire'); })); }
       else if (k === 'icefall') for (let i = 0; i < 6; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.35, () => this.warn(x, y, 13, 1, 'icicle', L => { for (const f of L) { this.hurt(f, 0.06, 'icefall'); if (f.alive) { f.st.root = Math.max(f.st.root || 0, S.t + 0.6); f.st.slow = Math.max(f.st.slow || 0, S.t + 2); } } this.smash(x, y, 13, 'ice'); })); }
@@ -308,7 +312,7 @@
     // ---- je Rechenschritt ----
     step(dt) {
       const S = this.sim, t = S.t, A = this.A, al = S.alive();
-      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; if (!(this.wx && WEATHER[k])) this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
+      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
@@ -338,11 +342,11 @@
       // Geysire, Lore
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
       if (A.cart) { const c = cartAt(A.cart, t); if (c.n !== this.cartN && c.st === 'warn') { this.cartN = c.n; this.cartHit = new Set(); this.ev('bell', { y: A.cart.y, dir: c.dir }); } if (c.st === 'run') for (const f of al) if (f.alive && !this.cartHit.has(f) && Math.abs(f.x - c.x) < 17 && Math.abs(f.y - c.y) < 10) { this.cartHit.add(f); this.hurt(f, 0.09, 'cart'); S.knock(f, c.dir * 0.6, f.y < c.y ? -0.8 : 0.8, 24, null); this.ev('crash', { x: f.x, y: f.y }); } }
+      if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy')) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
       // Wetter
       if (this.wx) {
-        const w = this.wx, W = WEATHER[w.k]; if (w.until <= t) { this.wx = null; this.ev('clear', { k: w.k }); }
+        const w = this.wx, W = WEATHER[w.k]; if (w.until <= t) { this.wx = null; this.ev('clear', { k: w.k }); if (this.baseWx) this.weather(this.baseWx, Infinity); } // Wettermaschine vorbei: das eigentliche Wetter kommt zurück
         else {
-          if (W.push) { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy')) this.shift(f, w.dir * W.push * q * dt, 0); }
           if (w.next <= t) {
             w.next = t + 1;
             if (W.dps) for (const f of al) if (f.alive && !W.imm.includes(f.ck)) this.hurt(f, W.dps, 'weather');
@@ -440,6 +444,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

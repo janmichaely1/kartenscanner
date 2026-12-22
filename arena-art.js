@@ -747,7 +747,7 @@
   // ======== Ebenen beim Zeichnen ========
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
   function under(g, t) {
-    const S = g.sim, A = S.arena, E = S.env, id = S.arenaId, V = g.view; if (!E) return; g.windy = !!(E.wx && E.wx.k === 'wind'); g.burnOver = null;
+    const S = g.sim, A = S.arena, E = S.env, id = S.arenaId, V = g.view; if (!E) return; g.windy = !!E.gust; g.burnOver = null;
     if (AMB[id]) AMB[id](g, t, V);
     for (const h of E.haz) drawHaz(g, h, t, id);
     if (A.slab) { const s = AR.slabAt(A.slab, t); put(g, spr('slab', 36, 26, 18, 13, (R, disc) => { disc(0, 2, 14, '#5a1408', 8); disc(0, 1, 13, '#1a1214', 8); disc(0, -1, 13, '#4a3c3c', 7.4); disc(-2, -2, 10, '#64524e', 5); R('#8a7468', -8, -5, 6, 1); R('#1a1214', 2, -4, 1, 6); R('#1a1214', -5, 1, 6, 1); }), s.x, s.y + Math.sin(t * 2) * 0.6); }
@@ -787,6 +787,7 @@
     if (g.rows) for (const r of g.rows) { const q = (t - r.t0) / 0.45; if (q > 1) continue; for (let i = 0; i < 5; i++) { const x = r.dir > 0 ? V.x - 20 - i * 26 + q * (V.w + 150) : V.x + V.w + 20 + i * 26 - q * (V.w + 150), y = r.y - 11 + (i % 3) * 3; g.R('#6a4424', x - 7, y, 14, 1); g.R('#e8e8f4', x + r.dir * 7, y - 1, 3, 3); g.R('#d83a3a', x - r.dir * 8, y - 1, 3, 3); } }
     if (g.beams) for (const b of g.beams) { const q = (t - b.t0) / b.dur; if (q > 1) continue; al(g, 1 - q, () => { if (b.bolt) g.boltPx(b.x0, b.y0, b.x, b.y, b.P, 2, b.seed + Math.floor(t * 30)); else { g.linePx(b.x0, b.y0, b.x, b.y, b.P[2], 4); g.linePx(b.x0, b.y0, b.x, b.y, b.P[1], 2); g.linePx(b.x0, b.y0, b.x, b.y, '#ffffff', 1); } }); }
     if (E.wx) weather(g, E.wx, t, V);
+    if (E.gust) weather(g, E.gust, t, V);
     if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.tw(s) * 2, x = V.x + V.w / 2, y = V.y + V.h * 0.19, k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) { ctx.save(); ctx.globalAlpha = fo; ctx.translate(Math.round(x - w / 2), Math.round(y)); ctx.scale(2, 2); g.txt(s, 0, 0, '#ffffff'); ctx.restore(); } }
   }
   function drawIncoming(g, d, t) {
