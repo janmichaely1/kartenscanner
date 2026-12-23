@@ -83,7 +83,7 @@
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
     siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Jeder K.o. durch einen Drachen gibt ihm bis zum Ende des Kampfes 25 % mehr Schaden.' },
-    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon. Auch Karten mit Fee in Klammern gehören dazu.', d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
+    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon.', d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
     koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen 50 % länger und betäuben 3 statt 2 s.' },

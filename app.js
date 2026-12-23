@@ -1913,20 +1913,19 @@ function clLearnPop(s, r, P) {
 // Trainer schaltet man pro Session frei (s.clTr), indem man sie als Rivalen besiegt. Laufende Runs von früher behalten ihren Trainer. Im KI-Autoplay sind alle frei
 function clFreeTr() { const s = cur; if (!s.clTr) { const k = s.cardlocke?.trainer; s.clTr = []; if (k) CL.unlockTrainer(s.clTr, k); save(); } return s.clTr; }
 const clLockedTr = () => cur?.kiVon ? [] : CL.lockedTrainers(clFreeTr());
-// Trainerwahl: 2 Reihen mit je 4 Karten zum Scrollen (freie zuerst), daneben oder darunter groß Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
+// Trainerwahl: 2 Reihen mit je 4 Karten zum Scrollen (gesperrte nur als leerer Rahmen, ohne Namen), daneben oder darunter groß Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
 function clTrainerPick() {
-  const t = CL.TRAINERS[clNew.tr], klein = u => u.replace('/high.', '/low.'), zu = clLockedTr(), lock = !!t && zu.includes(clNew.tr), all = Object.entries(CL.TRAINERS);
-  const none = t && !lock && clLoadDone && clRanked.length && !CL.startCount(clNew.tr, clRanked), sort = [...all.filter(([k]) => !zu.includes(k)), ...all.filter(([k]) => zu.includes(k))];
-  const p = '<h3>Trainer <span class="trCnt">' + (all.length - zu.length) + ' von ' + all.length + ' frei</span></h3><div class="trWrap"><div class="trGrid">' + sort.map(([k, x]) => { const z = zu.includes(k);
-    return '<button class="trCard' + (clNew.tr === k ? ' on' : '') + (z ? ' zu' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + (z ? ', gesperrt' : '') + '"><span class="trPic"><img alt="" src="' + esc(klein(x.img)) + '">' + (z ? TR_LOCK : '') + '</span><b>' + esc(x.n) + '</b></button>'; }).join('') + '</div></div><p class="trMore" aria-hidden="true">▾ weitere Trainer ▾</p>';
-  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<img class="trPrev' + (lock ? ' zu' : '') + '" alt="" src="' + esc(t.img) + '"><div><b class="trName">' + esc(t.n) + '</b>' + (lock ? '<p class="trWarn">🔒 Frei nach Sieg im Rivalenkampf.</p>' : '') + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>'
-    : '<div><p>Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p>Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>' + (zu.length ? '<p>🔒 Gesperrte Trainer fordern dich ab Stufe ' + CL.RIVAL_FROM + ' als Rivalen heraus. Gewinnst du, sind sie in dieser Session frei.</p>' : '') + '</div>') + '</div>' +
-    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t && !lock ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
+  const t = CL.TRAINERS[clNew.tr], klein = u => u.replace('/high.', '/low.'), zu = clLockedTr(), all = Object.entries(CL.TRAINERS);
+  const none = t && clLoadDone && clRanked.length && !CL.startCount(clNew.tr, clRanked);
+  const p = '<h3>Trainer <span class="trCnt">' + (all.length - zu.length) + ' von ' + all.length + ' frei</span></h3><div class="trWrap"><div class="trGrid">' + all.filter(([k]) => !zu.includes(k)).map(([k, x]) =>
+    '<button class="trCard' + (clNew.tr === k ? ' on' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + '"><span class="trPic"><img alt="" src="' + esc(klein(x.img)) + '"></span><b>' + esc(x.n) + '</b></button>').join('') + '<div class="trLeer" aria-hidden="true"></div>'.repeat(zu.length) + '</div></div><p class="trMore" aria-hidden="true">▾ mehr ▾</p>';
+  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<img class="trPrev" alt="" src="' + esc(t.img) + '"><div><b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>'
+    : '<div><p>Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p>Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>' + (zu.length ? '<p>Weitere Trainer fordern dich ab Stufe ' + CL.RIVAL_FROM + ' als Rivalen heraus. Gewinnst du, sind sie in dieser Session frei.</p>' : '') + '</div>') + '</div>' +
+    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
   clPopSet(p, false, foot);
   const g = $('clPop').querySelector('.trGrid'), m = $('clPop').querySelector('.trMore');
   if (g) (g.onscroll = () => { m.style.visibility = g.scrollTop + g.clientHeight < g.scrollHeight - 8 ? '' : 'hidden'; })();
 }
-const TR_LOCK = '<svg class="trLock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ecc665" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="2" fill="#ecc665" stroke="#3a2a08"/><circle cx="12" cy="15" r="1.6" fill="#3a2a08"/><path d="M12 15.5v2.6" stroke="#3a2a08" stroke-width="1.6"/></svg>';
 function clRender() {
   const s = cur; if (!s || !clOn()) return;
   const r = s.cardlocke, P = clPoolMap(s);
@@ -2287,7 +2286,6 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (clNew && b.id === 'clTrBack') { clNew = null; return clRender(); }
   if (clNew && d.tr) { const y = $('clPop').querySelector('.trGrid')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.trGrid'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
-    if (clLockedTr().includes(clNew.tr)) clNew.tr = null; // gesperrter Trainer nur angesehen
     const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
     s.cardlocke = CL.newRun(clNew.mode, clNew.tr); clNew = null; clTrackInit = false; clRanked = clRank(s);
     clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
