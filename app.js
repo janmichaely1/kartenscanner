@@ -1891,18 +1891,31 @@ function clCardBtn(c, attr, tag, shiny, sub, ani, cls) {
     '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP\u00a0' + c.hp + '\u00a0·\u00a0' + Battle.effDmg(c) + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
-const PACK_MS = 2100; let clPackT = 0, clPackNo = false; // No: neu gezogen, dann ohne Tüte
+const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
+// Legendäre (Pokémon oder Goldrahmen) und Animatic bleiben erst verdeckt liegen und drehen sich danach einzeln mit eigenem Auftritt um
+const PACK_SP0 = 1.8, PACK_SP = 1.45; // s: Beginn und Dauer je Auftritt
+const clPackLeg = c => !!c && (CL.rarTier(c.rarEn || c.rarity) >= 5 || !!Orden.legendOf(c.en));
+const clPackSp = (r, P) => r.offer.map((o, i) => ({ i, leg: clPackLeg(P[o.id]), ani: !!o.ani })).filter(x => x.leg || x.ani).sort((a, b) => a.ani - b.ani || a.i - b.i); // Animatic zuletzt
 function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem neuen Angebot, sobald das Pop-up wirklich zu sehen ist
   const key = r.stage + ':' + (r.rerolls || 0) + ':' + r.offer.map(o => o.id).join();
   if (r.pack !== key) {
     if (clPopHold > Date.now()) return false;
+    const n = clPackSp(r, clPoolMap(s)).length, ms = clPackMs = n ? (PACK_SP0 + n * PACK_SP + .15) * 1000 : PACK_MS;
     r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || s.kiVon && btSpeed === 3 ? 0 : Date.now(); clPackNo = false; save();
-    if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= PACK_MS) { k.querySelectorAll('.pkP,.pkBk').forEach(x => x.remove()); k.className = ''; k.parentElement.classList.remove('op'); } }, PACK_MS + 40); // fertig: Tüte und Rückseiten weg
+    if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= ms) { k.querySelectorAll('.pkP,.pkBk,.pkD,.fx').forEach(x => x.remove()); k.querySelectorAll('.pkC,.pkF').forEach(x => { x.style.animation = 'none'; }); k.className = ''; k.parentElement.classList.remove('op'); } }, ms + 40); // fertig: Tüte, Rückseiten und Effekte weg
   }
-  return !!clPackT && Date.now() - clPackT < PACK_MS;
+  return !!clPackT && Date.now() - clPackT < clPackMs;
 }
-const clPackCard = (op, i, c, h) => op ? '<span class="pkC' + (CL.rarTier(c.rarEn || c.rarity) >= 4 ? ' hot' : '') + '" style="--i:' + i + ';--x:' + (1 - i) * 108 + '%">' + h + '<i class="pkBk">' + ClArt.ball() + '</i></span>' : h;
-const clPackHtml = () => '<div class="pkP" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop() + '</div><div class="pkB">' + ClArt.packBody() + '</div></div>';
+const clPackBits = n => Array.from({ length: n }, (_, i) => '<b style="--a:' + Math.round(i * 360 / n + (i * 37 % 17) - 8) + 'deg;--d:' + (62 + i * 29 % 48) + 'px;--z:' + (7 + i * 5 % 7) + 'px;--h:' + i * 360 / n + '"></b>').join('');
+function clPackCard(op, i, c, h, sp) {
+  if (!op) return h;
+  const k = sp.findIndex(x => x.i === i), x = sp[k], pos = '--i:' + i + ';--x:' + (1 - i) * 108 + '%', back = ClArt.cardBack();
+  if (!x) return '<span class="pkC' + (CL.rarTier(c.rarEn || c.rarity) >= 4 ? ' hot' : '') + '" style="' + pos + '">' + h + back + '</span>';
+  const gold = CL.rarTier(c.rarEn || c.rarity) >= 5, col = gold ? '#ffcf3f' : Battle.COL[Battle.TYPE_KEY[c.type]] || '#ffcf3f'; // Goldkarten golden, sonst in der Farbe des Typs
+  return '<span class="pkC sp' + (x.leg ? ' leg' : '') + (x.ani ? ' ani' : '') + '" style="' + pos + ';--t:' + (PACK_SP0 + k * PACK_SP).toFixed(2) + 's;--c:' + col + '"><span class="fx fxR"></span>' + (x.leg ? '<span class="fx fxB"></span>' : '') +
+    '<span class="pkF">' + h + (x.leg ? '<span class="fx fxS"></span>' : '') + back + '</span><span class="fx fxW"></span>' + (x.leg && x.ani ? '<span class="fx fxW w2"></span>' : '') + '<span class="fx fxP">' + clPackBits(x.ani ? 18 : 14) + '</span></span>';
+}
+const clPackHtml = sp => (sp.length ? '<div class="pkD" style="--n:' + (sp.length * PACK_SP).toFixed(2) + 's"></div>' : '') + '<div class="pkP" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop() + '</div><div class="pkB">' + ClArt.packBody() + '</div></div>';
 // Auswahl-Liste: erst das Team, danach die Pokémon im Pokéball (Index −1, −2, …); teamOnly z. B. beim Abgeben fürs volle Team
 function clTeamList(s, attr, filter, teamOnly) {
   const P = clPoolMap(s), r = s.cardlocke;
@@ -1987,13 +2000,13 @@ function clRender() {
         (bk.length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
-      const st = r.start, all = st?.all, op = clPackOpen(s, r);
-      p = '<div class="ev pick' + (op ? ' op' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3>' + (all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.') + '</p>' + (op ? '<div class="pk">' : '') + '<div class="clCards">' +
-        r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''))).join('') + '</div>' + (op ? clPackHtml() + '</div>' : '') +
+      const st = r.start, all = st?.all, op = clPackOpen(s, r), sp = op ? clPackSp(r, P) : [];
+      p = '<div class="ev pick' + (op ? ' op" style="--te:' + (clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3>' + (all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.') + '</p>' + (op ? '<div class="pk">' : '') + '<div class="clCards">' +
+        r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''), sp)).join('') + '</div>' + (op ? clPackHtml(sp) + '</div>' : '') +
         (r.freeRoll ? '<button id="clReroll">🎲 Prof. Eich: einmal gratis neu ziehen</button>' : r.rerolls > 0 ? '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>' : '') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
-        (r.team.length && !st ? '<button id="clSkip" class="trainBtn">Trainieren<small>+1 Erfahrung für alle, auch im Pokéball</small></button>' : '') + '</div>';
-      if (fresh && !aniO.seen && clPopHold <= Date.now()) { for (const o of r.offer) if (o.ani) o.seen = Date.now(); save(); } // erst merken, wenn das Pop-up wirklich erscheint
+        (r.team.length && !st ? '<button id="clSkip" class="trainBtn">Trainieren</button>' : '') + '</div>';
+      if (fresh && !aniO.seen && clPopHold <= Date.now()) { for (const o of r.offer) if (o.ani) o.seen = op ? 1 : Date.now(); save(); } // erst merken, wenn das Pop-up wirklich erscheint
       return clPopSet(p, fresh && !op);
     }
     return clPopSet(p);
@@ -2039,7 +2052,7 @@ function clRender() {
       const t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr], need = CL.gymNeed(r), got = (r.rival.pick || []).length, rn = r.rival.team.length;
       p = '<div class="enc gym rival"><img class="rivalThumb" alt="" src="' + esc(t.img) + '"><p class="k">Rivalenkampf · zählt nicht als Stufe</p><p class="h">' + esc(t.n) + '</p><p class="q">„' + esc(tk.q) + '“</p>' +
         '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p>' + arTag + '</div>';
-      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Kämpfer +1 Level und ein Teambooster. Niederlage: Kämpfer −1 Level' + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg.') + '</p>' + clGymPickList(s);
+      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + '</p>' + clGymPickList(s);
     } else if (r.rocket) {
       const need = CL.gymNeed(r), got = (r.rocket.pick || []).length, rn = r.rocket.team.length, l = r.rocket.loot && CL.lootThere(r, r.rocket.loot) ? r.rocket.loot : null;
       p = '<div class="enc gym rival">' + (r.rocket.img ? '<img class="rivalThumb" alt="" src="' + esc(r.rocket.img) + '">' : '<div class="em">🚀</div>') + '<p class="k">Team Rocket · zählt nicht als Stufe</p><p class="h">Jessie, James &amp; Mauzi</p><p class="q">„Gib schon her, das wird ein Kinderspiel!“</p>' +
@@ -2084,7 +2097,11 @@ function clZoomFit(el, min, max) { // größter passender Zoom zwischen min und 
 function clPopFit() {
   const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); /* Trainerwahl scrollt selbst, kein Zoom */ clPopLv = 0; mid.dataset.lv = 0;
   if (!pop.hidden) {
-    if (!tr) for (const [lv, min] of X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]]) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
+    pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
+    const wide = X.classList.contains('wide'), st = wide ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]], pic = pop.querySelector('.evHead,.rivalThumb,.evRows .evPic');
+    const T = pic ? [...[['big', 0.95], ['mid', 0.9]].flatMap(([k, z]) => st.map(([lv, min]) => [lv, Math.max(min, z), k])), ...st] : st; // Events: erst mit großem Bild, bei wenig Platz kleiner
+    if (!tr) for (const [lv, min, k] of T) { clPopLv = lv; mid.dataset.lv = lv; pop.dataset.pic = k || ''; const z = clZoomFit(pop, min, 1.2); if (!z) continue; if (pic && !k) for (const g of ['big', 'mid', '']) { pop.dataset.pic = g; if (clZoomFit(pop, z, 1.2)) break; } break; } // kleine Schrift nötig: Bild trotzdem größer, wenn daneben Platz ist
+    pop.classList.remove('fit');
   }
   clLvShow();
 }
@@ -2200,7 +2217,7 @@ function clEventHtml(s, r, P) {
     if (!e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random, clLockedTr())); save(); }
     const t = CL.TRAINERS[e.tr], tk = CL.RIVAL_TALK[e.tr];
     h += clEvHead('#ff7a3d', '<img alt="" src="' + esc(t.img) + '">', 'Rivalenkampf', esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', '„' + esc(tk.q) + '“') +
-      '<p class="muted evMid">' + e.team.length + ' Pokémon · zählt nicht als Stufe</p>' + clEvStakes('Deine Kämpfer +1 Level und ein Teambooster', 'Deine Kämpfer −1 Level, ' + (r.mode === 'nuzlocke' ? 'und K.O. ist K.O.' : 'kein Leben weg')) + (clLockedTr().includes(e.tr) ? '<p class="trWin">🔓 Gewinnst du, ist ' + esc(t.n) + ' in dieser Session als Trainer frei.</p>' : '') +
+      '<p class="muted evMid">' + e.team.length + ' Pokémon · zählt nicht als Stufe</p>' + (clLockedTr().includes(e.tr) ? '<p class="trWin">🔓 Gewinnst du, ist ' + esc(t.n) + ' in dieser Session als Trainer frei.</p>' : '') +
       '<button class="pri" id="clRivalGo">Annehmen</button><button id="clNo">Ablehnen</button>';
   } else if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
@@ -2301,7 +2318,7 @@ function clFightEnd(s, sm) {
 }
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   const s = cur, r = s?.cardlocke, b = e.target.closest('button');
-  if (clPackT && Date.now() - clPackT < PACK_MS && $('clPop').querySelector('.pk') && !b?.dataset.now && (!b || b.dataset.pick != null)) { clPackT = 0; return clRender(); } // Tippen überspringt das Öffnen des Boosters
+  if (clPackT && Date.now() - clPackT < clPackMs && $('clPop').querySelector('.pk') && !b?.dataset.now && (!b || b.dataset.pick != null)) { clPackT = 0; return clRender(); } // Tippen überspringt das Öffnen des Boosters
   if (!b || !s) return;
   const P = clPoolMap(s), d = b.dataset, lv0 = r ? CL.levelsOf(r) : null;
   clMsg = null; // jede Aktion ersetzt die alte Meldung
