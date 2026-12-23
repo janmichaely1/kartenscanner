@@ -221,7 +221,7 @@
       { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 40, delay: 0.4, mult: 0.4, knock: 8, from: 'self', vis: 'sound', rally: 0.2, rallyDur: 2.5, cdFix: 4.5, varP: 0.225 },
       { n: 'Schuppenfalle', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
       { n: 'Drachenstoß', arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
-      { n: 'Drachenodem', cdFix: 3.5, arch: 'beam', range: 110, w: 12, delay: 0.5, mult: 1.9, knock: 14, vis: 'beamFlame' },
+      { n: 'Drachenodem', cdFix: 3.5, arch: 'beam', range: 110, w: 7, delay: 0.5, mult: 1.5, knock: 14, vis: 'beamFlame' },
       { n: 'Drachenzorn', arch: 'melee', range: 25, mult: 1.0, knock: 10, vis: 'bigSlash', cdMul: 0.732, cdAdd: -0.5, rage: 0.3, haste: 1, walkCd: true } // v130: Nahkampf, wird mit jedem Einsatz im Kampf um 30 % stärker, danach 1 s doppelt so schnell; Abklingzeit 2 s (v212, vorher 2,5 s)
     ],
     normal: [
