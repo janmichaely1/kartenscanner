@@ -267,7 +267,7 @@
   // leap: Angreifer springt aufs Ziel · Optik angelehnt an Pixel-Effektpakete (Slashes, Impacts, Staub) von itch.io
   const SIG = {
     fireMane: { k: 'fire', n: 'Flammenmähne', arch: 'dashline', range: 70, len: 72, w: 12, delay: 0.35, mult: 0.95, knock: 16, vis: 'fireDash' },
-    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.5, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, cdAdd: 1, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
+    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.2, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, cdAdd: 1, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
     phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
     hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'aoe', range: 110, r: 22, delay: 0.7, mult: 1.1, knock: 24, from: 'proj', vis: 'boom', shake: 0.25, cdMul: 1.2 },
     tentacle: { k: 'water', n: 'Tentakelgriff', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
@@ -1607,7 +1607,7 @@
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           break;
         }
-        case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (250 %, Verbrennung endet)
+        case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (220 %, Verbrennung endet)
           const lit = new Set(this.foesOf(a).filter(f => f.st.burn && f.st.burn.until > t)); // vorher festhalten: überspringendes Feuer (Feuerspucker) zählt erst beim nächsten Lodern
           for (const f of this.foesOf(a)) {
             if (lit.has(f)) {
