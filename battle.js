@@ -87,7 +87,7 @@
       { n: 'Funke', arch: 'proj' },
       { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
-      { n: 'Donnerschläge', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.9 },
+      { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.9 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
       { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5, tick: 0.25, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
     ],
@@ -359,7 +359,7 @@
   // v217: Klingen-Attacken: 25 % Chance auf Volltreffer (statt doppeltem Schaden), einmal je Einsatz gewürfelt: +50 % Schaden, Abklingzeit der Attacke −1 s, sobald sie trifft
   const VT = { p: 0.25, dmg: 1.5, cd: 1 };
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = VT.p; }
-  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, dazu Donnerschläge (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
+  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, dazu Blitzfäuste (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
   for (const d of [...ATTACKS.fighting, ...VAR.fighting, ...Object.values(SIG).filter(d => d.k === 'fighting')]) if (d.knock > 0) d.knock = Math.round(d.knock * 13) / 10;
@@ -3553,7 +3553,7 @@
           for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
           break;
         }
-        case 'thunderSlash': { // Donnerschläge: breiter Blitz-Hieb quer übers Ziel (jeder zweite gespiegelt, zusammen ein X), Blitz fährt von oben ein, Entladungen knistern nach
+        case 'thunderSlash': { // Blitzfäuste: breiter Blitz-Hieb quer übers Ziel (jeder zweite gespiegelt, zusammen ein X), Blitz fährt von oben ein, Entladungen knistern nach
           const m = s.alt ? 1 : -1, cut = Math.min(1, p / 0.22), f = p > 0.35 ? (1 - p) / 0.65 : 1, cy = y - 14, N = 46, at = q => { const b = (q - 0.5) * 2; return [x + m * b * 25, cy + b * 19 - (1 - b * b) * 7]; };
           if (p < 0.35) { g.globalAlpha = 1 - p / 0.35; this.boltPx(x + m * -20, Math.max(this.view.y, cy - 120), ...at(0.5), P, 2, s.seed + Math.floor(t * 30)); g.globalAlpha = 1; } // Einschlag von oben
           g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * f; for (let i = 0; i < N * cut; i += 3) { const q = i / N, [px, py] = at(q); this.disc(px, py, 2 + Math.sin(q * Math.PI) * 9, '#c89a10'); } g.globalCompositeOperation = 'source-over';
