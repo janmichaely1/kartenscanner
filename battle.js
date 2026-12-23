@@ -236,7 +236,7 @@
       { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.69 },
       { n: 'Feenfalle', arch: 'trap', range: 90, r: 17, dur: 7, mult: 0.46, slow: true, from: 'proj' },
       { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 36.4, dur: 4, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 7 }, // v295: Zone um dich, 4 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
-      { n: 'Mondsegen', arch: 'multi', range: 100, r: 34, cnt: 7, sr: 12, gap: 0.1, fall: 0.35, delay: 0.35, mult: 0.45, knock: 6, allyHeal: 0.1, drop: 'star', vis: 'glitter', shake: 0.2, cdMul: 0.88 }
+      { n: 'Mondsegen', arch: 'aoe', range: 100, r: 22.7, delay: 0.5, mult: 1.0, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 6.5 }
     ]
   };
   for (const k in VAR) for (const d of VAR[k]) { if (d.arch === 'trap') d.vis = 'zSpikes'; if (d.bubble && !d.cdMul) d.cdMul = 1.5; } // Schild-Attacken laden länger
@@ -471,7 +471,7 @@
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
   const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
   // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Seelenketten, Lodern, Psychohammer)
-  const CALM = new Set(['Drachenzorn', 'Mondsegen']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
+  const CALM = new Set(['Drachenzorn']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
   const isUlt = d => !!d && (d.ult || (d.tier >= 5 && !d.sig && !CALM.has(d.n)) || d.arch === 'soulChain'); // Effekte über die ganze Arena nur für diese Attacken
   // Lesbare Effekte einer Attacke: kurze Zeilen, einheitlich (Form, Schaden, Wirkung auf Gegner, Wirkung auf dich/Team, Typ-Effekt).
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
@@ -562,6 +562,7 @@
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.teamHeal) out.push('Jede Sekunde: heilt eigene Pokémon im Radius (auch dich) um ' + pct(d.teamHeal) + ' ihrer max. KP');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
+    if (d.cleanseAll) out.push('Befreit alle eigenen Pokémon (auch dich) von allen Zuständen');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
     if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
@@ -584,7 +585,7 @@
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
-    F(d.gloom, 'Finsternis-Pokémon: +' + pct(d.gloom || 0) + ' Schaden'); F(d.cleanse, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
+    F(d.gloom, 'Finsternis-Pokémon: +' + pct(d.gloom || 0) + ' Schaden'); F(d.cleanse || d.cleanseAll, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
@@ -1571,6 +1572,7 @@
         case 'aoe': {
           const x = d.self ? a.x : p.x, y = d.self ? a.y : p.y;
           if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken });
+          if (d.cleanseAll) this.cleanse(a, 99, Infinity); // Mondsegen: auch ohne Treffer
           const seen = p.spots ? new Set() : null;
           for (const [sx, sy] of p.spots || [[x, y]]) {
             this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: sx, y: sy, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
@@ -2819,6 +2821,7 @@
         case 'sky': {
           for (const [mx, my] of c.at || [[bx, by]]) this.marker(mx, my, d.r, P, t, p);
           if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
+          if (d.vis === 'moonRay') this.bigMoon(bx, Math.min(1, p * 1.15), t, by); // Mond erscheint
           if (d.vis === 'solarFall') this.solarRay(bx, by, 2 + p * 3, 0.25 + 0.5 * p, t, true); // Sonnenlicht bündelt sich
           const fT = d.fallT || 0.45, q = (t - (c.t1 - fT)) / fT; if (q > 0 && d.fall) for (const [mx, my] of c.at || [[bx, by]]) this.drawFall(d.fall, mx, my, q, P, t);
           break;
@@ -2984,6 +2987,17 @@
       if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
     // Schräger Sonnenstrahl vom Himmel auf (x, y): hw = halbe Breite am Boden, a = Deckkraft; thin: nur Zielstrahl
+    // Mondsegen: riesiger Vollmond über dem Ziel, q = 0 unsichtbar bis 1 ganz da
+    moonY(ty) { return this.view.y + Math.max(34, Math.min(84, ty - this.view.y - 64)); } // unter dem Namensbanner, über der Karte
+    bigMoon(x, q, t, ty, fade = 1, aim = true) {
+      const g = this.ctx, ga = g.globalAlpha, R = 30 * (1 - (1 - q) ** 3), y = this.moonY(ty) - (1 - q) * 14; if (R < 1) return y;
+      g.globalAlpha = fade * 0.1; this.disc(x, y, R * 1.7, '#dfe8ff'); g.globalAlpha = fade * 0.18; this.disc(x, y, R * 1.35, '#dfe8ff');
+      g.globalAlpha = fade * Math.min(1, q * 2); this.disc(x, y, R + 1, '#8fa0d0'); this.disc(x, y, R, '#f4f6ff'); this.disc(x - R * 0.12, y - R * 0.1, R * 0.86, '#ffffff');
+      for (const [a, b, c] of [[-0.4, -0.3, 0.2], [0.3, 0.15, 0.26], [-0.15, 0.45, 0.15], [0.45, -0.42, 0.13], [-0.6, 0.18, 0.11], [0.05, -0.6, 0.1]]) { this.disc(x + a * R, y + b * R, c * R, '#c4cee8'); this.disc(x + a * R + 1, y + b * R + 1, c * R * 0.75, '#d8e0f4'); }
+      for (let i = 0; i < 10; i++) { const a = i * 2.4 + t * 0.7, l = R * (1.25 + 0.2 * Math.sin(t * 5 + i)); this.R('#ffffff', x + Math.cos(a) * l, y + Math.sin(a) * l, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
+      if (q > 0.5 && aim) { g.globalAlpha = fade * (q - 0.5); this.R('#ffffff', x - 1, y + R, 2, Math.max(0, ty - y - R)); } // Zielstrahl
+      g.globalAlpha = ga; return y;
+    }
     solarRay(x, y, hw, a, t, thin) {
       const g = this.ctx, ga = g.globalAlpha, sx = x + 48, sy = y - 230;
       for (let yy = Math.max(sy, -10); yy <= y; yy++) {
@@ -3102,7 +3116,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -3137,7 +3151,7 @@
         case 'blazeSmall': this.flame(ev.f, x, y, s.dur, false); for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 45; this.part(x + Math.cos(a) * 8, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.4 - 35, 0.45 + Math.random() * 0.45, ['#fff6c8', '#ffd23f', '#ff8a1f', '#e8401a'][i % 4], i % 6 ? 1 : 2, -15); } break;
         case 'crowPeck': for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 12, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 25, 0.9 + Math.random() * 0.4, ['#150820', '#2b1240', '#3a2a50', '#ff4d4d'][i % 4], i % 5 ? 1 : 2, 30); } break; // schwarze Federn stieben
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
-        case 'glitter': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
+        case 'glitter': case 'moonRay': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
         case 'sparks': case 'swing': this.burst(x, y - 8, 12, ['#ffffff', '#fff3b0', '#c8d0e0'], 80, 0.25); break;
         case 'leafStorm': this.burst(x, y - 6, n, [P[1], P[2], P[3]], 40, 0.7, 20); break;
         case 'sound': case 'mindRing': this.burst(x, y - 6, 8, [P[0], P[1]], 50, 0.4); break;
@@ -3291,6 +3305,14 @@
           if (s.vis === 'hammerHit' && p < 0.5) this.sprite(HAMMER, x - 18, y - 22, { a: '#e8ecf4', b: '#aab2c4', c: '#5a6074', d: '#7a4a20', e: '#ffd23f' }, 2);
           if (s.vis === 'gigaPunch' && p < 0.55) this.sprite(FIST, x - 16, y - 34 - (1 - p) * 6, { a: '#ffe0b0', b: '#c8843f', c: '#6a3a1a', d: '#ffffff' }, 2);
           break;
+        }
+        case 'moonRay': { // Mondsegen: breiter weißer Strahl vom Mond bis zum Boden, danach verblasst beides
+          const fade = p < 0.55 ? 1 : (1 - p) / 0.45, w = r * Math.min(1, 0.4 + p * 6) * (p < 0.55 ? 1 : 0.3 + 0.7 * fade), top = this.moonY(y), wob = Math.sin(t * 50) * 1;
+          for (const [k, c, a] of [[1.25, '#b8c8ff', 0.3], [1, '#dfe8ff', 0.6], [0.72, '#ffffff', 0.95]]) { g.globalAlpha = a * fade; for (let Y = top; Y < y; Y += 2) { const v = (Y - top) / Math.max(1, y - top); this.R(c, x - (w * k + wob) * (0.7 + 0.3 * v), Y, (w * k + wob) * 2 * (0.7 + 0.3 * v), 2); } this.disc(x, y, w * k, c, w * k * 0.75); }
+          this.bigMoon(x, 1, t, y, fade, false); g.globalAlpha = fade;
+          for (let i = 0; i < 3; i++) { const v = (p * 2 + i / 3) % 1; g.globalAlpha = fade * (1 - v); this.ringPx(x, y, r * (0.6 + v), r * (0.6 + v) * 0.75, i % 2 ? '#ffd0ee' : '#ffffff', 1.2); }
+          for (let i = 0; i < 12; i++) { const v = (t * 1.3 + i * 0.29) % 1; g.globalAlpha = fade * (1 - v); this.R(i % 3 ? '#ffffff' : '#ffd0ee', x + Math.sin(i * 2.7) * r * 1.2, y - v * 60, 2, 2); }
+          g.globalAlpha = 1; break;
         }
         case 'pillar': case 'moonbeam': {
           const w = r * (s.vis === 'pillar' ? 0.7 : 0.6) * (p < 0.6 ? 1 : (1 - p) / 0.4);
