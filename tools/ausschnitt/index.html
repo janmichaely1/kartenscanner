@@ -3,7 +3,7 @@
 <!-- Werkzeug, nicht Teil der App: viele Karten auf einmal mit dem Ausschnitt, den die App zeigt (Regeln und Tabelle in fokus.js).
   #g=full|gross|normal  Gruppe aus liste.json    &p=0  Seite   &n=165  Karten je Seite
   #ids=sv01-1,sv01-2:50.30.60  statt Gruppe: einzelne Karten; hinter : Werte zum Ausprobieren (wie in fokus.js: Mitte x.y und Breite in % der Karte)
-  &m=fenster|portrait|karte  Ausschnitt im Kampf, Ausschnitt im Team-Porträt, ganze Karte mit beiden Rahmen (gelb, blau) und Raster in 10-%-Schritten
+  &m=fenster|portrait|karte  Ausschnitt im Kampf, Ausschnitt im Team-Porträt, ganze Karte mit Rahmen (gelb Kampf; mit &por=1 auch blau Porträt) und Raster (&r=4 Viertel, &r=10 Zehntel)
   &w=86  Breite in Pixeln   &c=15  Spalten -->
 <style>body{margin:0;background:#111}canvas{display:block}</style><canvas id="o"></canvas>
 <script src="../../bilder.js"></script><script src="../../battle.js"></script><script src="../../fokus.js"></script><script>
@@ -12,7 +12,7 @@ async function los(){
   const G=await(await fetch('liste.json')).json(),A=[],voll=new Set();
   for(const k in G)for(const e of G[k]){const[s,n]=e.split(':');for(const x of n.split(' ')){const id=s+'-'+x;if(k==='full')voll.add(id);if(k===(q.get('g')||'full'))A.push({id})}}
   let L=q.get('ids')?q.get('ids').split(',').map(x=>{const[id,f]=x.split(':');return{id,f}}):A;const all=L.length;L=L.slice(p*N,p*N+N);
-  const H=m==='karte'?Math.round(W*88/63):m==='portrait'?W:Math.round(W*26/33),Z=H+13;cv.width=C*(W+4);cv.height=Math.ceil(L.length/C)*Z;g.fillStyle='#111';g.fillRect(0,0,cv.width,cv.height);g.font='700 11px Arial';g.textAlign='center';
+  const H=m==='karte'?Math.round(W*88/63):m==='portrait'?W:Math.round(W*26/33),Z=H+12;cv.width=C*(W+4);cv.height=Math.ceil(L.length/C)*Z;g.fillStyle='#111';g.fillRect(0,0,cv.width,cv.height);g.font='700 11px Arial';g.textAlign='center';
   let da=0;
   L.forEach((x,i)=>{
     const X=(i%C)*(W+4)+1,Y=Math.floor(i/C)*Z,j=x.id.lastIndexOf('-'),s=x.id.slice(0,j),full=voll.has(x.id),F=Fokus.von(x.id,full,x.f);
@@ -20,8 +20,8 @@ async function los(){
     const im=new Image(),fertig=()=>{document.title=(++da)+'/'+L.length+' S'+(p+1)+'/'+Math.ceil(all/N)};
     im.onload=()=>{fertig();g.save();g.beginPath();g.rect(X,Y,W,H);g.clip();
       if(m!=='karte')Fokus.malen(g,im,F,X,Y,W,H,m==='portrait');
-      else{g.drawImage(im,X,Y,W,H);for(let k=1;k<10;k++){g.fillStyle=k===5?'#fffc':'#fff5';g.fillRect(X+W*k/10,Y,1,H);g.fillRect(X,Y+H*k/10,W,1)}
-        for(const[a,po,c]of[[33/26,false,'#ff0'],[1,true,'#0ff']]){const r=Fokus.rect(F,a,po,63/88);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(X+r.x*W,Y+r.y*H,r.w*W,r.h*H)}}
+      else{g.drawImage(im,X,Y,W,H);const R=+q.get('r')||4;for(let k=1;k<R;k++){g.fillStyle=k*2===R?'#fff8':'#fff4';g.fillRect(X+W*k/R,Y,1,H);g.fillRect(X,Y+H*k/R,W,1)}
+        for(const[a,po,c]of[[33/26,false,'#ff0'],[1,true,'#0ff']]){if(po&&!q.has('por'))continue;const r=Fokus.rect(F,a,po,63/88);g.strokeStyle=c;g.lineWidth=1.5;g.strokeRect(X+r.x*W,Y+r.y*H,r.w*W,r.h*H)}}
       g.restore()};
     im.onerror=()=>{const u=Bilder.weiter(im.src);if(u)im.src=u;else fertig()};
     im.src='https://assets.tcgdex.net/en/'+Bilder.SETS[s].serie+'/'+s+'/'+x.id.slice(j+1)+'/low.webp';
