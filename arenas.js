@@ -349,7 +349,7 @@
       for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + 1; for (const f of this.near(c.x, c.y, c.r)) if (f.ck !== 'grass') { const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
       // Geysire
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
-      if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy')) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
+      if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy' || f.elite)) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
       // Wetter
       if (this.wx) {
         const w = this.wx, W = WEATHER[w.k]; if (w.until <= t) { this.wx = null; this.ev('clear', { k: w.k }); if (this.baseWx) this.weather(this.baseWx, Infinity); } // Wettermaschine vorbei: das eigentliche Wetter kommt zurück

@@ -2126,7 +2126,7 @@ function clRender() {
       return clPopSet('<div class="ev">' + clVersus(s, { ev: 'gym', col: Battle.COL[k], fx: k, img: '<img alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '">', name: g.name + ', ' + g.title, quote: g.quote, n, tag: ClArt.energy(r.gym.type, 'vsE') + ' ' + esc(TYPE_DE[r.gym.type]) }) + '</div>', first);
     }
     const go = r.team.length ? '<button class="pri" id="clGo">Kampf starten</button>' : '<p class="muted" style="text-align:center">Kein Pokémon mehr im Team.</p>'; // bleibt unten sichtbar, auch auf kleinen Bildschirmen
-    if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p></div>';
+    if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted" style="text-wrap:balance">' + ['1 Gegner', 'Level ' + lv, '4-fache KP', '2 Attacken', '−10 % Abklingzeit', 'kein Rückstoß', 'Effekte 75 % kürzer'].map(x => x.replace(/ /g, '\u00a0')).join('\u00a0· ') + '</p></div>';
     else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p></div>';
     return clPopSet(p, false, go);
   }

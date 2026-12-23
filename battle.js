@@ -775,6 +775,16 @@
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
+  // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
+  // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
+  const ELITE_FX = 0.25, fxDur = (f, s) => f.elite ? s * ELITE_FX : s, unmoved = f => !!f.elite || f.item === 'heavy';
+  function eliteSt(f, sim) {
+    const st = {}, v = {}, cut = u => sim.t + (u - sim.t) * ELITE_FX;
+    for (const k of ['slow', 'para', 'root', 'stun', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
+    for (const k of ['burn', 'poison']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: o => { v[k] = o && { ...o, until: Math.max((v[k] && v[k].until) || 0, cut(o.until)) }; } });
+    Object.defineProperty(st, 'conf', { enumerable: true, get: () => v.conf > sim.t, set: x => { v.conf = x ? sim.t + f.cd * ELITE_FX : 0; } });
+    return st;
+  }
   const DOT_KINDS = new Set(['tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -808,6 +818,7 @@
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
       [f.x, f.y] = this.spawnPos(ang, rr);
+      if (f.elite) f.st = eliteSt(f, this);
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = trigOf(f.def, f.k);
@@ -868,7 +879,7 @@
       for (const f of this.foesOf(a)) {
         const rx = f.x - a.x, ry = f.y - a.y, perp = rx * g.uy - ry * g.ux;
         if (!g.on.has(f)) { // Eisenkugel, Schwebende und Projektilschild lassen sich nicht mitnehmen
-          if (Math.hypot(rx, ry) > g.w + 3 || f.item === 'heavy' || this.magOn(f) || f.floatUntil > t || f.st.bubble > t) continue;
+          if (Math.hypot(rx, ry) > g.w + 3 || unmoved(f) || this.magOn(f) || f.floatUntil > t || f.st.bubble > t) continue;
           g.on.set(f, Math.max(-g.w * 0.6, Math.min(g.w * 0.6, perp)));
         }
         const q = g.on.get(f); f.kb = null; f.dash = null; f.st.root = Math.max(f.st.root || 0, t + 0.1);
@@ -892,7 +903,7 @@
       if (f.kb && f.kb.until > t) { f.x += f.kb.vx * dt; f.y += f.kb.vy * dt; this.collide(f); if (this.offEdge(f)) this.ringOut(f, f.kb.src); else { if (!this.arena.fall) this.clamp(f); if (env) env.kbWalls(f, ox, oy); } f.moving = true; return; }
       if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
-      if (f.st.root > t || f.liftUntil > t) { f.moving = false; return; }
+      if (f.st.root > t || f.liftUntil > t || (f.elite && f.splitUntil > t)) { f.moving = false; return; }
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
       if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
       let vx = 0, vy = 0;
@@ -1070,7 +1081,7 @@
         if (s.hit.has(f) || ell(f.x, f.y, s.x, s.y) > d.r) continue;
         s.hit.add(f); this.events.push({ e: 'spearHit', x: f.x, y: f.y, t });
         const hd = this.hitUnit(s.a, f, (s.base ?? s.a.dmg) * d.mult * (s.mul || 1), d, { fx: 1 });
-        if (hd > 0 && f.alive && f.item !== 'heavy' && !this.magOn(f) && !(f.floatUntil > t)) s.on.set(f, Math.max(-7, Math.min(7, (f.x - s.x) * s.uy - (f.y - s.y) * s.ux)));
+        if (hd > 0 && f.alive && !unmoved(f) && !this.magOn(f) && !(f.floatUntil > t)) s.on.set(f, Math.max(-7, Math.min(7, (f.x - s.x) * s.uy - (f.y - s.y) * s.ux)));
       }
       for (const [f, off] of s.on) {
         if (!f.alive || f.sh || f.floatUntil > t) { s.on.delete(f); continue; }
@@ -1132,6 +1143,7 @@
         const foes = this.foesOf(a);
         if (d.blades) { this.bladeHits(z, foes); if (!(z.left > 0)) { this.zones.splice(this.zones.indexOf(z), 1); continue; } }
         if (d.pull) for (const f of foes) {
+          if (f.elite) continue;
           const dd = ell(f.x, f.y, z.x, z.y); if (dd > z.r * 1.5 || dd < 2) continue;
           const ux = (z.x - f.x) / (Math.hypot(z.x - f.x, z.y - f.y) || 1), uy = (z.y - f.y) / (Math.hypot(z.x - f.x, z.y - f.y) || 1);
           const ox = f.x, oy = f.y; f.x += ux * d.pull * dt; f.y += uy * d.pull * dt; if (this.env) this.env.walls(f, ox, oy);
@@ -1237,7 +1249,7 @@
       }
       if (d.arch === 'taunt') {
         a.st.swift = { until: t + d.dur, mul: d.swift }; a.st.evade = { until: t + d.dur, p: d.evadeP }; let n = 0;
-        for (const f of this.foesOf(a)) if (ell(f.x, f.y, a.x, a.y) <= d.r && !this.magOn(f)) { f.taunt = { by: a, until: t + d.dur }; f.tgt = a; f.retgt = t + d.dur; for (let i = 0; i < d.poison; i++) this.addPoison(a, f); n++; }
+        for (const f of this.foesOf(a)) if (ell(f.x, f.y, a.x, a.y) <= d.r && !this.magOn(f)) { f.taunt = { by: a, until: t + fxDur(f, d.dur) }; f.tgt = a; f.retgt = f.taunt.until; for (let i = 0; i < d.poison; i++) this.addPoison(a, f); n++; }
         this.events.push({ e: 'taunt', f: a, r: d.r, n, t }); if (this.env) this.env.touch(d.k, a.x, a.y, d.r, a, d);
         if (a.duo) { a.mirNext = a.next; a.next = t + 0.6; } // wie Spiegelblase: die andere Attacke geht weiter
         return;
@@ -1316,8 +1328,8 @@
       }
     }
     // Schweben (v191: gilt für alles, was hochhebt): kann nicht laufen, nicht angreifen, nicht weggestoßen oder mitgezogen werden, nimmt weiter Schaden
-    float(f, dur, keep) { const t = this.t; if (!f.alive || f.sh || this.magOn(f)) return; if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || b.item === 'heavy' || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    float(f, dur, keep) { const t = this.t; if (!f.alive || f.sh || this.magOn(f)) return; dur = fxDur(f, dur); if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
+    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
     fullHit(a, b, def) {
       this.events.push({ e: 'full', a, b, x: b.x, y: b.y, t: this.t });
@@ -1338,7 +1350,7 @@
     // Trainer-Chancen: je Attacke und Ziel nur einmal würfeln (Zonen treffen sonst viel öfter als ein Geschoss)
     once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
-    delayAll(f, s) { const t = this.t; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
+    delayAll(f, s) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
@@ -1683,7 +1695,7 @@
         }
         case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
           if (!b || !b.alive || b.sh) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
-          const end = t + d.chain + d.split;
+          const end = t + d.chain + fxDur(b, d.split);
           b.chainT = t; b.splitT = t + d.chain; b.splitUntil = end; b.kb = null; b.dash = null;
           b.st.root = Math.max(b.st.root || 0, end);
           this.events.push({ e: 'strike', def: d, vis: 'soulChain', k: a.k, x: b.x, y: b.y, f: b, r: 14, t, shake: d.shake });
@@ -1751,7 +1763,7 @@
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.2 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 20 % KP
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
-        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
+        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = b.elite ? eliteSt(b, this) : {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
         this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
       }
