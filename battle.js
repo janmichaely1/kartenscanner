@@ -203,7 +203,7 @@
       { n: 'Giftspitzen', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.6, from: 'proj' },
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1.1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
-      { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.97, knock: 12, vis: 'phantomDash' },
+      { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 25, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
@@ -495,7 +495,7 @@
     if (d.root) out.push(typeof d.root === 'number' ? 'Hält ' + num(d.root) + ' s fest' : 'Hält fest');
     if (d.slow) out.push('Verlangsamt');
     if (d.slowFor) out.push('Verlangsamt ' + num(d.slowFor) + ' s');
-    if (d.stun) out.push('Betäubt ' + num(d.stun) + ' s');
+    if (d.stun) out.push(d.stunP ? pct(d.stunP) + ' Chance: betäubt ' + num(d.stun) + ' s' : 'Betäubt ' + num(d.stun) + ' s');
     if (d.stunFor) out.push('Betäubt ' + num(d.stunFor) + ' s');
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
@@ -1320,7 +1320,8 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
-            this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.8, small: true });
+            const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.8, small: true });
+            if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
           if (d.drag) a.drag = null;
