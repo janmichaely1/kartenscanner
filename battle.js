@@ -297,7 +297,7 @@
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15, cdAdd: 1 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
-    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 100, r: 28, delay: 0.95, mult: 2.0, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdMul: 1.3, cdAdd: 1, recoil: 0.1 }, // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
+    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, r: 31.8, chargeT: 2, hover: true, delay: 0.45, mult: 2.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt; ganze Arena · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 2.4, tick: 0.4, mult: 1.2, pull: -22, from: 'proj', delay: 0.4, vis: 'zFeathers' },
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.4, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 6 },
@@ -511,6 +511,7 @@
     if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
     if (d.arch === 'mirror') out.push('Schaden, wenn die Blase am Ende platzt', 'Abgeprallte Angriffe: ' + pct(d.bounce) + ' ihres Schadens');
     if (d.chargeT) out.push('Lädt ' + num(Math.round((d.chargeT + (d.arch === 'proj' ? 0 : d.delay || 0.3)) * 100) / 100) + ' s auf');
+    if (d.hover) out.push('Du schwebst solange in der Luft (kein Rückstoß)');
     if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
@@ -1243,6 +1244,7 @@
       if (d.chargeT) { // erst aufladen (steht still), dann zielen und schießen
         const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
         a.holdUntil = hold; a.busyUntil = t + d.chargeT;
+        if (d.hover) { a.hovT0 = t; a.holdUntil = a.hovT1 = a.flyUntil = t + d.chargeT + d.delay; a.kb = null; a.dash = null; } // Himmelssturz: hoch in der Luft, kein Rückstoß
         this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + d.chargeT });
         this.pending.push({ chargeEnd: true, at: t + d.chargeT, a, b, def: d, k: a.k });
         return;
@@ -2329,6 +2331,10 @@
         this.ringPx(P.x, P.y + 1, 11 + Math.sin(t * 8) * 1.5, 4.5, '#d45bff'); this.ringPx(P.x, y + FH + 3, 14, 4, '#f5a3ff', 0.7);
         if (Math.random() < 0.3) this.part(P.x + (Math.random() - 0.5) * 30, y + FH + 2, 0, -12 - Math.random() * 10, 0.6, Math.random() < 0.5 ? '#f5a3ff' : '#ffe0ff', 1);
       } else if (f.alive && f.liftUntil > t) y -= Math.round(Math.max(2, Math.min(28, 28 - (f.liftUntil - t) * 22)) + Math.sin(t * 20)); // Telekinese, Geysir
+      if (f.alive && f.hovT1 > t) { // Himmelssturz: steigt auf, schwebt, Schatten und Wind darunter
+        const h = this.hovH(f, t); y -= Math.round(h); const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.45; this.disc(P.x, P.y + 1, 13 - h * 0.12, '#0a0618', 4); ctx.globalAlpha = ga;
+        for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; ctx.globalAlpha = ga * 0.7 * (1 - v); this.ringPx(P.x, P.y + 1, 6 + v * 20, 2.5 + v * 7, i % 2 ? '#c9a8ff' : '#ffffff', 0.7); } ctx.globalAlpha = ga;
+      }
       if (f.alive && f.leapT1 > t && t >= f.leapT0) y -= Math.round(Math.sin((t - f.leapT0) / (f.leapT1 - f.leapT0) * Math.PI) * 34); // Bauchplatscher: Sprung
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
@@ -2701,10 +2707,11 @@
       if (Math.random() < 0.5) this.part(x + (Math.random() - 0.5) * 16, y - Math.random() * hh, 0, -14, 0.5, '#6a2ec8', 1);
     }
     // Strahl-Attacken laden auf: Energie strömt von allen Seiten in eine wachsende Kugel vor der Karte, Ringe ziehen sich zusammen, kurz vor dem Schuss blitzt sie weiß
+    hovH(f, t) { return 40 * Math.sin(Math.min(1, (t - f.hovT0) / 0.5) * Math.PI / 2) * Math.min(1, (f.hovT1 - t) / 0.12) + Math.sin(t * 5) * 2; }
     drawCharge(c, t) {
       const d = c.def, a = c.a, P = this.P(c.k), g = this.ctx, big = d.tier >= 4 ? 1.5 : 1, q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1))), left = c.t1 - t;
       if (t < c.tc && a.tgt && a.tgt.alive) { const vx = a.tgt.x - a.x, vy = a.tgt.y - a.y, l = Math.hypot(vx, vy) || 1; c.ux = vx / l; c.uy = vy / l; } // zielt mit, bis der Strahl feststeht
-      const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11, s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
+      const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11 - (d.hover && a.hovT1 > t ? this.hovH(a, t) : 0), s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
       g.globalAlpha = 0.3 * q; this.disc(a.x, a.y + 2, (12 + 10 * q) * big, P[2], (5 + 4 * q) * big); // Schein am Boden
       for (let i = 0; i < 3; i++) { const v = (q * 2.6 + i / 3) % 1, R = (1 - v) * 24 * big + s; g.globalAlpha = 0.75 * v; this.ringPx(x, y, R, R * 0.8, P[1], 0.8); } // Ringe ziehen sich zusammen
       for (let i = 0; i < 14; i++) { // Funkenstreifen fließen spiralförmig zur Mitte
