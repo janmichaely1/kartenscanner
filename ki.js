@@ -150,7 +150,7 @@
       return { sel: '[data-rel="' + j + '"]', txt: 'Gibt dafür ' + name(x, r.team[j].id) + ' ab', why: 'Die schwächste Karte im Team.', quick: true };
     }
     if (r.start && r.start.all) return { sel: '#clTake', txt: 'Nimmt alle drei ins Team', why: 'So beginnt der Züchter.' };
-    const O = [], L = [], basis = r.team.length ? 0 : null; if (basis === 0) { O.push({ v: 0 }); L.push({ own: own(r, P) }); }
+    const O = [], L = [], basis = r.team.length ? 0 : null; if (basis === 0) { const R = clone(r); CL.skipPick(R); O.push({ v: 0 }); L.push({ own: own(R, P) }); } // ohne Karte: trainieren
     const T = r.team.length >= CL.MAX_TEAM ? (await sortiert(x, r.team.map((m, i) => [m, i]))).reverse() : [];
     r.offer.forEach((o, i) => {
       const plus = (o.ani ? 0.05 : 0) + (o.shiny ? 0.01 : 0), hat = [...r.team, ...bk, ...CL.careMembers(r)].some(m => m.id === o.id);
@@ -163,7 +163,7 @@
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
     if ((r.freeRoll || r.rerolls > 0) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: r.freeRoll ? 'Zieht gratis neue Karten' : 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
-    if (b.i == null) return { sel: '#clSkip', txt: 'Überspringt die Kartenwahl', why: 'Keine der drei Karten macht das Team besser.' };
+    if (b.i == null) return { sel: '#clSkip', txt: 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der drei Karten macht das Team besser. Alle bekommen 1 Erfahrung.' };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
     return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen drei: ' : '') + vergleich(q, b.n, erste ? null : 0) };
   }

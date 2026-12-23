@@ -1888,15 +1888,15 @@ function clExit() {
 }
 function clCardBtn(c, attr, tag, shiny, sub, ani, cls) {
   return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani) +
-    '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP\u00a0' + c.hp + '\u00a0·\u00a0' + Battle.effDmg(c) + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</button>';
+    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + ' · KP\u00a0' + c.hp + '\u00a0·\u00a0' + Battle.effDmg(c) + '</span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
-const PACK_MS = 2100; let clPackT = 0;
+const PACK_MS = 2100; let clPackT = 0, clPackNo = false; // No: neu gezogen, dann ohne Tüte
 function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem neuen Angebot, sobald das Pop-up wirklich zu sehen ist
   const key = r.stage + ':' + (r.rerolls || 0) + ':' + r.offer.map(o => o.id).join();
   if (r.pack !== key) {
     if (clPopHold > Date.now()) return false;
-    r.pack = key; clPackT = matchMedia('(prefers-reduced-motion: reduce)').matches || s.kiVon && btSpeed === 3 ? 0 : Date.now(); save();
+    r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || s.kiVon && btSpeed === 3 ? 0 : Date.now(); clPackNo = false; save();
     if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= PACK_MS) { k.querySelectorAll('.pkP,.pkBk').forEach(x => x.remove()); k.className = ''; k.parentElement.classList.remove('op'); } }, PACK_MS + 40); // fertig: Tüte und Rückseiten weg
   }
   return !!clPackT && Date.now() - clPackT < PACK_MS;
@@ -1988,11 +1988,11 @@ function clRender() {
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all, op = clPackOpen(s, r);
-      p = '<div class="ev pick' + (op ? ' op' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3>' + (all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">Antippen zeigt Werte und Attacken.</p>' + (op ? '<div class="pk">' : '') + '<div class="clCards">' +
+      p = '<div class="ev pick' + (op ? ' op' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3>' + (all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.') + '</p>' + (op ? '<div class="pk">' : '') + '<div class="clCards">' +
         r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(P[o.id], 'data-pick="' + i + '"', r.team.some(m => m.id === o.id) ? 'Level-Up' : '', o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''))).join('') + '</div>' + (op ? clPackHtml() + '</div>' : '') +
         (r.freeRoll ? '<button id="clReroll">🎲 Prof. Eich: einmal gratis neu ziehen</button>' : r.rerolls > 0 ? '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>' : '') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
-        (r.team.length && !st ? '<button id="clSkip">Überspringen</button>' : '') + '</div>';
+        (r.team.length && !st ? '<button id="clSkip" class="trainBtn">Trainieren<small>+1 Erfahrung für alle, auch im Pokéball</small></button>' : '') + '</div>';
       if (fresh && !aniO.seen && clPopHold <= Date.now()) { for (const o of r.offer) if (o.ani) o.seen = Date.now(); save(); } // erst merken, wenn das Pop-up wirklich erscheint
       return clPopSet(p, fresh && !op);
     }
@@ -2324,7 +2324,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clGo') return clStartFight();
   if (d.gympick != null) { CL.toggleGymPick(r, d.gympick); save(); return clRender(); }
   if (b.id === 'clTake') { const nm = (r.offer || []).map(o => P[o.id]?.name).filter(Boolean); if (CL.takeStart(r)) clMsg = { html: esc(nm.join(', ')) + ' sind jetzt in deinem Team.' }; }
-  else if (d.pick != null && !d.now) { clSheet = null; clSheetToggle('offer', +d.pick); return; } // erst ansehen, genommen wird im Info-Fenster
+  else if (d.pick != null && !d.now && (r.start?.all || !e.target.closest('.clCard > img, .clCard > .shineWrap, .clCard > .aniWrap'))) { clSheet = null; clSheetToggle('offer', +d.pick); return; } // Text unter dem Bild: Werte ansehen. Bild: nehmen
   else if (d.pick != null) {
     const o = r.offer[+d.pick], res = CL.applyPick(r, o);
     if (o.ani && res !== 'needRelease') clBanner('Animatic', (P[o.id]?.name || '') + ' lebt!', 'ani');
@@ -2343,7 +2343,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (b.id === 'clToBank' && clPick != null) {
     const o = r.offer[clPick]; CL.applyPick(r, o, null, true); clPick = null; if (o.ani) clBanner('Animatic', (P[o.id]?.name || '') + ' lebt!', 'ani'); clMsg = { html: esc(P[o.id].name) + ' liegt jetzt auf der Bank.' + clAniNote(o) };
   } else if (b.id === 'clCancel') { clPick = null; clLearn = null; }
-  else if (b.id === 'clSkip') CL.skipPick(r);
+  else if (b.id === 'clSkip') { const up = CL.skipPick(r); clMsg = { cls: 'win', html: '💪 Training: +1 Erfahrung für alle.' + (up.length ? '<br>' + ClArt.statIcon('lvl', 'msgIco') + ' ' + up.map(m => esc(P[m.id]?.name || '') + ' Level ' + m.level).join(', ') : '') }; }
   else if (d.wheel != null && r.event?.type === 'wheel' && !r.event.spin) { // Glücksrad drehen
     const nm = P[CL.at(r, +d.wheel)?.id]?.name || '', res = CL.spinWheel(r, +d.wheel, Math.random);
     if (res) r.event.spin = { ...res, name: nm, jit: Math.round((Math.random() - 0.5) * 60) };
@@ -2368,7 +2368,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
-  else if (b.id === 'clReroll') CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)));
+  else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' }; CL.endEvent(r); }
   else if (d.care != null && r.event?.type === 'daycare' && !r.event.gone) { const m = CL.toCare(r, +d.care, Math.random); if (m) r.event.gone = m.id; }
   else if (b.id === 'clRocketGo' && r.event?.type === 'rocket') { const img = r.event.img; if (CL.fightRocket(r)) { r.rocket.img = img; clMsg = { html: '🚀 Team Rocket wartet im Ring. Wähle deine Kämpfer!' }; } }

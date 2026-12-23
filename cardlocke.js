@@ -18,7 +18,7 @@
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket']; // weitere Events hier ergänzen
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
-  const EVENT_W = { shop: 1.3 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger als jedes andere (v232)
+  const EVENT_W = { shop: 1.3, daycare: 0.8 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger (v232), Pension 20 % seltener (v250)
   function pickEvent(rnd) {
     let x = rnd();
     for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
@@ -332,7 +332,11 @@
     run.start = null; nextPhase(run); return true;
   }
   function swapSlots(run, i, j) { if (i === j || !run.team[i] || !run.team[j]) return false; [run.team[i], run.team[j]] = [run.team[j], run.team[i]]; return true; } // Teamplätze tauschen (Larry & Jarry)
-  function skipPick(run) { if (!run.start) nextPhase(run); }
+  // Trainieren statt Karte nehmen: Team und Pokéball bekommen Erfahrung wie für einen besiegten Gegner. Gibt die aufgestiegenen Karten zurück
+  function skipPick(run) {
+    if (run.start || run.phase !== 'pick') return [];
+    const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1)); nextPhase(run); return up;
+  }
   function chooseGym(run, ranked, rnd) {
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
     const types = Object.keys(GYMS).filter(t => n[t] >= 3);
@@ -372,6 +376,12 @@
   }
   // K.O.s bis zum nächsten Level: 5 auf Level 1, +1 pro Level; schillernd 20 % weniger (aufgerundet)
   const kosNeeded = (level, shiny) => Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
+  // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: doppelt; Animatic: 2 pro Gegner. Gibt die Zahl der neuen Level zurück
+  function gainXp(m, n) {
+    const lv = m.level; m.kp = (m.kp || 0) + n * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
+    while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
+    return m.level - lv;
+  }
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}}
   function afterWin(run, res, rnd) {
     const won = run.stage, wasGym = !!run.gym, wasElite = !!run.elite;
@@ -379,8 +389,7 @@
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1); // Glücks-Ei: doppelt fürs Level-up; Animatic: 2 Erfahrung pro besiegtem Gegner
-      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
@@ -508,8 +517,7 @@
     const pick = new Set(run.rival.pick || []), levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
-      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
       if (pick.has(m.id)) m.level = won ? m.level + 1 : Math.max(1, m.level - 1);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
@@ -557,8 +565,7 @@
     const levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      m.kos = (m.kos || 0) + k; m.kp = (m.kp || 0) + k * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
-      while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; levelUps.push(m.id); }
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
