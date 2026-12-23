@@ -1892,9 +1892,9 @@ function clCardBtn(c, attr, tag, shiny, sub, ani, cls) {
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
-// Legendäre (Pokémon oder Goldrahmen) und Animatic bleiben erst verdeckt liegen und drehen sich danach einzeln mit eigenem Auftritt um
+// Legendäre (Goldrahmen, legendäre Pokémon ab gelbem Rahmen) und Animatic bleiben erst verdeckt liegen und drehen sich danach einzeln mit eigenem Auftritt um
 const PACK_SP0 = 1.8, PACK_SP = 1.45; // s: Beginn und Dauer je Auftritt
-const clPackLeg = c => !!c && (CL.rarTier(c.rarEn || c.rarity) >= 5 || !!Orden.legendOf(c.en));
+const clPackLeg = c => { const t = c ? CL.rarTier(c.rarEn || c.rarity) : 0; return t >= 5 || t >= 3 && !!Orden.legendOf(c.en); }; // graue, grüne und blaue Karten nie
 const clPackSp = (r, P) => r.offer.map((o, i) => ({ i, leg: clPackLeg(P[o.id]), ani: !!o.ani })).filter(x => x.leg || x.ani).sort((a, b) => a.ani - b.ani || a.i - b.i); // Animatic zuletzt
 function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem neuen Angebot, sobald das Pop-up wirklich zu sehen ist
   const key = r.stage + ':' + (r.rerolls || 0) + ':' + r.offer.map(o => o.id).join();
