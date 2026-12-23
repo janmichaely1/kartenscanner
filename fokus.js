@@ -1,12 +1,12 @@
 /* Bildausschnitt einer Karte: Im Kampf und im Team-Porträt ist nur ein Teil des Kartenbilds zu sehen. Hier steht, welcher.
-   Grundregel: normale Karten = Bildfenster der Karte, Full Arts = fast die ganze Breite der oberen Kartenhälfte.
+   Grundregel: normale Karten = Bildfenster der Karte; EX, GX, V, neue ex, LV.X und Prime (Bild geht bis fast an den Rand) = etwas weiter; Full Arts = fast die ganze Breite der oberen Kartenhälfte.
    TAB nennt die Karten, bei denen das Gesicht damit nicht gut zu sehen wäre. Prüfen und ausprobieren: tools/ausschnitt. */
 (function (root) {
   'use strict';
   // Set → „Nummer:x.y.b“: Mitte und Breite des Ausschnitts in % der Karte. b darf fehlen (übliche Breite). „Nummer:n“ = normaler Kartenrahmen, obwohl Full-Art-Seltenheit. Vorangestelltes r = Karte ist quer gescannt (BREAK, LEGENDE), Werte gelten für die aufrecht gedrehte Karte
   const TAB = {
     '30th': '129:70.30.62 130:45.36.72 131:62.32.62 132:50.30.68 133:50.33.70 134:52.32.72 135:48.34.50 136:52.30.55 137:60.33.65 138:45.33.70 139:42.36.50 140:42.35.75 141:48.38.52 142:48.30.65 143:50.33.70 144:45.42.55 145:52.33.60 146:50.35.62 147:50.38.62 148:48.33.75 149:45.42.70 150:52.40.72 151:50.32.65 152:45.33.60 153:50.34.65 154:42.34.75 155:42.35.62 156:45.35.75',
-    '30th-c': '001:n 002:n 003:n 006:n 007:n 009:r50.45.62 010:n 011:n 012:n 014:n 015:n 018:n 019:r50.45.62 020:r50.45.62 022:n 024:n 025:n',
+    '30th-c': '001:n 002:n 003:n 006:n 007:n 009:r48.42.55 010:n 011:n 012:n 014:n 015:n 018:n 019:r38.50.58 020:r72.35.55 022:n 024:n 025:n',
     'bw1': '115:n',
     'bw3': '102:n',
     'bw4': '100:n 101:n 102:n 103:n',
@@ -19,10 +19,10 @@
     'bwp': 'BW43:52.23.62 BW73:58.30.80 BW74:52.36.80',
     'cel25cc': 'CC001:n CC002:n CC003:n CC005:n CC007:n CC008:n CC009:n CC010:n CC011:n CC013:n CC014:n CC015:n CC016:n CC017:n CC018:n CC019:n',
     'det1': '5:n 9:n 12:n 17:n',
-    'hgss1': '111:r50.50.62 112:r50.50.62 113:r50.50.62 114:r50.50.62',
-    'hgss2': '90:r50.50.62 91:r50.50.62 92:r50.50.62 93:r50.50.62 94:r50.50.62 95:r50.50.62',
-    'hgss3': '87:r50.50.62 88:r50.50.62 89:r50.50.62 90:r50.50.62',
-    'hgss4': '99:r50.50.62 100:r50.50.62 101:r50.50.62 102:r50.50.62',
+    'hgss1': '111:r64.50.50 112:r45.28.50 113:r65.55.60 114:r42.35.55',
+    'hgss2': '90:r50.50.70 91:r48.30.50 92:r60.45.55 93:r30.35.52 94:r45.55.65 95:r60.30.50',
+    'hgss3': '87:r70.60.60 88:r42.30.50 89:r60.50.65 90:r58.30.50',
+    'hgss4': '99:r38.50.60 100:r72.35.55 101:r42.50.70 102:r45.32.52',
     'me01': '133:48.38.65 134:48.38.65 135:48.45.65 136:48.38.62 137:52.33.60 138:55.42.68 139:55.42.55 140:55.32.65 141:45.35.65 142:52.30.75 143:62.42.72 144:48.32.70 145:48.33.75 146:50.33.62 147:50.33.70 148:50.27.58 149:50.38.62 150:48.36.72 151:48.32.80 152:58.33.65 153:48.38.62 154:55.36.58 177:50.32.75 178:48.33.68 179:50.33.75 180:48.32.65 181:48.38.75 182:48.38.72',
     'me02': '095:52.33.75 096:50.32.52 097:48.33.65 098:60.35.60 099:55.36.58 100:42.35.70 101:48.33.72 102:66.42.55 103:60.32.62 104:52.42.50 105:52.32.70 106:48.38.60 107:50.35.70 125:48.30.75 126:48.40.65 127:48.36.70 128:40.38.70',
     'me02.5': '218:48.45.65 219:48.38.70 220:58.34.68 221:50.40.62 222:38.45.62 223:52.42.62 224:48.32.65 225:62.35.68 226:52.45.68 227:60.38.60 228:50.34.65 229:62.32.55 230:50.33.70 231:32.33.60 232:50.36.68 233:50.36.75 234:50.33.65 235:48.30.65 236:52.34.70 237:50.38.70 238:62.32.65 239:25.42.48 240:45.33.62 241:50.33.52 242:50.33.62 243:52.36.75 244:38.38.72 245:55.33.70 246:50.33.72 247:50.32.65 248:48.36.70 249:58.24.64 250:58.36.62 272:60.30.65 273:52.36.75 274:48.36.75 275:42.36.70 276:58.36.65 277:50.38.72 278:52.36.72 279:50.33.75 280:38.42.65 281:58.30.65 282:48.33.70 283:50.33.75 284:48.36.75 285:50.36.75 286:60.35.70 287:38.38.65 288:52.36.72 289:48.36.75 290:50.35.70',
@@ -67,26 +67,32 @@
     'swsh12.5gg': 'GG01:45.33.42 GG02:50.40.50 GG03:60.45.60 GG04:55.30.65 GG05:45.33.62 GG06:48.38.52 GG07:48.37.45 GG08:45.45.60 GG09:42.32.75 GG11:45.35.65 GG12:55.42.70 GG13:50.30.62 GG14:58.38.55 GG15:55.40.55 GG16:45.33.62 GG19:55.36.60 GG20:55.32.70 GG21:45.33.65 GG22:68.46.55 GG23:55.70.75 GG24:52.30.55 GG25:48.35.62 GG26:45.30.65 GG27:53.30.60 GG28:52.33.60 GG29:52.30.60 GG30:48.33.65 GG31:55.33.55 GG32:48.38.60 GG33:45.35.65 GG34:43.33.65 GG35:48.37.58 GG36:50.32.65 GG37:50.37.60 GG38:52.34.60 GG39:48.33.40 GG40:50.32.55 GG41:48.38.60 GG42:45.42.80 GG43:50.30.50 GG44:35.33.65 GG45:52.35.58 GG46:60.33.62 GG48:48.33.60 GG49:60.34.60 GG50:48.32.45 GG51:55.35.50 GG52:50.30.60 GG53:64.38.50 GG54:60.32.62 GG55:55.35.60 GG67:45.33.50 GG68:62.33.50 GG69:48.35.60 GG70:50.37.50',
     'swsh12tg': 'TG01:66.38.66 TG03:54.30.55 TG04:58.45.45 TG05:62.36.50 TG06:45.30.75 TG07:64.45.55 TG08:45.33.58 TG09:62.36.70 TG11:62.27.55 TG12:48.32.60 TG13:66.32.60 TG16:38.30.72 TG17:55.42.65 TG18:45.28.70 TG20:50.30.85 TG22:52.35.72',
     'swshp': 'SWSH020:50.38.75 SWSH179:60.46.66 SWSH180:60.30.65 SWSH181:40.42.65 SWSH182:48.35.70 SWSH183:45.38.75 SWSH184:52.30.65 SWSH204:48.33.60 SWSH260:52.45.75 SWSH282:52.32.58 SWSH283:62.36.70 SWSH284:50.28.75',
-    'xy8': '12:r50.45.62 50:r50.45.62 79:r50.45.62 92:r50.45.62 104:r50.45.62 113:r50.45.62',
-    'xy9': '18:r50.45.62 41:r50.45.62 47:r50.45.62 66:r50.45.62 89:r50.45.62',
-    'xy10': '14:r50.45.62 19:r50.45.62 51:r50.45.62 62:r50.45.62 79:r50.45.62',
-    'xy11': '8:r50.45.62 21:r50.45.62 24:r50.45.62 35:r50.45.62 66:r50.45.62 82:r50.45.62 87:r50.45.62',
-    'xy12': '16:r50.45.62 32:r50.45.62 46:r50.45.62 60:r50.45.62 109:n 110:n 111:n 112:n',
-    'xyp': 'XY67a:48.37.65 XY74:50.30.75 XY75:48.32.75 XY77:55.30.75 XY78:48.30.80 XY79:60.32.75 XY80:55.35.75 XY81:40.30.75 XY82:52.32.80 XY83:52.28.70 XY110:62.32.65 XY111:50.34.60 XY112:60.32.65 XY113:48.42.65 XY114:45.35.75 XY115:58.38.75 XY116:45.30.75 XY117:55.42.75 XY118:55.32.70 XY120:50.37.60 XY126:45.32.75 XY134:r50.45.62 XY135:r50.45.62 XY136:r50.45.62 XY154:r50.45.62 XY155:r50.45.62 XY180:r50.45.62 XY181:r50.45.62 XY182:r50.45.62 XY186:47.35.65'
+    'xy8': '12:r48.42.55 50:r48.42.55 79:r48.42.55 92:r48.42.55 104:r48.42.55 113:r48.42.55',
+    'xy9': '18:r48.42.55 41:r48.42.55 47:r48.42.55 66:r48.42.55 89:r48.42.55',
+    'xy10': '14:r48.42.55 19:r48.42.55 51:r48.42.55 62:r48.42.55 79:r48.42.55',
+    'xy11': '8:r48.42.55 21:r48.42.55 24:r48.42.55 35:r48.42.55 66:r48.42.55 82:r48.42.55 87:r48.42.55',
+    'xy12': '16:r48.42.55 32:r48.42.55 46:r48.42.55 60:r48.42.55 109:n 110:n 111:n 112:n',
+    'xyp': 'XY67a:48.37.65 XY74:50.30.75 XY75:48.32.75 XY77:55.30.75 XY78:48.30.80 XY79:60.32.75 XY80:55.35.75 XY81:40.30.75 XY82:52.32.80 XY83:52.28.70 XY110:62.32.65 XY111:50.34.60 XY112:60.32.65 XY113:48.42.65 XY114:45.35.75 XY115:58.38.75 XY116:45.30.75 XY117:55.42.75 XY118:55.32.70 XY120:50.37.60 XY126:45.32.75 XY134:r48.42.55 XY135:r48.42.55 XY136:r48.42.55 XY154:r48.42.55 XY155:r48.42.55 XY180:r48.42.55 XY181:r48.42.55 XY182:r48.42.55 XY186:47.35.65'
   };
-  const NORM = { x: 0.5, y: 0.304, b: 0.66 }, FULL = { x: 0.5, y: 0.345, b: 0.96 }, KARTE = 63 / 88, F = new Map();
+  const ART = { norm: { x: 0.5, y: 0.304, b: 0.66 }, weit: { x: 0.5, y: 0.318, b: 0.86 }, voll: { x: 0.5, y: 0.345, b: 0.96 } }, KARTE = 63 / 88, F = new Map();
   for (const s in TAB) for (const e of TAB[s].split(' ')) { const i = e.indexOf(':'); F.set(s + '-' + e.slice(0, i), e.slice(i + 1)); }
-  function von(id, full, probe) { // {x, y, b, dreh, full}
+  // Kartenart: voll = Full Art (sagt der Aufrufer), weit, norm. c: Kartendatensatz oder Kämpfer
+  function art(c, voll) {
+    if (voll) return 'voll';
+    const n = String(c.en || c.name || '').trim();
+    return /[\s-](EX|GX|V|VMAX|VSTAR|LV\.?X)$/.test(n) || (/[\s-]ex$/.test(n) && /^(sv|me|30th)/.test(c.id)) || /\bprime\b/i.test(c.rarEn || c.rar || '') ? 'weit' : 'norm';
+  }
+  function von(id, k, probe) { // k = art(…) → {x, y, b, dreh, art, fest}
     let t = probe || F.get(String(id || '')) || '', dreh = 0;
     if (t[0] === 'r') { dreh = 1; t = t.slice(1); }
-    if (t === 'n') { full = false; t = ''; }
-    const o = full ? FULL : NORM, a = t ? t.split('.') : [];
-    return { x: a[0] ? a[0] / 100 : o.x, y: a[1] ? a[1] / 100 : o.y, b: a[2] ? a[2] / 100 : o.b, dreh, full, fest: !!t };
+    if (t === 'n') { k = 'norm'; t = ''; }
+    const o = ART[k] || ART.norm, a = t ? t.split('.') : [];
+    return { x: a[0] ? a[0] / 100 : o.x, y: a[1] ? a[1] / 100 : o.y, b: a[2] ? a[2] / 100 : o.b, dreh, art: k, fest: !!t };
   }
   // Rechteck in Anteilen des (aufrechten) Bilds. asp = Breite : Höhe des Fensters, por = Porträt (etwas enger), kasp = Breite : Höhe des Bilds
   function rect(f, asp, por, kasp) {
     kasp = kasp || (f.dreh ? 1 / KARTE : KARTE); let w = f.b * (por ? 0.805 : 1), h = w * kasp / asp; if (h > 1) { w /= h; h = 1; }
-    const y0 = f.y + (por && !f.fest ? (f.full ? 0.055 : 0.006) : 0);
+    const y0 = f.y + (por && !f.fest ? (f.art === 'voll' ? 0.055 : f.art === 'weit' ? 0.02 : 0.006) : 0);
     return { x: Math.max(0, Math.min(1 - w, f.x - w / 2)), y: Math.max(0, Math.min(1 - h, y0 - h / 2)), w, h };
   }
   // Quer gescannte Karten (BREAK, LEGENDE) aufrecht drehen, sonst das Bild selbst: {im, w, h}
@@ -102,11 +108,11 @@
     g.drawImage(B.im, r.x * B.w, r.y * B.h, r.w * B.w, r.h * B.h, dx, dy, dw, dh);
   }
   // Dasselbe für ein <img> in einem Rahmen (position: relative, overflow: hidden): Inhalt für style="…". asp = Breite : Höhe des Rahmens
-  function css(id, full, asp) {
-    const f = von(id, full), r = rect(f, asp, true), p = v => (v * 100).toFixed(1) + '%';
+  function css(c, voll, asp) {
+    const f = von(c.id, art(c, voll)), r = rect(f, asp, true), p = v => (v * 100).toFixed(1) + '%';
     return 'position:absolute;max-width:none;height:auto;top:' + p(-r.y / r.h) + (f.dreh ? ';width:' + p(KARTE / r.w) + ';left:' + p((1 - r.x) / r.w) + ';rotate:90deg;transform-origin:0 0'
       : ';width:' + p(1 / r.w) + ';left:' + p(-r.x / r.w) + ';transform-origin:' + p(r.x + r.w / 2) + ' ' + p(r.y + r.h / 2));
   }
-  const api = { von, rect, bild, malen, css, TAB };
+  const api = { art, von, rect, bild, malen, css, TAB };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fokus = api;
 })(typeof self !== 'undefined' ? self : this);
