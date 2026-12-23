@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 251</p>
+  <p class="ver">Version 252</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -703,7 +703,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .ev .evOne{grid-template-columns:minmax(0,140px);justify-content:center}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
-#clx .pk{position:relative;contain:layout;break-inside:avoid}#clx .scr:has(.pk){overflow:hidden}
+#clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}
 #clx .pkC{position:relative;display:grid;min-width:0;animation:pkCard .85s calc(.85s + var(--i)*.13s) both}
 @keyframes pkCard{0%{opacity:0;transform:perspective(700px) translateX(var(--x)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}25%{opacity:1}50%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:linear}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
 #clx .pkBk{position:absolute;inset:0;z-index:3;margin:0;padding:5px;border-radius:7px;background:linear-gradient(135deg,#5aa2f2,#1c3f9c 35%,#0d2468 70%,#3f82dc);box-shadow:0 0 0 1px #050d2b;animation:pkBack .85s calc(.85s + var(--i)*.13s) linear both}
@@ -745,7 +745,7 @@ button.mv.on{border-color:var(--acc)}
 @keyframes pkBit{0%{opacity:0;transform:rotate(var(--a)) translateY(-20px) scale(.3)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.35)) scale(1) rotate(120deg)}}
 #clx #clPop.fit .fx{width:0;height:0}
 #clx .pkD{position:absolute;inset:0;z-index:4;pointer-events:none;background:#04060ccc;box-shadow:0 0 0 1500px #04060ccc;animation:pkDim calc(var(--n) + .25s) 1.65s linear both}@keyframes pkDim{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
-#clx .pick.op .aniKicker{animation:pkShow .4s var(--te,1.75s) ease-out both}@keyframes pkShow{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
+#clx .pick.op .only,#clx .pick.op .aniKicker{animation:pkShow .4s var(--te,1.75s) ease-out both}@keyframes pkShow{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
 #clx .cdInfo{display:contents}#clx .ev.pick .clCard{padding:5px}
 #clx .ev.pick .cdInfo{display:flex;flex-direction:column;gap:3px;flex:1;margin:2px -5px -5px;padding:6px 5px;background:rgba(255,255,255,.06);border-top:1px solid #5a5e64}#clx .ev.pick .clCard:has(.clTag) .cdInfo{margin-bottom:2px}
 #clx .ev.pick .clCard .clTag{order:9;margin:auto -5px -5px}#clx .ev.pick .clCard b{font-size:11.5px;letter-spacing:-.01em;hyphenate-limit-chars:10 4 3}
@@ -1002,16 +1002,16 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-art.js?v=5"></script>
 <script src="bilder.js?v=1"></script>
 <script src="battle.js?v=128"></script>
-<script src="clart.js?v=12"></script>
-<script src="cardlocke.js?v=54"></script>
+<script src="clart.js?v=13"></script>
+<script src="cardlocke.js?v=55"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=7"></script>
+<script src="ki.js?v=8"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=109"></script>
+<script src="app.js?v=110"></script>
 </body>
 </html>

@@ -15,10 +15,10 @@
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t];
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket']; // weitere Events hier ergänzen
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket', 'booster']; // weitere Events hier ergänzen
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
-  const EVENT_W = { shop: 1.3, daycare: 0.8 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger (v232), Pension 20 % seltener (v250)
+  const EVENT_W = { shop: 1.3, daycare: 0.8, booster: 0.5 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger (v232), Pension 20 % seltener (v250), Booster halb so oft (v252)
   function pickEvent(rnd) {
     let x = rnd();
     for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
@@ -239,11 +239,11 @@
     return out;
   }
   function makeOffer(run, ranked, rnd, boost) {
-    const w = offerWindow(run.stage), st = run.start, list = st ? startPool(run, ranked) : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
+    const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
     let cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage, undefined, own);
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
     if (st && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
-    if (run.trainer === 'oak' && !run.offer) { run.pickN = (run.pickN || 0) + 1; run.freeRoll = run.pickN % 3 === 0; } // Prof. Eich: bei jeder dritten Kartenwahl einmal gratis neu ziehen
+    if (run.trainer === 'oak' && !run.offer && !run.only) { run.pickN = (run.pickN || 0) + 1; run.freeRoll = run.pickN % 3 === 0; } // Prof. Eich: bei jeder dritten Kartenwahl einmal gratis neu ziehen
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
       if (st && st.flt === 'trap') { const i = B.hasTrap(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Koga: der Starter hat sicher seine Fallen-Attacke
@@ -251,6 +251,13 @@
       return o;
     });
     return run.offer;
+  }
+  // Event Booster (v252): resealed, alle Karten haben denselben Typ (run.only). Danach eine normale Kartenwahl
+  function openBooster(run, ranked, rnd, boost) {
+    const n = {}; for (const c of ranked) if (minStage(c) <= run.stage) n[c.type] = (n[c.type] || 0) + 1;
+    const ts = Object.keys(n).filter(t => n[t] >= 3); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
+    run.event = null; run.offer = null; run.freeRoll = false; run.only = pickOne(ts, rnd); run.phase = 'pick';
+    makeOffer(run, ranked, rnd, boost); return run.only;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
   // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
@@ -298,7 +305,7 @@
   // Giovanni: gefundene Items warten, bis kein anderes Event ansteht, und kommen dann als „Fund“ (wer soll es tragen?)
   function popFind(run) { if (!run.event && (run.finds || []).length && run.team.length) { const k = run.finds.shift(); run.event = { type: 'shop', items: [k], pick: k, found: true }; } return !!run.event; }
   const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
-  function nextPhase(run) { popFind(run); run.offer = null; run.phase = run.event ? 'event' : 'fight'; }
+  function nextPhase(run) { popFind(run); run.offer = null; delete run.only; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
   function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
     run.bank = run.bank || [];
@@ -335,6 +342,7 @@
   // Trainieren statt Karte nehmen: Team und Pokéball bekommen Erfahrung wie für einen besiegten Gegner. Gibt die aufgestiegenen Karten zurück
   function skipPick(run) {
     if (run.start || run.phase !== 'pick') return [];
+    if (run.only) { nextPhase(run); return []; } // gefundener Booster: keine Karte nehmen, kein Training
     const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1)); nextPhase(run); return up;
   }
   function chooseGym(run, ranked, rnd) {
@@ -773,7 +781,7 @@
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

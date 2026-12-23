@@ -163,7 +163,7 @@
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
     if ((r.freeRoll || r.rerolls > 0) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: r.freeRoll ? 'Zieht gratis neue Karten' : 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
-    if (b.i == null) return { sel: '#clSkip', txt: 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der drei Karten macht das Team besser. Alle bekommen 1 Erfahrung.' };
+    if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der drei Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
     return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen drei: ' : '') + vergleich(q, b.n, erste ? null : 0) };
   }
@@ -191,9 +191,10 @@
   async function ereignis(x) {
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['daycare', 'shop', 'attack', 'wheel', 'rival', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['daycare', 'shop', 'attack', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
+    if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.type === 'trader') {
       const o = e.offer; if (!o || !r.team[o.give]) return weiter;
       const R = clone(r); CL.acceptTrade(R, o); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w + 0.01;
