@@ -301,7 +301,7 @@
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 20 + Level Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
-    judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, dur: 10, fall: 0.6, mult: 0.5, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 12, cdAbs: true },
+    judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, dur: 10, fall: 0.6, mult: 0.4, healHit: 0.02, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 15, cdAbs: true },
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse' },
@@ -357,6 +357,8 @@
   // v241: Fallen lösen genau einmal aus (frühestens TRAP_ARM s nach dem Platzieren), liegen 12 s, beliebig viele je Pokémon; Schaden +50 %, Abklingzeit +30 %, geringe Reichweite
   const TRAP_ARM = 1, TRAP_RANGE = 40;
   for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.dur = 12; d.mult = Math.round(d.mult * 1500) / 1000; d.cdAll = Math.round((d.cdAll || 1) * 1300) / 1000; d.range = TRAP_RANGE; }
+  // v266: Strahl-Attacken (Blubb-, Solar-, Psy-, Hyper-, Stahlstrahl) und Hydropumpe laden vorher 0,5 s sichtbar auf; gezielt wird erst danach
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (d && (/strahl$/i.test(d.n || '') || d.n === 'Hydropumpe')) d.chargeT = 0.5;
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
   for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') { d.paraFix = 0.75; d.mult = Math.round(d.mult * 900) / 1000; d.cdAdd = (d.cdAdd || 0) - 0.5; } // v223: −10 % Schaden, −0,5 s Abklingzeit
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
@@ -433,7 +435,7 @@
   const CD_EXTRA = [0, 0, 0.05, 0.12, 0.22];
 
   function cdFor(base, def, retreat) {
-    if (def.cdAbs) return def.cdFix; // Urteilskraft: immer genau 12 s, egal welcher Rückzug
+    if (def.cdAbs) return def.cdFix; // Urteilskraft: immer genau 15 s, egal welcher Rückzug
     if (def.cdFix) return def.cdFix * (2.1 + 0.35 * Math.max(0, Math.min(4, retreat || 0))) / 2.8; // v192: genannter Wert gilt bei Rückzug 2, mehr oder weniger Rückzug verschiebt ihn wie bei allen Attacken
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
     return (cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0)) * (def.cdAll || 1); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
@@ -480,6 +482,7 @@
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    if (d.chargeT) out.push('Lädt ' + num(Math.round((d.chargeT + (d.arch === 'proj' ? 0 : d.delay || 0.3)) * 100) / 100) + ' s auf');
     if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
@@ -518,6 +521,7 @@
     if (d.haste) out.push('Danach ' + num(d.haste) + ' s doppelt so schnell');
     if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
+    if (d.healHit) out.push('Jedes Licht, das mindestens ein Pokémon trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
     if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
@@ -1055,6 +1059,18 @@
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
+      if (d.chargeT) { // erst aufladen (steht still), dann zielen und schießen
+        const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
+        a.holdUntil = hold; a.busyUntil = t + d.chargeT;
+        this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + d.chargeT });
+        this.pending.push({ chargeEnd: true, at: t + d.chargeT, a, b, def: d, k: a.k });
+        return;
+      }
+      this.launch(a, b, d);
+    }
+    // Zielen und auslösen (bei Strahl-Attacken erst nach dem Aufladen)
+    launch(a, b, d) {
+      const t = this.t, rnd = this.rnd;
       let aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y;
       if (d.lob) { const T = 0.15 + Math.hypot(b.x - a.x, b.y - a.y) / d.lob; [aimX, aimY] = this.clampXY(b.x + (b.vx || 0) * T * 0.8, b.y + (b.vy || 0) * T * 0.8, 0.97); } // langsamer Wurf: dorthin, wo das Ziel gleich ist
       const dd = Math.hypot(aimX - a.x, aimY - a.y);
@@ -1256,6 +1272,11 @@
         return;
       }
       const { a, b, def: d } = p, t = this.t;
+      if (p.chargeEnd) { // fertig aufgeladen: aufs Ziel, ist es weg, auf den nächsten Gegner
+        if (!a.alive || a.sh) return;
+        const g = b.alive && !b.sh ? b : this.foesOf(a).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (!g) return;
+        const k = a.k; a.k = p.k; a.lungeT = t; this.launch(a, g, d); a.k = k; return; // a.k: Attacke des Aufladens, nicht die inzwischen gewählte
+      }
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5 }); u.st.root = t + 0.5; return; }
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
@@ -1270,7 +1291,8 @@
       }
       if (p.sub) { // einzelner Einschlag eines Regens
         this.events.push({ e: 'strike', def: d, vis: p.vis || d.vis, k: d.k, x: p.x, y: p.y, r: d.sr, t, small: true });
-        this.area(a, p.x, p.y, d.sr, p.mult ?? d.mult, p.knock ?? d.knock, d);
+        const n = this.area(a, p.x, p.y, d.sr, p.mult ?? d.mult, p.knock ?? d.knock, d);
+        if (d.healHit && n) this.heal(a, Math.max(1, Math.round(a.maxHp * d.healHit))); // Urteilskraft: jedes Licht, das trifft, heilt Arceus
         return;
       }
       if (p.final) {
@@ -1624,7 +1646,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bg(sim.arenaId || 'classic'); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
@@ -1668,6 +1690,7 @@
       const t = this.sim.t;
       for (const ev of this.sim.events) {
         if (ev.e === 'cast') this.castFx(ev);
+        else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'strike') this.strikeFx(ev);
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
@@ -1770,7 +1793,7 @@
       }
       this.sim.events.length = 0;
       this.fx = this.fx.filter(f => t <= f.t1 + 0.05);
-      this.casts = this.casts.filter(c => t <= c.t1);
+      this.casts = this.casts.filter(c => t <= c.t1); this.charges = this.charges.filter(c => t <= c.t1 && c.a.alive);
       this.strikes = this.strikes.filter(s => t <= s.t0 + s.dur); this.flames = this.flames.filter(o => t <= o.t0 + o.dur && this.sim.slots.includes(o.f));
       this.drops = this.drops.filter(d => t <= d.t1); this.clouds = this.clouds.filter(c => t <= c.t1); this.flocks = this.flocks.filter(c => t <= c.t1);
       this.banners = this.banners.filter(b => t <= b.t0 + 1.2);
@@ -1873,6 +1896,7 @@
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
+      for (const c of this.charges) this.drawCharge(c, t);
       for (const s of this.sim.shots) { if (s.def.pierce) { this.spukBall(s.x, s.y - 13, 9 + 3 * Math.sin((t - s.t0) * 9), t, s.ux); if (Math.random() < 0.8) this.part(s.x - s.ux * 8 + (Math.random() - 0.5) * 12, s.y - 13 - s.uy * 8 + (Math.random() - 0.5) * 12, -s.ux * 22, -s.uy * 22 - 8, 0.6, ['#c9a8ff', '#8a4dff', '#4a2280'][Math.floor(Math.random() * 3)], Math.random() < 0.4 ? 2 : 1); continue; } this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
       for (const s of this.strikes) this.drawStrike(s, t);
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
@@ -2399,6 +2423,23 @@
       if (hh > 26) for (const o of [0, 1]) { const ax = at(0.55) - s.side * (6 + hit * 14), ay = y - hh * 0.55 - o * 7 + hit * 4; this.linePx(at(0.5), y - hh * 0.5 - o * 3, ax, ay, '#0a0414', 3); for (let c = -1; c <= 1; c++) this.R('#c9a8ff', ax - s.side * 2, ay + c * 2, 2, 1); } // Arme mit Krallen
       if (Math.random() < 0.5) this.part(x + (Math.random() - 0.5) * 16, y - Math.random() * hh, 0, -14, 0.5, '#6a2ec8', 1);
     }
+    // Strahl-Attacken laden auf: Energie strömt von allen Seiten in eine wachsende Kugel vor der Karte, Ringe ziehen sich zusammen, kurz vor dem Schuss blitzt sie weiß
+    drawCharge(c, t) {
+      const d = c.def, a = c.a, P = this.P(c.k), g = this.ctx, big = d.tier >= 4 ? 1.5 : 1, q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1))), left = c.t1 - t;
+      if (t < c.tc && a.tgt && a.tgt.alive) { const vx = a.tgt.x - a.x, vy = a.tgt.y - a.y, l = Math.hypot(vx, vy) || 1; c.ux = vx / l; c.uy = vy / l; } // zielt mit, bis der Strahl feststeht
+      const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11, s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
+      g.globalAlpha = 0.3 * q; this.disc(a.x, a.y + 2, (12 + 10 * q) * big, P[2], (5 + 4 * q) * big); // Schein am Boden
+      for (let i = 0; i < 3; i++) { const v = (q * 2.6 + i / 3) % 1, R = (1 - v) * 24 * big + s; g.globalAlpha = 0.75 * v; this.ringPx(x, y, R, R * 0.8, P[1], 0.8); } // Ringe ziehen sich zusammen
+      for (let i = 0; i < 14; i++) { // Funkenstreifen fließen spiralförmig zur Mitte
+        const v = (t * 2.4 + i * 0.381) % 1, an = i * 2.4 + v * 1.6, R = (1 - v) * 30 * big + s * 0.6;
+        g.globalAlpha = Math.min(1, v * 1.6); for (let j = 0; j < 4; j++) { const Rj = R + j * 2, aj = an - j * 0.07; this.R(j ? P[1 + (i % 2)] : '#ffffff', x + Math.cos(aj) * Rj, y + Math.sin(aj) * Rj * 0.8, j ? 1 : 2, j ? 1 : 2); }
+      }
+      g.globalAlpha = 0.35; this.disc(x, y, s * 1.8 + Math.sin(t * 40) * 1.2, P[2]); g.globalAlpha = 1;
+      this.orb(x, y, s + Math.sin(t * 34) * 0.7, P); this.disc(x, y, s * 0.45, '#ffffff');
+      if (left < 0.1) { this.disc(x, y, s * 1.15, '#ffffff'); this.ringPx(x, y, s + (0.1 - left) * 160, (s + (0.1 - left) * 160) * 0.8, '#ffffff'); }
+      if (Math.random() < 0.5) this.part(a.x + (Math.random() - 0.5) * 26, a.y + 4, 0, -30 - Math.random() * 20, 0.4, P[Math.random() < 0.5 ? 0 : 1], 1);
+      g.globalAlpha = ga;
+    }
     drawCast(c, t) {
       if (c.def.arch === 'judgment') { // Arceus sammelt Licht: Zeichen am Boden, Heiligenschein, Kugel über der Karte
         if (!c.a.alive || t > c.t1) return;
@@ -2426,7 +2467,7 @@
       const d = c.def, P = this.P(c.k), p = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1)));
       const A = { x: c.a.x, y: c.a.y - 14 }, bx = c.bx, by = c.by;
       if (d.arch === 'beam') { // Aufladen am Angreifer
-        const s = 1 + p * (d.tier >= 4 ? 4 : 2); this.orb(A.x + c.ux * 8, A.y + c.uy * 6, s, P);
+        const s = 1 + p * (d.tier >= 4 ? 4 : 2); if (!d.chargeT) this.orb(A.x + c.ux * 8, A.y + c.uy * 6, s, P);
         if (d.vis === 'beamIce') { const L = 6 + p * 14, sx = A.x - c.ux * 4, sy = A.y - 8 - p * 4; for (let k = 0; k < L; k++) { const q = k / L; this.R(q > 0.75 ? '#ffffff' : '#9fe7ff', sx + c.ux * k, sy + c.uy * k * 0.6, q > 0.75 ? 1 : 2, 1); } if (Math.random() < 0.5) this.part(sx, sy, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, 0.3, '#ffffff', 1); }
         if (d.vis === 'wave') { for (let i = -6; i <= 6; i++) this.R(i % 2 ? P[1] : P[2], A.x + i, c.a.y + 2 - p * 6 - Math.abs(Math.sin(t * 12 + i)) * 2, 1, 2); }
         return;
