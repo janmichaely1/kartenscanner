@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
 <title>Bildausschnitte prüfen</title>
 <!-- Werkzeug, nicht Teil der App: viele Karten auf einmal mit dem Ausschnitt, den die App zeigt (Regeln und Tabelle in fokus.js).
-  #g=full|gross|normal  Gruppe aus liste.json    &p=0  Seite   &n=165  Karten je Seite
+  #g=full|szene|rest|gross|normal  Gruppe aus liste.json (full = szene + rest + schillernde mit normalem Rahmen)   &p=0  Seite   &n=165  Karten je Seite
   #ids=sv01-1,sv01-2:50.30.60  statt Gruppe: einzelne Karten; hinter : Werte zum Ausprobieren (wie in fokus.js: Mitte x.y und Breite in % der Karte)
   &m=fenster|portrait|karte  Ausschnitt im Kampf, Ausschnitt im Team-Porträt, ganze Karte mit Rahmen (gelb Kampf; mit &por=1 auch blau Porträt) und Raster (&r=4 Viertel, &r=10 Zehntel)
   &w=86  Breite in Pixeln   &c=15  Spalten -->
@@ -10,7 +10,7 @@
 async function los(){
   const q=new URLSearchParams(location.hash.slice(1)),W=+q.get('w')||86,C=+q.get('c')||15,N=+q.get('n')||165,p=+q.get('p')||0,m=q.get('m')||'fenster',cv=document.getElementById('o'),g=cv.getContext('2d');
   const G=await(await fetch('liste.json')).json(),A=[],voll=new Set();
-  for(const k in G)for(const e of G[k]){const[s,n]=e.split(':');for(const x of n.split(' ')){const id=s+'-'+x;if(k==='full')voll.add(id);if(k===(q.get('g')||'full'))A.push({id})}}
+  for(const k in G)for(const e of G[k]){const[s,n]=e.split(':');for(const x of n.split(' ')){const id=s+'-'+x;if(k==='full'||k==='szene')voll.add(id);if(k===(q.get('g')||'full'))A.push({id})}}
   let L=q.get('ids')?q.get('ids').split(',').map(x=>{const[id,f]=x.split(':');return{id,f}}):A;const all=L.length;L=L.slice(p*N,p*N+N);
   const H=m==='karte'?Math.round(W*88/63):m==='portrait'?W:Math.round(W*26/33),Z=H+12;cv.width=C*(W+4);cv.height=Math.ceil(L.length/C)*Z;g.fillStyle='#111';g.fillRect(0,0,cv.width,cv.height);g.font='700 11px Arial';g.textAlign='center';
   let da=0;
