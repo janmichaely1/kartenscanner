@@ -55,7 +55,7 @@
       { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.5, mult: 0.95, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdMul: 1.2, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
-      { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 31.8, delay: 1.5, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.4, cnt: 14, gap: 0.195, fall: 0.6, sr: 11, bomb: 0.5, aim: 0.35, spread: 52, lava: 1.06, lr: 22.7, cdFix: 10, shake: 0.5, flash: true }
+      { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 31.8, delay: 1.5, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.4, cnt: 16, vary: 4, fall: 0.75, sr: 11, bomb: 0.5, aim: 0.35, spread: 80, lava: 1.06, lr: 22.7, cdFix: 10, shake: 0.5, flash: true }
     ],
     water: [
       { n: 'Aquaknarre', arch: 'proj', range: 140 }, // v115: Reichweite 140
@@ -499,7 +499,7 @@
       magsalve: 'Steht ' + num(d.hold || 4) + ' s still und lenkt gegnerische Geschosse, Kugeln, Strahlen und Ketten in der Nähe auf sich. Schleudert dann eine Magnetkugel auf den Angreifer, der am meisten Schaden gemacht hat',
       mirror: 'Blase für ' + num(d.dur) + ' s: gegnerische Geschosse, Kugeln und Strahlen prallen ab und treffen deine Gegner. Nahkampf und Flächen gehen durch',
       taunt: 'Provoziert alle Gegner in der Nähe: sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
+      volcano: 'Vulkan: schleudert ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben weit weg und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -1609,12 +1609,17 @@
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
-          const near = this.foesOf(a).filter(f => ell(f.x, f.y, x, y) <= d.spread);
-          for (let i = 0; i < d.cnt; i++) { // Lavabomben fliegen aus dem Krater, ein Teil gezielt auf Gegner in der Nähe
-            const ang = this.rnd() * Math.PI * 2, rr = 14 + Math.sqrt(this.rnd()) * (d.spread - 14), f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
-            let bx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, by = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
-            [bx, by] = this.clampXY(bx, by, 0.98);
-            const t0 = t + 0.2 + i * d.gap, at = t0 + d.fall;
+          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = 2.6 / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
+          for (let i = 0; i < n; i++) { // Lavabomben fliegen weit aus dem Krater, ein Teil gezielt auf Gegner weiter weg
+            const f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
+            let bx, by;
+            for (let q = 0; q < 12; q++) { // neu würfeln, wenn die Bombe außerhalb der Arena landen würde
+              const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(d.r * d.r + this.rnd() * (d.spread * d.spread - d.r * d.r));
+              const wx = f ? f.x + (this.rnd() - 0.5) * 10 : x + Math.cos(ang) * rr, wy = f ? f.y + (this.rnd() - 0.5) * 8 : y + Math.sin(ang) * rr * 0.75;
+              [bx, by] = this.clampXY(wx, wy, 0.98);
+              if (f || Math.hypot(bx - wx, by - wy) < 1) break;
+            }
+            const t0 = t + 0.2 + i * gap, at = t0 + d.fall;
             this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26, x: bx, y: by, t0, t1: at });
             this.pending.push({ sub: true, at, a, def: d, x: bx, y: by, mult: d.bomb, knock: 6, vis: 'boom' });
           }
