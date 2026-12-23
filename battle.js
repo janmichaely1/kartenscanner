@@ -290,6 +290,8 @@
     counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 40, len: 48, ang: 0.75, wind: 3.5, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6.5 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
     taunt: { k: 'dark', n: 'Verhöhner', arch: 'taunt', self: true, r: 36.4, dur: 3, swift: 2.5, evadeP: 0.33, poison: 2, typeP: 0, cdFix: 5 },
+    // v283: Bärenfalle, nur Flunschlik (alle Kartentypen): Falle, 10 % Chance auf 50 % der max. KP (bigP, big); mawP: ganz selten verschlingt ein riesiges Maul das Ziel (steht auf Wunsch in keiner Beschreibung)
+    bearTrap: { k: 'electric', n: 'Bärenfalle', arch: 'trap', range: 40, r: 14, dur: 12, mult: 0.8, stunFor: 2, trapCdBack: 0.5, bigP: 0.1, big: 0.5, mawP: 0.01, from: 'proj', vis: 'zBear', cdFix: 6.2 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
@@ -336,6 +338,7 @@
   for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
   delete SIG.sludgeP.typeP; delete SIG.sludgeG.typeP; // Psycho und Pflanze behalten zusätzlich ihren Typ-Effekt
   SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
+  SIG.bearTrapF = { ...SIG.bearTrap, k: 'fighting' }; SIG.bearTrapM = { ...SIG.bearTrap, k: 'metal' }; // Flunschlik gibt es als Elektro-, Kampf- und Metall-Karte
   for (const id in SIG) SIG[id].sig = true;
   // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
@@ -379,6 +382,9 @@
   const LOOKS = {
     auraSphere: 'lucario',
     auraSphereM: 'lucario',
+    bearTrap: 'stunfisk',
+    bearTrapF: 'stunfisk',
+    bearTrapM: 'stunfisk',
     dreamEater: 'darkrai',
     blaze: 'charmander charmeleon charizard magby magmar magmortar litwick lampent chandelure salandit salazzle sizzlipede centiskorch heatran cyndaquil quilava typhlosion',
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
@@ -441,7 +447,7 @@
     return [a, b].map(({ k, tier, v }) => ({ k, tier, v }));
   }
   // Die eine Attacke in Cardlocke (pick: Los 0/1). Spiegelblase allein könnte nicht angreifen: dann die andere, die Blase lernt man dazu
-  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v); return pair[d && d.arch === 'mirror' ? 1 - i : i]; };
+  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), bear = pair.find(m => /^bearTrap/.test(m.v)); if (bear) return bear; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle
   const kindOf = c => { const k = TYPE_KEY[c.type] || 'normal'; return k === 'water' && isIce(c.en || c.name) ? 'ice' : k; }; // Attackentyp einer Karte
   const tierOf = dmg => dmg >= 180 ? 5 : dmg >= 120 ? 4 : dmg >= 70 ? 3 : dmg >= 30 ? 2 : 1;
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
@@ -509,6 +515,7 @@
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.full) out.push(pct(d.full) + ' Chance auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
+    if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
     if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
     // Wirkung auf Gegner
@@ -569,6 +576,7 @@
     const dmg = d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'taunt' ? 'nur Gift' : d.arch === 'volcano' || d.storm ? '' :
       pct(m) + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : '');
     // das Besondere der Attacke
+    F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
     F(d.cleanse, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
@@ -1094,7 +1102,14 @@
           for (const o of this.foesOf(a)) { const q = ell(o.x, o.y, z.x, z.y); if (q <= fd) { f = o; fd = q; } }
           if (!f) continue;
           this.zones.splice(i, 1); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
-          const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+          const luck = d.bigP ? this.rnd() : 1;
+          if (d.mawP && luck < d.mawP) { // Bärenfalle: das Maul steigt aus dem Boden und schnappt nach 0,75 s zu
+            f.st.stun = Math.max(f.st.stun || 0, t + 1); f.st.root = Math.max(f.st.root || 0, t + 1); f.kb = null; f.dash = null;
+            this.events.push({ e: 'maw', f, x: f.x, y: f.y, t }); this.pending.push({ maw: true, at: t + 0.75, a, b: f, def: d }); continue;
+          }
+          const big = d.bigP && luck < d.mawP + d.bigP;
+          if (d.bigP) this.events.push({ e: 'bearSnap', f, big, x: f.x, y: f.y, t });
+          const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: !big, fix: big ? f.maxHp * d.big : 0 });
           if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
           if (hd > 0 && f.alive) {
             if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
@@ -1350,6 +1365,7 @@
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
       if (!o.self && def.trDmg) d *= def.trDmg; // Schwarzgurt-Lee: Attacken mit Rückstoß
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
+      if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (b.st.shield > t) d *= 0.7;
       const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
@@ -1427,6 +1443,10 @@
       return n;
     }
     resolve(p) {
+      if (p.maw) { // Bärenfalle: verschlungen, auch durch Fokusband und Schilde hindurch ('fall')
+        const f = p.b; if (!f.alive) return;
+        f.mawT = this.t; f.invulnUntil = 0; f.sh = null; this.hurt(f, f.hp, 'fall', p.a); return;
+      }
       if (p.treeHit) { // umgestürzter Baum: 20 % der max. KP Schaden und 0,5 s betäubt, egal welches Team
         const t = this.t;
         for (const f of this.alive()) {
@@ -1830,7 +1850,7 @@
       this.ctx.imageSmoothingEnabled = false;
       this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bg(sim.arenaId || 'classic'); this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
-      this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
+      this.maws = []; this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
@@ -1966,6 +1986,8 @@
         } else if (ev.e === 'pop') { // Projektilschild platzt
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'PLOPP!', '#bfefff'); this.burst(A.x, A.y - 4, 18, ['#e8fbff', '#9fe7ff', '#ffffff'], 55, 0.45, 0);
           this.strikes.push({ vis: 'shieldUp', k: ev.f.k, x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
+        } else if (ev.e === 'maw') { this.maws.push({ f: ev.f, x: ev.x, y: ev.y, t0: t, k: ev.f.elite ? 1.4 : 1 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.9); this.quakeUntil = Math.max(this.quakeUntil, t + 0.9); this.burst(ev.x, ev.y, 26, ['#6a4a2a', '#8a6a3a', '#3a2614'], 60, 0.7, 80, 2);
+        } else if (ev.e === 'bearSnap') { this.strikes.push({ vis: 'bearSnap', k: 'metal', x: ev.x, y: ev.y, big: ev.big, t0: t, dur: ev.big ? 0.75 : 0.45 }); if (ev.big) { this.num(ev.x, ev.y - 52, 'SCHNAPP!', '#ff4d4d'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.25); this.quakeUntil = Math.max(this.quakeUntil, t + 0.25); }
         } else if (ev.e === 'trap') { const P = this.P(ev.z.def.k); this.burst(ev.x, ev.y - 3, 10, [P[0], P[1], '#ffffff'], 34, 0.4, 40);
         } else if (ev.e === 'allyHeal') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 9, ['#6dff7a', '#c8ffc8', '#ffffff'], 22, 0.6, -30);
         } else if (ev.e === 'para') { const A = this.center(ev.f); this.num(A.x, A.y - 24, 'GELÄHMT', '#ffe14d'); this.burst(A.x, A.y - 4, 8, ['#ffe14d', '#ffffff'], 30, 0.35, 0);
@@ -2076,6 +2098,7 @@
       }
       if (this.skies.length) this.drawSky(t, false);
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
+      this.maws = this.maws.filter(m => t - m.t0 < 1.7); for (const m of this.maws) this.drawMaw(m, t, true);
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
@@ -2088,6 +2111,7 @@
         for (const o of fl) this.drawFlame(o, t, true);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
+      for (const m of this.maws) this.drawMaw(m, t, false);
       for (const f of this.sim.slots) if (f && f.alive) { if (f.mag) this.magField(f, t, false); if (f.mir) this.mirDome(f, t); if (f.ctr) this.ctrFist(f, t); }
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
@@ -2310,7 +2334,7 @@
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       let ko = 0;
       if (!f.alive) {
-        ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1) return;
+        ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1 || f.mawT) return; // mawT: steckt im Maul
         if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
         else if (f.abyssT) { // in den Abgrundriss gezogen: Karte sinkt in den Boden, Schattenranken ziehen
           y += Math.round(ko * 30); x += Math.round(Math.sin(ko * 20) * 1.5 * (1 - ko)); ctx.globalAlpha = 1 - ko * 0.8;
@@ -3293,6 +3317,11 @@
           for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3.5 - i * 0.3); if (q <= 0) continue; const x0 = x - 9 + i * 6, y0 = y - 24; for (let k = 0; k < q * 20; k++) { this.R(i % 2 ? '#ff9a3c' : '#8a4dff', x0 + k * 0.5 - 1, y0 + k, 3, 1); this.R('#ffd27a', x0 + k * 0.5, y0 + k); } }
           break;
         }
+        case 'bearSnap': { // Bärenfalle schnappt zu; beim Volltreffer groß über die ganze Karte
+          const c = Math.min(1, p / 0.22), w = s.big ? 25 : 15; g.globalAlpha = Math.min(1, inv * 2.5); this.bearJaws(x, y + 1, w, c);
+          if (p > 0.2 && p < 0.5) for (let i = 0; i < (s.big ? 14 : 7); i++) { const a = -Math.PI * (i + 0.5) / (s.big ? 14 : 7), l = w * (1 + p * 1.6); this.linePx(x + Math.cos(a) * l, y - 8 + Math.sin(a) * l, x + Math.cos(a) * (l + 5), y - 8 + Math.sin(a) * (l + 5), s.big ? (i % 2 ? '#ff4d4d' : '#ffe0a0') : '#ffffff'); }
+          g.globalAlpha = 1; break;
+        }
         case 'taunt': { // Verhöhner: rot-violette Schallwellen und Zacken laufen bis an den Rand des Radius
           for (let i = 0; i < 3; i++) { const q = p * 1.5 - i * 0.22; if (q <= 0 || q > 1) continue; g.globalAlpha = Math.min(1, (1 - q) * 2.2); const n = Math.round(r * 5); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, z = r * q + (Math.floor(j / 6) % 2 ? 3 : 0); this.R(['#ff3a5a', '#c22cff', '#4a2280'][i], x + Math.cos(a) * z, y + Math.sin(a) * z * 0.75, 2, 2); } }
           g.globalAlpha = 0.25 * inv; this.disc(x, y, r, '#8a1f5a', r * 0.75); g.globalAlpha = 1; break;
@@ -3565,6 +3594,44 @@
         if (f === 0) { this.R(c, px - 2, py, 5, 2); this.R('#1f7a2e', px - 1, py + 1, 3, 1); } else if (f === 1) { this.R(c, px - 1, py - 1, 3, 2); this.R(c, px, py - 2, 3, 2); this.R('#1f7a2e', px, py); } else if (f === 2) { this.R(c, px, py - 2, 2, 5); this.R('#1f7a2e', px, py - 1, 1, 3); } else { this.R(c, px - 1, py - 1, 3, 1); this.R(c, px, py, 3, 1); }
       }
     }
+    // Bärenfalle von vorn: zwei gezackte Stahlbügel, q = 0 offen am Boden, 1 zugeschnappt
+    bearJaws(x, y, w, q) {
+      const h = Math.round(w * (0.28 + 0.75 * q)), n = Math.round(w / 2.4);
+      for (const back of [true, false]) {
+        const col = back ? ['#5a6270', '#7a8494'] : ['#8c94a8', '#d8dee8'];
+        for (let i = -n; i <= n; i++) { // Bügel als halbe Ellipse; hinten nach oben, vorne nach unten geklappt
+          const u = i / n, e = Math.sqrt(1 - u * u), px = x + u * w, oy = back ? -e * h : q > 0.5 ? -e * h * (q * 2 - 1) * 0.86 : e * w * 0.28 * (1 - q * 2);
+          this.R(col[0], px - 1, y + oy - 1, 3, 3); this.R(col[1], px - 1, y + oy - 1, 3, 1);
+          if (i % 3 === 0 && Math.abs(i) < n) { const L = 4 + (w > 20 ? 2 : 0), dir = back ? (q > 0.5 ? 1 : -1) : q > 0.5 ? 1 : -1; for (let j = 0; j < L; j++) this.R(j > L - 3 ? '#ffffff' : '#c8d0e0', px - (j < L / 2 ? 1 : 0), y + oy + dir * (j + 1), j < L / 2 ? 2 : 1, 1); }
+        }
+      }
+      this.R('#3a3e48', x - w - 2, y - 2, 5, 4); this.R('#3a3e48', x + w - 2, y - 2, 5, 4); // Scharniere
+    }
+    // Bärenfalle, ganz selten: ein riesiges Maul kommt aus dem Boden, klappt über der Karte zu, kaut und versinkt
+    drawMaw(m, t, under) {
+      const q = t - m.t0, g = this.ctx, ga = g.globalAlpha, k = m.k, rise = Math.min(1, q / 0.35), shut = Math.max(0, Math.min(1, (q - 0.55) / 0.2)), sink = Math.max(0, (q - 1.3) / 0.4);
+      const W = 38 * k, chew = shut >= 1 && sink <= 0 ? Math.abs(Math.sin((q - 0.75) * 16)) * 4 : 0, x = Math.round(m.x + (shut >= 1 ? Math.sin(q * 40) : 0)), y = Math.round(m.y + 8 + sink * 60), up = 40 * k * rise * (1 - shut) + chew;
+      const S = ['#2a1a0c', '#6a4a2a', '#8a6436', '#b08a4a'], base = y - 2, top = base - 8 * k - up; // Unterkante des Oberkiefers
+      g.save(); g.beginPath(); g.rect(m.x - 80, m.y - 160, 160, 160 + 12 * k); g.clip(); // unter dem Boden ist nichts zu sehen
+      const yy = (1 - rise) * 40 * k;
+      const dome = () => { const H = 30 * k; for (let j = 0; j < H; j++) { const u = j / H, w = Math.round(W * Math.sqrt(1 - u * u)), Y = top - j + yy; this.R(S[0], x - w - 1, Y, w * 2 + 2, 1); this.R(u > 0.72 ? S[3] : u > 0.35 ? S[2] : S[1], x - w, Y, w * 2, 1); }
+        for (const sx of [-1, 1]) { const ex = x + sx * 15 * k, ey = top - 21 * k + yy; this.disc(ex, ey, 6 * k, S[0]); this.disc(ex, ey, 5 * k, '#fff4c8'); this.disc(ex - sx * 1.5, ey + 1, 2.4 * k, '#a01020'); this.linePx(ex - sx * 6 * k, ey - 1, ex + sx * 5 * k, ey - 6 * k, S[0], 2); }
+        this.R('#c83a4a', x - W, top - 3 + yy, W * 2, 3); teeth(top + yy, 1); };
+      const teeth = (Y, dir) => { const n = 7, st = W * 2 / n; for (let i = 0; i < n; i++) { const L = Math.round((i % 2 ? 9 : 13) * k), cx = x - W + st * (i + 0.5); for (let j = 0; j < L; j++) { const w = Math.max(1, Math.round((1 - j / L) * st * 0.8)); this.R(j < 2 ? '#d8c8a0' : '#fffdf0', cx - w / 2, Y + dir * j, w, 1); } } };
+      if (under) { // Rachen und Oberkiefer hinter der Karte
+        this.disc(x, m.y + 2, (W + 6) * rise * (1 - Math.min(1, sink)), '#1a0c06', 9 * k);
+        if (up + 14 > 0) for (let Y = Math.round(top + yy); Y < base; Y++) { this.R('#4a0a18', x - W + 2, Y, W * 2 - 4, 1); this.R('#24040c', x - W * 0.6, Y, W * 1.2, 1); }
+        if (shut <= 0) dome();
+      } else {
+        if (shut > 0) dome();
+        const H = 18 * k; if (shut <= 0) teeth(base - 6 * k + yy, -1); // Unterkiefer vor der Karte
+        for (let j = 0; j < H; j++) { const u = j / H, w = Math.round(W * Math.sqrt(1 - u * u * 0.6)), Y = base - 6 * k + j + yy; this.R(S[0], x - w - 1, Y, w * 2 + 2, 1); this.R(j < 3 ? '#c83a4a' : u < 0.5 ? S[2] : S[1], x - w, Y, w * 2, 1); }
+        if (shut > 0) { teeth(top + yy, 1); }
+      }
+      g.restore(); g.globalAlpha = ga;
+      if (!under && shut >= 1 && !m.bit) { m.bit = true; this.num(m.x, m.y - 62 * k, 'HAPS!', '#ff4d4d'); this.burst(m.x, m.y - 16, 30, ['#ffffff', '#ffe0a0', '#c83a4a'], 80, 0.6, 40, 2); }
+      if (!under && Math.random() < 0.5 && q < 1.5) this.part(m.x + (Math.random() - 0.5) * W * 2, m.y + 2, (Math.random() - 0.5) * 30, -20 - Math.random() * 30, 0.5, Math.random() < 0.5 ? '#6a4a2a' : '#3a2614', 2);
+    }
     drawZone(z, t, layer = 'over') {
       const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
@@ -3627,6 +3694,11 @@
           g.globalAlpha *= 0.3; this.disc(x, y, r, c3, r * 0.6); g.globalAlpha = Math.max(0.2, life);
           for (let i = 0; i < 16; i++) { const a = i * 2.4 + z.t0 * 3, rr = r * 0.9 * Math.sqrt((i + 1) / 16), sx = Math.round(x + Math.cos(a) * rr), sy = Math.round(y + Math.sin(a) * rr * 0.6), h = Math.round((4 + (i % 3) * 2) * (0.35 + 0.65 * arm) * Math.min(1, (t - z.t0) / 0.25));
             if (h <= 0) continue; for (let j = 0; j < h; j++) { const w = Math.max(0, Math.round((h - j) / h * 2)); this.R(j > h * 0.6 ? c1 : c2, sx - w, sy - j, w * 2 + 1, 1); } this.R(c3, sx - 2, sy, 5, 1); if (arm >= 1 && (i + Math.floor(t * 4)) % 9 === 0) this.R('#ffffff', sx, sy - h); }
+          break;
+        }
+        case 'zBear': { // Bärenfalle: aufgeklappt am Boden, Auslöser in Typfarbe leuchtet, sobald sie scharf ist
+          const arm = z.armT == null || t >= z.armT; g.globalAlpha *= 0.35; this.disc(x, y, r, '#1a1410', r * 0.5); g.globalAlpha = Math.max(0.2, life);
+          this.bearJaws(x, y, arm ? 13 : 13 * Math.min(1, 0.5 + (t - z.t0) * 0.5), 0); this.disc(x, y, 4, '#3a3e48', 2); this.R(arm && Math.floor(t * 4) % 2 ? '#ffffff' : P[1], x - 1, y - 1, 3, 2);
           break;
         }
         case 'zThorn': {

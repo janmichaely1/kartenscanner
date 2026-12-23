@@ -83,7 +83,7 @@ electric: [
   ['v4', 1.2, /light screen|magnetic flux|charge\b|cotton guard|barrier|shield|lichtschild|schild/, x => 1.4 * n(x.mag) + 1 * n(x.wool) + .4 * n(x.guard)],
   ['v5', 2.8, /zap cannon|charge beam|electro|cannon|beam|railgun|blitzkanone|strahl/, x => 1 * n(x.mag) + .8 * n(x.heavy) + .5 * n(x.legend)],
   ['magnet', 5.5, /magnet|gear|lock on|magnet/, x => req(x.mag)],
-  ['thunderFang', 4.8, /thunder fang|bite|crunch|fang|donnerzahn|biss/, x => req(x.bite && x.quad && !x.small)],
+  ['bearTrap', NO], ['thunderFang', 4.8, /thunder fang|bite|crunch|fang|donnerzahn|biss/, x => req(x.bite && x.quad && !x.small)],
 ],
 psychic: [
   ['s1', 3.2, /psybeam|confusion|psywave|psystrahl|konfusion/, x => 1 * n(x.small) + n(x.baby) - .6 * n(x.ghost)],
@@ -117,7 +117,7 @@ fighting: [
   ['v4', 2.2, /cross chop|chop|slash|claw|sacred sword|arm thrust|kreuzhieb|schlitzer|klaue/, x => req(x.punch || x.claw || x.blade || x.humanoid, 1 * n(x.fighter) + .8 * n(x.claw) + .8 * n(x.blade))],
   ['v5', 1.6, /rock slide|stone edge|rock wrecker|head smash|landslide|rockfall|steinhagel|steinkante|felswerfer|bergsturz/, x => 2.2 * n(x.rock) + .9 * n(x.heavy)],
   ['spinKick', 5, /rolling kick|triple kick|low kick|kick|spin|fußkick/, x => req(x.kick && x.fighter)],
-  ['pillar', NO], ['auraSphere', NO],
+  ['pillar', NO], ['auraSphere', NO], ['bearTrapF', NO],
   ['counter', 5.2, /counter|revenge|payback|reversal|retaliat|avenge|vengeance|konter|vergeltung|gegenschlag|rache|heimzahl/, x => req(x.M.counter >= 1 || /^(wobbuffet|hitmonchan|lucario)$/.test(x.id))],
 ],
 dark: [
@@ -149,7 +149,7 @@ metal: [
   ['v3', 2.6, /magnet bomb|mirror shot|flash cannon|explosion|gear|magnetbombe|spiegelsalve|explosion/, x => 1.6 * n(x.mag) + .5 * n(x.ball)],
   ['v4', 3, /flash cannon|steel beam|beam|laser|cannon|lichtkanone|stahlstrahl|strahl/, x => .8 * n(x.mag) + .6 * n(x.legend) + .3 * n(x.mage)],
   ['v5', 1.8, /iron defense|king's shield|barricade|fortress|protect|bulwark|eisenabwehr|königsschild/, x => 1.2 * n(x.guard) + 1.2 * n(x.heavy) + .7 * n(x.armor)],
-  ['kingBlade', NO], ['auraSphereM', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
+  ['kingBlade', NO], ['auraSphereM', NO], ['bearTrapM', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
   ['magSalve', 7, /magnet|gear|lock on|magnet|getriebe/, x => req(/^(magnemite|magneton|magnezone|nosepass|probopass|beldum|metang|metagross|klink|klang|klinklang)$/.test(x.id))],
