@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 276</p>
+  <p class="ver">Version 277</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -673,6 +673,15 @@ button.mv.on{border-color:var(--acc)}
 #clx [data-pic="big"] .evHead .evTx{align-items:center;text-align:center}#clx #clPop[data-pic="big"] .evTx h3{text-align:center;font-size:21px}#clx [data-pic="big"] .evHead .evItem,#clx [data-pic="big"] .evHead .evPic .evStone{width:150px;height:150px}#clx [data-pic="big"] .evHead .evItem svg{width:100%;height:100%}
 #clx [data-pic="mid"] .evHead{grid-template-columns:minmax(110px,43%) minmax(0,1fr)}#clx [data-pic="mid"] .evHead .evPic{min-height:140px}#clx [data-pic="mid"] .evHead .evPic svg{max-height:150px}#clx [data-pic="mid"] .evHead .evPic img{height:176px}#clx [data-pic="mid"] .evHead .evItem,#clx [data-pic="mid"] .evHead .evPic .evStone{width:112px;height:112px}
 #clx [data-pic="big"] .enc.rival .rivalThumb{width:170px}#clx [data-pic="mid"] .enc.rival .rivalThumb{width:112px}
+/* Arenaleiter: Karte groß oben in der Mitte, Text in den freien Flächen daneben und darunter. Breite in %: bleibt groß, auch wenn clPopFit die Schrift verkleinert */
+#clx .gy{--gw:47%;display:grid;grid-template-columns:minmax(0,1fr) min(var(--gw),230px) minmax(0,1fr);grid-template-areas:"l c r" "t t t";column-gap:9px;align-items:center;margin-bottom:6px;hyphens:auto;hyphenate-limit-chars:9 4 4}
+#clx [data-pic="mid"] .gy{--gw:40%}#clx [data-pic=""] .gy{--gw:33%}
+#clx .gyC{grid-area:c;display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4.5%/3.2%;box-shadow:0 0 0 2px #b98a35,0 0 26px rgba(236,198,101,.28),0 6px 16px #000a}
+#clx .gyC.em{display:grid;place-items:center;font-size:84px;line-height:1;background:radial-gradient(circle at 50% 45%,#3a2c18,#0d0a08 85%)}
+#clx .gyS{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:calc(12px/var(--cw,1));line-height:1.25;color:#c9bfa8;overflow-wrap:break-word}#clx .gyL{grid-area:l}#clx .gyR{grid-area:r}#clx .gyS>*{max-width:100%}
+#clx .gyS small{font:700 .88em/1.2 Cinzel,Georgia,serif;color:#a99d82;hyphens:none}#clx .gyS i{font-style:normal;font-size:2.1em;line-height:1.1}#clx .gyS b{font:700 1.12em/1.2 Cinzel,Georgia,serif;color:#f3e3b8}#clx .gyS hr{width:60%;margin:5px 0;border:0;border-top:1px solid #6b5a35}
+@media (max-width:350px){#clx .gyS{font-size:calc(9.5px/var(--cw,1));gap:2px}}
+#clx .gyT{grid-area:t;text-align:center;margin-top:9px;hyphens:manual}#clx #clPop .gyT .h{margin:0 0 3px;font:800 22px/1.1 Cinzel,Georgia,serif;color:var(--gold);text-shadow:0 2px 0 #000,0 0 14px rgba(236,198,101,.35);text-wrap:balance}#clx #clPop .gyT .q{margin:0 0 6px;color:#e8dcc0}#clx #clPop .gyT .ar{display:inline-block;margin:0 0 4px;padding:4px 10px;font-size:12.5px;color:#d6cbb2;background:rgba(255,255,255,.04);border:1px solid #4b463f}
 #clx .evTx h3 .evIt{display:inline-block;width:1.7em;height:1.7em;margin-right:7px;vertical-align:-.5em}#clx .evTx h3 .evIt svg{width:100%;height:100%}#clx #clPop .evRows .evPic img{height:92px}#clx #clPop[data-pic="mid"] .evRows .evPic img{height:124px}#clx #clPop[data-pic="big"] .evRows .evPic img{height:158px}
 #clx .evTx{min-width:0;padding:9px 11px;display:flex;flex-direction:column;justify-content:center;gap:4px}
 #clx .evKick{display:flex;align-items:center;gap:5px;font:700 11px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,var(--ec,#ecc665) 55%,#fff)}#clx .evBall{width:14px;height:14px;flex:none}
@@ -892,6 +901,9 @@ button.mv.on{border-color:var(--acc)}
 /* Kartenwahl im Querformat: Spalten würden die Effekte zerschneiden, daher Raster (Karten rechts) */
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick){columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:center}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>*{grid-column:1}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>div:not(.aniKicker){grid-column:2;grid-row:1/span 6}
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>div:not(.aniKicker){grid-row:1/span 3}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>button{grid-column:2}
+/* Arenaleiter im Querformat: links Text, Karte genau in der Mitte, rechts die Auswahl */
+#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.gy){columns:auto;display:grid;grid-template-columns:calc(19.75% - 12px) calc(19.75% - 12px) 21% calc(39.5% - 12px);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}#clx.wide.low .ci .gy{display:contents}
+#clx.wide.low .ci:has(.gy) .gyC{grid-area:1/3/4/4}#clx.wide.low .ci:has(.gy) .gyT{grid-area:1/1/2/3;margin:0}#clx.wide.low .ci:has(.gy) .gyL{grid-area:2/1/3/2}#clx.wide.low .ci:has(.gy) .gyR{grid-area:2/2/3/3}#clx.wide.low .ci:has(.gy) .duHead{grid-area:1/4/2/5}#clx.wide.low .ci:has(.gy) .clList{grid-area:2/4/4/5;margin:0}
 #clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
@@ -1014,6 +1026,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=9"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=119"></script>
+<script src="app.js?v=120"></script>
 </body>
 </html>

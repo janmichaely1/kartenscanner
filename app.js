@@ -2082,8 +2082,11 @@ function clRender() {
     } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p>' + arTag + '</div>';
     else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
-      p = '<div class="enc gym rival"><img class="rivalThumb" alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '"><p class="k">Arenakampf · ' + esc(TYPE_DE[r.gym.type]) + ' · Stufe ' + r.stage + '</p><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p>' +
-        '<p class="muted">' + n + ' Pokémon vom Typ ' + esc(TYPE_DE[r.gym.type]) + ' · welche, verrät ' + esc(g.name) + ' nicht</p>' + arTag + '</div>';
+      // Karte groß oben in der Mitte, links der Kampf, rechts die Arena, Name und Spruch darunter (Querformat: links alles, Mitte Karte, rechts die Auswahl)
+      p = '<div class="gy"><img class="gyC" alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '">' +
+        '<div class="gyS gyL"><small>Arenakampf</small><i>' + g.emoji + '</i><b>' + esc(TYPE_DE[r.gym.type]) + '</b><span>Stufe ' + r.stage + '</span><hr><b>' + n + ' Pokémon</b><span>welche, verrät ' + esc(g.name) + ' nicht</span></div>' +
+        '<div class="gyS gyR"><small>Arena</small><i>' + ar.em + '</i><b>' + esc(ar.n) + '</b><span>' + (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + (ar.kb ? ', rutschig' : '') + '</span><hr>' + ar.tags.split(', ').map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' +
+        '<div class="gyT"><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p>' + clWxLine(CL.curWx(r)) + '</div></div>';
       const need = CL.gymNeed(r), got = (r.gym.pick || []).length;
       p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < n ? '. Mehr Karten hast du nicht.' : '.') + ' Nur wer kämpft, steigt bei einem Sieg ein Level.</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
     } else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p>' + arTag + '</div>';
@@ -2101,7 +2104,7 @@ $('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichn
 }, true);
 $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirgends (auch kein Ersatz aus bilder.js): Emoji zeigen
   const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.em) return;
-  const d = document.createElement('div'); d.className = 'em'; d.textContent = t.dataset.em; t.parentNode.classList.remove('rival'); t.replaceWith(d); clPopFit();
+  const d = document.createElement('div'); d.className = 'em gyC'; d.textContent = t.dataset.em; t.replaceWith(d); clPopFit();
 }, true);
 function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; reveal = überraschender Auftritt; foot = Knopf, der unten stehen bleibt
   const pop = $('clPop'), wait = clPopHold - Date.now(), all = html + (foot || '');
@@ -2126,8 +2129,9 @@ function clPopFit() {
   const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); /* Trainerwahl scrollt selbst, kein Zoom */ clPopLv = 0; mid.dataset.lv = 0;
   if (!pop.hidden) {
     pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
-    const wide = X.classList.contains('wide'), st = wide ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]], pic = pop.querySelector('.evHead,.rivalThumb,.evRows .evPic');
-    const T = pic ? [...[['big', 0.95], ['mid', 0.9]].flatMap(([k, z]) => st.map(([lv, min]) => [lv, Math.max(min, z), k])), ...st] : st; // Events: erst mit großem Bild, bei wenig Platz kleiner
+    const wide = X.classList.contains('wide'), st = wide ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]], pic = pop.querySelector('.evHead,.rivalThumb,.evRows .evPic,.gyC');
+    const gy = pic && pic.classList.contains('gyC') && [['big', 1], ['big', 0.9], ['big', 0.8], ['mid', 0.8], ['big', 0.7], ['mid', 0.65], ['', 0.6]].flatMap(([k, z]) => (X.classList.contains('low') && wide ? [2] : [0, wide ? 2 : 1, 2]).map(lv => [lv, z, k])); // Arenaleiter: Karte immer groß, eher wird die Schrift kleiner
+    const T = gy || (pic ? [...[['big', 0.95], ['mid', 0.9]].flatMap(([k, z]) => st.map(([lv, min]) => [lv, Math.max(min, z), k])), ...st] : st); // Events: erst mit großem Bild, bei wenig Platz kleiner
     if (!tr) for (const [lv, min, k] of T) { clPopLv = lv; mid.dataset.lv = lv; pop.dataset.pic = k || ''; const z = clZoomFit(pop, min, 1.2); if (!z) continue; if (pic && !k) for (const g of ['big', 'mid', '']) { pop.dataset.pic = g; if (clZoomFit(pop, z, 1.2)) break; } break; } // kleine Schrift nötig: Bild trotzdem größer, wenn daneben Platz ist
     pop.classList.remove('fit');
   }
