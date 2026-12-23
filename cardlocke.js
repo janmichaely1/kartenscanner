@@ -40,24 +40,25 @@
     Fire: 'Feuerstein', Water: 'Wasserstein', Grass: 'Blattstein', Lightning: 'Donnerstein', Psychic: 'Mondstein', Fighting: 'Kampfstein',
     Darkness: 'Finsterstein', Metal: 'Metallstein', Dragon: 'Drachenstein', Colorless: 'Funkelstein', Fairy: 'Glitzerstein'
   };
-  // Arenaleiter: je Typ ein Charakter
+  // Arenaleiter: je Typ ein Charakter. card = echte Trainerkarte als Bild (TCGdex: Serie/Set/Nummer), noch ohne Zusatzfähigkeit
   const GYMS = {
-    Fire: { name: 'Glutfried', title: 'der Funkenschmied', emoji: '🔥', badge: 'Glutorden', quote: 'Mein Amboss ist heiß, deine Karten sind es gleich auch!', win: 'Du hast mein Feuer gelöscht. Respekt!', lose: 'Zu Asche verbrannt. Komm abgekühlt wieder.' },
-    Water: { name: 'Marina Tiefblau', title: 'die Gezeitenkapitänin', emoji: '🌊', badge: 'Gezeitenorden', quote: 'Leinen los! Gegen die Flut kommt keiner an.', win: 'Du segelst gegen den Wind. Nimm den Orden!', lose: 'Von der Welle verschluckt.' },
-    Grass: { name: 'Dornrose', title: 'die Gärtnerin der Wildnis', emoji: '🌿', badge: 'Dornenorden', quote: 'Meine Ranken wachsen schneller, als du ziehen kannst.', win: 'Du hast meinen Garten gestutzt.', lose: 'Überwuchert. Zurück zu den Wurzeln!' },
-    Lightning: { name: 'Volt-Viktor', title: 'der Starkstrom-Rocker', emoji: '⚡', badge: 'Starkstromorden', quote: 'Bühne frei! Heute gibt’s 10.000 Volt auf die Ohren.', win: 'Kurzschluss! Du rockst.', lose: 'Gegrillt. Zugabe gibt’s nicht.' },
-    Psychic: { name: 'Seherin Lunara', title: 'die Mondseherin', emoji: '🔮', badge: 'Mondorden', quote: 'Ich habe deinen Zug schon gesehen, bevor du ihn denkst.', win: 'Das … hatten die Sterne nicht verraten.', lose: 'Genau so, wie ich es vorhergesehen habe.' },
-    Fighting: { name: 'Meister Faustin', title: 'der eiserne Dojo-Lehrer', emoji: '🥋', badge: 'Faustorden', quote: 'Hundert Liegestütze vor dem Frühstück. Bist du bereit?', win: 'Gute Haltung, starker Schlag. Verbeugung!', lose: 'Mehr Training, weniger Reden!' },
-    Darkness: { name: 'Noctis', title: 'der Schattenfürst', emoji: '🌑', badge: 'Schattenorden', quote: 'Wenn das Licht ausgeht, gehöre ich dir … nicht.', win: 'Du hast Licht in meine Halle gebracht.', lose: 'Verschluckt von der Finsternis.' },
-    Metal: { name: 'Ingrid Stahlheim', title: 'die Maschinenbauerin', emoji: '⚙️', badge: 'Zahnradorden', quote: 'Präzision schlägt Glück. Jedes Mal.', win: 'Ein Fehler in meiner Rechnung. Gut gemacht.', lose: 'Zerlegt in Einzelteile.' },
-    Dragon: { name: 'Ahnin Drakonia', title: 'die Hüterin der Drachen', emoji: '🐉', badge: 'Drachenorden', quote: 'Seit tausend Jahren hat niemand meinen Hort betreten.', win: 'Die Drachen verneigen sich vor dir.', lose: 'Der Hort bleibt verschlossen.' },
-    Colorless: { name: 'Opa Norbert', title: 'der Alleskönner', emoji: '🧓', badge: 'Alltagsorden', quote: 'Früher hatten wir keine Typen. Und wir haben trotzdem gewonnen!', win: 'Hach, die Jugend von heute. Stark!', lose: 'Erfahrung schlägt Jugend, Kindchen.' },
-    Fairy: { name: 'Prinzessin Fae', title: 'die Glitzerkönigin', emoji: '🧚', badge: 'Glitzerorden', quote: 'Glitzer ist kein Spielzeug. Glitzer ist eine Waffe.', win: 'Uff. Du bist ja glitzernder als ich!', lose: 'Bezaubert und besiegt.' }
+    Fire: { name: 'Glutfried', card: 'xy/xy2/88', title: 'der Funkenschmied', emoji: '🔥', badge: 'Glutorden', quote: 'Mein Amboss ist heiß, deine Karten sind es gleich auch!', win: 'Du hast mein Feuer gelöscht. Respekt!', lose: 'Zu Asche verbrannt. Komm abgekühlt wieder.' },
+    Water: { name: 'Kate', card: 'swsh/swsh4/157', title: 'die Gezeitenkapitänin', emoji: '🌊', badge: 'Gezeitenorden', quote: 'Leinen los! Gegen die Flut kommt keiner an.', win: 'Du segelst gegen den Wind. Nimm den Orden!', lose: 'Von der Welle verschluckt.' },
+    Grass: { name: 'Silvana', card: 'swsh/swsh12.5gg/GG61', title: 'die Gärtnerin der Wildnis', emoji: '🌿', badge: 'Dornenorden', quote: 'Meine Ranken wachsen schneller, als du ziehen kannst.', win: 'Du hast meinen Garten gestutzt.', lose: 'Überwuchert. Zurück zu den Wurzeln!' },
+    Lightning: { name: 'Major Bob', card: 'me/me01/120', title: 'der Starkstrom-Rocker', emoji: '⚡', badge: 'Starkstromorden', quote: 'Bühne frei! Heute gibt’s 10.000 Volt auf die Ohren.', win: 'Kurzschluss! Du rockst.', lose: 'Gegrillt. Zugabe gibt’s nicht.' },
+    Psychic: { name: 'Astrid', card: 'xy/g1/66', title: 'die Mondseherin', emoji: '🔮', badge: 'Mondorden', quote: 'Ich habe deinen Zug schon gesehen, bevor du ihn denkst.', win: 'Das … hatten die Sterne nicht verraten.', lose: 'Genau so, wie ich es vorhergesehen habe.' },
+    Fighting: { name: 'Mastrich', card: 'swsh/swsh5/134', title: 'der eiserne Dojo-Lehrer', emoji: '🥋', badge: 'Faustorden', quote: 'Hundert Liegestütze vor dem Frühstück. Bist du bereit?', win: 'Gute Haltung, starker Schlag. Verbeugung!', lose: 'Mehr Training, weniger Reden!' },
+    Darkness: { name: 'Astor', card: 'me/me02/120', title: 'der Schattenfürst', emoji: '🌑', badge: 'Schattenorden', quote: 'Wenn das Licht ausgeht, gehöre ich dir … nicht.', win: 'Du hast Licht in meine Halle gebracht.', lose: 'Verschluckt von der Finsternis.' },
+    Metal: { name: 'Ingrid Stahlheim', card: 'swsh/swsh12/167', title: 'die Maschinenbauerin', emoji: '⚙️', badge: 'Zahnradorden', quote: 'Präzision schlägt Glück. Jedes Mal.', win: 'Ein Fehler in meiner Rechnung. Gut gemacht.', lose: 'Zerlegt in Einzelteile.' },
+    Dragon: { name: 'Dracena', card: 'sv/sv08/173', title: 'die Hüterin der Drachen', emoji: '🐉', badge: 'Drachenorden', quote: 'Seit tausend Jahren hat niemand meinen Hort betreten.', win: 'Die Drachen verneigen sich vor dir.', lose: 'Der Hort bleibt verschlossen.' },
+    Colorless: { name: 'Opa Norbert', card: 'sv/sv06/144', title: 'der Alleskönner', emoji: '🧓', badge: 'Alltagsorden', quote: 'Früher hatten wir keine Typen. Und wir haben trotzdem gewonnen!', win: 'Hach, die Jugend von heute. Stark!', lose: 'Erfahrung schlägt Jugend, Kindchen.' },
+    Fairy: { name: 'Violette', card: 'me/me03/075', title: 'die Glitzerkönigin', emoji: '🧚', badge: 'Glitzerorden', quote: 'Glitzer ist kein Spielzeug. Glitzer ist eine Waffe.', win: 'Uff. Du bist ja glitzernder als ich!', lose: 'Bezaubert und besiegt.' }
   };
 
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
+  for (const g of Object.values(GYMS)) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 5 % Chance, zusätzlich Kettenblitz einzusetzen.' },
