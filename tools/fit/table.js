@@ -103,6 +103,7 @@ psychic: [
   ['psyBlade', 5, /psycho cut|psyblade|sword|blade|slash|psychoklinge|klinge|schwert|schlitzer/, x => req(x.blade && (x.humanoid || x.sword))],
   ['sludgeP', 5, /sludge|poison|acid|toxic|smog|gas|venom|gunk shot|belch|spit|mud|slime|mülltreffer|schleim|rülpser|matsch|gift|säure/, x => req(x.poison && !x.fairy, x.ghost ? -1.2 : .8)],
   ['venomFangP', 5.2, /poison fang|bite|fang|crunch|giftzahn|biss/, x => req(x.poison && x.bite && !x.ghost)],
+  ['mirrorBubble', 7, /mirror|reflect|magic coat|counter|barrier|bubble|spiegel|konter|barriere|blase/, x => req(/^(wobbuffet|wynaut|mr-mime|mime-jr|espeon|natu|xatu)$/.test(x.id))],
 ],
 fighting: [
   ['s1', 2.6, /rock throw|rock blast|smack down|mud slap|mud shot|steinwurf|lehmschelle|felswurf/, x => (x.rock || x.ground ? 1.6 : -.6) + .6 * n(x.small)],
@@ -134,6 +135,7 @@ dark: [
   ['crunch', 4.8, /crunch|bite|\bfang|jaw|chomp|knirscher|biss|zahn|kiefer/, x => req(x.bite && !x.poison && !x.bird, 1 * n(x.bigjaw) + .4 * n(x.quad))],
   ['venomFang', 5, /poison fang|bite|fang|crunch|giftzahn|knirscher|biss/, x => req(x.poison && x.bite)],
   ['dreamEater', NO],
+  ['taunt', 5.4, /taunt|torment|provoke|swagger|mock|tease|verhöhner|hohn|spott|folterknecht|provo/, x => req(x.M.taunt >= 1, 0)],
 ],
 metal: [
   ['s1', 2.8, /metal claw|slash|claw|cut|metallklaue|schlitzer|schnitt/, x => req(x.claw || x.blade || x.wing, 1.2 * n(x.claw) + 1 * n(x.blade))],
@@ -149,6 +151,7 @@ metal: [
   ['kingBlade', NO], ['auraSphereM', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
+  ['magSalve', 7, /magnet|gear|lock on|magnet|getriebe/, x => req(/^(magnemite|magneton|magnezone|nosepass|probopass|beldum|metang|metagross|klink|klang|klinklang)$/.test(x.id))],
 ],
 dragon: [
   ['s1', 3.2, /dragon breath|twister|dragon rage|breath|feuerodem|drachenwut|odem/, x => 1.3 * n(x.small) - .5 * n(x.legend)],

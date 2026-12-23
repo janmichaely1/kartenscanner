@@ -267,7 +267,7 @@
   // Ab v177 nur Attacken, die zum Pokémon passen: Zufall aus den 5 passendsten, die es noch nicht kann (known: weitere Attacken)
   function animaticMove(c, rnd, run, known) {
     if (!c || fixedMoves(c)) return null;
-    const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.pairOf(c, k)[atkPick(run, c.id, rnd)], have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
+    const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.onlyMove(B.pairOf(c, k), atkPick(run, c.id, rnd)), have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
     const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
     while (L.length < 2 && q > 1) L = get(--q); // zu wenig Passendes ab dieser Stufe: auch niedrigere Stufen
     const x = pickOne(L, rnd);
