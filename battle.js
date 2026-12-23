@@ -144,7 +144,7 @@
 
   // Zweite Variante je Typ und Stufe (zusammen 10 Angriffe pro Typ). Jede Karte hat fest eine der beiden (varOf).
   // allyHeal: heilt dein nächstes anderes Pokémon (nie sich selbst) um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
-  // trap: Stachelfalle, trifft Gegner beim Hineinlaufen · para: Lähmungschance (10 s: 30 % langsamer, 30 % längere Abklingzeit)
+  // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (10 s: 30 % langsamer, 30 % längere Abklingzeit)
   const VAR = {
     fire: [
       { n: 'Glutfalle', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.56, from: 'proj' },
@@ -354,6 +354,9 @@
   for (const d of [...ATTACKS.ice, ...VAR.ice]) if (d.arch === 'zone' && !d.attach) d.dur = Math.round(d.dur * 110) / 100;
   // v194: alle Elektro-Attacken +10 % Abklingzeit (cdAll: auf die ganze Abklingzeit)
   for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) d.cdAll = 1.1;
+  // v241: Fallen lösen genau einmal aus (frühestens TRAP_ARM s nach dem Platzieren), liegen 12 s, beliebig viele je Pokémon; Schaden +50 %, Abklingzeit +30 %, geringe Reichweite
+  const TRAP_ARM = 1, TRAP_RANGE = 40;
+  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.dur = 12; d.mult = Math.round(d.mult * 1500) / 1000; d.cdAll = Math.round((d.cdAll || 1) * 1300) / 1000; d.range = TRAP_RANGE; }
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
   for (const d of Object.values(SIG)) if (d.vis === 'jaws' || d.vis === 'fangs') { d.paraFix = 0.75; d.mult = Math.round(d.mult * 900) / 1000; d.cdAdd = (d.cdAdd || 0) - 0.5; } // v223: −10 % Schaden, −0,5 s Abklingzeit
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
@@ -469,14 +472,14 @@
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
       judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt || 20) + ' Lichter auf zufällige Stellen der ganzen Arena (20 + 1 je Level)',
       dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
-      trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: trifft Gegner, die hineinlaufen',
+      trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: löst einmal aus, sobald ein Gegner darauf tritt (frühestens nach ' + num(TRAP_ARM) + ' s)',
       sphere: d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
       volcano: 'Vulkan: schleudert Lavabomben und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' || d.arch === 'trap' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
@@ -522,7 +525,7 @@
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
-    if (d.trapCdBack) out.push('Jedes Auslösen verkürzt die Abklingzeit um ' + num(d.trapCdBack) + ' s');
+    if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
     if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
     return out;
   }
@@ -933,23 +936,22 @@
           else { const [cx, cy] = this.randomSpot(20), l = Math.hypot(cx - z.x, cy - z.y) || 1, sp = d.wander || 14; z.vx = (cx - z.x) / l * sp; z.vy = (cy - z.y) / l * sp; }
         }
         if (z.trap) {
-          for (const f of this.foesOf(a)) {
-            const inn = ell(f.x, f.y, z.x, z.y) <= z.r;
-            if (inn && !z.inside.has(f)) {
-              z.inside.add(f); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
-              const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
-              if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
-              if (hd > 0 && f.alive) {
-                if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
-                if (d.burnAlways) f.st.burn = { until: t + 3.2, src: a }; // Glutfalle: verbrennt immer
-              }
-              if (d.trapCdBack && a.alive && (!a.duo || a.lastD === d)) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer (Free for all: nur die Pause nach der Falle selbst)
-                const m = a.moves.find(x => x.def === d || (x.def && x.def.n === d.n));
-                if (m && !a.duo) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
-              }
-              if (d.slow) this.slow(a, f, 3);
-            } else if (!inn) z.inside.delete(f);
+          if (t < z.armT) continue; // erst nach TRAP_ARM scharf
+          let f = null, fd = z.r; // löst einmal aus: beim Gegner, der am nächsten an der Mitte steht
+          for (const o of this.foesOf(a)) { const q = ell(o.x, o.y, z.x, z.y); if (q <= fd) { f = o; fd = q; } }
+          if (!f) continue;
+          this.zones.splice(i, 1); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
+          const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+          if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
+          if (hd > 0 && f.alive) {
+            if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
+            if (d.burnAlways) f.st.burn = { until: t + 3.2, src: a }; // Glutfalle: verbrennt immer
           }
+          if (d.trapCdBack && a.alive && (!a.duo || a.lastD === d)) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer (Free for all: nur die Pause nach der Falle selbst)
+            const m = a.moves.find(x => x.def === d || (x.def && x.def.n === d.n));
+            if (m && !a.duo) { m.next -= d.trapCdBack; if (a.cur === m || a.moves.length === 1) a.next -= d.trapCdBack; } else a.next -= d.trapCdBack;
+          }
+          if (d.slow) this.slow(a, f, 3);
           continue;
         }
         if (d.move && a.tgt && a.tgt.alive) { const dx = a.tgt.x - z.x, dy = a.tgt.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * d.move * dt; z.y += dy / l * d.move * dt; }
@@ -1453,10 +1455,8 @@
           }
           return;
         }
-        case 'trap': { // Stachelfalle: bleibt liegen, trifft Gegner beim Hineinlaufen
-          const mine = this.zones.filter(o => o.trap && o.a === a); // höchstens 2 Fallen je Pokémon: die älteste verschwindet
-          if (mine.length >= 2) this.zones.splice(this.zones.indexOf(mine[0]), 1);
-          const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, inside: new Set() };
+        case 'trap': { // Stachelfalle: bleibt liegen, löst einmal aus; beliebig viele je Pokémon
+          const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, armT: t + TRAP_ARM };
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           return;
         }
@@ -3269,10 +3269,10 @@
           break;
         }
         case 'zSpikes': { // Stachelfalle: spitze Zacken in Typfarbe (Eis: weiß-blau)
-          const ice = d.k === 'ice', c1 = ice ? '#e8fbff' : P[0], c2 = ice ? '#7fd4ff' : P[1], c3 = ice ? '#3a7ab8' : P[3];
+          const ice = d.k === 'ice', c1 = ice ? '#e8fbff' : P[0], c2 = ice ? '#7fd4ff' : P[1], c3 = ice ? '#3a7ab8' : P[3], arm = z.armT == null ? 1 : Math.max(0, Math.min(1, (t - z.armT) / 0.15 + 1)); // vor dem Scharfwerden nur kleine Spitzen
           g.globalAlpha *= 0.3; this.disc(x, y, r, c3, r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 16; i++) { const a = i * 2.4 + z.t0 * 3, rr = r * 0.9 * Math.sqrt((i + 1) / 16), sx = Math.round(x + Math.cos(a) * rr), sy = Math.round(y + Math.sin(a) * rr * 0.6), h = 4 + (i % 3) * 2 + (t - z.t0 < 0.25 ? -4 * (1 - (t - z.t0) / 0.25) : 0);
-            if (h <= 0) continue; for (let j = 0; j < h; j++) { const w = Math.max(0, Math.round((h - j) / h * 2)); this.R(j > h * 0.6 ? c1 : c2, sx - w, sy - j, w * 2 + 1, 1); } this.R(c3, sx - 2, sy, 5, 1); if ((i + Math.floor(t * 4)) % 9 === 0) this.R('#ffffff', sx, sy - h); }
+          for (let i = 0; i < 16; i++) { const a = i * 2.4 + z.t0 * 3, rr = r * 0.9 * Math.sqrt((i + 1) / 16), sx = Math.round(x + Math.cos(a) * rr), sy = Math.round(y + Math.sin(a) * rr * 0.6), h = Math.round((4 + (i % 3) * 2) * (0.35 + 0.65 * arm) * Math.min(1, (t - z.t0) / 0.25));
+            if (h <= 0) continue; for (let j = 0; j < h; j++) { const w = Math.max(0, Math.round((h - j) / h * 2)); this.R(j > h * 0.6 ? c1 : c2, sx - w, sy - j, w * 2 + 1, 1); } this.R(c3, sx - 2, sy, 5, 1); if (arm >= 1 && (i + Math.floor(t * 4)) % 9 === 0) this.R('#ffffff', sx, sy - h); }
           break;
         }
         case 'zThorn': {
