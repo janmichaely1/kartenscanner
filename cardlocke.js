@@ -388,8 +388,8 @@
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
   const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
-  // K.O.s bis zum nächsten Level: 5 auf Level 1, +1 pro Level; schillernd 20 % weniger (aufgerundet)
-  const kosNeeded = (level, shiny) => Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
+  // K.O.s bis zum nächsten Level: 6 auf Level 1, +1 pro Level (v260: überall 1 mehr als vorher); schillernd rund 20 % weniger
+  const kosNeeded = (level, shiny) => 1 + Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: doppelt; Animatic: 2 pro Gegner. Gibt die Zahl der neuen Level zurück
   function gainXp(m, n) {
     const lv = m.level; m.kp = (m.kp || 0) + n * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
