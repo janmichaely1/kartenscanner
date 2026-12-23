@@ -1655,19 +1655,20 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer', ki: 'Schritte der KI' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer', ki: 'Schritte der KI' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
   const el = $('clSheet'), G = clGeo; el.style.left = el.style.right = el.style.top = el.style.width = el.style.bottom = el.style.maxHeight = '';
   if (!G?.wide || !clSheet) return;
-  const left = ['card', 'offer', 'menu', 'log'].includes(clSheet.k), a = left ? G.L : G.R;
+  const left = ['card', 'offer', 'duel', 'menu', 'log'].includes(clSheet.k), a = left ? G.L : G.R;
   Object.assign(el.style, { top: a.t + 'px', bottom: a.b + 'px', width: a.w + 'px', maxHeight: 'none', [left ? 'left' : 'right']: a.x + 'px', [left ? 'right' : 'left']: 'auto' });
 }
 function clSheetBody() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s), k = clSheet.k;
   if (k === 'card') return r?.team[clSheet.j] ? clShCard(s, r, P, clSheet.j) : null;
   if (k === 'offer') return r?.phase === 'pick' && clPick == null && r.offer?.[clSheet.j] ? clShOffer(s, r, P, clSheet.j) : null;
+  if (k === 'duel') return r && !clFightOn && r.phase === 'fight' && CL.duel(r) && clDuelCards(r)[clSheet.j] ? clShDuel(s, r, P, clSheet.j) : null;
   if (k === 'bcard') return r?.bank?.[clSheet.j] ? clShCard(s, r, P, clSheet.j, true) : null;
   if (k === 'menu') return clShMenu(s, r);
   if (k === 'ki') return KI.verlauf();
@@ -1757,6 +1758,7 @@ function clShCard(s, r, P, j, bank) {
   }
   return h;
 }
+const clOfMoves = f => f.moves.map(mv => '<div class="ofMv"><p><i style="background:' + Battle.COL[mv.k] + '"></i><b>' + esc(mv.def.n) + '</b><span>' + mv.cd.toFixed(1).replace('.', ',') + ' s Abklingzeit</span></p><p class="muted">' + Battle.describe(mv.def).map(esc).join(' · ') + '</p></div>').join(''); // Attacken mit Abklingzeit und Wirkung
 // Angebotene Karte ansehen: Werte und Attacken so, wie sie ins Team käme. Oben zwischen den drei Karten wechseln, unten nehmen
 function clShOffer(s, r, P, j) {
   const o = r.offer[j], c = P[o.id], v = CL.previewPick(r, o), m = v.m, f = clFighter(s, m, v.slot); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
@@ -1767,8 +1769,21 @@ function clShOffer(s, r, P, j) {
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></dl></div></div>' +
-    (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + f.moves.map(mv => '<div class="ofMv"><p><i style="background:' + Battle.COL[mv.k] + '"></i><b>' + esc(mv.def.n) + '</b><span>' + mv.cd.toFixed(1).replace('.', ',') + ' s Abklingzeit</span></p><p class="muted">' + Battle.describe(mv.def).map(esc).join(' · ') + '</p></div>').join('') +
+    (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
     '<div class="clBtns"><button data-shx="1">Zurück</button>' + (all ? '' : '<button class="pri" data-take="' + j + '">' + nimm + '</button>') + '</div>';
+}
+// Vor Arena-, Rivalen- und Rocket-Kämpfen: Team und Pokéball durchblättern, Werte und Attacken ansehen, Kämpfer wählen
+const clDuelCards = r => [...r.team, ...(r.bank || [])];
+function clShDuel(s, r, P, j) {
+  const L = clDuelCards(r), m = L[j], c = P[m.id], bank = j >= r.team.length, f = clFighter(s, m), pk = CL.duel(r).pick || [], on = pk.includes(m.id), full = pk.length >= CL.gymNeed(r); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
+  const it = (k, x) => k && CL.ITEMS[k] ? '<div class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + x + '<br><span class="muted">' + esc(CL.ITEMS[k].d) + '</span></span></div>' : '', note = CL.trainerNote(r, c, bank ? -1 : j);
+  return '<div class="ofTabs many">' + L.map((x, i) => '<button data-duel="' + i + '" class="' + (i === j ? 'on' : '') + (pk.includes(x.id) ? ' pk' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id]?.name || 'Karte') + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
+    '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
+    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
+    '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
+    '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></dl></div></div>' + it(m.berry, ' <span class="muted">(eingesammelt)</span>') + it(m.item, '') +
+    (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
+    '<div class="clBtns"><button data-shx="1">Zurück</button><button class="pri" data-duelpick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + (on ? 'Abwählen' : full ? 'Auswahl voll' : 'Auswählen') + '</button></div>';
 }
 function clShMenu(s, r) {
   const best = Math.max(s.clBest || 0, r?.best || 0);
@@ -1929,6 +1944,7 @@ function clTeamList(s, attr, filter, teamOnly) {
   return '<div class="clList tl">' + r.team.map((m, j) => row(m, j, false)).join('') + bank + '</div>';
 }
 // Arenakampf: Karten aus Team und Pokéball wählen (so viele, wie der Arenaleiter Pokémon hat)
+const CL_TEAMBTN = '<button id="clTeamBtn" type="button">' + ClArt.ball('msgIco') + ' Team</button>'; // vor Arena-, Rivalen- und Rocket-Kämpfen: Werte und Attacken der eigenen Karten
 function clGymPickList(s) {
   const P = clPoolMap(s), r = s.cardlocke, pk = CL.duel(r).pick || [], full = pk.length >= CL.gymNeed(r);
   const row = (m, where) => { const c = P[m.id] || { name: m.id }, on = pk.includes(m.id);
@@ -2053,19 +2069,19 @@ function clRender() {
       const t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr], need = CL.gymNeed(r), got = (r.rival.pick || []).length, rn = r.rival.team.length;
       p = '<div class="enc gym rival"><img class="rivalThumb" alt="" src="' + esc(t.img) + '"><p class="k">Rivalenkampf · zählt nicht als Stufe</p><p class="h">' + esc(t.n) + '</p><p class="q">„' + esc(tk.q) + '“</p>' +
         '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p>' + arTag + '</div>';
-      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + '</p>' + clGymPickList(s);
+      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
     } else if (r.rocket) {
       const need = CL.gymNeed(r), got = (r.rocket.pick || []).length, rn = r.rocket.team.length, l = r.rocket.loot && CL.lootThere(r, r.rocket.loot) ? r.rocket.loot : null;
       p = '<div class="enc gym rival">' + (r.rocket.img ? '<img class="rivalThumb" alt="" src="' + esc(r.rocket.img) + '">' : '<div class="em">🚀</div>') + '<p class="k">Team Rocket · zählt nicht als Stufe</p><p class="h">Jessie, James &amp; Mauzi</p><p class="q">„Gib schon her, das wird ein Kinderspiel!“</p>' +
         '<p class="muted">' + rn + ' Pokémon · Level ' + r.rocket.team[0].level + '</p>' + arTag + '</div>';
-      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, clPoolMap(s), l)) + ' ist weg' : 'nichts passiert') + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg.') + '</p>' + clGymPickList(s);
+      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, clPoolMap(s), l)) + ' ist weg' : 'nichts passiert') + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
     } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p>' + arTag + '</div>';
     else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
       p = '<div class="enc gym rival"><img class="rivalThumb" alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '"><p class="k">Arenakampf · ' + esc(TYPE_DE[r.gym.type]) + ' · Stufe ' + r.stage + '</p><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p>' +
-        '<p class="muted">' + n + ' Pokémon vom Typ ' + esc(TYPE_DE[r.gym.type]) + ' · Level ' + lv + ' · welche, verrät ' + esc(g.name) + ' nicht</p>' + arTag + '</div>';
+        '<p class="muted">' + n + ' Pokémon vom Typ ' + esc(TYPE_DE[r.gym.type]) + ' · welche, verrät ' + esc(g.name) + ' nicht</p>' + arTag + '</div>';
       const need = CL.gymNeed(r), got = (r.gym.pick || []).length;
-      p += '<p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < n ? '. Mehr Karten hast du nicht.' : '.') + ' Nur wer kämpft, steigt bei einem Sieg ein Level.</p>' + clGymPickList(s);
+      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < n ? '. Mehr Karten hast du nicht.' : '.') + ' Nur wer kämpft, steigt bei einem Sieg ein Level.</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
     } else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p>' + arTag + '</div>';
     return clPopSet(p, false, go);
   }
@@ -2115,7 +2131,7 @@ function clSheetFit() {
   if (!el.hidden) {
     if (clSheet?.k === 'log') { if (!wide) clShLv = el.dataset.lv = 1; } // Verlauf: so hoch wie möglich, darf scrollen
     else if (wide) { if (!clZoomFit(el, 0.8, 1.1)) { el.dataset.lv = 1; el.style.width = Math.min($('clx').clientWidth - 28, Math.max(500, el.offsetWidth)) + 'px'; clZoomFit(el, 0.6, 1.1); } } // zu wenig Höhe: breiter und zweispaltig
-    else if (!clZoomFit(el, 1, 1.15)) { clShLv = el.dataset.lv = 1; clZoomFit(el, 0.6, 1.1); }
+    else if (!clZoomFit(el, 1, 1.15)) { clShLv = el.dataset.lv = 1; const du = clSheet?.k === 'duel'; if (!clZoomFit(el, du ? 0.9 : 0.6, 1.1) && du) { clShLv = el.dataset.lv = 2; clZoomFit(el, 0.6, 1.1); } } // Team vor dem Arenakampf: notfalls auch über Leiste und Team
   }
   clLvShow();
 }
@@ -2346,6 +2362,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (!r) return;
   if (b.id === 'clGo') return clStartFight();
+  if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', 0); return; }
   if (d.gympick != null) { CL.toggleGymPick(r, d.gympick); save(); return clRender(); }
   if (b.id === 'clTake') { const nm = (r.offer || []).map(o => P[o.id]?.name).filter(Boolean); if (CL.takeStart(r)) clMsg = { html: esc(nm.join(', ')) + ' sind jetzt in deinem Team.' }; }
   else if (d.pick != null && !d.now && (r.start?.all || !e.target.closest('.clCard > img, .clCard > .shineWrap, .clCard > .aniWrap'))) { clSheet = null; clSheetToggle('offer', +d.pick); return; } // Text unter dem Bild: Werte ansehen. Bild: nehmen
@@ -2419,6 +2436,8 @@ $('clSheet').onclick = e => {
   const s = cur, r = s?.cardlocke, d = b.dataset;
   if (d.shx) return clSheetClose();
   if (d.offer != null) { clSheet = { k: 'offer', j: +d.offer }; return clSheetDraw(); }
+  if (d.duel != null) { clSheet = { k: 'duel', j: +d.duel }; return clSheetDraw(); }
+  if (d.duelpick != null && r && !clFightOn) { CL.toggleGymPick(r, d.duelpick); save(); clRender(); return clSheetDraw(); }
   if (d.take != null) { const t = $('clPop').querySelector('[data-pick="' + d.take + '"]'); clSheetClose(); if (t) { t.dataset.now = '1'; t.click(); } return; }
   if (d.mvi) { clMvOpen = clMvOpen === d.mvi ? null : d.mvi; return clSheetDraw(); } // Attacken-Effekte zeigen
   if (d.bankinfo != null) { clSheet = { k: 'bcard', j: +d.bankinfo }; clMvOpen = null; clSheetDraw(); return clBar(); } // Pokéball-Karte: alle Infos

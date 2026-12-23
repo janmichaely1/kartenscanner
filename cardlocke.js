@@ -371,6 +371,8 @@
     const own = new Set([...run.team, ...(run.bank || [])].map(m => m.id)); g.pick = (g.pick || []).filter(id => own.has(id)); // weg sind weg
     return gymNeed(run) > 0 && g.pick.length === gymNeed(run);
   }
+  // Pokémon von Arenaleitern (v258): 10 bis 30 % höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
+  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.3, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
     if (run.rival || run.rocket) return (run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
@@ -381,7 +383,7 @@
     }
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; });
     }
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
