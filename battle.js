@@ -197,7 +197,7 @@
       { n: 'Abwehrhaltung', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.7, knock: 18, from: 'self', vis: 'spinKick', bubble: 8, cdMul: 1.3 },
       { n: 'Sprungkick', arch: 'aoe', range: 70, r: 22, delay: 0.7, mult: 1.14, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.25 },
       { n: 'Kreuzhieb', arch: 'melee', range: 36, mult: 0.72, dbl: 0.5, knock: 22, vis: 'punch', shake: 0.2 },
-      { n: 'Bergsturz', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 2.26, knock: 26, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.45, boulder: 3, flash: true, cdMul: 1.4 },
+      { n: 'Bergsturz', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 2.0, fallT: 0.5625, knock: 26, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.45, boulder: 3, flash: true, cdMul: 1.4 },
     ],
     dark: [
       { n: 'Giftspitzen', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.6, from: 'proj' },
@@ -2449,7 +2449,7 @@
           this.marker(bx, by, d.r, P, t, p);
           if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
           if (d.vis === 'solarFall') this.solarRay(bx, by, 2 + p * 3, 0.25 + 0.5 * p, t, true); // Sonnenlicht bündelt sich
-          const q = (t - (c.t1 - 0.45)) / 0.45; if (q > 0 && d.fall) this.drawFall(d.fall, bx, by, q, P, t);
+          const fT = d.fallT || 0.45, q = (t - (c.t1 - fT)) / fT; if (q > 0 && d.fall) this.drawFall(d.fall, bx, by, q, P, t);
           break;
         }
         case 'ground': if (d.vis === 'glacier') { this.glacierRise(bx, by, d.r || 32, p, t); break; } this.marker(bx, by, d.r || 16, P, t, p); for (let i = 0; i < 3; i++) this.R(P[1], bx + (Math.random() - 0.5) * (d.r || 16) * 1.6, by - Math.random() * 10 * p); break;
