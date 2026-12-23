@@ -319,7 +319,7 @@
   function drueck() {
     const p = K.plan, el = knopf(p); K.los = false; if (!el || el.disabled) { K.key = ''; K.plan = null; if (++K.gleich > 4) haenger(); return; }
     const vor = lage(), zu = K.eigen; K.n++; K.hist.push({ n: K.n, st: A.run ? A.run.stage : 1, t: p.txt, w: p.why }); if (K.hist.length > 60) K.hist.shift();
-    K.plan = null; K.key = ''; K.tok++; marke(null); balken(0); el.click();
+    K.plan = null; K.key = ''; K.tok++; marke(null); balken(0); el.dataset.now = '1'; el.click(); // now: Karte direkt nehmen statt erst ihre Werte zeigen
     if (zu && A.sicht.swap == null) { K.eigen = false; A.fenster(null); }
     K.gleich = !A.kampf && lage() === vor ? K.gleich + 1 : 0; if (K.gleich > 4) haenger();
   }

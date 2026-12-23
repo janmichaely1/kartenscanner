@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 248</p>
+  <p class="ver">Version 249</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -696,6 +696,29 @@ button.mv.on{border-color:var(--acc)}
 #clx .ev .clCard b{white-space:normal;overflow:visible;overflow-wrap:break-word;hyphens:auto;font:700 13px/1.2 Archivo,system-ui,sans-serif}
 #clx .ev .evSwap{grid-template-columns:minmax(0,130px) 34px minmax(0,130px);justify-content:center;align-items:stretch}#clx .evArr{align-self:center}#clx .evArr svg{display:block;width:34px;height:34px}
 #clx .ev .evOne{grid-template-columns:minmax(0,140px);justify-content:center}
+/* Kartenwahl: Booster öffnen */
+#clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
+#clx .pk{position:relative}#clx .scr:has(.pk){overflow:hidden}
+#clx .pkC{position:relative;display:grid;min-width:0;animation:pkCard .85s calc(.85s + var(--i)*.13s) both}
+@keyframes pkCard{0%{opacity:0;transform:perspective(700px) translateX(var(--x)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}25%{opacity:1}50%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:linear}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
+#clx .pkBk{position:absolute;inset:0;z-index:3;display:grid;place-items:center;border-radius:4px;background:radial-gradient(circle,#7a2320,#2a120c 75%);border:3px solid #e8b648;box-shadow:inset 0 0 0 2px #1a0c08;animation:pkBack .85s calc(.85s + var(--i)*.13s) linear both}#clx .pkBk svg{width:44%;height:auto}
+@keyframes pkBack{0%,74.9%{opacity:1}75%,100%{opacity:0;visibility:hidden}}
+#clx .pkC.hot::after{content:"";position:absolute;inset:-6px;z-index:4;pointer-events:none;border-radius:10px;background:radial-gradient(closest-side,#fff8d8,#ffd84a88 45%,transparent);animation:pkHot .55s calc(1.45s + var(--i)*.13s) ease-out both}
+@keyframes pkHot{0%{opacity:0;transform:scale(.5)}30%{opacity:.95}100%{opacity:0;transform:scale(1)}}
+#clx .pkP{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:pkIn .32s cubic-bezier(.2,1.5,.4,1) both,pkShake .28s .34s linear,pkOut .28s .92s ease-in forwards}
+#clx .pkP>div{width:min(38%,132px)}#clx .pkP svg{display:block;width:100%;height:auto}#clx .pkT{position:relative;z-index:1;transform-origin:100% 100%;animation:pkTear .34s .62s ease-in forwards}#clx .pkB{margin-top:-1px;filter:drop-shadow(0 6px 10px #000a)}
+#clx .pkL{position:absolute;left:50%;top:50%;width:min(70%,240px);aspect-ratio:1;margin:0;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,#ffd84a99 40%,transparent);animation:pkFlash .6s .72s ease-out both}
+@keyframes pkIn{0%{opacity:0;transform:scale(.55)}100%{opacity:1;transform:none}}
+@keyframes pkShake{0%,100%{transform:none}20%{transform:rotate(-4deg)}45%{transform:rotate(4deg)}70%{transform:rotate(-3deg)}}
+@keyframes pkTear{0%{transform:none;opacity:1}100%{transform:translate(45%,-30%) rotate(38deg);opacity:0}}
+@keyframes pkFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes pkOut{to{opacity:0;transform:scale(.8);visibility:hidden}}
+#clx .pick.op .aniKicker{animation:pkShow .4s 1.75s ease-out both}@keyframes pkShow{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
+#clx .ev.pick .clCard{padding:5px}#clx .ev.pick .clCard .clTag{order:9;margin:auto -5px -5px}#clx .ev.pick .clCard b{font-size:11.5px;letter-spacing:-.01em;hyphenate-limit-chars:10 4 3}
+#clx.wide #clSheet:has(.ofTabs) .shx{display:none}#clx.wide .ofTabs{margin:0 0 10px} /* quer: „Zurück“ reicht, das ✕ läge über den Attacken */
+#clx .ofMv{margin:0 0 7px;padding:7px 10px;background:rgba(255,255,255,.04);border:1px solid #4b463f;break-inside:avoid}#clx #clSheet .ofMv p{margin:0;font-size:12.5px;line-height:1.4}#clx .ofMv p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:1px 7px;margin-bottom:2px}#clx .ofMv i{width:10px;height:10px;border-radius:50%;flex:none}#clx .ofMv b{font-size:14px;color:#f3e3b8}#clx .ofMv span{margin-left:auto;font-size:12px;color:#d9c89a}
+/* Angebotene Karte ansehen: oben die drei Karten zum Wechseln */
+#clx .ofTabs{display:flex;justify-content:center;gap:9px;margin:0 36px 10px}#clx #clSheet .ofTabs button{min-height:0;height:auto;padding:3px;line-height:0;background:#17120e;border:2px solid #4b463f;opacity:.6}#clx #clSheet .ofTabs button.on{border-color:var(--gold);opacity:1}#clx .ofTabs img{width:36px;aspect-ratio:63/88;object-fit:cover;border-radius:3px}
 /* Listen: Bild | Name, Level, Attacken, Items – Items mit Symbol in eigener Zeile */
 #clx .clList.tl button>span>.muted{display:block}#clx .tlIt{display:flex;flex-wrap:wrap;gap:1px 8px;margin-top:2px;font-size:11.5px;color:#d9c89a}#clx .tlIt>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}#clx .tlIt svg{width:13px;height:13px;flex:none}
 #clx .bankBtn{min-height:30px;height:auto;padding:4px 10px;font-size:12px}
@@ -942,16 +965,16 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-art.js?v=5"></script>
 <script src="bilder.js?v=1"></script>
 <script src="battle.js?v=128"></script>
-<script src="clart.js?v=10"></script>
-<script src="cardlocke.js?v=52"></script>
+<script src="clart.js?v=11"></script>
+<script src="cardlocke.js?v=53"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=5"></script>
+<script src="ki.js?v=6"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=106"></script>
+<script src="app.js?v=107"></script>
 </body>
 </html>
