@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 298</p>
+  <p class="ver">Version 299</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -649,8 +649,6 @@ button.mv.on{border-color:var(--acc)}
 #clx .clList{display:grid;gap:6px;margin:8px 0}
 #clx .clList button{display:flex;align-items:center;gap:9px;width:100%;height:auto;min-height:48px;padding:6px 9px;text-align:left;font-weight:500}
 #clx .clList button b{font-weight:700}
-#clx .clList button.gymPick.on{outline:2px solid var(--gold);background:linear-gradient(#4a3c1c,#241c10)}
-#clx .gymChk{margin-left:auto;font-weight:700;min-width:1em;color:var(--gold)}
 #clx .clList button:disabled{opacity:.45}
 #clx #clPop .pri:disabled{filter:grayscale(.8);opacity:.6}
 #clx .clList img{width:34px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;flex:none}
@@ -662,16 +660,6 @@ button.mv.on{border-color:var(--acc)}
 #clx .boostPick button{height:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 5px;text-align:center;font-weight:600}
 #clx .boostPick .muted{font-weight:400}
 #clx #clPop p.q{font-style:italic;text-align:center;margin:4px 0 8px}
-#clx .enc.rival .rivalThumb{width:64px;aspect-ratio:63/88;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1.5px #b98a35,0 4px 10px #0008;margin:0 auto 4px;display:block}
-/* Arenaleiter: Karte groß oben in der Mitte, Text in den freien Flächen daneben und darunter. Breite in %: bleibt groß, auch wenn clPopFit die Schrift verkleinert */
-#clx .gy{--gw:47%;display:grid;grid-template-columns:minmax(0,1fr) min(var(--gw),230px) minmax(0,1fr);grid-template-areas:"l c r" "t t t";column-gap:9px;align-items:center;margin-bottom:6px;hyphens:auto;hyphenate-limit-chars:9 4 4}
-#clx [data-pic="mid"] .gy{--gw:40%}#clx [data-pic=""] .gy{--gw:33%}
-#clx .gyC{grid-area:c;display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4.5%/3.2%;box-shadow:0 0 0 2px #b98a35,0 0 26px rgba(236,198,101,.28),0 6px 16px #000a}
-#clx .gyC.em{display:grid;place-items:center;font-size:84px;line-height:1;background:radial-gradient(circle at 50% 45%,#3a2c18,#0d0a08 85%)}
-#clx .gyS{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:calc(12px/var(--cw,1));line-height:1.25;color:#c9bfa8;overflow-wrap:break-word}#clx .gyL{grid-area:l}#clx .gyR{grid-area:r}#clx .gyS>*{max-width:100%}
-#clx .gyS small{font:700 .88em/1.2 Cinzel,Georgia,serif;color:#a99d82;hyphens:none}#clx .gyS i{font-style:normal;font-size:2.1em;line-height:1.1}#clx .gyS b{font:700 1.12em/1.2 Cinzel,Georgia,serif;color:#f3e3b8}#clx .gyS i svg{display:block;width:1em;height:1em}#clx .gyS hr{width:60%;margin:5px 0;border:0;border-top:1px solid #6b5a35}
-@media (max-width:350px){#clx .gyS{font-size:calc(9.5px/var(--cw,1));gap:2px}}
-#clx .gyT{grid-area:t;text-align:center;margin-top:9px;hyphens:manual}#clx #clPop .gyT .h{margin:0 0 3px;font:800 22px/1.1 Cinzel,Georgia,serif;color:var(--gold);text-shadow:0 2px 0 #000,0 0 14px rgba(236,198,101,.35);text-wrap:balance}#clx #clPop .gyT .q{margin:0 0 6px;color:#e8dcc0}
 /* Events (v278): Szene über den ganzen Bildschirm. Bühne mit ganzer Karte oben, darunter Titel, Hauptsatz, Auswahl */
 #clx .evTop{display:flex;justify-content:center;margin-bottom:3px}#clx #clPop .evMid{text-align:center}
 #clx .evKick{font:700 11px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#f5e0a8}
@@ -689,9 +677,9 @@ button.mv.on{border-color:var(--acc)}
 #clx .evFig figcaption b{font-size:13.5px;color:#fff;overflow-wrap:break-word;hyphens:auto}#clx .evFig figcaption i{font-style:normal;font-weight:500;color:color-mix(in srgb,var(--ec) 60%,#fff)}
 #clx .evHero .evArr{flex:none;margin:0 -8px 56px}#clx .evHero .evArr svg{display:block;width:38px;height:38px}
 #clx .evHero .evItemFig{--o:min(100cqh - 10px,34cqw,150px)}#clx .evOrb{width:var(--o);height:var(--o);display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ec) 60%,#fff) 0,color-mix(in srgb,var(--ec) 45%,transparent) 40%,transparent 70%)}#clx .evOrb svg{width:62%;height:62%;filter:drop-shadow(0 5px 6px #000a);animation:evBob 1.6s ease-in-out infinite alternate}
-#clx .evWheel{height:min(100cqh,96cqw,420px);aspect-ratio:1;display:grid;place-items:center}#clx .evWheel .wheelBox{width:100%;height:100%;margin:0}#clx .evWheel .wheelSvg{width:100%;height:100%}
+#clx .evWheel{height:min(100cqh,96cqw,420px);aspect-ratio:180/196;display:grid;place-items:center}#clx .evWheel .wheelBox{width:100%;height:100%;margin:0}#clx .evWheel .wheelSvg{width:100%;height:100%}
 #clx .evFig.gone .evCard{filter:grayscale(.85) brightness(.75);transform:translateY(-6px) rotate(4deg)}
-#clx .evBody{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}#clx .evBody>:first-child{margin-top:auto!important}#clx .evx:has(.two):not(:has(.evTeam)){grid-template-rows:minmax(34%,350px) minmax(0,1fr)}#clx:not(.wide) .evx:has(.two):not(:has(.evTeam)) .evBody>:first-child{margin-top:0!important}#clx:not(.wide) .evx:has(.two):not(:has(.evTeam)) .evBody>:last-child{margin-top:auto}
+#clx .evBody,#clx .evFig figcaption{position:relative;z-index:1}#clx .evBody{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}#clx .evBody>:first-child{margin-top:auto!important}
 #clx #clPop .evBody h3{margin:0;font-size:25px;line-height:1.12;color:#fff3cf;text-shadow:0 2px 0 #000,0 0 22px color-mix(in srgb,var(--ec) 80%,transparent);overflow-wrap:break-word;hyphens:auto;text-wrap:balance}
 #clx #clPop .evBody p{margin:0;text-align:center}#clx #clPop .evBody .evKey{font-size:16px;line-height:1.35;font-weight:500;color:#fff;text-wrap:balance}#clx .evKey b{color:color-mix(in srgb,var(--ec) 62%,#fff)}#clx .evKey svg{vertical-align:-.3em}
 #clx #clPop .evBody .evSub,#clx .evAsk span{font-size:12.5px;line-height:1.35;font-weight:400;color:#cfc6b2;text-wrap:balance}
@@ -701,17 +689,12 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .evTeam button:active,#clx #clPop .evWays button:active,#clx #clPop .evShelf button:active{background:color-mix(in srgb,var(--ec) 40%,#17120e)}
 #clx .evTeam .evT{height:96px;aspect-ratio:63/88}#clx .evT img,#clx .evT .aniWrap,#clx .evT .shineWrap{display:block;width:100%;height:100%;border-radius:4px}#clx .evT img{object-fit:contain}
 #clx .evTeam b{max-width:100%;font:700 12px/1.15 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto}#clx .evTeam .muted{max-width:100%;font:500 11px/1.2 Archivo,system-ui,sans-serif;color:#cfc6b2;overflow-wrap:break-word;hyphens:auto}
-#clx .evTeam .tlIt{max-width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;line-height:1.2}#clx .evTeam .tlIt span{max-width:100%;display:flex;align-items:center;gap:2px;white-space:normal;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:9 4 4}#clx .evTeam .tlIt svg{flex:none;width:13px;height:13px;margin:0}
 #clx .evWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#clx #clPop .evWays button{height:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;text-align:center;font-weight:500;font-size:13px;line-height:1.3;color:#e5dcc6;background:rgba(10,8,14,.62)}
 #clx .evWays .evT{width:min(100%,190px);aspect-ratio:63/88}#clx .evWays .evT>svg{width:100%;height:100%}#clx .evWays b{font:700 16px/1.2 Cinzel,Georgia,serif;color:#fff3cf;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 #clx .evx[data-ev="choice"]{grid-template-rows:minmax(0,1fr)}#clx .evx[data-ev="choice"] .evHero{display:none}#clx .evx[data-ev="choice"] .evBody>:last-child{margin-bottom:auto}
 #clx .evShelf{display:grid;gap:6px}#clx #clPop .evShelf button{display:flex;align-items:center;gap:12px;height:auto;min-height:62px;padding:7px 12px;text-align:left;background:rgba(24,8,8,.78);border-color:#a03a38}
 #clx .evShelf svg{flex:none;width:44px;height:44px;filter:drop-shadow(0 3px 3px #000a)}#clx .evShelf button>span{min-width:0;display:flex;flex-direction:column;gap:2px;font:500 13px/1.3 Archivo,system-ui,sans-serif;color:#e5dcc6;overflow-wrap:break-word}#clx .evShelf b{font:700 16px/1.2 Archivo,system-ui,sans-serif;color:#fff}
-#clx .evFacts{margin:0;padding:8px 12px;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:3px 14px;font-size:13px;line-height:1.35;color:#f0e8d5;background:rgba(10,8,14,.62)}#clx .evFacts li{max-width:100%}
 #clx .evMoves{display:grid;gap:6px}
-#clx .evChips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#clx .evChips span{padding:4px 9px;font:700 12.5px/1.2 Archivo,system-ui,sans-serif;color:var(--c);background:rgba(10,8,14,.7);border:1px solid color-mix(in srgb,var(--c) 60%,transparent)}
-#clx .evBeer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#clx #clPop .evBeer button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;height:auto;padding:7px 3px;text-align:center;background:rgba(10,8,14,.62)}#clx .evBeer svg{width:42px;height:42px;flex:none}#clx .evBeer b{max-width:100%;font:700 12.5px/1.2 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto}#clx .evBeer span{font-size:11px;font-weight:500}
-#clx #clPop .evBeer .on{outline:3px solid var(--ec);outline-offset:-3px;background:color-mix(in srgb,var(--ec) 28%,#17120e)}
 /* Teambooster (v279): zwei gleich große Hälften, jede ist der Knopf */
 #clx .evx[data-ev="boost"],#clx.wide .evx.evx[data-ev="boost"]{grid-template:minmax(0,1fr)/minmax(0,1fr);padding:0}#clx .boTop{text-align:center;padding:4px 0 2px}#clx .boTop p{margin-top:3px!important}
 #clx .boHalf{flex:1 0 auto;display:grid;grid-template:auto auto auto minmax(0,1fr) auto/repeat(2,minmax(0,1fr))}
@@ -734,33 +717,48 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide.evOn #clMid[data-lv="2"]{width:min(calc(100% - 28px),1080px)}#clx.wide .evx{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:18px}#clx.wide .evx.evx{grid-template-rows:minmax(0,1fr)}#clx.wide .evBody>:last-child{margin-bottom:auto}#clx.wide .evx[data-ev="choice"]{grid-template-columns:minmax(0,1fr)}
 #clx.wide .evWays{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}#clx.wide.low .evWays .evT{width:auto;height:170px}
 #clx.wide .evTeam{--n:4!important}#clx.wide .tmHead{align-content:center}#clx.wide.low .tmDisc{width:56px;height:56px}#clx.wide.low #clPop .tmHead h3{font-size:21px}
-#clx.wide.low #clPop .evTeam button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:6px;text-align:left;padding:4px}#clx.wide.low .evTeam .evT{height:50px;grid-row:1/span 6;align-self:center}#clx.wide.low .evTeam .tlIt{align-items:flex-start}
-#clx.wide.low #clPop .evBeer button{flex-direction:row;justify-content:center;flex-wrap:wrap;padding:4px}#clx.wide.low .evBeer svg{width:28px;height:28px}#clx.wide.low #clPop .evShelf button{min-height:0}
-#clx.wide.low .evTeam b{font-size:11px}#clx.wide.low .evTeam .tlIt{font-size:9.5px}#clx.wide.low .evTeam .tlIt span{gap:1px}
-@media (max-height:700px){#clx:not(.wide) .evx{grid-template-rows:minmax(27%,1fr) minmax(0,auto)}#clx:not(.wide) .evTeam .evT{height:66px}#clx:not(.wide) .evBody{gap:5px}#clx:not(.wide) .evBeer svg{width:30px;height:30px}#clx:not(.wide) #clPop .evBody:has(.evTeam) h3{font-size:22px}#clx:not(.wide) #clPop .evTeam button{padding:3px}}
+#clx.wide.low #clPop .evTeam button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:6px;text-align:left;padding:4px}#clx.wide.low .evTeam .evT{height:50px;grid-row:1/span 6;align-self:center}
+#clx.wide.low #clPop .evShelf button{min-height:0}
+@media (max-height:700px){#clx:not(.wide) .evx{grid-template-rows:minmax(27%,1fr) minmax(0,auto)}#clx:not(.wide) .evTeam .evT{height:66px}#clx:not(.wide) .evBody{gap:5px}#clx:not(.wide) #clPop .evBody:has(.evTeam) h3{font-size:22px}#clx:not(.wide) #clPop .evTeam button{padding:3px}}
+/* Karten in der Auswahl: Bild, Name, Level und Items als Symbole */
+#clx .evLv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px 4px;font:600 12px/1.2 Archivo,system-ui,sans-serif;color:#e2d8c0}#clx .evLv>span{display:flex}#clx .evLv svg{width:16px;height:16px;flex:none;margin:0}#clx .evLv .ballTag{width:13px;height:13px}
+#clx .evShelf em{font-style:normal;font-weight:700;font-size:11.5px;color:#ffc9d2}#clx .evKey em,#clx .evSub em{font-style:normal;color:#d8cdb6;font-size:.86em}
+/* Karte wiegt sich im Licht; Vollbild-Karten schimmern wie Folie */
+#clx .evCard{position:relative;animation:evSway 7s ease-in-out infinite;animation-delay:var(--t0,0s);will-change:transform}#clx .evHero.two .evFig+.evFig .evCard{animation-delay:calc(var(--t0,0s) - 2.4s)}
+@keyframes evSway{0%,100%{transform:perspective(900px) rotateY(-7deg) rotateX(2deg)}50%{transform:perspective(900px) rotateY(7deg) rotateX(-2deg)}}
+#clx .foil .evCard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.55) 44%,rgba(120,230,255,.5) 50%,rgba(255,150,240,.5) 56%,transparent 70%) 0 0/300% 100%;animation:evFoil 7s ease-in-out infinite;animation-delay:var(--t0,0s)}
+@keyframes evFoil{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+#clx .evEm{display:grid;place-items:center;height:100%;font-size:84px;border-radius:inherit;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ec) 45%,#120e18),#0b080e 85%)}
+/* Sachen statt Karten: Boosterpack, Kartenrückseite im Portal, Kristall, Beeren am Ast */
+#clx .evPack{display:block;height:min(100cqh - 14px,330px);aspect-ratio:120/176;animation:evBob2 3.4s ease-in-out infinite;animation-delay:var(--t0,0s);filter:drop-shadow(0 14px 20px #000a)}#clx .evPack>span{display:block}#clx .evPack svg{display:block;width:100%;height:auto}#clx .evPack>span+span{margin-top:-1px}
+#clx .evHero:not(.two) .evItemFig{--o:min(100cqh - 10px,80cqw,300px)}
+@keyframes evBob2{0%,100%{transform:translateY(5px) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+#clx .evBack{position:relative;height:min(100cqh - 24px,64cqw,300px);aspect-ratio:63/88;animation:evTurn 6s linear infinite;animation-delay:var(--t0,0s)}#clx .evBack .pkBk,#clx .evObj .pkBk{animation:none;opacity:1;visibility:visible}#clx .evBack .pkBk svg,#clx .evObj .pkBk svg{transform:none}
+@keyframes evTurn{0%,100%{transform:perspective(800px) rotateY(-24deg) rotateZ(-5deg)}50%{transform:perspective(800px) rotateY(24deg) rotateZ(5deg)}}
+#clx .evGem{width:46cqw;height:100cqh;display:grid;place-items:center}#clx .evGem svg{width:min(70%,190px);height:auto;visibility:hidden}#clx.noFx .evGem svg{visibility:visible}
+#clx .evTree{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center}#clx .evBranch{display:block;width:calc(100% + 40px);height:46px;margin:0 -20px -22px;flex:none}
+#clx .evBeer{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#clx #clPop .evBeer button{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;width:auto;height:auto;margin:0;padding:34px 2px 8px;text-align:center;background:none;border:0;border-image:none;box-shadow:none;transform-origin:50% 0;animation:evHang 3.6s ease-in-out calc(var(--t0,0s) - var(--i)*1.1s) infinite}
+@keyframes evHang{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+#clx .evBeer button::before{content:"";position:absolute;top:0;left:50%;width:3px;height:42px;margin-left:-1.5px;background:linear-gradient(#5a3a1e,#6fae3c)}
+#clx .evBeer svg{position:relative;width:min(21cqw,26cqh,96px);height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 8px #0009);transition:transform .2s}#clx .evBeer b{max-width:100%;padding:4px 9px;border-radius:99px;font:700 13px/1.15 Archivo,system-ui,sans-serif;background:rgba(6,18,8,.72);color:#eaf5d8;overflow-wrap:break-word}
+@media (max-width:359px){#clx .evBeer b{padding:4px 5px;font-size:11.5px}#clx .evWays b{font-size:14px!important}}
+#clx .evBeer .on svg{transform:scale(1.22);filter:drop-shadow(0 0 14px #e8ffa0) drop-shadow(0 8px 8px #0009)}#clx .evBeer .on b{background:#e6f7a8;color:#14240c}#clx #clPop .evBeer button:disabled{opacity:1;filter:none}#clx .evBeer button:disabled svg,#clx .evBeer button:disabled b{visibility:hidden}
+#clx .evObj{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#4b4470,#15111f 80%)}#clx .evObj>svg,#clx .evObj>.wheelBox{width:74%;height:auto;margin:0}#clx .evObj .evPack{height:82%;animation:none}#clx .evObj .pkBk{inset:14% 22%}
+/* VS-Bühne vor Arena-, Rivalen- und Rocket-Kämpfen */
+#clx .vsBar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin:1px -14px 3px;padding:7px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ec) 62%,#120d18) 0 50%,#263a66 50%);clip-path:polygon(0 9px,100% 0,100% calc(100% - 9px),0 100%)}
+#clx .vsBar>div{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 13px/1.2 Archivo,system-ui,sans-serif;color:#fff}#clx .vsBar>div>span:last-child{display:flex;align-items:center;gap:4px}#clx .vsBar>b{font:900 34px/1 Cinzel,Georgia,serif;color:#ffe9a8;text-shadow:0 3px 0 #000,0 0 16px #000;transform:skewX(-8deg)}
+#clx .vsBalls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:34px;align-items:center}#clx .vsBall{width:24px;height:24px;filter:drop-shadow(0 2px 2px #0008)}#clx .vsE{width:18px;height:18px}
+#clx .vsS{display:block;width:24px;height:33px;border-radius:3px;border:1.5px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.25)}#clx .vsS.on{border:1.5px solid #ffe9a8;overflow:hidden}#clx .vsS img{display:block;width:100%;height:100%;object-fit:cover}
+#clx #clPop .vsTeam button{position:relative}#clx #clPop .vsTeam button.on{background:color-mix(in srgb,var(--ec) 44%,#17120e);border-color:#ffe9a8;box-shadow:0 0 0 1px #ffe9a8,0 0 16px color-mix(in srgb,var(--ec) 70%,transparent)}#clx #clPop .vsTeam button:disabled{opacity:.42;filter:grayscale(.6)}
+#clx .vsGo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#clx #clPop .vsGo button{min-height:50px}#clx #clPop .vsGo #clTeamBtn{width:auto;padding:0 14px;display:flex;align-items:center;gap:5px}
+#clx.wide.low .vsBar{padding:4px 12px;margin:0}#clx.wide.low .vsBar>b{font-size:26px}#clx.wide.low .evBeer svg{width:min(19cqw,30cqh)}#clx.wide.low .evLv{justify-content:flex-start}
 /* Auftritt der Karte, einmal je Event */
-#clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
+#clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .evWheel,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
 /* Hintergrund je Event */
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
-#evBg i{position:absolute;display:block}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 38%,rgba(6,4,10,.72) 62%)}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 34%,rgba(6,4,10,.66) 50%)}
-#evBg .a{left:var(--x);top:var(--y);width:190vmax;height:190vmax;margin:-95vmax;background:repeating-conic-gradient(color-mix(in srgb,var(--ec) 55%,transparent) 0 7deg,transparent 7deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 42%);mask-image:radial-gradient(circle,#000 8%,transparent 42%);opacity:.5;animation:evRays 60s linear infinite}
-#evBg .b{inset:0}
-#evBg[data-ev="legend"] .a{opacity:.9;animation-duration:36s}#evBg[data-ev="legend"] .b{left:calc(var(--x) - 34vmin);right:auto;width:68vmin;background:linear-gradient(90deg,transparent,rgba(255,244,196,.5) 50%,transparent);animation:evGlow 2.4s ease-in-out infinite alternate}
-#evBg[data-ev="shop"] .a{opacity:.22}#evBg[data-ev="shop"] .b{bottom:auto;height:calc(var(--safe-t) + 84px);background:radial-gradient(circle at 50% 0,transparent 0) 0 0,repeating-linear-gradient(90deg,#d8262e 0 34px,#f6efe4 34px 68px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,radial-gradient(circle at 17px 0,#000 16.5px,transparent 17px) 0 100%/34px 17px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 17px) no-repeat,radial-gradient(circle at 17px 0,#000 16.5px,transparent 17px) 0 100%/34px 17px repeat-x;filter:brightness(.72)}
-#clx.wide #evBg[data-ev="shop"] .b{height:calc(var(--safe-t) + 56px)}
-#evBg[data-ev="wheel"] .a{background:repeating-conic-gradient(#3ddc84 0 20deg,#1c7a4a 20deg 40deg,#ffd84a 40deg 60deg,#a37d14 60deg 80deg,#4ad4ff 80deg 100deg,#1f7391 100deg 120deg);opacity:.42;animation-duration:44s}
-#evBg[data-ev="rocket"] .a{background:none;-webkit-mask:none;mask:none}#evBg[data-ev="rocket"] .b,#evBg[data-ev="rocket"] .c{inset:auto auto -10% 50%;width:46vmax;height:130%;margin-left:-23vmax;transform-origin:50% 100%;background:linear-gradient(transparent,rgba(255,238,200,.42));clip-path:polygon(0 0,100% 0,52% 100%,48% 100%);animation:evBeam 5s ease-in-out infinite alternate}#evBg[data-ev="rocket"] .c{animation-delay:-3.4s;animation-direction:alternate-reverse}
-#evBg[data-ev="flunschlik"] .a{opacity:.3}#evBg[data-ev="flunschlik"] .b{background:#fff6b0;opacity:0;animation:evZap 4.5s linear infinite}
-#evBg[data-ev="flunschlik"] .c,#evBg[data-ev="attack"] .c{display:none}
-#evBg[data-ev="wonder"] .a{background:repeating-radial-gradient(circle,color-mix(in srgb,var(--ec) 80%,#fff) 0 3px,transparent 3px 9vmin);opacity:.55;animation:evPulse 5s linear infinite}
-#evBg[data-ev="trader"] .a{opacity:0}#evBg[data-ev="trader"] .b{background:linear-gradient(90deg,#1d5f8c,transparent 48%,transparent 52%,#c8871e);opacity:.75}
-#evBg[data-ev="daycare"]{background:linear-gradient(#5fa9d8 0,#f7c98a 40%,#f3a765 50%)}#evBg[data-ev="daycare"] .a{opacity:.35;--ec:#fff}#evBg[data-ev="daycare"] .b{top:32%;background:radial-gradient(ellipse 70% 40% at 15% 42%,#4b9a45 99%,transparent),radial-gradient(ellipse 80% 46% at 92% 46%,#3a8440 99%,transparent),linear-gradient(transparent 40%,#2c6a34 40%)}#clx.wide #evBg[data-ev="daycare"] .b{top:46%}
-#evBg[data-ev="berries"]{background:linear-gradient(#1d5a2a,#0f3318 45%,#07140a)}#evBg[data-ev="berries"] .a{opacity:.35;--ec:#e9ffb0}#evBg[data-ev="berries"] .b{background:radial-gradient(circle 12vmin at 2% 14%,#3f9a3c 98%,transparent),radial-gradient(circle 15vmin at 98% 18%,#358a36 98%,transparent),radial-gradient(circle 13vmin at 0 34%,#2f7f33 98%,transparent),radial-gradient(circle 11vmin at 100% 38%,#2a7430 98%,transparent),radial-gradient(circle 1.6vmin at 9% 20%,#ffd84a 95%,transparent),radial-gradient(circle 1.6vmin at 91% 25%,#f0503e 95%,transparent),radial-gradient(circle 1.6vmin at 6% 37%,#7aa2ff 95%,transparent),radial-gradient(circle 1.6vmin at 95% 41%,#ffd84a 95%,transparent)}
-#evBg[data-ev="rival"] .a{background:repeating-linear-gradient(104deg,transparent 0 5vmin,rgba(255,255,255,.13) 5vmin 5.6vmin);-webkit-mask:none;mask:none;animation:evRush 1.6s linear infinite}#evBg[data-ev="rival"] .b{background:linear-gradient(104deg,#a3161f 0 50%,#16408f 50%);opacity:.8}
-#evBg[data-ev="choice"] .a{opacity:.3}
-#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .a{display:none}#evBg[data-ev="boost"] .b{background:linear-gradient(90deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50%)}#clx #evBg[data-ev="boost"]::after{background:linear-gradient(rgba(6,4,10,.62) 0,rgba(6,4,10,.12) 34%,rgba(6,4,10,.6))}
-@keyframes evGlow{from{opacity:.45}}@keyframes evBeam{from{transform:rotate(-24deg)}to{transform:rotate(20deg)}}@keyframes evZap{0%,88%,92%,96%{opacity:0}90%{opacity:.75}94%{opacity:.4}}@keyframes evPulse{from{transform:scale(.84)}to{transform:scale(1)}}@keyframes evRush{to{transform:translateX(11.2vmin)}}
+#evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg[data-ev="boost"] #evFx{display:none}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}
+#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{background:linear-gradient(90deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50%)}#clx #evBg[data-ev="boost"]::after{background:linear-gradient(rgba(6,4,10,.62) 0,rgba(6,4,10,.12) 34%,rgba(6,4,10,.6))}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
 #clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}
@@ -811,7 +809,6 @@ button.mv.on{border-color:var(--acc)}
 #clx .ev.pick .clCard .clTag{order:9;margin:auto -5px -5px}#clx .ev.pick .clCard b{font-size:11.5px;letter-spacing:-.01em;hyphenate-limit-chars:10 4 3}
 #clx.wide #clSheet:has(.ofTabs) .shx{display:none}#clx.wide .ofTabs{margin:0 0 10px} /* quer: „Zurück“ reicht, das ✕ läge über den Attacken */
 #clx .ofTabs.many{gap:4px;margin:0 0 9px}#clx #clSheet:has(.many) .shx{display:none}#clx #clSheet:has(.many) .shCard{grid-template-columns:min(29%,116px) minmax(0,1fr)}#clx #clSheet:has(.many) .itemLine{margin:7px 0 0;padding-top:6px;padding-bottom:6px;font-size:12.5px;line-height:1.35}#clx #clSheet:has(.many) .clBtns button{padding-left:6px;padding-right:6px;min-width:0;white-space:nowrap}#clx.wide #clSheet:has(.many) .clBtns .pri{font-size:12.5px;letter-spacing:0}#clx #clSheet .ofTabs.many button{flex:0 1 42px;min-width:0;padding:2px}#clx .ofTabs.many img{width:100%}#clx #clSheet .ofTabs.many button.pk{box-shadow:0 3px 0 #3ddc84}#clx #clSheet:has(.ofTabs.many) .shStats{margin-top:6px}
-#clx .duHead{display:flex;align-items:center;gap:10px;margin:0 0 6px}#clx .duHead p{flex:1;min-width:0;margin:0}#clx .duHead #clTeamBtn{flex:none;width:auto;min-height:44px;margin:0;padding:6px 13px;font-size:13.5px;white-space:nowrap}
 #clx .ofMv{margin:0 0 7px;padding:7px 10px;background:rgba(255,255,255,.04);border:1px solid #4b463f;break-inside:avoid}#clx #clSheet .ofMv p{margin:0;font-size:12.5px;line-height:1.4}#clx .ofMv p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:1px 7px;margin-bottom:2px}#clx .ofMv i{width:10px;height:10px;border-radius:50%;flex:none}#clx .ofMv b{font-size:14px;color:#f3e3b8}#clx .ofMv span{margin-left:auto;font-size:12px;color:#d9c89a}
 /* Angebotene Karte ansehen: oben die drei Karten zum Wechseln */
 #clx .ofTabs{display:flex;justify-content:center;gap:9px;margin:0 36px 10px}#clx #clSheet .ofTabs button{min-height:0;height:auto;padding:3px;line-height:0;background:#17120e;border:2px solid #4b463f;opacity:.6}#clx #clSheet .ofTabs button.on{border-color:var(--gold);opacity:1}#clx .ofTabs img{width:36px;aspect-ratio:63/88;object-fit:cover;border-radius:3px}
@@ -954,9 +951,6 @@ button.mv.on{border-color:var(--acc)}
 /* Kartenwahl im Querformat: Spalten würden die Effekte zerschneiden, daher Raster (Karten rechts) */
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick){columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:center}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>*{grid-column:1}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>div:not(.aniKicker){grid-column:2;grid-row:1/span 6}
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>div:not(.aniKicker){grid-row:1/span 3}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>button{grid-column:2}
-/* Arenaleiter im Querformat: links Text, Karte genau in der Mitte, rechts die Auswahl */
-#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.gy){columns:auto;display:grid;grid-template-columns:calc(19.75% - 12px) calc(19.75% - 12px) 21% calc(39.5% - 12px);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}#clx.wide.low .ci .gy{display:contents}
-#clx.wide.low .ci:has(.gy) .gyC{grid-area:1/3/4/4}#clx.wide.low .ci:has(.gy) .gyT{grid-area:1/1/2/3;margin:0}#clx.wide.low .ci:has(.gy) .gyL{grid-area:2/1/3/2}#clx.wide.low .ci:has(.gy) .gyR{grid-area:2/2/3/3}#clx.wide.low .ci:has(.gy) .duHead{grid-area:1/4/2/5}#clx.wide.low .ci:has(.gy) .clList{grid-area:2/4/4/5;margin:0}
 #clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
@@ -974,7 +968,7 @@ button.mv.on{border-color:var(--acc)}
   </defs></svg>
   <canvas id="clBack" width="54" height="72" aria-hidden="true"></canvas>
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
-  <div id="evBg" hidden aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+  <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span></button>
     <div id="clLog" class="hf" role="log" aria-live="polite" aria-label="Kampflog" tabindex="0"></div>
@@ -1071,7 +1065,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=2"></script>
 <script src="battle.js?v=160"></script>
 <script src="clart.js?v=14"></script>
-<script src="cardlocke.js?v=64"></script>
+<script src="evfx.js?v=1"></script>
+<script src="cardlocke.js?v=65"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
@@ -1080,6 +1075,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=9"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=124"></script>
+<script src="app.js?v=125"></script>
 </body>
 </html>

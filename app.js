@@ -1504,7 +1504,7 @@ function clTmFacts(mv) {
   return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + esc(f) + '</span>').join('')]].filter(f => f[1]).map(f => '<i>' + f[0] + '</i><span>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
 }
 // TM lernen (Event und Teambooster): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte
-const clTmScene = (mv, body) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv) + '</div><div class="evBody">' + body + '</div></div>'; };
+const clTmScene = (mv, body) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv) + '</div><div class="evBody">' + body + '</div></div>'; };
 function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
 function clBoostShort(b, r) { // [Name, groß, Text, gilt]
   if (b.k === 'energy') { const n = (r.boosts || []).filter(x => x.k === 'energy' && x.t === b.t).length;
@@ -1966,12 +1966,16 @@ function clTeamList(s, attr, filter, teamOnly) {
   return '<div class="clList tl">' + r.team.map((m, j) => row(m, j, false)).join('') + bank + '</div>';
 }
 // Arenakampf: Karten aus Team und Pokéball wählen (so viele, wie der Arenaleiter Pokémon hat)
-const CL_TEAMBTN = '<button id="clTeamBtn" type="button">' + ClArt.ball('msgIco') + ' Team</button>'; // vor Arena-, Rivalen- und Rocket-Kämpfen: Werte und Attacken der eigenen Karten
-function clGymPickList(s) {
-  const P = clPoolMap(s), r = s.cardlocke, pk = CL.duel(r).pick || [], full = pk.length >= CL.gymNeed(r);
-  const row = (m, where) => { const c = P[m.id] || { name: m.id }, on = pk.includes(m.id);
-    return '<button class="gymPick' + (on ? ' on' : '') + '" data-gympick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + clImg(c, m.shiny, true, m.animatic) + '<span><b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + clMark(m) + ' · ' + where + '</span>' + clItemNames(m) + '</span><span class="gymChk">' + (on ? '✔' : '') + '</span></button>'; };
-  return '<div class="clList tl">' + r.team.map(m => row(m, 'Team')).join('') + (r.bank || []).map(m => row(m, 'Pokéball')).join('') + '</div>';
+const CL_TEAMBTN = '<button id="clTeamBtn" type="button" aria-label="Team ansehen">' + ClArt.ball('msgIco') + ' Team</button>'; // vor Arena-, Rivalen- und Rocket-Kämpfen: Werte und Attacken der eigenen Karten
+// Bühne vor Arena-, Rivalen- und Rocket-Kämpfen (v299): Karte des Gegners, „VS“-Leiste (seine Bälle gegen deine Plätze), darunter die eigenen Karten zum Antippen
+function clVersus(s, o) { // o: ev, fx, col, img (HTML), name, quote, n = Zahl der Gegner, tag = Text unter den Bällen
+  const P = clPoolMap(s), r = s.cardlocke, pk = CL.duel(r).pick || [], need = CL.gymNeed(r), full = pk.length >= need, L = [...r.team.map(m => [m, 0]), ...(r.bank || []).map(m => [m, 1])], miss = need - pk.length;
+  const slot = i => { const c = P[pk[i]]; return c ? '<i class="vsS on"><img alt="" src="' + esc(c.img) + '"></i>' : '<i class="vsS"></i>'; };
+  const card = ([m, bank]) => { const c = P[m.id] || { name: m.id }, on = pk.includes(m.id);
+    return '<button class="' + (on ? 'on' : '') + '" data-gympick="' + esc(m.id) + '" aria-pressed="' + on + '"' + (!on && full ? ' disabled' : '') + '>' + clEvTile(m, c, bank) + '</button>'; };
+  return clEvScene(o.ev, o.col, clEvFig(o.img, '', '', 'foil'), esc(o.name), '', '„' + esc(o.quote) + '“',
+    '<div class="vsBar"><div><span class="vsBalls">' + (ClArt.ball('vsBall')).repeat(o.n) + '</span><span>' + o.tag + '</span></div><b aria-hidden="true">VS</b><div><span class="vsBalls">' + Array.from({ length: need }, (_, i) => slot(i)).join('') + '</span><span>' + (miss > 0 ? 'Noch ' + miss + ' wählen' : 'Bereit!') + '</span></div></div>' +
+    '<div class="evTeam vsTeam" style="--n:' + clEvCols(L.length) + '">' + L.map(card).join('') + '</div><div class="vsGo">' + CL_TEAMBTN + '<button class="pri" id="clGo"' + (miss > 0 ? ' disabled' : '') + '>Kampf starten</button></div>', o.fx);
 }
 // Neue Attacke: großes Pop-up mit der Karte, die sich hineindreht
 function clLearnPop(s, r, P) {
@@ -2080,30 +2084,21 @@ function clRender() {
   if (r.phase === 'fight') { // nächster Kampf
     if (r.gymNext && !r.rival) { CL.chooseGym(r, clRanked, Math.random); save(); }
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
-    const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(c.lvl) : r.gym ? c.lvl + 1 : c.lvl;
-    const go = CL.duel(r) ? (CL.gymReady(r) ? '<button class="pri" id="clGo">Kampf starten</button>' : '<button class="pri" id="clGo" disabled>Erst ' + CL.gymNeed(r) + ' Pokémon wählen</button>')
-      : r.team.length ? '<button class="pri" id="clGo">Kampf starten</button>' : '<p class="muted" style="text-align:center">Kein Pokémon mehr im Team.</p>'; // bleibt unten sichtbar, auch auf kleinen Bildschirmen
+    const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(c.lvl) : c.lvl;
+    const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
+    if (first) { du.seen = true; save(); }
     if (r.rival) {
-      const t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr], need = CL.gymNeed(r), got = (r.rival.pick || []).length, rn = r.rival.team.length;
-      p = '<div class="enc gym rival"><img class="rivalThumb" alt="" src="' + esc(t.img) + '"><p class="k">Rivalenkampf · zählt nicht als Stufe</p><p class="h">' + esc(t.n) + '</p><p class="q">„' + esc(tk.q) + '“</p>' +
-        '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p></div>';
-      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
-    } else if (r.rocket) {
-      const need = CL.gymNeed(r), got = (r.rocket.pick || []).length, rn = r.rocket.team.length, l = r.rocket.loot && CL.lootThere(r, r.rocket.loot) ? r.rocket.loot : null;
-      p = '<div class="enc gym rival">' + (r.rocket.img ? '<img class="rivalThumb" alt="" src="' + esc(r.rocket.img) + '">' : '<div class="em">🚀</div>') + '<p class="k">Team Rocket · zählt nicht als Stufe</p><p class="h">Jessie, James &amp; Mauzi</p><p class="q">„Gib schon her, das wird ein Kinderspiel!“</p>' +
-        '<p class="muted">' + rn + ' Pokémon · Level ' + r.rocket.team[0].level + '</p></div>';
-      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, clPoolMap(s), l)) + ' ist weg' : 'nichts passiert') + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
-    } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p></div>';
-    else if (r.gym) {
-      const g = CL.GYMS[r.gym.type];
-      // Karte groß oben in der Mitte, links der Kampf, rechts die Gegner, Name und Spruch darunter (Querformat: links alles, Mitte Karte, rechts die Auswahl)
-      p = '<div class="gy"><img class="gyC" alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '">' +
-        '<div class="gyS gyL"><small>Arenakampf</small><i>' + g.emoji + '</i><b>' + esc(TYPE_DE[r.gym.type]) + '</b><span>Stufe ' + r.stage + '</span></div>' +
-        '<div class="gyS gyR"><small>Gegner</small><i>' + ClArt.ball() + '</i><b>' + n + ' Pokémon</b><span>welche, verrät ' + esc(g.name) + ' nicht</span></div>' +
-        '<div class="gyT"><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p></div></div>';
-      const need = CL.gymNeed(r), got = (r.gym.pick || []).length;
-      p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < n ? '. Mehr Karten hast du nicht.' : '.') + ' Nur wer kämpft, steigt bei einem Sieg ein Level.</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
-    } else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p></div>';
+      const t = CL.TRAINERS[r.rival.tr];
+      return clPopSet('<div class="ev">' + clVersus(s, { ev: 'rival', col: '#ff5a3d', img: clFullImg(r.rival.tr), name: t.n, quote: CL.RIVAL_TALK[r.rival.tr].q, n: r.rival.team.length, tag: lvs(r.rival.team) }) + '</div>', first);
+    }
+    if (r.rocket) return clPopSet('<div class="ev">' + clVersus(s, { ev: 'rocket', col: '#e0506a', img: clEvCard(EV_CARDS.rocket[0], 'rocket'), name: 'Jessie, James & Mauzi', quote: 'Gib schon her, das wird ein Kinderspiel!', n: r.rocket.team.length, tag: lvs(r.rocket.team) }) + '</div>', first);
+    if (r.gym) {
+      const g = CL.GYMS[r.gym.type], k = Battle.TYPE_KEY[r.gym.type] || 'normal';
+      return clPopSet('<div class="ev">' + clVersus(s, { ev: 'gym', col: Battle.COL[k], fx: k, img: '<img alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '">', name: g.name + ', ' + g.title, quote: g.quote, n, tag: ClArt.energy(r.gym.type, 'vsE') + ' ' + esc(TYPE_DE[r.gym.type]) }) + '</div>', first);
+    }
+    const go = r.team.length ? '<button class="pri" id="clGo">Kampf starten</button>' : '<p class="muted" style="text-align:center">Kein Pokémon mehr im Team.</p>'; // bleibt unten sichtbar, auch auf kleinen Bildschirmen
+    if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p></div>';
+    else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p></div>';
     return clPopSet(p, false, go);
   }
   clPopSet(p);
@@ -2114,11 +2109,11 @@ const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) 
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + esc(x) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was fehlt oder zerstört wird, kommt erst beim nächsten Betreten wieder.</p>' : '');
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
 $('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichnung zeigen
-  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = d.evstone ? ClArt.stone(d.evstone, 'evStone') : ClArt.eventArt(d.evart); clPopFit(); }
+  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = ClArt.eventArt(d.evart); clPopFit(); }
 }, true);
 $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirgends (auch kein Ersatz aus bilder.js): Emoji zeigen
   const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.em) return;
-  const d = document.createElement('div'); d.className = 'em gyC'; d.textContent = t.dataset.em; t.replaceWith(d); clPopFit();
+  const d = document.createElement('div'); d.className = 'evEm'; d.textContent = t.dataset.em; t.replaceWith(d); clPopFit();
 }, true);
 function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; reveal = überraschender Auftritt; foot = Knopf, der unten stehen bleibt
   const pop = $('clPop'), wait = clPopHold - Date.now(), all = html + (foot || '');
@@ -2145,12 +2140,11 @@ function clPopFit() {
   if (evx) { // Event-Szene: ganze Höhe, die Karte behält ihren Platz, nur Text und Auswahl werden bei wenig Platz kleiner
     clPopLv = 2; mid.dataset.lv = 2; const b = evx.querySelector('.evBody');
     for (let z = !b.querySelector('.evTeam') ? 1.2 : X.classList.contains('low') ? 0.85 : X.clientWidth < 360 ? 0.8 : 1; z > 0.58; z -= 0.05) { b.style.zoom = z; if (b.scrollHeight <= b.clientHeight + 1) break; }
+    clEvFx(evx);
   } else if (!pop.hidden) {
     pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
-    const wide = X.classList.contains('wide'), st = wide ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]], pic = pop.querySelector('.rivalThumb,.gyC');
-    const gy = pic && pic.classList.contains('gyC') && [['big', 1], ['big', 0.9], ['big', 0.8], ['mid', 0.8], ['big', 0.7], ['mid', 0.65], ['', 0.6]].flatMap(([k, z]) => (X.classList.contains('low') && wide ? [2] : [0, wide ? 2 : 1, 2]).map(lv => [lv, z, k])); // Arenaleiter: Karte immer groß, eher wird die Schrift kleiner
-    const T = gy || (pic ? [...[['big', 0.95], ['mid', 0.9]].flatMap(([k, z]) => st.map(([lv, min]) => [lv, Math.max(min, z), k])), ...st] : st); // Events: erst mit großem Bild, bei wenig Platz kleiner
-    if (!tr) for (const [lv, min, k] of T) { clPopLv = lv; mid.dataset.lv = lv; pop.dataset.pic = k || ''; const z = clZoomFit(pop, min, 1.2); if (!z) continue; if (pic && !k) for (const g of ['big', 'mid', '']) { pop.dataset.pic = g; if (clZoomFit(pop, z, 1.2)) break; } break; } // kleine Schrift nötig: Bild trotzdem größer, wenn daneben Platz ist
+    const st = X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]];
+    if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
     pop.classList.remove('fit');
   }
   clLvShow();
@@ -2168,27 +2162,32 @@ function clLvShow() { // was unter einem gewachsenen Fenster läge, ausblenden
   const X = $('clx'), sh = !$('clSheet').hidden && !X.classList.contains('wide'), lv = sh ? clShLv : $('clPop').hidden ? 0 : clPopLv;
   X.classList.toggle('pl1', lv >= 1); X.classList.toggle('pl2', lv >= 2);
 }
-// Eventbilder: echte Trainer-Karten, die das Event zeigen (Serie/Set/Nummer bei TCGdex, je Event wird eine gelost). Deutsch, wenn es das Bild gibt, sonst englisch (bilder.js). Lädt keins, kommt die Zeichnung
+// Eventbilder: echte Trainer-Karten mit Bild über die ganze Karte (Serie/Set/Nummer bei TCGdex, je Event wird eine gelost). Deutsch, wenn es das Bild gibt, sonst englisch (bilder.js). Lädt keins, kommt die Zeichnung.
+// Events ohne wirklich passende Karte zeigen die Sache selbst: Glücksrad, Boosterpack, Kristall, Portal, Beeren, Item
 const EV_CARDS = {
-  trader: ['base/base1/77'], // Pokémon-Händler
-  wonder: ['hgss/hgss1/98', 'sm/sm9/152'], // Pokémon-Kommunikation
-  daycare: ['sm/sm3.5/63', 'swsh/swsh3/166', 'neo/neo3/62'], // Pokémon-Züchterin, Fürsorgliche Pokémon-Züchter, Pokémon-Aufzuchtsfelder
-  wheel: ['neo/neo1/83', 'sm/sm2/122'], // Spielautomat, Energielotterie
-  shop: ['bw/bw4/90', 'xy/xy2/93'], // Pokémon-Center, Pokémon-Center-Dame
-  attack: ['sv/sv10/181', 'sv/sv04/178'], // TM-Maschine, Technische Maschine
-  booster: ['sm/sm10/187'], // Überraschungskiste
-  berries: ['swsh/swsh1/182', 'swsh/swsh1/168'], // Tsitrubeere, Prunusbeere
-  find: ['base/base1/74'], // Itemfinder
-  stone: ['sm/sm10/167'], legend: ['sv/sv03.5/150'], rocket: ['sm/sm115/58'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
+  shop: ['xy/xy2/105', 'swsh/swsh4/185'], // Pokémon-Center-Dame
+  daycare: ['sm/sm3.5/73', 'swsh/swsh3/188'], // Pokémon-Züchterin, Fürsorgliche Pokémon-Züchter
+  rocket: ['sm/sm115/68'], // Jessie & James
+  trader: ['base/base1/77'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
 };
-const EV_STONES = { Fire: 'sm/sm7.5/60', Water: 'ex/ex14/81', Grass: 'swsh/swsh12/156', Lightning: 'sm/sm5/118', Psychic: 'swsh/swsh6/140', Fighting: 'swsh/swsh12/154', Darkness: 'sm/sm10/167', Metal: 'sv/sv07/137', Dragon: 'sm/sm12/190', Colorless: 'sv/sv07/142', Fairy: 'sv/sv09/151' };
-const clEvCard = (path, type, stone) => '<img alt="" data-evart="' + type + '"' + (stone ? ' data-evstone="' + stone + '"' : '') + ' src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
+// Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
+const TR_FULL = { volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
+const clFullImg = k => '<img alt="" src="' + (TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : esc(CL.TRAINERS[k].img)) + '">';
+// Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
+const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], wheel: ['party', '#ff6ac0'], booster: ['pack', '#ffffff'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], stone: ['gem', '#ffffff'],
+  fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
+// Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
+const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß' };
+const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) ? ' <em>einmalig</em>' : '');
+const clEvCard = (path, type) => '<img alt="" data-evart="' + type + '" src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
 function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während des Events gleich
   const L = EV_CARDS[type] || []; if (!L.length) return ClArt.eventArt(type);
   if (!L.includes(e.card)) { if (e.type !== type) return clEvCard(L[0], type); e.card = L[Math.floor(Math.random() * L.length)]; save(); }
   return clEvCard(e.card, type);
 }
-const clStoneArt = t => EV_STONES[t] ? clEvCard(EV_STONES[t], 'stone', t) : ClArt.stone(t, 'evStone');
+// Kleines Bild für die Auswahl der Urlauberin
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ wheel: () => ClArt.wheel(0, false), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvPack = () => '<span class="evPack"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(true) + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
 function clFlunArt(r, e) {
@@ -2208,33 +2207,26 @@ function clFlunArt(r, e) {
 const clEvFig = (img, name, sub, cls) => '<figure class="evFig' + (cls ? ' ' + cls : '') + '"><div class="evCard">' + img + '</div>' + (name || sub ? '<figcaption>' + (name ? '<b>' + name + '</b>' : '') + (sub ? '<span>' + sub + '</span>' : '') + '</figcaption>' : '') + '</figure>';
 const clEvPoke = (c, o, tag, cls) => clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani || o.animatic), esc(c.name), tag, cls);
 // ev = Szene, col = Farbe, hero = Karte(n), key = der eine Satz, auf den es ankommt, sub = kleine Regel dazu, body = Auswahl und Knöpfe
-const clEvScene = (ev, col, hero, title, key, sub, body) => '<div class="evx" data-ev="' + ev + '" data-col="' + col + '" style="--ec:' + col + '"><div class="evHero' + (hero.split('<figure').length > 2 ? ' two' : '') + (hero.includes('<figcaption') ? ' cap' : '') + '">' + hero + '</div><div class="evBody"><h3>' + title + '</h3>' + (key ? '<p class="evKey">' + key.replace(/(\d) %/g, '$1\u00a0%') + '</p>' : '') + (sub ? '<p class="evSub">' + sub + '</p>' : '') + body.replace(/(\d) %/g, '$1\u00a0%') + '</div></div>';
+const clEvScene = (ev, col, hero, title, key, sub, body, fx) => '<div class="evx" data-ev="' + ev + '" data-fx="' + (fx || ev) + '" data-col="' + col + '" style="--ec:' + col + '"><div class="evHero' + (hero.split('<figure').length > 2 ? ' two' : '') + (hero.includes('<figcaption') ? ' cap' : '') + '">' + hero + '</div><div class="evBody"><h3>' + title + '</h3>' + (key ? '<p class="evKey">' + key.replace(/(\d) %/g, '$1\u00a0%') + '</p>' : '') + (sub ? '<p class="evSub">' + sub + '</p>' : '') + body.replace(/(\d) %/g, '$1\u00a0%') + '</div></div>';
 const clEvBtns = (...b) => '<div class="evBtns">' + b.join('') + '</div>';
+const clEvCols = n => n < 4 ? 3 : n < 5 ? 4 : n < 7 ? 3 : 4;
+const clEvTile = (m, c, bank, mv) => '<span class="evT">' + clImg(c, m.shiny, false, m.animatic) + '</span><b>' + esc(c.name) + '</b><span class="evLv">' + (bank ? ClArt.ball('ballTag') : '') + '<span>Lv ' + m.level + '</span>' + [m.item, m.berry].filter(k => k && CL.ITEMS[k]).map(k => '<span role="img" aria-label="' + esc(CL.ITEMS[k].n) + '">' + ClArt.itemIcon(k) + '</span>').join('') + '</span>' + (mv ? '<span class="muted">' + mv + '</span>' : '');
 function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Karten zum Antippen
   const P = clPoolMap(s), r = s.cardlocke, L = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => !filter || filter(m, j));
   const mv = (m, c) => (Battle.isArceus(c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(v => v ? clMvName(v) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''))).map(esc).join(', ');
-  return '<div class="evTeam" style="--n:' + (L.length < 4 ? 3 : L.length < 5 ? 4 : L.length < 7 ? 3 : 4) + '">' + L.map(([m, j]) => { const c = P[m.id] || { name: m.id };
-    return '<button ' + attr + '="' + j + '"><span class="evT">' + clImg(c, m.shiny, false, m.animatic) + '</span><b>' + esc(c.name) + '</b><span class="muted">' + (j < 0 ? ClArt.ball('ballTag') + ' ' : '') + 'Lv ' + m.level + clMark(m) + '</span>' + (moves ? '<span class="muted">' + mv(m, c) + '</span>' : '') + clItemNames(m) + '</button>'; }).join('') + '</div>';
+  return '<div class="evTeam" style="--n:' + clEvCols(L.length) + '">' + L.map(([m, j]) => { const c = P[m.id] || { name: m.id }; return '<button ' + attr + '="' + j + '">' + clEvTile(m, c, j < 0, moves && mv(m, c)) + '</button>'; }).join('') + '</div>';
 }
 function clEvBg() { // Hintergrund zur gerade sichtbaren Szene
   const x = $('clPop').hidden ? null : $('clPop').querySelector('.evx'), b = $('evBg'); b.hidden = !x; $('clx').classList.toggle('evOn', !!x);
-  if (x) { b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); const [h1, h2] = (x.dataset.halves || '').split(','); b.style.setProperty('--h1', h1 || ''); b.style.setProperty('--h2', h2 || h1 || ''); }
+  if (!x) return EvFx.hide();
+  b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); const [h1, h2] = (x.dataset.halves || '').split(','); b.style.setProperty('--h1', h1 || ''); b.style.setProperty('--h2', h2 || h1 || '');
+  $('clPop').style.setProperty('--t0', (-performance.now() / 1000).toFixed(2) + 's'); // die Karte wiegt beim Neuzeichnen weiter, statt zu springen
 }
-// Team Rocket: Bild ist eine zufällige „Jessie & James“-Karte (deutsch, sonst englisch); fehlt sie, eine Mauzi-Karte
-let clRocketP = null;
-function clRocketArt(r, e) {
-  if (e.img) return '<img alt="Team Rocket" src="' + esc(e.img) + '">';
-  if (!clRocketP) clRocketP = Promise.all(['de', 'en'].map(l => getAllCards(l).catch(() => null))).then(([de, en]) => {
-    const find = (all, re) => all ? all.list.filter(c => c.image && re.test(c.name || '')) : [];
-    for (const [all, re] of [[de, /jessie\s*(&|und)\s*james/i], [en, /jessie\s*&\s*james/i], [de, /^mauzi\b/i], [en, /^meowth\b/i]]) { const a = find(all, re); if (a.length) return a; }
-    return [];
-  });
-  clRocketP.then(list => {
-    if (!list.length) { clRocketP = null; return; }
-    if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/low.webp'; e.img = Bilder.gross(e.img); save();
-    if (r.event === e && cur?.cardlocke === r) clRender();
-  });
-  return clEvCard(EV_CARDS.rocket[0], 'rocket'); // bis die Kartenliste da ist
+function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
+  const f = EV_FX[x.dataset.fx], b = $('evBg').getBoundingClientRect(), h = (x.querySelector('.evHero') || x.querySelector('.tmDisc'))?.getBoundingClientRect();
+  if (!f || !h || !b.width) return EvFx.hide();
+  const ok = EvFx.show($('evFx'), { mode: f[0], a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
+  $('clx').classList.toggle('noFx', !ok);
 }
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
@@ -2243,21 +2235,21 @@ const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine �
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
-  const art = () => clEvFig(clEvArt(e)), nm = id => esc(P[id]?.name || '');
-  const itemFig = k => '<figure class="evFig evItemFig"><div class="evOrb">' + ClArt.itemIcon(k) + '</div></figure>';
+  const art = () => clEvFig(clEvArt(e), '', '', 'foil'), nm = id => esc(P[id]?.name || '');
+  const itemFig = k => '<figure class="evFig evItemFig"><div class="evOrb">' + ClArt.itemIcon(k) + '</div></figure>', obj = (h, cls) => '<div class="' + cls + '">' + h + '</div>';
   if (e.type === 'choice') return clEvScene('choice', '#8fa8ff', '', 'Wohin geht die Reise?', 'Wähle eins von zwei Events.', '', '<div class="evWays">' +
-    e.opts.map((k, i) => '<button data-evpick="' + i + '"><span class="evT">' + clEvArt(e, k) + '</span><b>' + esc((EV_INFO[k] || [k])[0]) + '</b><span>' + esc((EV_INFO[k] || ['', ''])[1]) + '</span></button>').join('') + '</div>');
+    e.opts.map((k, i) => '<button data-evpick="' + i + '"><span class="evT">' + clEvThumb(e, k) + '</span><b>' + esc((EV_INFO[k] || [k])[0]) + '</b><span>' + esc((EV_INFO[k] || ['', ''])[1]) + '</span></button>').join('') + '</div>');
   if (e.type === 'trader') {
     if (!e.offer) { e.offer = CL.trader(r, clRanked, Math.random); save(); }
     const o = e.offer; if (!o || !r.team[o.give]) { CL.endEvent(r); save(); return '<p class="muted">Der Händler ist weitergezogen.</p>' + next; }
     const m = r.team[o.give], give = P[m.id], get = P[o.get];
     return clEvScene('trader', '#d9a441', clEvPoke(give, { ...m, level: o.level }, 'Du gibst') + '<span class="evArr" aria-hidden="true">' + CL_SWAP + '</span>' + clEvPoke(get, { level: o.level }, 'Du bekommst'), 'Pokémon-Händler',
-      'Dein <b>' + esc(give.name) + '</b> gegen <b>' + esc(get.name) + '</b>.', 'Beide sind Level ' + o.level + '.', clEvBtns('<button class="pri" id="clYes">Tauschen</button>', no('Ablehnen')));
+      'Tauschen? Beide sind <b>Level ' + o.level + '</b>.', '', clEvBtns('<button class="pri" id="clYes">Tauschen</button>', no('Ablehnen')));
   }
   if (e.type === 'stone') {
     if (!e.stone) { e.stone = CL.stoneType(clRanked, Math.random); CL.addStone(r, e.stone); save(); }
-    return clEvScene('stone', ClArt.STONE_COL?.[e.stone]?.[0] || '#9ad0ff', clEvFig(clStoneArt(e.stone)), esc(CL.STONES[e.stone]) + ' gefunden!',
-      'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte zur nächsten Stufe.', 'Er liegt im Beutel. Geht nur bei normaler Seltenheit und wenn es die Entwicklung in deinen Sets gibt.', next);
+    const fit = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => P[m.id]?.type === e.stone && CL.stoneTargets(r, j, P).length).map(([m]) => nm(m.id)), C = ClArt.STONE_COL?.[e.stone] || ['#9ad0ff', '#ffffff'];
+    return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.', next).replace('data-ev="stone"', 'data-ev="stone" data-col2="' + C[1] + '"');
   }
   if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
@@ -2266,35 +2258,35 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', e.result.animatic ? clAniNote({ ani: true, id: e.result.id }).slice(4) : '', next); }
-    return clEvScene('wonder', '#e879c6', art(), 'Wundertausch', 'Gib eine Karte ab, bekomm eine <b>zufällige</b>.', 'Das Level bleibt gleich.', clEvTeam(s, 'data-wonder') + no('Ablehnen'));
+    return clEvScene('wonder', '#e879c6', obj(ClArt.cardBack(), 'evBack'), 'Wundertausch', 'Gib eine Karte, bekomm eine <b>zufällige</b>.', '', clEvTeam(s, 'data-wonder') + no('Ablehnen'));
   }
   if (e.type === 'wheel') {
-    if (!e.spin) return clEvScene('wheel', '#4fc47a', art(), 'Glücksrad', 'Welche Karte riskierst du?', '', '<div class="evChips"><span style="--c:#3ddc84">+1 Level</span><span style="--c:#ffd84a">+2 Level</span><span style="--c:#4ad4ff">+3 Level</span><span style="--c:#ff9ad8">Item</span><span style="--c:#ffa14a">−1 Level</span><span style="--c:#ff6a7a">💀 Karte weg</span></div>' + clEvTeam(s, 'data-wheel') + no('Nicht drehen'));
+    if (!e.spin) return clEvScene('wheel', '#ffd84a', obj(ClArt.wheel(0, false), 'evWheel'), 'Glücksrad', 'Wer dreht? Bei <b>💀</b> ist die Karte weg.', '', clEvTeam(s, 'data-wheel') + no('Nicht drehen'));
     const sp = e.spin, n = esc(sp.name || ''), now = !e.spinShown, up = x => ClArt.statIcon('lvl', 'msgIco') + ' +' + x + ' Level! ' + n + ' ist jetzt Level ' + sp.level + '.';
     const txt = { up1: up(1), up2: up(2), up3: up(3), item: sp.item && CL.ITEMS[sp.item] ? ClArt.itemIcon(sp.item, 'msgIco') + ' Item gewonnen: <b>' + esc(CL.ITEMS[sp.item].n) + '</b>!' : 'Item gewonnen!', down1: '−1 Level. ' + n + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + n + ' verlässt deine Cardlocke.' }[sp.res];
     if (now) { e.spinShown = true; save(); }
-    return clEvScene('wheel', '#4fc47a', '<div class="evWheel">' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), now) + '</div>', n + ' dreht das Rad', '', '', '<div class="wheelRes ' + sp.res + (now ? ' late' : '') + '"><p class="evKey">' + txt + '</p>' + next + '</div>');
+    return clEvScene('wheel', '#ffd84a', '<div class="evWheel">' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), now) + '</div>', n + ' dreht das Rad', '', '', '<div class="wheelRes ' + sp.res + (now ? ' late' : '') + '"><p class="evKey">' + txt + '</p>' + next + '</div>');
   }
   if (e.type === 'shop' || e.type === 'find') {
     if (e.type === 'find' && !e.pick) { e.pick = CL.pickItem(CL.lootKeys(), Math.random); save(); }
     if (e.type === 'shop' && !e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
     const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found || e.type === 'find';
-    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#e8343c', (e.found ? clEvFig('<img alt="" src="' + esc(CL.TRAINERS.giovanni.img) + '">') : e.rocket ? clEvFig(clRocketArt(r, e)) : art()) + itemFig(e.pick), esc(it.n) + (loot ? ' gefunden!' : ''),
-      esc(it.d), e.found ? 'Giovannis Leute haben es für dich „besorgt“.' : e.rocket ? 'Team Rocket hat es auf der Flucht verloren.' : '', '<p class="evKey evAsk">Wer trägt es? <span>Ein altes Item wird ersetzt.</span></p>' + clEvTeam(s, 'data-buy') + (loot ? no('Liegen lassen') : no('Anderes Item', 'clItemBack')));
-    return clEvScene('shop', '#e8343c', art(), 'Pokémon-Center', 'Such dir <b>ein Item</b> aus. Es kostet nichts.', '', '<div class="evShelf">' +
-      e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + esc(CL.ITEMS[k].d) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
+    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
+      clItShort(e.pick), e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', '<p class="evKey evAsk">Wer trägt es?</p>' + clEvTeam(s, 'data-buy') + (loot ? no('Liegen lassen') : no('Anderes Item', 'clItemBack')));
+    return clEvScene('shop', '#ff7a90', art(), 'Pokémon-Center', 'Such dir <b>ein Geschenk</b> aus.', '', '<div class="evShelf">' +
+      e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItShort(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
   if (e.type === 'daycare') {
-    if (e.gone) { const c = P[e.gone] || { name: '' }, m = CL.careMembers(r).find(x => x.id === e.gone); return clEvScene('daycare', '#e59a55', c.img ? clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m?.shiny, false, m?.animatic)) : art(), 'Bis bald, ' + esc(c.name) + '!', 'Es kommt <b>stärker</b> zurück, sobald es so weit ist.', '', next); }
+    if (e.gone) { const c = P[e.gone] || { name: '' }, m = CL.careMembers(r).find(x => x.id === e.gone); return clEvScene('daycare', '#e59a55', c.img ? clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m?.shiny, false, m?.animatic)) : art(), 'Bis bald, ' + esc(c.name) + '!', 'Es kommt <b>stärker</b> zurück.', '', next); }
     const ok = r.team.length > 1 || (r.bank || []).length;
-    return clEvScene('daycare', '#e59a55', art(), 'Pension', ok ? 'Gib ein Pokémon ab. Es kommt <b>stärker</b> zurück.' : 'Dein einziges Pokémon bleibt lieber bei dir.', ok ? 'So lange fehlt es dir im Team.' : '', (ok ? clEvTeam(s, 'data-care', (m, j) => CL.careOk(r, j)) : '') + no('Nein danke'));
+    return clEvScene('daycare', '#e59a55', art(), 'Pension', ok ? 'Wer bleibt da und kommt <b>stärker</b> zurück?' : 'Dein einziges Pokémon bleibt lieber bei dir.', '', (ok ? clEvTeam(s, 'data-care', (m, j) => CL.careOk(r, j)) : '') + no('Nein danke'));
   }
   if (e.type === 'rival') {
     if (!e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random, clLockedTr())); save(); }
     const t = CL.TRAINERS[e.tr], tk = CL.RIVAL_TALK[e.tr];
-    return clEvScene('rival', '#ff5a3d', clEvFig('<img alt="" src="' + esc(t.img) + '">'), esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', 'Kampf gegen <b>' + e.team.length + ' Pokémon</b>.' + (clLockedTr().includes(e.tr) ? ' Gewinnst du, ist ' + esc(t.n) + ' als Trainer frei.' : ''), '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')));
+    return clEvScene('rival', '#ff5a3d', clEvFig(clFullImg(e.tr), '', '', 'foil'), esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', clLockedTr().includes(e.tr) ? 'Gewinn, dann ist der <b>Trainer frei</b>.' : 'Kampf gegen <b>' + e.team.length + ' Pokémon</b>.', '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')));
   }
-  if (e.type === 'booster') return clEvScene('booster', '#5aa2f2', art(), 'Ein Booster!', 'Drin sind 3 Karten vom selben Typ. <b>Eine</b> darfst du nehmen.', 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen')));
+  if (e.type === 'booster') return clEvScene('booster', '#5aa2f2', clEvPack(), 'Ein Booster!', 'Alle Karten haben denselben Typ. <b>Eine</b> gehört dir.', 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen')));
   if (e.type === 'legend') {
     if (!e.leg || !P[e.leg.id]) {
       e.leg = CL.legendMeet(r, clRanked, Math.random);
@@ -2302,26 +2294,26 @@ function clEventHtml(s, r, P) {
       save();
     }
     const o = e.leg, c = P[o.id];
-    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani)), esc(c.name) + ' erscheint!', 'Ein <b>legendäres Pokémon</b> auf Level ' + o.level + '.', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Weiterziehen')));
   }
   if (e.type === 'berries') {
     if (!e.berries) { e.berries = CL.berryTree(Math.random); e.given = []; save(); }
     const g = e.given || [], i = !g[e.sel] && e.berries[e.sel] ? e.sel : e.berries.findIndex((k, q) => !g[q]), k = e.berries[i];
     e.sel = i;
-    return clEvScene('berries', '#6fd05a', art(), 'Beerenbaum', 'Verteil <b>3 Beeren</b> an deine Pokémon.', '', '<div class="evBeer">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n) + '</b>' + (g[q] ? '<span>verteilt</span>' : '') + '</button>').join('') + '</div>' +
-      '<p class="evSub">' + esc(CL.ITEMS[k].d) + '. Das Item bleibt, eine alte Beere wird ersetzt.</p>' + clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
+    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n) + '</b></button>').join('') + '</div></div>', 'Beerenbaum',
+      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItShort(k).replace(/ <em>.*/, ''), 'Wer bekommt sie?', clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
   }
   if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
     const l = e.loot && CL.lootThere(r, e.loot) ? e.loot : null;
-    return clEvScene('rocket', '#e0506a', clEvFig(clRocketArt(r, e)), 'Überfall von Team Rocket!', l ? 'Sie wollen <b>' + esc(clLootTxt(r, P, l)) + '</b>.' : 'Sie suchen Ärger, finden aber nichts zum Klauen.', 'Kampf gegen ' + e.team.length + ' Pokémon' + (r.mode === 'nuzlocke' ? '. K.O. ist K.O.' : ', kein Leben weg.'),
+    return clEvScene('rocket', '#e0506a', clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil'), 'Überfall von Team Rocket!', l ? 'Sie wollen <b>' + esc(clLootTxt(r, P, l)) + '</b>.' : 'Sie suchen Ärger.', '',
       clEvBtns('<button class="pri" id="clRocketGo">Kämpfen!</button>', l ? no('Hergeben', 'clRocketGive') : no('Weglaufen')));
   }
   if (e.type === 'flunschlik') {
     if (!e.lost) { const m = CL.flunschlik(r, Math.random); e.lost = m ? { id: m.id, level: m.level, shiny: !!m.shiny } : { none: true }; save(); }
     const c = e.lost.id && P[e.lost.id];
-    return clEvScene('flunschlik', '#ffd84a', clEvFig(clFlunArt(r, e), c ? 'Flunschlik' : '') + (c ? clEvPoke(c, e.lost, 'Level ' + e.lost.level, 'gone') : ''), 'Flunschliks Rache!', c ? '<b>' + esc(c.name) + '</b> flüchtet und ist für immer weg.' : 'Glück gehabt: Flunschlik findet niemanden in deinem Team.', c ? 'Flunschlik hat deinem Team einen Stromschlag verpasst.' : '', next);
+    return clEvScene('flunschlik', '#ffd84a', clEvFig(clFlunArt(r, e), c ? 'Flunschlik' : '') + (c ? clEvPoke(c, e.lost, 'Level ' + e.lost.level, 'gone') : ''), 'Flunschliks Rache!', c ? '<b>' + esc(c.name) + '</b> flüchtet. Für immer.' : 'Glück gehabt, niemand flüchtet.', '', next);
   }
   CL.endEvent(r); save(); return '<button id="clNext">Weiter</button>';
 }
@@ -2492,7 +2484,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' }; CL.endEvent(r); }
   else if (d.care != null && r.event?.type === 'daycare' && !r.event.gone) { const m = CL.toCare(r, +d.care, Math.random); if (m) r.event.gone = m.id; }
-  else if (b.id === 'clRocketGo' && r.event?.type === 'rocket') { const img = r.event.img; if (CL.fightRocket(r)) { r.rocket.img = img; clMsg = { html: '🚀 Team Rocket wartet im Ring. Wähle deine Kämpfer!' }; } }
+  else if (b.id === 'clRocketGo' && r.event?.type === 'rocket') { if (CL.fightRocket(r)) { clMsg = { html: '🚀 Team Rocket wartet im Ring. Wähle deine Kämpfer!' }; } }
   else if (b.id === 'clRocketGive' && r.event?.type === 'rocket') { const t = clLootTxt(r, P, r.event.loot); CL.giveRocket(r); clMsg = { cls: 'lose', html: '🚀 Team Rocket schnappt sich ' + esc(t) + ' und düst davon.' }; }
   else if (b.id === 'clRivalGo' && r.event?.type === 'rival') { const t = CL.TRAINERS[r.event.tr]; if (CL.acceptRival(r)) clMsg = { html: '⚔️ ' + esc(t.n) + ' wartet im Ring. Wähle deine Kämpfer!' }; }
   else if (b.id === 'clNo' || b.id === 'clNext') { CL.endEvent(r); clLearn = null; }
