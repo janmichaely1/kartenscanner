@@ -1557,15 +1557,17 @@ function clTrainerDraw() {
   el.dataset.k = key; el.setAttribute('aria-label', t ? 'Trainer: ' + t.n + '. Fähigkeit zeigen' : 'Kein Trainer');
   el.innerHTML = t ? '<img alt="" src="' + esc(t.img) + '">' : '<span class="noTr">' + ClArt.ball() + '</span>';
 }
-// Oben in der Mitte: Schaden der eigenen Kämpfer, immer sichtbar. Im Kampf live, sonst vom letzten Kampf. Antippen zeigt die Liste groß
+let clDmgFoe = false; try { clDmgFoe = localStorage.getItem(KEY + '.dmgFoe') === '1'; } catch (e) { } // Schadensanzeige: eigenes Team oder Gegner (Knopf in der Aktionsleiste)
+const clDmgLast = r => (clDmgFoe ? r?.lastDmg?.foes : r?.lastDmg?.list) || [];
+// Oben in der Mitte: Schaden der eigenen Kämpfer oder der Gegner, immer sichtbar. Im Kampf live, sonst vom letzten Kampf. Antippen zeigt die Liste groß
 function clDmgDraw() {
   const el = $('clDmg'), s = cur, r = s?.cardlocke, live = clFightOn && !!arena && !arena.opts.idle;
-  const L = live ? clDmgLiveList().map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : r?.lastDmg?.list || [];
-  const mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE'), key = (live ? 'L' : 'Z') + L.map(x => x.id + (x.ko ? '!' : '')).join();
+  const L = live ? clDmgLiveList().map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : clDmgLast(r);
+  const mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE'), key = (live ? 'L' : 'Z') + (clDmgFoe ? 'e' : 'p') + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
-    const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.setAttribute('aria-label', live ? 'Schaden im laufenden Kampf, Liste öffnen' : 'Schaden im letzten Kampf, Liste öffnen');
-    el.innerHTML = '<span class="dh">Schaden' + (live ? '<span class="liveDot" aria-hidden="true"></span>' : '') + '<b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
-      return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">Noch kein Kampf</span>');
+    const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('foe', clDmgFoe); el.setAttribute('aria-label', 'Schaden ' + (clDmgFoe ? 'der Gegner ' : '') + (live ? 'im laufenden Kampf' : 'im letzten Kampf') + ', Liste öffnen');
+    el.innerHTML = '<span class="dh">' + (clDmgFoe ? 'Gegner' : 'Schaden') + (live ? '<span class="liveDot" aria-hidden="true"></span>' : '') + '<b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
+      return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
   el.querySelector('.dh b').textContent = L.length ? sum : '';
   el.querySelectorAll('.dr').forEach((e, i) => { e.lastChild.textContent = L[i].d.toLocaleString('de-DE'); e.firstChild.style.width = (L[i].d / mx * 100).toFixed(1) + '%'; });
@@ -1630,12 +1632,17 @@ const CL_ICO = {
   boost: clIco('<path d="M9 5.5h14v4c0 6-3 9-7 9s-7-3-7-9Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="M9 7.5H5.6c0 4.8 2 7 4.6 7.6M23 7.5h3.4c0 4.8-2 7-4.6 7.6" fill="none" stroke="#c8922c" stroke-width="2.2"/><rect x="14.4" y="18.3" width="3.2" height="4.2" fill="url(#clgGold)" stroke="#4a3008" stroke-width=".8"/><path d="M10.5 22.5h11l1.1 4.6H9.4Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="m16 8.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#fff6cf"/><path d="M11.4 8v3.2c0 2 .8 3.6 2 4.4" stroke="#fff8d0" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>'),
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
+// Umschalter der Schadensanzeige: Schwert mit Tauschpfeilen, bei den Gegnern rot
+{ const sw = (bl, ar) => clIco('<g transform="translate(3.6 3.6) scale(.775)"><g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="' + bl + '" stroke="#1d2024" stroke-width="1" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g></g>' +
+    '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5A12.8 12.8 0 0 1 14 3.3M10.8 1.5l3.600 1.700-2.500 3.100M28.500 18.500A12.8 12.8 0 0 1 18 28.7M21.2 30.5l-3.600-1.700 2.500-3.100" stroke="' + ar + '" stroke-width="2.3"/></g>');
+  CL_ICO.dmgP = sw('url(#clgBlade)', '#ecc665'); CL_ICO.dmgE = sw('#e2483c', '#ff8a78'); }
 const CL_SHIELD = clIco('<path d="M16 3.5 27 7v8c0 7-4.6 11.4-11 14C9.6 26.4 5 22 5 15V7Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 7v18.4c-4.5-2.200-7.6-5.4-7.6-10.4V9.400Z" fill="#3b6ee4"/>');
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || '']];
-  $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''],
+    ['foe', clDmgFoe ? 'Schaden der Gegner wird gezeigt, antippen für dein Team' : 'Schaden deines Teams wird gezeigt, antippen für die Gegner', clDmgFoe ? CL_ICO.dmgE : CL_ICO.dmgP, '']];
+  $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'foe' && clDmgFoe ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'foe' ? clDmgFoe : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
 
 // Info-Fenster
@@ -1695,24 +1702,24 @@ function clSheetBody() {
   }
   if (k === 'dmg') {
     if (clFightOn) return clDmgLiveHtml(P); // im Kampf nur der Live-Schaden, nicht mehr der letzte Kampf
-    const ld = r.lastDmg, lv = '';
-    if (!ld?.list?.length) return (lv || '<h3>Schaden</h3><p class="muted">Nach deinem ersten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>');
-    const mx = Math.max(1, ...ld.list.map(x => x.d)), sum = ld.list.reduce((a, x) => a + x.d, 0);
-    return '<h3>Schaden im letzten Kampf</h3><p class="muted" style="text-align:center">Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +
-      ld.list.map(x => { const c = P[x.id] || { name: x.id };
-        return '<div class="dmgRow">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">K.O.</span>' : '') + (x.k ? ' <span class="cst" title="besiegte Gegner">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
-          '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('') + lv;
+    const ld = r.lastDmg, L = clDmgLast(r);
+    if (!L.length) return '<h3>Schaden' + (clDmgFoe ? ' der Gegner' : '') + '</h3><p class="muted">Nach dem nächsten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>';
+    const mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0);
+    return '<h3>' + (clDmgFoe ? 'Schaden der Gegner im letzten Kampf' : 'Schaden im letzten Kampf') + '</h3><p class="muted" style="text-align:center">Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +
+      L.map(x => { const c = P[x.id] || { name: x.n || x.id };
+        return '<div class="dmgRow' + (clDmgFoe ? ' foe' : '') + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">K.O.</span>' : '') + (x.k ? ' <span class="cst" title="besiegt">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
+          '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('');
   }
   return null;
 }
-// Live-Schaden im laufenden Kampf: alle eigenen Kämpfer (auch aus dem Pokéball), sortiert nach Schaden
-const clDmgLiveList = () => (arena?.sim?.slots || []).filter(f => f && f.team === 'p').map(f => ({ f, d: Math.round(f.dealt || 0) })).sort((a, b) => b.d - a.d);
+// Live-Schaden im laufenden Kampf: alle Kämpfer einer Seite (auch aus dem Pokéball), Besiegte bleiben stehen, sortiert nach Schaden
+const clDmgLiveList = () => [...new Set([...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])])].filter(f => f && f.team === (clDmgFoe ? 'e' : 'p')).map(f => ({ f, d: Math.round(f.dealt || 0) })).sort((a, b) => b.d - a.d);
 let clDmgOrder = '';
 function clDmgLiveHtml(P) {
   const L = clDmgLiveList(), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
-  return '<div class="dmgLive"><h3>Schaden jetzt <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
+  return '<div class="dmgLive"><h3>' + (clDmgFoe ? 'Schaden der Gegner' : 'Schaden jetzt') + ' <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
     L.map(({ f, d }, i) => { const c = P[f.cid] || { name: f.name };
-      return '<div class="dmgRow' + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
+      return '<div class="dmgRow' + (clDmgFoe ? ' foe' : '') + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
         '<b class="n" data-ldn>' + d.toLocaleString('de-DE') + '</b></div><i data-ldw style="width:' + Math.round(d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
 }
 function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Reihenfolge, Fenster neu zeichnen
@@ -2210,9 +2217,10 @@ function clStartFight() {
 function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); // Zeichenschleife beenden
   CL.arenaLost(r, sm); const wxEnd = CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
-  const mine = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
+  const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
   CL.keepBerries(r, mine); // gegessene Beeren weg, eingesammelte behalten
-  r.lastDmg = { stage, won: sm.winTeam === 'p', list: mine.map(f => ({ id: f.cid, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d) }; // verursachter Schaden
+  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
+  r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
@@ -2388,6 +2396,7 @@ $('clx').addEventListener('click', e => {
   if (bar) {
     const k = bar.dataset.bar;
     if (k === 'speed') { btSpeed = btSpeed % 3 + 1; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (er) { } if (arena && !arena.opts.idle) arena.speed = btSpeed; return clBar(); }
+    if (k === 'foe') { clDmgFoe = !clDmgFoe; try { localStorage.setItem(KEY + '.dmgFoe', clDmgFoe ? '1' : '0'); } catch (er) { } clBar(); clDmgDraw(); if (clSheet?.k === 'dmg') clSheetDraw(); return; }
     return clSheetToggle(k);
   }
   if (e.target.closest('#clCompass')) return clSheetToggle('menu');

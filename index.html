@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 236</p>
+  <p class="ver">Version 237</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -524,6 +524,7 @@ button.mv.on{border-color:var(--acc)}
 #clDmg b{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 #clDmg .dr{position:relative;flex:0 1 19px;min-height:0;display:flex;align-items:center;gap:4px;padding-right:4px;overflow:hidden;background:rgba(255,255,255,.05);font:600 10.5px/1 Archivo,system-ui,sans-serif;color:#f1e8d2;text-shadow:0 1px 1px #000,0 0 3px #000}
 #clDmg .dr i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#a8321c,#d9822b);transition:width .25s}
+#clDmg.foe .dh{color:#ff9c8c}#clDmg.foe .dr i,#clx .dmgRow.foe i{background:linear-gradient(90deg,#5b2590,#b45ad8)}
 #clDmg .dp{position:relative;flex:none;align-self:stretch;width:18px;overflow:hidden}
 #clDmg .dp img{position:absolute;left:-30%;top:-4px;width:160%;max-width:none}
 #clDmg .dn{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
@@ -536,7 +537,7 @@ button.mv.on{border-color:var(--acc)}
 
 /* Unten: Aktionsleiste und Team-Porträts */
 #clBot{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(var(--safe-b) + 10px);display:flex;flex-direction:column;gap:14px}
-#clBar{display:flex;justify-content:center;gap:9px}
+#clBar{display:flex;justify-content:center;gap:clamp(6px,2.3vw,9px)}#clx:not(.wide) #clBar .slot{flex:0 1 50px;min-width:0}
 #clx .slot{position:relative;width:50px;height:50px;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 50% 38%,#2f2822,#0e0b09 78%);
   border:4px solid #80858b;border-image:var(--steel) 1;box-shadow:0 0 0 1px #050506,0 4px 10px rgba(0,0,0,.55),inset 0 0 0 1px #000,inset 0 2px 9px rgba(0,0,0,.85)}
 #clx .slot svg{width:31px;height:31px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.65))}
@@ -930,6 +931,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=4"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=102"></script>
+<script src="app.js?v=103"></script>
 </body>
 </html>
