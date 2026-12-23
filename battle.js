@@ -102,7 +102,7 @@
       { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
       { n: 'Erdbeben', arch: 'aoe', self: true, r: 72, delay: 0.4, mult: 0.8, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1 }, // v126: doppelte Fläche, verlangsamt 1 s
-      { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, delay: 0.85, mult: 1.0, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 },
+      { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, stones: 3, stun: 2, delay: 0.85, mult: 0.9, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 }, // v292: 3 Felsen (einer aufs Ziel, zwei daneben), jeder Gegner wird höchstens einmal getroffen
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.45, mult: 1.2, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true }
     ],
     dark: [
@@ -543,7 +543,8 @@
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Aufprall mit 25 % mehr Schaden');
     if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
-    if (d.boulder) out.push('Fels bleibt ' + num(d.boulder) + ' s als Hindernis liegen');
+    if (d.stones) out.push(d.stones + ' Felsen fallen nebeneinander, jeder Gegner wird höchstens einmal getroffen');
+    if (d.boulder) out.push((d.stones ? 'Felsen bleiben ' : 'Fels bleibt ') + num(d.boulder) + (d.stones ? ' s als Hindernisse liegen' : ' s als Hindernis liegen'));
     if (d.column) out.push('Lässt eine Säule stehen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
     if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
     // Wirkung auf dich und dein Team
@@ -589,7 +590,7 @@
     F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k]);
-    F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : 'einen Fels') + ' stehen');
+    F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : 'einen Fels') + ' stehen');
     return { hit, dmg, fx: [...new Set(fx)].slice(0, 3) };
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
@@ -1285,10 +1286,11 @@
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
-      const castEv = { e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
+      let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * Math.PI + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
+      const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       if (d.vanish && a.alive) { a.sh = { t0: t, until: t + d.vanish, hit: t + delay, x: a.x, y: a.y, b, side: ux < 0 ? -1 : 1, heal: 0 }; a.kb = null; a.dash = null; a.moving = false; } // versinkt im Boden
-      this.pending.push({ at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
+      this.pending.push({ spots: at, at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
       for (let i = 1; i < (d.volley || 0); i++) { // Salve: weitere Geschosse kurz nacheinander aufs selbe Ziel
         const t0 = t + i * (d.vgap || 0.1);
         this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0, t1: t0 + delay });
@@ -1428,10 +1430,11 @@
       if (this.env) this.env.touch(def.k || a.k, x, y, r, a, def);
       for (const o of [...this.rocks]) if (o.hp > 0 && Math.hypot(o.x - x, (o.y - y) / 0.75) <= r + o.r) this.hitObst(o, a.dmg * mult * 0.8, a, def.k || a.k); // Flächen beschädigen Hindernisse
       for (const f of this.foesOf(a)) {
-        const dd = ell(f.x, f.y, x, y); if (dd > r) continue;
+        const dd = ell(f.x, f.y, x, y); if (dd > r) continue; if (extra.seen) { if (extra.seen.has(f)) continue; extra.seen.add(f); }
         const fall = def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
         const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true }); if (def.poisonAll && hd > 0) this.addPoison(a, f); if (def.cdPlus && hd > 0 && f.alive) this.delayAll(f, def.cdPlus);
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knock(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a);
+        if (def.stun && def.arch === 'aoe' && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, this.t + def.stun); f.st.root = Math.max(f.st.root || 0, this.t + def.stun); f.dash = null; } // Felsgrab: betäubt, der Rückstoß läuft noch aus
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
         if (def.slowFor && f.alive) this.slow(a, f, def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
@@ -1564,12 +1567,15 @@
         case 'aoe': {
           const x = d.self ? a.x : p.x, y = d.self ? a.y : p.y;
           if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken });
-          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
-          hits = this.area(a, x, y, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null });
+          const seen = p.spots ? new Set() : null;
+          for (const [sx, sy] of p.spots || [[x, y]]) {
+            this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: sx, y: sy, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
+            hits += this.area(a, sx, sy, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null, seen });
+          }
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r, t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
-          if (d.boulder) { this.rocks.push({ x, y, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x, y, t }); }
+          if (d.boulder) for (const [sx, sy] of p.spots || [[x, y]]) { this.rocks.push({ x: sx, y: sy, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x: sx, y: sy, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           if (d.abyss) for (const f of this.foesOf(a)) if (f.alive && ell(f.x, f.y, x, y) <= d.r && f.hp < f.maxHp * d.abyss) { f.abyssT = t; this.ringOut(f, a); } // Abgrund verschlingt schwache Gegner
           if (d.recoil && a.alive) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true }); // Rückschlag: kostet den Anwender einen Teil seiner max. KP
@@ -2807,10 +2813,10 @@
           }
           const x = A.x + (bx - A.x) * p, y = A.y + (by - 14 - A.y) * p - Math.sin(p * Math.PI) * 12; this.orb(x, y, 2 + Math.floor(d.tier / 2), P); break; }
         case 'sky': {
-          this.marker(bx, by, d.r, P, t, p);
+          for (const [mx, my] of c.at || [[bx, by]]) this.marker(mx, my, d.r, P, t, p);
           if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
           if (d.vis === 'solarFall') this.solarRay(bx, by, 2 + p * 3, 0.25 + 0.5 * p, t, true); // Sonnenlicht bündelt sich
-          const fT = d.fallT || 0.45, q = (t - (c.t1 - fT)) / fT; if (q > 0 && d.fall) this.drawFall(d.fall, bx, by, q, P, t);
+          const fT = d.fallT || 0.45, q = (t - (c.t1 - fT)) / fT; if (q > 0 && d.fall) for (const [mx, my] of c.at || [[bx, by]]) this.drawFall(d.fall, mx, my, q, P, t);
           break;
         }
         case 'ground': if (d.vis === 'glacier') { this.glacierRise(bx, by, d.r || 32, p, t); break; } this.marker(bx, by, d.r || 16, P, t, p); for (let i = 0; i < 3; i++) this.R(P[1], bx + (Math.random() - 0.5) * (d.r || 16) * 1.6, by - Math.random() * 10 * p); break;
