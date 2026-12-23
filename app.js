@@ -1744,7 +1744,7 @@ function clShCard(s, r, P, j, bank) {
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
-    '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' K.o.</dd></dl>' +
+    '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' EP</dd></dl>' +
     '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
   { const l = live || m; if (l.berry && CL.ITEMS[l.berry]) h += '<div class="itemLine">' + ClArt.itemIcon(l.berry) + '<span><b>' + esc(CL.ITEMS[l.berry].n) + '</b> <span class="muted">(eingesammelt)</span><br><span class="muted">' + esc(CL.ITEMS[l.berry].d) + '</span></span></div>'; }
   if (m.item && CL.ITEMS[m.item] && !(live && !live.item)) h += '<div class="itemLine">' + ClArt.itemIcon(m.item) + '<span><b>' + esc(CL.ITEMS[m.item].n) + '</b><br><span class="muted">' + esc(CL.ITEMS[m.item].d) + '</span></span></div>';
@@ -2294,9 +2294,9 @@ function clFightEnd(s, sm) {
   const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
-    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
+    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
-    const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills }, won, Math.random);
+    const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills, xp }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
     clMsg = { cls: won ? 'win' : 'lose', html: (won ? '<b>Sieg gegen Team Rocket!</b><br>„Das war ja wieder nichts!“ Team Rocket fliegt in hohem Bogen davon.' + (rr.prize ? '<br>🎁 Dabei fällt ein Item herunter!' : '')
       : '<b>Niederlage gegen Team Rocket.</b>' + (rr.lost ? '<br>🚀 ' + esc(lootTxt) + ' ist weg.' : '')) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
@@ -2304,9 +2304,9 @@ function clFightEnd(s, sm) {
     save(); return clRender();
   }
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
-    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
+    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr];
-    const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random);
+    const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
     const neu = won && !s.kiVon && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
     clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg gegen ' : 'Niederlage gegen ') + esc(t.n) + '!</b><br>' + esc(t.n) + ': „' + esc(won ? tk.win : tk.lose) + '“<br>' +
@@ -2316,10 +2316,10 @@ function clFightEnd(s, sm) {
     save(); return clRender();
   }
   if (sm.winTeam === 'p') {
-    const kills = {}; for (const f of mine) kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0);
+    const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
-    const lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
