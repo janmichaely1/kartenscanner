@@ -86,7 +86,7 @@
     nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon. Auch Karten mit Fee in Klammern gehören dazu.', d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
-    koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen doppelt so lange und betäuben 3 statt 2 s.' },
+    koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen 50 % länger und betäuben 3 statt 2 s.' },
     angler: { n: 'Angler', img: TCG + 'de/sm/sm7/130/high.webp', start: { picks: 1, level: START_LEVEL },
       fixed: { level: 1, evo: { level: 10, card: { id: 'sv03.5-130', name: 'Garados', en: 'Gyarados', img: TCG + 'de/sv/sv03.5/130/low.webp', type: 'Water', hp: 190, dmg: 200, atk: 'Hyper Beam', retreat: 4, weak: ['Lightning'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Magikarp', stars: 0, ex: false } },
         card: { id: 'sv03.5-129', name: 'Karpador', en: 'Magikarp', img: TCG + 'de/sv/sv03.5/129/low.webp', type: 'Water', hp: 30, dmg: 0, atk: '', retreat: 1, weak: ['Lightning'], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
@@ -152,7 +152,7 @@
       case 'nurse': return { rescue: 0.33 };
       case 'norman': return c.type === 'Colorless' ? { dmgMul: 1.2 } : {};
       case 'nio': return B.isGhost(c) ? { revive: 0.25 } : {};
-      case 'koga': return { trapUp: { dur: 2, stun: 3 } };
+      case 'koga': return { trapUp: { dur: 1.5, stun: 3 } };
       case 'angler': return isGyarados(c) ? { hpMul: 1.5, dmgMul: 1.5 } : {};
       case 'hiker': return c.retreat > 0 ? { hpMul: 1 + 0.05 * c.retreat } : {};
     }
