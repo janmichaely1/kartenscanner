@@ -199,13 +199,13 @@
     const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
     return list;
   }
-  // Gegner je Kampf: Stufe 1–5 so viele wie die Stufe, dann 5; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
+  // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
   const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller) · // Gegner 40 % langsamer, Angebote halb so schnell
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
-    return { n: s <= MAX_TEAM ? s : foeCap(s), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
+    return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Stufe Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer
