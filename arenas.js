@@ -14,7 +14,7 @@
   // ---- Arenen ----
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
-  // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · cart: Lore · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
+  // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
   const ARENAS = {
@@ -70,9 +70,8 @@
     cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: BIG, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
       haz: [{ k: 'shallow', x: 162, y: 268, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 122, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(196, 134, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
-      cart: { y: 230, x0: -26, x1: 242, T: 13, off: 4 },
-      ev: ['quake'], wx: { p: 0.1, k: ['dark'] }, tags: 'Sprengkristalle, Lore, Magnetfels, Steinschlag',
-      feat: ['Sprengkristalle explodieren und zünden sich gegenseitig.', 'Eine Lore rast über die Schienen. Vorher klingelt es.', 'Elektro oder Metall lädt den Magnetfels: Er zieht alle an, Metall doppelt.', 'Hinter der rissigen Wand liegt eine Heilquelle.', 'Bei Erdbeben fallen Tropfsteine von der Decke.'] },
+      ev: ['quake'], wx: { p: 0.1, k: ['dark'] }, tags: 'Sprengkristalle, Magnetfels, Steinschlag',
+      feat: ['Sprengkristalle explodieren und zünden sich gegenseitig.', 'Elektro oder Metall lädt den Magnetfels: Er zieht alle an, Metall doppelt.', 'Hinter der rissigen Wand liegt eine Heilquelle.', 'Bei Erdbeben fallen Tropfsteine von der Decke.'] },
     dungeon: { n: 'Verlies', em: '🗝️', fall: false, view: BIG, feet: { p: [[4, 106], [212, 106], [212, 292], [4, 292]] },
       haz: [{ k: 'spikes', x: 50, y: 236, rx: 18, ry: 11, dps: 0.05 }, { k: 'spikes', x: 166, y: 162, rx: 18, ry: 11, dps: 0.05 }],
       obst: [o(28, 122, 7, 'chest', 120, { loot: 'power' }), o(56, 122, 7, 'chest', 120, { loot: 'shield' }), o(198, 280, 6, 'barrel', 80, { boom: 'fire' }), o(18, 280, 6, 'barrel', 80, { boom: 'fire' }), o(204, 134, 6, 'barrel', 80, { boom: 'fire' }), o(178, 214, 7, 'mirror', 160, { mirror: true }), o(38, 184, 7, 'mirror', 160, { mirror: true }), o(176, 116, 9, 'cell', 110, { secret: 'loot', only: ['metal', 'fighting', 'electric'] })],
@@ -110,8 +109,6 @@
   const bubbleAt = (b, t) => ({ x: b.x + Math.cos(t / b.T * Math.PI * 2) * b.ax, y: b.y + Math.sin(t / b.T * Math.PI * 2) * b.ay, r: b.r });
   const GEY_WARN = 1.3, GEY_UP = 0.9; // Geysir: 1,3 s Blubbern, 0,9 s Ausbruch
   const geyAt = (g, t) => { const p = (t + g.off) % g.T, up = g.T - GEY_UP, w = up - GEY_WARN; return p >= up ? { st: 'up', q: (p - up) / GEY_UP, n: Math.floor((t + g.off) / g.T) } : p >= w ? { st: 'warn', q: (p - w) / GEY_WARN } : { st: 'idle', q: 0 }; };
-  const CART_WARN = 1.4, CART_RUN = 2.4;
-  const cartAt = (c, t) => { const p = (t + c.off) % c.T, n = Math.floor((t + c.off) / c.T), run = c.T - CART_RUN, dir = n % 2 ? -1 : 1; if (p >= run) { const q = (p - run) / CART_RUN; return { st: 'run', dir, n, x: dir > 0 ? c.x0 + (c.x1 - c.x0) * q : c.x1 + (c.x0 - c.x1) * q, y: c.y }; } return { st: p >= run - CART_WARN ? 'warn' : 'idle', dir, n, q: Math.max(0, (p - run + CART_WARN) / CART_WARN) }; };
 
   // ---- Ebenen: wohin gehört ein Punkt? ----
   // Ergebnis: {w: true} = Mauer · {s: Treppe} · {z: Ebene}
@@ -168,7 +165,7 @@
   // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
   // off = Kennungen der fehlenden Elemente. Cardlocke merkt sie sich für den ganzen Aufenthalt (cardlocke.js: arenaOff).
   const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign']);
-  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports'], SINGLES = ['slab', 'bubble', 'cart', 'sw'];
+  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports'], SINGLES = ['slab', 'bubble', 'sw'];
   const plain = o => COVER.has(o.kind) && !o.boom && !o.loot && !o.secret && !o.mirror && !o.topple;
   function rollOff(id, rnd) {
     const A = ARENAS[id], off = [], miss = k => { if (rnd() >= SPAWN_P) off.push(k); }; if (!A) return off;
@@ -202,7 +199,7 @@
       this.grass = (A.grass || []).map(g => ({ ...g, st: 'norm', until: 0 }));
       this.crumb = (A.crumb || []).map(c => ({ ...c, st: 'ok', load: 0, until: 0 }));
       this.wx = null; this.baseWx = WEATHER[wx] ? wx : null; this.gust = null; this.q = []; this.danger = []; this.picks = []; this.ghosts = []; this.beam = null; this.tide = null; this.clouds = [];
-      this.swT = -99; this.gey = (A.geys || []).map(() => -1); this.cartHit = new Set(); this.cartN = -1;
+      this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
@@ -304,7 +301,7 @@
         this.quakeT = t; for (const f of S.alive()) f.st.slow = Math.max(f.st.slow || 0, t + 1.6);
         for (const c of this.crumb) if (c.st === 'ok' && rnd() < 0.7) c.load += 2;
         for (const o of [...S.rocks]) if (o.hp > 0 && !o.secret) S.hitObst(o, 25, null, null);
-        const st = this.A.cart ? 6 : 3; for (let i = 0; i < st; i++) { const [x, y] = spot(); this.later(t + 0.2 + i * 0.3, () => this.warn(x, y, 13, 1, 'rock', L => { for (const f of L) { this.hurt(f, 0.07, 'rockfall'); this.stun(f, 0.4); } this.smash(x, y, 13, null); })); }
+        const st = this.sim.arenaId === 'cave' ? 6 : 3; for (let i = 0; i < st; i++) { const [x, y] = spot(); this.later(t + 0.2 + i * 0.3, () => this.warn(x, y, 13, 1, 'rock', L => { for (const f of L) { this.hurt(f, 0.07, 'rockfall'); this.stun(f, 0.4); } this.smash(x, y, 13, null); })); }
       } else if (k === 'arrows') this.arrows(null);
       else if (k === 'tide') this.tide = { t0: t, until: t + 7.5, ch: 0 };
       else if (k === 'sunbeam') { const [x, y] = S.randomSpot(30), [x2, y2] = S.randomSpot(30); this.beam = { x, y, x0: x, y0: y, x2, y2, r: 26, t0: t + 0.8, until: t + 7.5 }; }
@@ -350,9 +347,8 @@
         else if (o.kind === 'magnet' && o.act > t) for (const f of al) { const d = ell(f.x, f.y, o.x, o.y); if (d > 78 || d < 20 || (f.kb && f.kb.until > t)) continue; const v = (f.ck === 'metal' ? 34 : 17) * dt / d; this.shift(f, (o.x - f.x) * v, (o.y - f.y) * v); }
       }
       for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + 1; for (const f of this.near(c.x, c.y, c.r)) if (f.ck !== 'grass') { const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
-      // Geysire, Lore
+      // Geysire
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
-      if (A.cart) { const c = cartAt(A.cart, t); if (c.n !== this.cartN && c.st === 'warn') { this.cartN = c.n; this.cartHit = new Set(); this.ev('bell', { y: A.cart.y, dir: c.dir }); } if (c.st === 'run') for (const f of al) if (f.alive && !this.cartHit.has(f) && Math.abs(f.x - c.x) < 17 && Math.abs(f.y - c.y) < 10) { this.cartHit.add(f); this.hurt(f, 0.09, 'cart'); S.knock(f, c.dir * 0.6, f.y < c.y ? -0.8 : 0.8, 24, null); this.ev('crash', { x: f.x, y: f.y }); } }
       if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy')) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
       // Wetter
       if (this.wx) {
@@ -425,7 +421,6 @@
       for (const c of this.clouds) out(c.x, c.y, c.r + 5, c.r * 0.75 + 4, 0.9);
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
-      if (this.A.cart) { const c = cartAt(this.A.cart, t); if (c.st !== 'idle' && Math.abs(f.y - this.A.cart.y) < 13) vy += (f.y < this.A.cart.y ? -1 : 1) * 1.3; }
       const low = f.hp < f.maxHp * 0.6;
       let g = null, gd = low ? 70 : 34; for (const p of this.picks) { if (!this.canTake(f, p)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
       if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < 80 && d > 8) g = h; }
@@ -456,6 +451,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cartAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

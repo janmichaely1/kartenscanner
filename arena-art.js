@@ -363,14 +363,13 @@
       K.shade(174, 276, 12, 2, 0.25); for (let i = 0; i < 24; i++) { R('#8a6a48', 162 + i, 272 - i * 0.15, 1, 4); R('#b8946a', 162 + i, 272 - i * 0.15, 1, 1); } K.a(0.7, () => { for (let i = 0; i < 18; i++) R('#cdb070', 74 + i * 5, 230 + Math.sin(i * 0.4) * 10 + (i & 1) * 3, 2, 1); });
       return K.cv;
     },
-    // Felsenhöhle mit Mine: Stützbalken, Schienen in zwei Stollen, unterirdischer Fall, Pilze, Kristalladern
+    // Felsenhöhle mit Mine: Stützbalken, unterirdischer Fall, Pilze, Kristalladern
     cave(V) {
-      const K = kit(V), def = ARENAS.cave, F = def.feet, FL = growShape(F, 7), RM = growShape(F, 13), [cx, cy] = shapeCenter(F), ry = def.cart.y;
-      const tun = (x, y) => Math.abs(y - ry + 4) < 17 && (x < cx - 96 || x > cx + 94);
+      const K = kit(V), def = ARENAS.cave, F = def.feet, FL = growShape(F, 7), RM = growShape(F, 13), [cx, cy] = shapeCenter(F);
       K.each((x, y, b, h) => {
         const jx = nz(x, y, 5) * 3.4, jy = nz(y, x, 6) * 2.4, v = Math.hypot((x - cx) / 150, (y - cy) / 170), lit = Math.max(0, 1 - Math.hypot((x - 108) / 62, (y - 172) / 44)), fl = inShape(FL, x + jx, y + jy);
-        if (fl || (tun(x, y) && Math.abs(y - ry + 2) < 12)) {
-          let c = pick(0.44 + 0.3 * nz(x, y, 6) - v * 0.32 + lit * 0.38 + (fl ? 0 : -0.25), b, C('#2a211c', '#3a2e26', '#4c3d32', '#5e4c3e', '#72604c', '#8a765e'));
+        if (fl) {
+          let c = pick(0.44 + 0.3 * nz(x, y, 6) - v * 0.32 + lit * 0.38, b, C('#2a211c', '#3a2e26', '#4c3d32', '#5e4c3e', '#72604c', '#8a765e'));
           const st = hash(x >> 2, y >> 2); if (st > 0.95) c = (y & 3) === 0 ? mix(c, c1('#ffffff'), 0.18) : mix(c, c1('#000000'), 0.18); if (Math.abs(nz(x, y, 10)) < 0.03 && nz(x + 33, y, 14) > 0.3) c = c1('#1c1512'); if (h > 0.988) c = c1('#9a8870'); return c;
         }
         if (inShape(RM, x + jx, y + jy)) return y < cy + 40 ? (((y + (x >> 2)) % 4) ? pick(0.5 + 0.4 * nz(x, y, 3), b, C('#4a3c34', '#5e4e44', '#74625a')) : c1('#3a2e28')) : c1('#2a201c');
@@ -383,9 +382,6 @@
       // Stützbalken der Mine
       for (const x of [30, 78, 140]) { R('#2e1c10', x - 4, 40, 8, 48); R('#6a4626', x - 4, 40, 3, 48); R('#8a6038', x - 4, 40, 1, 48); for (let y = 46; y < 86; y += 9) R('#2e1c10', x - 3, y, 5, 1); } for (const [a, b2] of [[24, 86], [72, 148]]) { R('#2e1c10', a, 34, b2 - a, 8); R('#7a5430', a, 34, b2 - a, 3); } for (const x of [54, 110]) { R('#2a2a34', x, 42, 1, 8); R('#3a3a46', x - 3, 50, 7, 8); R('#ffd46a', x - 2, 51, 5, 5); K.glow(x, 54, 18, '#ffb84a', 0.07); }
       R('#1a1210', 92, 56, 34, 30); R('#3a2a20', 94, 58, 30, 28); for (let i = 0; i < 8; i++) R('#2a1c14', 94 + i * 4, 58, 1, 28); R('#8a6038', 92, 56, 34, 2); for (const [x, y] of [[99, 66], [111, 72]]) { R('#ffd04d', x, y, 3, 3); R('#fff4a0', x, y, 1, 1); }
-      // Stollenöffnungen, Schienen
-      for (const s of [-1, 1]) { const x = s < 0 ? -9 : 224; R('#2e1c10', x - 3, ry - 30, 7, 40); R('#7a5430', x - 3, ry - 30, 2, 40); const x0 = s < 0 ? V.x : 221; R('#2e1c10', x0, ry - 34, 24, 7); R('#7a5430', x0, ry - 34, 24, 2); K.a(0.55, () => R('#000000', s < 0 ? V.x : 228, ry - 27, 16, 34)); }
-      for (let x = V.x; x < V.x + V.w; x += 9) { R('#241610', x, ry - 6, 5, 13); R('#5a3e26', x, ry - 6, 4, 12); R('#7a5838', x, ry - 6, 4, 1); } for (const y of [ry - 4, ry + 3]) { R('#1a1a22', V.x, y + 2, V.w, 1); R('#6a6a78', V.x, y, V.w, 2); R('#b0b0c0', V.x, y, V.w, 1); }
       for (const [x, y, k] of [[-14, 120, 0], [230, 126, 1], [234, 180, 0], [-20, 180, 1], [228, 296, 1], [-14, 296, 0], [70, 318, 1], [150, 320, 0]]) D.cluster(K, x, y, ...(k ? ['#4a9ae0', '#c8ecff', '#1e4a7a', '#7ad0ff'] : ['#8a5ae0', '#dcc0ff', '#3e2278', '#b07aff']));
       for (const [x, y, hh] of [[-22, 330, 30], [4, 330, 18], [238, 330, 34], [214, 330, 18], [40, 330, 12], [186, 330, 14]]) for (let j = 0; j < hh; j++) { const w = Math.max(1, Math.round((1 - j / hh) * 6)); R('#221a1e', x - w, y - j, w * 2 + 1, 1); R('#4a3c40', x - w, y - j, 1, 1); }
       for (const [x, y] of [[26, 118], [196, 274], [36, 286], [142, 292], [206, 172]]) { K.glow(x, y - 3, 9, '#5affc8', 0.07); R('#c8ffe8', x, y - 3, 2, 4); blob(x + 0.5, y - 4, 4, '#2ac89a', 2.4); R('#a0ffe0', x - 1, y - 6, 2, 1); R('#c8ffe8', x + 5, y - 1, 1, 2); blob(x + 5, y - 2, 2, '#2ac89a', 1.4); }
@@ -772,14 +768,13 @@
     for (let i = 0; i < inn.length; i++) { const [ax, ay] = inn[i], [bx, by] = inn[(i + 1) % inn.length], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let q = 0; q < n; q++) { const w = Math.sin(t * 2.5 + q * 0.5 + i) * 1.8; g.R(q % 3 ? '#ffffff' : '#c8f4ff', ax + (bx - ax) * q / n, ay + (by - ay) * q / n + w, 3, 2); } }
     if (ch) for (let i = 0; i < 5; i++) { const q = inn[Math.floor(Math.random() * inn.length)], o = out[Math.floor(Math.random() * out.length)]; g.boltPx(q[0], q[1], (q[0] + o[0]) / 2 + (Math.random() - 0.5) * 30, (q[1] + o[1]) / 2, ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'], 1, Math.random() * 99); }
   }
-  // über den Karten: Ausbrüche, Lore, Geister, Fundstücke, Wetter, Ereignisname
+  // über den Karten: Ausbrüche, Geister, Fundstücke, Wetter, Ereignisname
   const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#5ad8ff', '#e0f8ff'], shield: ['#8aa8d8', '#ffffff'], power: ['#ffb02e', '#fff4b0'] };
   function over(g, t) {
     const S = g.sim, A = S.arena, E = S.env, V = g.view, ctx = g.ctx; if (!E) return;
     for (const o of g.burnOver || []) { flame(g, o.x - 6, o.y - 6, 12, t); flame(g, o.x + 5, o.y - 9, 14, t + 2); flame(g, o.x, o.y - 18, 13, t + 4); flame(g, o.x - 4, o.y - 24, 9, t + 6); if (Math.random() < 0.3) g.part(o.x, o.y - 28, (Math.random() - 0.5) * 10, -20, 0.9, Math.random() < 0.5 ? '#ffb02e' : '#4a4048', 1); }
     for (const p of E.picks) { const y = p.y - 6 + Math.sin(t * 4 + p.x) * 2, bc = AR.BERRY_COL[p.k], c = bc || ICON[p.k], bl = p.until - t < 3 && Math.floor(t * 8) % 2; if (bl) continue; const pop = Math.min(1, (t - p.t0) / 0.35), yy = y - Math.sin(pop * Math.PI) * 14; g.disc(p.x, p.y + 1, 5, '#0006', 2); lit(g, () => al(g, 0.3, () => g.disc(p.x, yy, 9, c[0], 9))); if (bc) { g.disc(p.x, yy, 6, '#1a1420'); g.disc(p.x, yy, 5, c[0]); g.disc(p.x - 1, yy - 1, 3, c[1]); g.R('#ffffff', p.x - 3, yy - 3, 2, 1); g.R('#2a6a24', p.x - 1, yy - 8, 2, 3); g.R('#6ac24e', p.x + 1, yy - 8, 3, 2); continue; } g.disc(p.x, yy, 5, '#1a1420'); g.disc(p.x, yy, 4, c[0]); if (p.k === 'heal') { g.R('#ffffff', p.x - 2, yy, 5, 1); g.R('#ffffff', p.x, yy - 2, 1, 5); } else if (p.k === 'haste') { g.R('#ffffff', p.x, yy - 3, 2, 3); g.R('#ffffff', p.x - 1, yy, 2, 3); } else if (p.k === 'shield') { g.R('#ffffff', p.x - 2, yy - 2, 5, 3); g.R('#ffffff', p.x - 1, yy + 1, 3, 2); } else { g.R('#ffffff', p.x, yy - 3, 1, 6); g.R('#ffffff', p.x - 2, yy - 1, 5, 1); } }
     for (const q of A.geys || []) { const s = AR.geyAt(q, t); if (s.st !== 'up') continue; const lava = q.kind === 'lava', hh = 62 * Math.sin(Math.min(1, s.q * 1.15) * Math.PI), P = lava ? ['#a8240f', '#ff6a1f', '#ffb02e', '#fff36b'] : ['#2e8ac0', '#5ac4e8', '#b0ecff', '#ffffff']; for (let j = 0; j < hh; j += 2) { const w = 8 - j / hh * 3 + Math.sin(t * 30 + j * 0.4) * 1.4; g.R(P[0], q.x - w, q.y - j, w * 2, 2); g.R(P[1], q.x - w * 0.75, q.y - j, w * 1.5, 2); g.R(P[2], q.x - w * 0.45, q.y - j, w * 0.9, 2); g.R(P[3], q.x - w * 0.18, q.y - j, Math.max(1, w * 0.36), 2); } g.disc(q.x, q.y - hh, 13, P[1], 6); g.disc(q.x, q.y - hh - 1, 9, P[2], 4); for (let i = 0; i < 2; i++) g.part(q.x + (Math.random() - 0.5) * 14, q.y - hh, (Math.random() - 0.5) * 70, -20 - Math.random() * 30, 0.8, P[1 + i], 2, 160); }
-    if (A.cart) drawCart(g, A.cart, t, V);
     for (const q of E.ghosts) { const a = Math.min(0.9, (t - q.t0) * 2, (q.until - t) * 1.5), y = q.y - 16 + Math.sin(t * 5 + q.t0) * 3; al(g, Math.max(0, a), () => { lit(g, () => al(g, 0.25, () => g.disc(q.x, y, 14, '#9a8aff', 13))); g.disc(q.x, y, 7, '#e8e0ff', 7); g.R('#e8e0ff', q.x - 7, y, 15, 7); for (let i = 0; i < 5; i++) g.R('#e8e0ff', q.x - 7 + i * 3, y + 6 + Math.round(Math.sin(t * 9 + i) * 1.4), 3, 3); g.R('#b8a8f0', q.x + 4, y - 4, 3, 10); g.R('#1a0a30', q.x - 4, y - 2, 3, 4); g.R('#1a0a30', q.x + 1, y - 2, 3, 4); g.R('#ff5aa0', q.x - 3, y - 1); g.R('#ff5aa0', q.x + 2, y - 1); g.disc(q.x, y + 4, 2, '#1a0a30', 1.4); }); }
     for (const d of E.danger) drawIncoming(g, d, t);
     if (A.bubble) { const b = AR.bubbleAt(A.bubble, t); al(g, 0.8, () => g.ringPx(b.x, b.y - 8, b.r, b.r * 0.95, '#b8a8ff', 0.5)); al(g, 0.1, () => g.disc(b.x, b.y - 8, b.r, '#a898ff', b.r * 0.95)); g.R('#ffffff', b.x - b.r * 0.55, b.y - 8 - b.r * 0.6, 4, 1); g.R('#ffffff', b.x - b.r * 0.66, b.y - 8 - b.r * 0.46, 1, 3); }
@@ -795,13 +790,6 @@
     if (d.kind === 'meteor') { const px = x + 70 * (1 - q), py = y - 150 * (1 - q); for (let i = 7; i > 0; i--) { al(g, 0.8 - i * 0.1, () => g.disc(px + i * 4, py - i * 8, 8 - i * 0.7, i < 3 ? '#ffb02e' : i < 5 ? '#ff6a1f' : '#5a2a20')); } g.disc(px, py, 9, '#2a1412'); g.disc(px - 1, py - 1, 7, '#6a3a2a'); g.disc(px + 2, py + 2, 5, '#ff6a1f'); g.disc(px + 3, py + 3, 3, '#ffe36b'); }
     else if (d.kind === 'icicle') { const py = y - 130 * (1 - q); for (let j = 0; j < 26; j++) { const w = Math.round(j / 26 * 6); g.R('#6ab8e0', x - w, py - j, w * 2 + 1, 1); g.R('#d4f4ff', x - w, py - j, Math.max(1, w), 1); } }
     else if (d.kind === 'rock') { const py = y - 140 * (1 - q); g.disc(x, py - 5, 8, '#1c1512', 7); g.disc(x - 1, py - 6, 7, '#5a4a40', 6); g.disc(x - 3, py - 8, 3, '#8a7868', 2.4); }
-  }
-  function drawCart(g, c, t, V) {
-    const s = AR.cartAt(c, t); if (s.st === 'warn') { const on = Math.floor(t * 9) % 2; for (const x of [-9, 225]) { g.R('#2a2a34', x - 1, c.y - 44, 3, 12); g.disc(x, c.y - 46, 4, on ? '#ff3a2a' : '#5a1410', 4); if (on) lit(g, () => al(g, 0.3, () => g.disc(x, c.y - 46, 11, '#ff5a3a', 10))); } al(g, on ? 0.4 : 0.15, () => { g.R('#ff5a3a', V.x, c.y - 4, V.w, 2); g.R('#ff5a3a', V.x, c.y + 3, V.w, 2); }); return; }
-    if (s.st !== 'run') return; const x = s.x, y = c.y + 2 + Math.round(Math.sin(t * 40) * 0.6), d = s.dir;
-    put(g, spr('cart', 44, 34, 22, 29, (R, disc) => { disc(0, 1, 17, '#0006', 3); R('#1c1c24', -16, -19, 32, 15); R('#6a4426', -15, -18, 30, 12); R('#8a6038', -15, -18, 30, 2); R('#3a2414', -15, -11, 30, 1); R('#8a8aa0', -16, -20, 32, 2); R('#8a8aa0', -12, -18, 2, 12); R('#8a8aa0', 10, -18, 2, 12); for (const [x2, y2, r, c2] of [[-9, -21, 5, '#4a3e38'], [-1, -23, 6, '#5a4a40'], [8, -21, 5, '#4a3e38']]) { disc(x2, y2, r, '#1c1512', r * 0.8); disc(x2 - 1, y2 - 1, r - 1, c2, r * 0.65); } R('#ffd04d', -4, -26, 3, 2); R('#7ad0ff', 6, -24, 3, 3); R('#ffd04d', -11, -23, 2, 2); for (const x2 of [-9, 9]) { disc(x2, -3, 4.4, '#101018'); disc(x2, -3, 3, '#6a6a7a'); disc(x2, -3, 1, '#c8c8d8'); } }), x, y);
-    g.disc(x + d * 17, y - 13, 2.4, '#ffe88a'); lit(g, () => al(g, 0.16, () => { g.ctx.fillStyle = '#ffe88a'; g.ctx.beginPath(); g.ctx.moveTo(x + d * 17, y - 13); g.ctx.lineTo(x + d * 66, y - 26); g.ctx.lineTo(x + d * 66, y + 6); g.ctx.closePath(); g.ctx.fill(); }));
-    for (let i = 0; i < 2; i++) g.part(x - d * 10, y, -d * (20 + Math.random() * 50), -10 - Math.random() * 26, 0.4, Math.random() < 0.5 ? '#ffe36b' : '#ff8a2a', 1, 120);
   }
   function weather(g, w, t, V) {
     const k = Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8), ctx = g.ctx, fill = (c, a) => al(g, a * k, () => { ctx.fillStyle = c; ctx.fillRect(V.x, V.y, V.w, V.h); }); if (k <= 0) return;
@@ -858,7 +846,6 @@
       case 'toxic': g.burst(x, y - 18, 18, ['#c88aff', '#7a3ab0', '#c8f04a'], 34, 0.8, -10, 2); break;
       case 'vine': g.burst(x, y - 8, 12, ['#3a9a3a', '#7ad85a', '#ff5a8a'], 36, 0.5, 60); g.num(x, y - 34, 'GEFESSELT', '#7ad85a'); break;
       case 'geyser': shake(0.2, 2); break;
-      case 'bell': g.num(ev.dir > 0 ? 6 : 210, ev.y - 60, 'KLING KLING!', '#ffcc33'); break;
       case 'crash': shake(0.15, 3); g.burst(x, y - 10, 16, ['#ffe36b', '#ffffff', '#8a8aa0'], 80, 0.4, 80, 2); g.num(x, y - 34, 'RUMMS!', '#ffcc33'); break;
       case 'crack': g.burst(x, y, 6, ['#8a7a6a', '#c8b89a'], 20, 0.4, 40); break;
       case 'collapse': shake(0.12, 2); g.burst(x, y, 22, ev.door ? ['#8a5a30', '#6a4424', '#8a88a0'] : ['#c0a070', '#8a6a48', '#e8cc98', '#5a3e22'], 46, 0.7, 150, 2); break;

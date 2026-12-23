@@ -700,7 +700,7 @@
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
-  const DOT_KINDS = new Set(['tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'cart', 'weather', 'ghost', 'fallen']); // Zustände und Umgebung (arenas.js)
+  const DOT_KINDS = new Set(['tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
@@ -1719,7 +1719,7 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow', 'cart'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
         } else if (ev.e === 'treefall') { // Baum kippt um
           this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
           const stone = ev.o.kind === 'pillar';
@@ -1888,7 +1888,7 @@
       ctx.globalCompositeOperation = 'lighter';
       for (const g of this.glows) { const p = (t - g.t0) / g.dur; if (p < 0 || p > 1) continue; ctx.globalAlpha = (1 - p) * 0.45; this.disc(g.x, g.y, g.r * (0.8 + p * 0.5), g.c, g.r * (0.8 + p * 0.5) * 0.7); ctx.globalAlpha = (1 - p) * 0.6; this.disc(g.x, g.y, g.r * 0.4, g.c2, g.r * 0.3); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Lore, Geister, Wetter, Ereignisname
+      if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
       for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
       for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer
