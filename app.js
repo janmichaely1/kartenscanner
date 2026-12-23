@@ -1132,7 +1132,7 @@ function openFfaPick() {
     ids.map(id => { const a = Battle.ARENAS[id]; return tile(id, '<canvas width="216" height="162" aria-hidden="true"></canvas>', a.em + ' ' + a.n, a.tags || ''); }).join('') + '</div>';
   // Vorschaubilder nacheinander malen, damit die Auswahl sofort da ist
   const cvs = [...$('btPick').querySelectorAll('canvas')];
-  const next = i => { const cv = cvs[i]; if (!cv?.isConnected || $('btPick').hidden) return; const b = ArenaArt.bg(ids[i]), h = b.width * 0.75; cv.getContext('2d').drawImage(b, 0, (b.height - h) * 0.6, b.width, h, 0, 0, cv.width, cv.height); setTimeout(next, 0, i + 1); };
+  const next = i => { const cv = cvs[i]; if (!cv?.isConnected || $('btPick').hidden) return; const b = ArenaArt.bg(ids[i]), h = b.width * 0.75, hd = Battle.ARENAS[ids[i]].hd; if (hd) { cv.width *= 2; cv.height *= 2; } const g = cv.getContext('2d'); g.imageSmoothingQuality = hd ? 'high' : 'low'; g.drawImage(b, 0, (b.height - h) * (hd ? 0.24 : 0.6), b.width, h, 0, 0, cv.width, cv.height); setTimeout(next, 0, i + 1); };
   setTimeout(next, 30, 0);
 }
 $('btPick').onclick = e => {
@@ -1387,7 +1387,7 @@ function openBattleMenu() {
 // Bild der Kachel: das zuletzt gewählte Stadion und die Arena, in der der Run gerade steht
 function modePic(id, ar) {
   const cv = $(id).querySelector('canvas'); if (cv.dataset.ar === ar) return; cv.dataset.ar = ar;
-  setTimeout(() => { const b = ArenaArt.bg(ar), h = b.width * cv.height / cv.width; cv.getContext('2d').drawImage(b, 0, (b.height - h) * 0.45, b.width, h, 0, 0, cv.width, cv.height); }, 0);
+  setTimeout(() => { const b = ArenaArt.bg(ar), h = b.width * cv.height / cv.width; cv.getContext('2d').drawImage(b, 0, (b.height - h) * (Battle.ARENAS[ar].hd ? 0.24 : 0.45), b.width, h, 0, 0, cv.width, cv.height); }, 0);
 }
 $('mFfa').onclick = () => openFfaPick();
 $('mCl').onclick = () => openCardlocke();

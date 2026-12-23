@@ -14,6 +14,7 @@
   // ---- Arenen ----
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
+  // pads: Sprungpilze · moon: Mondblumen · hd: weiche HD-Grafik aus arena-hd.js statt Pixelart
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
@@ -88,19 +89,30 @@
       obst: [o(108, 194, 8, 'wmachine', 0), o(42, 154, 6, 'pillar', 120, { topple: true }), o(174, 154, 6, 'pillar', 120, { topple: true }), o(42, 250, 6, 'pillar', 120, { topple: true }), o(174, 250, 6, 'pillar', 120, { topple: true }), o(210, 250, 6, 'toxic', 80), o(2, 150, 6, 'toxic', 80), o(150, 322, 5, 'vine', 70), o(62, 98, 5, 'vine', 70), o(212, 316, 6, 'boomcr', 80, { boom: 'electric' }), o(2, 104, 6, 'boomcr', 80, { boom: 'electric' })],
       ports: [{ a: [-8, 244], b: [226, 196], c: 'leaf' }], sw: { x: 108, y: 250, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
-      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] }
+      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] },
+    // Leuchtpilzwald (v309): erste Arena in HD-Grafik (arena-hd.js)
+    mycel: { n: 'Leuchtpilzwald', em: '🍄', fall: false, hd: true, view: BIG, feet: { e: [108, 196, 116, 104] },
+      grass: [{ x: 112, y: 110, rx: 24, ry: 11 }, { x: 188, y: 218, rx: 25, ry: 13 }, { x: 128, y: 284, rx: 25, ry: 11 }, { x: 28, y: 212, rx: 24, ry: 13 }],
+      haz: [{ k: 'shallow', x: 158, y: 246, rx: 25, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 48, y: 144, rx: 22, ry: 11, dps: 0, slow: true }],
+      obst: [o(84, 122, 7, 'gshroom', 100, { topple: true }), o(200, 178, 7, 'gshroom', 100, { topple: true }), o(16, 180, 7, 'gshroom', 100, { topple: true }), o(56, 276, 7, 'gshroom', 100, { topple: true }), o(180, 270, 7, 'gshroom', 100, { topple: true }),
+        o(104, 156, 6, 'puff', 60, { boom: 'spore' }), o(164, 202, 6, 'puff', 60, { boom: 'spore' }), o(48, 234, 6, 'puff', 60, { boom: 'spore' }), o(112, 252, 6, 'puff', 60, { boom: 'spore' }),
+        o(136, 130, 7, 'snapper', 90, { loot: 'heal' }), o(22, 250, 7, 'snapper', 90, { loot: 'heal' }), o(188, 138, 9, 'hollow', 110, { secret: 'loot', only: ['fairy', 'psychic', 'grass', 'fire'] })],
+      pads: [{ x: 146, y: 168, r: 10 }, { x: 62, y: 192, r: 10 }, { x: 88, y: 280, r: 10 }], moon: [{ x: 108, y: 200, r: 23 }, { x: 78, y: 236, r: 23 }],
+      ports: [{ a: [156, 112], b: [22, 156], c: 'fairy' }],
+      ev: ['spores', 'wisps'], wx: { p: 0.1, k: ['rain', 'fog', 'dark'] }, tags: 'kippende Riesenpilze, Sprungpilze, Mondblumen',
+      feat: ['Riesenpilze kippen um wie Bäume, treffen alle darunter und lassen eine Sporenwolke zurück, die langsamer macht.', 'Sprungpilze schleudern dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Boviste platzen und verwirren alle in der Nähe. Sie stecken sich gegenseitig an.', 'Schnappblumen beißen zu und schleudern weg. Zerstört lassen sie heilenden Nektar fallen.', 'Mondblumen heilen, solange sie blühen. Wasser und Pflanze öffnen sie sofort, Feuer lässt sie welken.', 'Leuchtfarn versteckt und brennt wie hohes Gras. Zwei Hexenringe verbinden zwei Stellen am Rand.', 'Im hohlen Baumstumpf liegt ein Schatz (Fee, Psycho, Pflanze oder Feuer öffnet ihn).', 'Sporenregen lässt neue Boviste wachsen. Irrlichter geben Tempo und etwas Heilung.'] }
   };
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow']);
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
     // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
     sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER' };
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
@@ -109,6 +121,9 @@
   const bubbleAt = (b, t) => ({ x: b.x + Math.cos(t / b.T * Math.PI * 2) * b.ax, y: b.y + Math.sin(t / b.T * Math.PI * 2) * b.ay, r: b.r });
   const GEY_WARN = 1.3, GEY_UP = 0.9; // Geysir: 1,3 s Blubbern, 0,9 s Ausbruch
   const geyAt = (g, t) => { const p = (t + g.off) % g.T, up = g.T - GEY_UP, w = up - GEY_WARN; return p >= up ? { st: 'up', q: (p - up) / GEY_UP, n: Math.floor((t + g.off) / g.T) } : p >= w ? { st: 'warn', q: (p - w) / GEY_WARN } : { st: 'idle', q: 0 }; };
+
+  const HOP = 0.75, PAD_CD = 2.5, WISP_DUR = 9; // Sprungpilz: Flugzeit und Pause, Irrlichter: Dauer
+  const wispAt = (w, t) => { const a = w.ph + (t - w.t0) * w.v; return { x: w.x + Math.cos(a) * w.rx + Math.sin(a * 2.3 + w.ph) * 9, y: w.y + Math.sin(a * 1.4) * w.ry }; }; // Irrlicht: Bahn hängt nur von der Zeit ab
 
   // ---- Ebenen: wohin gehört ein Punkt? ----
   // Ergebnis: {w: true} = Mauer · {s: Treppe} · {z: Ebene}
@@ -165,7 +180,7 @@
   // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
   // off = Kennungen der fehlenden Elemente. Cardlocke merkt sie sich für den ganzen Aufenthalt (cardlocke.js: arenaOff).
   const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign']);
-  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports'], SINGLES = ['slab', 'bubble', 'sw'];
+  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports', 'pads', 'moon'], SINGLES = ['slab', 'bubble', 'sw'];
   const plain = o => COVER.has(o.kind) && !o.boom && !o.loot && !o.secret && !o.mirror && !o.topple;
   function rollOff(id, rnd) {
     const A = ARENAS[id], off = [], miss = k => { if (rnd() >= SPAWN_P) off.push(k); }; if (!A) return off;
@@ -199,6 +214,7 @@
       this.grass = (A.grass || []).map(g => ({ ...g, st: 'norm', until: 0 }));
       this.crumb = (A.crumb || []).map(c => ({ ...c, st: 'ok', load: 0, until: 0 }));
       this.wx = null; this.baseWx = WEATHER[wx] ? wx : null; this.gust = null; this.q = []; this.danger = []; this.picks = []; this.ghosts = []; this.beam = null; this.tide = null; this.clouds = [];
+      this.pads = (A.pads || []).map(p => ({ ...p, t0: -99 })); this.moon = (A.moon || []).map(m => ({ ...m, st: 'bud', t0: -9, until: 2 + sim.rnd() * 5 })); this.wisps = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
@@ -230,6 +246,7 @@
         else if ((k === 'water' || k === 'ice') && g.st === 'burn') { g.st = 'ash'; g.until = t + 9; this.ev('douse', { x: g.x, y: g.y }); }
         else if (k === 'grass' && g.st === 'ash') { g.st = 'norm'; g.until = 0; this.ev('grow', { x: g.x, y: g.y }); }
       }
+      for (const m of this.moon) if (ell(m.x, m.y, x, y) <= r + 12) { if ((k === 'water' || k === 'grass') && m.st !== 'open') this.bloom(m, 'open', 5); else if (k === 'fire' && m.st !== 'wilt') this.bloom(m, 'wilt', 9); }
       if (k === 'fire' || k === 'water') for (const o of this.sim.rocks) if (o.hp > 0 && FLAME.has(o.kind) && ell(o.x, o.y, x, y) <= r + o.r + 2) { if (k === 'fire') this.burnObst(o, a); else if (o.burn) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); } }
       for (const o of [...this.sim.rocks]) { const dd = ell(o.x, o.y, x, y); if (dd <= r + o.r + 6) this.device(o, k, a); else if (o.secret && o.hp > 0 && o.only.includes(k) && dd <= r + o.r + 46) this.sim.hitObst(o, 30, a, k); } // passende Attacken lassen versteckte Eingänge auch aus der Nähe bröckeln
       if (heavy) for (const c of this.crumb) if (c.st === 'ok' && ell(c.x, c.y, x, y) <= r + c.r) c.load += 0.7;
@@ -248,6 +265,15 @@
         return;
       }
       if (k === 'fire' && s === 'norm') { this.set(h, 'steam', 4); this.ev('steam', { x: h.x, y: h.y }); }
+    }
+    // Mondblume: bud = Knospe, open = blüht und heilt, wilt = verwelkt
+    bloom(m, st, dur) { m.st = st; m.t0 = this.sim.t; m.until = this.sim.t + dur; m.tk = this.sim.t + 0.5; if (st !== 'bud') this.ev('bloom', { x: m.x, y: m.y, st }); }
+    // Sprungpilz: im hohen Bogen zum eigenen Ziel, sonst irgendwohin; die Landung trifft Gegner daneben
+    hop(f, p) {
+      const S = this.sim, t = S.t, g = f.tgt && f.tgt.alive && !f.tgt.sh ? f.tgt : null, d = g ? Math.hypot(g.x - f.x, g.y - f.y) : 0; let [x, y] = S.randomSpot(24);
+      if (d > 34) [x, y] = S.clampXY(g.x - (g.x - f.x) / d * 14, g.y - (g.y - f.y) / d * 11, 0.95);
+      p.t0 = t; f.padT = t + 4; f.kb = null; f.dash = null; f.hop = { t0: t, t1: t + HOP, x0: f.x, y0: f.y, x, y }; f.flyUntil = Math.max(f.flyUntil || 0, t + HOP); f.busyUntil = Math.max(f.busyUntil || 0, t + HOP); this.ev('boing', { x: p.x, y: p.y });
+      this.later(t + HOP, () => { if (!f.alive) return; S.collide(f); S.clamp(f); this.ev('thump', { x: f.x, y: f.y }); for (const b of this.near(f.x, f.y, 22)) if (this.foe(f, b)) { this.hurt(b, 0.05, 'stomp', f); this.push(b, f.x, f.y, 12, f); } });
     }
     push(f, x, y, k, a) { const l = Math.hypot(f.x - x, f.y - y) || 1; this.sim.knock(f, (f.x - x) / l || 0.7, (f.y - y) / l, k, a); }
     ignite(g, a) { const t = this.sim.t; if (this.wx && this.wx.k === 'rain') { this.ev('douse', { x: g.x, y: g.y }); return; } g.st = 'burn'; g.t0 = t; g.until = t + 3.6; g.a = a; g.spread = t + 1.3; this.ev('ignite', { x: g.x, y: g.y }); }
@@ -270,12 +296,13 @@
     broken(o, a) {
       const t = this.sim.t, rnd = this.sim.rnd;
       if (o.boom) {
-        const r = o.small ? 20 : 32, pct = o.small ? 0.05 : 0.09, k = o.boom; this.ev('boom', { x: o.x, y: o.y, r, k });
-        for (const f of this.near(o.x, o.y, r)) { this.hurt(f, pct, 'blast', a); this.push(f, o.x, o.y, o.small ? 8 : 16, a); if (!f.alive) continue; if (k === 'fire') f.st.burn = { until: t + 3.2, src: a || null }; else if (k === 'ice') f.st.root = Math.max(f.st.root || 0, t + 1); else this.sim.paralyze(f, 2); }
+        const k = o.boom, sp = k === 'spore', r = o.small ? 20 : sp ? 28 : 32, pct = sp ? 0.05 : o.small ? 0.05 : 0.09; this.ev(sp ? 'puff' : 'boom', { x: o.x, y: o.y, r, k });
+        for (const f of this.near(o.x, o.y, r)) { this.hurt(f, pct, sp ? 'spore' : 'blast', a); this.push(f, o.x, o.y, o.small ? 8 : 16, a); if (!f.alive) continue; if (sp) f.st.conf = true; else if (k === 'fire') f.st.burn = { until: t + 3.2, src: a || null }; else if (k === 'ice') f.st.root = Math.max(f.st.root || 0, t + 1); else this.sim.paralyze(f, 2); }
         for (const p of this.sim.rocks) if (p !== o && p.hp > 0 && ell(p.x, p.y, o.x, o.y) <= r + p.r + 6) this.later(t + 0.18, () => { if (p.hp > 0) this.sim.hitObst(p, p.boom ? 999 : 60, a, k); });
         this.touch(k, o.x, o.y, r, a);
       }
       if (o.loot) this.drop(o.loot === 'berry' ? this.berry() : o.loot, o.x, o.y + 4);
+      if (o.kind === 'gshroom') { const x = o.x + (o.dir || 1) * 30, y = o.y; this.later(t + 0.35, () => this.clouds.push({ kind: 'sleep', x, y, r: 24, t0: this.sim.t, until: this.sim.t + 3, next: this.sim.t + 0.2 })); } // Riesenpilz: Sporenwolke dort, wo der Hut aufschlägt
       if (o.ghost) this.ghost(o.x, o.y, a);
       if (o.secret) { // versteckter Bereich
         const [sx, sy] = this.sim.clampXY(o.x, o.y + 6, 0.93); this.ev('reveal', { x: o.x, y: o.y, s: o.secret, kind: o.kind });
@@ -305,6 +332,11 @@
       } else if (k === 'arrows') this.arrows(null);
       else if (k === 'tide') this.tide = { t0: t, until: t + 7.5, ch: 0 };
       else if (k === 'sunbeam') { const [x, y] = S.randomSpot(30), [x2, y2] = S.randomSpot(30); this.beam = { x, y, x0: x, y0: y, x2, y2, r: 26, t0: t + 0.8, until: t + 7.5 }; }
+      else if (k === 'spores') for (let i = 0; i < 6; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.4, () => this.warn(x, y, 14, 1.2, 'spore', L => { // Sporenregen: trifft, bremst, jede zweite Spore wird ein kleiner Bovist
+        for (const f of L) if (f.ck !== 'grass') { this.hurt(f, 0.04, 'spore'); if (f.alive) f.st.slow = Math.max(f.st.slow || 0, S.t + 2); }
+        if (i % 2 === 0 && S.rocks.filter(o => o.kind === 'puff').length < 7 && this.free(x, y) && !S.rocks.some(o => ell(o.x, o.y, x, y) < o.r + 14)) S.rocks.push({ x, y, r: 5, kind: 'puff', hp: 40, maxHp: 40, t0: S.t, until: Infinity, obst: true, grow: true, boom: 'spore', small: true });
+      })); }
+      else if (k === 'wisps') for (let i = 0; i < 4; i++) { const [x, y] = S.randomSpot(40); this.wisps.push({ x, y, rx: 24 + rnd() * 16, ry: 18 + rnd() * 12, v: (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 0.5), ph: rnd() * 6.283, t0: t, until: t + WISP_DUR }); }
       else if (k === 'ghosts') { const G2 = S.rocks.filter(o => o.ghost); for (const o of G2.slice(0, 3)) this.ghost(o.x, o.y - 4, null); }
     }
     smash(x, y, r, k) { for (const o of [...this.sim.rocks]) if (o.hp > 0 && ell(o.x, o.y, x, y) <= r + o.r) this.sim.hitObst(o, 60, null, k); if (k) this.touch(k, x, y, r, null); }
@@ -344,9 +376,10 @@
         if (!(o.hp > 0)) { if (o.kind !== 'wmachine') continue; }
         if (o.kind === 'toxic') { if (o.nx == null) o.nx = t + 3 + S.rnd() * 3; if (o.nx <= t) { if (this.near(o.x, o.y, 40).length) { o.nx = t + 6; o.actT = t; this.clouds.push({ x: o.x, y: o.y, r: 24, t0: t, until: t + 2.6, next: t + 0.5 }); this.ev('toxic', { x: o.x, y: o.y }); } else o.nx = t + 0.6; } }
         else if (o.kind === 'vine') { if (o.nx == null) o.nx = t + 2 + S.rnd() * 3; if (o.nx <= t) { const f = this.near(o.x, o.y, 42).filter(f => f.k !== 'grass')[0]; if (f) { o.nx = t + 5; o.actT = t; o.tg = f; this.later(t + 0.45, () => { if (!f.alive || !(o.hp > 0) || ell(f.x, f.y, o.x, o.y) > 52) return; this.ev('vine', { x: f.x, y: f.y }); this.hurt(f, 0.04, 'vine'); if (f.alive) f.st.root = Math.max(f.st.root || 0, t + 1.5); }); } else o.nx = t + 0.5; } }
+        else if (o.kind === 'snapper') { if (o.nx == null) o.nx = t + 2 + S.rnd() * 3; if (o.nx <= t) { const f = this.near(o.x, o.y, 40).filter(f => f.k !== 'grass' && !(f.flyUntil > t))[0]; if (f) { o.nx = t + 5.5; o.actT = t; o.tg = f; this.later(t + 0.5, () => { if (!f.alive || !(o.hp > 0) || ell(f.x, f.y, o.x, o.y) > 50) return; this.ev('bite', { x: f.x, y: f.y }); this.hurt(f, 0.06, 'bite'); if (f.alive) this.push(f, o.x, o.y, 24, null); }); } else o.nx = t + 0.5; } } // Schnappblume
         else if (o.kind === 'magnet' && o.act > t) for (const f of al) { const d = ell(f.x, f.y, o.x, o.y); if (d > 78 || d < 20 || (f.kb && f.kb.until > t)) continue; const v = (f.ck === 'metal' ? 34 : 17) * dt / d; this.shift(f, (o.x - f.x) * v, (o.y - f.y) * v); }
       }
-      for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + 1; for (const f of this.near(c.x, c.y, c.r)) if (f.ck !== 'grass') { const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
+      for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + (c.kind ? 0.5 : 1); for (const f of this.near(c.x, c.y, c.r)) if (f.ck !== 'grass') { if (c.kind === 'sleep') { f.st.slow = Math.max(f.st.slow || 0, t + 1.5); continue; } const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
       // Geysire
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
       if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy' || f.elite)) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
@@ -364,6 +397,11 @@
       }
       if (this.tide) { const T = this.tide; if (T.until <= t) this.tide = null; else for (const f of al) if (this.inTide(f.x, f.y)) { f.st.slow = Math.max(f.st.slow || 0, t + 0.4); if (T.ch > t && (f.tideZ || 0) <= t) { f.tideZ = t + 0.6; this.hurt(f, 0.03, 'shock', T.a); } } }
       if (this.beam) { const b = this.beam; if (b.until <= t) this.beam = null; else if (t >= b.t0) { const q = (t - b.t0) / (b.until - b.t0); b.x = b.x0 + (b.x2 - b.x0) * q; b.y = b.y0 + (b.y2 - b.y0) * q; if ((b.nx || 0) <= t) { b.nx = t + 1; for (const f of this.near(b.x, b.y, b.r)) S.heal(f, Math.round(f.maxHp * 0.03)); } } }
+      for (const m of this.moon) { // Mondblumen: blühen im Wechsel, heilen 3 % pro Sekunde
+        if (m.until <= t) { if (m.st === 'bud') this.bloom(m, 'open', 5); else this.bloom(m, 'bud', 8 + S.rnd() * 4); }
+        if (m.st === 'open' && m.tk <= t) { m.tk = t + 1; for (const f of this.near(m.x, m.y, m.r)) S.heal(f, Math.round(f.maxHp * 0.03)); }
+      }
+      if (this.wisps.length) this.wisps = this.wisps.filter(w => { if (w.until <= t) return false; if (t - w.t0 < 0.6) return true; const p = wispAt(w, t), f = al.find(f => f.alive && ell(f.x, f.y, p.x, p.y) < 13); if (!f) return true; this.ev('wisp', p); S.heal(f, Math.round(f.maxHp * 0.05)); f.st.haste = Math.max(f.st.haste || 0, t + 4); return false; }); // Irrlichter: wer eins berührt, bekommt Tempo und etwas Heilung
       // Geister jagen
       for (let i = this.ghosts.length - 1; i >= 0; i--) {
         const g = this.ghosts[i]; if (g.until <= t) { this.ghosts.splice(i, 1); continue; } if (t - g.t0 < 0.6) continue;
@@ -388,6 +426,9 @@
         if (A.ports && !(f.portT > t) && !(f.dash && f.dash.until > t)) for (const p of A.ports) { const i = ell(f.x, f.y, ...p.a) < 8 ? 1 : ell(f.x, f.y, ...p.b) < 8 ? 2 : 0; if (i) { const [x, y] = i === 1 ? p.b : p.a, s = f.tgt && f.tgt.alive ? Math.sign(f.tgt.x - x) || 1 : 1; this.ev('port', { x0: f.x, y0: f.y, x, y, c: p.c }); [f.x, f.y] = S.clampXY(x + s * 10, y + 4, 0.98); f.portT = t + 5; f.kb = null; break; } }
         if (A.sw && t - this.swT > 9 && ell(f.x, f.y, A.sw.x, A.sw.y) < 9) { this.swT = t; this.ev('switch', { x: A.sw.x, y: A.sw.y }); if (A.sw.act === 'arrows') { this.arrows(f); for (const h of this.haz) if (h.k === 'spikes') this.set(h, 'down', 5); } else this.totem(f); }
         for (let i = this.picks.length - 1; i >= 0; i--) { const p = this.picks[i]; if (p.until <= t) { this.picks.splice(i, 1); continue; } if (t - p.t0 > 0.4 && this.canTake(f, p) && ell(f.x, f.y, p.x, p.y) < 12) { this.picks.splice(i, 1); this.take(f, p.k); } }
+        if (f.hop) { const h = f.hop, q = Math.min(1, (t - h.t0) / (h.t1 - h.t0)); f.x = h.x0 + (h.x - h.x0) * q; f.y = h.y0 + (h.y - h.y0) * q; if (q >= 1) f.hop = null; }
+        else for (const p of this.pads) if (t - p.t0 > PAD_CD && !(f.padT > t) && t - f.enterT > 1 && ell(f.x, f.y, p.x, p.y) < p.r) { // Eisenkugel und Elite sind zu schwer, Schwebende und Springende berühren ihn nicht
+          if (f.elite || f.item === 'heavy') { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
         if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
@@ -403,6 +444,7 @@
       const A = this.A, t = this.sim.t;
       if (A.levels) return waypoint(A, f.x, f.y, b.x, b.y);
       if (A.ports && !(f.portT > t)) { const d = Math.hypot(b.x - f.x, b.y - f.y); for (const p of A.ports) for (const [u, v] of [[p.a, p.b], [p.b, p.a]]) if (Math.hypot(u[0] - f.x, u[1] - f.y) + Math.hypot(v[0] - b.x, v[1] - b.y) + 24 < d * 0.7) return u; }
+      if (this.pads.length && f.trig <= 60 && !(f.padT > t) && !f.elite && f.item !== 'heavy' && Math.hypot(b.x - f.x, b.y - f.y) > 80) for (const p of this.pads) if (t - p.t0 > PAD_CD && Math.hypot(p.x - f.x, p.y - f.y) < 40) return [p.x, p.y]; // Nahkämpfer nehmen gern den Sprungpilz
       return [b.x, b.y];
     }
     // Nahkampf reicht nicht durch Mauern
@@ -423,12 +465,14 @@
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const low = f.hp < f.maxHp * 0.6;
       let g = null, gd = low ? 70 : 34; for (const p of this.picks) { if (!this.canTake(f, p)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
+      for (const w of this.wisps) { const p = wispAt(w, t), d = Math.hypot(p.x - f.x, p.y - f.y); if (d < Math.min(gd, 40)) { gd = d; g = p; } }
+      if (!g && low) for (const m of this.moon) if (m.st === 'open' && m.until > t + 1) { const d = Math.hypot(m.x - f.x, m.y - f.y); if (d < 80 && d > 8) g = m; }
       if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < 80 && d > 8) g = h; }
       if (g) { const d = Math.hypot(g.x - f.x, g.y - f.y) || 1; vx = vx * 0.35 + (g.x - f.x) / d; vy = vy * 0.35 + (g.y - f.y) / d; }
       return [vx, vy];
     }
     // steht der Punkt sicher über einer Fläche (Scholle)?
-    safe(f) { const s = this.A.slab; return !!s && inHaz(slabAt(s, this.sim.t), f.x, f.y); }
+    safe(f) { if (f.hop) return true; const s = this.A.slab; return !!s && inHaz(slabAt(s, this.sim.t), f.x, f.y); }
     // nach dem Laufen: Mauern und Treppenseiten sind zu, sonst an der Kante entlanggleiten
     walls(f, ox, oy) { const A = this.A; if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
     // Rückstoß: von oben nach unten fällt man, von unten prallt man ab
@@ -451,6 +495,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

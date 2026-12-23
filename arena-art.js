@@ -469,7 +469,7 @@
     }
   };
   const bgCache = {};
-  const bg = id => bgCache[id] || (bgCache[id] = PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }));
+  const bg = id => bgCache[id] || (bgCache[id] = ARENAS[id].hd ? root.ArenaHD.bg(id) : PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }));
 
 
   // ======== Sprites: einmal gezeichnet, dann nur noch kopiert ========
@@ -572,7 +572,7 @@
   }
 
   // ---- Teleporter ----
-  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'] };
+  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'] };
   function drawPort(g, [x, y], c, t) {
     const P = PORT[c]; g.disc(x, y, 12, P[3], 7.5); g.disc(x, y, 10, P[2], 6); lit(g, () => al(g, 0.22 + 0.08 * Math.sin(t * 3 + x), () => g.disc(x, y, 15, P[1], 10)));
     for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const a = t * 2.4 + k * 2.094 + i * 0.26, r = 9.5 * (1 - i / 10); g.R(i < 3 ? P[1] : P[0], x + Math.cos(a) * r, y + Math.sin(a) * r * 0.62, i < 5 ? 2 : 1, 1); }
@@ -604,6 +604,7 @@
   const HTOP = { coil: 44, mirror: 38, wmachine: 44, crypt: 32, cell: 30 };
   // zeichnet Objekte dieser Datei; false = battle.js zeichnet selbst
   function object(g, o, t) {
+    if (g.hd && root.ArenaHD.object(g, o, t)) return true;
     const k = o.kind, hit = o.hitT != null && t - o.hitT < 0.15, x = Math.round(o.x) + (hit ? Math.round(Math.sin(t * 80) * 1.5) : 0), y = Math.round(o.y), ctx = g.ctx;
     if (k === 'toxic') drawToxic(g, o, x, y, t); else if (k === 'vine') drawVine(g, o, x, y, t);
     else {
@@ -743,7 +744,7 @@
   // ======== Ebenen beim Zeichnen ========
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
   function under(g, t) {
-    const S = g.sim, A = S.arena, E = S.env, id = S.arenaId, V = g.view; if (!E) return; g.windy = !!E.gust; g.burnOver = null;
+    const S = g.sim, A = S.arena, E = S.env, id = S.arenaId, V = g.view; if (!E) return; if (g.hd) { root.ArenaHD.under(g, t); return; } g.windy = !!E.gust; g.burnOver = null;
     if (AMB[id]) AMB[id](g, t, V);
     for (const h of E.haz) drawHaz(g, h, t, id);
     if (A.slab) { const s = AR.slabAt(A.slab, t); put(g, spr('slab', 36, 26, 18, 13, (R, disc) => { disc(0, 2, 14, '#5a1408', 8); disc(0, 1, 13, '#1a1214', 8); disc(0, -1, 13, '#4a3c3c', 7.4); disc(-2, -2, 10, '#64524e', 5); R('#8a7468', -8, -5, 6, 1); R('#1a1214', 2, -4, 1, 6); R('#1a1214', -5, 1, 6, 1); }), s.x, s.y + Math.sin(t * 2) * 0.6); }
@@ -781,7 +782,8 @@
     if (E.beam && t >= E.beam.t0 - 0.6) { const b = E.beam, k = Math.min(1, (t - b.t0 + 0.6) / 0.6, (b.until - t) / 0.8); lit(g, () => al(g, 0.12 * Math.max(0, k), () => { ctx.fillStyle = '#ffe88a'; ctx.beginPath(); ctx.moveTo(b.x - 30, V.y); ctx.lineTo(b.x - 4, V.y); ctx.lineTo(b.x + b.r, b.y); ctx.lineTo(b.x - b.r, b.y); ctx.closePath(); ctx.fill(); })); }
     if (g.rows) for (const r of g.rows) { const q = (t - r.t0) / 0.45; if (q > 1) continue; for (let i = 0; i < 5; i++) { const x = r.dir > 0 ? V.x - 20 - i * 26 + q * (V.w + 150) : V.x + V.w + 20 + i * 26 - q * (V.w + 150), y = r.y - 11 + (i % 3) * 3; g.R('#6a4424', x - 7, y, 14, 1); g.R('#e8e8f4', x + r.dir * 7, y - 1, 3, 3); g.R('#d83a3a', x - r.dir * 8, y - 1, 3, 3); } }
     if (g.beams) for (const b of g.beams) { const q = (t - b.t0) / b.dur; if (q > 1) continue; al(g, 1 - q, () => { if (b.bolt) g.boltPx(b.x0, b.y0, b.x, b.y, b.P, 2, b.seed + Math.floor(t * 30)); else { g.linePx(b.x0, b.y0, b.x, b.y, b.P[2], 4); g.linePx(b.x0, b.y0, b.x, b.y, b.P[1], 2); g.linePx(b.x0, b.y0, b.x, b.y, '#ffffff', 1); } }); }
-    if (E.wx) weather(g, E.wx, t, V);
+    if (g.hd) root.ArenaHD.over(g, t); // HD-Arena: fallende Sporen, Irrlichter
+    if (E.wx && !(g.hd && root.ArenaHD.weather(g, E.wx, t, V))) weather(g, E.wx, t, V);
     if (E.gust) weather(g, E.gust, t, V);
     if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.tw(s) * 2, x = V.x + V.w / 2, y = V.y + V.h * 0.19, k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) { ctx.save(); ctx.globalAlpha = fo; ctx.translate(Math.round(x - w / 2), Math.round(y)); ctx.scale(2, 2); g.txt(s, 0, 0, '#ffffff'); ctx.restore(); } }
   }
@@ -811,21 +813,28 @@
   // schwarzer Kartenschatten für „fällt durch den Boden“ usw. regelt battle.js
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff' };
-  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'] };
+  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0' };
+  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
     const EL = ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'];
     switch (ev.v) {
-      case 'event': case 'weather': g.title = { s: ev.n, t0: t, c: TITLE_C[ev.k] || '#ffffff' }; if (ev.k === 'quake') { shake(1.4, 3); } break;
+      case 'event': case 'weather': g.title = { s: ev.n, t0: t, c: TITLE_C[ev.k] || '#ffffff' }; if (ev.k === 'quake') { shake(1.4, 3); } if (ev.k === 'spores') g.sporeT = t; break;
       case 'impact': {
         const k = ev.kind; if (k === 'meteor') { shake(0.3, 4); glow(24, '#ff6a1f', '#fff36b', 0.45); g.decal('fire', x, y + 2, 16, 6); g.burst(x, y - 4, 34, ['#ffb02e', '#ff6a1f', '#3a1a10', '#fff36b'], 90, 0.8, 120, 2); }
         else if (k === 'icicle') { glow(15, '#9fe7ff', '#ffffff'); g.burst(x, y - 6, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 70, 0.6, 130, 2); shake(0.12, 2); }
         else if (k === 'rock') { g.burst(x, y - 4, 24, ['#8a7868', '#5a4a40', '#2a211c', '#c8b8a0'], 60, 0.7, 140, 2); shake(0.18, 2); g.decal('fighting', x, y + 2, 10, 5); }
+        else if (k === 'spore') { glow(17, '#ff7ae0', '#ffffff', 0.45); g.burst(x, y - 4, 24, ['#ffffff', '#ffc4f0', '#ff7ae0', '#a8fff0'], 55, 0.8, -10, 2); }
         else if (k === 'bolt') { g.beams = g.beams || []; g.beams.push({ x0: x + (Math.random() - 0.5) * 40, y0: g.view.y, x, y, P: EL, t0: t, dur: 0.28, bolt: true, seed: Math.random() * 99 }); glow(18, '#ffe14d', '#ffffff'); g.flashUntil = t + 0.06; g.flashCol = '#fffbe0'; g.burst(x, y - 4, 16, ['#ffe14d', '#ffffff'], 70, 0.4, 40); g.decal('electric', x, y + 2, 10, 4); }
         break; }
       case 'arrowfly': g.rows = (g.rows || []).filter(r => t - r.t0 < 0.5); g.rows.push({ y: ev.y, dir: ev.dir, t0: t }); break;
       case 'boom': { const P = { fire: ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f'], ice: ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], electric: EL }[ev.k]; shake(0.28, 3); glow(ev.r, P[2], P[0], 0.4); g.burst(x, y - 8, 40, P, 100, 0.7, 60, 2); g.strikes.push({ vis: 'boom', k: ev.k, x, y, r: ev.r, t0: t, dur: 0.5 }); g.decal(ev.k, x, y + 2, ev.r * 0.7, 6); g.num(x, y - 34, 'BUMM!', P[1]); break; }
+      case 'puff': shake(0.18, 2); glow(ev.r, '#ff7ae0', '#ffffff', 0.55); g.burst(x, y - 8, 46, ['#ffffff', '#ffc4f0', '#ff7ae0', '#ffe89a'], 74, 1, -12, 2); g.num(x, y - 28, 'PUFF!', '#ffb0ec'); break;
+      case 'bloom': if (ev.st === 'open') { glow(26, '#a8c8ff', '#ffffff', 0.8); g.burst(x, y - 4, 18, ['#ffffff', '#cfe0ff', '#b0ffcf'], 34, 0.9, -24); } else { g.burst(x, y - 6, 14, ['#7a6248', '#4a3a34', '#ff9a3c'], 28, 0.7, 40); g.num(x, y - 20, 'VERWELKT', '#c8a88a'); } break;
+      case 'boing': glow(18, '#ffb040', '#ffffff', 0.4); g.burst(x, y - 4, 18, ['#ffe28a', '#ffffff', '#ffb947'], 60, 0.5, 60); g.num(x, y - 22, 'BOING!', '#ffd05a'); break;
+      case 'thump': shake(0.16, 3); glow(20, '#ffe28a', '#ffffff', 0.35); g.burst(x, y, 24, ['#6cd0a0', '#2f8a7a', '#ffe28a', '#ffffff'], 62, 0.6, 90, 2); g.decal('fighting', x, y + 2, 10, 4); g.num(x, y - 34, 'RUMMS!', '#ffcc33'); break;
+      case 'bite': shake(0.12, 2); g.burst(x, y - 12, 20, ['#ff5a94', '#ffffff', '#9affb8'], 64, 0.5, 60, 2); g.num(x, y - 34, 'HAPPS!', '#ff8ab4'); break;
+      case 'wisp': glow(18, '#8affe0', '#ffffff', 0.5); g.burst(x, y - 12, 20, ['#ffffff', '#8affe0', '#9ad8ff'], 46, 0.7, -24); g.num(x, y - 34, 'IRRLICHT!', '#a8fff0'); break;
       case 'reveal': shake(0.4, 3); g.burst(x, y - 12, 44, RUB[ev.kind] || ['#8a8a8a', '#5a5a5a', '#bababa'], 80, 0.9, 130, 2); glow(26, '#ffe88a', '#ffffff', 0.9); g.title = { s: ev.s === 'spring' ? 'HEILQUELLE ENTDECKT!' : 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; break;
       case 'ignite': g.burst(x, y - 6, ev.small ? 10 : 20, ['#fff36b', '#ffb02e', '#ff6a1f'], 40, 0.6, -30); if (!ev.small) g.num(x, y - 22, 'ES BRENNT!', '#ff9a3c'); break;
       case 'douse': smoke(g, x, y - 6, 14); g.burst(x, y - 6, 10, ['#8fd3ff', '#e6f7ff'], 40, 0.4, 80); break;
