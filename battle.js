@@ -110,7 +110,7 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.45, mult: 0.95, pull: 34, from: 'proj', vis: 'zHole', cdAdd: 0.5 },
       { n: 'Nachtfall', arch: 'multi', range: 90, r: 40, cnt: 8, sr: 12, gap: 0.08, fall: 0.18, delay: 0.4, mult: 0.45, drop: 'claw', vis: 'claws', darken: 1.6, final: { r: 36, mult: 0.5, knock: 14, vis: 'darkPulse' }, shake: 0.25 },
-      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 45.5, dur: 3.6, tick: 0.4, mult: 0.75, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
+      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 45.5, dur: 4, tick: 0.4, mult: 0.75, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
@@ -295,7 +295,7 @@
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
-    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 14, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15, cdAdd: 1 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg
+    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15, cdAdd: 1 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg (Elite: ein Viertel der KP, sie haben vierfache)
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.55, mult: 1.05, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, r: 31.8, chargeT: 2, hover: true, delay: 0.45, mult: 2.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt; ganze Arena · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
@@ -1553,7 +1553,7 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
-            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(d.hpDmg / 0.9, a.hp) : a.dmg * d.mult, d, { fx: 0.8, small: true });
+            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(d.hpDmg / 0.9, a.elite ? a.hp / 4 : a.hp) : a.dmg * d.mult, d, { fx: 0.8, small: true });
             if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
