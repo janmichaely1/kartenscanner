@@ -1489,13 +1489,14 @@ Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 // Abklingzeit einer Attacke ohne bestimmte Karte (Rückzug 2), schon mit allen Aufschlägen
 const clCdTxt = (k, def) => 'Abklingzeit ca. ' + Battle.cdFor(2.8 * (k === 'normal' ? 0.85 : 1), def, 2).toFixed(1).replace('.', ',') + ' s';
 const clMvName = mv => { const d = Battle.atk(mv.k, mv.tier, mv.v); return d ? d.n : '?'; };
-// Teambooster: Name, Erklärung, Symbol
+// Traineritems (bis v301 „Teambooster“): Name, Erklärung, Symbol
 const clIsPika = c => /\bpikachu\b/i.test(String(c?.en || c?.name || '')); // jede Fassung: Pikachu, Pikachu-ex, V, VMAX, Ashs Pikachu, Pikachu & Zekrom …
 const clBoostName = b => b.k === 'energy' ? (TYPE_DE[b.t] || b.t) + '-Energie' : b.k === 'tm' ? 'TM: ' + clMvName(b.move) : CL.BOOSTS[b.k]?.n || b.k;
 const clBoostDesc = b => b.k === 'energy' ? 'Attacken vom Typ ' + (TYPE_DE[b.t] || b.t) + (b.t === 'Water' ? ' (auch Eis)' : '') + ' machen 10 % mehr Schaden. Mehrere Energien addieren sich.'
   : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v) }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
-// Teambooster-Wahl (v279): Bildschirm in zwei gleich große Hälften geteilt, jede Hälfte ist der Knopf. Je Hälfte: Symbol, Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
+// Traineritem-Wahl (v307): zwei gleich große Hälften, im Hochformat oben und unten, im Querformat links und rechts. Jede Hälfte ist der Knopf,
+// hat ihr eigenes Licht und zeigt das Item als 3D-Körper (evfx.js). Dazu Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
 const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', pin: '#c48cff', cross: '#c98a4a' };
 const clBoostCol = b => b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
@@ -1503,27 +1504,34 @@ function clTmFacts(mv) {
   const D = { k: mv.k, tier: mv.tier, ...Battle.atk(mv.k, mv.tier, mv.v) }, x = Battle.brief(D);
   return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + esc(f) + '</span>').join('')]].filter(f => f[1]).map(f => '<i>' + f[0] + '</i><span>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
 }
-// TM lernen (Event und Teambooster): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte
+// TM lernen (Event und Traineritem): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte
 const clTmScene = (mv, body) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv) + '</div><div class="evBody">' + body + '</div></div>'; };
 function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
-function clBoostShort(b, r) { // [Name, groß, Text, gilt]
+function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
   if (b.k === 'energy') { const n = (r.boosts || []).filter(x => x.k === 'energy' && x.t === b.t).length;
-    return [clBoostName(b), '+10 % Schaden', 'für alle ' + (b.t === 'Water' ? 'Wasser- und Eis' : TYPE_DE[b.t] || b.t) + '-Attacken' + (n ? '<br>Du hast schon ' + n + ', zusammen +' + (n + 1) * 10 + ' %' : ''), 'Ganzer Run']; }
-  if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move), 'Für 1 Pokémon'];
-  return { candy: ['Sonder\u00adbonbons', '+3 Level', 'frei auf deine Pokémon verteilen', 'Sofort'], pika: ['Kugelblitz', '−25 % Abklingzeit', 'für alle deine Pikachu', 'Ganzer Run'],
-    pin: ['Schillerpin', '4-mal so oft', 'schillernde Karten in der Auswahl', 'Ganzer Run'], cross: ['Wegekreuz', '2 Arenen zur Wahl', 'bei jedem Arenawechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
+    return [clBoostName(b), '+10 %', 'Schaden für ' + (b.t === 'Water' ? 'Wasser- und Eis' : TYPE_DE[b.t] || b.t) + '-Attacken' + (n ? '<em>Zusammen +' + (n + 1) * 10 + ' %</em>' : ''), 'Ganzer Run']; }
+  if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move), 'Für 1 Pokémon'];
+  return { candy: ['Sonder\u00adbonbons', '+3', 'Level, frei verteilbar', 'Sofort'], pika: ['Kugelblitz', '−25 %', 'Abklingzeit für alle Pikachu', 'Ganzer Run'],
+    pin: ['Schillerpin', '4×', 'so oft schillernde Karten', 'Ganzer Run'], cross: ['Wegekreuz', '2', 'Arenen zur Wahl bei jedem Wechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
 }
-const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '"><div class="evBody"><div class="boTop"><h3>Teambooster</h3><p class="evSub">Tippe auf eine Hälfte.</p></div><div class="boHalf">' +
-  offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="boI">' + clBoostIcon(b, 'boostBig') + '</span><b>' + n + '</b><strong>' + k + '</strong><span class="boD">' + d + '</span><span class="boG">' + g + '</span></button>'; }).join('') + '</div></div></div>';
+// Licht und Körper je Traineritem: [Effekt, Farbe, zweite Farbe]
+const TI_TYPE = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Fairy: 'fairy', Colorless: 'normal' };
+const TI_FX = { candy: ['level', '#3f9bf0', '#bfe6ff'], pika: ['bolt', '#ffc81e', '#ffffff'], pin: ['pack', '#b06aff', '#ff9ae0'], cross: ['sky', '#e0a050', '#ffffff'] };
+const clTiLook = b => { const k = b.k === 'energy' ? TI_TYPE[b.t] || 'normal' : b.k === 'tm' ? b.move.k : null, f = k ? EV_FX[k] || EV_FX.normal : TI_FX[b.k] || TI_FX.pin;
+  return { mode: f[0], item: b.k, a: k ? (b.k === 'energy' && !['Darkness', 'Colorless'].includes(b.t) ? ClArt.EN_COL[b.t] : f[2] || Battle.COL[k]) : f[1], b: k ? f[1] : f[2], sym: b.k === 'energy' ? ClArt.energySym(b.t) : '' }; };
+const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '</figure>';
+const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '"><div class="evBody tiBody"><div class="tiHead"><h3>Traineritem</h3><p>Wähle eins.</p></div><div class="tiHalf' + (offer.length < 2 ? ' one' : '') + '">' +
+  offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="tiI">' + clBoostIcon(b) + '</span><span class="tiT' + (b.k === 'tm' ? ' tiTm' : '') + '"><b>' + n + '</b><strong>' + k + '</strong><span class="tiD">' + d + '</span><span class="tiG">' + g + '</span></span></button>'; }).join('') + '</div></div></div>';
+let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
 function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
-// gleiche Booster zusammenfassen (z. B. 3× Feuer-Energie)
+// gleiche Traineritems zusammenfassen (z. B. 3× Feuer-Energie)
 function clBoostGroups(r) {
   const g = [];
   for (const b of r.boosts || []) { const key = b.k + ':' + (b.t || '') + (b.move ? b.move.k + b.move.tier : ''), x = g.find(y => y.key === key); if (x) x.n++; else g.push({ key, b, n: 1 }); }
   return g;
 }
-const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Booster: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
+const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Traineritem: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
 // ---------- Cardlocke: Vollbild-Oberfläche ----------
 // Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Log,
 // Schaden, Trainerkarte, Aktionsleiste und Team-Porträts. Antippen einer Karte zeigt alle Infos. Im Querformat links und rechts der Arena.
@@ -1663,7 +1671,7 @@ const CL_SHIELD = clIco('<path d="M16 3.5 27 7v8c0 7-4.6 11.4-11 14C9.6 26.4 5 2
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Teambooster', CL_ICO.boost, (r?.boosts || []).length || ''],
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''],
     ['foe', clDmgFoe ? 'Schaden der Gegner wird gezeigt, antippen für dein Team' : 'Schaden deines Teams wird gezeigt, antippen für die Gegner', clDmgFoe ? CL_ICO.dmgE : CL_ICO.dmgP, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'foe' && clDmgFoe ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'foe' ? clDmgFoe : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
@@ -1677,7 +1685,7 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Teambooster', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer', ki: 'Schritte der KI' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer', ki: 'Schritte der KI' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
@@ -1723,7 +1731,7 @@ function clSheetBody() {
   }
   if (k === 'boost') {
     const g = clBoostGroups(r);
-    return '<h3>Teambooster</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span></div></div>').join('') : '<p class="muted">Noch keine. Booster gibt es für besondere Siege, sie gelten für den ganzen Run.</p>');
+    return '<h3>Traineritems</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span></div></div>').join('') : '<p class="muted">Noch keine. Traineritems gibt es für besondere Siege, die meisten gelten für den ganzen Run.</p>');
   }
   if (k === 'dmg') {
     if (clFightOn) return clDmgLiveHtml(P); // im Kampf nur der Live-Schaden, nicht mehr der letzte Kampf
@@ -2077,9 +2085,9 @@ function clRender() {
     }
     return clPopSet(p);
   }
-  if (r.phase === 'boost' && r.boost) { // Teambooster: groß als Pop-up, 2 zur Wahl
+  if (r.phase === 'boost' && r.boost) { // Traineritem: Szene über den ganzen Bildschirm, 2 zur Wahl
     const bs = r.boost, first = !bs.seen;
-    if (bs.candy) p = '<div class="boostHead">' + clBoostIcon({ k: 'candy' }, 'boostBig') + '</div><h3>Sonderbonbons: noch ' + bs.candy + '</h3><p class="muted">Tippe eine Karte an: +1 Level pro Bonbon. Du kannst auch mehrere an dieselbe geben.</p>' + clTeamList(s, 'data-candy');
+    if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', clTiFig('candy'), 'Sonderbonbons', 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', '', clEvTeam(s, 'data-candy')) + '</div>';
     else if (bs.tm) {
       const m = clTmRepl != null && CL.at(r, clTmRepl);
       p = '<div class="ev">' + clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P), true)) + '</div>';
@@ -2098,8 +2106,8 @@ function clRender() {
   }
   if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   if (r.phase === 'fight' && r.arenaChoice) { // Wegekreuz: Arena wählen
-    p = '<div class="boostHead">' + clBoostIcon({ k: 'cross' }, 'boostBig') + '</div><h3>Wegekreuz</h3><p class="muted" style="text-align:center">Die Arena wechselt. Wohin geht es?</p><div class="boostPick">' +
-      r.arenaChoice.map(id => { const a = Battle.ARENAS[id]; return '<button data-arena="' + id + '"><span class="arenaEm">' + a.em + '</span><b>' + esc(a.n) + '</b><span class="muted">' + clArenaTags(a) + '</span></button>'; }).join('') + '</div>';
+    p = '<div class="ev">' + clEvScene('cross', '#e0a050', clTiFig('cross'), 'Wegekreuz', 'Wohin geht es?', '', '<div class="evWays arWays">' +
+      r.arenaChoice.map(id => { const a = Battle.ARENAS[id]; return '<button data-arena="' + id + '"><span class="arenaEm">' + a.em + '</span><b>' + esc(a.n) + '</b><span>' + clArenaTags(a) + '</span></button>'; }).join('') + '</div>') + '</div>';
     return clPopSet(p, true);
   }
   if (r.phase === 'fight') { // nächster Kampf
@@ -2195,7 +2203,7 @@ const EV_CARDS = {
 const TR_FULL = { volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
 const clFullImg = k => '<img alt="" src="' + (TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : esc(CL.TRAINERS[k].img)) + '">';
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], wheel: ['party', '#ff6ac0'], booster: ['pack', '#ffffff'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], wheel: ['party', '#ff6ac0'], booster: ['pack', '#ffffff'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß' };
@@ -2243,10 +2251,18 @@ function clEvBg() { // Hintergrund zur gerade sichtbaren Szene
   b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); const [h1, h2] = (x.dataset.halves || '').split(','); b.style.setProperty('--h1', h1 || ''); b.style.setProperty('--h2', h2 || h1 || '');
   $('clPop').style.setProperty('--t0', (-performance.now() / 1000).toFixed(2) + 's'); // die Karte wiegt beim Neuzeichnen weiter, statt zu springen
 }
+function clTiFx(x, b) { // Traineritem-Wahl: zwei Hälften mit je eigenem Licht und 3D-Item, die Blitznaht läuft leicht schräg dazwischen
+  const L = [...x.querySelectorAll('[data-boost]')], O = cur?.cardlocke?.boost?.offer || []; if (!L.length || !O.length) return EvFx.hide();
+  const R = L.map(e => e.getBoundingClientRect()), hoch = R.length > 1 && R[1].top > R[0].top + 4;
+  const duo = L.map((e, i) => { const q = e.querySelector('.tiI').getBoundingClientRect(); return { ...clTiLook(O[+e.dataset.boost]), x: (q.left + q.width / 2 - b.left) / b.width, y: (q.top + q.height / 2 - b.top) / b.height, i: q.width / 2, tx: i ? -1 : 1, ty: 0 }; });
+  const cut = R.length < 2 ? null : hoch ? [0.5, (R[0].bottom + R[1].top - 2 * b.top) / 2 / b.height, -0.075, 1] : [(R[0].right + R[1].left - 2 * b.left) / 2 / b.width, 0.5, 1, 0.09];
+  $('clx').classList.toggle('noFx', !EvFx.show($('evFx'), { duo, cut, key: 'boost' + O.map(o => o.k + (o.t || o.move?.k || '')).join() }));
+}
 function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
-  const f = EV_FX[x.dataset.fx], b = $('evBg').getBoundingClientRect(), h = (x.querySelector('.evHero') || x.querySelector('.tmDisc'))?.getBoundingClientRect();
+  const b = $('evBg').getBoundingClientRect(); if (x.dataset.ev === 'boost' && b.width) return clTiFx(x, b);
+  const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   if (!f || !h || !b.width) return EvFx.hide();
-  const ok = EvFx.show($('evFx'), { mode: f[0], a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
+  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.ev), i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
   $('clx').classList.toggle('noFx', !ok);
 }
 // Urlauberin: 2 Events zur Wahl
@@ -2389,7 +2405,7 @@ function clFightEnd(s, sm) {
     const neu = won && !s.kiVon && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
     clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg gegen ' : 'Niederlage gegen ') + esc(t.n) + '!</b><br>' + esc(t.n) + ': „' + esc(won ? tk.win : tk.lose) + '“<br>' +
       (won ? 'Deine ' + mine.length + ' Kämpfer steigen ein Level.' : 'Deine ' + mine.length + ' Kämpfer verlieren ein Level.') +
-      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (neu ? '<br>🔓 Neuer Trainer freigeschaltet: ' + esc(t.n) + '!' : '') + (rr.boost ? '<br>🏆 Teambooster freigeschaltet!' : '') };
+      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (neu ? '<br>🔓 Neuer Trainer freigeschaltet: ' + esc(t.n) + '!' : '') + (rr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
     clBanner(won ? 'Sieg' : 'Niederlage', neu ? t.n + ' ist jetzt frei' : 'Rivale ' + t.n, won ? 'win' : 'lose');
     save(); return clRender();
   }
@@ -2408,7 +2424,7 @@ function clFightEnd(s, sm) {
       (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') +
       (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' : '') + (r.arenaChoice ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich die nächste Arena.' : '') +
       (wr.careBack || []).map(b => '<br>🏡 ' + esc(PM[b.id]?.name || '') + ' ist aus der Pension zurück: +' + b.n + ' Level (jetzt Lv ' + b.level + ')' + (b.bank ? ', wartet im Pokéball.' : '.')).join('') +
-      (wr.boost ? '<br>🏆 Teambooster freigeschaltet!' : '') };
+      (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
     clBanner('Sieg', gym ? gym.badge : 'Stufe ' + stage + ' geschafft', 'win');
   } else {
     const arOld = r.arena, out = CL.afterLoss(r, Math.random), arNew = r.arena !== arOld && Battle.ARENAS[r.arena], cross = !!r.arenaChoice && out !== 'over';
@@ -2489,7 +2505,9 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     if (CL.giveBerry(r, r.event.sel, +d.beer)) { clMsg = { html: ClArt.itemIcon(k, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' bekommt ' + esc(CL.ITEMS[k].n) + '.' }; if (CL.berriesDone(r)) CL.endEvent(r); }
   }
   else if (d.boost != null && r.phase === 'boost' && r.boost) {
-    const bo = r.boost.offer[+d.boost];
+    const bo = r.boost.offer[+d.boost], ms = d.now ? 0 : EvFx.take(+d.boost);
+    if (clTiT) return;
+    if (ms) { b.closest('.evx').classList.add('took'); clTiT = setTimeout(() => { clTiT = 0; const q = $('clPop').querySelector('[data-boost="' + d.boost + '"]'); if (q && r.phase === 'boost' && cur?.cardlocke === r) { q.dataset.now = '1'; q.click(); } }, ms); return; } // die gewählte Hälfte füllt erst den Bildschirm
     if (bo && CL.chooseBoost(r, +d.boost) && !r.boost?.candy && !r.boost?.tm) clMsg = { cls: 'win', html: clBoostIcon(bo, 'msgIco') + ' <b>' + esc(clBoostName(bo)) + '</b>: ' + esc(clBoostDesc(bo)) };
   } else if (d.candy != null && r.boost?.candy) {
     const m = CL.at(r, +d.candy); if (m && CL.useCandy(r, +d.candy)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' };

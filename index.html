@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 306</p>
+  <p class="ver">Version 307</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -695,22 +695,32 @@ button.mv.on{border-color:var(--acc)}
 #clx .evShelf{display:grid;gap:6px}#clx #clPop .evShelf button{display:flex;align-items:center;gap:12px;height:auto;min-height:62px;padding:7px 12px;text-align:left;background:rgba(24,8,8,.78);border-color:#a03a38}
 #clx .evShelf svg{flex:none;width:44px;height:44px;filter:drop-shadow(0 3px 3px #000a)}#clx .evShelf button>span{min-width:0;display:flex;flex-direction:column;gap:2px;font:500 13px/1.3 Archivo,system-ui,sans-serif;color:#e5dcc6;overflow-wrap:break-word}#clx .evShelf b{font:700 16px/1.2 Archivo,system-ui,sans-serif;color:#fff}
 #clx .evMoves{display:grid;gap:6px}
-/* Teambooster (v279): zwei gleich große Hälften, jede ist der Knopf */
-#clx .evx[data-ev="boost"],#clx.wide .evx.evx[data-ev="boost"]{grid-template:minmax(0,1fr)/minmax(0,1fr);padding:0}#clx .boTop{text-align:center;padding:4px 0 2px}#clx .boTop p{margin-top:3px!important}
-#clx .boHalf{flex:1 0 auto;display:grid;grid-template:auto auto auto minmax(0,1fr) auto/repeat(2,minmax(0,1fr))}
-#clx #clPop .boHalf button{grid-row:1/-1;display:grid;grid-template-rows:subgrid;row-gap:9px;justify-items:center;align-items:center;min-width:0;height:auto;min-height:0;padding:14px 12px 16px;text-align:center;font:500 14px/1.35 Archivo,system-ui,sans-serif;color:#f1eadb;background:none;border:0;border-image:none;box-shadow:none;border-radius:0}
-#clx #clPop .boHalf button+button{border-left:2px solid #ecc665}#clx #clPop .boHalf button:active,#clx #clPop .boHalf .kiPick{background:color-mix(in srgb,var(--bc) 34%,transparent)}
-#clx .boHalf button>*{min-width:0;max-width:100%}#clx .boI{display:block}#clx .boI svg{display:block;width:112px;height:112px}
-#clx .boHalf b{font:700 20px/1.15 Cinzel,Georgia,serif;color:#fff3cf;overflow-wrap:break-word;hyphens:auto;text-shadow:0 2px 0 #000}#clx .boHalf strong{font:800 18px/1.2 Archivo,system-ui,sans-serif;color:color-mix(in srgb,var(--bc) 45%,#fff);text-wrap:balance}#clx .boHalf strong small{font-size:13.5px;font-weight:700}
-#clx .boD{align-self:start;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
-#clx .boG{padding:5px 12px;font-weight:700;font-size:13px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid color-mix(in srgb,var(--bc) 60%,#fff)}
-#clx.wide.low .boI svg{width:64px;height:64px}#clx.wide.low #clPop .boHalf button{row-gap:5px;padding:6px 22px 8px}
+/* Traineritem (v307): zwei gleich große Hälften, jede ist der Knopf. Licht und 3D-Item zeichnet evfx.js in #evFx, ohne WebGL steht das Symbol da */
+#clx .evx[data-ev="boost"],#clx.wide .evx.evx[data-ev="boost"]{grid-template:minmax(0,1fr)/minmax(0,1fr);gap:0;padding:0}
+#clx .tiBody{gap:0}#clx .tiBody>.tiHead{margin-top:0!important}#clx.wide .tiBody>.tiHalf{margin-bottom:0}
+#clx .tiHead{position:relative;z-index:1;display:flex;align-items:baseline;justify-content:center;gap:4px 12px;flex-wrap:wrap;padding:4px 8px 0}#clx #clPop .tiHead h3{margin:0;font-size:27px;line-height:1.1;color:#fff3cf;text-shadow:0 2px 0 #000,0 0 18px #000}#clx #clPop .tiHead p{margin:0;font-weight:600;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000}
+#clx .tiHalf{flex:1 0 auto;display:grid;grid-auto-rows:minmax(0,1fr)}
+#clx #clPop .tiHalf button{position:relative;display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);align-items:center;gap:12px;width:100%;min-width:0;height:auto;min-height:0;margin:0;padding:16px 10px;text-align:left;font:500 15px/1.35 Archivo,system-ui,sans-serif;color:#fff;background:none;border:0;border-image:none;box-shadow:none;border-radius:0}
+#clx #clPop .tiHalf button+button{grid-template-columns:minmax(0,57fr) minmax(0,43fr)}#clx .tiHalf button+button .tiI{order:2}
+#clx .tiI{display:block;width:min(100%,250px);aspect-ratio:1;margin:auto}#clx .tiI svg{display:block;width:100%;height:100%;visibility:hidden}#clx.noFx .tiI svg{visibility:visible}#clx .tmDisc{visibility:hidden}#clx.noFx .tmDisc{visibility:visible}
+#clx .tiT{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-shadow:0 1px 3px #000,0 0 12px #000}#clx .tiT b{max-width:100%;font:700 23px/1.1 Cinzel,Georgia,serif;color:#fff3cf;overflow-wrap:break-word;hyphens:auto;text-shadow:0 2px 0 #000,0 0 14px #000}
+#clx .tiT strong{font:900 52px/1 Archivo,system-ui,sans-serif;letter-spacing:-.03em;color:color-mix(in srgb,var(--bc) 38%,#fff)}#clx .tiT strong small{font:700 14.5px/1.3 Archivo,system-ui,sans-serif;letter-spacing:0}#clx .tiT.tiTm strong{font-size:14.5px;letter-spacing:0}
+#clx .tiD{max-width:100%;font-weight:600;overflow-wrap:break-word;hyphens:auto;text-wrap:balance}#clx .tiD em{display:block;margin-top:3px;font-style:normal;color:color-mix(in srgb,var(--bc) 45%,#fff)}
+#clx .tiG{margin-top:5px;padding:4px 11px;font-weight:700;font-size:13px;text-shadow:none;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid color-mix(in srgb,var(--bc) 60%,#fff)}
+#clx .tiD .tmF{text-wrap:wrap;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}#clx .tiD .tmF>*{margin:0;font-size:13.5px;line-height:1.3}#clx .tiD .tmF i{font-weight:600}
+#clx #clPop .tiHalf button:active .tiT,#clx #clPop .tiHalf .kiPick .tiT{transform:scale(1.03)}#clx .tiT{transition:transform .12s}
+#clx .took .tiT,#clx .took .tiHead{opacity:0;transition:opacity .18s}
+#clx .evHero .tiFig{--h:auto;width:min(100cqh,72cqw,300px);margin:auto}
+#clx.wide .tiHead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px;padding-left:24px}#clx.wide #clPop .tiHead h3{text-align:right}#clx.wide #clPop .tiHead p{text-align:left}
+#clx.wide .tiHalf{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}#clx.wide .tiHalf.one{grid-template-columns:minmax(0,1fr)}#clx.wide #clPop .tiHalf button{padding:8px 26px 8px 6px}#clx.wide #clPop .tiHalf button+button{padding:8px 6px 8px 34px}
+@media (max-height:700px){#clx .tiT b{font-size:19px}#clx .tiT strong{font-size:38px}#clx #clPop .tiHead h3{font-size:21px}#clx #clPop .tiHalf button{padding-top:8px;padding-bottom:8px;gap:9px}#clx .tiT{gap:2px}#clx .tiD .tmF>*{font-size:12.5px}#clx .tiG{margin-top:3px;font-size:12px;padding:3px 9px}}
+@media (min-width:1000px){#clx .tiT b{font-size:30px}#clx .tiT strong{font-size:72px}#clx .tiT{font-size:18px}#clx .tiD .tmF>*{font-size:16px}}
+#clx .arWays .arenaEm{font-size:44px}
 /* TM (v279): Tabelle mit dem Wichtigsten. In der Hälfte steht das Wort über dem Wert, im Kopf der Szene daneben */
 #clx .tmF{display:grid;gap:1px 0;text-align:left}#clx .tmF i{font:700 11.5px/1.3 Archivo,system-ui,sans-serif;font-style:normal;color:color-mix(in srgb,var(--bc,var(--ec)) 45%,#fff)}#clx .tmF>span{margin-bottom:7px;font-weight:600;overflow-wrap:break-word;hyphens:auto}#clx .tmF>span>span{display:block}
-#clx .boHalf .boD:has(.tmF){justify-self:stretch;padding:0 4px;text-wrap:wrap}
 #clx .tmHead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;padding-top:6px}#clx .tmDisc{width:76px;height:76px;filter:drop-shadow(0 4px 8px #0009)}#clx #clPop .tmHead h3{margin:0;text-align:left;font-size:26px;line-height:1.1;color:#fff3cf;text-shadow:0 2px 0 #000;overflow-wrap:break-word;hyphens:auto}#clx #clPop .tmHead p{margin:4px 0 0;font-weight:700;color:color-mix(in srgb,var(--ec) 55%,#fff)}
 #clx .tmHead .tmF{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);gap:0;padding:4px 12px;background:rgba(10,8,14,.62);border:1px solid color-mix(in srgb,var(--ec) 45%,#555)}#clx .tmHead .tmF>*{margin:0;padding:6px 0;font-size:14.5px;line-height:1.3;border-top:1px solid rgba(255,255,255,.13)}#clx .tmHead .tmF>:nth-child(-n+2){border-top:0}#clx .tmHead .tmF i{font-weight:600}#clx .tmHead .tmF i::after{content:"";display:inline-block;width:16px}
-#clx.wide .boD .tmF{grid-template-columns:auto auto;justify-content:center;gap:3px 16px}#clx.wide .boD .tmF>*{margin:0;font-size:13.5px;line-height:1.35}#clx .tmHead .tmF>span{color:#fff}
+#clx .tmHead .tmF>span{color:#fff}
 #clx .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:12px}#clx .tmx .evBody>:last-child{margin-bottom:auto}
 @media (max-height:700px){#clx:not(.wide) .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:6px}#clx:not(.wide) .tmHead{gap:4px 10px;padding-top:0}#clx:not(.wide) .tmDisc{width:48px;height:48px}#clx:not(.wide) #clPop .tmHead h3{font-size:20px}#clx:not(.wide) .tmHead .tmF>*{padding:3px 0;font-size:12.5px}}
 /* Querformat und große Bildschirme: Karte links, Text und Auswahl rechts */
@@ -761,8 +771,8 @@ button.mv.on{border-color:var(--acc)}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
 /* Hintergrund je Event */
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
-#evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg[data-ev="boost"] #evFx{display:none}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}
-#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{background:linear-gradient(90deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50%)}#clx #evBg[data-ev="boost"]::after{background:linear-gradient(rgba(6,4,10,.62) 0,rgba(6,4,10,.12) 34%,rgba(6,4,10,.6))}
+#evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}
+#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
 #clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}
@@ -1068,9 +1078,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=2"></script>
 <script src="battle.js?v=166"></script>
-<script src="clart.js?v=14"></script>
-<script src="evfx.js?v=1"></script>
-<script src="cardlocke.js?v=66"></script>
+<script src="clart.js?v=15"></script>
+<script src="evfx.js?v=2"></script>
+<script src="cardlocke.js?v=67"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
@@ -1079,6 +1089,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=10"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=126"></script>
+<script src="app.js?v=127"></script>
 </body>
 </html>

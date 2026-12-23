@@ -1,5 +1,8 @@
 /* Hintergrund-Effekte der Events und Arenakämpfe (v299): ein kleiner WebGL-Shader je Szene, z. B. Flammen, Wasserlicht, Blitze, Portal, Kristall.
    EvFx.show(canvas, { mode, a, b, x, y, key }): a/b = Farben (#rrggbb), x/y = Mitte der Karte (0..1, y von oben), key = Szene (neuer key startet den Auftritt neu).
+   Traineritems (v307): { duo: [{ mode, item, a, b, x, y, i, sym, tx, ty }, …], cut: [x, y, nx, ny], key } = zwei Hälften mit je eigenem Licht und einem 3D-Item, dazwischen eine Blitznaht.
+   item allein geht auch mit einer Szene: { mode, item, a, b, x, y, i, key }. i = halbe Größe des Items in CSS-Pixeln, sym = Typ-Symbol (SVG, weiß auf schwarz), tx/ty = Richtung zum Text (wird dunkler).
+   EvFx.take(0 | 1): Die gewählte Hälfte füllt den Bildschirm, ihr Item kommt nach vorn.
    EvFx.hide() hält alles an. Ohne WebGL bleibt der Farbverlauf aus index.html stehen. */
 (function (root) {
   'use strict';
@@ -93,29 +96,109 @@ float ed=smoothstep(.0,.012,b-a);if(a<b){vec3 P=ro+rd*a;vec3 rf=reflect(rd,na),r
 float fr=.06+.94*pow(1.-abs(dot(rd,na)),4.);vec3 in1=env(refract(r3,-n3,1.3)+n3*.4)*.75+env(r3)*.65+env(rr)*.35;float co=vn(P.xy*3.+T*.6)*vn(Q.yz*4.-T*.5);in1+=mix(A,B,.45)*exp(-length(P+rr*.7)*2.6)*.75+B*pow(co,2.)*1.1;vec3 g=mix(in1*mix(vec3(1),A*1.4+.05,.75),env(rf)+.12,fr);g+=mix(B,vec3(1),.5)*smoothstep(.022,0.,a-e2)*.4;float gl=pow(max(dot(rf,normalize(vec3(-.4,.7,-.6))),0.),40.);g+=vec3(1)*gl*1.6;c=mix(c,g,ed);}
 c+=mix(A,vec3(1),.3)*exp(-abs(r-.28)*6.)*.13;return c;}`
   };
+  // Sonderbonbons: Winkel steigen auf wie ein Level-Aufstieg
+  FX.level = `vec3 fx(vec2 p,vec2 uv){vec3 c=mix(A*.55,A*.07+vec3(.004,.008,.03),smoothstep(0.,1.5,length(p)));c+=mix(A,vec3(1),.35)*rays(p,2.4,.12)*exp(-length(p)*1.5)*.6;for(int i=0;i<3;i++){float k=float(i),sc=1.5+k*1.1;vec2 g=p*sc;float cx=floor(g.x+.5);float h=h1(cx+k*13.);g.y-=T*(.55+h*.5)*(1.+k*.3)+h*9.;vec2 f=vec2(g.x-cx,fract(g.y)-.5);float id=h2(vec2(cx,floor(g.y))+k*5.);float v=abs(f.y+abs(f.x)*.75-.1);float m=smoothstep(.075,.045,v)*smoothstep(.33,.30,abs(f.x))*step(.45,id);c+=mix(A,vec3(1),.45)*m*(.5-.12*k)*(.5+.5*smoothstep(-.5,.5,f.y+.2));}return c+vec3(.9,.97,1.)*(dots(p,7.,1.1,.06,2.)*.8+glint(p,4.,.4,3.));}`;
+  // Items als kleine 3D-Körper, im Schein ihrer Hälfte
+  const LIT = `
+uniform float I; uniform float Q; uniform float U; uniform float P; uniform vec2 D; uniform vec4 C; uniform float V; uniform sampler2D Y;
+vec3 iEnv(vec3 d){vec3 c=mix(vec3(.05,.04,.08),vec3(.42,.46,.58),smoothstep(-.4,1.,d.y));c+=vec3(1.7,1.65,1.55)*smoothstep(.80,.93,dot(d,normalize(vec3(-.55,.72,.5))));c+=vec3(.7)*smoothstep(.10,.03,abs(d.x-.62))*smoothstep(-.3,.3,d.y);c+=mix(A,vec3(1),.15)*1.5*smoothstep(.35,1.,dot(d,normalize(vec3(.7,-.45,-.1))));return c;}
+`;
+  const MARCH = `
+vec4 item(vec2 q){if(dot(q,q)>1.5)return vec4(0);vec3 ro=vec3(0,0,5.),rd=normalize(vec3(q,-5.));float t=3.8,d=1.,mn=9.;for(int i=0;i<60;i++){d=iMap(ro+rd*t);mn=min(mn,d);if(d<.0015||t>6.4)break;t+=d*.8;}
+float px=1.6/I;if(d>.01)return vec4(mix(A,vec3(1),.3)*(.16*exp(-mn*5.)+.10*exp(-mn*22.))*smoothstep(1.22,.7,length(q)),0.);vec3 p=ro+rd*t;vec2 e=vec2(.0025,-.0025);vec3 n=normalize(e.xyy*iMap(p+e.xyy)+e.yyx*iMap(p+e.yyx)+e.yxy*iMap(p+e.yxy)+e.xxx*iMap(p+e.xxx));
+float me=0.,ro2=.0;vec3 al=iMat(p,n,me,ro2);vec3 L=normalize(vec3(-.5,.75,.6));float df=max(dot(n,L),0.),ao=clamp(iMap(p+n*.14)/.14,0.,1.)*.6+.4;float fr=pow(1.-max(dot(n,-rd),0.),4.);
+vec3 c=al*(1.-me)*(df*1.15+.30+.25*n.y)*ao+al*(1.-me)*A*.35*max(-n.y,0.)+al*me*(.16+.34*df)*ao;c+=iEnv(reflect(rd,n))*mix(vec3(.05+.75*fr)*(1.-ro2),al*(1.+fr),me)*mix(ao,1.,.3);c+=mix(A,vec3(1),.3)*fr*.8;return vec4(c,1);}`;
+  const ITEM = {
+    // Glaskugel mit dem Typ-Symbol darin
+    energy: `float iS(vec2 u){return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?0.:texture2D(Y,u).r;}
+vec4 item(vec2 q){float r=.9,l=length(q);float px=1.5/I;vec3 gl=mix(A,vec3(1),.25)*.05/(abs(l-r)+.09)*smoothstep(1.35,.9,l);if(l>r+px)return vec4(gl,0.);vec2 m=q/r;float z=sqrt(max(0.,1.-dot(m,m)));vec3 n=vec3(m,z);float w=.35*sin(T*.9);vec2 k=m*(.82+.30*(1.-z));k.x=k.x/cos(w)+.10*w;k.y+=.02*sin(T*1.3);vec2 u=vec2(k.x,-k.y)*.72+.5;
+float s=iS(u),g=0.;for(int i=0;i<8;i++){float a=float(i)*.785;g+=iS(u+vec2(cos(a),sin(a))*.075)+iS(u+vec2(cos(a+.4),sin(a+.4))*.035);}g/=16.;float sh=iS(u+vec2(-.018,-.03));
+float f=fbm(k*2.2+vec2(T*.15,-T*.3)+fbm(k*3.-T*.2));vec3 c=mix(A*.42,mix(A,B,.10)*1.15,smoothstep(.25,.75,f))*(.62+.62*smoothstep(.7,-.9,m.y));c=mix(c,A*.12,smoothstep(.78,1.,length(m))*.55);c+=mix(A,B,.4)*pow(max(0.,dot(n,normalize(vec3(.35,-.8,.35)))),3.)*1.25;c*=1.-.55*g*(1.-s);c=mix(c,A*.08,sh*(1.-s)*.75);c=mix(c,mix(vec3(1),B,.12)*(1.02+.12*sin(T*2.)),s*.97);c+=mix(A,vec3(1),.4)*g*.22;
+float fr=pow(1.-z,2.6);vec3 e=iEnv(reflect(vec3(0,0,-1),n));c+=e*(.035+.8*fr);c+=mix(A,vec3(1),.35)*fr*.55;c+=vec3(1)*smoothstep(.035,.0,abs(length(m-vec2(.06,-.02))-.88))*smoothstep(.2,1.,-n.y*.9+n.x*.3)*.6;return vec4(c,smoothstep(px,-px,l-r));}`,
+    // TM: Scheibe, die im Licht schillert
+    tm: `vec3 iR(vec3 p){p.yz=rot(-.62+.16*sin(T*.8))*p.yz;p.xz=rot(.50*sin(T*.63+.6))*p.xz;return p;}
+float iMap(vec3 p){p=iR(p);float r=length(p.xy);float d=max(r-.95,abs(p.z)-.022);d=max(d,.13-r);float h=length(vec2(r-.40,p.z*1.2))-.035;return min(d-.008,h);}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);float r=length(p.xy);float a=atan(p.y,p.x)+T*.9;me=.30;ro=.55;vec2 t=vec2(-p.y,p.x)/r;float ph=(t.x*.8+t.y*.35)+sin(T*.63+.6)*.5;float u=fract(ph*1.15+r*.55);vec3 rb=clamp(abs(mod(u*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);float sp=pow(abs(cos(atan(p.y,p.x)-.9-sin(T*.63+.6)*1.1)),7.);
+vec3 c=mix(A,vec3(.70,.74,.84),.18)*.62;c=mix(c,rb*.95+A*.15,sp*.8);c+=vec3(1)*pow(sp,5.)*.5;c*=.92+.08*sin(r*150.);if(r<.42){me=.25;float k=step(.5,fract(a*.4775));c=mix(mix(A,vec3(.02),.72),mix(A,vec3(1),.35),k*step(.27,r)*step(r,.36));}if(r<.23){me=.9;c=vec3(.75,.78,.85);}if(r>.905){me=.8;c=mix(A,vec3(1),.5);}return c;}`+'MARCH',
+    // Sonderbonbon im gedrehten Papier
+    candy: `vec3 iR(vec3 p){p.xy=rot(.42+.10*sin(T*.9))*p.xy;p.xz=rot(.30*sin(T*.7))*p.xz;return p;}
+float iMap(vec3 w){vec3 p=iR(w);float a=T*.8;vec3 q=p;q.yz=rot(a)*q.yz;float b=(length(q/vec3(.50,.43,.43))-1.)*.42;float x=abs(q.x),s=clamp((x-.44)/.50,0.,1.);float an=atan(q.z,q.y),r=length(q.yz);float R=mix(.085,.40,pow(s,1.25))+.055*s*cos(an*8.);float sh=abs(r-R+.02)-.022;float f=max(sh,max(.42-x,x-.93-.035*cos(an*8.)));float nk=length(vec2(x-.47,r-.085))-.035;f=min(f,nk);float k=clamp(.5+.5*(f-b)/.05,0.,1.);return (mix(f,b,k)-.05*k*(1.-k))*.62;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);p.yz=rot(T*.8)*p.yz;me=.0;ro=.0;float x=abs(p.x);if(x>.45){ro=.2;me=.35;float s=(x-.45)/.5;return mix(A*1.1,vec3(.85,.95,1.),.25+.35*s);}float an=atan(p.z,p.y);float st=smoothstep(-.12,.12,sin(an*3.+p.x*7.5));return mix(A*vec3(.45,.75,1.1),vec3(1.,.98,.94),st);}`+'MARCH',
+    // Schillerpin: geschliffener Goldstern mit Edelstein
+    pin: `vec3 iR(vec3 p){p.xz=rot(.65*sin(T*.8))*p.xz;p.yz=rot(.16*sin(T*.57+1.))*p.yz;return p;}
+float iSt(vec2 p,float r,float rf){const vec2 k1=vec2(.809016994375,-.587785252292),k2=vec2(-.809016994375,-.587785252292);p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
+float iMap(vec3 w){vec3 p=iR(w);float s=iSt(p.xy,.93,.52);float d=max((s+abs(p.z)*1.15)*.62,abs(p.z)-.40)-.012;float g=(length(p*vec3(1,1,.60))-.262);return min(d,g)*.9;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);if(length(p*vec3(1,1,.60))<.275){me=.35;ro=0.;return mix(A,B,.25)*1.1;}float s=iSt(p.xy,.93,.52);me=.80;ro=.1;return mix(vec3(1.,.70,.20),vec3(1.,.92,.62),smoothstep(-.06,0.,s));}`+'MARCH',
+    // Wegekreuz: Wegweiser aus Holz
+    cross: `vec3 iR(vec3 p){p.xz=rot(.38*sin(T*.6)-.12)*p.xz;p.yz=rot(-.06)*p.yz;return p;}
+float iAr(vec3 p,float L){float d=max(abs(p.y)-.165,max(p.x+abs(p.y)*.9-L,-p.x-.50));return (length(max(vec2(d+.03,abs(p.z)-.045),0.))+min(max(d+.03,abs(p.z)-.045),0.)-.025);}
+float iMap(vec3 w){vec3 p=iR(w);float b=length(p.xz)-.075-.006*vn(vec2(p.y*7.,atan(p.z,p.x)*3.));b=max(b,abs(p.y+.02)-.92);float tp=length(p-vec3(0,.92,0))-.105;vec3 a=p-vec3(.02,.52,.10);a.xy=rot(.07)*a.xy;vec3 c=p-vec3(-.02,.08,.10);c.x=-c.x;c.xy=rot(.05)*c.xy;float g=length((p-vec3(0,-1.02,0))*vec3(1,2.4,1))-.52+.03*sin(p.x*22.)*sin(p.z*19.);return min(min(min(b,tp),min(iAr(a,.80),iAr(c,.80))),g*.4)*.85;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.75;if(p.y<-.72&&length(p.xz)>.09)return mix(vec3(.16,.42,.12),vec3(.45,.72,.22),vn(p.xz*16.));if(p.y>.83){me=.9;ro=.1;return vec3(1.,.76,.3);}bool u=p.y>.30;vec2 q=u?vec2(p.x,p.y-.52):vec2(-p.x,p.y-.08);if(abs(p.x)<.09&&p.z<.06)q=p.yx*.6;if(p.z>.04&&length(q-vec2(-.02,0.))<.035){me=.9;ro=.2;return vec3(.95,.85,.6);}float g=vn(vec2(q.x*2.5,q.y*26.)+vn(q*5.)*1.6);vec3 c=mix(vec3(.62,.34,.13),vec3(.98,.68,.34),g);if(!u)c*=vec3(.92,.80,.72);return c*(.8+.2*vn(q*vec2(6.,70.)));}`+'MARCH',
+    // Kugelblitz: glühende Kugel, um die Funken schlagen
+    pika: `float iB(vec2 q,float sd){float a=atan(q.y,q.x)/6.2832+.5,t=floor(T*9.+sd*3.),r=length(q);float n=(vn(vec2(a*9.+t*3.,sd*7.))-.5)*.30+(vn(vec2(a*31.+t*5.,sd*5.))-.5)*.13;n*=smoothstep(0.,.06,a)*smoothstep(1.,.94,a);float on=smoothstep(.45,.75,vn(vec2(a*4.+t*1.7,sd*11.)));return (.0085/(abs(r-.80-n)+.006))*on;}
+vec4 item(vec2 q){float r=.66,l=length(q),px=1.5/I;float arc=iB(q,1.)+iB(q*rot(2.1),2.)+iB(q*rot(4.),3.)*.8;vec3 gl=vec3(1.,.72,.12)*(.10/(max(l-r,0.)+.13))*smoothstep(1.3,.7,l)*.75+(vec3(1.,.95,.6)*arc*.8+vec3(1.,.8,.2)*arc*.4)*smoothstep(1.25,1.,l);if(l>r+px)return vec4(gl,0.);vec2 m=q/r;float z=sqrt(max(0.,1.-dot(m,m)));vec3 n=vec3(m,z);vec2 k=m/(.45+z)+vec2(T*.12,0);float f=fbm(k*2.+fbm(k*2.6-T*.5)*1.6);float ve=smoothstep(.10,0.,abs(f-.5));vec3 c=mix(vec3(.98,.42,.02),vec3(1.,.86,.18),smoothstep(-.8,.9,m.y+.7*(f-.5)));c+=vec3(1.,.95,.7)*ve*.55*z;c+=vec3(1.,.9,.5)*pow(z,3.)*.35;float fr=pow(1.-z,2.4);c+=iEnv(reflect(vec3(0,0,-1),n))*(.14+.5*fr);c+=vec3(1.,.85,.3)*fr*.8;c+=vec3(1.,.95,.7)*arc*.35;return vec4(c,smoothstep(px,-px,l-r));}`
+  };
+  for (const k in ITEM) ITEM[k] = ITEM[k].replace('MARCH', MARCH);
+  const MAIN2 = `
+void main(){vec2 g=gl_FragCoord.xy;float sd=0.,e=1e3;
+if(C.w!=0.){vec2 o=g-C.xy*R;vec2 n=vec2(cos(C.z),sin(C.z));float al=dot(o,vec2(-n.y,n.x))/P;sd=dot(o,n)/P;sd+=((vn(vec2(al*.022,floor(T*7.)*3.))-.5)*15.+(vn(vec2(al*.09,floor(T*11.)*5.))-.5)*6.)+V;if(sd*C.w<0.)discard;e=abs(sd);}
+vec2 p=(g-F*R)/U;vec3 c=fx(p,g/R);float r=length(p*vec2(1.,.9)),w=K*2.2;c+=mix(A,vec3(1),.5)*exp(-pow((r-w)*7.,2.))*exp(-K*2.2)*1.3;
+c*=mix(1.,.20,smoothstep(.25,.95,dot(p,D)));c*=mix(1.,.55,smoothstep(.75,.1,r)*.6);
+float k=1.-exp(-K*7.)*cos(K*11.);vec2 q=(g-F*R)/(I*max(k,.02));q.y-=.035*sin(T*1.6);vec4 t=item(q);
+c=t.a>0.?mix(c,t.rgb,t.a)+(t.a<1.?t.rgb*(1.-t.a)*.0:vec3(0)):c+t.rgb;
+float m=max(c.r,max(c.g,c.b)),x=(1.-exp(-m*1.75))/max(m,.001);vec3 tm=mix(c*x,vec3(m*x),smoothstep(1.1,3.,m)*.6);c=mix(tm,clamp(c,0.,1.),t.a*.75);
+if(C.w!=0.){float fl=.75+.25*sin(T*31.)*sin(T*17.);c+=vec3(1.,.93,.72)*(1.9/(e+.9))*fl+mix(vec3(1.,.78,.3),A,.45)*(exp(-e/9.)*.55+exp(-e/34.)*.22);}
+c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,K);c+=(h2(g+fract(T))-.5)*.02;gl_FragColor=vec4(c,1);}`;
   const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}';
   const hex = h => { const n = parseInt(String(h || '#8fa8ff').slice(1, 7), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-  let gl = null, cv = null, dead = false, prog = {}, cur = null, raf = 0, last = 0, start = 0, slow = 0, q = 1;
+  let gl = null, cv = null, dead = false, prog = {}, tex = {}, took = null, cur = null, raf = 0, last = 0, start = 0, slow = 0, q = 1;
+  const TAKE = 620; // Millisekunden, bis die gewählte Hälfte den Bildschirm füllt
   const still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function init(c) {
     if (gl && cv === c) return true; if (dead) return false;
     cv = c; gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
     if (!gl) { dead = true; return false; }
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); prog = {}; cancelAnimationFrame(raf); raf = 0; c.style.opacity = 0; });
-    c.addEventListener('webglcontextrestored', () => { prog = {}; buf(); if (cur) loop(); });
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); prog = {}; tex = {}; cancelAnimationFrame(raf); raf = 0; c.style.opacity = 0; });
+    c.addEventListener('webglcontextrestored', () => { prog = {}; tex = {}; buf(); if (cur) loop(); });
     buf(); return true;
   }
   function buf() { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
-  function get(mode) {
+  // Typ-Symbol als Bild für die Glaskugel; bis es geladen ist, bleibt es schwarz (= kein Symbol)
+  function symbol(svg) {
+    if (tex[svg]) return tex[svg];
+    const t = tex[svg] = gl.createTexture(), im = new Image(), set = src => { gl.bindTexture(gl.TEXTURE_2D, t); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+    set(null); if (!svg) return t;
+    im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(im, 0, 0, 256, 256); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return t;
+  }
+  function get(mode, item) {
+    const src = item ? HEAD + FX[mode].replace('float h=p.y+1.02-.62*abs(p.x);', 'float h=max(p.y+1.02-.62*abs(p.x),.45);') /* Flammen füllen auch eine ganze Hälfte */.replace('vec2(.34,.44)', 'vec2(9.)').replace('vec2(.40,.475)', 'vec2(9.)') /* ohne Hintergrund-Mond, dort steht Text */ + LIT + ITEM[item] + MAIN2 : HEAD + FX[mode] + MAIN; if (item) mode += '+' + item;
     if (prog[mode] !== undefined) return prog[mode];
     const P = gl.createProgram();
-    for (const [t, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, HEAD + FX[mode] + MAIN]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(P, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) root.EvFx.err = mode + ': ' + gl.getShaderInfoLog(s); }
+    for (const [t, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, src]]) { const s = gl.createShader(t); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(P, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) root.EvFx.err = mode + ': ' + gl.getShaderInfoLog(s); }
     gl.bindAttribLocation(P, 0, 'p'); gl.linkProgram(P);
     if (!gl.getProgramParameter(P, gl.LINK_STATUS)) return prog[mode] = null;
-    const u = {}; for (const n of ['R', 'F', 'T', 'K', 'S', 'A', 'B']) u[n] = gl.getUniformLocation(P, n);
+    const u = {}; for (const n of ['R', 'F', 'T', 'K', 'S', 'A', 'B', 'I', 'Q', 'U', 'P', 'D', 'C', 'V', 'Y']) u[n] = gl.getUniformLocation(P, n);
     return prog[mode] = { P, u };
   }
+  function drawItems(now) { // eine oder zwei Hälften, jede mit eigenem Licht und 3D-Item
+    const s = Math.min(root.devicePixelRatio || 1, 1.5) * q, W = cv.clientWidth, H = cv.clientHeight, w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s)), L = cur.duo || [cur];
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h);
+    const t = (now - start) / 1000, T = took ? Math.min(1, (now - took.t) / TAKE) : 0, e = T * T * (3 - 2 * T);
+    for (let i = 0; i < L.length; i++) {
+      const o = L[i], G = get(o.mode, o.item); if (!G) { cv.style.opacity = 0; return false; }
+      const me = took && took.i === i, u = G.u, x = me ? o.x + (0.5 - o.x) * e : o.x, y = me ? o.y + (0.44 - o.y) * e : o.y;
+      gl.useProgram(G.P); gl.uniform2f(u.R, w, h); gl.uniform2f(u.F, x, 1 - y); gl.uniform1f(u.T, t % 600 + 7); gl.uniform1f(u.K, still() ? 9 : Math.max(0, t - i * 0.16)); gl.uniform1f(u.S, 1); gl.uniform3fv(u.A, hex(o.a)); gl.uniform3fv(u.B, hex(o.b || o.a));
+      gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
+      const c = cur.cut; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
+      if (o.item === 'energy') { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
+      if (took && !me && T >= 1) continue; gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    cv.style.opacity = 1; return true;
+  }
   function draw(now) {
+    if (cur.duo || cur.item) return drawItems(now);
     const G = get(cur.mode); if (!G) { cv.style.opacity = 0; return false; }
     // Kristall scharf, weiche Effekte in halber Auflösung; ist das Gerät zu langsam, wird es gröber
     const s = (cur.mode === 'gem' ? Math.min(root.devicePixelRatio || 1, 1.5) : 0.75) * q, w = Math.max(1, Math.round(cv.clientWidth * s)), h = Math.max(1, Math.round(cv.clientHeight * s));
@@ -138,12 +221,14 @@ c+=mix(A,vec3(1),.3)*exp(-abs(r-.28)*6.)*.13;return c;}`
     raf = requestAnimationFrame(step);
   }
   root.EvFx = {
-    FX, err: '',
+    FX, ITEM, err: '',
     show(c, o) {
-      if (!FX[o.mode] || !init(c)) return false;
-      const neu = !cur || cur.key !== o.key; cur = o; if (neu) { start = performance.now(); c.style.opacity = 0; }
+      if ((o.duo || [o]).some(x => !FX[x.mode] || x.item && !ITEM[x.item]) || !init(c)) return false;
+      const neu = !cur || cur.key !== o.key; cur = o; if (neu) took = null; if (neu) { start = performance.now(); c.style.opacity = 0; }
       if (neu || !raf) loop(); return true;
     },
-    hide() { cur = null; cancelAnimationFrame(raf); raf = 0; }
+    // gewählte Hälfte nach vorn holen; gibt die Dauer in ms zurück (0 = ohne Animation)
+    take(i) { if (!cur || !cur.duo || !raf || still() || took) return 0; took = { i, t: performance.now() }; return TAKE; },
+    hide() { cur = null; took = null; cancelAnimationFrame(raf); raf = 0; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

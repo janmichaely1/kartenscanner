@@ -427,7 +427,7 @@
     if (wasGym) popFind(run);
     run.phase = wasGym ? (run.event ? 'event' : 'fight') : 'pick';
     let boost = null;
-    if (wasGym || wasElite) { // Teambooster: 2 zur Wahl, danach geht es normal weiter
+    if (wasGym || wasElite) { // Traineritem: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
     }
     return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow };
@@ -530,7 +530,7 @@
     const e = run.event; if (!e || e.type !== 'rival' || !e.team) return false;
     run.rival = { tr: e.tr, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight'; return true;
   }
-  // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Teambooster. Niederlage: Kämpfer −1 Level, kein Leben weg.
+  // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Traineritem. Niederlage: Kämpfer −1 Level, kein Leben weg.
   function afterRival(run, res, won, rnd) {
     const pick = new Set(run.rival.pick || []), levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
@@ -748,7 +748,7 @@
     return true;
   }
 
-  // Teambooster (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
+  // Traineritems, intern boost (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
   const BOOSTS = {
     energy: { n: 'Energie', d: 'Attacken dieses Typs machen 10 % mehr Schaden (stapelbar).' },
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },

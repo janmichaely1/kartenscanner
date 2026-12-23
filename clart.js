@@ -162,7 +162,7 @@
   const stone = (t, cls) => svg('0 0 24 24', stoneSvg(t), cls || 'stoneIco');
 
 
-  // Teambooster-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Schillerpin, Wegekreuz
+  // Traineritem-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Schillerpin, Wegekreuz
   const EN_COL = { Fire: '#e8502a', Water: '#2f8fe6', Grass: '#3daa3d', Lightning: '#f4c81e', Psychic: '#9b4fcf', Fighting: '#c46a2c', Darkness: '#33404c', Metal: '#9ea7b1', Dragon: '#b89a26', Colorless: '#ececec', Fairy: '#ec7fbe' };
   const EN_SYM = {
     Fire: '<path d="M12 5c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 2 1.6 2.2C10.6 9.5 11 7.4 12 5z"/>',
@@ -179,6 +179,8 @@
   };
   const energy = (t, cls) => { const c = EN_COL[t] || EN_COL.Colorless, dark = t === 'Darkness';
     return svg('0 0 24 24', '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="12" cy="12" r="8.6" fill="' + c + '"/><circle cx="9" cy="8.6" r="3" fill="#fff" opacity=".22"/><g fill="' + (dark ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>', cls || 'boostIco'); };
+  // Typ-Symbol weiß auf schwarz, als Bild für die 3D-Glaskugel (evfx.js)
+  const energySym = t => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.5 3.5 17 17" width="256" height="256"><rect width="24" height="24"/><g fill="#fff">' + (EN_SYM[t] || EN_SYM.Colorless).replace(/#[0-9a-f]{6}/g, '#000') + '</g></svg>';
   const BOOST_ICON = {
     candy: '<path d="M3 8.5 6.5 12 3 15.5l2.6-.2L7.4 12 5.6 8.7zM21 8.5 17.5 12l3.5 3.5-2.6-.2L16.6 12l1.8-3.3z" fill="#8ad3ff" stroke="#1d5f8a" stroke-width=".8"/><ellipse cx="12" cy="12" rx="5.6" ry="4.6" fill="#4fa8f0" stroke="#1d5f8a" stroke-width="1"/><path d="M8.4 10.6c1.6-1.6 5.6-1.6 7.2 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".75"/><path d="M9 13.6h6" stroke="#ffe066" stroke-width="1.4"/>',
     pika: '<circle cx="12" cy="12" r="9" fill="#ffe14a" stroke="#a37c00" stroke-width="1.2"/><circle cx="9.2" cy="8.8" r="2.8" fill="#fff" opacity=".45"/><path d="M13.6 4.8 8.6 12.6h3.3l-1.5 6.6 5.5-8.3H12.6z" fill="#d43b1f" stroke="#7a1c0c" stroke-width=".7"/><path d="M3.4 9.4 1.8 8.4M3 14.6l-1.6 1M20.6 9.4l1.6-1M21 14.6l1.6 1" stroke="#e8b400" stroke-width="1.2" stroke-linecap="round"/>',
@@ -216,5 +218,5 @@
   const packBody = tape => svg('0 0 120 150', '<defs><clipPath id="pkC"><path d="' + PACK_D + '"/></clipPath><linearGradient id="pkH" x1="0" y1="0" x2="1" y2=".35"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
     '<image href="' + SWIRL + '" width="120" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#pkC)"/><path d="' + PACK_D + '" fill="none" stroke="#06123a" stroke-width="1.5"/>' +
     '<rect x="10" y="6" width="100" height="129" rx="3" fill="none" stroke="#bfe0ff" stroke-opacity=".8" stroke-width="1.6"/>' + scanBall + word(125, 13) + '<path d="M4 0H116V142H4Z" fill="url(#pkH)"/>' + (tape ? TAPE : ''));
-  root.ClArt = { packTop, packBody, cardBack, boostIcon, energy, EN_COL, ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
+  root.ClArt = { packTop, packBody, cardBack, boostIcon, energy, energySym, EN_COL, ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);
