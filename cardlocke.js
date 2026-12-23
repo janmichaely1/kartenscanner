@@ -202,7 +202,7 @@
   // Gegner je Kampf: Stufe 1–5 so viele wie die Stufe, dann 5; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 }; // lvStep: v254 Gegner-Level steigen 25 % schneller (vorher 8) · // Gegner 40 % langsamer, Angebote halb so schnell
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller) · // Gegner 40 % langsamer, Angebote halb so schnell
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
     return { n: s <= MAX_TEAM ? s : foeCap(s), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
