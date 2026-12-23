@@ -2081,35 +2081,34 @@ function clRender() {
     if (r.gymNext && !r.rival) { CL.chooseGym(r, clRanked, Math.random); save(); }
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
     const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(c.lvl) : r.gym ? c.lvl + 1 : c.lvl;
-    const ar = Battle.ARENAS[r.arena || 'classic'], arTag = '<p class="ar">' + ar.em + ' ' + esc(ar.n) + ' · ' + esc(clArenaTags(ar)) + '</p>' + clWxLine(CL.curWx(r));
     const go = CL.duel(r) ? (CL.gymReady(r) ? '<button class="pri" id="clGo">Kampf starten</button>' : '<button class="pri" id="clGo" disabled>Erst ' + CL.gymNeed(r) + ' Pokémon wählen</button>')
       : r.team.length ? '<button class="pri" id="clGo">Kampf starten</button>' : '<p class="muted" style="text-align:center">Kein Pokémon mehr im Team.</p>'; // bleibt unten sichtbar, auch auf kleinen Bildschirmen
     if (r.rival) {
       const t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr], need = CL.gymNeed(r), got = (r.rival.pick || []).length, rn = r.rival.team.length;
       p = '<div class="enc gym rival"><img class="rivalThumb" alt="" src="' + esc(t.img) + '"><p class="k">Rivalenkampf · zählt nicht als Stufe</p><p class="h">' + esc(t.n) + '</p><p class="q">„' + esc(tk.q) + '“</p>' +
-        '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p>' + arTag + '</div>';
+        '<p class="muted">' + rn + ' Pokémon · Level ' + Math.min(...r.rival.team.map(x => x.level)) + (Math.max(...r.rival.team.map(x => x.level)) > Math.min(...r.rival.team.map(x => x.level)) ? '–' + Math.max(...r.rival.team.map(x => x.level)) : '') + '</p></div>';
       p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
     } else if (r.rocket) {
       const need = CL.gymNeed(r), got = (r.rocket.pick || []).length, rn = r.rocket.team.length, l = r.rocket.loot && CL.lootThere(r, r.rocket.loot) ? r.rocket.loot : null;
       p = '<div class="enc gym rival">' + (r.rocket.img ? '<img class="rivalThumb" alt="" src="' + esc(r.rocket.img) + '">' : '<div class="em">🚀</div>') + '<p class="k">Team Rocket · zählt nicht als Stufe</p><p class="h">Jessie, James &amp; Mauzi</p><p class="q">„Gib schon her, das wird ein Kinderspiel!“</p>' +
-        '<p class="muted">' + rn + ' Pokémon · Level ' + r.rocket.team[0].level + '</p>' + arTag + '</div>';
+        '<p class="muted">' + rn + ' Pokémon · Level ' + r.rocket.team[0].level + '</p></div>';
       p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < rn ? '. Mehr Karten hast du nicht.' : '.') + ' Sieg: Team Rocket lässt ein Item fallen. Niederlage: ' + (l ? esc(clLootTxt(r, clPoolMap(s), l)) + ' ist weg' : 'nichts passiert') + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg.') + '</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
-    } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p>' + arTag + '</div>';
+    } else if (r.elite) p = '<div class="enc elite"><div class="em">👹</div><p class="k">Stufe ' + r.stage + '</p><p class="h">Elite-Pokémon!</p><p class="muted">1 Gegner · Level ' + lv + ' · 4-fache KP · 2 Attacken · −10 % Abklingzeit</p></div>';
     else if (r.gym) {
       const g = CL.GYMS[r.gym.type];
-      // Karte groß oben in der Mitte, links der Kampf, rechts die Arena, Name und Spruch darunter (Querformat: links alles, Mitte Karte, rechts die Auswahl)
+      // Karte groß oben in der Mitte, links der Kampf, rechts die Gegner, Name und Spruch darunter (Querformat: links alles, Mitte Karte, rechts die Auswahl)
       p = '<div class="gy"><img class="gyC" alt="" data-em="' + g.emoji + '" src="' + esc(g.img) + '">' +
-        '<div class="gyS gyL"><small>Arenakampf</small><i>' + g.emoji + '</i><b>' + esc(TYPE_DE[r.gym.type]) + '</b><span>Stufe ' + r.stage + '</span><hr><b>' + n + ' Pokémon</b><span>welche, verrät ' + esc(g.name) + ' nicht</span></div>' +
-        '<div class="gyS gyR"><small>Arena</small><i>' + ar.em + '</i><b>' + esc(ar.n) + '</b><span>' + (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + (ar.kb ? ', rutschig' : '') + '</span><hr>' + ar.tags.split(', ').map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' +
-        '<div class="gyT"><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p>' + clWxLine(CL.curWx(r)) + '</div></div>';
+        '<div class="gyS gyL"><small>Arenakampf</small><i>' + g.emoji + '</i><b>' + esc(TYPE_DE[r.gym.type]) + '</b><span>Stufe ' + r.stage + '</span></div>' +
+        '<div class="gyS gyR"><small>Gegner</small><i>' + ClArt.ball() + '</i><b>' + n + ' Pokémon</b><span>welche, verrät ' + esc(g.name) + ' nicht</span></div>' +
+        '<div class="gyT"><p class="h">' + esc(g.name) + ', ' + esc(g.title) + '</p><p class="q">„' + esc(g.quote) + '“</p></div></div>';
       const need = CL.gymNeed(r), got = (r.gym.pick || []).length;
       p += '<div class="duHead"><p><b>Wähle ' + need + ' Pokémon</b> aus Team oder Pokéball (' + got + '/' + need + ')' + (need < n ? '. Mehr Karten hast du nicht.' : '.') + ' Nur wer kämpft, steigt bei einem Sieg ein Level.</p>' + CL_TEAMBTN + '</div>' + clGymPickList(s);
-    } else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p>' + arTag + '</div>';
+    } else p = '<div class="enc"><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + n + ' Gegner · Level ' + lv + '</p></div>';
     return clPopSet(p, false, go);
   }
   clPopSet(p);
 }
-const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung; alle Besonderheiten stehen im Menü
+const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung, nur am Wegekreuz (v280: nicht mehr vor Kämpfen); alle Besonderheiten und das Wetter stehen im Menü
 const clWxLine = k => { const W = k && Battle.AR.WEATHER[k]; return W ? '<p class="ar">' + W.em + ' <b>' + esc(W.l) + '</b> · ' + esc(W.d) + '</p>' : ''; }; // anhaltendes Wetter
 const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) + ' % je Kampf): ' + ar.wx.k.map(k => Battle.AR.WEATHER[k].l).join(', ') + '. Es bleibt, bis es nach einem Kampf aufhört (' + Math.round(CL.WX_END * 100) + ' %).' : 'Hier gibt es kein Wetter.') + '</li>';
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + esc(x) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was fehlt oder zerstört wird, kommt erst beim nächsten Betreten wieder.</p>' : '');
