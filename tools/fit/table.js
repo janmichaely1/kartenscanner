@@ -118,6 +118,7 @@ fighting: [
   ['v5', 1.6, /rock slide|stone edge|rock wrecker|head smash|landslide|rockfall|steinhagel|steinkante|felswerfer|bergsturz/, x => 2.2 * n(x.rock) + .9 * n(x.heavy)],
   ['spinKick', 5, /rolling kick|triple kick|low kick|kick|spin|fußkick/, x => req(x.kick && x.fighter)],
   ['pillar', NO], ['auraSphere', NO],
+  ['counter', 5.2, /counter|revenge|payback|reversal|retaliat|avenge|vengeance|konter|vergeltung|gegenschlag|rache|heimzahl/, x => req(x.M.counter >= 1 || /^(wobbuffet|hitmonchan|lucario)$/.test(x.id))],
 ],
 dark: [
   ['s1', 3, /scratch|night slash|claw|slash|fury swipes|kratzer|nachthieb|klaue|schlitzer/, x => req(x.claw || x.blade || x.wing, 1.2 * n(x.claw))],

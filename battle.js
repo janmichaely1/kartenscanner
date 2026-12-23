@@ -286,6 +286,8 @@
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
     mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 3, rad: 28, bounce: 0.75, mult: 0.6, knock: 8, cdFix: 8 },
+    // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
+    counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 40, len: 48, ang: 0.75, wind: 3.5, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6.5 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
     taunt: { k: 'dark', n: 'Verhöhner', arch: 'taunt', self: true, r: 36.4, dur: 3, swift: 2.5, evadeP: 0.33, poison: 2, typeP: 0, cdFix: 5 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
@@ -475,7 +477,7 @@
     const shape = {
       melee: d.back ? 'Rast auf ein Ziel zu, trifft und fliegt sofort durch die Luft zurück' : d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
-      cone: 'Kurzer Kegel vor dir: trifft alle Gegner darin',
+      cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag vor dir: trifft alle Gegner darin' : 'Kurzer Kegel vor dir: trifft alle Gegner darin',
       beam: 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
@@ -498,6 +500,7 @@
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
+    if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
     if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
     if (d.arch === 'mirror') out.push('Schaden, wenn die Blase am Ende platzt', 'Abgeprallte Angriffe: ' + pct(d.bounce) + ' ihres Schadens');
     if (d.chargeT) out.push('Lädt ' + num(Math.round((d.chargeT + (d.arch === 'proj' ? 0 : d.delay || 0.3)) * 100) / 100) + ' s auf');
@@ -874,7 +877,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const sp = f.mspd * (env ? env.speed(f) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
+      const sp = f.mspd * (env ? env.speed(f) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -916,7 +919,7 @@
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
-      if (this.alive().length <= 1) for (const f of this.alive()) if (f.mag && !this.queue.length && !this.refill.length) { f.mag = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd); } // niemand mehr da: nicht weiter warten
+      if (this.alive().length <= 1) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       const teamEnd = this.teams && new Set(this.alive().map(f => f.team)).size <= 1;
       if (teamEnd || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && this.alive().length <= 1)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
@@ -1179,6 +1182,10 @@
         a.mag = { t0: t, until: t + d.hold, r: d.field * this.arenaWidth(), dmg: 0, by: new Map(), d }; a.holdUntil = t + d.hold; a.busyUntil = t + d.hold + 0.1; a.kb = null; a.dash = null;
         this.events.push({ e: 'magStart', f: a, t }); this.pending.push({ magEnd: true, at: t + d.hold, a, b, def: d }); return;
       }
+      if (d.wind) { // Konter: ausholen und verlorene KP zählen
+        a.ctr = { t0: t, until: t + d.wind, lost: 0, d }; a.busyUntil = t + d.wind + 0.1; this.events.push({ e: 'ctrStart', f: a, t });
+        this.pending.push({ ctrEnd: true, at: t + d.wind, a, b, def: d, k: a.k }); return;
+      }
       if (d.arch === 'taunt') {
         a.st.swift = { until: t + d.dur, mul: d.swift }; a.st.evade = { until: t + d.dur, p: d.evadeP }; let n = 0;
         for (const f of this.foesOf(a)) if (ell(f.x, f.y, a.x, a.y) <= d.r && !this.magOn(f)) { f.taunt = { by: a, until: t + d.dur }; f.tgt = a; f.retgt = t + d.dur; for (let i = 0; i < d.poison; i++) this.addPoison(a, f); n++; }
@@ -1434,6 +1441,12 @@
         if (d.heal && n) this.heal(a, Math.round(a.maxHp * d.heal));
         return;
       }
+      if (p.ctrEnd) {
+        const lost = a.ctr ? a.ctr.lost : 0; a.ctr = null; if (!a.alive || a.sh) return;
+        const near = this.foesOf(a).sort((x, y) => dist(x, a) - dist(y, a))[0], g = b.alive && !b.sh && dist(b, a) <= d.len ? b : near; if (!g) return;
+        const l = Math.hypot(g.x - a.x, g.y - a.y) || 1, k = a.k; a.lungeT = t; a.lungeX = Math.sign(g.x - a.x); a.lungeY = Math.sign(g.y - a.y); a.k = p.k;
+        this.resolve({ a, b: g, def: d, k: p.k, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: (g.x - a.x) / l, uy: (g.y - a.y) / l, total: a.dmg * d.mult + lost, lost: Math.min(1, lost / a.maxHp) }); a.k = k; return;
+      }
       if (p.magEnd) { if (a.alive) this.magFire(a, d); a.mag = null; return; }
       if (!a.alive && d.arch !== 'multi') return;
       let hits = 0;
@@ -1571,10 +1584,10 @@
         case 'cone': { // Kegel vor dem Anwender, zeigt zum Ziel
           const c = b && b.alive && !b.sh ? b : null, dx = c ? c.x - a.x : p.ux, dy = c ? (c.y - a.y) / 0.75 : p.uy, dir = Math.atan2(dy, dx), ux = Math.cos(dir), uy = Math.sin(dir) * 0.75;
           const inn = (x, y, m = 0) => { const ex = x - a.x, ey = (y - a.y) / 0.75, l = Math.hypot(ex, ey); if (l > d.len + m) return false; const q = Math.atan2(ey, ex) - dir; return l < 12 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) <= d.ang + Math.min(0.5, (6 + m) / l); };
-          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: a.x + ux * d.len * 0.6, y: a.y + uy * d.len * 0.6, ax: a.x, ay: a.y, dir, len: d.len, ang: d.ang, r: d.len * 0.35, t });
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: a.x + ux * d.len * 0.6, y: a.y + uy * d.len * 0.6, ax: a.x, ay: a.y, dir, len: d.len, ang: d.ang, r: d.len * 0.35, t, lost: p.lost, shake: d.shake });
           if (this.env) for (const q of [0.4, 0.8]) this.env.touch(d.k || a.k, a.x + ux * d.len * q, a.y + uy * d.len * q, d.len * q * 0.5, a, d);
-          for (const o of [...this.rocks]) if (o.hp > 0 && inn(o.x, o.y, o.r)) this.hitObst(o, a.dmg * d.mult * 0.8, a, d.k || a.k);
-          for (const f of this.foesOf(a)) if (inn(f.x, f.y)) { const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 1, small: true }); hits++; if (hd > 0 && f.alive && d.slowFor) this.slow(a, f, d.slowFor); }
+          for (const o of [...this.rocks]) if (o.hp > 0 && inn(o.x, o.y, o.r)) this.hitObst(o, (p.total ?? a.dmg * d.mult) * 0.8, a, d.k || a.k);
+          for (const f of this.foesOf(a)) if (inn(f.x, f.y)) { const hd = this.hitUnit(a, f, p.total ?? a.dmg * d.mult, d, { fx: 1, small: !d.wind }); hits++; if (d.knock) { const l = Math.hypot(f.x - a.x, f.y - a.y) || 1; this.knock(f, (f.x - a.x) / l, (f.y - a.y) / l, d.knock, a); } if (hd > 0 && f.alive && d.slowFor) this.slow(a, f, d.slowFor); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x: a.x + ux * d.len, y: a.y + uy * d.len, t, quiet: true });
           break;
         }
@@ -1658,12 +1671,13 @@
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
+      if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d); // Konter
       if (this.magOn(b)) { b.mag.dmg += d; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + d); } // Magnetsalve speichert den Schaden
       this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.2 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 20 % KP
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
-        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.invulnUntil = this.t + 1;
+        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
         this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
       }
@@ -2047,7 +2061,7 @@
         for (const o of fl) this.drawFlame(o, t, true);
       }
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
-      for (const f of this.sim.slots) if (f && f.alive) { if (f.mag) this.magField(f, t, false); if (f.mir) this.mirDome(f, t); }
+      for (const f of this.sim.slots) if (f && f.alive) { if (f.mag) this.magField(f, t, false); if (f.mir) this.mirDome(f, t); if (f.ctr) this.ctrFist(f, t); }
       this.drawGhosts(t);
       for (const c of this.casts) this.drawCast(c, t);
       for (const c of this.charges) this.drawCharge(c, t);
@@ -2510,6 +2524,21 @@
       if (d.arch === 'proj') { const P = this.P(ev.k), mx = ev.ax + ev.ux * 10, my = ev.ay - 14 + ev.uy * 8; for (let i = 0; i < 7; i++) this.part(mx, my, ev.ux * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, ev.uy * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, 0.18, P[i % 3], 1); this.glows.push({ x: mx, y: my, r: 5, c: P[2], c2: P[0], t0: this.sim.t, dur: 0.15 }); }
       if (d.arch === 'proj') return this.fx.push({ k: ev.k, ax: Math.round(ev.ax), ay: Math.round(ev.ay) - 14, bx: Math.round(ev.bx), by: Math.round(ev.by) - 14, src: ev, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
       this.casts.push({ ...ev, seed: Math.random() * 100 });
+    }
+    // Konter: Faust als Pixelbild (s = Größe), zeigt nach rechts oder links
+    fistPx(x, y, s, dx, C) {
+      const q = Math.max(1, s / 7.5), B = ['..########..', '.#hh#hh#hh#.', '#hmm#mm#mm#.', '#mmm#mm#mm##', '#mss#ss#ss#m', '#########mm#', '#hmmmmm##mm#', '#mmmmmmmmms#', '.#ssssssss#.', '..########..'], col = { '#': C[3], h: C[0], m: C[1], s: C[2] };
+      B.forEach((l, j) => [...l].forEach((c, i) => { if (c !== '.') this.R(col[c], x + (dx < 0 ? 5.5 - i : i - 5.5) * q, y + (j - 5) * q, Math.ceil(q), Math.ceil(q)); }));
+    }
+    // Konter lädt: glühende Faust neben der Karte, wächst und wird heißer mit jeder verlorenen KP; Funken strömen hinein
+    ctrFist(f, t) {
+      const c = f.ctr, q = Math.max(0, Math.min(1, (t - c.t0) / (c.until - c.t0))), h = Math.min(1, c.lost / f.maxHp / 0.5), g = this.ctx, ga = g.globalAlpha, b = f.tgt && f.tgt.alive ? f.tgt : null, dx = b && b.x < f.x ? -1 : 1;
+      if (c.seen !== c.lost) { if (c.seen != null) c.hitT = t; c.seen = c.lost; } const fl = Math.max(0, 1 - (t - (c.hitT ?? -9)) / 0.2);
+      const s = 5 + q * 4 + h * 7 + fl * 3, x = f.x + dx * (20 + s * 0.4) - dx * q * 4 + Math.sin(t * 40) * q * 0.9, y = f.y - 13, hot = h > 0.6 ? ['#fff6c8', '#ffb03a', '#e0461a', '#4a0a08'] : h > 0.2 ? ['#ffe0b0', '#f08a3a', '#b0401a', '#3a140a'] : ['#f0d0a8', '#c8843f', '#8a5228', '#2a160a'];
+      g.globalAlpha = ga * (0.14 + 0.12 * h + 0.2 * fl); this.disc(x, y, s * 1.3 + Math.sin(t * 20), hot[1]); g.globalAlpha = ga;
+      for (let i = 0; i < 10; i++) { const v = (t * 1.6 + i * 0.31) % 1, a = i * 2.4, R = (1 - v) * (18 + h * 16) + s; g.globalAlpha = ga * v; this.R(i % 3 ? hot[1] : '#ffffff', x + Math.cos(a) * R, y + Math.sin(a) * R * 0.85, 2, 2); } g.globalAlpha = ga;
+      this.fistPx(x, y, s, dx, fl > 0.5 ? ['#ffffff', '#ffffff', '#ffe0b0', hot[3]] : hot);
+      const n = 24; for (let i = 0; i < n * q; i++) { const a = -Math.PI / 2 + i / n * Math.PI * 2; this.R(i % 2 ? '#ffd84a' : '#ffffff', x + Math.cos(a) * (s * 1.25 + 4), y + Math.sin(a) * (s * 1.25 + 4), 1, 1); } // Ladering
     }
     // Magnetkugel (s = Radius): Stahlkern mit Glanz, rote und blaue Feldbögen, kreisende Splitter
     magBall(x, y, s, t) {
@@ -3004,7 +3033,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -3240,6 +3269,15 @@
         case 'taunt': { // Verhöhner: rot-violette Schallwellen und Zacken laufen bis an den Rand des Radius
           for (let i = 0; i < 3; i++) { const q = p * 1.5 - i * 0.22; if (q <= 0 || q > 1) continue; g.globalAlpha = Math.min(1, (1 - q) * 2.2); const n = Math.round(r * 5); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, z = r * q + (Math.floor(j / 6) % 2 ? 3 : 0); this.R(['#ff3a5a', '#c22cff', '#4a2280'][i], x + Math.cos(a) * z, y + Math.sin(a) * z * 0.75, 2, 2); } }
           g.globalAlpha = 0.25 * inv; this.disc(x, y, r, '#8a1f5a', r * 0.75); g.globalAlpha = 1; break;
+        }
+        case 'counterHit': { // Konter: große Faust schießt nach vorn, Druckwelle im Kegel, Risse und Brocken
+          const L = s.len, h = Math.min(1, (s.lost || 0) / 0.5), q = Math.min(1, p / 0.28), e = 1 - (1 - q) * (1 - q), ax = s.ax, ay = s.ay, D = s.dir, cs = Math.cos(D), sn = Math.sin(D) * 0.75, C = ['#fff6c8', '#ffb03a', '#e0461a', '#4a0a08'];
+          g.globalAlpha = Math.min(1, inv * 1.8);
+          for (let i = 0; i < 4; i++) { const R = L * Math.min(1, p * 2.6 - i * 0.16); if (R <= 6) continue; const n = Math.round(R * 1.6); for (let j = 0; j <= n; j++) { const a = D - s.ang + s.ang * 2 * j / n; this.R(['#ffffff', '#ffd84a', '#ff8a2a', '#b0401a'][i], ax + Math.cos(a) * R, ay - 8 + Math.sin(a) * R * 0.75, 2, 2); } }
+          for (let i = 0; i < 9; i++) { const a = D - s.ang * 0.9 + s.ang * 1.8 * i / 8, R0 = L * 0.35, R1 = L * (0.7 + 0.35 * e); for (let k = R0; k < R1; k += 2) if ((k + i * 3) % 7 < 5) this.R(i % 2 ? '#ffffff' : '#ffd84a', ax + Math.cos(a) * k, ay - 10 + Math.sin(a) * k * 0.75, 2, 1); } // Tempostriche
+          if (p < 0.6) this.fistPx(ax + cs * L * (0.25 + 0.55 * e), ay - 13 + sn * L * (0.25 + 0.55 * e), 15 + h * 12, cs < 0 ? -1 : 1, p < 0.1 ? ['#ffffff', '#ffffff', '#fff6c8', C[3]] : C);
+          for (let i = 0; i < 12 + h * 10; i++) { const a = D - s.ang + s.ang * 2 * ((i * 0.37) % 1), R = L * (0.4 + e * 0.6 * ((i * 0.61) % 1 + 0.3)), z = Math.sin(p * Math.PI) * (6 + (i * 5) % 14); this.R('#4a2a18', ax + Math.cos(a) * R, ay + Math.sin(a) * R * 0.75 - z, 3, 3); this.R('#b0906a', ax + Math.cos(a) * R, ay + Math.sin(a) * R * 0.75 - z, 2, 1); }
+          g.globalAlpha = 1; break;
         }
         case 'mirHit': { this.ringPx(x, y - 13, 3 + p * 13, 3 + p * 12, '#ffffff', 1); g.globalAlpha = inv; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, l = 4 + p * 12; for (let k = 0; k < 4; k++) this.R(k % 2 ? '#ffc2f4' : '#ffffff', x + Math.cos(a) * (l + k * 1.5), y - 13 + Math.sin(a) * (l + k * 1.5), 1, 1); } g.globalAlpha = 1; break; }
         case 'mirPop': { g.globalAlpha = inv; for (let i = 0; i < 3; i++) this.ringPx(x, y - 13, r * (1 + p * (0.5 + i * 0.25)), r * 0.92 * (1 + p * (0.5 + i * 0.25)), ['#ffffff', '#ffc2f4', '#9fe7ff'][i], 1); g.globalAlpha = 1; break; }
