@@ -1,6 +1,6 @@
 // Baut fit.js: welche Attacken zu welcher Art (und Kartentyp) passen.
 // Quellen: PokeAPI (Attacken-Lernlisten, Körperform, Gewicht, Ei-Gruppen) und TCGdex (echte Attackennamen auf den Karten).
-const fs = require('fs'), D = (process.env.FIT_DATA || __dirname + '/data') + '/', B = require('../../battle.js'), { T, NO } = require('./table.js');
+const fs = require('fs'), D = (process.env.FIT_DATA || __dirname + '/data') + '/', B = require('../../battle.js'), { T, NO, PLUS, ADJ } = require('./table.js');
 const csv = f => { const [h, ...r] = fs.readFileSync(D + f + '.csv', 'utf8').trim().split('\n').map(l => l.split(',')); return r.map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))); };
 const species = csv('pokemon_species'), pokes = csv('pokemon'), mv = new Map(csv('moves').map(m => [m.id, m.identifier.replace(/-/g, ' ')]));
 const TY = [, 'normal', 'fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark', 'fairy'];
@@ -91,6 +91,10 @@ for (const g of G.values()) {
 }
 // Allerwelts-Attacken etwas dämpfen: zählt, was diese Art von den anderen ihres Typs abhebt
 for (const k in T) { const R = out.filter(o => o.k === k); T[k].forEach((_, i) => { const ok = R.map(o => o.v[i]).filter(v => v > 0 && v < 9); const mean = ok.reduce((a, b) => a + b, 0) / (ok.length || 1); for (const o of R) if (o.v[i] > NO && o.v[i] < 9) o.v[i] -= .35 * (mean - 3); }); }
+for (const o of out) T[o.k].forEach(([id], i) => { // Feinabgleich und von Hand ergänzte Arten (table.js)
+  if (o.v[i] <= NO / 2) o.v[i] = NO; else if (o.v[i] < 9) o.v[i] -= ((ADJ[o.k] || {})[id] || 0);
+  const p = (PLUS[o.k] || {})[id]; if (p && p[1].split(' ').includes(o.x.id)) o.v[i] = Math.max(o.v[i], (p[0] + .6) / 1.15);
+});
 const enc = v => v <= NO / 2 ? '-' : String(Math.max(0, Math.min(9, Math.round(v * 1.15 - .6))));
 const by = {}; for (const o of out) (by[o.key] = by[o.key] || []).push(o.k + '=' + o.v.map(enc).join(''));
 const KEYS = Object.keys(by).sort();

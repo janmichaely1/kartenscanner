@@ -1,7 +1,19 @@
 // Attacken → welche Pokémon passen. [Kennung, Grundwert, Wörter (EN|DE) in echten Attackennamen, Merkmale]
 // Kennung: s1–s5 Standard, v1–v5 Variante, x5 Sonder-Attacke, sonst Aussehen-Attacke (SIG). Merkmal-Funktion gibt Zuschlag; NO = passt nie.
 const NO = -99, req = (c, v = 0) => c ? v : NO, n = v => v ? 1 : 0;
-module.exports = { NO, T: {
+// v307: seltene Attacken bekommen hier passende Arten von Hand: [Ziffer in fit.js, Arten]. 9 = Paradeattacke (darf 2 Stufen von der Karte abweichen)
+const PLUS = {
+  fire: { v1: [8, 'slugma numel torkoal salandit sizzlipede'], v3: [8, 'torkoal turtonator volcarona magcargo armarouge heatran coalossal carkol'] },
+  water: { v4: [9, 'vaporeon politoed primarina wailord tapu-fini'] },
+  ice: { v1: [8, 'snorunt cryogonal'] },
+  electric: { v4: [8, 'magnezone electrode ampharos eelektross rotom lanturn heliolisk togedemaru regieleki'] },
+  psychic: { v4: [9, 'cresselia xerneas togekiss florges alcremie audino comfey'] },
+  dragon: { v1: [8, 'deino zweilous noibat axew'], v2: [8, 'jangmo-o hakamo-o druddigon turtonator dragalge gabite'] },
+  fairy: { v3: [8, 'mimikyu mawile klefki shiinotic'], v5: [9, 'gardevoir sylveon'], s5: [9, 'xerneas togekiss'] }
+};
+// v307: Feinabgleich, damit keine Attacke bei mehr als 40 % der Karten ihres Typs landet (Abzug auf die Wertung, nicht bei Paradeattacken)
+const ADJ = {water: {s1: 1.2, s2: 0.6}, ice: {s2: 0.6}, electric: {s1: 0.6, s2: 0.3}, dragon: {tailSweep: 1.2}, normal: {s2: 0.6}, fairy: {s2: 0.6, s1: 0.3}};
+module.exports = { NO, PLUS, ADJ, T: {
 fire: [
   ['s1', 3.2, /ember|spark|flare\b|singe|glut\b|funke/, x => 1.4 * n(x.small) + n(x.baby) - n(x.heavy)],
   ['s2', 4, /flamethrower|fire breath|burning breath|incinerate|heat blast|flammenwurf|feuerodem/, x => .6 * n(x.dragonish) + .4 * n(x.bite)],
