@@ -331,7 +331,7 @@
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', arch: 'dashline', range: 75, len: 78, w: 13, delay: 0.35, mult: 1.0, knock: 16, vis: 'ramDash' },
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    furySwipes: { k: 'normal', n: 'Kratzfurie', arch: 'melee', range: 34, mult: 1.15, knock: 8, vis: 'triSlash' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 8, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
@@ -505,7 +505,7 @@
     // Schaden
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
     else if (d.hpDmg) out.push('Schaden in Höhe deiner aktuellen KP, mindestens ' + d.hpDmg);
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt' && !d.storm) out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
     if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
     if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
@@ -575,7 +575,7 @@
       magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
     const dmg = d.hpDmg ? 'deine aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'taunt' ? 'nur Gift' : d.arch === 'volcano' || d.storm ? '' :
-      pct(m) + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : '');
+      pct(m) + (d.volley ? ' je Geschoss' : d.blades ? ' je Klinge' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
@@ -1509,10 +1509,11 @@
         }
         case 'melee': {
           if (d.back && a.alive && !(a.st.stun > t)) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
-          if (!b.alive || dist(a, b) > (d.range || 34) + 16 || this.rnd() < BASE_MISS) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
+          if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
+          const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + 0.13, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
-          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: (a.castN || 0) % 2, r: 12, t, shake: d.shake });
-          this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1 }); this.knock(b, ux, uy, d.knock, a); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
+          this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: ((a.castN || 0) + nth) % 2, r: 12, t, shake: d.shake });
+          this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knock(b, ux, uy, d.knock, a); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
           if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
         }
@@ -3085,7 +3086,7 @@
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
       const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
-      const s = { ...ev, t0: t, dur: DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
+      const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
@@ -3314,7 +3315,7 @@
         }
         case 'swing': { for (let k = 0; k < 14; k++) { const a = -2.2 + (k / 14) * 2.4 * Math.min(1, p * 3) , rr = 14; this.R(k > 10 ? '#ffffff' : P[1], x + Math.cos(a) * rr, y - 12 + Math.sin(a) * rr * 0.8, 2, 1); } break; }
         case 'triSlash': {
-          for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3.5 - i * 0.3); if (q <= 0) continue; const x0 = x - 9 + i * 6, y0 = y - 24; for (let k = 0; k < q * 20; k++) { this.R(i % 2 ? '#ff9a3c' : '#8a4dff', x0 + k * 0.5 - 1, y0 + k, 3, 1); this.R('#ffd27a', x0 + k * 0.5, y0 + k); } }
+          for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3.5 - i * 0.3); if (q <= 0) continue; const m = s.def && s.def.claw && s.alt ? -1 : 1, x0 = x + m * (i * 6 - 9), y0 = y - 24; for (let k = 0; k < q * 20; k++) { this.R(i % 2 ? '#ff9a3c' : '#8a4dff', x0 + m * k * 0.5 - 1, y0 + k, 3, 1); this.R('#ffd27a', x0 + m * k * 0.5, y0 + k); } } // Kratzfurie: abwechselnd von links und rechts
           break;
         }
         case 'bearSnap': { // Bärenfalle schnappt zu; beim Volltreffer groß über die ganze Karte
