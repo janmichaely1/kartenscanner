@@ -373,6 +373,12 @@
   }
   // Pokémon von Arenaleitern (v258): 10 bis 30 % höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
   const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.3, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
+  // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
+  function gymTeam(run, ranked, rnd) {
+    const g = run.gym; if (g.team && g.team.length) return g.team;
+    const c = curve(run.stage), list = ranked.filter(x => x.type === g.type);
+    return g.team = pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; });
+  }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
     if (run.rival || run.rocket) return (run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
@@ -381,10 +387,7 @@
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
       return [{ id: e.id, level: eliteLevel(c.lvl), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
     }
-    if (run.gym) {
-      const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; });
-    }
+    if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
   const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
@@ -813,7 +816,7 @@
     RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
-    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

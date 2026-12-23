@@ -1690,7 +1690,7 @@ function clSheetBody() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s), k = clSheet.k;
   if (k === 'card') return r?.team[clSheet.j] ? clShCard(s, r, P, clSheet.j) : null;
   if (k === 'offer') return r?.phase === 'pick' && clPick == null && r.offer?.[clSheet.j] || r?.phase === 'event' && r.event?.leg && !clSheet.j ? clShOffer(s, r, P, clSheet.j) : null;
-  if (k === 'duel') return r && !clFightOn && r.phase === 'fight' && CL.duel(r) && clDuelCards(r)[clSheet.j] ? clShDuel(s, r, P, clSheet.j) : null;
+  if (k === 'duel') return r && !clFightOn && r.phase === 'fight' && CL.duel(r) ? (clSheet.own ? clDuelCards(r)[clSheet.j] ? clDuSeg(r, true) + clShDuel(s, r, P, clSheet.j) : null : clDuSeg(r, false) + clShFoe(r, P, clSheet.j)) : null;
   if (k === 'bcard') return r?.bank?.[clSheet.j] ? clShCard(s, r, P, clSheet.j, true) : null;
   if (k === 'menu') return clShMenu(s, r);
   if (k === 'ki') return KI.verlauf();
@@ -1795,6 +1795,19 @@ function clShOffer(s, r, P, j) {
     '<div class="clBtns"><button data-shx="1">Zurück</button>' + (all ? '' : '<button class="pri" data-take="' + j + '">' + nimm + '</button>') + '</div>';
 }
 // Vor Arena-, Rivalen- und Rocket-Kämpfen: Team und Pokéball durchblättern, Werte und Attacken ansehen, Kämpfer wählen
+// Oben umschalten: Team des Gegners oder das eigene
+const clDuSeg = (r, own) => '<div class="duSeg">' + [[0, r.rocket ? 'Team Rocket' : r.rival ? CL.TRAINERS[r.rival.tr].n : CL.GYMS[r.gym.type].name], [1, 'Dein Team']].map(([o, n]) => '<button data-duside="' + o + '" class="' + (own === !!o ? 'on' : '') + '" aria-pressed="' + (own === !!o) + '">' + esc(n) + '</button>').join('') + '</div>';
+// Pokémon des Gegners: erst alle als Karten, nach Tipp Werte und Attacken wie im Kampf
+function clShFoe(r, P, j) {
+  const T = clFoeTeam(r), F = clFoeMk(r, P, T); if (!T.length || F.length < T.length) return '<p class="muted">Kartenwerte werden geladen …</p>';
+  if (j == null) return '<div class="evTeam duFoes" style="--n:' + (T.length > 4 ? 3 : 2) + '">' + T.map((e, i) => '<button data-duel="' + i + '">' + clEvTile(e, P[e.id]) + '</button>').join('') + '</div><div class="clBtns"><button data-shx="1">Zurück</button></div>';
+  const e = T[j], c = P[e.id], f = Battle.makeFighter(F[j]), note = r.rival && CL.trainerNote({ trainer: r.rival.tr, team: [], boosts: [] }, c, j);
+  return '<div class="ofTabs many">' + T.map((x, i) => '<button data-duel="' + i + '" class="' + (i === j ? 'on' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id].name) + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
+    '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, e.shiny, true) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + e.level + (e.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
+    '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
+    '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></dl></div></div>' + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
+    '<div class="clBtns"><button data-duside="0">Alle Pokémon</button></div>';
+}
 const clDuelCards = r => [...r.team, ...(r.bank || [])];
 function clShDuel(s, r, P, j) {
   const L = clDuelCards(r), m = L[j], c = P[m.id], bank = j >= r.team.length, f = clFighter(s, m), pk = CL.duel(r).pick || [], on = pk.includes(m.id), full = pk.length >= CL.gymNeed(r); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
@@ -1882,6 +1895,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 // Eigene Karten als Kämpfer (für Leerlauf und Kampf gleich)
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
 const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
+// Gegner als Kämpfer. Rivale: Die Fähigkeit seines Trainers gilt für sein Team
+const clFoeMk = (r, P, list) => { const t = r.rival && { trainer: r.rival.tr }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }); }).filter(Boolean); };
+// Team von Arenaleiter, Rivale oder Team Rocket, so wie es gleich antritt
+function clFoeTeam(r) {
+  if (r.rival || r.rocket) return (r.rival || r.rocket).team;
+  if (!r.gym.team && clRanked.length) { CL.gymTeam(r, clRanked, Math.random); save(); }
+  return r.gym.team || [];
+}
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   const boostK = CL.energyBoost(r), pika = CL.hasBoost(r, 'pika');
   return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, boostK, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
@@ -2322,8 +2343,7 @@ function clStartFight() {
   const du = CL.duel(r);
   if (du && !CL.gymReady(r)) return clRender();
   const own = clOwnCards(r, P, du ? du.pick.map(id => [...r.team, ...(r.bank || [])].find(m => m.id === id)).filter(Boolean) : null);
-  const rvT = r.rival && { trainer: r.rival.tr }; // Rivale: Fähigkeit seines Trainers gilt für sein Team
-  const foes = CL.enemies(r, clRanked, Math.random).map((e, i) => clMk(P, e.id, i, { ...(rvT ? CL.trainerMods(rvT, P[e.id], i) : {}), team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, elite: !!e.elite, hpMul: (e.hpMul || 1) * (rvT ? CL.trainerMods(rvT, P[e.id], i).hpMul || 1 : 1) })).filter(Boolean);
+  const foes = clFoeMk(r, P, CL.enemies(r, clRanked, Math.random));
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
@@ -2422,7 +2442,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (!r) return;
   if (b.id === 'clGo') return clStartFight();
-  if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', 0); return; }
+  if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
   if (d.gympick != null) { CL.toggleGymPick(r, d.gympick); save(); return clRender(); }
   if (b.id === 'clTake') { const nm = (r.offer || []).map(o => P[o.id]?.name).filter(Boolean); if (CL.takeStart(r)) clMsg = { html: esc(nm.join(', ')) + ' sind jetzt in deinem Team.' }; }
   else if (d.pick != null && !d.now && (r.start?.all || !e.target.closest('.clCard > img, .clCard > .shineWrap, .clCard > .aniWrap'))) { clSheet = null; clSheetToggle('offer', +d.pick); return; } // Text unter dem Bild: Werte ansehen. Bild: nehmen
@@ -2506,7 +2526,8 @@ $('clSheet').onclick = e => {
   const s = cur, r = s?.cardlocke, d = b.dataset;
   if (d.shx) return clSheetClose();
   if (d.offer != null) { clSheet = { k: 'offer', j: +d.offer }; return clSheetDraw(); }
-  if (d.duel != null) { clSheet = { k: 'duel', j: +d.duel }; return clSheetDraw(); }
+  if (d.duside != null) { clSheet = { k: 'duel', own: d.duside === '1', j: d.duside === '1' ? 0 : null }; return clSheetDraw(); }
+  if (d.duel != null) { clSheet = { k: 'duel', own: !!clSheet?.own, j: +d.duel }; return clSheetDraw(); }
   if (d.duelpick != null && r && !clFightOn) { CL.toggleGymPick(r, d.duelpick); save(); clRender(); return clSheetDraw(); }
   if (d.take != null) { const t = $('clPop').querySelector('[data-pick="' + d.take + '"]'); clSheetClose(); if (t) { t.dataset.now = '1'; t.click(); } return; }
   if (d.mvi) { clMvOpen = clMvOpen === d.mvi ? null : d.mvi; return clSheetDraw(); } // Attacken-Effekte zeigen
