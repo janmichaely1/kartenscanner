@@ -311,8 +311,8 @@
     sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.9, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, from: 'proj', vis: 'sludge', cdFix: 4.5 },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
-    // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) + Level Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
-    judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, vary: 5, dur: 10, fall: 0.6, mult: 0.4, healHit: 0.02, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 15, cdAbs: true },
+    // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
+    judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, vary: 5, dur: 10, fall: 0.6, mult: 0.33, healHit: 0.02, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 15, cdAbs: true },
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdAdd: 0.5 },
@@ -492,7 +492,7 @@
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
-      judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lichter auf zufällige Stellen der ganzen Arena (15 bis 25, dazu 1 je Level)',
+      judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lichter auf zufällige Stellen der ganzen Arena',
       dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
       trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s: löst einmal aus, sobald ein Gegner darauf tritt (frühestens nach ' + num(TRAP_ARM) + ' s)',
       sphere: d.spear ? 'Schießt einen Eisspeer in eine Richtung. Er fliegt immer ' + pct(d.fly) + ' des Arenadurchmessers weit und trifft jeden Gegner auf seinem Weg' : d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
@@ -762,7 +762,6 @@
     const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k, tier, v: 'judgment' }] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd: c.mew ? cd : cdFor(cdBase, scoped(def, k, c), c.retreat) * sh }; // Mew: Metronom
       const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
-      if (d2.arch === 'judgment') d2.cnt += lv; // ein Licht mehr je Level
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite: vierfache KP, Trainer Christoph: doppelte KP
