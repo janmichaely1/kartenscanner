@@ -1495,6 +1495,26 @@ const clBoostName = b => b.k === 'energy' ? (TYPE_DE[b.t] || b.t) + '-Energie' :
 const clBoostDesc = b => b.k === 'energy' ? 'Attacken vom Typ ' + (TYPE_DE[b.t] || b.t) + (b.t === 'Water' ? ' (auch Eis)' : '') + ' machen 10 % mehr Schaden. Mehrere Energien addieren sich.'
   : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v) }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
+// Teambooster-Wahl (v279): Bildschirm in zwei gleich große Hälften geteilt, jede Hälfte ist der Knopf. Je Hälfte: Symbol, Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
+const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', pin: '#c48cff', cross: '#c98a4a' };
+const clBoostCol = b => b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
+// TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
+function clTmFacts(mv) {
+  const D = { k: mv.k, tier: mv.tier, ...Battle.atk(mv.k, mv.tier, mv.v) }, x = Battle.brief(D);
+  return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + esc(f) + '</span>').join('')]].filter(f => f[1]).map(f => '<i>' + f[0] + '</i><span>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
+}
+// TM lernen (Event und Teambooster): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte
+const clTmScene = (mv, body) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv) + '</div><div class="evBody">' + body + '</div></div>'; };
+function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
+function clBoostShort(b, r) { // [Name, groß, Text, gilt]
+  if (b.k === 'energy') { const n = (r.boosts || []).filter(x => x.k === 'energy' && x.t === b.t).length;
+    return [clBoostName(b), '+10 % Schaden', 'für alle ' + (b.t === 'Water' ? 'Wasser- und Eis' : TYPE_DE[b.t] || b.t) + '-Attacken' + (n ? '<br>Du hast schon ' + n + ', zusammen +' + (n + 1) * 10 + ' %' : ''), 'Ganzer Run']; }
+  if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move), 'Für 1 Pokémon'];
+  return { candy: ['Sonder\u00adbonbons', '+3 Level', 'frei auf deine Pokémon verteilen', 'Sofort'], pika: ['Kugelblitz', '−25 % Abklingzeit', 'für alle deine Pikachu', 'Ganzer Run'],
+    pin: ['Schillerpin', '4-mal so oft', 'schillernde Karten in der Auswahl', 'Ganzer Run'], cross: ['Wegekreuz', '2 Arenen zur Wahl', 'bei jedem Arenawechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
+}
+const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '"><div class="evBody"><div class="boTop"><h3>Teambooster</h3><p class="evSub">Tippe auf eine Hälfte.</p></div><div class="boHalf">' +
+  offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="boI">' + clBoostIcon(b, 'boostBig') + '</span><b>' + n + '</b><strong>' + k + '</strong><span class="boD">' + d + '</span><span class="boG">' + g + '</span></button>'; }).join('') + '</div></div></div>';
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
 function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
 // gleiche Booster zusammenfassen (z. B. 3× Feuer-Energie)
@@ -2036,15 +2056,10 @@ function clRender() {
     const bs = r.boost, first = !bs.seen;
     if (bs.candy) p = '<div class="boostHead">' + clBoostIcon({ k: 'candy' }, 'boostBig') + '</div><h3>Sonderbonbons: noch ' + bs.candy + '</h3><p class="muted">Tippe eine Karte an: +1 Level pro Bonbon. Du kannst auch mehrere an dieselbe geben.</p>' + clTeamList(s, 'data-candy');
     else if (bs.tm) {
-      const d = Battle.atk(bs.tm.k, bs.tm.tier, bs.tm.v);
-      p = '<div class="boostHead">' + clBoostIcon({ k: 'tm', move: bs.tm }, 'boostBig') + '</div><h3>TM: ' + esc(d.n) + '</h3><p class="muted"><span class="mv"><i style="background:' + Battle.COL[bs.tm.k] + '"></i>' + esc(KEY_DE[bs.tm.k] || bs.tm.k) + ' · ' + '★'.repeat(bs.tm.tier) + '</span></p>' +
-        '<ul class="mvInfo"><li>' + clCdTxt(bs.tm.k, { k: bs.tm.k, tier: bs.tm.tier, ...d }) + '</li>' + Battle.describe({ k: bs.tm.k, tier: bs.tm.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-      if (clTmRepl != null && CL.at(r, clTmRepl)) { const m = CL.at(r, clTmRepl);
-        p += '<p>Welche Attacke von ' + esc(P[m.id]?.name || '') + ' soll ' + esc(d.n) + ' ersetzen?</p><div class="clList">' + m.moves.map((mv, i) => '<button data-tmrepl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div><button id="clTmBack">Andere Karte</button>';
-      } else p += '<p>Welche Karte lernt sie? Mew und Arceus lernen keine Attacken.</p>' + clTeamList(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P));
+      const m = clTmRepl != null && CL.at(r, clTmRepl);
+      p = '<div class="ev">' + clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P), true)) + '</div>';
     } else {
-      p = '<div class="ev"><div class="evTop"><span class="evKick">Belohnung</span></div><h3>Teambooster</h3><p class="muted evMid">Such dir einen aus. Er gilt für den ganzen Run.</p><div class="evRows">' +
-        bs.offer.map((b, i) => '<button data-boost="' + i + '"><span class="evSlot">' + clBoostIcon(b, 'boostBig') + '</span><span class="evRt"><b>' + esc(clBoostName(b)) + '</b><span class="muted">' + esc(clBoostDesc(b)) + '</span></span></button>').join('') + '</div></div>';
+      p = '<div class="ev">' + clBoostHalves(r, bs.offer) + '</div>';
     }
     if (first) { bs.seen = true; save(); }
     return clPopSet(p, first);
@@ -2205,7 +2220,7 @@ function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Kart
 }
 function clEvBg() { // Hintergrund zur gerade sichtbaren Szene
   const x = $('clPop').hidden ? null : $('clPop').querySelector('.evx'), b = $('evBg'); b.hidden = !x; $('clx').classList.toggle('evOn', !!x);
-  if (x) { b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); }
+  if (x) { b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); const [h1, h2] = (x.dataset.halves || '').split(','); b.style.setProperty('--h1', h1 || ''); b.style.setProperty('--h2', h2 || h1 || ''); }
 }
 // Team Rocket: Bild ist eine zufällige „Jessie & James“-Karte (deutsch, sonst englisch); fehlt sie, eine Mauzi-Karte
 let clRocketP = null;
@@ -2248,11 +2263,8 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
-    const d = Battle.atk(e.move.k, e.move.tier, e.move.v), D = { k: e.move.k, tier: e.move.tier, ...d }, m = clLearn != null && CL.at(r, clLearn), col = Battle.COL[e.move.k] || '#9d7bff';
-    const info = '<ul class="evFacts"><li><b style="color:' + col + '">' + esc(KEY_DE[e.move.k] || e.move.k) + ' ' + '★'.repeat(e.move.tier) + '</b></li><li>' + clCdTxt(e.move.k, D) + '</li>' + Battle.describe(D).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-    return clEvScene('attack', col, art(), esc(d.n), '', '', info + (m
-      ? '<p class="evKey">Welche Attacke von <b>' + nm(m.id) + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => '<button data-repl="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + no('Andere Karte', 'clCancel')
-      : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P), true) + no('Ablehnen')));
+    const m = clLearn != null && CL.at(r, clLearn);
+    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P), true) + no('Ablehnen'));
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', e.result.animatic ? clAniNote({ ani: true, id: e.result.id }).slice(4) : '', next); }

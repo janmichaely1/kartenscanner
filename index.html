@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 278</p>
+  <p class="ver">Version 279</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -701,7 +701,7 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .evTeam button:active,#clx #clPop .evWays button:active,#clx #clPop .evShelf button:active{background:color-mix(in srgb,var(--ec) 40%,#17120e)}
 #clx .evTeam .evT{height:96px;aspect-ratio:63/88}#clx .evT img,#clx .evT .aniWrap,#clx .evT .shineWrap{display:block;width:100%;height:100%;border-radius:4px}#clx .evT img{object-fit:contain}
 #clx .evTeam b{max-width:100%;font:700 12px/1.15 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto}#clx .evTeam .muted{max-width:100%;font:500 11px/1.2 Archivo,system-ui,sans-serif;color:#cfc6b2;overflow-wrap:break-word;hyphens:auto}
-#clx .evTeam .tlIt{max-width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;line-height:1.2}#clx .evTeam .tlIt span{max-width:100%;display:flex;align-items:center;gap:2px;white-space:normal;overflow-wrap:anywhere}#clx .evTeam .tlIt svg{flex:none;width:13px;height:13px;margin:0}
+#clx .evTeam .tlIt{max-width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;line-height:1.2}#clx .evTeam .tlIt span{max-width:100%;display:flex;align-items:center;gap:2px;white-space:normal;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:9 4 4}#clx .evTeam .tlIt svg{flex:none;width:13px;height:13px;margin:0}
 #clx .evWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#clx #clPop .evWays button{height:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;text-align:center;font-weight:500;font-size:13px;line-height:1.3;color:#e5dcc6;background:rgba(10,8,14,.62)}
 #clx .evWays .evT{width:min(100%,190px);aspect-ratio:63/88}#clx .evWays .evT>svg{width:100%;height:100%}#clx .evWays b{font:700 16px/1.2 Cinzel,Georgia,serif;color:#fff3cf;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 #clx .evx[data-ev="choice"]{grid-template-rows:minmax(0,1fr)}#clx .evx[data-ev="choice"] .evHero{display:none}#clx .evx[data-ev="choice"] .evBody>:last-child{margin-bottom:auto}
@@ -714,10 +714,28 @@ button.mv.on{border-color:var(--acc)}
 #clx .evChips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#clx .evChips span{padding:4px 9px;font:700 12.5px/1.2 Archivo,system-ui,sans-serif;color:var(--c);background:rgba(10,8,14,.7);border:1px solid color-mix(in srgb,var(--c) 60%,transparent)}
 #clx .evBeer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#clx #clPop .evBeer button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;height:auto;padding:7px 3px;text-align:center;background:rgba(10,8,14,.62)}#clx .evBeer svg{width:42px;height:42px;flex:none}#clx .evBeer b{max-width:100%;font:700 12.5px/1.2 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto}#clx .evBeer span{font-size:11px;font-weight:500}
 #clx #clPop .evBeer .on{outline:3px solid var(--ec);outline-offset:-3px;background:color-mix(in srgb,var(--ec) 28%,#17120e)}
+/* Teambooster (v279): zwei gleich große Hälften, jede ist der Knopf */
+#clx .evx[data-ev="boost"],#clx.wide .evx.evx[data-ev="boost"]{grid-template:minmax(0,1fr)/minmax(0,1fr);padding:0}#clx .boTop{text-align:center;padding:4px 0 2px}#clx .boTop p{margin-top:3px!important}
+#clx .boHalf{flex:1 0 auto;display:grid;grid-template:auto auto auto minmax(0,1fr) auto/repeat(2,minmax(0,1fr))}
+#clx #clPop .boHalf button{grid-row:1/-1;display:grid;grid-template-rows:subgrid;row-gap:9px;justify-items:center;align-items:center;min-width:0;height:auto;min-height:0;padding:14px 12px 16px;text-align:center;font:500 14px/1.35 Archivo,system-ui,sans-serif;color:#f1eadb;background:none;border:0;border-image:none;box-shadow:none;border-radius:0}
+#clx #clPop .boHalf button+button{border-left:2px solid #ecc665}#clx #clPop .boHalf button:active,#clx #clPop .boHalf .kiPick{background:color-mix(in srgb,var(--bc) 34%,transparent)}
+#clx .boHalf button>*{min-width:0;max-width:100%}#clx .boI{display:block}#clx .boI svg{display:block;width:112px;height:112px}
+#clx .boHalf b{font:700 20px/1.15 Cinzel,Georgia,serif;color:#fff3cf;overflow-wrap:break-word;hyphens:auto;text-shadow:0 2px 0 #000}#clx .boHalf strong{font:800 18px/1.2 Archivo,system-ui,sans-serif;color:color-mix(in srgb,var(--bc) 45%,#fff);text-wrap:balance}#clx .boHalf strong small{font-size:13.5px;font-weight:700}
+#clx .boD{align-self:start;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
+#clx .boG{padding:5px 12px;font-weight:700;font-size:13px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid color-mix(in srgb,var(--bc) 60%,#fff)}
+#clx.wide.low .boI svg{width:64px;height:64px}#clx.wide.low #clPop .boHalf button{row-gap:5px;padding:6px 22px 8px}
+/* TM (v279): Tabelle mit dem Wichtigsten. In der Hälfte steht das Wort über dem Wert, im Kopf der Szene daneben */
+#clx .tmF{display:grid;gap:1px 0;text-align:left}#clx .tmF i{font:700 11.5px/1.3 Archivo,system-ui,sans-serif;font-style:normal;color:color-mix(in srgb,var(--bc,var(--ec)) 45%,#fff)}#clx .tmF>span{margin-bottom:7px;font-weight:600;overflow-wrap:break-word;hyphens:auto}#clx .tmF>span>span{display:block}
+#clx .boHalf .boD:has(.tmF){justify-self:stretch;padding:0 4px;text-wrap:wrap}
+#clx .tmHead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;padding-top:6px}#clx .tmDisc{width:76px;height:76px;filter:drop-shadow(0 4px 8px #0009)}#clx #clPop .tmHead h3{margin:0;text-align:left;font-size:26px;line-height:1.1;color:#fff3cf;text-shadow:0 2px 0 #000;overflow-wrap:break-word;hyphens:auto}#clx #clPop .tmHead p{margin:4px 0 0;font-weight:700;color:color-mix(in srgb,var(--ec) 55%,#fff)}
+#clx .tmHead .tmF{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);gap:0;padding:4px 12px;background:rgba(10,8,14,.62);border:1px solid color-mix(in srgb,var(--ec) 45%,#555)}#clx .tmHead .tmF>*{margin:0;padding:6px 0;font-size:14.5px;line-height:1.3;border-top:1px solid rgba(255,255,255,.13)}#clx .tmHead .tmF>:nth-child(-n+2){border-top:0}#clx .tmHead .tmF i{font-weight:600}#clx .tmHead .tmF i::after{content:"";display:inline-block;width:16px}
+#clx.wide .boD .tmF{grid-template-columns:auto auto;justify-content:center;gap:3px 16px}#clx.wide .boD .tmF>*{margin:0;font-size:13.5px;line-height:1.35}#clx .tmHead .tmF>span{color:#fff}
+#clx .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:12px}#clx .tmx .evBody>:last-child{margin-bottom:auto}
+@media (max-height:700px){#clx:not(.wide) .evx.tmx{grid-template-rows:auto minmax(0,1fr);gap:6px}#clx:not(.wide) .tmHead{gap:4px 10px;padding-top:0}#clx:not(.wide) .tmDisc{width:48px;height:48px}#clx:not(.wide) #clPop .tmHead h3{font-size:20px}#clx:not(.wide) .tmHead .tmF>*{padding:3px 0;font-size:12.5px}}
 /* Querformat und große Bildschirme: Karte links, Text und Auswahl rechts */
 #clx.wide.evOn #clMid[data-lv="2"]{width:min(calc(100% - 28px),1080px)}#clx.wide .evx{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:18px}#clx.wide .evx.evx{grid-template-rows:minmax(0,1fr)}#clx.wide .evBody>:last-child{margin-bottom:auto}#clx.wide .evx[data-ev="choice"]{grid-template-columns:minmax(0,1fr)}
 #clx.wide .evWays{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}#clx.wide.low .evWays .evT{width:auto;height:170px}
-#clx.wide .evTeam{--n:4!important}
+#clx.wide .evTeam{--n:4!important}#clx.wide .tmHead{align-content:center}#clx.wide.low .tmDisc{width:56px;height:56px}#clx.wide.low #clPop .tmHead h3{font-size:21px}
 #clx.wide.low #clPop .evTeam button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;column-gap:6px;text-align:left;padding:4px}#clx.wide.low .evTeam .evT{height:50px;grid-row:1/span 6;align-self:center}#clx.wide.low .evTeam .tlIt{align-items:flex-start}
 #clx.wide.low #clPop .evBeer button{flex-direction:row;justify-content:center;flex-wrap:wrap;padding:4px}#clx.wide.low .evBeer svg{width:28px;height:28px}#clx.wide.low #clPop .evShelf button{min-height:0}
 #clx.wide.low .evTeam b{font-size:11px}#clx.wide.low .evTeam .tlIt{font-size:9.5px}#clx.wide.low .evTeam .tlIt span{gap:1px}
@@ -743,6 +761,7 @@ button.mv.on{border-color:var(--acc)}
 #evBg[data-ev="berries"]{background:linear-gradient(#1d5a2a,#0f3318 45%,#07140a)}#evBg[data-ev="berries"] .a{opacity:.35;--ec:#e9ffb0}#evBg[data-ev="berries"] .b{background:radial-gradient(circle 12vmin at 2% 14%,#3f9a3c 98%,transparent),radial-gradient(circle 15vmin at 98% 18%,#358a36 98%,transparent),radial-gradient(circle 13vmin at 0 34%,#2f7f33 98%,transparent),radial-gradient(circle 11vmin at 100% 38%,#2a7430 98%,transparent),radial-gradient(circle 1.6vmin at 9% 20%,#ffd84a 95%,transparent),radial-gradient(circle 1.6vmin at 91% 25%,#f0503e 95%,transparent),radial-gradient(circle 1.6vmin at 6% 37%,#7aa2ff 95%,transparent),radial-gradient(circle 1.6vmin at 95% 41%,#ffd84a 95%,transparent)}
 #evBg[data-ev="rival"] .a{background:repeating-linear-gradient(104deg,transparent 0 5vmin,rgba(255,255,255,.13) 5vmin 5.6vmin);-webkit-mask:none;mask:none;animation:evRush 1.6s linear infinite}#evBg[data-ev="rival"] .b{background:linear-gradient(104deg,#a3161f 0 50%,#16408f 50%);opacity:.8}
 #evBg[data-ev="choice"] .a{opacity:.3}
+#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .a{display:none}#evBg[data-ev="boost"] .b{background:linear-gradient(90deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50%)}#clx #evBg[data-ev="boost"]::after{background:linear-gradient(rgba(6,4,10,.62) 0,rgba(6,4,10,.12) 34%,rgba(6,4,10,.6))}
 @keyframes evGlow{from{opacity:.45}}@keyframes evBeam{from{transform:rotate(-24deg)}to{transform:rotate(20deg)}}@keyframes evZap{0%,88%,92%,96%{opacity:0}90%{opacity:.75}94%{opacity:.4}}@keyframes evPulse{from{transform:scale(.84)}to{transform:scale(1)}}@keyframes evRush{to{transform:translateX(11.2vmin)}}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
@@ -1052,7 +1071,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-art.js?v=5"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=2"></script>
-<script src="battle.js?v=142"></script>
+<script src="battle.js?v=143"></script>
 <script src="clart.js?v=14"></script>
 <script src="cardlocke.js?v=64"></script>
 <script src="ps-wesen.js?v=1"></script>
@@ -1063,6 +1082,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=9"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=121"></script>
+<script src="app.js?v=122"></script>
 </body>
 </html>
