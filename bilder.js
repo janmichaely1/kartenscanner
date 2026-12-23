@@ -40,7 +40,7 @@
   const STUFEN = 5;
 
   // Zu diesen Karten liefern pokemontcg.io und Scrydex nur eine Kartenrückseite
-  const RUECKSEITE = /^(ecard2-50[ab]|exu-(\?|%3F)|swshp-SWSH(299|300|301))$/;
+  const RUECKSEITE = /^(ecard2-50[ab]|exu-(\?|%3F)|swshp-SWSH(299|300|301)|svp-(208|209|210|211|212))$/;
   const teile = id => { id = String(id || ''); const i = id.lastIndexOf('-'); return i < 0 ? [id, ''] : [id.slice(0, i), id.slice(i + 1)]; };
   function limNr(n) { // 1 → 001, SWSH012 → 012, TG01 → TG1
     let m = /^(?:(?:SWSH|SM|BW|XY|HGSS)0*)?(\d+)$/.exec(n); if (m) return m[1].padStart(3, '0');
