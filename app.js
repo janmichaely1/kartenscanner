@@ -1909,15 +1909,23 @@ function clLearnPop(s, r, P) {
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
-// Trainerwahl: oben die Karten mit Namen, unten im Kasten Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
+// Trainer schaltet man pro Session frei (s.clTr), indem man sie als Rivalen besiegt. Laufende Runs von früher behalten ihren Trainer. Im KI-Autoplay sind alle frei
+function clFreeTr() { const s = cur; if (!s.clTr) { const k = s.cardlocke?.trainer; s.clTr = []; if (k) CL.unlockTrainer(s.clTr, k); save(); } return s.clTr; }
+const clLockedTr = () => cur?.kiVon ? [] : CL.lockedTrainers(clFreeTr());
+// Trainerwahl: 2 Reihen mit je 4 Karten zum Scrollen (freie zuerst), daneben oder darunter groß Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
 function clTrainerPick() {
-  const t = CL.TRAINERS[clNew.tr], none = t && clLoadDone && clRanked.length && !CL.startCount(clNew.tr, clRanked), klein = u => u.replace('/high.', '/low.');
-  const p = '<h3>Trainer (optional)</h3><div class="trGrid">' + Object.entries(CL.TRAINERS).map(([k, x]) =>
-    '<button class="trCard' + (clNew.tr === k ? ' on' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + '"><img alt="" src="' + esc(klein(x.img)) + '"><b>' + esc(x.n) + '</b></button>').join('') + '</div>';
-  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<img class="trPrev" alt="" src="' + esc(klein(t.img)) + '"><div><b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>' : '<p class="muted">Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p class="muted">Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>') + '</div>' +
-    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
-  return clPopSet(p, false, foot);
+  const t = CL.TRAINERS[clNew.tr], klein = u => u.replace('/high.', '/low.'), zu = clLockedTr(), lock = !!t && zu.includes(clNew.tr), all = Object.entries(CL.TRAINERS);
+  const none = t && !lock && clLoadDone && clRanked.length && !CL.startCount(clNew.tr, clRanked), sort = [...all.filter(([k]) => !zu.includes(k)), ...all.filter(([k]) => zu.includes(k))];
+  const p = '<h3>Trainer <span class="trCnt">' + (all.length - zu.length) + ' von ' + all.length + ' frei</span></h3><div class="trWrap"><div class="trGrid">' + sort.map(([k, x]) => { const z = zu.includes(k);
+    return '<button class="trCard' + (clNew.tr === k ? ' on' : '') + (z ? ' zu' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + (z ? ', gesperrt' : '') + '"><span class="trPic"><img alt="" src="' + esc(klein(x.img)) + '">' + (z ? TR_LOCK : '') + '</span><b>' + esc(x.n) + '</b></button>'; }).join('') + '</div></div><p class="trMore" aria-hidden="true">▾ weitere Trainer ▾</p>';
+  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<img class="trPrev' + (lock ? ' zu' : '') + '" alt="" src="' + esc(t.img) + '"><div><b class="trName">' + esc(t.n) + '</b>' + (lock ? '<p class="trWarn">🔒 Frei nach Sieg im Rivalenkampf.</p>' : '') + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>'
+    : '<div><p>Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p>Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>' + (zu.length ? '<p>🔒 Gesperrte Trainer fordern dich ab Stufe ' + CL.RIVAL_FROM + ' als Rivalen heraus. Gewinnst du, sind sie in dieser Session frei.</p>' : '') + '</div>') + '</div>' +
+    '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t && !lock ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
+  clPopSet(p, false, foot);
+  const g = $('clPop').querySelector('.trGrid'), m = $('clPop').querySelector('.trMore');
+  if (g) (g.onscroll = () => { m.style.visibility = g.scrollTop + g.clientHeight < g.scrollHeight - 8 ? '' : 'hidden'; })();
 }
+const TR_LOCK = '<svg class="trLock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ecc665" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="2" fill="#ecc665" stroke="#3a2a08"/><circle cx="12" cy="15" r="1.6" fill="#3a2a08"/><path d="M12 15.5v2.6" stroke="#3a2a08" stroke-width="1.6"/></svg>';
 function clRender() {
   const s = cur; if (!s || !clOn()) return;
   const r = s.cardlocke, P = clPoolMap(s);
@@ -1984,7 +1992,7 @@ function clRender() {
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen, spun = e.type === 'wheel' && e.spin;
     const body = clEventHtml(s, r, P), art = e.type === 'stone' && e.stone ? '<div class="stoneFound">' + ClArt.stone(e.stone, 'stoneBig') + '</div>' : e.type === 'flunschlik' ? clFlunArt(r, e) : e.type === 'rocket' ? clRocketArt(r, e) : e.type === 'shop' && (e.rocket || e.found) && e.pick ? '<div class="stoneFound">' + ClArt.itemIcon(e.pick, 'stoneBig') + '</div>' : e.type === 'choice' ? '' : e.type === 'rival' && e.tr ? '<div class="rivalArt"><img alt="" src="' + esc(CL.TRAINERS[e.tr].img) + '"><b>VS</b></div>' : ClArt.eventArt(e.type); // Stein-Event zeigt den gefundenen Stein
-    if (e.type === 'rival' && !e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random)); save(); } // Rivale vor dem Bild festlegen
+    if (e.type === 'rival' && !e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random, clLockedTr())); save(); } // Rivale vor dem Bild festlegen
     const kick = e.type === 'flunschlik' ? '<div class="evKicker flunKick">⚡ Oh nein! ⚡</div>' : e.type === 'rival' ? '<div class="evKicker">⚔️ Herausforderung! ⚔️</div>' : e.type === 'rocket' ? '<div class="evKicker flunKick">🚀 Überfall! 🚀</div>' : e.type === 'shop' && e.rocket ? '<div class="evKicker">🎁 Beute! 🎁</div>' : e.type === 'shop' && e.found ? '<div class="evKicker">🎁 Fund! 🎁</div>' : e.type === 'choice' ? '<div class="evKicker">🧳 Reiseziel wählen 🧳</div>' : '<div class="evKicker">✨ Überraschung! ✨</div>';
     p = (spun ? '' : kick + (art ? '<div class="evArt">' + art + '</div>' : '')) + body;
     if (first && r.event) { e.seen = true; save(); }
@@ -2050,10 +2058,9 @@ function clZoomFit(el, min, max) { // größter passender Zoom zwischen min und 
   return 0;
 }
 function clPopFit() {
-  const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); clPopLv = 0; mid.dataset.lv = 0;
+  const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); /* Trainerwahl scrollt selbst, kein Zoom */ clPopLv = 0; mid.dataset.lv = 0;
   if (!pop.hidden) {
-    if (tr) clZoomFit(pop, 0.6, 1.1);
-    else for (const [lv, min] of X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]]) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
+    if (!tr) for (const [lv, min] of X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]]) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
   }
   clLvShow();
 }
@@ -2168,9 +2175,9 @@ function clEventHtml(s, r, P) {
         (ok ? '<p class="muted">Wen gibst du ab? Es fehlt dir eine Weile.</p>' + clTeamList(s, 'data-care', (m, j) => CL.careOk(r, j)) : '<p class="muted">Dein einziges Pokémon bleibt lieber bei dir.</p>') + '<button id="clNo">Nein danke</button>';
     }
   } else if (e.type === 'rival') {
-    if (!e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random)); save(); }
+    if (!e.team) { Object.assign(e, CL.rivalEvent(r, clRanked, Math.random, clLockedTr())); save(); }
     const t = CL.TRAINERS[e.tr], tk = CL.RIVAL_TALK[e.tr];
-    h += '<h3>⚔️ ' + esc(t.n) + ' fordert dich heraus!</h3><p class="q">„' + esc(tk.q) + '“</p><p class="muted">' + e.team.length + ' Pokémon · zählt nicht als Stufe. Sieg: deine Kämpfer +1 Level und ein Teambooster. Niederlage: deine Kämpfer −1 Level' + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg') + '.</p>' +
+    h += '<h3>⚔️ ' + esc(t.n) + ' fordert dich heraus!</h3><p class="q">„' + esc(tk.q) + '“</p><p class="muted">' + e.team.length + ' Pokémon · zählt nicht als Stufe. Sieg: deine Kämpfer +1 Level und ein Teambooster. Niederlage: deine Kämpfer −1 Level' + (r.mode === 'nuzlocke' ? ', und K.O. ist K.O.' : ', kein Leben weg') + '.</p>' + (clLockedTr().includes(e.tr) ? '<p class="trWin">🔓 Gewinnst du, ist ' + esc(t.n) + ' in dieser Session als Trainer frei.</p>' : '') +
       '<button class="pri" id="clRivalGo">Herausforderung annehmen</button><button id="clNo">Ablehnen</button>';
   } else if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
@@ -2236,10 +2243,11 @@ function clFightEnd(s, sm) {
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr];
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
+    const neu = won && !s.kiVon && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
     clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg gegen ' : 'Niederlage gegen ') + esc(t.n) + '!</b><br>' + esc(t.n) + ': „' + esc(won ? tk.win : tk.lose) + '“<br>' +
       (won ? 'Deine ' + mine.length + ' Kämpfer steigen ein Level.' : 'Deine ' + mine.length + ' Kämpfer verlieren ein Level.') +
-      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (rr.boost ? '<br>🏆 Teambooster freigeschaltet!' : '') };
-    clBanner(won ? 'Sieg' : 'Niederlage', 'Rivale ' + t.n, won ? 'win' : 'lose');
+      (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (neu ? '<br>🔓 Neuer Trainer freigeschaltet: ' + esc(t.n) + '!' : '') + (rr.boost ? '<br>🏆 Teambooster freigeschaltet!' : '') };
+    clBanner(won ? 'Sieg' : 'Niederlage', neu ? t.n + ' ist jetzt frei' : 'Rivale ' + t.n, won ? 'win' : 'lose');
     save(); return clRender();
   }
   if (sm.winTeam === 'p') {
@@ -2280,8 +2288,9 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (d.mode) { clNew = { mode: d.mode, tr: null }; return clRender(); } // weiter zur Trainerwahl
   if (clNew && b.id === 'clTrBack') { clNew = null; return clRender(); }
-  if (clNew && d.tr) { const y = $('clPop').querySelector('.scr')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.scr'); if (sc) sc.scrollTop = y; return; }
+  if (clNew && d.tr) { const y = $('clPop').querySelector('.trGrid')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.trGrid'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
+    if (clLockedTr().includes(clNew.tr)) clNew.tr = null; // gesperrter Trainer nur angesehen
     const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
     s.cardlocke = CL.newRun(clNew.mode, clNew.tr); clNew = null; clTrackInit = false; clRanked = clRank(s);
     clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
@@ -2364,7 +2373,7 @@ $('clSheet').onclick = e => {
   if (d.fs) { clFs(!clFsEl()); return; }
   if (d.exit) return clExit();
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
-    if (!confirm(s.kiVon ? 'Den Run der KI löschen? Dein eigener Run bleibt.' : 'Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord bleibt.')) return;
+    if (!confirm(s.kiVon ? 'Den Run der KI löschen? Dein eigener Run bleibt.' : 'Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
     s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
   if (!r || clFightOn) return;

@@ -2,6 +2,7 @@
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
   const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
+  const TY = typeof module !== 'undefined' && module.exports ? require('./typen.js') : root.Typen; // echte Typen (die in Klammern stehen)
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.35]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -14,7 +15,8 @@
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t];
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rival', 'rocket']; // weitere Events hier ergänzen
+  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket']; // weitere Events hier ergänzen
+  const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
   const EVENT_W = { shop: 1.3 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger als jedes andere (v232)
   function pickEvent(rnd) {
@@ -81,7 +83,7 @@
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
     siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Jeder K.o. durch einen Drachen gibt ihm bis zum Ende des Kampfes 25 % mehr Schaden.' },
-    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', ...typStart('Fairy', 'Fee'), d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
+    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon. Auch Karten mit Fee in Klammern gehören dazu.', d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
     koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen doppelt so lange und betäuben 3 statt 2 s.' },
@@ -95,8 +97,12 @@
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
   });
+  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph ist immer frei, alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph'];
+  const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
+  function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
-  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2 };
+  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
   const startFits = (st, c) => (!st.type || c.type === st.type) && (!st.flt || !START_FLT[st.flt] || START_FLT[st.flt](c));
   const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
   // Rivalenkampf (Event): Sprüche der Trainer als Gegner
@@ -378,8 +384,9 @@
     const fx = trainerOf(run) && trainerOf(run).fixed;
     if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }
     if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
-    const event = won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd) : null;
-    if (won >= EVENT_FROM) run.evSince = event ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
+    const rival = run.stage >= RIVAL_FROM && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
+    const event = rival ? { type: 'rival' } : won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd) : null;
+    if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
     run.elite = !gymNext && run.stage >= ELITE_FROM && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
@@ -481,8 +488,9 @@
     const own = tr === 'giovanni' ? ranked.filter(isRocketMon) : T && T.start ? ranked.filter(x => startFits(T.start, x)) : ranked;
     return pick(own.length ? own : ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, shiny: tr === 'collector' }));
   }
-  function rivalEvent(run, ranked, rnd) {
-    const keys = Object.keys(TRAINERS), tr = pickOne(keys, rnd);
+  // locked: noch gesperrte Trainer. Solange es welche gibt, kommt einer von ihnen (ein Sieg schaltet ihn frei), danach irgendeiner
+  function rivalEvent(run, ranked, rnd, locked) {
+    const keys = locked && locked.length ? locked : Object.keys(TRAINERS), tr = pickOne(keys, rnd);
     return { tr, team: rivalTeam(run, ranked, tr, rnd) };
   }
   function acceptRival(run) {
@@ -748,7 +756,7 @@
   }
 
   const api = {
-    startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,

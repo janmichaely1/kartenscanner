@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 238</p>
+  <p class="ver">Version 239</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -751,23 +751,37 @@ button.mv.on{border-color:var(--acc)}
 /* Trainer: Auswahl (Karten oben, Kasten unten), Info-Fenster, Zeichen an Teamplatz 1 und 2 (Larry & Jarry) */
 #clx.trPick #clMid{top:calc(var(--safe-t) + 62px);bottom:calc(var(--safe-b) + 10px)}
 #clx.trPick #clPop{width:min(100%,520px)}#clx.trPick #clLog,#clx.trPick #clDmg,#clx.trPick #clTrainer,#clx.trPick #clBot{visibility:hidden}
-#clx .trGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 7px}
-#clx #clPop .trCard{height:auto;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:block;text-align:center;opacity:.86}
-#clx .trCard img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:5%/3.6%;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.6)}
-#clx .trCard b{display:block;margin-top:4px;font:700 9.5px/1.15 Cinzel,Georgia,serif;letter-spacing:-.02em;color:#ece3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#clx #clPop .trCard.on{opacity:1}#clx .trCard.on img{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(236,198,101,.65)}#clx .trCard.on b{color:var(--gold)}
-#clx .trBox{display:flex;gap:11px;align-items:flex-start;min-height:132px;margin:8px 0 10px;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid #7d6a3c}
-#clx .trBox p{margin:0 0 5px;font-size:13px;line-height:1.38}#clx .trBox p:last-child{margin:0}
-#clx .trPrev{width:80px;flex:none;aspect-ratio:63/88;object-fit:cover;border-radius:4px;box-shadow:0 3px 10px #000}#clx .trBox>div{min-width:0}#clx .evPick .evMini{display:grid;place-items:center;height:74px}#clx .evPick .evMini svg{height:74px;width:auto}
-#clx .trName{display:block;margin-bottom:4px;font:700 15px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
+#clx.trPick #clPop{height:100%;max-height:860px}#clx.trPick .scr{flex:none;overflow:visible;padding:12px 12px 0}
+#clx.trPick .pfoot{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 12px}
+#clx .trCnt{margin-left:6px;font:600 12.5px/1 Archivo,system-ui,sans-serif;color:#b9ad92;text-shadow:none}
+/* genau 2 Reihen mit je 4 Karten sichtbar, der Rest scrollt; --cH = Kartenhöhe aus der Breite */
+#clx .trWrap{container-type:inline-size}
+#clx .trGrid{--cH:calc((100cqw - 32px)/4*88/63);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc(var(--cH) + 20px);gap:8px;height:calc(2*var(--cH) + 56px);padding:4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scroll-padding:4px;scrollbar-width:none}
+#clx .trGrid::-webkit-scrollbar{display:none}
+#clx #clPop .trCard{height:auto;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:block;text-align:center;scroll-snap-align:start}
+#clx .trPic{position:relative;display:block}#clx .trPic img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:5%/3.6%;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.6)}
+#clx .trCard b{display:block;margin-top:5px;font:700 11px/1.2 Cinzel,Georgia,serif;letter-spacing:-.03em;color:#ece3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clx .trCard.zu img{filter:grayscale(.9) brightness(.42)}#clx .trCard.zu b{color:#8f8672}
+#clx .trLock{position:absolute;left:50%;top:50%;width:36%;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 4px #000)}
+#clx .trCard.on .trPic{border-radius:5%/3.6%;box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(236,198,101,.65)}#clx .trCard.on b{color:var(--gold)}
+#clx #clPop .trMore{margin:0;padding:3px 0 5px;font-size:11.5px;line-height:1.2;text-align:center;color:#b9ad92}
+#clx .trBox{flex:1;min-height:0;overflow-y:auto;margin:0 0 10px;padding:14px;background:rgba(255,255,255,.05);border:1px solid #7d6a3c}
+#clx #clPop .trBox p{margin:0 0 9px;font-size:16px;line-height:1.45}#clx #clPop .trBox p:last-child{margin:0}
+#clx .trPrev{float:left;width:min(30%,150px);margin:0 14px 8px 0;aspect-ratio:63/88;object-fit:cover;border-radius:5px;box-shadow:0 3px 10px #000}#clx .trPrev.zu{filter:grayscale(.7) brightness(.7)}#clx .evPick .evMini{display:grid;place-items:center;height:74px}#clx .evPick .evMini svg{height:74px;width:auto}
+#clx #clPop .trWin{color:var(--gold);text-align:center}
+#clx .trName{display:block;margin-bottom:7px;font:700 20px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
 #clx .trWarn{color:#ffb39c!important}
 #clx .trBtns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #clx .trShow{display:grid;grid-template-columns:min(36%,132px) minmax(0,1fr);gap:12px;align-items:start}#clx .trShow img{display:block;width:100%;border-radius:6px;box-shadow:0 4px 14px #000}#clx #clSheet .trShow h3{text-align:left;margin:0 30px 6px 0;font-size:20px}
 #clx #clSheet .trNote{margin:10px 0 0;padding:7px 9px;font-size:12.5px;background:rgba(236,198,101,.08);border:1px solid #7d6a3c}
 #clx .pfr .trTag{position:absolute;z-index:3;left:2px;bottom:2px;width:20px;height:20px;padding:2px;border-radius:50%;background:#15110d;border:1px solid #e2b54c}#clx .pfr .trTag svg{display:block;width:100%;height:100%}
-#clx.wide.trPick #clMid{left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),820px)}#clx.wide.trPick #clPop{width:100%}
-@media (max-height:700px){#clx:not(.wide) .trGrid{gap:7px 7px}#clx:not(.wide) .trCard b{font-size:9px}#clx:not(.wide) .trBox{min-height:104px;margin:2px 0 7px;padding:7px 10px}#clx.trPick #clPop h3{margin:0 0 5px}#clx.trPick .pfoot{padding-bottom:10px}}
-#clx.wide .trGrid{grid-template-columns:repeat(8,minmax(0,1fr))}#clx.wide.low .trGrid{grid-template-columns:repeat(12,minmax(0,1fr))}#clx.wide.low .trPrev{width:52px}#clx.wide.low .trBox{min-height:84px;margin:4px 0 6px;padding:6px 10px}#clx.wide.low .trName{display:none}
+/* quer und am PC: links die Karten, rechts der Text; linke Breite so, dass 2 Reihen in die Höhe passen */
+#clx.wide.trPick #clMid{left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),980px)}
+#clx.wide.trPick #clPop{width:100%;height:auto;max-height:100%;flex-direction:row}
+#clx.wide.trPick .scr{width:clamp(270px,calc((100dvh - var(--trOff,218px))/2*63/88*4 + 64px),52%)}#clx.wide.trPick .pfoot{padding:12px 12px 12px 0}
+#clx.wide.ki.trPick{--trOff:290px}
+@media (max-height:700px){#clx:not(.wide) .trBox{padding:9px 11px;margin-bottom:8px}#clx:not(.wide) .trPrev{width:24%;margin:0 11px 4px 0}#clx:not(.wide) .trName{font-size:17px;margin-bottom:3px}#clx:not(.wide).trPick #clPop .trBox p{font-size:13px;line-height:1.33;margin-bottom:4px}#clx:not(.wide) .trCard b{font-size:10px}#clx.trPick #clPop h3{margin:0 0 4px}#clx.trPick .pfoot{padding-bottom:10px}}
+#clx.wide.low.trPick #clPop .trBox p{font-size:14px;line-height:1.4;margin-bottom:6px}#clx.wide.low .trBox{padding:10px 12px;margin-bottom:8px}#clx.wide.low .trPrev{width:84px}#clx.wide.low .trCard b{font-size:8.6px}#clx.wide.low .trName{font-size:17px;margin-bottom:4px}
 #clx .dmgRow{display:flex;gap:8px;align-items:center;padding:4px 0}
 #clx .dmgRow img{width:30px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;flex:none}
 #clx .dmgRow .g{flex:1;min-width:0;font-size:13px}
@@ -922,15 +936,15 @@ button.mv.on{border-color:var(--acc)}
 <script src="bilder.js?v=1"></script>
 <script src="battle.js?v=122"></script>
 <script src="clart.js?v=9"></script>
-<script src="cardlocke.js?v=48"></script>
+<script src="cardlocke.js?v=49"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=4"></script>
+<script src="ki.js?v=5"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=103"></script>
+<script src="app.js?v=104"></script>
 </body>
 </html>
