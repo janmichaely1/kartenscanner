@@ -1,0 +1,31 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
+<title>Bildausschnitte prüfen</title>
+<!-- Werkzeug, nicht Teil der App. Zeigt viele Karten mit dem Ausschnitt, den Kampf (gelb) und Team-Porträt (blau) benutzen.
+  #g=full|gross|normal  Gruppe aus liste.json    &p=0  Seite   &n=105  Karten je Seite
+  #ids=sv01-1,sv01-2:50.30.60  statt Gruppe: einzelne Karten, hinter : Mitte x.y und Breite in % der Karte (probiert Werte aus)
+  &m=karte|bild|fenster  ganze Karte, nur oberer Bildteil, nur der Ausschnitt   &w=96  Breite in Pixeln   &c=15 Spalten -->
+<style>body{margin:0;background:#111;color:#fff;font:700 10px/11px Arial}#o{display:grid;gap:2px 3px;padding:2px}.k{position:relative}.b{position:relative;overflow:hidden;background:#400}
+.b img{position:absolute;max-width:none}.r{position:absolute;border:1px solid #ff0;box-sizing:border-box}.q{position:absolute;border:1px solid #0ff;box-sizing:border-box;opacity:.8}
+.h,.v{position:absolute;background:#fff;opacity:.28}.h{left:0;right:0;height:1px}.v{top:0;bottom:0;width:1px}.k b{display:block;text-align:center}.ff .r,.ff .q{display:none}</style>
+<div id="o"></div><script src="../../bilder.js"></script><script src="../../fokus.js"></script><script>
+(async()=>{
+  const q=new URLSearchParams(location.hash.slice(1)),W=+q.get('w')||96,C=+q.get('c')||15,N=+q.get('n')||105,p=+q.get('p')||0,m=q.get('m')||'karte',R=88/63,o=document.getElementById('o');
+  let L=[];
+  if(q.get('ids'))L=q.get('ids').split(',').map(x=>{const[id,f]=x.split(':');return{id,f:f&&f.split('.').map(Number)}});
+  else{const G=await(await fetch('liste.json')).json();for(const e of G[q.get('g')||'full']){const[s,n]=e.split(':');for(const x of n.split(' '))L.push({id:s+'-'+x})}}
+  const all=L.length,full=q.has('full')?q.get('full')==='1':(q.get('g')||'full')==='full';L=L.slice(p*N,p*N+N);document.title=(p+1)+'/'+Math.ceil(all/N);
+  o.style.gridTemplateColumns='repeat('+C+','+W+'px)';if(m==='fenster')o.className='ff';
+  L.forEach((x,i)=>{
+    const S=Bilder.SETS[x.id.slice(0,x.id.lastIndexOf('-'))],nr=x.id.slice(x.id.lastIndexOf('-')+1),k=document.createElement('div');k.className='k';
+    const F=window.Fokus?Fokus.rect(x.id,full,33/26,x.f):full?[.02,.07,.96]:[.17,.115,.66],P=window.Fokus?Fokus.rect(x.id,full,1,x.f,true):full?[.115,.124,.77]:[.234,.12,.532];
+    const fh=F[2]/(33/26)/R,ph=P[2]/R;let w=W,x0=0,y0=0,h=W*R;
+    if(m==='bild'){w=W/.9;x0=.05;y0=.08;h=w*R*.46}else if(m==='fenster'){w=W/F[2];x0=F[0];y0=F[1];h=W/(33/26)}
+    const b=document.createElement('div');b.className='b';b.style.cssText='width:'+W+'px;height:'+h+'px';
+    const st=(e,l,t,ww,hh)=>{e.style.left=(l-x0)*w+'px';e.style.top=(t-y0)*w*R+'px';e.style.width=ww*w+'px';if(hh!=null)e.style.height=hh*w*R+'px'};
+    const im=new Image();im.src='https://assets.tcgdex.net/en/'+S.serie+'/'+S_(x.id)+'/'+nr+'/low.webp';st(im,0,0,1,1);b.append(im);
+    if(m!=='fenster')for(const g of [.25,.5,.75]){const a=document.createElement('i'),c=document.createElement('i');a.className='h';a.style.top=(g-y0)*w*R+'px';c.className='v';c.style.left=(g-x0)*w+'px';b.append(a,c)}
+    const r=document.createElement('i');r.className='r';st(r,F[0],F[1],F[2],fh);b.append(r);if(q.get('por')!=='0'){const z=document.createElement('i');z.className='q';st(z,P[0],P[1],P[2],ph);b.append(z)}
+    const t=document.createElement('b');t.textContent=q.get('ids')?x.id:i;k.append(b,t);o.append(k)});
+  function S_(id){return id.slice(0,id.lastIndexOf('-'))}
+})();
+</script></html>
