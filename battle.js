@@ -110,7 +110,7 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.45, mult: 0.95, pull: 34, from: 'proj', vis: 'zHole', cdAdd: 0.5 },
       { n: 'Nachtfall', arch: 'multi', range: 90, r: 40, cnt: 8, sr: 12, gap: 0.08, fall: 0.18, delay: 0.4, mult: 0.45, drop: 'claw', vis: 'claws', darken: 1.6, final: { r: 36, mult: 0.5, knock: 14, vis: 'darkPulse' }, shake: 0.25 },
-      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 45.5, dur: 4, tick: 0.4, mult: 0.75, pull: 28, from: 'proj', delay: 0.4, vis: 'zHole', cdMul: 1.7 }
+      { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 45.5, dur: 4, tick: 0.4, mult: 0.75, pull: 28, from: 'proj', delay: 0.4, gloom: 0.1, vis: 'zHole', cdMul: 1.7 }
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
@@ -558,6 +558,7 @@
     if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
+    if (d.gloom) out.push('Solange sie liegt: alle Finsternis-Pokémon in der Arena +' + pct(d.gloom) + ' Schaden');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
@@ -582,7 +583,7 @@
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
-    F(d.cleanse, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
+    F(d.gloom, 'Finsternis-Pokémon: +' + pct(d.gloom || 0) + ' Schaden'); F(d.cleanse, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
@@ -1358,6 +1359,7 @@
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
+        if (a.ck === 'dark') { const z = this.zones.find(z => z.def.gloom && z.until >= t); if (z) d *= 1 + z.def.gloom; } // Finsternis liegt über der Arena: alle Finsternis-Pokémon +10 % (nicht stapelbar)
         if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
         if (b.resist.includes(a.type)) d *= 0.8;
         if (def.vt) { d *= VT.dmg; crit = true; if (!def.vtDone) { def.vtDone = true; this.fullHit(a, b, def); } }
