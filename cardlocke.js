@@ -2,6 +2,7 @@
 // Ein Run: Team aus höchstens 5 Karten aus den Session-Sets, Stufe für Stufe gegen stärkere Gegner.
 (function (root) {
   const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
+  const OR = typeof module !== 'undefined' && module.exports ? require('./orden.js') : root.Orden; // Liste der legendären und mysteriösen Pokémon
   const TY = typeof module !== 'undefined' && module.exports ? require('./typen.js') : root.Typen; // echte Typen (die in Klammern stehen)
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
@@ -15,17 +16,16 @@
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t];
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket', 'booster']; // weitere Events hier ergänzen
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
-  const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
-  const EVENT_W = { shop: 1.3, daycare: 0.8, booster: 0.5 }; // Gewicht unter den übrigen Events: Shop 30 % häufiger (v232), Pension 20 % seltener (v250), Booster halb so oft (v252)
-  function pickEvent(rnd) {
-    let x = rnd();
-    for (const k of EVENTS) if (EVENT_SHARE[k]) { if (x < EVENT_SHARE[k]) return k; x -= EVENT_SHARE[k]; }
-    const rest = EVENTS.filter(k => !EVENT_SHARE[k]), left = 1 - Object.values(EVENT_SHARE).reduce((a, v) => a + v, 0);
-    let y = x / left * rest.reduce((a, k) => a + (EVENT_W[k] || 1), 0);
-    for (const k of rest) if ((y -= EVENT_W[k] || 1) < 0) return k;
-    return rest[rest.length - 1];
+  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100. Es zählt die Stufe, die gerade angezeigt wird
+  const EVENT_LATE = 30;
+  const EVENT_PCT = { shop: [25, 30], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [10, 10], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [3, 3], legend: [2, 7], berries: [5, 5], find: [5, 5] };
+  const EVENTS = Object.keys(EVENT_PCT);
+  const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_LATE ? 1 : 0];
+  function pickEvent(rnd, stage) {
+    let x = rnd() * 100;
+    for (const k of EVENTS) if ((x -= eventPct(k, stage)) < 0) return k;
+    return 'shop';
   }
   // Karte per Index: 0, 1, … = Team; −1, −2, … = Pokéball (Bank)
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
@@ -308,7 +308,7 @@
   // Giovanni: gefundene Items warten, bis kein anderes Event ansteht, und kommen dann als „Fund“ (wer soll es tragen?)
   function popFind(run) { if (!run.event && (run.finds || []).length && run.team.length) { const k = run.finds.shift(); run.event = { type: 'shop', items: [k], pick: k, found: true }; } return !!run.event; }
   const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
-  function nextPhase(run) { popFind(run); run.offer = null; delete run.only; run.phase = run.event ? 'event' : 'fight'; }
+  function nextPhase(run) { popFind(run); run.offer = null; delete run.only; delete run.leg; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
   function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
     run.bank = run.bank || [];
@@ -321,18 +321,18 @@
     }
     const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id) || careMembers(run).find(m => m.id === pick.id); // auch Bank- und Pensions-Karten steigen auf
     if (have) { have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return 'levelup'; }
-    if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, run.team.length || run.wins ? 1 : START_LEVEL)); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
-    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, 1); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
-    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(fromPick(pick, 1)); nextPhase(run); return 'bank'; }
+    if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, pick.level || (run.team.length || run.wins ? 1 : START_LEVEL))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
+    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, pick.level || 1); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
+    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(fromPick(pick, pick.level || 1)); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
-    const old = run.team[releaseIdx]; run.team[releaseIdx] = fromPick(pick, 1);
+    const old = run.team[releaseIdx]; run.team[releaseIdx] = fromPick(pick, pick.level || 1);
     if (run.bank.length < MAX_BANK) { run.bank.push(old); nextPhase(run); return 'replacedToBank'; } // abgegebene Karte zuerst in den Pokéball
     nextPhase(run); return 'replaced';
   }
   // Vorschau einer angebotenen Karte: so käme sie ins Team (oder, wenn schon da, nach dem Level-Up). Ändert nichts am Run
   function previewPick(run, pick) {
     const all = [...run.team, ...(run.bank || []), ...careMembers(run)], have = run.start ? null : all.find(m => m.id === pick.id);
-    if (!have) return { m: fromPick(pick, run.start ? run.start.level : run.team.length || run.wins ? 1 : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
+    if (!have) return { m: fromPick(pick, pick.level ? pick.level : run.start ? run.start.level : run.team.length || run.wins ? 1 : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
     const m = JSON.parse(JSON.stringify(have)); m.level++; if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv);
     return { m, up: true, slot: run.team.indexOf(have) };
   }
@@ -414,7 +414,7 @@
     if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }
     if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
     const rival = run.stage >= RIVAL_FROM && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
-    const event = rival ? { type: 'rival' } : won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd) : null;
+    const event = rival ? { type: 'rival' } : won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd, !res || res.legend !== false) : null;
     if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
     const gymNext = run.stage >= GYM_FROM && rnd() < gymChance(run);
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
@@ -458,8 +458,9 @@
   function endEvent(run) { run.event = null; if (popFind(run)) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
   const FIND_RATE = 0.075; // Giovanni: Item nach einer gewonnenen Stufe
   // Neues Event. Giovanni: kein Team-Rocket-Überfall. Urlauberin: 2 verschiedene zur Wahl
-  function rollEvent(run, rnd) {
-    const roll = no => { let k = pickEvent(rnd); for (let i = 0; i < 60 && no(k); i++) k = pickEvent(rnd); return k; };
+  // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
+  function rollEvent(run, rnd, legend) {
+    const roll = no => { const bad = k => no(k) || (k === 'legend' && legend === false); let k = pickEvent(rnd, run.stage); for (let i = 0; i < 60 && bad(k); i++) k = pickEvent(rnd, run.stage); return bad(k) ? 'shop' : k; };
     const a = roll(k => run.trainer === 'giovanni' && k === 'rocket');
     return run.trainer === 'tourist' ? { type: 'choice', opts: [a, roll(k => k === a)] } : { type: a };
   }
@@ -624,6 +625,32 @@
     const m = at(run, idx); if (!m) return false;
     m.item = key; return true;
   }
+  // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
+  const legendLevel = stage => Math.max(1, Math.ceil(stage / 10));
+  function legendPool(run, ranked) { const ids = teamIds(run); return ranked.filter(c => !ids.has(c.id) && minStage(c) <= run.stage && OR.legendOf(c.en || c.name)); }
+  function legendMeet(run, ranked, rnd) {
+    const L = legendPool(run, ranked); if (!L.length) return null;
+    let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
+    const o = { id: L[i].id, level: legendLevel(run.stage), shiny: rnd() < shinyRate(run) };
+    if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(L[i], rnd, run); }
+    return o;
+  }
+  // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
+  function takeLegend(run) {
+    const e = run.event; if (!e || e.type !== 'legend' || !e.leg) return null;
+    run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
+    return applyPick(run, e.leg);
+  }
+  function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
+  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Shop), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
+  const BERRY_N = 3;
+  function berryTree(rnd) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].berry), out = []; while (out.length < BERRY_N) { const k = pickItem(ks, rnd); out.push(k); ks.splice(ks.indexOf(k), 1); } return out; }
+  const berryFree = (run, idx) => { const m = at(run, idx), e = run.event; return !!m && !!e && !(e.given || []).includes(m.id); };
+  function giveBerry(run, i, idx) {
+    const e = run.event, m = at(run, idx); if (!e || e.type !== 'berries' || !e.berries || !e.berries[i] || (e.given = e.given || [])[i] || !berryFree(run, idx)) return false;
+    m.berry = e.berries[i]; e.given[i] = m.id; return true;
+  }
+  const berriesDone = run => { const e = run.event; return e.berries.every((k, i) => (e.given || [])[i]) || [...run.team, ...(run.bank || [])].every(m => (e.given || []).includes(m.id)); }; // alle verteilt oder jedes Pokémon hat eine
   const teamIds = run => new Set([...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.id)); // Team, Bank und Pension
   // Bank: bis zu 3 Karten ruhen (kämpfen nicht, behalten Level, Item, Attacken); im Team bleibt immer mindestens 1
   function toBank(run, idx) {
@@ -788,7 +815,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

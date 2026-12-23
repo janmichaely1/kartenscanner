@@ -191,10 +191,23 @@
   async function ereignis(x) {
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['daycare', 'shop', 'attack', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'daycare', 'shop', 'find', 'attack', 'berries', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
+    if (e.type === 'legend') {
+      const o = e.leg; if (!o) return null;
+      const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
+      if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
+      if ((r.bank || []).length < CL.MAX_BANK) { const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); plan.ziel = { id: o.id, rel: w.j }; const R = clone(r); CL.takeLegend(R); CL.applyPick(R, o, w.j); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]); if (q.res[1].w > q.res[0].w) return ja(vergleich(q, 1, 0)); plan.ziel = { id: o.id, bank: true }; return ja('Als Reserve für den Pokéball.'); }
+      const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(), R = clone(r); CL.takeLegend(R); CL.applyPick(R, o, w.j);
+      const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]); if (q.res[1].w <= q.res[0].w + 0.01) return nein;
+      plan.ziel = { id: o.id, rel: w.j }; return ja(vergleich(q, 1, 0));
+    }
+    if (e.type === 'berries') { // stärkste Pokémon ohne Beere zuerst
+      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), t = T.find(t => t.j >= 0 && !t.m.berry) || T.find(t => !t.m.berry); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Alle Pokémon haben schon eine Beere.' };
+      return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon ohne Beere.', quick: (e.given || []).some(Boolean) };
+    }
     if (e.type === 'trader') {
       const o = e.offer; if (!o || !r.team[o.give]) return weiter;
       const R = clone(r); CL.acceptTrade(R, o); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w + 0.01;
@@ -220,12 +233,12 @@
       const w = (await sortiert(x, A)).pop();
       return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 9 Feldern bringen Level, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
-    if (e.type === 'shop') {
+    if (e.type === 'shop' || e.type === 'find') {
       const traeger = async () => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !t.m.item); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
       const mit = (k, j) => { const R = clone(r); CL.at(R, j).item = k; return { own: own(R, P) }; };
       if (e.pick) {
         const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
-        if ((e.rocket || e.found) && CL.at(r, j).item && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
+        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j).item && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
         return { sel: '[data-buy="' + j + '"]', txt: name(x, r.team[j].id) + ' trägt: ' + CL.ITEMS[e.pick].n, why: vergleich(q, i + 1, 0), quick: plan.item === e.pick };
       }
       const js = await traeger(), O = [], L = [{ own: own(r, P) }];
@@ -273,7 +286,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=1'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['fit', 'typen', 'arenas', 'battle', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'battle', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
@@ -282,7 +295,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, r.freeRoll, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, r.freeRoll, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = [0, 3000, 1700, 850]; // Bedenkzeit vor jedem Schritt, je nach Tempo ×1/×2/×3
   const wartezeit = p => Math.max(p.min || 0, (PAUSE[A.tempo] || 1700) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Modus wählt der Mensch
