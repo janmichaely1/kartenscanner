@@ -20,8 +20,8 @@ async function los(){
     const im=new Image(),fertig=()=>{document.title=(++da)+'/'+L.length+' S'+(p+1)+'/'+Math.ceil(all/N)};
     im.onload=()=>{fertig();g.save();g.beginPath();g.rect(X,Y,W,H);g.clip();
       if(m!=='karte')Fokus.malen(g,im,F,X,Y,W,H,m==='portrait');
-      else{g.drawImage(im,X,Y,W,H);const R=+q.get('r')||4;for(let k=1;k<R;k++){g.fillStyle=k*2===R?'#fff8':'#fff4';g.fillRect(X+W*k/R,Y,1,H);g.fillRect(X,Y+H*k/R,W,1)}
-        for(const[a,po,c]of[[33/26,false,'#ff0'],[1,true,'#0ff']]){if(po&&!q.has('por'))continue;const r=Fokus.rect(F,a,po,63/88);g.strokeStyle=c;g.lineWidth=1.5;g.strokeRect(X+r.x*W,Y+r.y*H,r.w*W,r.h*H)}}
+      else{const Q=Fokus.bild(im,F),H=Math.round(W*Q.h/Q.w);g.drawImage(Q.im,X,Y,W,H);const R=+q.get('r')||4;for(let k=1;k<R;k++){g.fillStyle=k*2===R?'#fff8':'#fff4';g.fillRect(X+W*k/R,Y,1,H);g.fillRect(X,Y+H*k/R,W,1)}
+        for(const[a,po,c]of[[33/26,false,'#ff0'],[1,true,'#0ff']]){if(po&&!q.has('por'))continue;const r=Fokus.rect(F,a,po,Q.w/Q.h);g.strokeStyle=c;g.lineWidth=1.5;g.strokeRect(X+r.x*W,Y+r.y*H,r.w*W,r.h*H)}}
       g.restore()};
     im.onerror=()=>{const u=Bilder.weiter(im.src);if(u)im.src=u;else fertig()};
     im.src='https://assets.tcgdex.net/en/'+Bilder.SETS[s].serie+'/'+s+'/'+x.id.slice(j+1)+'/low.webp';
