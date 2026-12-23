@@ -235,7 +235,7 @@
       { n: 'Sanftkuss', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.72 },
       { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.69 },
       { n: 'Feenfalle', arch: 'trap', range: 90, r: 17, dur: 7, mult: 0.46, slow: true, from: 'proj' },
-      { n: 'Heilglocke', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.5, knock: 8, allyHeal: 0.15, from: 'self', vis: 'sound', cdMul: 0.56 },
+      { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 36.4, dur: 4, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 7 }, // v295: Zone um dich, 4 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
       { n: 'Mondsegen', arch: 'multi', range: 100, r: 34, cnt: 7, sr: 12, gap: 0.1, fall: 0.35, delay: 0.35, mult: 0.45, knock: 6, allyHeal: 0.1, drop: 'star', vis: 'glitter', shake: 0.2, cdMul: 0.88 }
     ]
   };
@@ -425,7 +425,7 @@
     return speciesKey(name).split(' & ')[0].replace(/^(m|primal|black|white|dusk mane|dawn wings|ultra|origin forme|rapid strike|single strike|special delivery|shadow rider|ice rider|surfing|flying|cool|ash|detective|mow|fan|heat|frost|wash|\w+ mask)\s+/, '')
       .replace(/^(unown|deoxys|castform|burmy|wormadam|shellos|gastrodon)\s.*$/, '$1').replace(/(\s+(on the ball|fb|e4|gl?|c|x|y|☆|★|◇|δ))+$/, '').replace(/’/g, "'").replace(/\s+(?=[♀♂])/g, '').trim();
   }
-  const FIT_TIER = 1.1, FIT_WORD = 2.5, SOFT = d => !!(d.arch === 'trap' || d.allyHeal || d.cleanse || d.bubble);
+  const FIT_TIER = 1.1, FIT_WORD = 2.5, SOFT = d => !!(d.arch === 'trap' || d.allyHeal || d.teamHeal || d.cleanse || d.bubble);
   // Alle passenden Attacken einer Karte, beste zuerst. lo: Mindeststufe (Lernen, Animatic: alle Stufen darüber), solo: ohne Team (Heilung für andere zählt nicht)
   function fitList(c, k, o = {}) {
     const own = tierOf(effDmg(c)), key = fitKey(c.en || c.name), base = key.replace(/^(alolan|galarian|hisuian|paldean)\s+/, ''), row = (FIT.DATA[key] || {})[k] || (FIT.DATA[base] || {})[k];
@@ -436,7 +436,7 @@
       const tier = m ? +m[2] : Math.max(own, o.lo || 1), v = m ? 'svx'.indexOf(m[1]) : id, d = atk(k, tier, v), diff = Math.abs(tier - own), top = ch === '9'; // Paradeattacke darf 2 Stufen abweichen
       if (!d || (o.lo ? tier < o.lo : diff > (top ? 2 : 1)) || (m && m[1] === 'x' && own < 5)) return;
       let h = 7; for (const q of id0 + id) h = (h * 31 + q.charCodeAt(0)) >>> 0;
-      out.push({ k, tier, v, d, s: +ch - (o.lo ? 0 : FIT_TIER * diff * (top ? 0.6 : 1)) + (FIT.WORDS[k][i] && FIT.WORDS[k][i].test(words) ? FIT_WORD : 0) - (o.solo && d.allyHeal ? 6 : 0) + (h >>> 5) % 100 / 160 }); // kleiner fester Zufall je Karte
+      out.push({ k, tier, v, d, s: +ch - (o.lo ? 0 : FIT_TIER * diff * (top ? 0.6 : 1)) + (FIT.WORDS[k][i] && FIT.WORDS[k][i].test(words) ? FIT_WORD : 0) - (o.solo && (d.allyHeal || d.teamHeal) ? 6 : 0) + (h >>> 5) % 100 / 160 }); // kleiner fester Zufall je Karte
     });
     return out.sort((a, b) => b.s - a.s);
   }
@@ -560,6 +560,7 @@
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
     if (d.gloom) out.push('Solange sie liegt: alle Finsternis-Pokémon in der Arena +' + pct(d.gloom) + ' Schaden');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
+    if (d.teamHeal) out.push('Jede Sekunde: heilt eigene Pokémon im Radius (auch dich) um ' + pct(d.teamHeal) + ' ihrer max. KP');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
@@ -582,7 +583,7 @@
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
-    F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
+    F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
     F(d.gloom, 'Finsternis-Pokémon: +' + pct(d.gloom || 0) + ' Schaden'); F(d.cleanse, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
@@ -1137,6 +1138,7 @@
         if (t >= z.next) {
           z.next += d.tick;
           if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
+          if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal))); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
           if (d.pool) { for (const f of inside) { this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
@@ -3672,6 +3674,14 @@
         g.globalAlpha = 1; return;
       }
       switch (d.vis) {
+        case 'zBell': { // Heilglocke: goldene Glocke läutet über der Karte, Klangwellen laufen bis an den Rand
+          const q = Math.min(1, (t - (z.ring ?? t - 1)) / 0.8), sw = Math.sin((t - z.t0) * 9) * (1 - q * 0.6) * 3, by = y - 45, B = ['#7a4a10', '#ffcf4a', '#fff2b0', '#e09a20'];
+          g.globalAlpha *= 0.18; this.disc(x, y, r, '#ffb8e0', r * 0.75); g.globalAlpha = 0.8 * life; this.ringPx(x, y, r, r * 0.75, '#ffb8e0', 0.5);
+          for (let i = 0; i < 3; i++) { const v = q * 1.25 - i * 0.12; if (v <= 0 || v >= 1) continue; g.globalAlpha = life * (1 - v); this.ringPx(x, y, r * v, r * v * 0.75, ['#fff2b0', '#ff9ad0', '#ffffff'][i], 1.2); }
+          for (let i = 0; i < 6; i++) { const v = (t * 0.6 + i / 6) % 1, a = i * 2.4 + z.t0, px = x + Math.cos(a) * r * 0.75, py = y + Math.sin(a) * r * 0.5 - v * 16; g.globalAlpha = life * Math.sin(v * Math.PI); if (i % 2) { this.R('#6dff7a', px - 2, py, 5, 1); this.R('#6dff7a', px, py - 2, 1, 5); } else { this.R('#ff9ad0', px, py, 2, 2); this.R('#ff9ad0', px + 1, py - 4, 1, 4); this.R('#ff9ad0', px + 2, py - 4, 2, 1); } }
+          g.globalAlpha = life; for (let j = 0; j < 14; j++) { const w = j < 2 ? 1 : j < 5 ? 3 + (j - 2) : j < 11 ? 5 + Math.floor((j - 5) / 3) : 8, ox = sw * j / 13; this.R(B[0], x + ox - w - 1, by + j, w * 2 + 3, 1); this.R(j > 11 ? B[3] : B[1], x + ox - w, by + j, w * 2 + 1, 1); if (j > 2 && j < 12) this.R(B[2], x + ox - w + 1, by + j, 2, 1); }
+          this.disc(x + sw * 1.6, by + 15, 2, B[0]); g.globalAlpha = 1; break;
+        }
         case 'zRibbons': this.ribbonsPx(z, t, life); g.globalAlpha = 1; break;
         case 'zIcicles': { // Eiszapfen kreisen um das Pokémon, hinten halb durchsichtig
           const ia = z.a && z.a.st.iceArmor, n = 6;
