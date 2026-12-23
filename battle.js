@@ -96,7 +96,7 @@
       { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.75, cdPlus: 1.5, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
       { n: 'Telekinese', arch: 'aoe', range: 110, r: 18, delay: 0.8, mult: 1.05, knock: 12, lift: true, from: 'lift', vis: 'slam', shake: 0.2 },
       { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 2, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.35, shake: 0.15 },
-      { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 20, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
+      { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.2, knock: 0, floatFor: 0.5, cdAdd: 0.5, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
       { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
@@ -305,7 +305,7 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.6, speed: 120, mult: 1.3, stun: 1.5, vis: 'darkPulse' },
-    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 24, delay: 0.7, mult: 1.4, knock: 0, cdAdd: 0.7, from: 'sky', fall: 'moon', vis: 'moonbeam' },
+    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 24, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 0.7, from: 'sky', fall: 'moon', vis: 'moonbeam' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
@@ -506,6 +506,7 @@
     if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: verlangsamt und gibt Gegnern darin jede Sekunde 1 Gift');
+    if (d.floatFor) out.push('Lässt Gegner ' + num(d.floatFor) + ' s schweben');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Aufprall mit 25 % mehr Schaden');
     if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
@@ -1229,6 +1230,7 @@
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
         if (def.slowFor && f.alive) this.slow(a, f, def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
+        if (def.floatFor && hd > 0 && f.alive) { this.float(f, def.floatFor); this.events.push({ e: 'lifted', f, t: this.t, x: f.x, y: f.y }); } // Zukunftssicht: kurz schweben, ohne Absturzschaden
         if (def.levitate && f.alive) { // Schwebebann: hochheben, festhalten, nach Ablauf herunterschmettern
           this.float(f, def.levitate);
           this.pending.push({ slamUnit: f, at: f.floatUntil, a, def });
