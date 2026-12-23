@@ -1907,9 +1907,7 @@
         if (!this.running) return;
         if (this.opts.idle && (this.fc = (this.fc || 0) + 1) % 2) { requestAnimationFrame(loop); return; } // Leerlauf: halbe Bildrate reicht, schont den Akku
         const real = Math.min(0.05, (now - last) / 1000); last = now;
-        if (this.paused) { this.opts.onFrame?.(this.sim); requestAnimationFrame(loop); return; } // KI-Autoplay: Kampf eingefroren
         this.tick(real, now);
-        if (this.pauseAt != null && (this.sim.t >= this.pauseAt || this.sim.done)) { this.paused = !this.sim.done; this.pauseAt = null; } // einen Schritt weiter, dann wieder still
         if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), 1200); }
         this.opts.onFrame?.(this.sim);
         requestAnimationFrame(loop);

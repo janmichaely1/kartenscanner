@@ -1,5 +1,5 @@
-// KI-Autoplay für Cardlocke. Teil 1: Probekämpfe und Entscheidungen (ohne DOM, in Node testbar). Teil 2: Taktgeber, der die echten Knöpfe drückt.
-// Die KI weiß nicht mehr als ein Spieler: Gegner, die das Spiel nicht zeigt, würfelt sie für ihre Probekämpfe selbst aus.
+// KI für Cardlocke (Knopf neben dem Stufen-Lineal): spielt den eigenen Run weiter. Teil 1: Probekämpfe und Entscheidungen (ohne DOM, in Node testbar). Teil 2: Taktgeber, der die echten Knöpfe drückt.
+// Die KI weiß nicht mehr als ein Spieler: Gegner, die das Spiel nicht zeigt, würfelt sie für ihre Probekämpfe selbst aus. Teams von Arenaleiter, Rivale und Team Rocket kennt sie, die zeigt auch der Team-Knopf.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
   const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke;
@@ -45,8 +45,9 @@
     return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, boostK, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
-    const R = { ...r, stage: stufe }; let l;
-    if (art === 'rival') l = CL.rivalTeam(R, x.ranked, (r.rival || r.event).tr, Math.random);
+    const R = { ...r, stage: stufe }, da = art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
+    if (da && da.team && da.team.length) l = da.team; // steht schon fest und ist für den Spieler sichtbar
+    else if (art === 'rival') l = CL.rivalTeam(R, x.ranked, (r.rival || r.event).tr, Math.random);
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'rival' && { trainer: (r.rival || r.event).tr };
@@ -76,6 +77,16 @@
       neu.forEach((m, i) => { C[key(m)] = q.res[i].w; });
     }
     return ms.map(m => C[key(m)] ?? 0);
+  }
+  // Kämpferwahl gegen ein bekanntes Team: jede Karte einzeln gegen jeden Gegner, dann die besten Aufstellungen im ganzen Kampf vergleichen
+  async function aufstellung(x, need, art) {
+    const r = x.run, L = alle(r).map(l => l[0]).filter(m => x.P[m.id]); if (L.length <= need) return L.map(m => m.id);
+    const basis = lagen(r, x, 1, art)[0]; if (!basis) return L.slice(0, need).map(m => m.id);
+    const q = await x.rechne({ opts: L.map(m => ({ own: own(r, x.P, [m]) })), sets: basis.foes.map(f => ({ ...basis, foes: [f] })), min: basis.foes.length, max: basis.foes.length * 2, ms: 1500 });
+    const T = L.map((m, i) => ({ m, v: q.res[i].w })).sort((a, b) => b.v - a.v).map(t => t.m), K = [T.slice(0, need)];
+    for (const raus of [need - 1, need - 2]) for (const rein of [need, need + 1]) if (raus >= 0 && T[rein]) K.push([...T.slice(0, need).filter((m, i) => i !== raus), T[rein]]);
+    const w = await werte(x, K.map(k => ({ own: own(r, x.P, k) })), { art, min: 6, max: 14, ms: 1800 });
+    return K[w.res.reduce((b, e, i) => (e.w > w.res[b].w + 0.005 ? i : b), 0)].map(m => m.id);
   }
   const alle = r => [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, b) => [m, -1 - b])];
   async function sortiert(x, list) { const s = await staerken(x, list.map(l => l[0])); return list.map((l, i) => ({ m: l[0], j: l[1], s: s[i] })).sort((a, b) => b.s - a.s); }
@@ -131,14 +142,14 @@
     }
     let kaempfer = null;
     if (du) { // Kämpferwahl: die stärksten Karten aus Team und Pokéball
-      const need = CL.gymNeed(r), key = 'd' + st + need; if (plan.duKey !== key) { plan.duKey = key; plan.du = (await sortiert(x, alle(r))).slice(0, need).map(t => t.m.id); }
+      const need = CL.gymNeed(r), key = 'd' + st + need; if (plan.duKey !== key) { plan.duKey = key; plan.du = await aufstellung(x, need, art); }
       const pk = du.pick || [], weg = pk.find(id => !plan.du.includes(id)), hin = plan.du.find(id => !pk.includes(id));
-      if (weg || (hin && pk.length < need)) return { sel: '[data-gympick="' + (weg || hin) + '"]', quick: true, txt: weg ? 'Nimmt ' + name(x, weg) + ' wieder heraus' : 'Wählt ' + name(x, hin) + ' (' + (pk.length + 1) + '/' + need + ')', why: 'Die stärksten Karten aus Team und Pokéball treten an.' };
+      if (weg || (hin && pk.length < need)) return { sel: '[data-gympick="' + (weg || hin) + '"]', quick: true, txt: weg ? 'Nimmt ' + name(x, weg) + ' wieder heraus' : 'Wählt ' + name(x, hin) + ' (' + (pk.length + 1) + '/' + need + ')', why: 'Diese Aufstellung schneidet gegen das gegnerische Team am besten ab.' };
       kaempfer = pk.map(id => alle(r).map(l => l[0]).find(m => m.id === id)).filter(Boolean);
     }
     if (!r.team.length) return null;
     const q = await werte(x, [{ own: own(r, P, kaempfer) }], { art: art || 'stufe', max: 16, min: 6, ms: 1200 });
-    return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe, die echten Gegner kennt die KI nicht)' : '', chance: q.n ? q.res[0].win : null };
+    return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
   async function kartenwahl(x) {
@@ -267,10 +278,27 @@
     if (e.type === 'flunschlik') return { ...weiter, txt: e.lost && e.lost.id ? 'Verabschiedet sich von ' + name(x, e.lost.id) : 'Weiter', why: 'Dagegen kann auch die KI nichts tun.' };
     return weiter;
   }
-  const trainerwahl = x => { // jeder Run anders; nur Trainer, deren Typ es in den Sets gibt
-    const ks = Object.keys(CL.TRAINERS).filter(k => CL.startCount(k, x.ranked) >= 3);
-    return ks[Math.floor(Math.random() * ks.length)];
-  };
+  // Trainerwahl: mit jedem freien Trainer mehrere Starts durchspielen und die Teams kämpfen lassen, die 4 besten noch einmal genauer.
+  // Fähigkeiten, die nicht im Kampf wirken, bekommen einen festen Bonus
+  const TR_PLUS = { angler: 0.05, breeder: 0.03, giovanni: 0.03, tourist: 0.03, oak: 0.02, collector: 0.02 };
+  function startTeam(x, k, mode) {
+    const R = CL.newRun(mode, k), rang = new Map(x.ranked.map(c => [c.id, c.rank]));
+    for (let i = 0; i < 9 && R.team.length < 4; i++) {
+      if (!R.start) { R.phase = 'pick'; R.stage = 1 + R.team.length; } R.offer = null; CL.makeOffer(R, x.ranked, Math.random);
+      if (R.start && R.start.all) { CL.applyPick(R, R.offer[0]); continue; }
+      const o = best(R.offer.map(o => { const m = CL.trainerMods(R, x.P[o.id], -1); return { o, v: (rang.get(o.id) || 0) + (Object.keys(m).length ? 0.1 : 0) }; })).o; CL.applyPick(R, o);
+    }
+    return own(R, x.P);
+  }
+  async function trainerwahl(x) {
+    const n = x.sicht.neu, zu = new Set(n.zu || []), ks = Object.keys(CL.TRAINERS).filter(k => !zu.has(k) && CL.startCount(k, x.ranked) >= 3); if (!ks.length) return null;
+    if (ks.length === 1) return { k: ks[0], why: 'Der einzige freigeschaltete Trainer.' };
+    const P = { ...x.P }; for (const t of Object.values(CL.TRAINERS)) if (t.fixed) for (const c of [t.fixed.card, t.fixed.evo && t.fixed.evo.card]) if (c && !P[c.id]) P[c.id] = c;
+    const y = { ...x, P, run: { ...CL.newRun(n.mode), stage: 3 }, merk: {} };
+    const runde = async (ks, o) => { const q = await werte(y, ks.map(k => ({ lists: Array.from({ length: o.max }, () => startTeam(y, k, n.mode)) })), o); y.merk = {}; return ks.map((k, i) => ({ k, win: q.res[i].win, v: q.res[i].w + (TR_PLUS[k] || 0) })).sort((a, b) => b.v - a.v); };
+    const T = await runde(ks, { min: 4, max: 6, ms: 2500 }), b = (await runde(T.slice(0, 4).map(t => t.k), { min: 8, max: 14, ms: 2000 }))[0];
+    return { k: b.k, why: 'Bester Start von ' + ks.length + ' freien Trainern: gewinnt ' + pct(b.win) + ' der Probekämpfe.' };
+  }
 
   const api = { rechne, entscheide, trainerwahl, kampf, own };
   if (node) { module.exports = api; return; }
@@ -278,9 +306,9 @@
   if (typeof document === 'undefined') return; // Hintergrund-Rechner
 
   // ---------- Teil 2: Taktgeber ----------
-  // Ablauf je Schritt: Lage lesen → denken → Knopf markieren und erklären → warten → drücken. Anhalten geht jederzeit, auch mitten im Kampf.
-  const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const K = { an: false, play: true, plan: null, key: '', tok: 0, denkt: false, t0: 0, rest: 0, letzt: 0, los: false, hist: [], n: 0, gleich: 0, eigen: false, merk: {}, to: 0, wake: null, msg: '' };
+  // Ablauf je Schritt: Lage lesen → denken → Knopf markieren → kurz warten → drücken. Der KI-Knopf schaltet an und aus. Kämpfe laufen von selbst weiter
+  const $ = id => document.getElementById(id);
+  const K = { an: false, plan: null, key: '', tok: 0, denkt: false, rest: 0, letzt: 0, gleich: 0, eigen: false, merk: {}, to: 0, wake: null };
   let A = null, W = null, wId = 0; const wWarte = new Map();
   function worker() { // Hintergrund-Rechner; geht das nicht, rechnet die Seite selbst
     if (W !== null) return W;
@@ -296,81 +324,58 @@
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
     return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, r.freeRoll, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
-  const PAUSE = [0, 3000, 1700, 850]; // Bedenkzeit vor jedem Schritt, je nach Tempo ×1/×2/×3
-  const wartezeit = p => Math.max(p.min || 0, (PAUSE[A.tempo] || 1700) * (p.quick ? 0.45 : 1));
-  const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Modus wählt der Mensch
+  const PAUSE = [0, 2000, 1200, 600]; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×2/×3
+  const wartezeit = p => Math.max(p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
+  const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
 
-  function zeige(txt, why, cls) {
-    const el = $('kiTxt'), h = '<b>' + esc(txt) + '</b>' + (why ? '<span>' + esc(why) + '</span>' : ''); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
-    $('kiBar').className = cls || '';
-  }
-  function knoepfe() {
-    const p = $('kiPlay'), s = K.play ? 'stop' : 'play'; if (p.dataset.s !== s) { p.dataset.s = s; p.innerHTML = K.play ? ICO.stop : ICO.play; p.setAttribute('aria-label', K.play ? 'Anhalten' : 'Weiterlaufen lassen'); }
-    $('kiStep').disabled = !(A.kampf ? A.arena : K.plan);
-  }
-  const ICO = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500Z"/></svg>', stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4.500h4v15h-4ZM13.500 4.500h4v15h-4Z"/></svg>', step: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.500v15l10-7.500ZM16 4.500h3.500v15H16Z"/></svg>' };
   function marke(el) { document.querySelectorAll('.kiPick').forEach(x => x !== el && x.classList.remove('kiPick')); if (el && !el.classList.contains('kiPick')) { el.classList.add('kiPick'); el.scrollIntoView({ block: 'nearest' }); } }
-  const balken = v => { $('kiBar').style.setProperty('--p', v.toFixed(3)); };
   const knopf = p => { for (const id of p.open ? ['clSheet', 'clParty'] : ['clPop', 'clParty', 'clSheet']) { const el = $(id).querySelector(p.sel); if (el) return el; } return null; };
+  const licht = () => { const b = $('kiBtn'); b.classList.toggle('on', K.an); b.classList.toggle('denkt', K.an && K.denkt); b.setAttribute('aria-pressed', String(K.an)); b.setAttribute('aria-label', K.an ? 'KI spielt, antippen und selbst weiterspielen' : 'KI spielen lassen'); };
 
   async function denke(tok) {
     K.denkt = true; let p = null;
     try {
-      if (A.sicht.neu) { // Trainerwahl
-        const n = A.sicht.neu; if (n.tr) p = { sel: '#clTrGo', txt: 'Startet den Run mit ' + CL.TRAINERS[n.tr].n, why: CL.TRAINERS[n.tr].d };
-        else { const t = trainerwahl({ ranked: A.ranked }); p = t ? { sel: '[data-tr="' + t + '"]', txt: 'Wählt den Trainer ' + CL.TRAINERS[t].n, why: 'Per Zufall, damit jeder Run anders läuft. Halte an, wenn du selbst wählen willst.' } : { sel: '#clTrGo', txt: 'Startet ohne Trainer', why: '' }; }
-      } else p = await entscheide({ run: clone(A.run), P: A.P, ranked: A.ranked, rechne: auftrag, sicht: A.sicht, merk: K.merk });
+      const x = { run: A.run && clone(A.run), P: A.P, ranked: A.ranked, rechne: auftrag, sicht: A.sicht, merk: K.merk }, n = x.sicht.neu;
+      if (n) { // Trainerwahl
+        if (!n.tr) n.k = await trainerwahl(x);
+        p = n.tr ? { sel: '#clTrGo', txt: 'Startet den Run mit ' + CL.TRAINERS[n.tr].n, why: '' } : n.k ? { sel: '[data-tr="' + n.k.k + '"]', txt: 'Wählt den Trainer ' + CL.TRAINERS[n.k.k].n, why: n.k.why } : { sel: '#clTrGo', txt: 'Startet ohne Trainer', why: '' };
+      } else p = await entscheide(x);
     } catch (e) { console.error('KI', e); }
     if (tok !== K.tok || !K.an) return; // Lage hat sich inzwischen geändert
     K.denkt = false; if (!p) return haenger();
     K.plan = p; K.rest = wartezeit(p); K.letzt = performance.now(); if (p.open) { K.eigen = true; A.fenster(p.open); }
   }
-  function haenger() { K.plan = null; stopp(); K.msg = 'Hier kommt die KI nicht weiter. Tippe selbst und lass sie dann weiterlaufen.'; }
-  function stopp() { K.play = false; K.los = false; wach(false); knoepfe(); }
-  function weiter() { K.play = true; K.msg = ''; K.gleich = 0; if (!K.plan && !K.denkt) K.key = ''; if (K.plan) { K.rest = Math.min(K.rest, 900); K.letzt = performance.now(); } wach(true); knoepfe(); }
+  function haenger() { ende(); A.melde('Hier kommt die KI nicht weiter. Du bist dran.', ''); }
   async function wach(an) { try { if (an && !K.wake) K.wake = await navigator.wakeLock?.request('screen') || null; else if (!an && K.wake) { const w = K.wake; K.wake = null; await w.release(); } } catch (e) { K.wake = null; } } // Bildschirm bleibt beim Zuschauen an
 
   function drueck() {
-    const p = K.plan, el = knopf(p); K.los = false; if (!el || el.disabled) { K.key = ''; K.plan = null; if (++K.gleich > 4) haenger(); return; }
-    const vor = lage(), zu = K.eigen; K.n++; K.hist.push({ n: K.n, st: A.run ? A.run.stage : 1, t: p.txt, w: p.why }); if (K.hist.length > 60) K.hist.shift();
-    K.plan = null; K.key = ''; K.tok++; marke(null); balken(0); el.dataset.now = '1'; el.click(); // now: Karte direkt nehmen statt erst ihre Werte zeigen
+    const p = K.plan, el = knopf(p); if (!el || el.disabled) { K.key = ''; K.plan = null; if (++K.gleich > 4) haenger(); return; }
+    const vor = lage(), zu = K.eigen; if (!p.quick && p.sel !== '#clNext') A.melde('KI: ' + p.txt, p.why);
+    K.plan = null; K.key = ''; K.tok++; marke(null); el.dataset.now = '1'; el.click(); // now: Karte direkt nehmen statt erst ihre Werte zeigen
     if (zu && A.sicht.swap == null) { K.eigen = false; A.fenster(null); }
     K.gleich = !A.kampf && lage() === vor ? K.gleich + 1 : 0; if (K.gleich > 4) haenger();
   }
+  function ruhe() { if (K.plan || K.denkt) K.tok++; K.plan = null; K.key = ''; K.denkt = false; marke(null); }
   function takt() {
     if (!K.an) return; if (!A.da) return ende();
     const now = performance.now(), dt = Math.min(400, now - K.letzt); K.letzt = now; if (document.hidden) return;
-    $('kiBar').hidden = false;
-    if (A.kampf) { // Kampf: anhalten friert ihn ein, ein Schritt = eine Sekunde
-      const ar = A.arena; K.plan = null; K.key = ''; K.tok++; K.denkt = false; K.eigen = false; marke(null); balken(0);
-      if (ar) { if (K.play) { ar.paused = false; ar.pauseAt = null; } else if (ar.pauseAt == null) ar.paused = true;
-        const S = ar.sim, z = t => [...S.slots.filter(f => f && f.alive && f.team === t)].length; zeige(K.play || !ar.paused ? 'Kampf läuft' : 'Angehalten bei ' + Math.abs(S.t).toFixed(1).replace('.', ',') + ' s', 'Im Ring: ' + z('p') + ' eigene gegen ' + z('e') + (K.play ? '' : ' · ein Schritt ist 1 Sekunde')); }
-      return knoepfe();
-    }
-    if (wahlDran()) { K.plan = null; K.key = ''; marke(null); balken(0); zeige('Wähle Normal oder Nuzlocke', 'Danach spielt die KI allein: Trainer, Karten, Events und Kämpfe.', 'dran'); if (!K.play) weiter(); return knoepfe(); }
-    if (!A.bereit || $('clPop').hidden) { balken(0); if (!A.bereit) zeige('Karten werden geladen', ''); else zeige('Kampf vorbei', 'Gleich geht es weiter.'); return knoepfe(); }
-    if (A.sheet && !K.eigen) { zeige('Wartet, solange das Fenster offen ist', K.plan ? 'Als Nächstes: ' + K.plan.txt : ''); balken(0); return knoepfe(); }
-    if (!A.sheet) { if (K.eigen && K.plan && K.plan.open) { K.eigen = false; if (K.play) stopp(); } K.eigen = K.eigen && !!A.sheet; }
+    if (A.kampf) { K.eigen = false; ruhe(); return licht(); }
+    if (wahlDran() || !A.bereit || $('clPop').hidden) { ruhe(); return licht(); }
+    if (A.sheet && !K.eigen) return licht(); // der Mensch schaut gerade etwas nach
+    if (!A.sheet) { if (K.eigen && K.plan && K.plan.open) return ende(); K.eigen = false; } // Mensch hat das Fenster der KI geschlossen: er übernimmt
     const key = lage();
-    if (key !== K.key) { K.key = key; K.plan = null; K.tok++; K.msg = ''; marke(null); denke(K.tok); }
-    if (!K.plan) { balken(0); zeige(K.msg || 'Überlegt …', K.msg ? '' : 'Spielt mögliche Kämpfe im Kopf durch.', K.msg ? 'halt' : 'denkt'); return knoepfe(); }
-    if (K.plan.open && !A.sheet) { K.eigen = true; A.fenster(K.plan.open); }
-    marke(knopf(K.plan)); zeige(K.plan.txt, K.plan.why, K.play ? '' : 'halt');
-    if (K.play) K.rest -= dt; const g = wartezeit(K.plan); balken(Math.max(0, Math.min(1, 1 - K.rest / g))); knoepfe();
-    if (K.los || (K.play && K.rest <= 0)) drueck();
+    if (key !== K.key) { K.key = key; K.plan = null; K.tok++; marke(null); denke(K.tok); }
+    if (K.plan) { marke(knopf(K.plan)); if (!A.packt) K.rest -= dt; if (K.rest <= 0) drueck(); }
+    licht();
   }
-  function start() { K.an = true; K.play = true; K.plan = null; K.key = ''; K.tok++; K.denkt = false; K.eigen = false; K.merk = {}; K.msg = ''; K.gleich = 0; K.hist = []; K.n = 0; $('clx').classList.add('ki'); $('kiBar').hidden = false; knoepfe(); worker(); clearInterval(K.to); K.to = setInterval(takt, 100); wach(true); takt(); }
-  function ende() { if (!K.an) return; K.an = false; clearInterval(K.to); K.tok++; marke(null); $('clx').classList.remove('ki'); $('kiBar').hidden = true; wach(false); }
-  const verlauf = () => '<h3>Was die KI gemacht hat</h3>' + (K.hist.length ? '<ol class="kiHist">' + K.hist.slice().reverse().map(h => '<li><b>' + esc(h.t) + '</b> <span class="muted">Stufe ' + h.st + '</span>' + (h.w ? '<br><span class="muted">' + esc(h.w) + '</span>' : '') + '</li>').join('') + '</ol>' : '<p class="muted">Noch nichts. Hier steht gleich jeder Schritt mit Begründung.</p>');
+  function start() { if (K.an) return; Object.assign(K, { an: true, plan: null, key: '', denkt: false, eigen: false, merk: {}, gleich: 0, letzt: performance.now() }); K.tok++; worker(); clearInterval(K.to); K.to = setInterval(takt, 100); wach(true); takt(); licht(); }
+  function ende() { if (!K.an) return; const zu = K.eigen; K.an = K.denkt = K.eigen = false; K.plan = null; clearInterval(K.to); K.tok++; marke(null); wach(false); licht(); if (zu && A.sheet) A.fenster(null); }
   function init(a) {
-    A = a; $('kiStep').innerHTML = ICO.step;
-    $('kiPlay').onclick = () => { if (K.play) { stopp(); if (A.kampf && A.arena) A.arena.paused = true; } else weiter(); takt(); };
-    $('kiStep').onclick = () => { if (A.kampf) { const ar = A.arena; if (!ar) return; if (K.play) stopp(); ar.pauseAt = ar.sim.t + 1; ar.paused = false; } else if (K.plan) { K.los = true; if (K.play) stopp(), K.los = true; } takt(); };
-    $('kiTxt').onclick = () => A.verlauf();
-    $('kiBar').addEventListener('click', e => e.stopPropagation()); // sonst schließt der Tipp das Info-Fenster gleich wieder
-    // Tippt der Mensch ins Pop-up, während die KI läuft, hält sie nur an. Danach kann er selbst wählen, und die KI macht mit der neuen Lage weiter.
-    $('clPop').addEventListener('click', e => { if (!K.an || !K.play || !e.isTrusted || wahlDran() || e.target.closest('[data-exit]')) return; e.stopPropagation(); e.preventDefault(); stopp(); takt(); }, true);
-    document.addEventListener('visibilitychange', () => { if (K.an && K.play && !document.hidden) { K.wake = null; wach(true); } });
+    A = a; licht();
+    $('kiBtn').onclick = e => { e.stopPropagation(); K.an ? ende() : start(); };
+    // Tippt der Mensch ins Pop-up, während die KI spielt, übernimmt er: Der erste Tipp schaltet sie nur aus, damit nichts aus Versehen gewählt wird
+    $('clPop').addEventListener('click', e => { if (!K.an || !e.isTrusted || wahlDran() || e.target.closest('[data-exit]')) return; e.stopPropagation(); e.preventDefault(); ende(); }, true);
+    document.addEventListener('visibilitychange', () => { if (K.an && !document.hidden) { K.wake = null; wach(true); } });
   }
-  Object.assign(api, { init, start, ende, verlauf, get an() { return K.an; }, _K: K });
+  Object.assign(api, { init, start, ende, _K: K }); Object.defineProperty(api, 'an', { get: () => K.an });
 })(typeof self !== 'undefined' ? self : this);

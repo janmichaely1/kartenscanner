@@ -36,7 +36,7 @@ const euro = v => v == null ? '–' : v.toLocaleString('de-DE', { style: 'curren
 
 // ---------- Screens ----------
 function show(id) {
-  if (id !== 'clx' && cur?.kiVon) { window.KI?.ende(); cur = cur.kiVon; } // KI-Autoplay verlassen: zurück zur echten Session
+  if (id !== 'clx') window.KI?.ende(); // Cardlocke verlassen: Die KI hört auf
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   hudSync(); window.scrollTo(0, 0);
 }
@@ -1380,8 +1380,6 @@ function openBattleMenu() {
   modePic('mFfa', Battle.ARENAS[ffaArena] ? ffaArena : 'classic'); modePic('mCl', r && r.phase !== 'over' && Battle.ARENAS[r.arena] ? r.arena : 'dungeon');
   $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'
     : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
-  const ka = cur.clAuto; $('mKiSub').textContent = ka && ka.phase !== 'over' ? 'KI-Run läuft: Stufe ' + ka.stage + ', ' + clModeName(ka) + '. Weiter zuschauen.' : 'Die KI spielt ihren eigenen Cardlocke-Run. Du schaust zu und hältst jeden Schritt an.' + (cur.clAutoBest ? ' KI-Rekord: Stufe ' + cur.clAutoBest + '.' : '');
-  modePic('mKi', ka && ka.phase !== 'over' && Battle.ARENAS[ka.arena] ? ka.arena : 'temple');
   $('mPsSub').textContent = PokestoryUI.menueText(cur);
 }
 // Bild der Kachel: das zuletzt gewählte Stadion und die Arena, in der der Run gerade steht
@@ -1391,17 +1389,6 @@ function modePic(id, ar) {
 }
 $('mFfa').onclick = () => openFfaPick();
 $('mCl').onclick = () => openCardlocke();
-$('mKi').onclick = () => openKi();
-// KI-Autoplay: dieselbe Cardlocke, aber mit eigenem Spielstand (s.clAuto) und eigenem Rekord. Dein Run und dein Rekord bleiben unberührt.
-function openKi() {
-  const s = cur; if (!s) return;
-  cur = Object.create(s, {
-    kiVon: { value: s },
-    cardlocke: { get: () => s.clAuto, set: v => { s.clAuto = v || undefined; } },
-    clBest: { get: () => s.clAutoBest, set: v => { s.clAutoBest = v; } }
-  });
-  openCardlocke(); KI.start(); clLayoutSoon();
-}
 // Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
 PokestoryUI.init({
   get cur() { return cur; }, esc, sichern: save, zeige: show, menue: openBattleMenu,
@@ -1542,9 +1529,9 @@ const CL_LOG_MAX = 40, CL_SP = 18; // Log-Zeilen pro Run; Abstand der Stufen auf
 
 // Log: neueste Zeile unten. Liegt im Run (bleibt nach Neustart der App), ohne Run nur im Speicher
 function clLogArr() { const r = cur?.cardlocke; return r ? (r.log = r.log || []) : clLogMem; }
-function clLog(text, c) {
+function clLog(text, c, w) { // w: Begründung (KI), steht nur im großen Log
   text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return;
-  const a = clLogArr(); a.push({ t: text, c: c || '' }); if (a.length > CL_LOG_MAX) a.splice(0, a.length - CL_LOG_MAX);
+  const a = clLogArr(); a.push({ t: text, c: c || '', ...(w ? { w } : {}) }); if (a.length > CL_LOG_MAX) a.splice(0, a.length - CL_LOG_MAX);
   clLogDraw(true);
 }
 function clLogHtml(html, c) { // Meldung mit <br> zeilenweise ins Log
@@ -1685,7 +1672,7 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer', ki: 'Schritte der KI' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
@@ -1701,8 +1688,7 @@ function clSheetBody() {
   if (k === 'duel') return r && !clFightOn && r.phase === 'fight' && CL.duel(r) ? (clSheet.own ? clDuelCards(r)[clSheet.j] ? clDuSeg(r, true) + clShDuel(s, r, P, clSheet.j) : null : clDuSeg(r, false) + clShFoe(r, P, clSheet.j)) : null;
   if (k === 'bcard') return r?.bank?.[clSheet.j] ? clShCard(s, r, P, clSheet.j, true) : null;
   if (k === 'menu') return clShMenu(s, r);
-  if (k === 'ki') return KI.verlauf();
-  if (k === 'log') { const a = clLogArr(); return '<h3>Log</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
+  if (k === 'log') { const a = clLogArr(); return '<h3>Log</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
   if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow"><img alt="" src="' + esc(t.img) + '"><div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
@@ -1830,7 +1816,7 @@ function clShDuel(s, r, P, j) {
 }
 function clShMenu(s, r) {
   const best = Math.max(s.clBest || 0, r?.best || 0);
-  let h = '<h3>' + (s.kiVon ? 'KI-Autoplay' : 'Cardlocke') + '</h3>' + (s.kiVon ? '<p class="muted" style="text-align:center">Das ist der Run der KI. Dein eigener Run bleibt unberührt.</p>' : '');
+  let h = '<h3>Cardlocke</h3>';
   if (r) h += '<dl class="shStats"><dt>Stufe</dt><dd>' + r.stage + '</dd><dt>Modus</dt><dd>' + clModeName(r) + '</dd>' + (CL.trainerOf(r) ? '<dt>Trainer</dt><dd>' + esc(CL.trainerOf(r).n) + '</dd>' : '') + (r.mode !== 'nuzlocke' ? '<dt>Niederlagen übrig</dt><dd>' + Math.max(0, CL.maxLosses(r) - r.losses) + '</dd>' : '') +
     '<dt>Siege</dt><dd>' + (r.wins || 0) + '</dd><dt>Rekord</dt><dd>Stufe ' + best + '</dd>' + (r.rerolls > 0 ? '<dt>Neu ziehen</dt><dd>' + r.rerolls + '×</dd>' : '') + '</dl>' +
     (r.badges?.length ? '<p>Arenaorden: ' + r.badges.map(t => CL.GYMS[t]?.emoji || '🏅').join(' ') + '</p>' : '') +
@@ -1839,7 +1825,7 @@ function clShMenu(s, r) {
   if (r) h += clArenaInfo(Battle.ARENAS[r.arena] || Battle.ARENAS.classic) + clWxLine(CL.curWx(r)); // was in der aktuellen Arena passiert
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
   if (clFsOk()) h += '<button data-fs="1">' + (clFsEl() ? 'Vollbild beenden' : 'Vollbild') + '</button>';
-  h += '<button data-exit="1">' + (s.kiVon ? 'Autoplay verlassen' : 'Cardlocke verlassen') + '</button>';
+  h += '<button data-exit="1">' + 'Cardlocke verlassen' + '</button>';
   if (r && !clFightOn) h += '<button id="clReset" class="danger">Fortschritt löschen</button>';
   return h;
 }
@@ -1878,7 +1864,7 @@ function clLayout() {
     X.style.setProperty('--fT', Math.round(log.bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
     clGeo = { wide: false };
   } else {
-    const top = $('clTop').getBoundingClientRect().top, bot = $('clBot').getBoundingClientRect().bottom - (X.classList.contains('ki') ? $('kiBar').offsetHeight + 10 : 0), h = bot - top + 8,  w = h * 0.75;
+    const top = $('clTop').getBoundingClientRect().top, bot = $('clBot').getBoundingClientRect().bottom, h = bot - top + 8,  w = h * 0.75;
     st = { l: (W - w) / 2, t: top - 4, w, h };
     const side = Math.max(150, st.l - 40);
     X.style.setProperty('--sideW', Math.round(side) + 'px'); X.style.setProperty('--stW', Math.round(w) + 'px'); X.style.setProperty('--stL', Math.round(st.l) + 'px');
@@ -1949,7 +1935,7 @@ function clBanner(text, sub, cls) {
 }
 function clExit() {
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; clSheet = null; clBankSwap = null; clIdleKey = ''; clPopHtml = null;
-  if (cur?.kiVon) { KI.ende(); cur = cur.kiVon; }
+  KI.ende();
   clFs(false); renderRank(); show('rank');
 }
 function clCardBtn(c, attr, tag, shiny, sub, ani, cls) {
@@ -1967,7 +1953,7 @@ function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem n
   if (r.pack !== key) {
     if (clPopHold > Date.now()) return false;
     const n = clPackSp(r, clPoolMap(s)).length, ms = clPackMs = n ? (PACK_SP0 + n * PACK_SP + .15) * 1000 : PACK_MS;
-    r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || s.kiVon && btSpeed === 3 ? 0 : Date.now(); clPackNo = false; save();
+    r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3 ? 0 : Date.now(); clPackNo = false; save();
     if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= ms) { k.querySelectorAll('.pkP,.pkBk,.pkD,.fx').forEach(x => x.remove()); k.querySelectorAll('.pkC,.pkF').forEach(x => { x.style.animation = 'none'; }); k.className = ''; k.parentElement.classList.remove('op'); } }, ms + 40); // fertig: Tüte, Rückseiten und Effekte weg
   }
   return !!clPackT && Date.now() - clPackT < clPackMs;
@@ -2021,9 +2007,9 @@ function clLearnPop(s, r, P) {
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
-// Trainer schaltet man pro Session frei (s.clTr), indem man sie als Rivalen besiegt. Laufende Runs von früher behalten ihren Trainer. Im KI-Autoplay sind alle frei
+// Trainer schaltet man pro Session frei (s.clTr), indem man sie als Rivalen besiegt. Laufende Runs von früher behalten ihren Trainer.
 function clFreeTr() { const s = cur; if (!s.clTr) { const k = s.cardlocke?.trainer; s.clTr = []; if (k) CL.unlockTrainer(s.clTr, k); save(); } return s.clTr; }
-const clLockedTr = () => cur?.kiVon ? [] : CL.lockedTrainers(clFreeTr());
+const clLockedTr = () => CL.lockedTrainers(clFreeTr());
 const TR_LOCK = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ecc665" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="2" fill="#ecc665" stroke="#3a2a08"/><circle cx="12" cy="15" r="1.6" fill="#3a2a08"/><path d="M12 15.5v2.6" stroke="#3a2a08" stroke-width="1.6"/></svg>';
 // Trainerwahl: 2 Reihen mit je 4 Karten zum Scrollen (gesperrte nur als leerer Rahmen, ohne Namen), daneben oder darunter groß Start und Fähigkeit der angetippten Karte. Freiwillig: ohne Auswahl startet der Run ohne Trainer
 function clTrainerPick() {
@@ -2402,7 +2388,7 @@ function clFightEnd(s, sm) {
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr];
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
-    const neu = won && !s.kiVon && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
+    const neu = won && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
     clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg gegen ' : 'Niederlage gegen ') + esc(t.n) + '!</b><br>' + esc(t.n) + ': „' + esc(won ? tk.win : tk.lose) + '“<br>' +
       (won ? 'Deine ' + mine.length + ' Kämpfer steigen ein Level.' : 'Deine ' + mine.length + ' Kämpfer verlieren ein Level.') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (neu ? '<br>🔓 Neuer Trainer freigeschaltet: ' + esc(t.n) + '!' : '') + (rr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
@@ -2554,7 +2540,7 @@ $('clSheet').onclick = e => {
   if (d.fs) { clFs(!clFsEl()); return; }
   if (d.exit) return clExit();
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
-    if (!confirm(s.kiVon ? 'Den Run der KI löschen? Dein eigener Run bleibt.' : 'Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
+    if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
     s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
   if (!r || clFightOn) return;
@@ -2597,13 +2583,15 @@ $('clx').addEventListener('click', e => {
 });
 $('clLog').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clSheetToggle('log'); } };
 
+// KI-Knopf neben dem Stufen-Lineal: spielt diesen Run weiter, mit denselben Knöpfen wie der Mensch
 KI.init({
-  get da() { return clOn() && !!cur?.kiVon; }, get run() { return cur?.cardlocke || null; }, get P() { return clPoolMap(cur); }, get ranked() { return clRanked; },
-  get sicht() { return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, neu: clNew ? { ...clNew } : null }; },
-  get kampf() { return clFightOn; }, get arena() { return clFightOn && arena && !arena.opts.idle ? arena : null; },
-  get tempo() { return btSpeed; }, get bereit() { return clReady(); }, get sheet() { return !!clSheet; },
+  get da() { return clOn() && !!cur; }, get run() { return cur?.cardlocke || null; }, get P() { return clPoolMap(cur); }, get ranked() { return clRanked; },
+  get sicht() { const r = cur?.cardlocke; if (r?.phase === 'fight' && !clFightOn && CL.duel(r)) clFoeTeam(r); // Team des Arenaleiters steht fest, wie beim Team-Knopf
+    return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, neu: clNew ? { ...clNew, zu: clLockedTr() } : null }; },
+  get kampf() { return clFightOn; }, get tempo() { return btSpeed; }, get bereit() { return clReady(); }, get sheet() { return !!clSheet; },
+  get packt() { return !!clPackT && Date.now() - clPackT < clPackMs; }, // Booster geht gerade auf
   fenster(o) { if (!o) return clSheetClose(); clSheet = { ...o }; clMvOpen = null; clSheetDraw(); clParty(); clBar(); },
-  verlauf() { clSheetToggle('ki'); }
+  melde(t, w) { clLog(t, 'ki', w); save(); }
 });
 
 function shareText() {

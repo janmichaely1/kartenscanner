@@ -37,7 +37,7 @@ a{color:var(--acc)}
 .card{background:var(--panel);border-radius:16px;padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="hud.css?v=2">
+<link rel="stylesheet" href="hud.css?v=3">
 </head>
 <body class="hud">
 <!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große) -->
@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 310</p>
+  <p class="ver">Version 311</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -440,7 +440,6 @@ button.mv.on{border-color:var(--acc)}
     <header class="top"><button type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2>Kampf</h2><div id="mdName"></div></div></header>
     <button id="mFfa" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>Free for all</b><span>Alle Karten der Session kämpfen gegeneinander. Das Stadion wählst du.</span></span></button>
     <button id="mCl" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>Cardlocke</b><span id="mClSub"></span></span></button>
-    <button id="mKi" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>KI-Autoplay</b><span id="mKiSub"></span></span></button>
     <button id="mPs" class="md"><span><b>Pokestory</b><span id="mPsSub"></span></span></button>
   </div>
   <div id="btPick" hidden></div>
@@ -614,7 +613,7 @@ button.mv.on{border-color:var(--acc)}
 #clMid[data-lv="1"],#clMid[data-lv="2"]{top:calc(var(--safe-t) + 66px)}
 #clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 14px)}
 #clx.pl1 #clLog,#clx.pl1 #clDmg,#clx.pl1 #clTrainer,#clx.pl2 #clBot{visibility:hidden}
-#clx #clSheet[data-lv="1"]{max-height:calc(100% - var(--safe-t) - 66px - var(--fB))}#clx #clSheet[data-lv="2"]{--shB:calc(var(--safe-b) + 14px);bottom:var(--shB);max-height:calc(100% - var(--safe-t) - 66px - var(--shB))}#clx.ki #clSheet[data-lv="2"]{--shB:calc(var(--safe-b) + 88px)}
+#clx #clSheet[data-lv="1"]{max-height:calc(100% - var(--safe-t) - 66px - var(--fB))}#clx #clSheet[data-lv="2"]{--shB:calc(var(--safe-b) + 14px);bottom:var(--shB);max-height:calc(100% - var(--safe-t) - 66px - var(--shB))}
 #clx .ci .clCards{width:calc(100%*var(--cw,1));margin-left:auto;margin-right:auto}
 #clx .clList.tl{grid-template-columns:repeat(auto-fill,minmax(min(50% - 4px,165px),1fr))}
 #clx .ci:has(.tl) .mvInfo{columns:2;column-gap:22px}#clx .ci:has(.tl) .mvInfo li{break-inside:avoid}
@@ -664,7 +663,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .evTop{display:flex;justify-content:center;margin-bottom:3px}#clx #clPop .evMid{text-align:center}
 #clx .evKick{font:700 11px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#f5e0a8}
 #clx .ev{display:contents;hyphenate-limit-chars:13 5 5}#clx .ev>*{break-inside:avoid}#clx .ev>button{display:block;width:100%;margin-top:8px}
-#clx.evOn #clMid[data-lv="2"]{align-items:stretch;bottom:calc(var(--safe-b) + 10px)}#clx.evOn.ki #clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 88px)}#clx.wide.low.evOn.ki #clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 74px)}
+#clx.evOn #clMid[data-lv="2"]{align-items:stretch;bottom:calc(var(--safe-b) + 10px)}
 #clx.evOn #clPop{height:100%;background:none;border:0;border-image:none;box-shadow:none;animation:none}#clx.evOn #clPop::before,#clx.evOn #clPop::after{content:none}
 #clx.evOn #clPop .scr{flex:1;overflow:visible;padding:0}#clx.evOn #clPop .ci{height:100%;columns:auto!important}
 #clx .evx{height:100%;display:grid;grid-template-rows:minmax(34%,1fr) minmax(0,auto);gap:8px;padding:0 6px;box-sizing:border-box}
@@ -917,7 +916,6 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide.trPick #clMid{left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),980px)}
 #clx.wide.trPick #clPop{width:100%;height:auto;max-height:100%;flex-direction:row}
 #clx.wide.trPick .scr{width:clamp(270px,calc((100dvh - var(--trOff,218px))/2*63/88*4 + 64px),52%)}#clx.wide.trPick .pfoot{padding:12px 12px 12px 0}
-#clx.wide.ki.trPick{--trOff:290px}
 @media (max-height:700px){#clx:not(.wide) .trBox{padding:9px 11px;margin-bottom:8px}#clx:not(.wide) .trPrev{width:24%;margin:0 11px 4px 0}#clx:not(.wide) .trName{font-size:17px;margin-bottom:3px}#clx:not(.wide).trPick #clPop .trBox p{font-size:13px;line-height:1.33;margin-bottom:4px}#clx:not(.wide) .trCard b{font-size:10px}#clx.trPick #clPop h3{margin:0 0 4px}#clx.trPick .pfoot{padding-bottom:10px}}
 #clx.wide.low.trPick #clPop .trBox p{font-size:14px;line-height:1.4;margin-bottom:6px}#clx.wide.low .trBox{padding:10px 12px;margin-bottom:8px}#clx.wide.low .trPrev{width:84px}#clx.wide.low .trCard b{font-size:8.6px}#clx.wide.low .trName{font-size:17px;margin-bottom:4px}
 #clx .dmgRow{display:flex;gap:8px;align-items:center;padding:4px 0}
@@ -929,32 +927,23 @@ button.mv.on{border-color:var(--acc)}
 
 /* Querformat: Anzeigen links und rechts neben der Arena, wie am PC */
 #clx.wide #clTop{display:block;left:14px;right:14px}
-#clx.wide #clCompass{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(var(--stW),520px)}
+#clx.wide #clCompass{--cw:min(var(--stW),520px);position:absolute;left:calc(50% - var(--cw)/2);top:0;width:calc(var(--cw) - 52px)}#clx.wide #kiBtn{position:absolute;top:0;left:calc(50% + min(var(--stW),520px)/2 - 42px)}
 #clx.wide #clLog{position:absolute;left:0;top:0;width:var(--sideW);height:clamp(96px,24vh,190px)}
 #clx.wide #clLog p{font-size:clamp(11.5px,1.5vh,16px)}
 #clx.wide #clTrainer{position:absolute;right:0;top:0;height:clamp(96px,24vh,190px)}
 #clx.wide #clDmg{--trW:calc(clamp(96px,24vh,190px)*.716);position:absolute;right:calc(var(--trW) + 14px);top:0;width:min(calc(var(--sideW) - var(--trW) - 14px),260px);height:clamp(96px,24vh,190px)} /* neben der Trainerkarte: mittig läge es über dem Spielfeld */
 #clx.wide.low #clDmg .dh{display:none}#clx.wide:not(.low) #clDmg .dr{flex-basis:25px;font-size:12.5px}#clx.wide:not(.low) #clDmg .dp{width:24px}#clx.wide:not(.low) #clDmg .dh{font-size:13px;padding-bottom:3px}
 #clx.wide #clBot{display:block;left:14px;right:14px}
-/* KI-Autoplay: Leiste ganz unten mit Erklärung, Anhalten und Einzelschritt */
-#kiBar{--p:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;gap:7px;height:66px;padding:6px;background:linear-gradient(#1f2a3a,#0e141d);border:1.5px solid #5f87b8;border-radius:10px;box-shadow:0 0 0 1px #000,0 4px 14px rgba(0,0,0,.6);visibility:visible}
-#kiBar::after{content:"";position:absolute;left:8px;right:8px;bottom:1.5px;height:2.5px;border-radius:2px;background:#7fc4ff;transform-origin:left;transform:scaleX(var(--p))}
-#clx #kiTxt{display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:0 4px 1px;text-align:left;font:500 11.5px/1.25 Archivo,system-ui,sans-serif;color:#b9c9dc}
-#kiTxt b{overflow:hidden;font-size:13.5px;font-weight:750;line-height:1.2;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#kiTxt span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#kiBar.halt{border-color:#ecc665}#kiBar.dran{border-color:#7dffa8}#kiBar.denkt #kiTxt b{animation:kiDenkt 1.1s ease-in-out infinite alternate}@keyframes kiDenkt{to{opacity:.55}}
-#clx .kiB{display:grid;place-items:center;border-radius:8px;background:linear-gradient(#3b5475,#22344c);border:1px solid #6f97c6}
-#clx .kiB svg{width:24px;height:24px;fill:#fff}#clx .kiB:disabled{opacity:.4}
-#clx #kiPlay[data-s=play]{background:linear-gradient(#ffe9a6,#dda83a);border-color:#fff3c9}#clx #kiPlay[data-s=play] svg{fill:#2c1a03}
+/* KI-Knopf: rechts neben dem Stufen-Lineal, immer erreichbar. Blau = KI spielt, blinkt = sie überlegt */
+#clx #kiBtn{grid-area:cmp;justify-self:end;width:42px;height:42px}#clx:not(.wide) #clCompass{margin-right:52px}
+#clx #kiBtn svg{width:27px;height:27px}#clx #kiBtn .n{right:-5px;bottom:-6px;min-width:0;height:15px;font-size:9.5px}
+#kiBtn .kiL{fill:#5a636c;transition:fill .2s}#kiBtn.on .kiL{fill:#7fd0ff;filter:drop-shadow(0 0 2px #39a8ff)}
+#clx #kiBtn.on{border-image:linear-gradient(#bfe6ff,#3f8fd6 55%,#1d4f86) 1;box-shadow:0 0 0 1px #050506,0 0 16px 2px rgba(80,175,255,.75),inset 0 0 0 1px #000,inset 0 2px 9px rgba(0,0,0,.85)}#clx #kiBtn.on .n{color:#dff2ff;border-color:#6fb7ec}
+#kiBtn.denkt .kiL{animation:kiDenkt .45s ease-in-out infinite alternate}@keyframes kiDenkt{to{fill:#1f4d74}}
+#clLog p.ki{color:#9fd4ff}.logAll p.ki{color:#9fd4ff}.logAll p small{display:block;font:500 12px/1.35 Archivo,system-ui,sans-serif;color:var(--dim)}
 #clx .kiPick{outline:3px solid #7fc4ff!important;outline-offset:2px;animation:kiPuls .8s ease-in-out infinite alternate}
 @keyframes kiPuls{from{box-shadow:0 0 4px #7fc4ff}to{box-shadow:0 0 20px 3px #7fc4ff}}
-.kiHist{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.4}.kiHist li{padding:7px 0;border-top:1px solid #ffffff1c}
-#clx.ki #clMid[data-lv="2"],#clx.ki.trPick #clMid{bottom:calc(var(--safe-b) + 88px)}
-#clx.wide #kiBar{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:var(--kiW)}
-#clx.wide.ki{--kiW:clamp(300px,46vw,560px)}#clx.wide.ki #clParty{width:min(var(--sideW),calc((100% - var(--kiW))/2 - 14px))}
-#clx.wide.ki #clMid{bottom:calc(var(--safe-b) + 88px)}
-#clx.wide.low #kiBar{height:56px;padding:4px 5px}#clx.wide.low.ki #clMid,#clx.wide.low.ki #clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 74px)}
-@media (prefers-reduced-motion:reduce){#clx .kiPick,#kiBar.denkt #kiTxt b{animation:none}}
+@media (prefers-reduced-motion:reduce){#clx .kiPick,#kiBtn.denkt .kiL{animation:none}}
 #clx.wide #clParty{position:absolute;left:0;bottom:0;width:var(--sideW)}
 #clx.wide #clBar{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,auto);gap:12px}
 #clx.wide #clMid{left:var(--stL);right:auto;width:var(--stW);padding:0 6px}
@@ -985,6 +974,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span></button>
+    <button id="kiBtn" class="slot" aria-pressed="false" aria-label="KI spielen lassen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v5" stroke="url(#clgGold)" stroke-width="2.4" stroke-linecap="round"/><circle class="kiL" cx="16" cy="3.6" r="2.6"/><rect x="1.8" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="26.2" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="5" y="8" width="22" height="19" rx="5" fill="url(#clgBlade)" stroke="#1b1e21" stroke-width="1.4"/><rect x="8" y="12" width="16" height="8.4" rx="3.6" fill="#10151c"/><circle class="kiL" cx="12.4" cy="16.2" r="2.2"/><circle class="kiL" cx="19.6" cy="16.2" r="2.2"/><path d="M12 23.6h8" stroke="#3b4249" stroke-width="1.8" stroke-linecap="round"/></svg><span class="n">KI</span></button>
     <div id="clLog" class="hf" role="log" aria-live="polite" aria-label="Kampflog" tabindex="0"></div>
     <button id="clDmg" class="hf" aria-label="Schaden"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
@@ -994,7 +984,6 @@ button.mv.on{border-color:var(--acc)}
   <div id="clBot">
     <div id="clBar" role="toolbar" aria-label="Aktionen"></div>
     <div id="clParty" aria-label="Dein Team"></div>
-    <div id="kiBar" role="group" aria-label="KI-Autoplay" hidden><button id="kiTxt" aria-label="Alle Schritte der KI ansehen"></button><button id="kiPlay" class="kiB"></button><button id="kiStep" class="kiB" aria-label="Einen Schritt weiter"></button></div>
   </div>
 </section>
 
@@ -1074,11 +1063,11 @@ button.mv.on{border-color:var(--acc)}
 <script src="fit.js?v=8"></script>
 <script src="typen.js?v=1"></script>
 <script src="arenas.js?v=11"></script>
-<script src="arena-hd.js?v=1"></script>
+<script src="arena-hd.js?v=2"></script>
 <script src="arena-art.js?v=6"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=2"></script>
-<script src="battle.js?v=168"></script>
+<script src="battle.js?v=169"></script>
 <script src="clart.js?v=15"></script>
 <script src="evfx.js?v=2"></script>
 <script src="cardlocke.js?v=67"></script>
@@ -1088,8 +1077,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=10"></script>
+<script src="ki.js?v=11"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=129"></script>
+<script src="app.js?v=130"></script>
 </body>
 </html>
