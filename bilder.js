@@ -39,13 +39,16 @@
   const LIM = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/', TCG = 'https://assets.tcgdex.net/';
   const STUFEN = 5;
 
+  // Zu diesen Karten liefern pokemontcg.io und Scrydex nur eine Kartenrückseite
+  const RUECKSEITE = /^(ecard2-50[ab]|exu-(\?|%3F)|swshp-SWSH(299|300|301))$/;
   const teile = id => { id = String(id || ''); const i = id.lastIndexOf('-'); return i < 0 ? [id, ''] : [id.slice(0, i), id.slice(i + 1)]; };
   function limNr(n) { // 1 → 001, SWSH012 → 012, TG01 → TG1
     let m = /^(?:(?:SWSH|SM|BW|XY|HGSS)0*)?(\d+)$/.exec(n); if (m) return m[1].padStart(3, '0');
     m = /^([A-Z]+)0*(\d+)$/.exec(n); return m ? m[1] + m[2] : n;
   }
   function adresse(id, lang, stufe, hi) { // Adresse einer Quelle oder ''
-    const [set, nr] = teile(id), S = SETS[set]; if (!S || !nr) return '';
+    let [set, nr] = teile(id); if (set === 'pl3' && /^AR\d$/.test(nr)) set = 'pl4'; // Arceus AR1–AR9 stehen in TCGdex doppelt
+    const S = SETS[set]; if (!S || !nr || ((stufe === 2 || stufe === 3) && RUECKSEITE.test(id))) return '';
     let n = /^\d+$/.test(nr) ? String(parseInt(nr, 10)) : S.serie === 'ecard' ? nr.replace(/^H0+/, 'H') : nr;
     if (S.liste) { n = S.liste[parseInt(nr.replace(/^\D+/, ''), 10) - 1]; if (!n) return ''; }
     const lim = l => S.l && LIM_LANG[l] ? LIM + S.l + '/' + S.l + '_' + limNr(nr) + '_R_' + LIM_LANG[l] + '_LG.png' : '';
@@ -81,6 +84,7 @@
     url = String(url || ''); const x = lesen(url); if (!x || x.s < 0) return url.replace(/\/low\.webp$/, '/high.webp');
     return ab(x.id, x.lang, x.s, true) || url;
   }
+  const leer = url => { const x = lesen(url); return !!x && x.s >= 0 && (x.s === 2 || x.s === 3) && (RUECKSEITE.test(x.id) || (/^pl3-AR/.test(x.id) && /pl3[-/]AR/.test(url.replace(/#.*$/, '')))); }; // früher gespeicherte Adresse einer Rückseite
   const englisch = url => { const x = lesen(url); return !!x && (x.s >= 1 || (x.s < 0 && x.lang === 'en')); };
   // Lädt das Bild? 1 = ja, -1 = nein, 0 = offline oder keine Antwort
   function laedt(url) {
@@ -92,7 +96,7 @@
     });
   }
   async function finden(url) { // probiert alle Quellen: {ok: 1|-1|0, url}
-    for (let i = 0; url && i <= STUFEN; i++) { const ok = await laedt(url); if (ok >= 0) return { ok, url }; url = weiter(url); }
+    for (let i = 0; url && i <= STUFEN; i++) { const ok = leer(url) ? -1 : await laedt(url); if (ok >= 0) return { ok, url }; url = weiter(url); }
     return { ok: -1, url: '' };
   }
   // Jedes Kartenbild der Seite, das nicht lädt, springt von selbst zur nächsten Quelle
@@ -101,6 +105,6 @@
     const u = weiter(im.getAttribute('src')); if (!u) return; // keine Quelle mehr: übliche Behandlung
     e.stopImmediatePropagation(); im.src = u;
   }, true);
-  const api = { basis, weiter, gross, finden, englisch, adresse, lesen, SETS };
+  const api = { leer, basis, weiter, gross, finden, englisch, adresse, lesen, SETS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bilder = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1987,15 +1987,15 @@
       if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, pal ? pick2(pal.dots) : Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
     }
     // Animatic: Bildausschnitt atmet (Zoom und Schwenk) und wogt in feinen Streifen, darüber wandert ein Polarlicht-Schimmer
-    drawAlive(im, sx, sy, sw, sh, dx, dy, dw, dh, t, seed) {
+    drawAlive(B, sx, sy, sw, sh, dx, dy, dw, dh, t, seed) {
       const ctx = this.ctx, s = seed || 0, z = 0.95 + 0.03 * Math.sin(t * 1.1 + s), w = sw * z, h = sh * z;
       const cx = sx + sw / 2 + Math.sin(t * 0.63 + s * 1.7) * sw * 0.04, cy = sy + sh / 2 + Math.cos(t * 0.81 + s) * sh * 0.035;
-      const x0 = Math.max(0, Math.min(im.naturalWidth - w, cx - w / 2)), y0 = Math.max(0, Math.min(im.naturalHeight - h, cy - h / 2));
+      const x0 = Math.max(0, Math.min(B.w - w, cx - w / 2)), y0 = Math.max(0, Math.min(B.h - h, cy - h / 2));
       ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
       const n = Math.max(8, Math.round(dh * 2)), rh = h / n, dr = dh / n;
       for (let j = 0; j < n; j++) {
         const off = Math.sin(t * 2.7 + j * 0.38 + s) * 0.7 + Math.sin(t * 1.3 - j * 0.15) * 0.35;
-        try { ctx.drawImage(im, x0, y0 + j * rh, w, rh, dx - 1.5 + off, dy + j * dr, dw + 3, dr + 0.08); } catch (e) { }
+        try { ctx.drawImage(B.im, x0, y0 + j * rh, w, rh, dx - 1.5 + off, dy + j * dr, dw + 3, dr + 0.08); } catch (e) { }
       }
       // v94: kein Regenbogen-Schimmer mehr über dem Bild
       const p = (t * 0.35 + s * 0.17) % 1, ly = dy + p * dh * 1.6 - dh * 0.3; // Lichtwelle läuft langsam von oben nach unten
@@ -2110,10 +2110,9 @@
       if (im.complete && im.naturalWidth) {
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
-        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), sw = full ? 0.96 : 0.66, sx = (1 - sw) / 2, sy = full ? 0.07 : 0.115; // normale Karten: nur das Bildfenster
-        const sh = im.naturalWidth * sw * IH / IW;
-        if (f.animatic && f.alive) this.drawAlive(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH, t, f.slot); // Animatic: Bild lebt
-        else try { ctx.drawImage(im, im.naturalWidth * sx, im.naturalHeight * sy, im.naturalWidth * sw, Math.min(sh, im.naturalHeight * (1 - sy)), x + 1, y + 1, IW, IH); } catch (e) { }
+        const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), FK = root.Fokus, F = f.fokus || (f.fokus = FK.von(f.cid || f.id, FK.art(f, full))); // Ausschnitt je Karte, damit das Gesicht zu sehen ist (fokus.js)
+        if (f.animatic && f.alive) { const B = FK.bild(im, F), r = FK.rect(F, IW / IH, B.w / B.h); this.drawAlive(B, B.w * r.x, B.h * r.y, B.w * r.w, B.h * r.h, x + 1, y + 1, IW, IH, t, f.slot); } // Animatic: Bild lebt
+        else try { FK.malen(ctx, im, F, x + 1, y + 1, IW, IH); } catch (e) { }
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
@@ -2299,7 +2298,7 @@
         g.globalAlpha = 1; g.fillStyle = P[0]; g.fillRect(bx, by - 2, V.w, 2); g.fillRect(bx, by + bh, V.w, 2); g.fillStyle = '#ffffff'; g.fillRect(bx, by - 3, V.w, 1); g.fillRect(bx, by + bh + 2, V.w, 1);
         const im = this.img(c.f), px = bx + 8, py = by + 2;
         g.fillStyle = P[0]; g.fillRect(px - 1, py - 1, 46, bh - 2);
-        if (im && im.complete && im.naturalWidth) g.drawImage(im, im.naturalWidth * 0.08, im.naturalHeight * 0.11, im.naturalWidth * 0.84, im.naturalHeight * 0.37, px, py, 44, bh - 4);
+        if (im && im.complete && im.naturalWidth && c.f.fokus) root.Fokus.malen(g, im, c.f.fokus, px, py, 44, bh - 4);
         else { g.fillStyle = COL[c.k] || '#888'; g.fillRect(px, py, 44, bh - 4); }
         const sc = textW(c.s) * 2 + 2 > V.w - 64 ? 1 : 2, tx = px + 52, ty = by + Math.round((bh - 7 * sc) / 2);
         this.bigText(c.s, tx + 1, ty + 1, '#000000', sc); this.bigText(c.s, tx, ty, Math.floor(now / 70) % 2 ? P[0] : '#ffffff', sc);

@@ -1196,11 +1196,13 @@ const ffaMoves = f => '<div class="fMvs">' + f.moves.map(m => '<div class="fMv" 
   Battle.describe(m.def).map(x => '<span class="fE">' + esc(x) + '</span>').join(' · ') + '</p></div>').join('') + '</div>';
 const promoDe = f => f.stars > 1 ? 'Super Art Rare' : f.stars ? 'Art Rare' : Battle.promoRar(f.id).replace('Double rare', 'Doppelselten').replace('Uncommon', 'Nicht so häufig').replace('Common', 'Häufig').replace(/^Rare$/, 'Selten');
 const ffaRar = f => Battle.isCc30(f.id) ? 'Classic Collection' : Battle.promoRar(f.id) ? 'Promo · ' + promoDe(f) : Battle.isGallery(f) ? (f.stars > 1 ? 'Super Art Rare (' : 'Art Rare (') + (/-GG/i.test(f.id) ? 'Galar' : 'Trainer') + '-Galerie)' : cur?.cards[f.id]?.rarity || f.rar || '';
+// Kleines Kartenbild in einem Rahmen (Porträt, Ranglisten): Ausschnitt mit dem Gesicht, wie im Kampf (fokus.js). asp = Breite : Höhe des Rahmens
+const picCss = (c, asp) => Fokus.css(c, (c.stars || 0) > 0 || Battle.rarTier(c.rarEn || c.rar || c.rarity) >= 4, asp);
 // Angetipptes Pokémon: Werte und Attacken stehen unter der Arena, an der Stelle der Live-Rangliste (null = Rangliste)
 let ffaSel = null;
 function ffaShow(f) {
   ffaSel = f; if (arena) arena.sel = f; $('btLive').hidden = !!f; $('btSel').hidden = !f; if (!f) return;
-  $('btSel').innerHTML = '<div class="fHead"><span class="fPic">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><div class="g"><b>' + esc(f.name) + '</b><span class="muted">' +
+  $('btSel').innerHTML = '<div class="fHead"><span class="fPic">' + (f.img ? '<img alt="" style="' + picCss(f, 46 / 40) + '" src="' + esc(f.img) + '">' : '') + '</span><div class="g"><b>' + esc(f.name) + '</b><span class="muted">' +
     esc([typTxt(f), 'Level ' + f.level, ffaRar(f), f.owner].filter(Boolean).join(' · ')) + '</span><span class="fHp"><i></i></span></div><button type="button" class="ghost" id="btSelX" aria-label="Zurück zur Rangliste">✕</button></div>' +
     '<dl class="fDl">' + ffaDl(ffaStats(f, arena.sim.t)) + '</dl>' + ffaMoves(f);
   ffaSelLive(arena.sim);
@@ -1222,7 +1224,7 @@ function ffaLive(sm) {
     let r = ffaRows.get(f);
     if (!r) {
       const el = document.createElement('li'); el.tabIndex = 0;
-      el.innerHTML = '<span class="lvI">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><span class="lvB"><i style="background:' + Battle.COL[f.k] + '"></i><span class="lvN">' + esc(f.name) + '</span><b></b></span><span class="lvK">' + ClArt.statIcon('ko') + '<b></b></span><span class="lvZ"></span>';
+      el.innerHTML = '<span class="lvI">' + (f.img ? '<img alt="" style="' + picCss(f, 1) + '" src="' + esc(f.img) + '">' : '') + '</span><span class="lvB"><i style="background:' + Battle.COL[f.k] + '"></i><span class="lvN">' + esc(f.name) + '</span><b></b></span><span class="lvK">' + ClArt.statIcon('ko') + '<b></b></span><span class="lvZ"></span>';
       r = { el, bar: el.querySelector('i'), d: el.querySelector('.lvB b'), k: el.querySelector('.lvK b'), z: el.querySelector('.lvZ') }; ffaRows.set(f, r);
     }
     if (box.children[i] !== r.el) box.insertBefore(r.el, box.children[i] || null);
@@ -1351,7 +1353,7 @@ const clPoolIdCache = new WeakMap();
 function clPoolMap(s) {
   const P = clPool[s.lang] || {}, out = {};
   const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {})].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar
-  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && (P[id].ik === 1 || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
+  for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
   const fx = CL.trainerOf(s.cardlocke)?.fixed; if (fx) for (const c of [fx.card, fx.evo?.card]) if (c) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
   const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr), rfx = rv && CL.TRAINERS[rv]?.fixed; // Rivale Christoph bringt sein Flemmli ★ mit
   if (rfx) for (const c of [rfx.card, rfx.evo?.card]) if (c && !out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
@@ -1463,7 +1465,7 @@ const clAniFx = () => '<span class="aniRays"></span><span class="aniGlow"></span
   ANI_MOTES.map(([x, s, t, d, c, st]) => '<i' + (st ? ' class="st"' : '') + ' style="--x:' + x + '%;--s:' + s + '%;--t:' + t + 's;--d:' + d + 's;--c:' + c + '"></i>').join('');
 const clAniLayers = src => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span><span class="aniRing" aria-hidden="true"></span>';
 // Team-Porträt im Hub: das Porträt zeigt ohnehin nur das Bild, also lebt das ganze Porträt
-const clAniPortrait = (src, full) => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic' + (full ? ' full' : '') + '" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span>';
+const clAniPortrait = (src, css) => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic" style="' + css + '" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span>';
 const clAniTxt = cls => '<span class="aniTxt' + (cls ? ' ' + cls : '') + '" role="img" aria-label="Animatic">' + [...'Animatic'].map((ch, i) => '<em style="--i:' + i + '">' + ch + '</em>').join('') + '</span>';
 const clAniNote = o => o && o.ani ? '<br>' + clAniTxt('sm') + '<span class="muted">: ' + (o.id && cur && clIsMew(clPoolMap(cur)[o.id] || {}) ? 'D' : '2 Attacken sofort und d') + 'oppelte Erfahrung für jeden besiegten Gegner.</span>' : '';
 const clAniKicker = (c, o, fresh) => '<div class="aniKicker' + (fresh ? ' reveal' : '') + '"><div class="aniHead">' + clAniTxt('big') + '</div><small>Ein lebendiges Pokémon ist aufgetaucht!</small>' +
@@ -1567,7 +1569,7 @@ function clDmgDraw() {
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('foe', clDmgFoe); el.setAttribute('aria-label', 'Schaden ' + (clDmgFoe ? 'der Gegner ' : '') + (live ? 'im laufenden Kampf' : 'im letzten Kampf') + ', Liste öffnen');
     el.innerHTML = '<span class="dh">' + (clDmgFoe ? 'Gegner' : 'Schaden') + (live ? '<span class="liveDot" aria-hidden="true"></span>' : '') + '<b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
-      return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
+      return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
   el.querySelector('.dh b').textContent = L.length ? sum : '';
   el.querySelectorAll('.dr').forEach((e, i) => { e.lastChild.textContent = L[i].d.toLocaleString('de-DE'); e.firstChild.style.width = (L[i].d / mx * 100).toFixed(1) + '%'; });
@@ -1582,11 +1584,11 @@ function clParty() {
     const m = r?.team[j], c = m && P[m.id];
     if (!m) { h += '<div class="pslot empty" aria-hidden="true"><span class="bars"><span class="bar hp"></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"></span><span class="bar ch"></span></span>' : '<span class="bar xp"></span>') + '</span><span class="pfr"></span><span class="pname"></span></div>'; continue; }
     const sel = clSheet?.k === 'card' && clSheet.j === j, swap = clBankSwap != null && !clFightOn;
-    const xp = Math.min(1, (m.kp || 0) / CL.kosNeeded(m.level, m.shiny)), full = c && ((c.stars || 0) > 0 || CL.rarTier(c.rarEn || c.rarity) >= 4);
+    const xp = Math.min(1, (m.kp || 0) / CL.kosNeeded(m.level, m.shiny)), css = c && picCss(c, 1);
     const dead = clFightOn && clDead.has(m.id);
     h += '<button class="pslot' + (sel ? ' sel' : '') + (swap ? ' swapT' : '') + (m.shiny ? ' shiny' : '') + (m.animatic ? ' ani' : '') + (dead ? ' dead' : '') + '" data-pj="' + j + '" aria-label="' + esc((c?.name || 'Karte') + ', Level ' + m.level + (m.animatic ? ', Animatic' : '') + (swap ? '. Hier tauschen' : '. Infos')) + '">' +
       '<span class="bars"><span class="bar hp"><i style="width:100%"></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
-      '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" src="' + esc(c.img) + '"' + (full ? ' class="full"' : '') + '>' + (m.animatic ? clAniPortrait(esc(c.img), full) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
+      '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" style="' + css + '" src="' + esc(c.img) + '">' + (m.animatic ? clAniPortrait(esc(c.img), css) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
       '<span class="pname">' + (m.animatic ? '<span class="aniName">' + esc(c?.name || '…') + '</span>' : esc(c?.name || '…')) + '</span></button>';
   }
   el.innerHTML = h;
