@@ -1201,7 +1201,7 @@ let ffaSel = null;
 function ffaShow(f) {
   ffaSel = f; if (arena) arena.sel = f; $('btLive').hidden = !!f; $('btSel').hidden = !f; if (!f) return;
   $('btSel').innerHTML = '<div class="fHead"><span class="fPic">' + (f.img ? '<img alt="" src="' + esc(f.img) + '">' : '') + '</span><div class="g"><b>' + esc(f.name) + '</b><span class="muted">' +
-    esc([TYPE_DE[f.type] || f.type, 'Level ' + f.level, ffaRar(f), f.owner].filter(Boolean).join(' · ')) + '</span><span class="fHp"><i></i></span></div><button type="button" class="ghost" id="btSelX" aria-label="Zurück zur Rangliste">✕</button></div>' +
+    esc([typTxt(f), 'Level ' + f.level, ffaRar(f), f.owner].filter(Boolean).join(' · ')) + '</span><span class="fHp"><i></i></span></div><button type="button" class="ghost" id="btSelX" aria-label="Zurück zur Rangliste">✕</button></div>' +
     '<dl class="fDl">' + ffaDl(ffaStats(f, arena.sim.t)) + '</dl>' + ffaMoves(f);
   ffaSelLive(arena.sim);
 }
@@ -1241,7 +1241,7 @@ function meterHtml(sm) {
 }
 // Karte mit allen Werten daneben und den Attacken darunter: Champion und Fenster der Auswertung
 const ffaCard = (f, sm, kick) => '<img alt="" src="' + esc(f.img ? Bilder.gross(f.img) : '') + '"><div class="g"><div class="muted">' + kick + '</div><h3>' + esc(f.name) + '</h3><dl>' +
-  ffaDl([['Typ', TYPE_DE[f.type] || f.type], ['Level', String(f.level)], ...(ffaRar(f) ? [['Seltenheit', ffaRar(f)]] : []), ...(f.owner ? [['Spieler', f.owner]] : []), ...ffaStats(f, sm.t)]) + '</dl></div>' + ffaMoves(f);
+  ffaDl([['Typ', typTxt(f)], ['Level', String(f.level)], ...(ffaRar(f) ? [['Seltenheit', ffaRar(f)]] : []), ...(f.owner ? [['Spieler', f.owner]] : []), ...ffaStats(f, sm.t)]) + '</dl></div>' + ffaMoves(f);
 let ffaEnd = null; // zuletzt ausgewerteter Kampf
 function ffaPop(i) {
   const f = ffaEnd?.ranking[i]; if (!f) return;
@@ -1414,6 +1414,8 @@ const CL = window.Cardlocke;
 let clRanked = [], clLoadInfo = '', clLoadDone = false, clFightOn = false, clMsg = null, clPick = null, clLearn = null;
 let clNew = null; // neuer Run in Vorbereitung: {mode, tr}, tr = angetippter Trainer
 const TYPE_DE = { Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanze', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drache', Colorless: 'Farblos', Fairy: 'Fee' };
+// Kartentyp, dahinter in Klammern die echten Typen aus den Spielen, die die Karte nicht zeigt: „Pflanze (Käfer, Flug)“
+const typTxt = c => { const z = Typen.zusatz(c.en || c.name, c.type, Battle.fitKey); return (TYPE_DE[c.type] || c.type) + (z ? ' (' + z + ')' : ''); };
 const KEY_DE = { ...Object.fromEntries(Object.entries(Battle.TYPE_KEY).map(([en, k]) => [k, TYPE_DE[en]])), ice: 'Eis' };
 function clRank(s) { return CL.rank(clPoolMap(s)); }
 function clReady() { return clRanked.length >= 3 && (clLoadDone || (clRanked.length >= 30 && CL.startReady(cur?.cardlocke, clRanked))); }
@@ -1729,7 +1731,7 @@ function clShCard(s, r, P, j, bank) {
   let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
-    '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(KEY_DE[f.k] || TYPE_DE[c.type] || c.type) + '</span>' +
+    '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + kp + ' / ' + need + ' K.o.</dd></dl>' +
     '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
   { const l = live || m; if (l.berry && CL.ITEMS[l.berry]) h += '<div class="itemLine">' + ClArt.itemIcon(l.berry) + '<span><b>' + esc(CL.ITEMS[l.berry].n) + '</b> <span class="muted">(eingesammelt)</span><br><span class="muted">' + esc(CL.ITEMS[l.berry].d) + '</span></span></div>'; }
