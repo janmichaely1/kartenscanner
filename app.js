@@ -2209,7 +2209,6 @@ const clEvFig = (img, name, sub, cls) => '<figure class="evFig' + (cls ? ' ' + c
 const clEvPoke = (c, o, tag, cls) => clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani || o.animatic), esc(c.name), tag, cls);
 // ev = Szene, col = Farbe, hero = Karte(n), key = der eine Satz, auf den es ankommt, sub = kleine Regel dazu, body = Auswahl und Knöpfe
 const clEvScene = (ev, col, hero, title, key, sub, body) => '<div class="evx" data-ev="' + ev + '" data-col="' + col + '" style="--ec:' + col + '"><div class="evHero' + (hero.split('<figure').length > 2 ? ' two' : '') + (hero.includes('<figcaption') ? ' cap' : '') + '">' + hero + '</div><div class="evBody"><h3>' + title + '</h3>' + (key ? '<p class="evKey">' + key.replace(/(\d) %/g, '$1\u00a0%') + '</p>' : '') + (sub ? '<p class="evSub">' + sub + '</p>' : '') + body.replace(/(\d) %/g, '$1\u00a0%') + '</div></div>';
-const clEvStakes = (w, l) => '<dl class="evSt"><dt class="w">Sieg</dt><dd>' + w + '</dd><dt class="l">Niederlage</dt><dd>' + l + '</dd></dl>'; // Einsatz beim Kampf
 const clEvBtns = (...b) => '<div class="evBtns">' + b.join('') + '</div>';
 function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Karten zum Antippen
   const P = clPoolMap(s), r = s.cardlocke, L = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => !filter || filter(m, j));
@@ -2317,7 +2316,7 @@ function clEventHtml(s, r, P) {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
     const l = e.loot && CL.lootThere(r, e.loot) ? e.loot : null;
     return clEvScene('rocket', '#e0506a', clEvFig(clRocketArt(r, e)), 'Überfall von Team Rocket!', l ? 'Sie wollen <b>' + esc(clLootTxt(r, P, l)) + '</b>.' : 'Sie suchen Ärger, finden aber nichts zum Klauen.', 'Kampf gegen ' + e.team.length + ' Pokémon' + (r.mode === 'nuzlocke' ? '. K.O. ist K.O.' : ', kein Leben weg.'),
-      clEvStakes('Team Rocket lässt ein Item fallen', l ? 'Die Beute ist weg' : 'Nichts passiert') + clEvBtns('<button class="pri" id="clRocketGo">Kämpfen!</button>', l ? no('Hergeben', 'clRocketGive') : no('Weglaufen')));
+      clEvBtns('<button class="pri" id="clRocketGo">Kämpfen!</button>', l ? no('Hergeben', 'clRocketGive') : no('Weglaufen')));
   }
   if (e.type === 'flunschlik') {
     if (!e.lost) { const m = CL.flunschlik(r, Math.random); e.lost = m ? { id: m.id, level: m.level, shiny: !!m.shiny } : { none: true }; save(); }
