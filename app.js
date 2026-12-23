@@ -2094,6 +2094,9 @@ const clWxLine = k => { const W = k && Battle.AR.WEATHER[k]; return W ? '<p clas
 const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) + ' % je Kampf): ' + ar.wx.k.map(k => Battle.AR.WEATHER[k].l).join(', ') + '. Es bleibt, bis es nach einem Kampf aufhört (' + Math.round(CL.WX_END * 100) + ' %).' : 'Hier gibt es kein Wetter.') + '</li>';
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + esc(x) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was fehlt oder zerstört wird, kommt erst beim nächsten Betreten wieder.</p>' : '');
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
+$('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichnung zeigen
+  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = d.evstone ? ClArt.stone(d.evstone, 'evStone') : ClArt.eventArt(d.evart); clPopFit(); }
+}, true);
 $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirgends (auch kein Ersatz aus bilder.js): Emoji zeigen
   const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.em) return;
   const d = document.createElement('div'); d.className = 'em'; d.textContent = t.dataset.em; t.parentNode.classList.remove('rival'); t.replaceWith(d); clPopFit();
@@ -2141,6 +2144,25 @@ function clLvShow() { // was unter einem gewachsenen Fenster läge, ausblenden
   const X = $('clx'), sh = !$('clSheet').hidden && !X.classList.contains('wide'), lv = sh ? clShLv : $('clPop').hidden ? 0 : clPopLv;
   X.classList.toggle('pl1', lv >= 1); X.classList.toggle('pl2', lv >= 2);
 }
+// Eventbilder: echte Trainer-Karten, die das Event zeigen (Serie/Set/Nummer bei TCGdex, je Event wird eine gelost). Deutsch, wenn es das Bild gibt, sonst englisch (bilder.js). Lädt keins, kommt die Zeichnung
+const EV_CARDS = {
+  trader: ['base/base1/77'], // Pokémon-Händler
+  wonder: ['hgss/hgss1/98', 'sm/sm9/152'], // Pokémon-Kommunikation
+  daycare: ['sm/sm3.5/63', 'swsh/swsh3/166', 'neo/neo3/62'], // Pokémon-Züchterin, Fürsorgliche Pokémon-Züchter, Pokémon-Aufzuchtsfelder
+  wheel: ['neo/neo1/83', 'sm/sm2/122'], // Spielautomat, Energielotterie
+  shop: ['bw/bw4/90', 'xy/xy2/93'], // Pokémon-Center, Pokémon-Center-Dame
+  attack: ['sv/sv10/181', 'sv/sv04/178'], // TM-Maschine, Technische Maschine
+  booster: ['sm/sm10/187'], // Überraschungskiste
+  stone: ['sm/sm10/167'], rocket: ['sm/sm115/58'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
+};
+const EV_STONES = { Fire: 'sm/sm7.5/60', Water: 'ex/ex14/81', Grass: 'swsh/swsh12/156', Lightning: 'sm/sm5/118', Psychic: 'swsh/swsh6/140', Fighting: 'swsh/swsh12/154', Darkness: 'sm/sm10/167', Metal: 'sv/sv07/137', Dragon: 'sm/sm12/190', Colorless: 'sv/sv07/142', Fairy: 'sv/sv09/151' };
+const clEvCard = (path, type, stone) => '<img alt="" data-evart="' + type + '"' + (stone ? ' data-evstone="' + stone + '"' : '') + ' src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
+function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während des Events gleich
+  const L = EV_CARDS[type] || []; if (!L.length) return ClArt.eventArt(type);
+  if (!L.includes(e.card)) { if (e.type !== type) return clEvCard(L[0], type); e.card = L[Math.floor(Math.random() * L.length)]; save(); }
+  return clEvCard(e.card, type);
+}
+const clStoneArt = t => EV_STONES[t] ? clEvCard(EV_STONES[t], 'stone', t) : ClArt.stone(t, 'evStone');
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
 function clFlunArt(r, e) {
@@ -2154,7 +2176,7 @@ function clFlunArt(r, e) {
     if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/low.webp'; e.img = Bilder.gross(e.img); save();
     if (r.event === e && cur?.cardlocke === r) clRender();
   });
-  return ClArt.eventArt('flunschlik');
+  return clEvCard(EV_CARDS.flunschlik[0], 'flunschlik'); // bis die Kartenliste da ist
 }
 // Kopf jedes Events: links das Bild in einem festen Rahmen (nichts ragt heraus), rechts Art, Titel und Spruch. col = Farbe des Events
 const clEvHead = (col, art, kick, title, q) => '<div class="evHead" style="--ec:' + col + '"><div class="evPic">' + art + '</div><div class="evTx"><span class="evKick">' + kick + '</span><h3>' + title + '</h3>' + (q ? '<p class="evQ">' + q + '</p>' : '') + '</div></div>';
@@ -2174,17 +2196,17 @@ function clRocketArt(r, e) {
     if (e.img) return; e.img = list[Math.floor(Math.random() * list.length)].image + '/low.webp'; e.img = Bilder.gross(e.img); save();
     if (r.event === e && cur?.cardlocke === r) clRender();
   });
-  return ClArt.eventArt('rocket');
+  return clEvCard(EV_CARDS.rocket[0], 'rocket'); // bis die Kartenliste da ist
 }
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item oder Totenkopf.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 function clEventHtml(s, r, P) {
-  const e = r.event, art = ClArt.eventArt(e.type), next = '<button class="pri" id="clNext">Weiter</button>'; let h = '';
+  const e = r.event, art = clEvArt(e), next = '<button class="pri" id="clNext">Weiter</button>'; let h = '';
   if (e.type === 'choice') {
     h += '<h3>Wohin geht die Reise?</h3><p class="muted evMid">Wähle eins von zwei Events.</p><div class="evRows">' +
-      e.opts.map((k, i) => '<button data-evpick="' + i + '"><span class="evPic">' + ClArt.eventArt(k) + '</span><span class="evRt"><b>' + esc((EV_INFO[k] || [k])[0]) + '</b><span class="muted">' + esc((EV_INFO[k] || ['', ''])[1]) + '</span></span></button>').join('') + '</div>';
+      e.opts.map((k, i) => '<button data-evpick="' + i + '"><span class="evPic">' + clEvArt(e, k) + '</span><span class="evRt"><b>' + esc((EV_INFO[k] || [k])[0]) + '</b><span class="muted">' + esc((EV_INFO[k] || ['', ''])[1]) + '</span></span></button>').join('') + '</div>';
   } else if (e.type === 'trader') {
     if (!e.offer) { e.offer = CL.trader(r, clRanked, Math.random); save(); }
     const o = e.offer; if (!o || !r.team[o.give]) { CL.endEvent(r); save(); return '<p class="muted">Der Händler ist weitergezogen.</p>' + next; }
@@ -2194,7 +2216,7 @@ function clEventHtml(s, r, P) {
       '<div class="clBtns"><button class="pri" id="clYes">Tauschen</button><button id="clNo">Ablehnen</button></div>';
   } else if (e.type === 'stone') {
     if (!e.stone) { e.stone = CL.stoneType(clRanked, Math.random); CL.addStone(r, e.stone); save(); }
-    h += clEvHead(ClArt.STONE_COL?.[e.stone]?.[0] || '#9ad0ff', ClArt.stone(e.stone, 'evStone'), 'Fundstück', esc(CL.STONES[e.stone])) +
+    h += clEvHead(ClArt.STONE_COL?.[e.stone]?.[0] || '#9ad0ff', clStoneArt(e.stone), 'Fundstück', esc(CL.STONES[e.stone])) +
       '<p>Er liegt jetzt in deinem Beutel. Damit entwickelst du eine ' + esc(TYPE_DE[e.stone]) + '-Karte normaler Seltenheit zur nächsten Stufe, wenn es die in deinen Sets gibt.</p>' + next;
   } else if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
@@ -2224,8 +2246,8 @@ function clEventHtml(s, r, P) {
     }
   } else if (e.type === 'shop') {
     if (!e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
-    const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found, bild = it && '<span class="evItem">' + ClArt.itemIcon(e.pick) + '</span>';
-    if (it) h += (loot ? clEvHead(e.found ? '#d9a441' : '#e0506a', bild, e.found ? 'Fund' : 'Beute', esc(it.n), e.found ? 'Giovannis Leute haben es für dich „besorgt“.' : 'Team Rocket hat es auf der Flucht verloren.') : clEvHead('#e8343c', bild, 'Pokémon-Center', esc(it.n))) +
+    const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found, nam = it && '<span class="evIt">' + ClArt.itemIcon(e.pick) + '</span>' + esc(it.n);
+    if (it) h += (loot ? clEvHead(e.found ? '#d9a441' : '#e0506a', e.found ? '<img alt="" src="' + esc(CL.TRAINERS.giovanni.img) + '">' : clRocketArt(r, e), e.found ? 'Fund' : 'Beute', nam, e.found ? 'Giovannis Leute haben es für dich „besorgt“.' : 'Team Rocket hat es auf der Flucht verloren.') : clEvHead('#e8343c', art, 'Pokémon-Center', nam)) +
       '<p class="evNote">' + esc(it.d) + '</p><p>Wer soll es tragen? Ein altes Item wird ersetzt.</p>' + clTeamList(s, 'data-buy') + (loot ? '<button id="clNo">Liegen lassen</button>' : '<button id="clItemBack">Anderes Item</button>');
     else h += clEvHead('#e8343c', art, ClArt.ball('evBall') + 'Shop', 'Pokémon-Center', '„Willkommen! Heute ist alles gratis. Such dir etwas aus.“') + '<div class="evRows evShelf">' +
       e.items.map(k => '<button data-item="' + k + '"><span class="evSlot">' + ClArt.itemIcon(k) + '</span><span class="evRt"><b>' + esc(CL.ITEMS[k].n) + '</b><span class="muted">' + esc(CL.ITEMS[k].d) + '</span></span><span class="evPrice"><s>' + clPcPrice(k).toLocaleString('de-DE') + ' ₽</s><b>0 ₽</b></span></button>').join('') + '</div><button id="clNo">Danke, nichts</button>';
