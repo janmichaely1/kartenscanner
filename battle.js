@@ -705,7 +705,7 @@
       if (d2.arch === 'judgment') d2.cnt += lv; // ein Licht mehr je Level
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite und Trainer Christoph: doppelte KP
+    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite: vierfache KP, Trainer Christoph: doppelte KP
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }

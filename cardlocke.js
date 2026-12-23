@@ -14,7 +14,7 @@
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t];
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 2, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const EVENTS = ['trader', 'stone', 'attack', 'wonder', 'wheel', 'shop', 'flunschlik', 'daycare', 'rocket', 'booster']; // weitere Events hier ergänzen
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   const EVENT_SHARE = { flunschlik: 0.02, rocket: 0.05 }; // fester Anteil an allen Events (Flunschliks Rache: 2 %); der Rest teilt sich gleichmäßig auf die übrigen Events
@@ -199,11 +199,13 @@
     const n = list.length; list.forEach((c, i) => { c.rank = n > 1 ? i / (n - 1) : 0; });
     return list;
   }
+  // Gegner je Kampf: Stufe 1–5 so viele wie die Stufe, dann 5; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
+  const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.0066, span: 0.25, nStep: 12, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 8 }; // Gegner 40 % langsamer, Angebote halb so schnell
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 }; // lvStep: v254 Gegner-Level steigen 25 % schneller (vorher 8) · // Gegner 40 % langsamer, Angebote halb so schnell
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
-    return { n: s <= MAX_TEAM ? s : Math.min(MAX_FOES, MAX_TEAM + Math.floor((s - MAX_TEAM) / CFG.nStep)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep) };
+    return { n: s <= MAX_TEAM ? s : foeCap(s), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Stufe Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer
@@ -351,7 +353,7 @@
     const types = Object.keys(GYMS).filter(t => n[t] >= 3);
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance wieder ab 0,5 %
     if (!types.length) return null;
-    run.gym = { type: pickOne(types, rnd), n: GYM_MIN + Math.floor(rnd() * (GYM_MAX - GYM_MIN + 1)), pick: [] }; // zufällige Anzahl Pokémon
+    run.gym = { type: pickOne(types, rnd), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
     return run.gym;
   }
   // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
@@ -372,17 +374,18 @@
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
     if (run.rival || run.rocket) return (run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
-    if (run.elite) { // Elite: ein einzelnes starkes Pokémon, doppelte KP, höheres Level
+    if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
       return [{ id: e.id, level: eliteLevel(c.lvl), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
     }
     if (run.gym) {
       const list = ranked.filter(x => x.type === run.gym.type);
-      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || Math.min(MAX_FOES, c.n + 1), rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
+      return pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), run.gym.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl + 1 }));
     }
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
+  const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
   // K.O.s bis zum nächsten Level: 5 auf Level 1, +1 pro Level; schillernd 20 % weniger (aufgerundet)
   const kosNeeded = (level, shiny) => Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: doppelt; Animatic: 2 pro Gegner. Gibt die Zahl der neuen Level zurück
@@ -493,13 +496,13 @@
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
   function rivalTeam(run, ranked, tr, rnd) {
-    const c = curve(run.stage), lv = c.lvl + 1, n = Math.max(2, Math.min(6, 2 + Math.floor(run.stage / 12)));
+    const c = curve(run.stage), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
     const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
     const T = TRAINERS[tr];
     switch (tr) {
       case 'volkner': case 'lee': case 'marinus': return pick(typed(T.start.type), n, 0.1, true).map(x => ({ id: x.id, level: lv }));
-      case 'breeder': return pick(ranked, Math.min(6, n + 2), 0, false).map(x => ({ id: x.id, level: Math.max(1, lv - 2) })); // viele verschiedene, etwas schwächer
+      case 'breeder': return pick(ranked, Math.min(top, n + 2), 0, false).map(x => ({ id: x.id, level: Math.max(1, lv - 2) })); // viele verschiedene, etwas schwächer
       case 'duo': return pick(ranked, 2, 0.15, false).map(x => ({ id: x.id, level: lv + 3 })); // nur 2, dafür stark: Platz 1 Larry, Platz 2 Jarry
       case 'christoph': { // Flemmli ★ plus Feuer-Karten, die Flemmli-Reihe zuerst
         const fx = T.fixed, line = ranked.filter(isTorchicLine), rest = pick(typed('Fire').filter(x => !isTorchicLine(x)), n - 1, 0.1, true);
@@ -781,7 +784,7 @@
     RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
-    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, EVENT_SHARE, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
