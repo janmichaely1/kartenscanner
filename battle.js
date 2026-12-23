@@ -309,7 +309,7 @@
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
-    bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 10, from: 'self', vis: 'sound' },
+    bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, cdPlus: 0.5, knock: 10, from: 'self', vis: 'sound' },
     uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, vis: 'punch' }, // v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
     leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, dbl: 0.1, knock: 10, vis: 'bigSlash' },
@@ -1693,7 +1693,7 @@
           this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 30, '+' + Math.round(ev.p * 100) + ' %', '#ffb030');
-        } else if (ev.e === 'delay') { this.num(ev.x, ev.y - 30, '+' + ev.s + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
+        } else if (ev.e === 'delay') { this.num(ev.x, ev.y - 30, '+' + String(ev.s).replace('.', ',') + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
         } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
