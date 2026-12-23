@@ -176,7 +176,7 @@
       { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, cleanse: 2, typeP: 0, vis: 'beamSolar', cdMul: 0.55 }, // v134: heilt nicht mehr, befreit bis zu 2 eigene Pokémon in Reichweite von allen Effekten
       { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.7, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdMul: 1.34 },
       { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain', stun: 1, cdAdd: 0.5 },
-      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 34, dur: 4, tick: 0.5, mult: 1.54, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdMul: 1.8, trees: 2 } // v124: lässt 2 Bäume wachsen, die bis Kampfende stehen
+      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 51, dur: 5, tick: 0.5, mult: 1.4, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdFix: 7, trees: 3 } // lässt 3 Bäume wachsen, die bis Kampfende stehen; hält 5 s fest
     ],
     electric: [
       { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
@@ -3631,7 +3631,8 @@
         }
         case 'zThorn': {
           g.globalAlpha *= 0.35; this.disc(x, y, r, P[3], r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 20; i++) { const a = i * 2.4 + z.t0, rr = r * Math.sqrt((i + 1) / 20), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.6, h = 5 + Math.abs(Math.sin(t * 6 + i)) * 10; this.R(P[3], sx - 1, sy - h * 0.5, 3, h * 0.5); this.R(P[3], sx, sy - h, 1, h); this.R(P[2], sx - 1, sy - h * 0.6); this.R(P[2], sx + 1, sy - h * 0.3); this.R('#f0e0a0', sx, sy - h - 1); }
+          const n = Math.max(20, Math.round(r * r / 70)); // große Felder (Urwald) gleich dicht
+          for (let i = 0; i < n; i++) { const a = i * 2.4 + z.t0, rr = r * Math.sqrt((i + 1) / n), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.6, h = 5 + Math.abs(Math.sin(t * 6 + i)) * 10; this.R(P[3], sx - 1, sy - h * 0.5, 3, h * 0.5); this.R(P[3], sx, sy - h, 1, h); this.R(P[2], sx - 1, sy - h * 0.6); this.R(P[2], sx + 1, sy - h * 0.3); this.R('#f0e0a0', sx, sy - h - 1); }
           break;
         }
         case 'zStorm': {
