@@ -2289,7 +2289,7 @@
       } else for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
       ctx.globalAlpha = 1;
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
-      for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer
+      for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer (nur Free for all)
         const p = (t - b.t0) / 1.2, s = b.s; if (Math.floor(t * 12) % 2 && p > 0.85) continue;
         const bx = Math.round(b.f.x - textW(s) / 2), by = Math.round(b.f.y - 46 - p * 6);
         ctx.fillStyle = '#000a'; ctx.fillRect(bx - 3, by - 2, textW(s) + 6, 9); ctx.fillStyle = b.c2; ctx.fillRect(bx - 3, by + 7, textW(s) + 6, 1);
@@ -2697,7 +2697,7 @@
     castFx(ev) {
       const d = ev.def, t = this.sim.t;
       if (isUlt(d) && !this.opts.idle) this.ultCast(ev);
-      else if (d.tier >= 4) this.banners.push({ f: ev.a, s: d.n, t0: t, c: this.P(ev.k)[0], c2: this.P(ev.k)[2] });
+      else if (d.tier >= 4 && !this.sim.teams) this.banners.push({ f: ev.a, s: d.n, t0: t, c: this.P(ev.k)[0], c2: this.P(ev.k)[2] });
       if (d.arch === 'proj') { const P = this.P(ev.k), mx = ev.ax + ev.ux * 10, my = ev.ay - 14 + ev.uy * 8; for (let i = 0; i < 7; i++) this.part(mx, my, ev.ux * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, ev.uy * (30 + Math.random() * 40) + (Math.random() - 0.5) * 25, 0.18, P[i % 3], 1); this.glows.push({ x: mx, y: my, r: 5, c: P[2], c2: P[0], t0: this.sim.t, dur: 0.15 }); }
       if (d.arch === 'proj') return this.fx.push({ k: ev.k, ax: Math.round(ev.ax), ay: Math.round(ev.ay) - 14, bx: Math.round(ev.bx), by: Math.round(ev.by) - 14, src: ev, t0: ev.t0, t1: ev.t1, seed: Math.random() * 100 });
       this.casts.push({ ...ev, seed: Math.random() * 100 });
