@@ -86,7 +86,7 @@
     ],
     electric: [
       { n: 'Funke', arch: 'proj' },
-      { n: 'Kettenblitz', arch: 'chain', range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
+      { n: 'Kettenblitz', arch: 'chain', zip: 280, range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.9 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
@@ -494,7 +494,7 @@
       aoe: d.self ? 'Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
       zone: d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
-      chain: 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
+      chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
@@ -1397,6 +1397,22 @@
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
+    // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
+    zipTo(z, g) {
+      const t = this.t, { a, def: d } = z, mr = this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && ell(z.x, z.y, f.x, f.y) > f.mir.r);
+      if (mr) { const l = Math.hypot(z.x - mr.x, (z.y - mr.y) / 0.75) || 1; g = { x: mr.x + (z.x - mr.x) / l * mr.mir.r, y: mr.y + (z.y - mr.y) / l * mr.mir.r, mr }; } // endet an der Spiegelblase
+      else { const mg = !this.magOn(g) && this.fields(a, 'mag').find(f => !z.done.includes(f) && ell(g.x, g.y, f.x, f.y) <= f.mag.r); if (mg) g = mg; } // Magnetsalve zieht den Blitz an
+      const dur = Math.max(0.12, Math.hypot(g.x - z.x, g.y - z.y) / d.zip); this.events.push({ e: 'zip', k: z.k, x: z.x, y: z.y, to: g, dur, t });
+      this.pending.push({ hop: z, at: t + dur, a, b: g, def: d, x: g.x, y: g.y, ax: z.x, ay: z.y, ux: 1, uy: 0 });
+    }
+    zipHit(p) {
+      const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.mr) { g.mr.mir.hitT = t; this.events.push({ e: 'mirHit', f: g.mr, x: g.x, y: g.y, t }); return; }
+      z.done.push(g); z.x = g.x; z.y = g.y; this.events.push({ e: 'zipHit', k: z.k, x: g.x, y: g.y, t });
+      if (g.alive && !g.sh) { const k = a.k; a.k = z.k; this.hitUnit(a, g, a.dmg * z.m, d, { fx: 0.7, small: true }); a.k = k; } // a.k: Attacke des Abschusses
+      if (this.env) this.env.touch(d.k || z.k, z.x, z.y, 8, a, d);
+      z.m *= 0.75; if (++z.n >= d.cnt) return;
+      const nx = this.foesOf(a).filter(f => !f.sh && !z.done.includes(f) && dist(f, z) <= d.jump).sort((x, y) => dist(x, z) - dist(y, z))[0]; if (nx) this.zipTo(z, nx);
+    }
     // Schemenriss: 0 im Riss verschwinden, 1 irgendwo herausrasen, 2 Treffer auf der Bahn, 3 Klauenhieb
     phantom(p) {
       const { a, b, def: d } = p, t = this.t, st = p.stage || 0, next = (at, o) => this.pending.push({ ...p, ...o, at, stage: st + 1 }); if (!a.alive) return;
@@ -1563,6 +1579,7 @@
         this.bombing = true; this.area(a, p.x, p.y, d.r, d.mult, 0, d); this.bombing = false; return;
       }
       if (d.arch === 'phantom') return this.phantom(p);
+      if (p.hop) return this.zipHit(p);
       if (p.chargeEnd) { // fertig aufgeladen: aufs Ziel, ist es weg, auf den nächsten Gegner
         if (!a.alive || a.sh) return;
         const g = b.alive && !b.sh ? b : this.foesOf(a).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (!g) return;
@@ -1814,6 +1831,7 @@
           const pts = [{ x: a.x, y: a.y }], done = new Set([a]);
           let cur = b, m = d.mult;
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R * 1.6) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
+          if (d.zip) { this.zipTo({ a, k: a.k, def: d, done: [a], x: a.x, y: a.y, m: d.mult, n: 0 }, b); return; }
           for (let i = 0; i < d.cnt && cur; i++) {
             const from0 = pts[pts.length - 1], mr = this.fields(a, 'mir').find(f => ell(cur.x, cur.y, f.x, f.y) <= f.mir.r && ell(from0.x, from0.y, f.x, f.y) > f.mir.r);
             if (mr) { const l = Math.hypot(from0.x - mr.x, (from0.y - mr.y) / 0.75) || 1, x = mr.x + (from0.x - mr.x) / l * mr.mir.r, y = mr.y + (from0.y - mr.y) / l * mr.mir.r; pts.push({ x, y }); mr.mir.hitT = t; this.events.push({ e: 'mirHit', f: mr, x, y, t }); break; } // Kette endet an der Spiegelblase
@@ -1894,15 +1912,6 @@
     return s;
   }
 
-  // ---------- Flammen (Lodern): Farbstufen und weiches Rauschen ----------
-  const FLAME = [[255, 252, 224], [255, 226, 92], [255, 172, 34], [250, 108, 24], [214, 52, 22], [126, 22, 26]];
-  const NOI = Array.from({ length: 4096 }, (_, i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); });
-  function fnoise(x, y) { // Wertrauschen 0–1, 64×64 gekachelt
-    const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-    const a = xi & 63, b = (xi + 1) & 63, c = (yi & 63) << 6, d = ((yi + 1) & 63) << 6;
-    return (NOI[c + a] * (1 - u) + NOI[c + b] * u) * (1 - v) + (NOI[d + a] * (1 - u) + NOI[d + b] * u) * v;
-  }
-
   // ---------- Pixel-Schrift 3×5 ----------
   const G = {
     A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
@@ -1945,27 +1954,18 @@
     dark: ['#c9a8ff', '#8a4dff', '#4a2280', '#150820'], metal: ['#ffffff', '#d8dde8', '#8c94a8', '#4a5060'], dragon: ['#ffd27a', '#ff9a3c', '#8a4dff', '#3a1a7a'],
     normal: ['#ffffff', '#f0f0f0', '#c8c8d0', '#808090'], fairy: ['#ffffff', '#ffc2e8', '#ff8fd0', '#c04890'], ice: ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8']
   };
-  const SWORD = ['..e..', '..e..', 'ddddd', '.aba.', '.aba.', '.aba.', '.aba.', '.aba.', '.abc.', '.abc.', '..b..'];
-  const SWORD_S = ['..a..', '.aba.', '.abc.', '.abc.', '..c..'];
-  const STAR5 = ['..a..', '.aba.', 'abbba', '.aba.', 'a...a'];
-  const HAMMER = ['........dd........', '........dd........', '........ee........', '........dd........', '........dd........', '........dd........', '.bbbbbbbbbbbbbbbb.', 'baaaaaaaaaaaaaaaab', 'baaaaaaaaaaaaaaaab', 'bbbbbbbbbbbbbbbbbb', '.cccccccccccccccc.'];
-  const FIST = ['...bbbbbbbbb....', '..baacaacaacb...', '..baaaaaaaaaab..', '.bdaaaaaaaaaab..', '.baaaaaaaaaaab..', '.baaaaaaaaaab...', '..baaaaaaaab....', '...ccccccccc....'];
   // Trümmer/Teilchen, die bei Treffern herumfliegen und zu Boden fallen
   const DEBRIS = {
     fire: ['#ffb02e', '#ff6a1f', '#3a1a10'], water: ['#8fd3ff', '#3fa7ff', '#e6f7ff'], grass: ['#4ccf4c', '#2e9b3c', '#5a3a1a'], electric: ['#ffe14d', '#ffffff', '#4a4030'],
     psychic: ['#f5a3ff', '#d45bff', '#ffe0ff'], fighting: ['#8a6a4a', '#5a4a3a', '#b0906a'], dark: ['#4a2280', '#150820', '#8a4dff'], metal: ['#ffffff', '#c8d0e0', '#5a6074'],
     dragon: ['#ff9a3c', '#8a4dff', '#ffd27a'], normal: ['#ffffff', '#c8c8d0', '#6a6480'], fairy: ['#ffffff', '#ff8fd0', '#ffc2e8'], ice: ['#ffffff', '#d4f6ff', '#9fe7ff']
   };
-  const BOULDER = ['....bbbbb.....', '..bbaaaabbb...', '.baaaeaaaaab..', 'baaaaaaacaabb.', 'baacaaaaaaaab.', 'baaaacaaaeaabb', 'bbaaaaaaaaaabb', '.bbaaacaaabbb.', '..bbbbbbbbbb..'];
-  const BCOL = { a: '#8a7a6a', b: '#4e4036', c: '#2e241e', e: '#b8a894' };
   // Signatur-Attacken: kleine Pixel-Sprites
   const GHOST = ['...aaaa...', '..aaaaaa..', '.aaaaaaaa.', '.acaaaaca.', '.acaaaaca.', 'aaaaaaaaab', 'aaaaccaaab', 'aaaaaaaabb', 'aaaaaaaabb', 'ab.ab.ab.b'];
-  const CROW = ['..aa....', '.abaa...', 'aaaaaaa.', '..aaaaaa', '...a.a..'];
-  const CANDY = ['.a.....a.', 'aabbbbbaa', '.bcbcbcb.', 'aabbbbbaa', '.a.....a.'];
-  const PHOENIX = ['a.......a', 'ab.....ba', 'abb...bba', '.abbcbba.', '..bcdcb..', '...cdc...', '....c....'];
-  const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
 
-  const FX = () => root.AttackFX; // glatte Attacken-Effekte (attack-fx.js, ab v314); fehlt die Datei, bleibt es bei den Pixel-Fassungen hier
+  const FX = () => root.AttackFX; // gemalte Attacken-Effekte (attack-fx.js, attack-fx2.js)
+  const NIX = new Proxy({}, { get: () => () => {} }), PT = () => (root.AttackFX && root.AttackFX.paint) || NIX; // fehlt eine Datei, läuft der Kampf ohne diese Bilder weiter
+  const VIS = (art, name) => { const F = root.AttackFX; return F && F[art] && F[art][name]; };
   const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   class Arena {
     constructor(canvas, sim, opts = {}) {
@@ -2030,9 +2030,11 @@
         else if (ev.e === 'magStart' || ev.e === 'magFire') this.burst(ev.f.x, ev.f.y - 14, 22, ['#ffffff', '#d8dde8', '#5ab0ff', '#ff5a5a'], 80, 0.4, 0, 1);
         else if (ev.e === 'taunt') { this.strikes.push({ vis: 'taunt', k: 'dark', x: ev.f.x, y: ev.f.y, r: ev.r, t0: t, dur: 0.6 }); this.burst(ev.f.x, ev.f.y - 14, 20, ['#ff3a5a', '#8a4dff', '#ffffff'], 70, 0.4, 0, 2); }
         else if (ev.e === 'lash') { this.burst(ev.x, ev.y - 14, 6, ['#ffffff', '#ffc2e8', '#ff5fb8'], 45, 0.3, 0, 2); }
-        else if (ev.e === 'spearHit') this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#d4f6ff', '#7fd4ff'], 55, 0.45, 60, 2);
-        else if (ev.e === 'spearEnd') { this.burst(ev.x, ev.y - 12, 34, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.7, 110, 2); this.burst(ev.x, ev.y - 12, 16, ['#ffffff'], 30, 0.5, -10); }
+        else if (ev.e === 'spearHit') { this.burst(ev.x, ev.y - 13, 8, ['#ffffff', '#d4f6ff', '#7fd4ff'], 55, 0.45, 60, 1); this.strikes.push({ vis: 'hailHit', k: 'ice', x: ev.x, y: ev.y, r: 14, t0: this.sim.t, dur: 0.5, seed: Math.random() * 6 }); }
+        else if (ev.e === 'spearEnd') { this.strikes.push({ vis: 'shatter', k: 'ice', x: ev.x, y: ev.y, r: 15, t0: this.sim.t, dur: 0.8, seed: Math.random() * 6 }); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.7, 110, 2); this.burst(ev.x, ev.y - 12, 16, ['#ffffff'], 30, 0.5, -10); }
         else if (ev.e === 'strike') this.strikeFx(ev);
+        else if (ev.e === 'zip') this.strikes.push({ vis: 'zip', k: ev.k, x: ev.x, y: ev.y, to: ev.to, hop: ev.dur, t0: ev.t, dur: ev.dur + 0.22, seed: Math.random() * 100 });
+        else if (ev.e === 'zipHit') { this.strikes.push({ vis: 'zipHit', k: ev.k, x: ev.x, y: ev.y, t0: ev.t, dur: 0.34, seed: Math.random() * 100 }); this.burst(ev.x, ev.y - 14, 12, this.P(ev.k).slice(0, 3), 75, 0.3, 0, 1); this.glows.push({ x: ev.x, y: ev.y - 14, r: 12, c: this.P(ev.k)[2], c2: this.P(ev.k)[0], t0: ev.t, dur: 0.22 }); }
         else if (ev.e === 'phantom') { // Schemenriss: Riss schließt sich bzw. reißt neu auf, Schattenbahn
           this.strikes.push({ vis: 'riftGate', k: 'psychic', x: ev.x, y: ev.y + (ev.st ? 1 : 0), out: ev.st, t0: t, dur: ev.st ? 0.5 : 0.45, seed: Math.random() * 100 }); this.burst(ev.x, ev.y - 6, 14, ['#0c0414', '#3a1060', '#d14bf0', '#8e1024'], 55, 0.45, -20);
           if (ev.st) { this.strikes.push({ ...ev, vis: 'riftDash', k: 'psychic', t0: t, dur: 0.6, seed: Math.random() * 100 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
@@ -2386,15 +2388,6 @@
       if (open > 0.2) { const ga = ctx.globalAlpha; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 20); this.R('#d45bff', cx - 1, f.y - 32, 2, 30); this.R('#ffe0ff', cx, f.y - 30, 1, 26); ctx.globalAlpha = ga; }
     }
     // Kette aus Gliedern von (x1, y1) nach (x2, y2), sichtbar bis zum Anteil q
-    chainPx(x1, y1, x2, y2, q, t) {
-      const L = Math.hypot(x2 - x1, y2 - y1) * q, ux = (x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1), uy = (y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1);
-      for (let k = 0, i = 0; k < L; k += 4, i++) {
-        const x = x1 + ux * k, y = y1 + uy * k + Math.sin(k * 0.15 + t * 10) * 0.8;
-        if (i % 2) { this.R('#5a2a8a', x - 1, y - 2, 3, 4); this.R('#d45bff', x, y - 1, 1, 2); }
-        else { this.R('#5a2a8a', x - 2, y - 1, 4, 3); this.R('#e8a8ff', x - 1, y, 2, 1); }
-      }
-      if (q < 1) { const hx = x1 + ux * L, hy = y1 + uy * L; this.R('#ffe0ff', hx - 2, hy - 2, 4, 4); this.R('#d45bff', hx - 1, hy - 1, 2, 2); }
-    }
     // Welches Pokémon liegt unter dem Finger? Etwas Rand ringsum, denn sie bewegen sich; bei mehreren das nächste
     pick(clientX, clientY) {
       const r = this.cv.getBoundingClientRect(), V = this.view, x = V.x + (clientX - r.left) / r.width * V.w, y = V.y + (clientY - r.top) / r.height * V.h;
@@ -2424,9 +2417,8 @@
       g.save(); g.beginPath(); g.rect(X - 70, Y - 160, 140, 160); g.ellipse(X, Y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); g.clip(); // unter dem vorderen Lochrand ist nichts mehr zu sehen
       f.sinkY = sink; this.drawFighter(f, t); f.sinkY = null;
       for (let i = 0; i < 3; i++) { // Hände greifen über die Karte und ziehen sie mit nach unten
-        const grab = Math.min(1, p / 0.14), hx = X + (i - 1) * FW * 0.36, h = Math.max(0, (FH * (i === 1 ? 0.5 : 0.82) + 4) * grab - sink * (i === 1 ? 0.5 : 0.8)), bend = (1 - i) * 3 + Math.sin(t * 5 + i * 2) * 1.2, tx = hx + bend, ty = Y + 2 - h; if (h < 3) continue;
-        for (let j = 0; j < h; j++) { const v = j / h, wx = hx + bend * v * v; this.R('#0a0414', wx - 2, Y + 2 - j, 5, 1); this.R(j % 4 ? '#2b1240' : '#4a2280', wx - 1, Y + 2 - j, 3, 1); }
-        this.R('#0a0414', tx - 4, ty - 2, 9, 4); for (let c = 0; c < 4; c++) { this.R('#0a0414', tx - 4 + c * 2.5, ty - 6, 2, 5); this.R('#c9a8ff', tx - 4 + c * 2.5, ty - 7, 1, 1); } this.R('#8a4dff', tx - 1, ty - 1, 3, 1);
+        const grab = Math.min(1, p / 0.14), hx = X + (i - 1) * FW * 0.36, h = Math.max(0, (FH * (i === 1 ? 0.5 : 0.82) + 4) * grab - sink * (i === 1 ? 0.5 : 0.8)), bend = (1 - i) * 3 + Math.sin(t * 5 + i * 2) * 1.2; if (h < 3) continue;
+        PT().hand(g, hx, Y + 2, h, bend, 0.95, t, i * 2);
       }
       g.restore();
       if (Math.random() < 0.5 * open) this.part(X + (Math.random() - 0.5) * rx * 2, Y, 0, -14 - Math.random() * 18, 0.6, Math.random() < 0.5 ? '#8a4dff' : '#d45bff', 1);
@@ -2553,41 +2545,11 @@
       for (let i = 1; i < pts.length; i++) this.linePx(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], P[2], thick + 2);
       for (let i = 1; i < pts.length; i++) this.linePx(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], P[0], thick);
     }
-    sprite(pat, x, y, cols, sc = 1) { for (let r = 0; r < pat.length; r++) for (let q = 0; q < pat[r].length; q++) { const ch = pat[r][q]; if (ch !== '.' && ch !== '0' && cols[ch]) this.R(cols[ch], x + q * sc, y + r * sc, sc, sc); } }
     // Psycho-Hammer: Stiel + großer Kopf mit Psycho-Glühen, ang = Winkel, len = Stiellänge
-    psyHammerPx(x, y, ang, len, P, t, glow) {
-      const ux = Math.cos(ang), uy = Math.sin(ang) * 0.75, hx = x + ux * len, hy = y + uy * len;
-      this.linePx(x, y, hx, hy, '#4a3a2a', 3); this.linePx(x, y, hx, hy, '#a8906a', 1);
-      if (glow) { const g = this.ctx, ga = g.globalAlpha; g.globalAlpha = ga * (0.35 + 0.15 * Math.sin(t * 20)); this.disc(hx, hy, 20, P[1], 15); g.globalAlpha = ga; }
-      const px = -uy, py = ux; // Kopf quer zum Stiel
-      for (let j = -14; j <= 14; j++) for (let k = -8; k <= 8; k++) { const cx = hx + px * j + ux * k, cy = hy + py * j * 0.75 + uy * k; this.R(Math.abs(j) > 12 || Math.abs(k) > 6 ? P[3] : Math.abs(j) > 10 ? '#6a5a4a' : (j * 3 + k) % 7 === 0 ? P[0] : P[2], cx, cy, 2, 2); }
-    }
-    marker(x, y, r, P, t, p) { // blinkender Zielkreis am Boden
-      if (Math.floor(t * 10) % 2 && p < 0.85) return;
-      this.ringPx(x, y, r, r * 0.6, P[2]); this.ringPx(x, y, r * (1 - p * 0.7), r * 0.6 * (1 - p * 0.7), P[1]);
-    }
     // ---- Bodenspuren (bleiben ein paar Sekunden liegen) ----
     decal(k, x, y, r, life) {
-      r = Math.max(3, Math.round(r)); const ry = Math.max(2, Math.round(r * 0.55)), w = r * 2 + 4, h = ry * 2 + 4;
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), cx = w / 2, cy = h / 2;
-      const px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
-      const sd = Math.random() * 1000, noise = (x, y) => hash(Math.round(x + sd), Math.round(y + sd * 0.7));
-      const inside = (x, y, f = 1) => ((x - cx) / (r * f)) ** 2 + ((y - cy) / (ry * f)) ** 2;
-      const blob = (cols, edgeNoise = 0.35) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = inside(x, y); if (d > 1 + (noise(x, y) - 0.5) * edgeNoise * 2) continue; const n = noise(x * 3, y * 3); px(d < 0.35 ? cols[0] : d < 0.7 ? cols[1] : (n > 0.45 ? cols[2] : cols[1]), x, y); } };
-      const cracks = (n, col, hl) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + sd; let x = cx, y = cy; for (let k = 0; k < r * 1.1; k++) { x += Math.cos(a + Math.sin(k * 0.6 + i) * 0.5); y += Math.sin(a + Math.sin(k * 0.6 + i) * 0.5) * 0.55; if (inside(x, y, 1.15) > 1) break; px(col, x, y); if (hl && k % 3 === 0) px(hl, x, y - 1); } } };
-      switch (k) {
-        case 'fire': case 'dragon': blob(k === 'fire' ? ['#120806', '#2a120a', '#4a2412'] : ['#0e0618', '#24103e', '#5a2a1a']); for (let i = 0; i < r; i++) { const a = noise(i, 1) * 6.3, rr = noise(i, 2) * r * 0.8; px(i % 2 ? (k === 'fire' ? '#ff6a1f' : '#8a4dff') : '#ffb02e', cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55); } break;
-        case 'water': blob(['#1f4fa8', '#2a63bf', '#3fa7ff'], 0.5); for (let i = 0; i < r / 2; i++) px('#bfe6ff', cx - r * 0.5 + noise(i, 3) * r, cy - ry * 0.4 + noise(i, 4) * ry * 0.5, 2, 1); break;
-        case 'grass': for (let i = 0; i < r * 2; i++) { const a = noise(i, 5) * 6.3, rr = Math.sqrt(noise(i, 6)) * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55; px(i % 3 ? '#1f7a2e' : '#2e9b3c', x, y, 2, 1); if (i % 4 === 0) { px('#4ccf4c', x, y - 1); px('#a6f08a', x, y - 2); } } break;
-        case 'electric': blob(['#1a1610', '#221c12', '#2a2418'], 0.6); cracks(7, '#0e0c08', '#ffe14d'); break;
-        case 'psychic': for (let a = 0; a < Math.PI * 2; a += 0.12) px('#6a2a9a', cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * ry * 0.85); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, gx = cx + Math.cos(a) * r * 0.55 - 1, gy = cy + Math.sin(a) * ry * 0.55 - 1, gl = RUNE[i]; for (let q = 0; q < 9; q++) if (gl[q] === '1') px('#d45bff', gx + q % 3, gy + ((q / 3) | 0)); } break;
-        case 'fighting': blob(['#1a120c', '#2a1e14', '#3a2a1c']); for (let a = 0; a < Math.PI * 2; a += 0.08) { if (noise(a * 10, 7) > 0.3) px(a > Math.PI ? '#7a6a54' : '#4a3a2a', cx + Math.cos(a) * r, cy + Math.sin(a) * ry, 2, 1); } cracks(6, '#0e0a06'); break;
-        case 'dark': blob(['#06020c', '#150820', '#2b1240'], 0.7); cracks(5, '#150820', '#4a2280'); break;
-        case 'metal': for (let i = 0; i < 3; i++) { const o = (i - 1) * 4; for (let q = -r * 0.8; q < r * 0.8; q++) { px('#16161e', cx + q, cy + o + q * 0.25); px('#8c94a8', cx + q, cy + o + q * 0.25 - 1); } } break;
-        case 'fairy': for (let i = 0; i < r * 0.8; i++) { const a = noise(i, 8) * 6.3, rr = Math.sqrt(noise(i, 9)) * r, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55; px('#2e9b3c', x, y + 1); const c = i % 3 ? '#ff8fd0' : '#ffffff'; px(c, x - 1, y); px(c, x + 1, y); px(c, x, y - 1); px('#fff36b', x, y); } break;
-        default: for (let a = 0; a < Math.PI * 2; a += 0.1) if (noise(a * 9, 10) > 0.35) px('#4a4462', cx + Math.cos(a) * r * (0.7 + noise(a, 11) * 0.3), cy + Math.sin(a) * ry * (0.7 + noise(a, 12) * 0.3), 2, 1);
-      }
-      let out = cv; if (FX() && !this.hd) { out = document.createElement('canvas'); out.width = w * 3; out.height = h * 3; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(cv, 0, 0, w * 3, h * 3); } // einmal weich vergrößert statt in jedem Bild (spart Rechenzeit)
+      r = Math.max(3, r); const ry = r * 0.55, w = Math.ceil(r * 2.4 + 4), h = Math.ceil(ry * 2.4 + 5), z = Math.min(4, 220 / w), out = document.createElement('canvas'); out.width = Math.ceil(w * z); out.height = Math.ceil(h * z);
+      const g = out.getContext('2d'); g.scale(out.width / w, out.height / h); PT().decal(g, k, w / 2, h / 2, r, ry, Math.random() * 1000);
       this.decals.push({ cv: out, w, h, x, y, t0: this.sim.t, life, k, r });
       if (this.decals.length > 45) this.decals.shift();
     }
@@ -2630,21 +2592,7 @@
       }
       this.cracks.push({ lines, k, t0: this.sim.t, life: 2.4 });
     }
-    drawCracks(t) {
-      this.cracks = this.cracks.filter(c => t - c.t0 < c.life);
-      for (const c of this.cracks) {
-        const age = t - c.t0, a = Math.min(1, (c.life - age) / 0.8), grow = Math.min(1, age / 0.15), P = this.P(c.k), g = this.ctx;
-        for (const pts of c.lines) {
-          const n = Math.max(1, Math.round((pts.length - 1) * grow));
-          for (let i = 0; i < n; i++) {
-            const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
-            g.globalAlpha = a * 0.9; this.linePx(x1, y1, x2, y2, '#0c0610', 1);
-            if (age < 1.2 && i % 2 === 0) { g.globalAlpha = a * (1 - age / 1.2); this.R(i < 3 ? '#ffffff' : P[0], Math.round(x1), Math.round(y1) - 1, 1, 1); }
-          }
-        }
-      }
-      this.ctx.globalAlpha = 1;
-    }
+    drawCracks(t) { this.cracks = this.cracks.filter(c => t - c.t0 < c.life); for (const c of this.cracks) PT().cracks(this, c, t); }
     drawFocus(t) { // Aufladen: Aura am Angreifer (v158: ohne Speedlines)
       const F = this.focus; if (!F || t > F.t1 || !F.f.alive) return;
       const g = this.ctx, P = this.P(F.k), q = Math.min(1, (t - F.t0) / Math.max(0.01, F.t1 - F.t0)), cx = F.f.x, cy = F.f.y - 14;
@@ -2703,89 +2651,26 @@
       this.casts.push({ ...ev, seed: Math.random() * 100 });
     }
     // Konter: Faust als Pixelbild (s = Größe), zeigt nach rechts oder links
-    fistPx(x, y, s, dx, C) {
-      const q = Math.max(1, s / 7.5), B = ['..########..', '.#hh#hh#hh#.', '#hmm#mm#mm#.', '#mmm#mm#mm##', '#mss#ss#ss#m', '#########mm#', '#hmmmmm##mm#', '#mmmmmmmmms#', '.#ssssssss#.', '..########..'], col = { '#': C[3], h: C[0], m: C[1], s: C[2] };
-      B.forEach((l, j) => [...l].forEach((c, i) => { if (c !== '.') this.R(col[c], x + (dx < 0 ? 5.5 - i : i - 5.5) * q, y + (j - 5) * q, Math.ceil(q), Math.ceil(q)); }));
-    }
     // Konter lädt: glühende Faust neben der Karte, wächst und wird heißer mit jeder verlorenen KP; Funken strömen hinein
-    ctrFist(f, t) {
-      const c = f.ctr, q = Math.max(0, Math.min(1, (t - c.t0) / (c.until - c.t0))), h = Math.min(1, c.lost / f.maxHp / 0.5), g = this.ctx, ga = g.globalAlpha, b = f.tgt && f.tgt.alive ? f.tgt : null, dx = b && b.x < f.x ? -1 : 1;
-      if (c.seen !== c.lost) { if (c.seen != null) c.hitT = t; c.seen = c.lost; } const fl = Math.max(0, 1 - (t - (c.hitT ?? -9)) / 0.2);
-      const s = 5 + q * 4 + h * 7 + fl * 3, x = f.x + dx * (20 + s * 0.4) - dx * q * 4 + Math.sin(t * 40) * q * 0.9, y = f.y - 13, hot = h > 0.6 ? ['#fff6c8', '#ffb03a', '#e0461a', '#4a0a08'] : h > 0.2 ? ['#ffe0b0', '#f08a3a', '#b0401a', '#3a140a'] : ['#f0d0a8', '#c8843f', '#8a5228', '#2a160a'];
-      g.globalAlpha = ga * (0.14 + 0.12 * h + 0.2 * fl); this.disc(x, y, s * 1.3 + Math.sin(t * 20), hot[1]); g.globalAlpha = ga;
-      for (let i = 0; i < 10; i++) { const v = (t * 1.6 + i * 0.31) % 1, a = i * 2.4, R = (1 - v) * (18 + h * 16) + s; g.globalAlpha = ga * v; this.R(i % 3 ? hot[1] : '#ffffff', x + Math.cos(a) * R, y + Math.sin(a) * R * 0.85, 2, 2); } g.globalAlpha = ga;
-      this.fistPx(x, y, s, dx, fl > 0.5 ? ['#ffffff', '#ffffff', '#ffe0b0', hot[3]] : hot);
-      const n = 24; for (let i = 0; i < n * q; i++) { const a = -Math.PI / 2 + i / n * Math.PI * 2; this.R(i % 2 ? '#ffd84a' : '#ffffff', x + Math.cos(a) * (s * 1.25 + 4), y + Math.sin(a) * (s * 1.25 + 4), 1, 1); } // Ladering
-    }
+    ctrFist(f, t) { PT().counter(this, f, t); }
     // Magnetkugel (s = Radius): Stahlkern mit Glanz, rote und blaue Feldbögen, kreisende Splitter
-    magBall(x, y, s, t) {
-      const g = this.ctx, ga = g.globalAlpha;
-      g.globalAlpha = ga * 0.22; this.disc(x, y, s * 1.45 + Math.sin(t * 22), '#5ab0ff'); g.globalAlpha = ga;
-      this.disc(x, y, s, '#20242e'); this.disc(x, y, s * 0.92, '#5a6074'); this.disc(x - s * 0.08, y - s * 0.1, s * 0.75, '#8c94a8'); this.disc(x - s * 0.2, y - s * 0.26, s * 0.42, '#d8dde8'); this.disc(x - s * 0.3, y - s * 0.38, s * 0.17, '#ffffff');
-      for (const [c, o] of [['#ff5a5a', 0], ['#5ab0ff', Math.PI]]) for (let i = 0; i < 3; i++) { // zwei Pole: Bögen laufen um die Kugel
-        const b = t * 5 + o + i * 0.5; for (let k = 0; k < s * 2.2; k++) { const q = b + k / (s * 2.2) * 1.9, R = s * (1.12 + i * 0.13); this.R(k % 5 ? c : '#ffffff', x + Math.cos(q) * R, y + Math.sin(q) * R * 0.92, 1, 1); }
-      }
-      const n = 4 + Math.round(s / 3); for (let i = 0; i < n; i++) { const q = -t * 4 + i / n * Math.PI * 2, R = s * 1.3 + Math.sin(t * 7 + i * 2) * 2; this.R('#20242e', x + Math.cos(q) * R - 1, y + Math.sin(q) * R * 0.5 - 1, 4, 3); this.R(i % 2 ? '#ffffff' : '#b8c0d0', x + Math.cos(q) * R, y + Math.sin(q) * R * 0.5, 2, 1); }
-    }
+    magBall(x, y, s, t) { PT().magnet(this, x, y, s, t); }
     // Magnetsalve: Feldlinien ziehen am Boden nach innen, über der Karte wächst die Kugel mit dem erlittenen Schaden
     magField(f, t, under) {
-      const m = f.mag, q = Math.max(0, Math.min(1, (t - m.t0) / (m.until - m.t0))), g = this.ctx, ga = g.globalAlpha, fade = Math.min(1, (t - m.t0) * 4);
-      if (under) {
-        g.globalAlpha = 0.1 * fade; this.disc(f.x, f.y, m.r, '#5ab0ff', m.r * 0.75); g.globalAlpha = 0.8 * fade;
-        for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + t * 0.5; if (i % 6 < 4) this.R(Math.floor(i / 6) % 2 ? '#ff5a5a' : '#5ab0ff', f.x + Math.cos(a) * m.r, f.y + Math.sin(a) * m.r * 0.75, 2, 1); }
-        for (let i = 0; i < 4; i++) { const v = (t * 0.9 + i / 4) % 1, R = m.r * (1 - v); g.globalAlpha = 0.5 * v * fade; this.ringPx(f.x, f.y, R, R * 0.75, i % 2 ? '#ff8a8a' : '#8ac8ff', 0.8); }
-        for (let i = 0; i < 12; i++) { const v = (t * 1.3 + i * 0.37) % 1, a = i / 12 * Math.PI * 2 + v * 0.9, R = m.r * (1 - v); g.globalAlpha = v * fade; for (let k = 0; k < 6; k++) this.R(k < 2 ? '#ffffff' : i % 2 ? '#ff5a5a' : '#5ab0ff', f.x + Math.cos(a - k * 0.03) * (R + k * 1.6), f.y + Math.sin(a - k * 0.03) * (R + k * 1.6) * 0.75, 1, 1); }
-        g.globalAlpha = ga; return;
-      }
-      const st = MAG_STEP(m.dmg, f.maxHp), want = m.d.ball[0] + (m.d.ball[1] - m.d.ball[0]) * st / 9; m.vs = (m.vs || 1) + (want - (m.vs || 1)) * 0.12; // wächst weich
-      const s = Math.max(1.5, m.vs * Math.min(1, 0.25 + q * 0.75)); this.magBall(f.x, f.y - 34 - s, s, t);
-      if (m.until - t < 0.25) { g.globalAlpha = 0.6; this.ringPx(f.x, f.y - 34 - s, s * (1 + (0.25 - m.until + t) * 6), s * (1 + (0.25 - m.until + t) * 6), '#ffffff'); }
-      g.globalAlpha = ga;
+      if (under) { PT().magUnder(this, f, t); return; }
+      const m = f.mag, q = Math.max(0, Math.min(1, (t - m.t0) / (m.until - m.t0))), st = MAG_STEP(m.dmg, f.maxHp), want = m.d.ball[0] + (m.d.ball[1] - m.d.ball[0]) * st / 9; m.vs = (m.vs || 1) + (want - (m.vs || 1)) * 0.12; // wächst weich
+      const s = Math.max(1.5, m.vs * Math.min(1, 0.25 + q * 0.75)); PT().magOver(this, f.x, f.y - 34 - s, s, t, m.until - t);
     }
     // Spiegelblase: schillernde Kuppel, blitzt beim Abprallen auf, flackert kurz vor dem Platzen
-    mirDome(f, t) {
-      const m = f.mir, g = this.ctx, ga = g.globalAlpha, grow = Math.min(1, (t - m.t0) / 0.18), left = m.until - t, hit = Math.max(0, 1 - (t - (m.hitT ?? -9)) / 0.25), R = m.r * grow * (1 + hit * 0.05), x = f.x, y = f.y - 13, ry = R * 0.92;
-      if (left < 0.5 && Math.floor(t * 16) % 2) g.globalAlpha = 0.45;
-      const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.13 + hit * 0.3); this.disc(x, y, R, hit > 0.4 ? '#ffffff' : '#d45bff', ry); g.globalAlpha = a0 * 0.9;
-      const C = ['#ffffff', '#ffc2f4', '#d45bff', '#9fe7ff', '#c8b0ff'];
-      for (let i = 0, n = Math.round(R * 5); i < n; i++) { const a = i / n * Math.PI * 2; this.R(C[Math.floor((a / (Math.PI * 2) * 10 + t * 2.4) % 5 + 5) % 5], x + Math.cos(a) * R, y + Math.sin(a) * ry, 2, 2); } // schillernder Rand
-      g.globalAlpha = a0 * 0.5; for (let i = 0; i < 2; i++) { const v = (t * 0.7 + i / 2) % 1, w = Math.sin(v * Math.PI) * R; this.ringPx(x, y - ry + v * ry * 2, w, w * 0.22, i ? '#9fe7ff' : '#ffc2f4', 0.45); } // Lichtband läuft über die Kuppel
-      g.globalAlpha = a0; for (let k = 0; k < 9; k++) { const a = -2.5 + k * 0.09; this.R('#ffffff', x + Math.cos(a) * R * 0.8, y + Math.sin(a) * ry * 0.8, 2, 2); } this.R('#ffffff', x + R * 0.5, y + ry * 0.55, 2, 1);
-      g.globalAlpha = ga;
-    }
+    mirDome(f, t) { PT().mirror(this, f, t); }
     // Aurasphäre: blaue Energiekugel mit hellem Kern und umlaufenden Bögen (s = Radius)
-    auraBall(x, y, s, t) {
-      const g = this.ctx; g.globalAlpha = 0.3; this.disc(x, y, s * 1.7 + Math.sin(t * 24), '#2a6aff'); g.globalAlpha = 1;
-      this.disc(x, y, s, '#1f5ce0'); this.disc(x, y, s * 0.78, '#4aa8ff'); this.disc(x - s * 0.12, y - s * 0.12, s * 0.45, '#d8f4ff');
-      this.ringPx(x, y, s * 1.35, s * (0.35 + 0.25 * Math.sin(t * 9)), '#9fe0ff', 0.7); this.ringPx(x, y, s * (0.35 + 0.25 * Math.cos(t * 9)), s * 1.35, '#6ac0ff', 0.7);
-    }
+    auraBall(x, y, s, t) { PT().aura(this, x, y, s, t); }
     // Hydrokanone: praller Wasserball mit Glanzlicht und wandernder Welle; im Flug (sh) mit Tropfenschweif und Schatten
-    waterBall(x, y, s, t, sh) {
-      const g = this.ctx, ga = g.globalAlpha;
-      if (sh) {
-        g.globalAlpha = ga * 0.3; this.disc(sh.x, sh.y + 1, s, '#0a2030', s * 0.4); g.globalAlpha = ga;
-        for (let i = 1; i < 6; i++) { g.globalAlpha = ga * (0.75 - i * 0.12); this.disc(x - sh.ux * i * 4, y - sh.uy * i * 4 + Math.sin(t * 30 + i) * 1.2, Math.max(1, s * (0.85 - i * 0.13)), i % 2 ? '#3fa7ff' : '#8fd3ff'); } g.globalAlpha = ga;
-        if (Math.random() < 0.8) this.part(x - sh.ux * 8, y - sh.uy * 8, -sh.ux * 25 + (Math.random() - 0.5) * 24, -sh.uy * 25 + (Math.random() - 0.5) * 24, 0.4, Math.random() < 0.5 ? '#e6f7ff' : '#3fa7ff', 1, 60);
-      }
-      g.globalAlpha = ga * 0.25; this.disc(x, y, s * 1.6, '#3fa7ff'); g.globalAlpha = ga;
-      this.disc(x, y, s, '#1f4fa8'); this.disc(x, y, s * 0.84, '#3fa7ff'); this.disc(x - s * 0.1, y - s * 0.15, s * 0.6, '#8fd3ff');
-      if (s > 3) { for (let k = -s * 0.7; k <= s * 0.7; k++) this.R('#e6f7ff', x + k, y + s * 0.25 + Math.sin(k * 0.8 + t * 14) * 1.2, 1, 1); this.R('#ffffff', x - s * 0.45, y - s * 0.55, 2, 2); }
-    }
+    waterBall(x, y, s, t, sh) { PT().water(this, x, y, s, t, sh); }
     // Spukball: dunkle Geisterkugel mit violettem Schein, Augen und züngelndem Rand (s = Radius, pulsiert)
-    spukBall(x, y, s, t, ux = 1) {
-      const g = this.ctx, ga = g.globalAlpha, dx = ux < 0 ? -1 : 1;
-      g.globalAlpha = ga * 0.28; this.disc(x, y, s * 1.75, '#8a4dff'); g.globalAlpha = ga;
-      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + t * 2.5, l = s * (1.12 + 0.22 * Math.sin(t * 11 + i * 2.1)); this.disc(x + Math.cos(a) * l * 0.85, y + Math.sin(a) * l * 0.85, Math.max(1, s * 0.3), i % 2 ? '#6a2ec8' : '#8a4dff'); }
-      this.disc(x, y, s, '#2b1240'); this.disc(x, y, s * 0.8, '#150820'); this.disc(x - s * 0.3, y - s * 0.4, s * 0.22, '#6a3ab0');
-      if (s > 5) { this.R('#ff5ad8', x + dx * s * 0.12 - 1, y - 2, 2, 3); this.R('#ff5ad8', x + dx * s * 0.6 - 1, y - 2, 2, 3); }
-      this.ringPx(x, y, s * 1.5, s * 1.5, '#c9a8ff', 0.5);
-    }
+    spukBall(x, y, s, t, ux = 1) { PT().spuk(this, x, y, s, t, ux); }
     // Heiligenschein: Doppelring mit Strahlen und vier Edelsteinen in der Typfarbe, dreht sich langsam (o: 1 = nur vorn, -1 = nur hinten, 0 = ganz)
-    haloPx(x, y, rx, ry, t, P, o = 0) {
-      const ok = a => !o || (Math.sin(a) >= 0) === (o > 0), n = Math.round(rx * 4.2);
-      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (!ok(a)) continue; const hx = x + Math.cos(a) * rx, hy = y + Math.sin(a) * ry; this.R('#a8681a', hx - 1, hy + 1, 3, 2); this.R(i % 2 ? '#ffd86a' : '#fff6c8', hx, hy, 2, 1); if (i % 2) this.R('#e0a030', x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8, 1, 1); }
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * 0.6, L = i % 3 ? 0.14 : 0.3; if (!ok(a)) continue; for (let k = 0; k <= 5; k++) { const q = 1.03 + L * k / 5; this.R(k < 3 ? '#ffffff' : '#ffd86a', x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, k < 3 ? 2 : 1, 1); } if (i % 3 === 0) { const gx = x + Math.cos(a) * rx * 0.9, gy = y + Math.sin(a) * ry * 0.9; this.disc(gx, gy, 3, '#fff6c8', 2.4); this.disc(gx, gy, 2, P[2], 1.6); } }
-    }
+    haloPx(x, y, rx, ry, t, P, o = 0) { PT().halo(this, x, y, rx, ry, t, P, o); }
     // Urteilskraft: Licht steigt auf, der Himmel öffnet sich (Heiligenschein, goldene Wolken, warmes Licht über der Arena)
     drawSky(t, front) {
       const V = this.view, g = this.ctx; if (front) this.skies = this.skies.filter(s => t < s.j.until + 0.8);
@@ -2824,9 +2709,9 @@
       if (q < 1) {
         g.save(); g.beginPath(); g.rect(X - 60, Y - 140, 120, 143); g.clip(); g.translate(0, Math.round(k * H)); this.drawFighter(f, t);
         g.globalAlpha = Math.min(0.92, k * 1.3); g.fillStyle = '#150820'; g.fillRect(f.bx, f.by, f.bw, f.bh); // wird zum Schatten
-        if (k > 0.25) { g.globalAlpha = Math.min(1, k * 1.5); this.R('#7ff0ff', X - 7, f.by + 9, 4, 2); this.R('#7ff0ff', X + 4, f.by + 9, 4, 2); }
+        if (k > 0.25) { g.globalAlpha = Math.min(1, k * 1.5); PT().eyes(this, X, f.by + 10, 5.5); }
         g.restore(); g.globalAlpha = 1;
-        for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1, hh = (7 + 7 * Math.abs(Math.sin(i * 1.7 + t * 9))) * Math.min(1, pud * 1.3); for (let j = 0; j < hh; j++) this.R(j > hh - 3 ? '#8a4dff' : '#150820', X + a * pr * 0.95 + Math.sin(t * 8 + i + j * 0.35) * 2, Y + 3 - j, j < hh * 0.5 ? 3 : 2, 1); } // Schattenflammen am Rand
+        PT().shadowRim(this, X, Y, pr, pud, t); // Schattenflammen am Rand
         if (Math.random() < 0.6) this.part(X + (Math.random() - 0.5) * pr * 1.8, Y, (Math.random() - 0.5) * 8, -22 - Math.random() * 25, 0.6, Math.random() < 0.5 ? '#8a4dff' : '#2b1240', 2);
       }
     }
@@ -2834,12 +2719,7 @@
     dreamShade(s, b, t) {
       const p0 = s.t0 + 0.25, up = Math.max(0, Math.min(1, (t - p0) / 0.35)), down = Math.max(0, Math.min(1, (t - s.hit - 0.15) / 0.4)), k = up * (1 - down) ; if (t < p0 || down >= 1) return;
       const g = this.ctx, hit = Math.max(0, 1 - Math.abs(t - s.hit) / 0.14), w2 = b.elite ? 26 : 17, x = b.x + s.side * (w2 + 1 - hit * 7), y = b.y - 5, hh = 40 * k, lean = -s.side * (4 + hit * 8);
-      g.globalAlpha = 0.9 * Math.min(1, k * 2 + 0.2); this.disc(x, y + 1, 12, '#8a4dff', 4); this.disc(x, y + 1, 10, '#0a0414', 3); g.globalAlpha = 1;
-      const at = v => x + lean * v * v + Math.sin(t * 7 + v * 5) * 1.2 * (1 - v);
-      for (let j = 0; j < hh; j++) { const v = j / 40, top = hh - j, w = Math.max(1, (v < 0.55 ? 7 - v * 5 : 7.5) * (top < 6 ? Math.sqrt(top / 6) : 1)); this.R('#6a2ec8', at(v) - w - 1, y - j, w * 2 + 2, 1); }
-      for (let j = 0; j < hh - 1; j++) { const v = j / 40, top = hh - j, w = Math.max(0.5, (v < 0.55 ? 7 - v * 5 : 7.5) * (top < 6 ? Math.sqrt(top / 6) : 1)); this.R('#0a0414', at(v) - w, y - j, w * 2, 1); }
-      if (hh > 12) { const v = (hh - 8) / 40, ex = at(v), ey = y - hh + 8, gl = hit > 0.2 ? '#ffffff' : '#7ff0ff'; g.globalAlpha = 0.35; this.disc(ex, ey, 9, '#3fc8ff', 5); g.globalAlpha = 1; this.R(gl, ex - 5, ey, 4, 2); this.R(gl, ex + 2, ey, 4, 2); this.R(gl, ex - 5, ey - 1, 2, 1); this.R(gl, ex + 4, ey - 1, 2, 1); this.R('#ff3a5a', ex - 3, ey, 1, 2); this.R('#ff3a5a', ex + 3, ey, 1, 2); }
-      if (hh > 26) for (const o of [0, 1]) { const ax = at(0.55) - s.side * (6 + hit * 14), ay = y - hh * 0.55 - o * 7 + hit * 4; this.linePx(at(0.5), y - hh * 0.5 - o * 3, ax, ay, '#0a0414', 3); for (let c = -1; c <= 1; c++) this.R('#c9a8ff', ax - s.side * 2, ay + c * 2, 2, 1); } // Arme mit Krallen
+      PT().dreamShade(this, x, y, hh, lean, hit, s.side, t, k); g.globalAlpha = 1;
       if (Math.random() < 0.5) this.part(x + (Math.random() - 0.5) * 16, y - Math.random() * hh, 0, -14, 0.5, '#6a2ec8', 1);
     }
     // Strahl-Attacken laden auf: Energie strömt von allen Seiten in eine wachsende Kugel vor der Karte, Ringe ziehen sich zusammen, kurz vor dem Schuss blitzt sie weiß
@@ -2863,7 +2743,7 @@
     }
     // Schleifenband: zwei gewellte Bänder an der Karte. Eine Welle läuft von der Karte zur Spitze (wie beim Gymnastikband), im Takt der Treffer schnellen sie aufs Ziel zu.
     // Die Spitzen tragen die Streifen von Feelinara (pink, dunkelblau, hellblau).
-    ribbonsPx(z, t, life) {
+    ribbonsPx(z, t, life, draw) {
       const a = z.a, d = z.def, R = z.r, foes = this.sim.foesOf(a).filter(f => ell(f.x, f.y, z.x, z.y) <= R + 4).sort((f, h) => ell(f.x, f.y, z.x, z.y) - ell(h.x, h.y, z.x, z.y)).slice(0, 2).sort((f, h) => f.x - h.x); // linkes Band nimmt das linke Ziel
       const beat = ((t - z.t0 - 0.05) / d.tick) % 1, snap = beat < 0 ? 0 : beat < 0.2 ? 1 : beat > 0.72 ? (beat - 0.72) / 0.28 : Math.max(0, 1 - (beat - 0.2) / 0.25); // 1 = ausgestreckt
       z.rb = z.rb || [{ a: Math.PI * 0.8, l: 0 }, { a: Math.PI * 0.2, l: 0 }]; const dt = Math.min(0.05, Math.max(0, t - (z.rt ?? t))); z.rt = t;
@@ -2871,126 +2751,14 @@
         const sd = i ? 1 : -1, f = foes.length ? foes[i % foes.length] : null, x0 = a.x + sd * 15, y0 = a.y - 19;
         let ta = f ? Math.atan2((f.y - 13 - y0) / 0.8, f.x - x0) : b.a + sd * 1.2 * dt * 6, tl = f ? Math.max(R + 4, Math.min(R + 12, Math.hypot(f.x - x0, (f.y - 13 - y0) / 0.8) + 4)) : R + 4;
         let da = Math.atan2(Math.sin(ta - b.a), Math.cos(ta - b.a)); b.a += da * Math.min(1, dt * 14); b.l += (tl * (0.85 + 0.15 * snap) - b.l) * Math.min(1, dt * 20);
-        const L = b.l * life, cx = Math.cos(b.a), cy = Math.sin(b.a) * 0.8, n = Math.max(8, Math.round(L * 2.4)), amp = 3.5 + 2.5 * (1 - snap), bow = sd * (5 + 6 * (1 - snap));
+        const L = b.l * life, cx = Math.cos(b.a), cy = Math.sin(b.a) * 0.8, amp = 3.5 + 2.5 * (1 - snap), bow = sd * (5 + 6 * (1 - snap));
         const pt = u => { const w = Math.sin(u * 13 - t * 15 + i * 2.1) * amp * Math.min(1, u * 2.2) * (1 - 0.35 * snap * u) + Math.sin(u * Math.PI) * bow; return [x0 + cx * L * u - cy * w, y0 + cy * L * u + cx * w]; };
-        for (const pass of [0, 1]) for (let k = 0; k <= n; k++) { // erst Kontur, dann Band
-          const u = k / n, [px, py] = pt(u), tw = Math.cos(u * 13 - t * 15 + i * 2.1), h = 2 + Math.round(2 * Math.abs(tw)); // Band dreht sich in der Welle: mal breit, mal schmal
-          if (!pass) { this.R('#7a1f5c', px - 1, py - h / 2 - 1, 4, h + 2); continue; }
-          const c = u > 0.95 ? '#8fd8ff' : u > 0.89 ? '#2f4fa8' : tw > 0.25 ? '#ff8fd0' : tw < -0.25 ? '#e0489c' : '#ffc2e8'; // Ober- und Unterseite, Glanz an der Kante
-          this.R(c, px, py - h / 2, 2, h); if (tw > 0.6 && u < 0.89) this.R('#ffe3f4', px, py - h / 2, 2, 1);
-        }
-        this.disc(x0, y0, 4, '#7a1f5c'); this.disc(x0 - 3, y0 - 1, 2.6, '#ff8fd0'); this.disc(x0 + 3, y0 - 1, 2.6, '#ff8fd0'); this.disc(x0, y0, 1.6, '#fff0f8'); // Schleife am Ansatz
-        if (snap >= 1 && f) { const [px, py] = pt(1); for (let k = 0; k < 6; k++) { const q = k / 6 * Math.PI * 2 + t; this.R('#ffffff', px + Math.cos(q) * 6, py + Math.sin(q) * 6, 2, 2); } }
+        draw(pt, x0, y0, L, u => Math.cos(u * 13 - t * 15 + i * 2.1), snap >= 1 && f);
       });
     }
     // Eisspeer im Flug: langer Kristallspeer mit heller Spitze, dahinter Frostspur und Splitter
-    iceSpear(s, t) {
-      const g = this.ctx, ux = s.ux, uy = s.uy, x = s.x, y = s.y - 13, L = 36, tip = 11, ga = g.globalAlpha;
-      g.globalAlpha = 0.28; this.disc(s.x - ux * 8, s.y + 1, 13, '#0a2030', 4); g.globalAlpha = 1;
-      for (let k = L; k < L + 34; k += 2) { g.globalAlpha = 0.6 * (1 - (k - L) / 34); const j = Math.sin(k * 0.7 + t * 40) * 4; this.R(k % 4 ? '#d4f6ff' : '#7fd4ff', x + ux * (14 - k) - uy * j, y + uy * (14 - k) + ux * j, 2, 2); }
-      g.globalAlpha = 0.3; for (let k = 0; k < L; k += 3) this.disc(x + ux * (14 - k), y + uy * (14 - k), 6, '#7fd4ff'); g.globalAlpha = 1;
-      for (let k = 0; k < L; k += 0.5) { // Kontur, Körper, Glanzkante
-        const w = k < tip ? k / tip * 4.2 : 4.2 - (k - tip) / (L - tip) * 3, px = x + ux * (14 - k), py = y + uy * (14 - k);
-        for (let j = -w - 1; j <= w + 1; j += 0.5) { const e = Math.abs(j) > w; this.R(e ? '#1f5a8a' : k < 4 ? '#ffffff' : j < -w * 0.35 ? '#ffffff' : j < w * 0.35 ? '#9fe7ff' : '#4aa8dc', px - uy * j, py + ux * j); }
-      }
-      for (const o of [0.45, 0.65]) for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) this.R(k < 3 ? '#9fe7ff' : '#ffffff', x + ux * (14 - L * o - k) - uy * sd * (3 + k * 0.9), y + uy * (14 - L * o - k) + ux * sd * (3 + k * 0.9), 2, 1); // Seitenkristalle
-      const v = (t * 3) % 1; this.R('#ffffff', x + ux * (14 - v * L) - 1, y + uy * (14 - v * L) - 1, 3, 3); // Lichtreflex läuft durch
-      if (Math.random() < 0.9) this.part(x - ux * 18 + (Math.random() - 0.5) * 10, y - uy * 18 + (Math.random() - 0.5) * 10, -ux * 25 + (Math.random() - 0.5) * 20, -uy * 25 - 6, 0.5, ['#ffffff', '#d4f6ff', '#9fe7ff'][Math.floor(Math.random() * 3)], Math.random() < 0.4 ? 2 : 1, 30);
-      g.globalAlpha = ga;
-    }
-    drawCast(c, t) {
-      if (c.def.arch === 'judgment') { // Arceus sammelt Licht: Zeichen am Boden, Heiligenschein, Kugel über der Karte
-        if (!c.a.alive || t > c.t1) return;
-        const q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0))), e = q * (2 - q), x = c.a.x, y = c.a.y, g = this.ctx, P = this.P(c.k), oy = y - 48;
-        g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, y - 130, 0, y + 6); gr.addColorStop(0, '#ffd86a00'); gr.addColorStop(1, '#ffd86a'); g.fillStyle = gr; g.globalAlpha = 0.4 * e; g.fillRect(x - 24 * e, y - 130, 48 * e, 134); g.globalAlpha = 0.45 * e; g.fillRect(x - 10 * e, y - 130, 20 * e, 134); g.globalAlpha = 0.4 * e; this.disc(x, y + 1, 34 * e, '#d89a2a', 16 * e); g.globalCompositeOperation = 'source-over';
-        g.globalAlpha = e; this.haloPx(x, y + 1, 33 * e, 16 * e, t * 2.2, P, 1); this.haloPx(x, y - 16, 38 * e, 11 * e, -t * 1.6, P, 1);
-        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; this.disc(x, oy, 3 + 15 * q + Math.sin(t * 30), '#ffb82a'); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; this.disc(x, oy, 2 + 8 * q, '#ffe08a'); this.disc(x, oy, 1 + 5.5 * q, '#ffffff');
-        for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, R0 = 30 + Math.random() * 22; this.part(x + Math.cos(a) * R0, oy + Math.sin(a) * R0 * 0.8, -Math.cos(a) * R0 * 2.4, -Math.sin(a) * R0 * 1.9, 0.4, ['#ffffff', '#ffe08a', P[1]][Math.floor(Math.random() * 3)], Math.random() < 0.3 ? 2 : 1); }
-        g.globalAlpha = 1; return;
-      }
-      if (c.def.arch === 'dream') return; // zeichnen drawSunk und dreamShade
-      if (c.def.spear) return; // Aufladen zeichnet drawCharge
-      if (c.def.arch === 'sphere') { // lädt an Lucarios Platz auf und wird langsam größer
-        if (!c.a.alive) return;
-        const q = Math.min(1, (t - c.t0) / (c.t1 - c.t0)), x = c.a.x + c.ux * 13, y = c.a.y - 15 + c.uy * 8, an = Math.random() * 6.28;
-        if (c.def.water) { this.waterBall(x, y, 1 + 5 * q, t); if (Math.random() < 0.8) this.part(x + Math.cos(an) * 18, y + Math.sin(an) * 14, -Math.cos(an) * 45, -Math.sin(an) * 35, 0.3, Math.random() < 0.5 ? '#e6f7ff' : '#3fa7ff', 1); return; }
-        if (c.def.pierce) { this.spukBall(x, y, 1 + 8 * q, t, c.ux); if (Math.random() < 0.7) this.part(x + Math.cos(an) * 20, y + Math.sin(an) * 16, -Math.cos(an) * 45, -Math.sin(an) * 36, 0.35, Math.random() < 0.5 ? '#c9a8ff' : '#6a2ec8', 1); return; }
-        this.auraBall(x, y, 1 + 6 * q, t); if (Math.random() < 0.7) this.part(x + Math.cos(an) * 20, y + Math.sin(an) * 16, -Math.cos(an) * 45, -Math.sin(an) * 36, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#4aa8ff', 1);
-        return;
-      }
-      if (t > c.t1) return;
-      if (c.def.vis === 'thunderSlash') { // beim Ansturm: Blitze knistern um die Karte, ein geladener Hieb wird ausgeholt
-        if (!c.a.alive) return; const q = (t - c.t0) / (c.t1 - c.t0 || 1), X = c.a.x, Y = c.a.y - 15, sd = Math.floor(t * 24), P = this.P(c.k);
-        for (let i = 0; i < 3; i++) { const a = sd * 1.7 + i * 2.1; this.boltPx(X + Math.cos(a) * 14, Y + Math.sin(a) * 11, X + Math.cos(a) * 25, Y + Math.sin(a) * 19, P, 1, sd + i); }
-        const hx = X + c.ux * 10 - c.uy * 12, hy = Y + c.uy * 8 - 10 + 8 * q; this.disc(hx, hy, 5 + 2 * Math.sin(t * 40), '#ffe14d'); this.disc(hx, hy, 3, '#ffffff'); return;
-      }
-      const d = c.def, P = this.P(c.k), p = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1)));
-      if (d.arch === 'phantom') { if (FX() && c.a.alive) FX().tear(this, c, t, p); return; }
-      const A = { x: c.a.x, y: c.a.y - 14 }, bx = c.bx, by = c.by;
-      if (d.arch === 'beam') { // Aufladen am Angreifer
-        const s = 1 + p * (d.tier >= 4 ? 4 : 2); if (!d.chargeT) this.orb(A.x + c.ux * 8, A.y + c.uy * 6, s, P);
-        if (d.vis === 'wave') { for (let i = -6; i <= 6; i++) this.R(i % 2 ? P[1] : P[2], A.x + i, c.a.y + 2 - p * 6 - Math.abs(Math.sin(t * 12 + i)) * 2, 1, 2); }
-        return;
-      }
-      if (d.arch === 'melee' || d.arch === 'chain') { if (!d.dash) this.orb(A.x + c.ux * 6, A.y + c.uy * 4, 1 + p * 1.5, P); return; }
-      if (d.arch === 'multi' && d.cloud) { this.marker(bx, by, d.r, P, t, p); this.hailCloud(bx, by, d.r, p, t); return; } // Hagelwolken ziehen auf
-      if (d.arch === 'multi') { this.marker(bx, by, d.r, P, t, p); this.orb(A.x, A.y - 10 - p * 6, 1 + p * 3, P); return; }
-      switch (d.from) {
-        case 'proj': {
-          if (d.lob) { // Matschbombe: wabbeliger Klumpen fliegt langsam im hohen Bogen und tropft
-            const x = A.x + (bx - A.x) * p, y = A.y - 14 + (by - A.y + 10) * p - Math.sin(p * Math.PI) * 42, w = 1 + 0.18 * Math.sin(t * 16), sh = 4 + p * 4;
-            this.disc(A.x + (bx - A.x) * p, A.y + (by - A.y) * p + 1, sh, '#0006', sh * 0.45); if (p > 0.45) this.marker(bx, by, d.r, P, t, p);
-            this.disc(x, y, 9 * w, '#3a1258', 9 / w); this.disc(x, y, 7.5 * w, '#7a2eb0', 7.5 / w); this.disc(x - 1, y - 1, 5 * w, '#a04de0', 5 / w); this.disc(x - 3, y - 3, 2, '#e0b0ff', 1.6); this.disc(x + 3, y + 2, 1.6, '#8ad84a', 1.4); this.disc(x - 4, y + 3, 1.2, '#8ad84a', 1);
-            if (Math.random() < 0.55) this.part(x + (Math.random() - 0.5) * 10, y + 6, (Math.random() - 0.5) * 8, 10, 0.5, Math.random() < 0.6 ? '#a04de0' : '#6a2a9a', 2, 90);
-            break;
-          }
-          const x = A.x + (bx - A.x) * p, y = A.y + (by - 14 - A.y) * p - Math.sin(p * Math.PI) * 12; this.orb(x, y, 2 + Math.floor(d.tier / 2), P); break; }
-        case 'sky': {
-          for (const [mx, my] of c.at || [[bx, by]]) this.marker(mx, my, d.r, P, t, p);
-          if (d.vis === 'thunder') { const w = 6 + p * d.r; this.disc(bx, 22, w, '#2a2440', 6); this.disc(bx - w * 0.4, 20, w * 0.5, '#3a3456', 4); if (Math.random() < 0.1) this.linePx(bx + (Math.random() - 0.5) * w, 26, bx + (Math.random() - 0.5) * w, 34, P[1]); }
-          if (d.vis === 'moonRay') this.bigMoon(bx, Math.min(1, p * 1.15), t, by); // Mond erscheint
-          if (d.vis === 'solarFall') this.solarRay(bx, by, 2 + p * 3, 0.25 + 0.5 * p, t, true); // Sonnenlicht bündelt sich
-          const fT = d.fallT || 0.45, q = (t - (c.t1 - fT)) / fT; if (q > 0 && d.fall) for (const [mx, my] of c.at || [[bx, by]]) this.drawFall(d.fall, mx, my, q, P, t);
-          break;
-        }
-        case 'ground': if (d.vis === 'glacier') { this.glacierRise(bx, by, d.r || 32, p, t); break; } this.marker(bx, by, d.r || 16, P, t, p); for (let i = 0; i < 3; i++) this.R(P[1], bx + (Math.random() - 0.5) * (d.r || 16) * 1.6, by - Math.random() * 10 * p); break;
-        case 'rune': {
-          const r = d.r * (0.4 + 0.6 * p), g = this.ctx; g.globalAlpha = 0.5 + 0.5 * p;
-          this.ringPx(bx, by, r, r * 0.6, P[2]); this.ringPx(bx, by, r * 0.8, r * 0.48, P[1]);
-          for (let i = 0; i < 8; i++) { const a = t * 2 + i * Math.PI / 4, gx = Math.round(bx + r * 0.9 * Math.cos(a)) - 1, gy = Math.round(by + r * 0.54 * Math.sin(a)) - 1; for (let q = 0; q < 9; q++) if (RUNE[i][q] === '1') this.R(P[0], gx + q % 3, gy + ((q / 3) | 0)); }
-          g.globalAlpha = 1; break;
-        }
-        case 'rift': {
-          const g = this.ctx; g.globalAlpha = 0.35 * p; this.disc(bx, by, d.r * 1.6 * p + 2, '#8a4dff', (d.r * 1.6 * p + 2) * 0.55); g.globalAlpha = 1;
-          for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2 + c.seed, L = d.r * 1.8 * p; let cx = bx, cy = by; for (let k = 0; k < L; k += 1.5) { cx += Math.cos(a0 + Math.sin(k * 0.5 + i) * 0.6) * 1.5; cy += Math.sin(a0 + Math.sin(k * 0.5 + i) * 0.6) * 0.9; this.R('#0a0414', cx, cy, 2, 1); if ((k + i) % 4 < 1) this.R('#b07bff', cx, cy - 1); } }
-          if (Math.random() < 0.5) this.part(bx + (Math.random() - 0.5) * d.r * 2, by, 0, -20 - Math.random() * 20, 0.5, Math.random() < 0.5 ? '#8a4dff' : '#2b1240', 1);
-          break;
-        }
-        case 'cloud': { // Wolken ziehen sich zusammen
-          const cy = Math.max(12, by - 66), w = d.r * (0.3 + 0.9 * p), g = this.ctx;
-          g.globalAlpha = 0.25 * p; this.disc(bx, by, d.r * p, '#0a0820', d.r * p * 0.6); g.globalAlpha = 1;
-          for (let i = 0; i < 5; i++) { const ox = Math.cos(i * 1.3 + c.seed) * w * 0.7 * (1.6 - p), oy = Math.sin(i * 2.1) * 3; this.disc(bx + ox, cy + oy, 4 + p * 7, i % 2 ? '#3a3456' : '#2a2440', 3 + p * 3); }
-          for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 3, rr = d.r * (1.4 - ((t * 2 + i * 0.17) % 1)); this.R('#8a84a8', bx + Math.cos(a) * rr, cy + Math.sin(a) * 6, 3, 1); }
-          if (p > 0.6 && Math.random() < 0.15) this.boltPx(bx + (Math.random() - 0.5) * w, cy - 2, bx + (Math.random() - 0.5) * w, cy + 4, PAL.electric, 1, Math.random() * 99);
-          break;
-        }
-        case 'volcano': { // Boden reißt auf, Kegel wächst heraus
-          this.marker(bx, by, d.r, P, t, p);
-          for (let i = 0; i < 7; i++) { const a0 = i / 7 * Math.PI * 2 + c.seed, L = 26 * Math.min(1, p * 1.6); let cx = bx, cy = by; for (let k = 0; k < L; k += 1.5) { cx += Math.cos(a0 + Math.sin(k * 0.4 + i) * 0.5) * 1.5; cy += Math.sin(a0 + Math.sin(k * 0.4 + i) * 0.5) * 0.9; this.R((k + i + Math.floor(t * 12)) % 5 < 2 ? '#ffb02e' : '#ff6a1f', cx, cy, 1, 1); } }
-          const q = (p - 0.55) / 0.45; if (q > 0) this.drawCone(bx, by, 26 * q, t, q * 0.6);
-          if (Math.random() < 0.6) this.part(bx + (Math.random() - 0.5) * 24, by, (Math.random() - 0.5) * 20, -10 - Math.random() * 20, 0.5, Math.random() < 0.5 ? '#8a5a34' : '#5a3a2a', 1, 60);
-          this.shakeAmp = Math.max(this.shakeAmp, 1 + p * 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.05); if (d.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.05);
-          break;
-        }
-        case 'self':
-          this.ringPx(c.a.x, c.a.y - 4, (d.r || 20) * (1 - p) + 4, ((d.r || 20) * (1 - p) + 4) * 0.6, P[1]);
-          if (d.vis === 'psyHammer') this.psyHammerPx(c.a.x, c.a.y - 22, -1.9 - p * 0.9, 10 + p * 18, P, t, 1); // Hammer wird hoch über den Kopf gehoben
-          if (d.vis === 'bloom') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t * 2; this.R(P[1], c.a.x + Math.cos(a) * 8 * p, c.a.y - 14 + Math.sin(a) * 4 * p, 2, 2); }
-          break;
-        case 'leap': this.marker(bx, by, d.r, P, t, p); break;
-        case 'lift': if (c.b && c.b.alive) { const r = 14 + Math.sin(t * 20) * 2; this.ringPx(c.b.x, c.b.y - 14 - p * 12, r, r * 0.7, P[2]); this.ringPx(c.b.x, c.b.y + 2, 10, 4, P[1]); } break;
-      }
-    }
+    iceSpear(s, t) { PT().iceSpear(this, s, t); }
+    drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) { root.ArenaArt.object(this, o, t); } // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
     drawRock(o, t) {
@@ -3005,28 +2773,7 @@
       root.ArenaHD3.fels(this, o, t);
     }
     // Vulkankegel: h = Höhe (0…26), heat = Glut im Krater (0…1)
-    drawCone(x, y, h, t, heat) {
-      x = Math.round(x); y = Math.round(y); if (h < 1) return;
-      this.disc(x, y + 1, 19, '#0008', 5);
-      for (let j = 0; j < h; j++) {
-        const w = Math.round(18 * (1 - (j / 26) * 0.74)), yy = y - j;
-        this.R('#2a160e', x - w - 1, yy, w * 2 + 3, 1);
-        this.R('#5a3424', x - w, yy, w * 2 + 1, 1);
-        this.R('#7a4a30', x - w, yy, Math.max(1, Math.round(w * 0.55)), 1); // Licht von links
-        this.R('#3e2418', x + Math.round(w * 0.45), yy, Math.round(w * 0.55) + 1, 1);
-        if ((j * 7 + x) % 5 === 0) this.R('#2a160e', x - w + ((j * 13) % (w * 2 + 1)), yy, 2, 1); // Gestein
-      }
-      const top = y - h, cw = Math.round(18 * (1 - (h / 26) * 0.74));
-      if (heat > 0) {
-        for (let s = 0; s < 3; s++) { // Lavaströme laufen die Flanken hinunter
-          const off = (s - 1) * cw * 0.7, len = Math.min(h, (h * 0.9) * Math.min(1, heat * 1.4));
-          for (let k = 0; k < len; k++) { const wobble = Math.round(Math.sin((k + s * 5) * 0.5) * 1.2), xx = x + off + off * k / 26 * 0.9 + wobble, flick = (k + Math.floor(t * 14) + s * 3) % 6;
-            this.R(flick < 2 ? '#ffb02e' : flick < 4 ? '#ff6a1f' : '#a8240f', xx, top + k, 2, 1); }
-        }
-        this.R('#a8240f', x - cw, top - 1, cw * 2 + 1, 2); this.R('#ff6a1f', x - cw + 1, top - 1, cw * 2 - 1, 1);
-        if (heat > 0.5) this.R('#fff36b', x - Math.max(1, cw - 2), top - 1, Math.max(2, cw * 2 - 3), 1);
-      }
-    }
+    drawCone(x, y, h, t, heat) { PT().cone(this, x, y, h, t, heat); }
     drawVolcano(o, t) {
       const age = t - o.t0, left = o.until - t, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
       const sx = left < 0.5 ? Math.round(Math.sin(t * 60)) : 0;
@@ -3036,12 +2783,7 @@
       if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.5 ? '#4a4048' : '#6a6070', 2, -4); // Rauch
       if (age < 0.25) { const g = this.ctx; g.globalAlpha = 0.6 * (1 - age / 0.25); this.disc(o.x, top, 10, '#fff36b', 6); g.globalAlpha = 1; }
     }
-    drawLavaBomb(d, q, t) {
-      const H = 44 + (d.x % 7) * 2, x = d.sx + (d.x - d.sx) * q, y = d.sy + (d.y - d.sy) * q - Math.sin(q * Math.PI) * H;
-      const sh = 1 + q * 4; this.disc(d.x, d.y + 1, sh, '#0006', sh * 0.45);
-      for (let i = 4; i >= 1; i--) { const qq = Math.max(0, q - i * 0.05), tx = d.sx + (d.x - d.sx) * qq, ty = d.sy + (d.y - d.sy) * qq - Math.sin(qq * Math.PI) * H; this.R(i > 2 ? '#4a4048' : '#a8240f', tx - 1, ty - 1, 2, 2); }
-      this.disc(x, y, 3, '#3a1a10'); this.disc(x, y, 2, '#ff6a1f'); this.R('#fff36b', x - 1, y - 1, 2, 1);
-    }
+    drawLavaBomb(d, q, t) { PT().lavaBomb(this, d, q, t); }
     stormBolt(ev) {
       const t = this.sim.t, P = this.P('electric'), z = ev.z, cy = Math.max(12, z.y - 66);
       z.flick = t;
@@ -3052,135 +2794,12 @@
       this.shakeAmp = Math.max(this.shakeAmp, 1.5); this.shakeUntil = Math.max(this.shakeUntil, t + 0.08); if (z.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + 0.08);
       if (Math.random() < 0.12) { this.flashUntil = t + 0.05; this.flashCol = '#e8e4ff'; }
     }
-    // Schräger Sonnenstrahl vom Himmel auf (x, y): hw = halbe Breite am Boden, a = Deckkraft; thin: nur Zielstrahl
     // Mondsegen: riesiger Vollmond über dem Ziel, q = 0 unsichtbar bis 1 ganz da
     moonY(ty) { return this.view.y + Math.max(34, Math.min(84, ty - this.view.y - 64)); } // unter dem Namensbanner, über der Karte
-    bigMoon(x, q, t, ty, fade = 1, aim = true) {
-      const g = this.ctx, ga = g.globalAlpha, R = 30 * (1 - (1 - q) ** 3), y = this.moonY(ty) - (1 - q) * 14; if (R < 1) return y;
-      g.globalAlpha = fade * 0.1; this.disc(x, y, R * 1.7, '#dfe8ff'); g.globalAlpha = fade * 0.18; this.disc(x, y, R * 1.35, '#dfe8ff');
-      g.globalAlpha = fade * Math.min(1, q * 2); this.disc(x, y, R + 1, '#8fa0d0'); this.disc(x, y, R, '#f4f6ff'); this.disc(x - R * 0.12, y - R * 0.1, R * 0.86, '#ffffff');
-      for (const [a, b, c] of [[-0.4, -0.3, 0.2], [0.3, 0.15, 0.26], [-0.15, 0.45, 0.15], [0.45, -0.42, 0.13], [-0.6, 0.18, 0.11], [0.05, -0.6, 0.1]]) { this.disc(x + a * R, y + b * R, c * R, '#c4cee8'); this.disc(x + a * R + 1, y + b * R + 1, c * R * 0.75, '#d8e0f4'); }
-      for (let i = 0; i < 10; i++) { const a = i * 2.4 + t * 0.7, l = R * (1.25 + 0.2 * Math.sin(t * 5 + i)); this.R('#ffffff', x + Math.cos(a) * l, y + Math.sin(a) * l, i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
-      if (q > 0.5 && aim) { g.globalAlpha = fade * (q - 0.5); this.R('#ffffff', x - 1, y + R, 2, Math.max(0, ty - y - R)); } // Zielstrahl
-      g.globalAlpha = ga; return y;
-    }
-    solarRay(x, y, hw, a, t, thin) {
-      const g = this.ctx, ga = g.globalAlpha, sx = x + 48, sy = y - 230;
-      for (let yy = Math.max(sy, -10); yy <= y; yy++) {
-        const f = (yy - sy) / (y - sy), cx = Math.round(sx + (x - sx) * f), w = hw * (0.75 + 0.25 * f) * (1 + 0.06 * Math.sin(t * 40 + yy * 0.3));
-        if (!thin) { g.globalAlpha = ga * a * 0.35; this.R('#fff3a0', Math.round(cx - w * 1.5), yy, Math.max(1, Math.round(w * 3)), 1); }
-        g.globalAlpha = ga * a * 0.85; this.R('#ffd84a', Math.round(cx - w), yy, Math.max(1, Math.round(w * 2)), 1);
-        g.globalAlpha = ga * a; this.R('#ffffff', Math.round(cx - w * 0.45), yy, Math.max(1, Math.round(w * 0.9)), 1);
-      }
-      g.globalAlpha = ga;
-    }
-    // Krähe aus Pixeln: dir 1 = Blick nach rechts, flap = Flügelphase, s = Größe (1 oder 2)
-    crowPx(x, y, dir, flap, s = 1) {
-      x = Math.round(x); y = Math.round(y);
-      const R = (c, a, b, w = 1, h = 1) => this.R(c, dir > 0 ? x + a * s : x - (a + w) * s + s, y + b * s, w * s, h * s), up = Math.sin(flap) > 0;
-      R('#150820', -3, -1, 6, 3); R('#150820', -5, 0, 2, 1); R('#150820', -6, 1, 2, 1); // Rumpf und Schwanz
-      R('#150820', 2, -3, 3, 3); R('#ff4d4d', 3, -2); R('#ffb030', 5, -2, 2, 1); // Kopf, rotes Auge, Schnabel
-      if (up) { R('#2b1240', -2, -4, 4, 1); R('#2b1240', -3, -6, 3, 2); R('#150820', -4, -7, 2, 1); } // Flügel oben
-      else { R('#2b1240', -2, 2, 4, 1); R('#2b1240', -3, 3, 3, 2); R('#150820', -4, 5, 2, 1); } // Flügel unten
-      R('#3a2a50', -1, 0, 2, 1); // Glanz
-    }
+    crowPx(x, y, dir, flap, s = 1) { PT().crow(this, x, y, dir, flap, s); }
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
-    hailCloud(x, y, r, a, t) {
-      if (a <= 0) return;
-      const g = this.ctx, ga = g.globalAlpha, cy = this.view.y + 14, w = r * 1.05; // v213: Wolke hängt oben am Himmel
-      g.globalAlpha = ga * 0.25 * a; this.disc(x, y, r, '#1a2a44', r * 0.6); // Schatten am Boden
-      g.globalAlpha = ga * 0.92 * a;
-      for (let i = 0; i < 7; i++) { const q = i / 6 - 0.5, px = x + q * w * 1.7 + Math.sin(t * 1.3 + i) * 2, rr = w * (0.32 + 0.12 * Math.cos(i * 1.9)); this.disc(px, cy - Math.abs(Math.sin(i * 2.3)) * 4, rr, '#5a6478', rr * 0.55); }
-      for (let i = 0; i < 5; i++) { const q = i / 4 - 0.5, px = x + q * w * 1.3 + Math.sin(t * 1.7 + i * 2) * 2, rr = w * 0.26; this.disc(px, cy - 6, rr, '#8a94a8', rr * 0.5); this.disc(px - rr * 0.3, cy - 8, rr * 0.5, '#b8c2d4', rr * 0.25); }
-      g.globalAlpha = ga;
-    }
-    drawFall(kind, x, y, q, P, t) {
-      if (kind === 'judge') { // Urteilskraft: goldweißes Licht fällt aus der Himmelsöffnung
-        const V = this.view, g = this.ctx, sx = x + (V.x + V.w / 2 - x) * 0.28, sy = V.y + 26, k = q * q, hx = sx + (x - sx) * k, hy = sy + (y - 6 - sy) * k, dx = sx - x, dy = sy - y + 6, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
-        g.globalAlpha = 0.3 + 0.5 * q; this.ringPx(x, y, 24 - 11 * q, (24 - 11 * q) * 0.55, '#ffd86a', 0.7); this.ringPx(x, y, 7 + 3 * Math.sin(t * 18), 4, '#fff6c8', 0.9); // Zielkreis
-        g.globalCompositeOperation = 'lighter';
-        for (let i = 26; i >= 1; i--) { const f = 1 - i / 27, d = i * 3.1; if (hy + uy * d < V.y - 4) continue; g.globalAlpha = 0.8 * f; this.disc(hx + ux * d, hy + uy * d, Math.max(1, 5.5 * f), i > 15 ? '#8a5a10' : i > 7 ? '#d89a2a' : '#ffe08a'); }
-        g.globalAlpha = 0.4; this.disc(hx, hy, 12, '#ffc83a'); g.globalAlpha = 0.6; this.disc(hx, hy, 8, P[2]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-        this.disc(hx, hy, 5, '#ffe9a0'); this.disc(hx, hy, 3.4, '#ffffff'); const s = 9 + 3 * Math.sin(t * 40); for (let i = 1; i < s; i++) { g.globalAlpha = 1 - i / s; this.R('#ffffff', hx - i, hy, 1, 1); this.R('#ffffff', hx + i, hy, 1, 1); this.R('#ffffff', hx, hy - i, 1, 1); this.R('#ffffff', hx, hy + i, 1, 1); }
-        g.globalAlpha = 1; if (Math.random() < 0.7) this.part(hx + (Math.random() - 0.5) * 8, hy, (Math.random() - 0.5) * 14, -8, 0.5, Math.random() < 0.6 ? '#ffe08a' : '#ffffff', 1);
-        return;
-      }
-      if (kind === 'hail') { // v213: dickes Hagelkorn fällt aus der Wolke am Himmel bis auf den Boden
-        const top = Math.max(60, y - this.view.y - 14), hx = x - 14 * (1 - q), hy = y - 4 - top * (1 - q), sh = 2 + q * 5, g = this.ctx, ga = g.globalAlpha;
-        this.disc(x, y + 1, sh, '#0006', sh * 0.45);
-        for (let i = 1; i < 9; i++) { g.globalAlpha = ga * (0.75 - i * 0.08); this.R(i < 4 ? '#ffffff' : '#9fe7ff', hx - 1 - i * 14 / top * 4, hy - 4 - i * 4, i < 5 ? 2 : 1, 4); } // Fallstreifen
-        g.globalAlpha = ga;
-        this.disc(hx, hy, 6, '#2a6a96', 6); this.disc(hx, hy, 5, '#9fe7ff', 5); this.disc(hx - 1, hy - 1, 3, '#e4faff', 3); this.R('#ffffff', hx - 3, hy - 3, 2, 2); this.R('#5ab4dc', hx + 1, hy + 2, 2, 1);
-        return;
-      }
-      if (FX() && FX().fall[kind]) { FX().fall[kind](this, x, y, q, t); return; }
-      const fx = x - 50 * (1 - q), fy = y - 190 * (1 - q), sh = 2 + q * 8;
-      this.disc(x, y + 1, sh, '#0006', sh * 0.4);
-      switch (kind) {
-        case 'meteor': case 'comet': { // v146: glühender Brocken mit langem, leuchtendem Schweif und Funken
-          const C = kind === 'comet' ? PAL.dragon : P, g = this.ctx, dx = 50 / 190 * 2 * 3.5 / 7;
-          g.globalCompositeOperation = 'lighter';
-          for (let i = 14; i >= 1; i--) { g.globalAlpha = 0.9 * (1 - i / 15); this.disc(fx - i * 3.5 * dx * 2, fy - i * 5, Math.max(1, 6 - i * 0.38), i > 9 ? C[3] : i > 4 ? (kind === 'comet' && i % 2 ? '#8a4dff' : C[2]) : C[1]); }
-          g.globalAlpha = 0.5; this.disc(fx, fy, 9, C[1], 7); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-          this.orb(fx, fy, 4, C); this.disc(fx - 1, fy - 1, 2, '#ffffff');
-          if (Math.random() < 0.6) this.part(fx + (Math.random() - 0.5) * 6, fy - 4, (Math.random() - 0.5) * 30, -10 - Math.random() * 20, 0.35, Math.random() < 0.5 ? C[0] : '#ffffff', 1, 40);
-          break;
-        }
-        case 'rock': { const s = Math.floor(t * 16) % 2, ry = y - 6 - 190 * (1 - q); this.disc(x, ry, 6, '#3a2418'); this.disc(x - s, ry - 1, 5, '#8a5a34'); this.disc(x - 1 - s, ry - 2, 2, '#b07a4a'); this.R('#4a3020', x + 1, ry + 1, 3, 1); break; }
-        case 'sword': { const sy = y - 190 * (1 - q) - 22; this.sprite(SWORD, x - 5, sy, { a: '#ffffff', b: '#c8d0e0', c: '#6a7088', d: '#ffd23f', e: '#7a4a20' }, 2); break; }
-        case 'star': { // v146: größerer Stern mit Glitzerschweif und Lichthof
-          const sy = y - 190 * (1 - q), g = this.ctx;
-          g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; this.disc(x, sy, 7, P[1], 6); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-          for (let i = 1; i < 9; i++) { if ((i + Math.floor(t * 20)) % 3 === 0) continue; this.R(i < 4 ? '#ffffff' : P[1], x + Math.round(Math.sin(i + t * 10)), sy - i * 4, i < 3 ? 2 : 1, i < 3 ? 2 : 1); }
-          this.sprite(STAR5, x - 5, sy - 5, { a: '#ffffff', b: P[2] }, 2);
-          break;
-        }
-        case 'hammer': { const sy = y - 22 - 200 * (1 - q); this.sprite(HAMMER, x - 18, sy, { a: '#e8ecf4', b: '#aab2c4', c: '#5a6074', d: '#7a4a20', e: '#ffd23f' }, 2); break; }
-        case 'moon': { const sy = 20 + (y - 60) * q * 0.3; this.disc(x, sy, 7, '#fff6c8'); this.disc(x + 3, sy - 2, 6, '#0a0a22'); break; }
-        case 'claw': { this.ringPx(x, y, 6, 3, P[1]); break; }
-        case 'boulder': { const sy = y - 17 - 200 * (1 - q); this.sprite(BOULDER, x - 14, sy, BCOL, 2); for (let i = 1; i < 4; i++) this.R('#8a7a6a', x - 6 + i * 3, sy - i * 6); break; }
-        case 'phoenix': { // Feuervogel stürzt im Sturzflug herab
-          const fx = x - 70 * (1 - q), fy = y - 14 - 180 * (1 - q);
-          for (let i = 1; i < 7; i++) this.disc(fx - i * 4 * 70 / 180 * 2.2, fy - i * 9, Math.max(1, 4 - i * 0.5), i % 2 ? '#ff6a1f' : '#ffb02e');
-          this.sprite(PHOENIX, fx - 9, fy - 7, { a: '#a8240f', b: '#ff6a1f', c: '#ffb02e', d: '#fff36b' }, 2);
-          break;
-        }
-        case 'log': { // Baumstamm als Holzhammer
-          const sy = y - 30 - 200 * (1 - q), w = 26, h = 12;
-          this.R('#3a2418', x - w / 2 - 1, sy - 1, w + 2, h + 2); this.R('#7a4a26', x - w / 2, sy, w, h); this.R('#a8723e', x - w / 2, sy + 2, w, 2); this.R('#5a3418', x - w / 2, sy + h - 3, w, 2);
-          this.disc(x + w / 2, sy + h / 2, 4, '#c89a60', 6); this.ringPx(x + w / 2, sy + h / 2, 2, 3, '#7a4a26'); this.R('#2e9b3c', x - 6, sy - 3, 4, 3); this.R('#4ccf4c', x - 5, sy - 4, 2, 2);
-          break;
-        }
-        case 'pillar': { // Betonpfeiler
-          const sy = y - 44 - 200 * (1 - q);
-          this.R('#4a4652', x - 7, sy - 1, 14, 46); this.R('#8a8694', x - 6, sy, 12, 44); this.R('#b4b0bc', x - 6, sy, 3, 44);
-          for (let k = 6; k < 44; k += 9) this.R('#6a6674', x - 6, sy + k, 12, 1);
-          this.R('#c87a3a', x - 3, sy + 40, 2, 4); this.R('#c87a3a', x + 2, sy + 40, 2, 4);
-          break;
-        }
-        case 'crow': { // Krähe stößt im Bogen aus dem Schwarm herab, Krallen voran
-          const side = (Math.round(x) % 2) ? 1 : -1, e = 1 - q, cx = x - side * 46 * e, cy = y - 8 - 50 * e * e - Math.sin(q * Math.PI) * 6;
-          this.crowPx(cx, cy, side, t * 22 + x, 2);
-          if (q > 0.75) { this.R('#ffb030', cx - 2, cy + 6, 1, 2); this.R('#ffb030', cx + 2, cy + 6, 1, 2); } // Krallen ausgefahren
-          break;
-        }
-        case 'candy': { const sy = y - 160 * (1 - q); this.sprite(CANDY, x - 9, sy - 5, { a: '#ffc2e8', b: '#ff8fd0', c: '#ffffff' }, 2); break; }
-        case 'dragonDive': { // geflügelter Drache im Sturzflug
-          const fx = x - 60 * (1 - q), fy = y - 16 - 190 * (1 - q);
-          for (let i = 1; i < 6; i++) this.R(i % 2 ? '#8a4dff' : '#ff9a3c', fx - i * 5, fy - i * 9, 2, 2);
-          this.disc(fx, fy, 5, '#3a1a7a', 4); this.disc(fx, fy, 4, '#ff9a3c', 3);
-          const wf = Math.sin(t * 30) * 3; this.linePx(fx - 3, fy - 2, fx - 14, fy - 9 + wf, '#8a4dff', 2); this.linePx(fx + 3, fy - 2, fx + 14, fy - 9 + wf, '#8a4dff', 2); this.R('#ffd27a', fx - 1, fy + 3, 3, 3);
-          break;
-        }
-        case 'spear': { // riesiger Eisspeer stürzt senkrecht herab
-          const tip = y - 210 * (1 - q) - 2, L = 46;
-          for (let k = 0; k < L; k++) { const yy = tip - k, w = k < 8 ? 1 + k * 0.6 : k > L - 6 ? 2 : 5; this.R('#3a8ab8', x - w, yy, 1, 1); this.R('#3a8ab8', x + w, yy, 1, 1); this.R(k < 8 ? '#ffffff' : '#9fe7ff', x - w + 1, yy, Math.max(1, w * 2 - 1), 1); this.R('#ffffff', x - 1, yy, 1, 1); }
-          for (let i = 0; i < 3; i++) this.R('#d4f6ff', x + (Math.random() - 0.5) * 10, tip - L - Math.random() * 20, 1, 2);
-          break;
-        }
-        case 'bolt': { if (q > 0.6) { const g = this.ctx; g.globalAlpha = 0.6; this.boltPx(x + 4, 0, x, y - 4, P, 1, x); g.globalAlpha = 1; } break; }
-      }
-    }
+    hailCloud(x, y, r, a, t) { PT().hailCloud(this, x, y, r, a, t); }
+    drawFall(kind, x, y, q, P, t) { const f = VIS('fall', kind); if (f) f(this, x, y, q, t, P); this.ctx.globalAlpha = 1; } // fallende Gegenstände
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
       const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 0.5, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
@@ -3254,637 +2873,37 @@
         case 'beamSolar': case 'beamHyper': case 'beamFlame': case 'beamBubble': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.5, [P[0], P[1], P[2]][i % 3]); } break;
       }
     }
-    // Eiszapfen aus Pixeln: breiter Fuß, spitz nach oben, Lichtkante links, Schatten rechts
-    icicle(x, y, h, w) {
-      if (FX()) { FX().crystal(this.ctx, x, y, h, w); return; }
-      x = Math.round(x); y = Math.round(y);
-      for (let k = 0; k < h; k++) {
-        const q = k / h, hw = Math.max(0.5, w * Math.pow(1 - q, 0.85)), L = Math.round(x - hw), W = Math.max(1, Math.round(hw * 2));
-        this.R('#2f6f9a', L - 1, y - k, 1, 1); this.R('#2f6f9a', L + W, y - k, 1, 1);
-        this.R(q > 0.85 ? '#ffffff' : '#9fe7ff', L, y - k, W, 1);
-        if (W > 3) { this.R('#ffffff', L + 1, y - k, 1, 1); this.R('#5ab4e0', L + W - 2, y - k, 2, 1); }
-        if (W > 8 && (k % 7) === 3) this.R('#d4f6ff', x - 1, y - k, 3, 1);
-      }
-    }
-    // Gletscherspeer beim Ausholen: Boden friert und reißt auf, die Spitze schiebt sich langsam heraus
-    glacierRise(x, y, r, p, t) {
-      const g = this.ctx;
-      g.globalAlpha = 0.25 + 0.35 * p; this.disc(x, y, r * (0.3 + 0.7 * p), '#d4f6ff', r * 0.6 * (0.3 + 0.7 * p)); g.globalAlpha = 1;
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4, L = r * 0.9 * p; this.linePx(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55, '#7ab8de', 1); }
-      const h = 22 * p * p, j = Math.sin(t * 40) * (p > 0.6 ? 1 : 0);
-      if (h > 1) this.icicle(x + j, y, h, 5 + 9 * p);
-      if (Math.random() < 0.3 + 0.5 * p) this.part(x + (Math.random() - 0.5) * r, y, (Math.random() - 0.5) * 30, -15 - Math.random() * 25, 0.5, Math.random() < 0.5 ? '#d4f6ff' : '#ffffff', 1, 120);
-    }
-    // Lodern: Flamme an einer Karte. Aufbau wie bei gezeichneten Feuer-Effekten: starke Basis, spitz zulaufend, S-Schwung,
-    // aufsteigendes Rauschen reißt Zungen und Fetzen heraus, harte Farbstufen; am Ende zerfällt sie von unten nach oben.
+    // Lodern: Flamme an einer Karte (gemalt in attack-fx2.js), neu entzündet ersetzt sie die alte
     flame(f, x, y, dur, big) {
       if (!f) return;
-      const el = f.elite ? 1.4 : 1, W = Math.round((big ? 74 : 58) * el), H = Math.round((big ? 136 : 90) * el);
-      const mk = h => { const cv = document.createElement('canvas'); cv.width = W; cv.height = h; const c = cv.getContext('2d'); return { cv, c, im: c.createImageData(W, h), fr: -1 }; };
-      this.flames = this.flames.filter(o => o.f !== f); // neu entzündet: alte Flamme ersetzen
-      this.flames.push({ f, x, y, t0: this.sim.t, dur, big, W, H, back: mk(H), front: mk(Math.round(H * 0.32)), seed: Math.floor(Math.random() * 200) });
+      const el = f.elite ? 1.4 : 1; this.flames = this.flames.filter(o => o.f !== f);
+      this.flames.push({ f, x, y, t0: this.sim.t, dur, big, W: (big ? 74 : 58) * el, H: (big ? 136 : 90) * el, seed: Math.floor(Math.random() * 200) });
     }
     drawFlame(o, t, front) {
       const p = (t - o.t0) / o.dur; if (p < 0 || p >= 1) return;
       if (o.f.alive) { o.x = o.f.x; o.y = o.f.y; } // wandert mit der Karte mit
-      const L = front ? o.front : o.back, W = o.W, H = L.cv.height, g = this.ctx, x = Math.round(o.x), y = Math.round(o.y) + (front ? 3 : 1);
-      const up = p < 0.13 ? 1.18 * (1 - (1 - p / 0.13) ** 3) : p < 0.25 ? 1.18 - 0.18 * (p - 0.13) / 0.12 : 1, out = p > 0.6 ? (p - 0.6) / 0.4 : 0; // schießt hoch, federt zurück, zerfällt
-      const fr = Math.floor((t - o.t0) * 20 + (o.seed % 7) / 7 + (front ? 0.5 : 0)); // 20 Bilder/s, je Flamme versetzt: wirkt gezeichnet und schont das Handy
-      if (L.fr !== fr) {
-        L.fr = fr; const d = L.im.data, T = fr / 20, sd = o.seed + (front ? 71 : 0), top = H * (front ? 0.84 : 0.74) * up; d.fill(0);
-        for (let j = 0; j < H; j++) {
-          const q = j / Math.max(1, top); if (q > 1.15) break; // q: 0 = Boden, 1 = Spitze
-          const mid = W / 2 + Math.sin(T * 7 - q * 4.2 + sd) * W * 0.11 * q + Math.sin(T * 13 - q * 7) * W * 0.04 * q; // S-Schwung
-          const hw = W * (front ? 0.46 : 0.45) * (q < 0.16 ? 0.82 + q * 1.1 : Math.max(0.04, 1 - ((q - 0.16) / 0.99) ** 1.25)); // Bauch unten, Spitze oben
-          for (let i = 0; i < W; i++) {
-            const u = Math.abs(i + 0.5 - mid) / hw; if (u >= 1.25) continue;
-            const base = (1 - u * u) * (1.05 - q * 0.72) - out * (1.25 - q * 0.45), amp = 0.75 + q * 1.15; if (base + amp * 0.5 < 0.1) continue; // hier kann nichts brennen
-            const n = fnoise(i * 0.15 + sd, j * 0.085 - T * 6.2) * 0.68 + fnoise(i * 0.33 + sd + 40, j * 0.19 - T * 10.5) * 0.32; // Rauschen steigt auf
-            let v = base + (n - 0.5) * amp;
-            if (front) v -= 0.16 + 0.3 * Math.max(0, 1 - u * 1.3) * Math.min(1, q * 2.2); // vorn in der Mitte offen: Kartenbild bleibt sichtbar
-            v -= Math.max(0, (j - H + 9) / 9); if (v < 0.1) continue; // läuft oben weich aus, keine Kante
-            const c = FLAME[v > 0.86 ? 0 : v > 0.66 ? 1 : v > 0.47 ? 2 : v > 0.31 ? 3 : v > 0.19 ? 4 : 5], k = ((H - 1 - j) * W + i) * 4;
-            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
-          }
-        }
-        L.c.putImageData(L.im, 0, 0);
-      }
-      const gl = (o.big ? 1 : 0.75) * Math.min(1, p / 0.08) * (1 - out), h = o.H * 0.4;
-      if (!front) { // Feuerschein hinter der Karte und am Boden
-        const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
-        for (const [k, a] of [[0.78, 0.1], [0.58, 0.13], [0.4, 0.16]]) { g.globalAlpha = a * gl * (0.9 + 0.1 * Math.sin(t * 31 + o.seed)); this.disc(x, y - h * 0.8, W * k, '#ff6a1a', h * (0.5 + k)); this.disc(x, y, W * k, '#ff8a2c', W * k * 0.38); }
-        g.globalCompositeOperation = op; g.globalAlpha = 1;
-      } else if (Math.random() < (o.big ? 0.75 : 0.4) * (1 - out * 0.6)) this.part(x + (Math.random() - 0.5) * W * 0.7, y - 8 - Math.random() * o.H * 0.5, (Math.random() - 0.5) * 22, -30 - Math.random() * 45, 0.5 + Math.random() * 0.5, ['#ffd23f', '#ff8a1f', '#e8401a'][Math.floor(Math.random() * 3)], 1, -20); // Funken
-      g.drawImage(L.cv, x - Math.floor(W / 2), y - H);
+      PT().flame(this, o, p, t, front); this.ctx.globalAlpha = 1;
+      if (front && Math.random() < (o.big ? 0.75 : 0.4) * (1 - Math.max(0, (p - 0.6) / 0.4) * 0.6)) this.part(o.x + (Math.random() - 0.5) * o.W * 0.7, o.y - 8 - Math.random() * o.H * 0.5, (Math.random() - 0.5) * 22, -30 - Math.random() * 45, 0.5 + Math.random() * 0.5, ['#ffd23f', '#ff8a1f', '#e8401a'][Math.floor(Math.random() * 3)], 1, -20); // Funken
     }
     drawStrike(s, t) {
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return;
-      const nu = FX() && FX().strike[s.vis]; if (nu) { nu(this, s, t, p); this.ctx.globalAlpha = 1; return; }
-      const P = this.P(s.k), x = s.x, y = s.y, r = s.r || 12, g = this.ctx, inv = 1 - p;
-      switch (s.vis) {
-        case 'boom': {
-          if (p < 0.55) { const q = p / 0.55; this.disc(x, y - 4, r * (0.3 + q * 0.9), q < 0.5 ? P[1] : P[2], r * (0.3 + q * 0.9) * 0.75); this.disc(x, y - 4, r * (0.2 + q * 0.5) * (1 - q), P[0], r * 0.5 * (1 - q)); }
-          this.ringPx(x, y, r * (0.4 + p * 0.8), r * (0.4 + p * 0.8) * 0.6, p < 0.5 ? P[0] : P[3], 1.2);
-          if (p > 0.4) { for (let i = 0; i < 18; i++) { const a = i * 2.4 + s.seed, rr = r * 0.6 * ((i % 5) / 5 + 0.3); if ((i + Math.floor(t * 12)) % 3) this.R(i % 2 ? '#4a3a3a' : '#2e2630', x + Math.cos(a) * rr, y - 6 - (p - 0.4) * 30 + Math.sin(a) * rr * 0.5, 2, 2); } }
-          break;
-        }
-        case 'waterPop': { // Wasserball zerplatzt: Krone aus Tropfen, Ring am Boden
-          const q = 1 - inv * inv; if (p < 0.3) this.disc(x, y - 8, r * (0.5 + p), p < 0.12 ? '#ffffff' : P[1]);
-          g.globalAlpha = 0.5 * inv; this.disc(x, y, r * q, P[2], r * q * 0.6); g.globalAlpha = 1;
-          for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + s.seed, rr = r * q, h = 6 + Math.sin(p * Math.PI) * (12 + i * 5 % 7), fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * 0.6 - h * (1 - p * 0.6); this.R(i % 3 ? P[1] : P[0], fx - 1, fy - 1, inv > 0.5 ? 3 : 2, inv > 0.5 ? 4 : 2); }
-          this.ringPx(x, y, r * (0.4 + q * 0.6), r * (0.4 + q * 0.6) * 0.6, P[0], inv);
-          break;
-        }
-        case 'nova': {
-          const rr = r * (0.2 + p * 1.1); this.disc(x, y - 4, rr * 0.7 * inv, P[0], rr * 0.5 * inv);
-          for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * 0.6, h = 2 + ((i * 7 + Math.floor(t * 20)) % 4); for (let k = 0; k < h; k++) this.R([P[3], P[2], P[1], P[0]][Math.min(3, k)], fx, fy - k); }
-          break;
-        }
-        case 'tsunami': {
-          if (p < 0.55) { const q = p / 0.55, h = 55 * q, w = r * 0.9; for (let i = -w; i <= w; i++) { const hh = h * (1 - Math.abs(i / w) ** 2) + Math.sin(i * 0.5 + t * 20) * 2; this.R(P[2], x + i, y - hh, 1, hh); this.R(P[0], x + i, y - hh, 1, 2); this.R(P[3], x + i, y - 2, 1, 2); } }
-          else { const q = (p - 0.55) / 0.45; this.ringPx(x, y, r * (0.5 + q), r * (0.5 + q) * 0.6, P[0], 1.4); this.ringPx(x, y, r * (0.3 + q * 0.8), r * (0.3 + q * 0.8) * 0.6, P[2], 1.2); this.disc(x, y, r * 0.8 * (1 - q), P[2] + '88', r * 0.5 * (1 - q)); }
-          break;
-        }
-        case 'erupt': { // Lavafontäne aus dem Krater, Druckring am Boden
-          const top = y - 28;
-          if (p < 0.65) { const q = Math.min(1, p / 0.15), hh = 70 * q * (1 - Math.max(0, p - 0.4) / 0.25 * 0.6); for (let k = 0; k < hh; k++) { const w = 3 + k * 0.08 + Math.sin(k * 0.5 + t * 30); for (let qq = -w; qq <= w; qq++) { const a = Math.abs(qq) / w; this.R(a < 0.3 ? '#fff36b' : a < 0.7 ? '#ffb02e' : '#ff6a1f', x + qq, top - k); } } this.disc(x, top - hh, 6 * (1 - p), '#fff36b', 4 * (1 - p)); }
-          this.ringPx(x, y, r * (0.5 + p * 1.2), r * (0.5 + p * 1.2) * 0.6, p < 0.4 ? '#ffb02e' : '#a8240f', 1.3);
-          break;
-        }
-        case 'levitate': { // Ringe steigen vom Boden auf, Lichtsäule
-          for (let i = 0; i < 4; i++) { const q = (p * 1.4 + i * 0.25) % 1, rr = r * (1 - q * 0.5); this.ringPx(x, y - q * 40, rr, rr * 0.5, i % 2 ? P[1] : P[0], 1.2); }
-          if (p < 0.5) { const g = this.ctx; g.globalAlpha = 0.35 * (1 - p * 2); this.R(P[1], x - r * 0.6, y - 46, r * 1.2, 46); g.globalAlpha = 1; }
-          break;
-        }
-        case 'stormBolt': {
-          if (p < 0.55 && Math.floor(t * 40) % 3) { this.boltPx(s.cx, s.cy + 4, x, y - 4, P, 2, s.seed + Math.floor(t * 25)); if (p < 0.2) this.boltPx(s.cx + 6, s.cy + 4, x + (s.seed % 8) - 4, (s.cy + y) / 2, P, 1, s.seed + 3); }
-          this.ringPx(x, y, 9 * p + 2, (9 * p + 2) * 0.55, P[1], 1.2);
-          if (p < 0.25) this.disc(x, y - 3, 5 * (1 - p / 0.25), '#ffffff', 3);
-          break;
-        }
-        case 'thunder': case 'bolt': {
-          if (p < 0.6 && Math.floor(t * 30) % 3) this.boltPx(x + Math.sin(s.seed) * 10, 0, x, y - 6, P, s.vis === 'thunder' ? 3 : 1, s.seed + Math.floor(t * 20));
-          this.ringPx(x, y, r * p * 1.2, r * p * 0.7, P[1], 1.2);
-          if (s.vis === 'thunder' && p < 0.3) this.disc(x, y - 4, 6 * (1 - p / 0.3), P[0], 4);
-          break;
-        }
-        case 'mindRing': case 'sound': case 'darkPulse': {
-          if (s.vis === 'darkPulse') { g.globalAlpha = 0.45 * inv; this.disc(x, y - 2, r * p, '#150820', r * p * 0.6); g.globalAlpha = 1; }
-          for (let i = 0; i < 3; i++) { const q = p * 1.4 - i * 0.2; if (q <= 0 || q > 1) continue; this.ringPx(x, y - 4, r * q, r * q * 0.62, i % 2 ? P[1] : P[2], 1.3); }
-          if (s.vis === 'sound') for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + p; for (let k = -2; k <= 2; k++) this.R(P[0], x + Math.cos(a + k * 0.08) * r * p * 0.8, y - 4 + Math.sin(a + k * 0.08) * r * p * 0.5); }
-          break;
-        }
-        case 'slam': case 'hammerHit': case 'quake': case 'dust': case 'gigaPunch': {
-          const big = s.vis !== 'dust';
-          this.ringPx(x, y, r * (0.3 + p), r * (0.3 + p) * 0.55, '#b0906a', 1.2);
-          if (big) this.ringPx(x, y, r * (0.15 + p * 0.7), r * (0.15 + p * 0.7) * 0.55, s.vis === 'slam' ? P[1] : '#e8dcc0', 1);
-          if (big && p < 0.8) for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + (s.seed % 6), L = r * Math.min(1, p * 2.5); let cx = x, cy = y; for (let k = 0; k < L; k += 2) { cx += Math.cos(a + Math.sin(k + i) * 0.4) * 2; cy += Math.sin(a + Math.sin(k + i) * 0.4) * 1.2; this.R('#1a1420', cx, cy); } }
-          if (s.vis === 'hammerHit' && p < 0.5) this.sprite(HAMMER, x - 18, y - 22, { a: '#e8ecf4', b: '#aab2c4', c: '#5a6074', d: '#7a4a20', e: '#ffd23f' }, 2);
-          if (s.vis === 'gigaPunch' && p < 0.55) this.sprite(FIST, x - 16, y - 34 - (1 - p) * 6, { a: '#ffe0b0', b: '#c8843f', c: '#6a3a1a', d: '#ffffff' }, 2);
-          break;
-        }
-        case 'moonRay': { // Mondsegen: breiter weißer Strahl vom Mond bis zum Boden, danach verblasst beides
-          const fade = p < 0.55 ? 1 : (1 - p) / 0.45, w = r * Math.min(1, 0.4 + p * 6) * (p < 0.55 ? 1 : 0.3 + 0.7 * fade), top = this.moonY(y), wob = Math.sin(t * 50) * 1;
-          for (const [k, c, a] of [[1.25, '#b8c8ff', 0.3], [1, '#dfe8ff', 0.6], [0.72, '#ffffff', 0.95]]) { g.globalAlpha = a * fade; for (let Y = top; Y < y; Y += 2) { const v = (Y - top) / Math.max(1, y - top); this.R(c, x - (w * k + wob) * (0.7 + 0.3 * v), Y, (w * k + wob) * 2 * (0.7 + 0.3 * v), 2); } this.disc(x, y, w * k, c, w * k * 0.75); }
-          this.bigMoon(x, 1, t, y, fade, false); g.globalAlpha = fade;
-          for (let i = 0; i < 3; i++) { const v = (p * 2 + i / 3) % 1; g.globalAlpha = fade * (1 - v); this.ringPx(x, y, r * (0.6 + v), r * (0.6 + v) * 0.75, i % 2 ? '#ffd0ee' : '#ffffff', 1.2); }
-          for (let i = 0; i < 12; i++) { const v = (t * 1.3 + i * 0.29) % 1; g.globalAlpha = fade * (1 - v); this.R(i % 3 ? '#ffffff' : '#ffd0ee', x + Math.sin(i * 2.7) * r * 1.2, y - v * 60, 2, 2); }
-          g.globalAlpha = 1; break;
-        }
-        case 'pillar': case 'moonbeam': {
-          const w = r * (s.vis === 'pillar' ? 0.7 : 0.6) * (p < 0.6 ? 1 : (1 - p) / 0.4);
-          g.globalAlpha = 0.85; this.R(P[2], x - w, 0, w * 2, y); this.R(P[1], x - w * 0.6, 0, w * 1.2, y); this.R(P[0], x - w * 0.25, 0, Math.max(1, w * 0.5), y); g.globalAlpha = 1;
-          this.ringPx(x, y, r * (0.6 + p * 0.6), r * (0.6 + p * 0.6) * 0.6, P[0], 1.2);
-          if (s.vis === 'moonbeam') { this.disc(x, 16, 7, '#fff6c8'); this.disc(x + 3, 14, 6, '#0a0a22'); }
-          break;
-        }
-        case 'hands': {
-          for (let i = 0; i < 4; i++) { const hx = x - 10 + i * 7 + Math.sin(i * 3 + s.seed) * 2, h = Math.min(1, p * 3) * (12 + i % 2 * 4) * (p > 0.75 ? (1 - p) / 0.25 : 1); if (h < 1) continue;
-            this.R('#150820', hx, y - h, 3, h); this.R('#4a2280', hx + 1, y - h, 1, h); this.R('#150820', hx - 1, y - h - 2, 1, 3); this.R('#150820', hx + 1, y - h - 3, 1, 3); this.R('#150820', hx + 3, y - h - 2, 1, 3); this.R('#c9a8ff', hx + 1, y - h - 3); }
-          this.ringPx(x, y, r, r * 0.5, '#4a2280');
-          break;
-        }
-        case 'crowPeck': case 'claws': {
-          for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3 - i * 0.35); if (q <= 0) continue; const x0 = x - 11 + i * 7, y0 = y - 28; for (let k = 0; k < q * 26; k++) { this.R('#150820', x0 + k * 0.6 - 1, y0 + k, 4, 1); this.R('#8a4dff', x0 + k * 0.6, y0 + k, 2, 1); this.R('#e0ccff', x0 + k * 0.6 + 1, y0 + k); } }
-          break;
-        }
-        case 'sparks': { if (p < 0.8) this.sprite(SWORD, x - 5, y - 20, { a: '#ffffff', b: '#c8d0e0', c: '#6a7088', d: '#ffd23f', e: '#7a4a20' }, 2); this.ringPx(x, y, 6 * p + 2, 3 * p + 1, '#c8d0e0'); break; }
-        case 'glitter': {
-          for (let i = 0; i < 14; i++) { const a = i * 2.39 + s.seed, rr = r * Math.sqrt((i + 1) / 14), sx = x + Math.cos(a) * rr, sy = y - 6 + Math.sin(a) * rr * 0.6 - p * 10; if ((i + Math.floor(t * 14)) % 3 === 0) continue; this.R(i % 3 ? P[1] : '#ffffff', sx, sy); if (i % 4 === 0) { this.R(P[0], sx - 1, sy); this.R(P[0], sx + 1, sy); this.R(P[0], sx, sy - 1); this.R(P[0], sx, sy + 1); } }
-          for (let i = 0; i < 3; i++) this.sprite(HEART, x - 10 + i * 8, y - 14 - p * 18 - i * 2, { 1: '#ff6fc0' });
-          break;
-        }
-        case 'leafStorm': {
-          for (let i = 0; i < 22; i++) { const a = t * 9 + i * 0.9, rr = r * (0.3 + (i % 7) / 9), lx = x + Math.cos(a) * rr, ly = y - 6 - (i % 5) * 3 + Math.sin(a) * rr * 0.5; this.R(i % 2 ? P[2] : P[1], lx, ly, 2, 1); this.R(P[3], lx + 1, ly + 1); }
-          break;
-        }
-        case 'vineWhip': {
-          const ax = s.ax, ay = s.ay - 10, L = Math.min(1, p * 2.5) * Math.hypot(x - ax, y - 10 - ay), ux = s.ux, uy = s.uy;
-          for (let k = 0; k < L; k++) { const wx = ax + ux * k + -uy * Math.sin(k * 0.4 + t * 30) * 2, wy = ay + uy * k + ux * Math.sin(k * 0.4 + t * 30) * 2; this.R(P[3], wx, wy, 2, 2); if (k % 5 === 2) this.R(P[1], wx + 1, wy - 1, 2, 1); }
-          break;
-        }
-        case 'punch': case 'tackle': {
-          if (p < 0.5 && s.vis === 'punch') this.sprite(FIST, x - 8 - s.ux * 6, y - 22, { a: '#ffe0b0', b: '#c8843f', c: '#6a3a1a', d: '#ffffff' });
-          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l0 = 6 + p * 8, l1 = l0 + 5; this.linePx(x + Math.cos(a) * l0, y - 12 + Math.sin(a) * l0, x + Math.cos(a) * l1, y - 12 + Math.sin(a) * l1, i % 2 ? P[0] : '#ffffff'); }
-          this.ringPx(x, y - 12, 4 + p * 12, 3 + p * 8, P[1]);
-          break;
-        }
-        case 'swing': { for (let k = 0; k < 14; k++) { const a = -2.2 + (k / 14) * 2.4 * Math.min(1, p * 3) , rr = 14; this.R(k > 10 ? '#ffffff' : P[1], x + Math.cos(a) * rr, y - 12 + Math.sin(a) * rr * 0.8, 2, 1); } break; }
-        case 'triSlash': {
-          for (let i = 0; i < 3; i++) { const q = Math.min(1, p * 3.5 - i * 0.3); if (q <= 0) continue; const m = s.def && s.def.claw && s.alt ? -1 : 1, x0 = x + m * (i * 6 - 9), y0 = y - 24; for (let k = 0; k < q * 20; k++) { this.R(i % 2 ? '#ff9a3c' : '#8a4dff', x0 + m * k * 0.5 - 1, y0 + k, 3, 1); this.R('#ffd27a', x0 + m * k * 0.5, y0 + k); } } // Kratzfurie: abwechselnd von links und rechts
-          break;
-        }
-        case 'bearSnap': { // Bärenfalle schnappt zu; beim Volltreffer groß über die ganze Karte
-          const c = Math.min(1, p / 0.22), w = s.big ? 25 : 15; g.globalAlpha = Math.min(1, inv * 2.5); this.bearJaws(x, y + 1, w, c);
-          if (p > 0.2 && p < 0.5) for (let i = 0; i < (s.big ? 14 : 7); i++) { const a = -Math.PI * (i + 0.5) / (s.big ? 14 : 7), l = w * (1 + p * 1.6); this.linePx(x + Math.cos(a) * l, y - 8 + Math.sin(a) * l, x + Math.cos(a) * (l + 5), y - 8 + Math.sin(a) * (l + 5), s.big ? (i % 2 ? '#ff4d4d' : '#ffe0a0') : '#ffffff'); }
-          g.globalAlpha = 1; break;
-        }
-        case 'taunt': { // Verhöhner: rot-violette Schallwellen und Zacken laufen bis an den Rand des Radius
-          for (let i = 0; i < 3; i++) { const q = p * 1.5 - i * 0.22; if (q <= 0 || q > 1) continue; g.globalAlpha = Math.min(1, (1 - q) * 2.2); const n = Math.round(r * 5); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, z = r * q + (Math.floor(j / 6) % 2 ? 3 : 0); this.R(['#ff3a5a', '#c22cff', '#4a2280'][i], x + Math.cos(a) * z, y + Math.sin(a) * z * 0.75, 2, 2); } }
-          g.globalAlpha = 0.25 * inv; this.disc(x, y, r, '#8a1f5a', r * 0.75); g.globalAlpha = 1; break;
-        }
-        case 'counterHit': { // Konter: große Faust schießt nach vorn, Druckwelle im Kegel, Risse und Brocken
-          const L = s.len, h = Math.min(1, (s.lost || 0) / 0.5), q = Math.min(1, p / 0.28), e = 1 - (1 - q) * (1 - q), ax = s.ax, ay = s.ay, D = s.dir, cs = Math.cos(D), sn = Math.sin(D) * 0.75, C = ['#fff6c8', '#ffb03a', '#e0461a', '#4a0a08'];
-          g.globalAlpha = Math.min(1, inv * 1.8);
-          for (let i = 0; i < 4; i++) { const R = L * Math.min(1, p * 2.6 - i * 0.16); if (R <= 6) continue; const n = Math.round(R * 1.6); for (let j = 0; j <= n; j++) { const a = D - s.ang + s.ang * 2 * j / n; this.R(['#ffffff', '#ffd84a', '#ff8a2a', '#b0401a'][i], ax + Math.cos(a) * R, ay - 8 + Math.sin(a) * R * 0.75, 2, 2); } }
-          for (let i = 0; i < 9; i++) { const a = D - s.ang * 0.9 + s.ang * 1.8 * i / 8, R0 = L * 0.35, R1 = L * (0.7 + 0.35 * e); for (let k = R0; k < R1; k += 2) if ((k + i * 3) % 7 < 5) this.R(i % 2 ? '#ffffff' : '#ffd84a', ax + Math.cos(a) * k, ay - 10 + Math.sin(a) * k * 0.75, 2, 1); } // Tempostriche
-          if (p < 0.6) this.fistPx(ax + cs * L * (0.25 + 0.55 * e), ay - 13 + sn * L * (0.25 + 0.55 * e), 15 + h * 12, cs < 0 ? -1 : 1, p < 0.1 ? ['#ffffff', '#ffffff', '#fff6c8', C[3]] : C);
-          for (let i = 0; i < 12 + h * 10; i++) { const a = D - s.ang + s.ang * 2 * ((i * 0.37) % 1), R = L * (0.4 + e * 0.6 * ((i * 0.61) % 1 + 0.3)), z = Math.sin(p * Math.PI) * (6 + (i * 5) % 14); this.R('#4a2a18', ax + Math.cos(a) * R, ay + Math.sin(a) * R * 0.75 - z, 3, 3); this.R('#b0906a', ax + Math.cos(a) * R, ay + Math.sin(a) * R * 0.75 - z, 2, 1); }
-          g.globalAlpha = 1; break;
-        }
-        case 'mirHit': { this.ringPx(x, y - 13, 3 + p * 13, 3 + p * 12, '#ffffff', 1); g.globalAlpha = inv; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, l = 4 + p * 12; for (let k = 0; k < 4; k++) this.R(k % 2 ? '#ffc2f4' : '#ffffff', x + Math.cos(a) * (l + k * 1.5), y - 13 + Math.sin(a) * (l + k * 1.5), 1, 1); } g.globalAlpha = 1; break; }
-        case 'mirPop': { g.globalAlpha = inv; for (let i = 0; i < 3; i++) this.ringPx(x, y - 13, r * (1 + p * (0.5 + i * 0.25)), r * 0.92 * (1 + p * (0.5 + i * 0.25)), ['#ffffff', '#ffc2f4', '#9fe7ff'][i], 1); g.globalAlpha = 1; break; }
-        case 'magBoom': { // Magnetsalve schlägt ein: Lichtblitz, rote und blaue Druckringe, Stahlsplitter
-          const q = Math.sqrt(p); if (p < 0.3) { g.globalAlpha = 0.85; this.disc(x, y - 6, r * (0.35 + p * 1.6), '#ffffff', r * (0.35 + p * 1.6) * 0.75); g.globalAlpha = 1; }
-          g.globalAlpha = 0.3 * inv; this.disc(x, y, r * q, '#5ab0ff', r * q * 0.75); g.globalAlpha = Math.min(1, inv * 1.6);
-          for (let i = 0; i < 3; i++) { const R = r * Math.min(1, q * (1.05 - i * 0.18)); this.ringPx(x, y, R, R * 0.75, ['#ffffff', '#ff5a5a', '#5ab0ff'][i], 1.6); this.ringPx(x, y - 1, R - 1, (R - 1) * 0.75, ['#d8dde8', '#ff8a8a', '#8ac8ff'][i], 1.2); }
-          for (let i = 0, n = 10 + Math.round(r / 3); i < n; i++) { const a = i / n * Math.PI * 2 + (s.seed || 0), R = r * q * (0.55 + 0.45 * ((i * 7) % 5) / 4), h = Math.sin(p * Math.PI) * (8 + (i * 5) % 14); this.R('#20242e', x + Math.cos(a) * R - 1, y + Math.sin(a) * R * 0.75 - h - 1, 5, 4); this.R(i % 3 ? '#b8c0d0' : '#ffffff', x + Math.cos(a) * R, y + Math.sin(a) * R * 0.75 - h, 3, 2); }
-          g.globalAlpha = 1; break;
-        }
-        case 'beamPsy': { // Psystrahl: schmaler Strahl in Wellenform, läuft schnell vor und zieht sich dann aus
-          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1, ux = (s.x2 - s.x) / L, uy = (s.y2 - s.y) / L, head = Math.min(1, p / 0.35) * L, tail = Math.max(0, (p - 0.55) / 0.45) * L;
-          const wv = k => Math.sin(k * 0.24 - t * 26) * 6 * Math.min(1, (k + 2) / 14), at = (k, o) => [s.x + ux * k - uy * o, s.y - 12 + uy * k + ux * o];
-          for (const [w, c, al] of [[5, '#6a1fb0', 0.35], [3, '#a03ce8', 1], [1.8, '#ff6ad8', 1], [0.6, '#ffffff', 1]]) { // Schein, Rand, Strahl, Kern
-            g.globalAlpha = al; for (let k = Math.max(8, tail); k <= head; k += 0.7) { const [px, py] = at(k, wv(k)); this.disc(px, py, w, c); }
-          }
-          g.globalAlpha = 0.8; for (let k = Math.max(10, tail); k <= head; k += 5) { const [px, py] = at(k, -wv(k) * 0.8); this.R('#f5a3ff', px, py, 2, 2); } // Gegenwelle aus Funken
-          g.globalAlpha = 1; if (tail < head) { const [hx, hy] = at(head, wv(head)); this.disc(hx, hy, 4 + Math.sin(t * 50), '#ff6ad8'); this.disc(hx, hy, 2.2, '#ffffff'); if (p > 0.3 && p < 0.8) this.ringPx(hx, hy, 5 + p * 14, 4 + p * 10, '#f5a3ff', 0.7); }
-          break;
-        }
-        case 'beamFlame': case 'beamBubble': case 'beamSolar': case 'beamHyper': {
-          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, ox = s.x, oy = s.y - 12, fade = p < 0.7 ? 1 : (1 - p) / 0.3;
-          for (let k = 4; k < L; k += 1) {
-            const cx = ox + ux * k, cy = oy + uy * k;
-            if (s.vis === 'beamFlame') { const w = (1.5 + (k / L) * s.w * 1.2) * fade + Math.sin(k * 0.7 + t * 40) * 1.2; for (let q = -w; q <= w; q += 1) { const a = Math.abs(q) / (w || 1); if (Math.random() < a * 0.35) continue; this.R(a < 0.3 ? P[0] : a < 0.6 ? P[1] : a < 0.85 ? P[2] : P[3], cx - uy * q, cy + ux * q - (k / L) * 3 * Math.sin(t * 30 + q)); } }
-            else if (s.vis === 'beamBubble') { if ((k + Math.floor(t * 40)) % 7 === 0) { const off = Math.sin(k + s.seed) * s.w * 0.6; this.ringPx(cx - uy * off, cy + ux * off, 2, 2, P[0]); this.R(P[1], cx - uy * off, cy + ux * off); } }
-            else { const w = s.w * 0.5 * fade * (1 + Math.sin(k * 0.3 + t * 30) * 0.1); this.R(P[3], cx - uy * w, cy + ux * w, 1, 1); this.R(P[3], cx + uy * w, cy - ux * w, 1, 1); for (let q = -w * 0.8; q <= w * 0.8; q += 1) this.R(Math.abs(q) < w * 0.3 ? P[0] : P[1], cx - uy * q, cy + ux * q); if (s.vis === 'beamHyper' && k % 14 === Math.floor(t * 60) % 14) this.ringPx(cx, cy, w + 2, w + 2, '#ffffff'); }
-          }
-          break;
-        }
-        case 'fireDash': case 'phantomDash': case 'ramDash': { // Sturmangriff: Spur, Nachbilder, Speedlines
-          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, fade = 1 - p;
-          if (s.vis === 'fireDash') for (let k = 0; k < L; k += 2) { const h = (6 + Math.sin(k * 0.5 + t * 30) * 3) * fade * (0.4 + 0.6 * k / L); for (let j = 0; j < h; j++) this.R(j < h * 0.3 ? '#ffb02e' : j < h * 0.7 ? '#ff6a1f' : '#a8240f', s.x + ux * k - uy * Math.sin(k + j) * 2, s.y + uy * k - j, 1, 1); }
-          if (s.vis === 'phantomDash') for (let i = 0; i < 4; i++) { const q = (i + 1) / 5, gx = s.x + ux * L * q, gy = s.y - 12 + uy * L * q; const g2 = this.ctx; g2.globalAlpha = 0.45 * fade * (1 - i * 0.15); this.R('#8a4dff', gx - 15, gy - 12, 30, 24); this.R('#150820', gx - 13, gy - 10, 26, 20); g2.globalAlpha = 1; }
-          if (s.vis === 'ramDash') { for (let k = 0; k < L; k += 3) this.R(k % 6 ? '#8c94a8' : '#ffffff', s.x + ux * k, s.y + uy * k + 1, 2, 1); this.ringPx(s.x2, s.y2 - 10, 6 + p * 16, (6 + p * 16) * 0.7, '#ffffff', 1.2); }
-          for (let i = 0; i < 7; i++) { const q = (i * 0.143 + p * 0.6) % 1, off = (i % 3 - 1) * s.w, cx = s.x + ux * L * q - uy * off, cy = s.y - 12 + uy * L * q + ux * off; this.linePx(cx, cy, cx - ux * 12, cy - uy * 12, s.vis === 'phantomDash' ? '#c9a8ff' : '#ffffff'); }
-          break;
-        }
-        case 'tentacles': { // Tentakel schießen aus dem Boden und umschlingen
-          const rise = p < 0.25 ? p / 0.25 : p > 0.8 ? (1 - p) / 0.2 : 1;
-          this.disc(x, y, r * 0.8, '#1f4fa8', r * 0.4);
-          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, bx = x + Math.cos(a) * r * 0.7, by = y + Math.sin(a) * r * 0.35, h = rise * (16 + (i % 3) * 5);
-            for (let k = 0; k < h; k++) { const sw = Math.sin(k * 0.3 + t * 8 + i) * (3 + k * 0.15) * (1 - k / (h + 1) * 0.3), tx = bx + sw - Math.cos(a) * k * 0.25, ty = by - k; this.R('#1f4fa8', tx - 1, ty, 4, 1); this.R(k % 4 < 2 ? '#3fa7ff' : '#8fd3ff', tx, ty, 2, 1); if (k % 5 === 2) this.R('#e6f7ff', tx + 2, ty); } }
-          break;
-        }
-        case 'bloom': { // Riesenblüte öffnet sich
-          const o = Math.min(1, p / 0.35), wil = p > 0.75 ? (1 - p) / 0.25 : 1, R0 = r * 0.75 * o;
-          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + p * 0.6; for (let k = 0; k < R0; k++) { const w = Math.sin(k / R0 * Math.PI) * 5 * wil; for (let j = -w; j <= w; j++) this.R(k > R0 * 0.7 ? '#ffc2e8' : '#ff8fd0', x + Math.cos(a) * k - Math.sin(a) * j, y - 6 + (Math.sin(a) * k + Math.cos(a) * j) * 0.55); } }
-          this.disc(x, y - 6, 5 * o, '#fff36b', 3 * o); this.disc(x, y - 6, 2 * o, '#ffb02e', 1.5 * o);
-          break;
-        }
-        case 'psyHammer': { // riesiger Psycho-Hammer schwingt einmal ringsum und kracht auf den Boden
-          const sw = Math.min(1, p / 0.45), ang = -2.8 + sw * Math.PI * 2.1, len = 14 + r * 0.8;
-          if (p < 0.55) { this.psyHammerPx(x, y - 16, ang, len, P, t, 1); for (let k = 1; k < 6; k++) { const g2 = this.ctx; g2.globalAlpha = 0.18 * (6 - k) / 6; this.psyHammerPx(x, y - 16, ang - k * 0.22, len, P, t, 0); g2.globalAlpha = 1; } }
-          else { const q = (p - 0.55) / 0.45; this.psyHammerPx(x, y - 16, 0.25, len, P, t, 1); this.ringPx(x + len * 0.9, y + 2, 6 + q * r, (6 + q * r) * 0.55, q < 0.5 ? '#ffffff' : P[2], 1.4); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + s.seed; this.linePx(x + len * 0.9, y + 2, x + len * 0.9 + Math.cos(a) * 14 * q, y + 2 + Math.sin(a) * 7 * q, '#4a3a2a'); } }
-          this.ringPx(x, y, r * sw, r * sw * 0.6, P[1], 0.8);
-          break;
-        }
-        case 'jaws': { // Kiefer schnappt zu (Käferbiss, Giftzahn, Kiemenbiss, Hyperzahn)
-          const c = Math.min(1, p / 0.4), gap = 11 * (1 - c), col = /^Gift/.test(s.def?.n || '') ? ['#e6c8ff', '#8a4dff'] : ['#ffffff', P[2]];
-          this.R(col[1], x - 12, y - 27 - gap, 24, 3); this.R(col[1], x - 12, y - 3 + gap, 24, 3);
-          for (let i = -3; i <= 3; i++) { const l = i % 2 ? 5 : 8, fx = x + i * 3.4; for (let j = 0; j < l; j++) { const w = Math.max(1, 3 - Math.floor(j / 3)); this.R(col[0], fx - w / 2, y - 24 - gap + j, w, 1); this.R(col[0], fx - w / 2, y - 4 + gap - j, w, 1); } }
-          break;
-        }
-        case 'aura': { // Aurasphäre zerplatzt
-          const q = Math.min(1, p * 2.2); g.globalAlpha = 0.75 * (1 - p); this.disc(x, y - 8, r * q, '#2a6aff', r * q * 0.8); this.disc(x, y - 8, r * q * 0.65, '#7ac8ff', r * q * 0.52); g.globalAlpha = 1;
-          if (p < 0.3) this.disc(x, y - 8, r * 0.5 * (1 - p / 0.3), '#ffffff');
-          this.ringPx(x, y - 4, r * (0.3 + p * 0.8), r * (0.3 + p * 0.8) * 0.65, '#d8f4ff', 1.2); this.ringPx(x, y - 4, r * (0.15 + p * 0.7), r * (0.15 + p * 0.7) * 0.65, '#4aa8ff', 1);
-          break;
-        }
-        case 'sludge': { // Matschbombe: Giftklumpen zerplatzt
-          g.globalAlpha = 0.55 * (1 - p); this.disc(x, y - 1, r * Math.min(1, p * 2.4), '#4a1a6a', r * Math.min(1, p * 2.4) * 0.6); g.globalAlpha = 1;
-          for (let i = 0; i < 14; i++) { const a = i * 2.4 + (s.seed || 0), rr = r * Math.min(1, p * 1.8) * (0.4 + (i % 4) * 0.2), h = Math.sin(Math.min(1, p * 1.3) * Math.PI) * (8 + (i % 3) * 5); this.disc(x + Math.cos(a) * rr, y - 4 - h + Math.sin(a) * rr * 0.55, (i % 3 ? 2 : 3) * (1 - p * 0.6), i % 2 ? '#a04de0' : '#6a2a9a'); }
-          if (p < 0.6) for (let i = 0; i < 4; i++) this.ringPx(x - 9 + i * 6, y - 10 - p * 16 - (i % 2) * 4, 2, 2, '#d8a0ff');
-          break;
-        }
-        case 'fangs': { // Kiefer aus Blitzen schnappen zu
-          const c = Math.min(1, p / 0.4), gap = 10 * (1 - c);
-          for (let i = -3; i <= 3; i++) { const fx = x + i * 3; this.linePx(fx, y - 24 - gap, fx + (i % 2), y - 18 - gap, '#fff8b0'); this.linePx(fx, y - 4 + gap, fx + (i % 2), y - 10 + gap, '#fff8b0'); }
-          this.R('#ffe14d', x - 11, y - 25 - gap, 22, 2); this.R('#ffe14d', x - 11, y - 4 + gap, 22, 2);
-          if (c >= 1) this.boltPx(x - 12, y - 14, x + 12, y - 14, PAL.electric, 1, s.seed);
-          break;
-        }
-        case 'spinKick': case 'tailSweep': { // Drehkick bzw. Schweif fegt im Kreis, Speedlines
-          const a = s.seed + p * Math.PI * 3, rr = r * 0.7, col = s.vis === 'tailSweep' ? ['#ff9a3c', '#8a4dff'] : ['#ffffff', '#c8843f'];
-          for (let k = 0; k < 16; k++) { const b = a - k * 0.09, q = 1 - k / 16; this.R(k < 3 ? col[0] : col[1], x + Math.cos(b) * rr, y - 6 + Math.sin(b) * rr * 0.45, q > 0.5 ? 3 : 2, 2); }
-          this.ringPx(x, y, rr, rr * 0.45, '#ffffff55', 0.7);
-          if (s.vis === 'tailSweep') { const tx = x + Math.cos(a) * rr, ty = y - 6 + Math.sin(a) * rr * 0.45; this.disc(tx, ty, 3, '#ff9a3c'); this.R('#ffd27a', tx - 1, ty - 1, 2, 2); }
-          break;
-        }
-        case 'bigSlash': { // riesiger Halbmond-Schnitt (wie Slash-VFX)
-          const c = Math.min(1, p / 0.3), fade = p > 0.5 ? (1 - p) / 0.5 : 1;
-          for (let k = 0; k < 30 * c; k++) { const b = -2.4 + k / 30 * 2.8, w = Math.sin(k / 30 * Math.PI) * 4 * fade; for (let j = 0; j <= w; j++) this.R(j < w * 0.4 ? '#ffffff' : j < w * 0.8 ? '#d8dde8' : '#8c94a8', x + Math.cos(b) * (18 - j), y - 12 + Math.sin(b) * (14 - j)); }
-          break;
-        }
-        case 'blazeBig': case 'blazeSmall': { // Zündung: Feuerring läuft am Boden auseinander (Flamme selbst: drawFlame)
-          const big = s.vis === 'blazeBig', q = p / 0.28; if (q >= 1) break;
-          const rr = (big ? 34 : 22) * (0.3 + 0.7 * Math.sqrt(q));
-          for (let i = 0, n = big ? 44 : 28; i < n; i++) { const a = i / n * Math.PI * 2, h = Math.round((1 - q) * (big ? 7 : 4) * (0.5 + 0.5 * Math.abs(Math.sin(i * 2.7 + s.seed)))); for (let k = 0; k <= h; k++) this.R(k < h * 0.4 ? '#fff6c8' : k < h * 0.75 ? '#ffc12e' : '#f0561a', x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.4 - k); }
-          break;
-        }
-        case 'soulChain': { // Ketten fahren von links und rechts ins Bild auf die Karte, halten sie, lösen sich am Ende
-          const f = s.f, d = s.def || {}, tot = (d.chain || 0.35) + (d.split || 1), now = p * tot;
-          if (!f) break;
-          const tx = f.x, ty = f.y - 16, V = this.view || { x: 0, w: 216 }, in1 = Math.min(1, now / (d.chain || 0.35)), out = now > tot - 0.15 ? (tot - now) / 0.15 : 1;
-          const gap = now > (d.chain || 0.35) ? 7 : 0;
-          g.globalAlpha = Math.max(0, out);
-          this.chainPx(V.x - 4, ty - 30, tx - 4 - gap, ty, in1, t); this.chainPx(V.x + V.w + 4, ty - 26, tx + 4 + gap, ty, in1, t);
-          this.chainPx(V.x - 4, ty + 24, tx - 4 - gap, ty + 6, in1, t + 1); this.chainPx(V.x + V.w + 4, ty + 28, tx + 4 + gap, ty + 6, in1, t + 1);
-          if (in1 >= 1) { g.globalAlpha = 0.35 * out; this.disc(tx, f.y, 16, '#8a2aff', 9); }
-          g.globalAlpha = 1;
-          break;
-        }
-        case 'soulSnap': { // Karte schnappt zusammen: lila Schockwelle
-          this.ringPx(x, y - 14, 4 + p * 26, (4 + p * 26) * 0.7, p < 0.5 ? '#ffe0ff' : '#d45bff', 1.4);
-          if (p < 0.3) { g.globalAlpha = 1 - p / 0.3; this.disc(x, y - 14, 10, '#f5a3ff', 8); g.globalAlpha = 1; }
-          break;
-        }
-        case 'fortress': { // Eisenfestung: Stahlplatten schießen aus dem Boden, schließen sich zur Kuppel, Lichtreflex läuft drüber, dann fliegen sie auseinander
-          const rise = Math.min(1, p / 0.25), burst = p > 0.7 ? (p - 0.7) / 0.3 : 0, n = 10, R0 = r * 0.75;
-          this.ringPx(x, y, r * (0.4 + p), r * (0.4 + p) * 0.55, '#b0b8c8', 1.2);
-          for (let i = 0; i < n; i++) {
-            const a = i / n * Math.PI * 2, back = Math.sin(a) < 0, rr = R0 * (1 + burst * 1.4), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.5, h = Math.round(26 * rise * (1 - burst * 0.6)), lean = Math.round(-Math.cos(a) * 6 * rise * (1 - burst));
-            if (h < 1) continue;
-            g.globalAlpha = (back ? 0.65 : 1) * (1 - burst);
-            for (let k = 0; k < h; k++) { const q = k / h, xx = Math.round(px + lean * q); this.R('#4a5064', xx - 4, Math.round(py - k), 8, 1); this.R(q > 0.85 ? '#ffffff' : '#c8d0e0', xx - 3, Math.round(py - k), 6, 1); if (k % 6 === 3) this.R('#6a7088', xx - 3, Math.round(py - k), 6, 1); }
-            const sweep = (p * 3 + i / n) % 1; if (sweep < 0.15) this.R('#ffffff', Math.round(px + lean) - 2, Math.round(py - h * (1 - sweep / 0.15)), 4, 3);
-          }
-          g.globalAlpha = 1;
-          break;
-        }
-        case 'solarFall': { // riesiger Strahl knallt herab, Lichtsäule wird breit und verblasst, Glutfleck am Boden
-          const up = Math.min(1, p / 0.12), fade = p > 0.45 ? 1 - (p - 0.45) / 0.55 : 1;
-          g.globalAlpha = 0.55 * fade; this.disc(x, y, r * (0.8 + 0.5 * up), '#fff3a0', r * 0.6 * (0.8 + 0.5 * up)); g.globalAlpha = 1;
-          this.ringPx(x, y, r * (0.4 + p * 1.2), r * (0.4 + p * 1.2) * 0.6, p < 0.4 ? '#ffffff' : '#ffd84a', 1.4);
-          if (fade > 0) this.solarRay(x, y, r * 0.55 * up * (0.6 + 0.4 * fade), fade, t, false);
-          break;
-        }
-        case 'glacier': { // riesiger Eiszapfen schiebt sich ganz heraus, steht kurz und zerbricht
-          const up = Math.min(1, p / 0.3), e = 1 - (1 - up) * (1 - up), brk = p > 0.75 ? (p - 0.75) / 0.25 : 0;
-          g.globalAlpha = 0.5 * (1 - brk); this.disc(x, y, r * (0.6 + 0.5 * e), '#d4f6ff', r * 0.6 * (0.6 + 0.5 * e)); g.globalAlpha = 1;
-          this.ringPx(x, y, r * (0.4 + p * 1.1), r * (0.4 + p * 1.1) * 0.6, p < 0.4 ? '#ffffff' : '#9fe7ff', 1.4);
-          if (brk < 1) { g.globalAlpha = 1 - brk; this.icicle(x, y + brk * 10, (24 + 50 * e) * (1 - brk * 0.4), 13 + 3 * e); g.globalAlpha = 1; }
-          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + s.seed, rr = r * (0.55 + 0.25 * e), h = (6 + (i % 3) * 4) * e * (1 - brk); this.icicle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.55, h, 2 + (i % 2)); }
-          break;
-        }
-        case 'thunderSlash': { // Blitzfäuste: breiter Blitz-Hieb quer übers Ziel (jeder zweite gespiegelt, zusammen ein X), Blitz fährt von oben ein, Entladungen knistern nach
-          const m = s.alt ? 1 : -1, cut = Math.min(1, p / 0.22), f = p > 0.35 ? (1 - p) / 0.65 : 1, cy = y - 14, N = 46, at = q => { const b = (q - 0.5) * 2; return [x + m * b * 25, cy + b * 19 - (1 - b * b) * 7]; };
-          if (p < 0.35) { g.globalAlpha = 1 - p / 0.35; this.boltPx(x + m * -20, Math.max(this.view.y, cy - 120), ...at(0.5), P, 2, s.seed + Math.floor(t * 30)); g.globalAlpha = 1; } // Einschlag von oben
-          g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * f; for (let i = 0; i < N * cut; i += 3) { const q = i / N, [px, py] = at(q); this.disc(px, py, 2 + Math.sin(q * Math.PI) * 9, '#c89a10'); } g.globalCompositeOperation = 'source-over';
-          for (const [c, w] of [['#b08a00', 6.5], ['#ffe14d', 5], ['#fff8b0', 3.2], ['#ffffff', 1.8]]) { g.globalAlpha = f; for (let i = 0; i < N * cut; i++) { const q = i / N, [px, py] = at(q), h = Math.sin(q * Math.PI) * w * (0.35 + 0.65 * f); if (h > 0.4) this.R(c, px, py - h, 2, h * 2); } } // Klinge aus Licht, zu den Enden spitz
-          g.globalAlpha = f; for (let i = 0; i < 4; i++) { const q = 0.12 + i * 0.25; if (q > cut) continue; const [px, py] = at(q), a = s.seed + i * 1.9 + Math.floor(t * 22) * 0.7, L = 10 + (i % 2) * 7; this.boltPx(px, py, px + Math.cos(a) * L, py + Math.sin(a) * L * 0.8, P, 1, s.seed + i + Math.floor(t * 22)); } // Entladungen
-          this.ringPx(x, y, 8 + p * 26, 4 + p * 13, p < 0.5 ? '#ffffff' : '#ffe14d', 0.9);
-          g.globalAlpha = 1; break;
-        }
-        case 'snowCone': { // Pulverschnee: Schneestoß fächert sich auf, Flocken wirbeln, Reif bleibt kurz am Boden
-          const e = 1 - (1 - Math.min(1, p / 0.45)) ** 2, f = p > 0.5 ? (1 - p) / 0.5 : 1, X = s.ax, Y = s.ay, at = (l, a) => [X + Math.cos(s.dir + a) * l, Y + Math.sin(s.dir + a) * l * 0.75];
-          g.fillStyle = '#d4f6ff'; g.globalAlpha = 0.34 * f; g.beginPath(); g.moveTo(X, Y); for (let i = 0; i <= 10; i++) g.lineTo(...at(s.len * e, s.ang * (i / 5 - 1))); g.closePath(); g.fill();
-          g.fillStyle = '#ffffff'; g.globalAlpha = 0.3 * f; g.beginPath(); g.moveTo(X, Y); for (let i = 0; i <= 10; i++) g.lineTo(...at(s.len * e * 0.8, s.ang * 0.62 * (i / 5 - 1))); g.closePath(); g.fill();
-          g.globalAlpha = 0.9 * f; for (let i = 0; i < 9; i++) { const a = s.ang * (i / 4 - 1), [cx, cy] = at(s.len * e * (0.92 + 0.08 * Math.sin(i * 2.3 + s.seed)), a), rr = 3 + (i * 7 % 3); this.disc(cx, cy - 5, rr + 1, '#9fe7ff', rr * 0.8); this.disc(cx, cy - 6, rr, '#ffffff', rr * 0.7); } // Schneewolken an der Front
-          for (let i = 0; i < 44; i++) { const u = (i * 0.618 + s.seed) % 1, l = s.len * Math.min(1, e * (0.35 + 0.65 * u) + p * 0.12), a = s.ang * 0.95 * Math.sin(i * 1.93 + p * 4), [fx, fy] = at(l, a), h = 5 + (i % 6) * 2.4 * (1 - p); this.R(i % 3 ? '#ffffff' : '#9fe7ff', fx, fy - h, i % 4 ? 1 : 2, i % 4 ? 1 : 2); if (i % 9 === 0) { this.R('#ffffff', fx - 2, fy - h, 5, 1); this.R('#ffffff', fx, fy - h - 2, 1, 5); } } // Flocken
-          g.globalAlpha = 1; break;
-        }
-        case 'judgeHit': { // Urteilskraft: Lichtsäule, goldene Ringe, Sternkreuz
-          const q = Math.min(1, p / 0.18), f = 1 - p, H = 118 * (0.55 + 0.45 * q), w = r * 0.62 * f * (0.5 + 0.5 * q);
-          g.globalCompositeOperation = 'lighter';
-          for (const [k, c, al] of [[1, '#c88a1a', 0.35], [0.6, '#ffd86a', 0.45], [0.26, '#ffffff', 0.85]]) { const gr = g.createLinearGradient(0, y - H, 0, y); gr.addColorStop(0, c + '00'); gr.addColorStop(0.55, c); gr.addColorStop(1, c); g.globalAlpha = al * f; g.fillStyle = gr; g.fillRect(x - w * k, y - H, w * 2 * k, H); }
-          g.globalAlpha = 0.5 * f; this.disc(x, y, r * (0.35 + 0.65 * q), '#ffcf4a', r * (0.35 + 0.65 * q) * 0.55); g.globalAlpha = 0.9 * f; this.disc(x, y, r * 0.42 * f, '#ffffff', r * 0.22 * f);
-          g.globalCompositeOperation = 'source-over'; g.globalAlpha = f;
-          this.ringPx(x, y, r * (0.3 + p * 0.95), r * (0.3 + p * 0.95) * 0.58, '#fff6c8', 1.1); this.ringPx(x, y, r * (0.15 + p * 0.75), r * (0.15 + p * 0.75) * 0.58, P[1], 0.8);
-          const L = 20 * Math.sin(Math.min(1, p * 2.2) * Math.PI); for (let i = 0; i < L; i++) { const a = 1 - i / L; g.globalAlpha = a * f; this.R('#ffffff', x - i, y - 9, 1, 1); this.R('#ffffff', x + i, y - 9, 1, 1); this.R('#ffffff', x, y - 9 - i * 1.4, 1, 2); this.R('#ffffff', x, y - 9 + i * 0.6, 1, 1); } // Sternkreuz
-          g.globalAlpha = 1; break;
-        }
-        case 'hailHit': { // Hagelkorn zerplatzt: Stoßring, Eisbrocken hüpfen weg und schmelzen
-          const q = Math.min(1, p / 0.35), melt = p > 0.7 ? (1 - p) / 0.3 : 1;
-          g.globalAlpha = 0.35 * melt; this.disc(x, y, r * (0.4 + 0.5 * q), '#d4f6ff', r * 0.55 * (0.4 + 0.5 * q)); g.globalAlpha = 1;
-          if (q < 1) this.ringPx(x, y, r * (0.2 + q * 0.8), r * (0.2 + q * 0.8) * 0.6, '#ffffff', 1.2);
-          g.globalAlpha = melt;
-          for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + s.seed, e = 1 - (1 - q) * (1 - q), rr = r * (0.35 + (i % 3) * 0.25) * e, bx = x + Math.cos(a) * rr, by = y + Math.sin(a) * rr * 0.55 - Math.abs(Math.sin(q * Math.PI * 2)) * 7 * (1 - q), w = 2 + i % 2; this.R('#2a6a96', bx - 1, by - w, w + 2, w + 1); this.R('#9fe7ff', bx, by - w, w, w); this.R('#ffffff', bx, by - w); }
-          g.globalAlpha = 1;
-          if (p < 0.15) { const f = (0.15 - p) / 0.15; this.disc(x, y - 4, 8 * f, '#ffffff', 6 * f); }
-          break;
-        }
-        case 'shatter': { // Einschlag: Eiszapfen schießen aus dem Boden, Frostring breitet sich aus
-          const grow = Math.min(1, p / 0.2), melt = p > 0.75 ? (1 - p) / 0.25 : 1;
-          g.globalAlpha = 0.45 * melt; this.disc(x, y, r * (0.5 + 0.5 * grow), '#d4f6ff', r * 0.55 * (0.5 + 0.5 * grow)); g.globalAlpha = 1;
-          this.ringPx(x, y, r * (0.3 + p * 0.9), r * (0.3 + p * 0.9) * 0.6, p < 0.5 ? '#ffffff' : '#9fe7ff', 1.2);
-          for (let i = 0; i < 10; i++) {
-            const a = i / 10 * Math.PI * 2 + s.seed, rr = r * (0.35 + (i % 3) * 0.2), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.55, h = (8 + (i % 4) * 5) * grow * melt;
-            for (let k = 0; k < h; k++) { const w = Math.max(0, 2 - k / h * 2); this.R(k > h - 3 ? '#ffffff' : '#9fe7ff', sx - w, sy - k, Math.max(1, w * 2), 1); this.R('#3a8ab8', sx - w - 1, sy - k, 1, 1); }
-          }
-          if (p < 0.3) { const sh = (0.3 - p) / 0.3; this.disc(x, y - 18, 6 * sh, '#ffffff', 4 * sh); }
-          break;
-        }
-        case 'wave': {
-          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, along = L * p, cx = s.x + ux * along, cy = s.y + uy * along, w = s.w;
-          for (let bk = 10; bk >= 0; bk--) for (let q = -w; q <= w; q++) {
-            const px = cx - ux * bk - uy * q, py = cy - uy * bk + ux * q, h = (14 + Math.sin(q * 0.4 + t * 18) * 3) * (1 - bk / 12) * (bk < 2 ? 0.9 : 1);
-            this.R(bk > 6 ? P[3] : P[2], px, py - h, 1, h); if (bk === 1) { this.R(P[0], px, py - h - 1, 1, 2); if ((q + Math.floor(t * 30)) % 4 === 0) this.R('#ffffff', px + ux * 2, py - h - 3); }
-          }
-          for (let k = 0; k < along; k += 3) for (let q = -w; q <= w; q += 4) if ((k + q + Math.floor(t * 20)) % 5 === 0) this.R(P[1], s.x + ux * k - uy * q, s.y + uy * k + ux * q - 1);
-          break;
-        }
-        case 'rift': { // Boden reißt auf, riesige Schattenhände greifen heraus
-          const open = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1, hr = r * 1.1 * open;
-          this.disc(x, y, hr + 2, '#b07bff', (hr + 2) * 0.5); this.disc(x, y, hr, '#150820', hr * 0.5); this.disc(x, y + 1, hr * 0.7, '#000000', hr * 0.32);
-          for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2 + s.seed; for (let k = 0; k < r * 1.6; k += 2) this.R(k % 6 < 2 ? '#8a4dff' : '#150820', x + Math.cos(a0) * (hr + k), y + Math.sin(a0) * (hr + k) * 0.5, 2, 1); }
-          const rise = Math.min(1, p / 0.35) * (p > 0.75 ? Math.max(0, (1 - p) / 0.25) : 1);
-          for (let i = 0; i < 5; i++) {
-            const hx = x + (i - 2) * r * 0.43 + Math.sin(i * 2.3 + s.seed) * 2, h = rise * 0.9 * (22 + (i % 2) * 14 + (i === 2 ? 10 : 0)), bend = Math.sin(t * 6 + i) * 2 * rise; if (h < 2) continue;
-            for (let k = 0; k < h; k++) { const wx = hx + bend * (k / h); this.R('#0a0414', wx - 1, y - k, 5, 1); this.R(k % 3 ? '#2b1240' : '#4a2280', wx, y - k, 3, 1); }
-            const tx = hx + bend, ty = y - h; // Hand mit Krallen
-            this.R('#0a0414', tx - 3, ty - 3, 9, 4); for (let f = 0; f < 4; f++) { this.R('#0a0414', tx - 3 + f * 2.5, ty - 8, 2, 6); this.R('#c9a8ff', tx - 3 + f * 2.5, ty - 9, 1, 1); } this.R('#8a4dff', tx, ty - 2, 3, 1);
-          }
-          if (p < 0.5) for (let i = 0; i < 2; i++) this.part(x + (Math.random() - 0.5) * hr * 2, y, (Math.random() - 0.5) * 40, -40 - Math.random() * 50, 0.6, ['#5a4a3e', '#2e241e', '#8a4dff'][i % 3], 2, 120);
-          break;
-        }
-        case 'dashLine': {
-          const L = Math.hypot(s.x2 - s.x, s.y2 - s.y), fade = 1 - p, ux = s.ux, uy = s.uy;
-          for (let k = 0; k < L; k += 1) { const cx = s.x + ux * k, cy = s.y - 12 + uy * k, w = (s.w * 0.45) * fade * (k / L); for (let q = -w; q <= w; q += 1) this.R(Math.abs(q) < w * 0.4 ? P[0] : P[2], cx - uy * q, cy + ux * q); }
-          for (let i = 0; i < 6; i++) { const q = (i * 0.17 + p * 0.5) % 1, off = (i % 3 - 1) * s.w * 0.8, cx = s.x + ux * L * q - uy * off, cy = s.y - 12 + uy * L * q + ux * off; this.linePx(cx, cy, cx - ux * 10, cy - uy * 10, '#ffffff'); }
-          break;
-        }
-        case 'spark': { const L = 3 + (1 - p) * 5, a0 = s.seed; for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 2; this.linePx(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, i % 2 ? P[0] : '#ffffff'); } this.R('#ffffff', x - 1, y - 1, 3, 3); break; }
-        case 'shock': { const rr = 14 + p * 130; this.ringPx(x, y, rr, rr * 0.6, p < 0.4 ? P[0] : P[2], 0.9); this.ringPx(x, y, rr * 0.93, rr * 0.56, '#ffffff55', 0.6); break; }
-        case 'shieldUp': { this.ringPx(x, y, 14 + p * 6, 11 + p * 4, p < 0.5 ? '#ffffff' : '#c8d0e0', 1.3); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + p * 2; this.R('#e6ecff', x + Math.cos(a) * (16 + p * 6), y + Math.sin(a) * (12 + p * 4)); } break; }
-        case 'chain': { if (Math.floor(t * 30) % 4 === 0 && p > 0.3) break; for (let i = 1; i < s.pts.length; i++) this.boltPx(s.pts[i - 1].x, s.pts[i - 1].y - 14, s.pts[i].x, s.pts[i].y - 14, P, 1, s.seed + i + Math.floor(t * 25)); break; }
-      }
+      const f = VIS('strike', s.vis); if (f) f(this, s, t, p); this.ctx.globalAlpha = 1;
     }
-    // Klingenwirbel: verbliebene Klingen kreisen um die Karte, hintere Hälfte hinter ihr
-    bladesPx(z, t, back) {
-      const n = z.def.blades, rx = z.r * 1.15 * Math.min(1, 0.3 + (t - z.t0) / 0.3), ry = rx * 0.6, cx = z.x, cy = z.y - 13, g = this.ctx, al = g.globalAlpha;
-      for (let i = 0; i < n; i++) {
-        if (!z.on[i]) continue;
-        const a = bladeAng(t, i, n), at = q => [cx + Math.cos(q) * rx, cy + Math.sin(q) * ry];
-        if ((Math.sin(a) < 0) !== back) continue;
-        for (let k = 1; k <= 12; k++) { const [px, py] = at(a - 0.2 - k * 0.06); g.globalAlpha = al * 0.55 * (1 - k / 13); this.R(k < 5 ? '#ffffff' : '#c8d0e0', px, py - 1, 2, k < 6 ? 3 : 2); } // Schweif
-        g.globalAlpha = al;
-        const [x, y] = at(a), tx = -Math.sin(a) * rx, ty = Math.cos(a) * ry, l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l; // Spitze zeigt in Flugrichtung
-        const W2 = k => k < -3 ? 1 : k > 8 ? 1 : k > 5 ? 2 : 3; // Breite: Griff, Klinge, Spitze
-        for (let k = -7; k <= 10; k++) { const w = W2(k) + 2; this.R('#1c2230', x + ux * k - w / 2, y + uy * k - w / 2, w, w); }
-        this.linePx(x - ux * 7, y - uy * 7, x - ux * 4, y - uy * 4, '#8a5a34', 2); // Griff
-        for (let k = -3; k <= 10; k++) { const w = W2(k); this.R('#aeb8cc', x + ux * k - w / 2, y + uy * k - w / 2, w, w); }
-        for (let k = -2; k <= 10; k++) this.R('#ffffff', x + ux * k + uy * 0.8, y + uy * k - ux * 0.8); // Schneide
-        this.linePx(x - ux * 3 - uy * 4, y - uy * 3 + ux * 4, x - ux * 3 + uy * 4, y - uy * 3 - ux * 4, '#e0b84a', 2); // Parierstange
-      }
-      g.globalAlpha = al;
-    }
-    // Blättersturm: Blätter kreisen in Windbahnen, hintere Hälfte unter den Karten, vordere darüber; innen schneller, außen höher
-    leavesPx(z, t, life, back) {
-      const g = this.ctx, { x, y, r } = z, C = ['#a6f08a', '#5fd35a', '#2e9b3c', '#d8e86a'];
-      g.globalAlpha = 0.5 * life;
-      for (let k = 0; k < 5; k++) { const rr = r * (0.3 + k * 0.17), a0 = t * (4.4 - k * 0.45) + k * 1.9; for (let q = 0; q < 1.7; q += 3 / rr) { const a = a0 + q, sn = Math.sin(a); if ((sn < 0) !== back) continue; this.R(q > 1.35 ? '#ffffff' : '#c8f4b0', x + Math.cos(a) * rr, y - 5 - k * 2 + sn * rr * 0.6, 2, 1); } }
-      g.globalAlpha = life;
-      for (let i = 0; i < 110; i++) {
-        const u = Math.sqrt((i + 0.5) / 110), rr = r * (0.16 + 0.84 * u), a = i * 2.4 + t * (4.6 - 2.4 * u), sn = Math.sin(a); if ((sn < 0) !== back) continue;
-        const px = x + Math.cos(a) * rr, py = y - 4 - (i % 7) * 3 + Math.sin(t * 5 + i) * 2 + sn * rr * 0.6, f = Math.floor(t * 9 + i) % 4, c = C[i % 4];
-        if (f === 0) { this.R(c, px - 2, py, 5, 2); this.R('#1f7a2e', px - 1, py + 1, 3, 1); } else if (f === 1) { this.R(c, px - 1, py - 1, 3, 2); this.R(c, px, py - 2, 3, 2); this.R('#1f7a2e', px, py); } else if (f === 2) { this.R(c, px, py - 2, 2, 5); this.R('#1f7a2e', px, py - 1, 1, 3); } else { this.R(c, px - 1, py - 1, 3, 1); this.R(c, px, py, 3, 1); }
-      }
-    }
-    // Bärenfalle von vorn: zwei gezackte Stahlbügel, q = 0 offen am Boden, 1 zugeschnappt
-    bearJaws(x, y, w, q) {
-      const h = Math.round(w * (0.28 + 0.75 * q)), n = Math.round(w / 2.4);
-      for (const back of [true, false]) {
-        const col = back ? ['#5a6270', '#7a8494'] : ['#8c94a8', '#d8dee8'];
-        for (let i = -n; i <= n; i++) { // Bügel als halbe Ellipse; hinten nach oben, vorne nach unten geklappt
-          const u = i / n, e = Math.sqrt(1 - u * u), px = x + u * w, oy = back ? -e * h : q > 0.5 ? -e * h * (q * 2 - 1) * 0.86 : e * w * 0.28 * (1 - q * 2);
-          this.R(col[0], px - 1, y + oy - 1, 3, 3); this.R(col[1], px - 1, y + oy - 1, 3, 1);
-          if (i % 3 === 0 && Math.abs(i) < n) { const L = 4 + (w > 20 ? 2 : 0), dir = back ? (q > 0.5 ? 1 : -1) : q > 0.5 ? 1 : -1; for (let j = 0; j < L; j++) this.R(j > L - 3 ? '#ffffff' : '#c8d0e0', px - (j < L / 2 ? 1 : 0), y + oy + dir * (j + 1), j < L / 2 ? 2 : 1, 1); }
-        }
-      }
-      this.R('#3a3e48', x - w - 2, y - 2, 5, 4); this.R('#3a3e48', x + w - 2, y - 2, 5, 4); // Scharniere
-    }
+    bladeAng(t, i, n) { return bladeAng(t, i, n); } // Lage der Klingen (Klingenwirbel), auch für die Zeichnung
     // Bärenfalle, ganz selten: ein riesiges Maul kommt aus dem Boden, klappt über der Karte zu, kaut und versinkt
     drawMaw(m, t, under) {
       const q = t - m.t0, g = this.ctx, ga = g.globalAlpha, k = m.k, rise = Math.min(1, q / 0.35), shut = Math.max(0, Math.min(1, (q - 0.55) / 0.2)), sink = Math.max(0, (q - 1.3) / 0.4);
       const W = 38 * k, chew = shut >= 1 && sink <= 0 ? Math.abs(Math.sin((q - 0.75) * 16)) * 4 : 0, x = Math.round(m.x + (shut >= 1 ? Math.sin(q * 40) : 0)), y = Math.round(m.y + 8 + sink * 60), up = 40 * k * rise * (1 - shut) + chew;
-      const S = ['#2a1a0c', '#6a4a2a', '#8a6436', '#b08a4a'], base = y - 2, top = base - 8 * k - up; // Unterkante des Oberkiefers
+      const base = y - 2, top = base - 8 * k - up; // Unterkante des Oberkiefers
       g.save(); g.beginPath(); g.rect(m.x - 80, m.y - 160, 160, 160 + 12 * k); g.clip(); // unter dem Boden ist nichts zu sehen
-      const yy = (1 - rise) * 40 * k;
-      const dome = () => { const H = 30 * k; for (let j = 0; j < H; j++) { const u = j / H, w = Math.round(W * Math.sqrt(1 - u * u)), Y = top - j + yy; this.R(S[0], x - w - 1, Y, w * 2 + 2, 1); this.R(u > 0.72 ? S[3] : u > 0.35 ? S[2] : S[1], x - w, Y, w * 2, 1); }
-        for (const sx of [-1, 1]) { const ex = x + sx * 15 * k, ey = top - 21 * k + yy; this.disc(ex, ey, 6 * k, S[0]); this.disc(ex, ey, 5 * k, '#fff4c8'); this.disc(ex - sx * 1.5, ey + 1, 2.4 * k, '#a01020'); this.linePx(ex - sx * 6 * k, ey - 1, ex + sx * 5 * k, ey - 6 * k, S[0], 2); }
-        this.R('#c83a4a', x - W, top - 3 + yy, W * 2, 3); teeth(top + yy, 1); };
-      const teeth = (Y, dir) => { const n = 7, st = W * 2 / n; for (let i = 0; i < n; i++) { const L = Math.round((i % 2 ? 9 : 13) * k), cx = x - W + st * (i + 0.5); for (let j = 0; j < L; j++) { const w = Math.max(1, Math.round((1 - j / L) * st * 0.8)); this.R(j < 2 ? '#d8c8a0' : '#fffdf0', cx - w / 2, Y + dir * j, w, 1); } } };
-      if (under) { // Rachen und Oberkiefer hinter der Karte
-        this.disc(x, m.y + 2, (W + 6) * rise * (1 - Math.min(1, sink)), '#1a0c06', 9 * k);
-        if (up + 14 > 0) for (let Y = Math.round(top + yy); Y < base; Y++) { this.R('#4a0a18', x - W + 2, Y, W * 2 - 4, 1); this.R('#24040c', x - W * 0.6, Y, W * 1.2, 1); }
-        if (shut <= 0) dome();
-      } else {
-        if (shut > 0) dome();
-        const H = 18 * k; if (shut <= 0) teeth(base - 6 * k + yy, -1); // Unterkiefer vor der Karte
-        for (let j = 0; j < H; j++) { const u = j / H, w = Math.round(W * Math.sqrt(1 - u * u * 0.6)), Y = base - 6 * k + j + yy; this.R(S[0], x - w - 1, Y, w * 2 + 2, 1); this.R(j < 3 ? '#c83a4a' : u < 0.5 ? S[2] : S[1], x - w, Y, w * 2, 1); }
-        if (shut > 0) { teeth(top + yy, 1); }
-      }
+      PT().maw(this, { x, base, top, W, k, yy: (1 - rise) * 40 * k, up, shut, rise, sink, gy: m.y }, under);
       g.restore(); g.globalAlpha = ga;
       if (!under && shut >= 1 && !m.bit) { m.bit = true; this.num(m.x, m.y - 62 * k, 'HAPS!', '#ff4d4d'); this.burst(m.x, m.y - 16, 30, ['#ffffff', '#ffe0a0', '#c83a4a'], 80, 0.6, 40, 2); }
       if (!under && Math.random() < 0.5 && q < 1.5) this.part(m.x + (Math.random() - 0.5) * W * 2, m.y + 2, (Math.random() - 0.5) * 30, -20 - Math.random() * 30, 0.5, Math.random() < 0.5 ? '#6a4a2a' : '#3a2614', 2);
     }
     drawZone(z, t, layer = 'over') {
-      const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
-      const nu = FX() && FX().zone[d.vis]; if (nu) { nu(this, z, t, life, layer === 'under'); g.globalAlpha = 1; return; } // hinten und vorn getrennt
-      if (layer === 'under' ? !['zLava', 'zThunder', 'zBlades', 'zLeafStorm', 'zSludge'].includes(d.vis) : d.vis === 'zLava' || d.vis === 'zSludge') return;
-      g.globalAlpha = Math.max(0.2, life);
-      if (layer === 'under') {
-        if (d.vis === 'zSludge') { // Giftlache: zäher Schlamm mit Blasen
-          const k = Math.min(1, (t - z.t0) / 0.18), rr = r * (0.6 + 0.4 * k); g.globalAlpha = 0.9 * life; this.disc(x, y, rr, '#3a1258', rr * 0.55); for (let i = 0; i < 9; i++) { const a = i * 0.7 + z.t0, q = rr * (0.86 + 0.14 * Math.sin(i * 2.7)); this.disc(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.55, 4 + i % 3, '#3a1258', 2.4); }
-          this.disc(x, y, rr * 0.86, '#7a2eb0', rr * 0.46); this.disc(x - rr * 0.15, y - 1, rr * 0.6, '#a04de0', rr * 0.3); this.R('#d8a0ff', x - rr * 0.45, y - rr * 0.18, 6, 1); this.R('#d8a0ff', x - rr * 0.3, y - rr * 0.26, 3, 1);
-          for (let i = 0; i < 6; i++) { const q = (t * 1.3 + i * 0.37) % 1, a = i * 2.4 + Math.floor(t * 1.3 + i * 0.37), px = x + Math.cos(a) * rr * 0.6, py = y + Math.sin(a) * rr * 0.32; if (q < 0.85) { this.disc(px, py, 1 + q * 2.4, '#c070ff', 1 + q * 1.8); this.R('#f0d8ff', px - 1, py - 1 - q); } else this.ringPx(px, py, 4, 2, '#d8a0ff', 0.7); }
-          if (Math.random() < 0.3) this.part(x + (Math.random() - 0.5) * rr * 1.4, y - 2, 0, -14 - Math.random() * 10, 0.7, Math.random() < 0.5 ? '#a04de0' : '#8ad84a', 1);
-          g.globalAlpha = 1; return;
-        }
-        if (d.vis === 'zLeafStorm') { g.globalAlpha = 0.22 * life; this.disc(x, y, r, '#1f7a2e', r * 0.62); this.leavesPx(z, t, life, true); g.globalAlpha = 1; return; }
-        if (d.vis === 'zBlades') { this.bladesPx(z, t, true); g.globalAlpha = 1; return; }
-        if (d.vis === 'zLava') { // Lavasee mit Kruste und blubbernden Stellen
-          g.globalAlpha = 0.85 * life; this.disc(x, y, r, '#3a1a10', r * 0.55); this.disc(x, y, r * 0.85, '#a8240f', r * 0.45);
-          for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = r * 0.75 * Math.sqrt((i + 1) / 14), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.55, b = Math.sin(t * 5 + i * 1.7); this.disc(px, py, b > 0.3 ? 3 : 2, b > 0.3 ? '#ffb02e' : '#ff6a1f', 1.5); if (b > 0.9) this.R('#fff36b', px, py - 2); }
-          for (let i = 0; i < 6; i++) { const a = i * 1.1 + z.t0, px = x + Math.cos(a) * r * 0.55, py = y + Math.sin(a) * r * 0.3; this.R('#2a160e', px - 2, py, 4, 1); }
-          if (Math.random() < 0.25) this.part(x + (Math.random() - 0.5) * r * 1.4, y + (Math.random() - 0.5) * r * 0.6, 0, -15 - Math.random() * 15, 0.5, Math.random() < 0.5 ? '#ffb02e' : '#4a4048', 1, -5);
-        } else { g.globalAlpha = 0.38 * life; this.disc(x, y, r * 1.05, '#0a0820', r * 0.62); }
-        g.globalAlpha = 1; return;
-      }
-      switch (d.vis) {
-        case 'zBell': { // Heilglocke: goldene Glocke läutet über der Karte, Klangwellen laufen bis an den Rand
-          const q = Math.min(1, (t - (z.ring ?? t - 1)) / 0.8), sw = Math.sin((t - z.t0) * 9) * (1 - q * 0.6) * 3, by = y - 45, B = ['#7a4a10', '#ffcf4a', '#fff2b0', '#e09a20'];
-          g.globalAlpha *= 0.18; this.disc(x, y, r, '#ffb8e0', r * 0.75); g.globalAlpha = 0.8 * life; this.ringPx(x, y, r, r * 0.75, '#ffb8e0', 0.5);
-          for (let i = 0; i < 3; i++) { const v = q * 1.25 - i * 0.12; if (v <= 0 || v >= 1) continue; g.globalAlpha = life * (1 - v); this.ringPx(x, y, r * v, r * v * 0.75, ['#fff2b0', '#ff9ad0', '#ffffff'][i], 1.2); }
-          for (let i = 0; i < 6; i++) { const v = (t * 0.6 + i / 6) % 1, a = i * 2.4 + z.t0, px = x + Math.cos(a) * r * 0.75, py = y + Math.sin(a) * r * 0.5 - v * 16; g.globalAlpha = life * Math.sin(v * Math.PI); if (i % 2) { this.R('#6dff7a', px - 2, py, 5, 1); this.R('#6dff7a', px, py - 2, 1, 5); } else { this.R('#ff9ad0', px, py, 2, 2); this.R('#ff9ad0', px + 1, py - 4, 1, 4); this.R('#ff9ad0', px + 2, py - 4, 2, 1); } }
-          g.globalAlpha = life; for (let j = 0; j < 14; j++) { const w = j < 2 ? 1 : j < 5 ? 3 + (j - 2) : j < 11 ? 5 + Math.floor((j - 5) / 3) : 8, ox = sw * j / 13; this.R(B[0], x + ox - w - 1, by + j, w * 2 + 3, 1); this.R(j > 11 ? B[3] : B[1], x + ox - w, by + j, w * 2 + 1, 1); if (j > 2 && j < 12) this.R(B[2], x + ox - w + 1, by + j, 2, 1); }
-          this.disc(x + sw * 1.6, by + 15, 2, B[0]); g.globalAlpha = 1; break;
-        }
-        case 'zRibbons': this.ribbonsPx(z, t, life); g.globalAlpha = 1; break;
-        case 'zIcicles': { // Eiszapfen kreisen um das Pokémon, hinten halb durchsichtig
-          const ia = z.a && z.a.st.iceArmor, n = 6;
-          g.globalAlpha = 0.25 * life; this.ringPx(x, y, r, r * 0.55, '#d4f6ff', 1); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < n; i++) {
-            const a = t * 3 + i * Math.PI * 2 / n, px = x + Math.cos(a) * r, py = y - 10 + Math.sin(a) * r * 0.45, back = Math.sin(a) < 0;
-            g.globalAlpha = life * (back ? 0.5 : 1); this.icicle(px, py + 4, 9, 2);
-          }
-          if (ia) for (let i = 0; i < ia.n; i++) this.R('#9fe7ff', x - 4 + i * 4, y - 36, 2, 2); // verbleibende Panzer-Ladungen
-          g.globalAlpha = 1; break;
-        }
-        case 'zThunder': { // Gewitterwolke über der Fläche, Regen, Wetterleuchten
-          const cy = Math.max(12, y - 66), lit = z.flick && t - z.flick < 0.08;
-          for (let i = 0; i < 30; i++) { const ang = i * 2.4, rr = r * Math.sqrt(((i * 7) % 30 + 1) / 30), gx = x + Math.cos(ang) * rr, gy = y + Math.sin(ang) * rr * 0.6, fall = ((t * 1.8 + i * 0.137) % 1), ry = cy + 6 + (gy - cy - 6) * fall; this.R('#8fa8ff', gx - fall * 3, ry, 1, 3); if (fall > 0.9) this.R('#c8d4ff', gx - 1, gy, 3, 1); }
-          for (let i = 0; i < 9; i++) { const ox = (i / 8 - 0.5) * r * 2.1 + Math.sin(t * 0.8 + i) * 2, oy = Math.sin(i * 2.3) * 3, rr = 6 + ((i * 5) % 4) + Math.sin(t * 1.3 + i) * 0.8; this.disc(x + ox, cy + oy + 2, rr, '#1c1830', rr * 0.7); }
-          for (let i = 0; i < 9; i++) { const ox = (i / 8 - 0.5) * r * 2.1 + Math.sin(t * 0.8 + i) * 2, oy = Math.sin(i * 2.3) * 3, rr = 6 + ((i * 5) % 4) + Math.sin(t * 1.3 + i) * 0.8; this.disc(x + ox, cy + oy, rr - 1, lit ? '#9a92d8' : i % 2 ? '#3a3456' : '#2e2848', (rr - 1) * 0.7); this.R(lit ? '#ffffff' : '#5a5478', x + ox - 2, cy + oy - rr * 0.6, 4, 1); }
-          this.ringPx(x, y, r, r * 0.6, P[3], 0.6);
-          break;
-        }
-        case 'zFire': case 'zDragon': {
-          const cols = d.vis === 'zDragon' ? ['#3a1a7a', '#8a4dff', '#ff9a3c', '#ffd27a'] : [P[3], P[2], P[1], P[0]];
-          g.globalAlpha *= 0.4; this.disc(x, y, r, cols[1], r * 0.55); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 14; i++) { const hy = i * 3, rr = r * (0.3 + 0.7 * i / 14) * 0.8; for (let j = 0; j < 9; j++) { const a = t * 7 + i * 0.5 + j * 0.7; this.R(cols[Math.min(3, Math.floor((j + i) % 4))], x + Math.cos(a) * rr, y - hy + Math.sin(a) * rr * 0.35, 2, 1); } }
-          break;
-        }
-        case 'zWhirl': case 'zGravity': case 'zHole': {
-          const c1 = d.vis === 'zWhirl' ? P[2] : '#4a2280', c2 = d.vis === 'zWhirl' ? P[0] : P[1];
-          g.globalAlpha *= 0.35; this.disc(x, y, r, d.vis === 'zWhirl' ? P[3] : '#150820', r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let arm = 0; arm < 4; arm++) for (let q = 0; q < 1; q += 0.03) { const a = -t * 5 + arm * Math.PI / 2 + q * 6, rr = r * (1 - q); this.R(q < 0.3 ? c2 : c1, x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6); }
-          if (d.vis === 'zHole') { this.disc(x, y - 2, r * 0.32, '#000000', r * 0.22); this.ringPx(x, y - 2, r * 0.36, r * 0.25, '#c9a8ff'); }
-          if (d.vis === 'zWhirl') for (let i = 0; i < 6; i++) { const a = -t * 6 + i; this.R('#ffffff', x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.5); }
-          break;
-        }
-        case 'zSpikes': { // Stachelfalle: spitze Zacken in Typfarbe (Eis: weiß-blau)
-          const ice = d.k === 'ice', c1 = ice ? '#e8fbff' : P[0], c2 = ice ? '#7fd4ff' : P[1], c3 = ice ? '#3a7ab8' : P[3], arm = z.armT == null ? 1 : Math.max(0, Math.min(1, (t - z.armT) / 0.15 + 1)); // vor dem Scharfwerden nur kleine Spitzen
-          g.globalAlpha *= 0.3; this.disc(x, y, r, c3, r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 16; i++) { const a = i * 2.4 + z.t0 * 3, rr = r * 0.9 * Math.sqrt((i + 1) / 16), sx = Math.round(x + Math.cos(a) * rr), sy = Math.round(y + Math.sin(a) * rr * 0.6), h = Math.round((4 + (i % 3) * 2) * (0.35 + 0.65 * arm) * Math.min(1, (t - z.t0) / 0.25));
-            if (h <= 0) continue; for (let j = 0; j < h; j++) { const w = Math.max(0, Math.round((h - j) / h * 2)); this.R(j > h * 0.6 ? c1 : c2, sx - w, sy - j, w * 2 + 1, 1); } this.R(c3, sx - 2, sy, 5, 1); if (arm >= 1 && (i + Math.floor(t * 4)) % 9 === 0) this.R('#ffffff', sx, sy - h); }
-          break;
-        }
-        case 'zBear': { // Bärenfalle: aufgeklappt am Boden, Auslöser in Typfarbe leuchtet, sobald sie scharf ist
-          const arm = z.armT == null || t >= z.armT; g.globalAlpha *= 0.35; this.disc(x, y, r, '#1a1410', r * 0.5); g.globalAlpha = Math.max(0.2, life);
-          this.bearJaws(x, y, arm ? 13 : 13 * Math.min(1, 0.5 + (t - z.t0) * 0.5), 0); this.disc(x, y, 4, '#3a3e48', 2); this.R(arm && Math.floor(t * 4) % 2 ? '#ffffff' : P[1], x - 1, y - 1, 3, 2);
-          break;
-        }
-        case 'zThorn': {
-          g.globalAlpha *= 0.35; this.disc(x, y, r, P[3], r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          const n = Math.max(20, Math.round(r * r / 70)); // große Felder (Urwald) gleich dicht
-          for (let i = 0; i < n; i++) { const a = i * 2.4 + z.t0, rr = r * Math.sqrt((i + 1) / n), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * rr * 0.6, h = 5 + Math.abs(Math.sin(t * 6 + i)) * 10; this.R(P[3], sx - 1, sy - h * 0.5, 3, h * 0.5); this.R(P[3], sx, sy - h, 1, h); this.R(P[2], sx - 1, sy - h * 0.6); this.R(P[2], sx + 1, sy - h * 0.3); this.R('#f0e0a0', sx, sy - h - 1); }
-          break;
-        }
-        case 'zStorm': {
-          this.disc(x, y - 50, r * 1.1, '#2a2440', 7); this.disc(x - r * 0.4, y - 53, r * 0.6, '#3a3456', 5); this.disc(x + r * 0.5, y - 52, r * 0.5, '#332d4c', 5);
-          for (let i = 0; i < 16; i++) { const rx = x + ((i * 37 + Math.floor(t * 30) * 13) % (r * 2)) - r, ry = y - 44 + ((t * 120 + i * 9) % 46); this.R('#8fa8ff', rx, ry, 1, 2); }
-          this.ringPx(x, y, r, r * 0.6, P[3]);
-          break;
-        }
-        case 'zBlades': this.bladesPx(z, t, false); break;
-        case 'zLeafStorm': this.leavesPx(z, t, life, false); break;
-        case 'zWind': { for (let arm = 0; arm < 5; arm++) for (let q = 0.2; q < 1; q += 0.05) { const a = t * 8 + arm * 1.26 + q * 3, rr = r * q; this.R(q > 0.7 ? '#ffffff' : '#c8c8d0', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5 - q * 6); } break; }
-        case 'zMagnet': { // Magnetfeld: Feldlinien ziehen nach innen, Funken kreisen
-          this.ringPx(x, y, r, r * 0.6, '#ffe14d', 0.6);
-          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, q = (t * 1.6 + i * 0.13) % 1, rr = r * (1 - q); this.R(i % 2 ? '#ff4d4d' : '#3fa7ff', x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6 - 4, 2, 2); }
-          for (let i = 0; i < 4; i++) { const a = t * 4 + i * Math.PI / 2; this.R('#ffffff', x + Math.cos(a) * r * 0.5, y - 6 + Math.sin(a) * r * 0.3, 1, 1); }
-          this.sprite(['aab.bcc', 'a.....c', 'a.....c'], x - 7, y - 16 + Math.sin(t * 6), { a: '#ff4d4d', b: '#c8d0e0', c: '#3fa7ff' }, 2);
-          break;
-        }
-        case 'zDream': { // Traumnebel: rosa Nebel, Blasen, Zzz
-          g.globalAlpha *= 0.35; this.disc(x, y - 2, r, '#f5a3ff', r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 7; i++) { const q = (t * 0.5 + i * 0.143) % 1, bx = x + Math.sin(i * 2.1 + t) * r * 0.6, by = y - q * 26; this.ringPx(bx, by, 2 + i % 3, 2 + i % 3, '#ffe0ff'); }
-          const zq = (t * 0.7) % 1; text(this.ctx, 'Z', x + 4 + zq * 6, y - 16 - zq * 12, '#ffffff'); text(this.ctx, 'Z', x - 6 + ((zq + 0.5) % 1) * 6, y - 12 - ((zq + 0.5) % 1) * 12, '#ffe0ff');
-          break;
-        }
-        case 'zWeb': { // Fadenschuss: klebriges Netz am Boden
-          g.globalAlpha *= 0.85;
-          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; this.linePx(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, '#e8eef4'); }
-          for (let q = 1; q <= 4; q++) { const rr = r * q / 4.2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, b = a + Math.PI / 4, mx = (Math.cos(a) + Math.cos(b)) * 0.42 * rr, my = (Math.sin(a) + Math.sin(b)) * 0.42 * rr * 0.6; this.linePx(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6, x + mx, y + my, '#c4d0dc'); this.linePx(x + mx, y + my, x + Math.cos(b) * rr, y + Math.sin(b) * rr * 0.6, '#c4d0dc'); } }
-          for (let i = 0; i < 5; i++) if ((i + Math.floor(t * 6)) % 3 === 0) this.R('#ffffff', x + Math.cos(i * 2.4) * r * 0.6, y + Math.sin(i * 2.4) * r * 0.36, 2, 1);
-          break;
-        }
-        case 'zScales': { // Silberhauch: glitzernder Schuppenwind
-          for (let arm = 0; arm < 4; arm++) for (let q = 0.2; q < 1; q += 0.08) { const a = -t * 6 + arm * 1.57 + q * 2.6, rr = r * q; this.R(q > 0.7 ? '#e8f4ee' : '#a8d8b8', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5); }
-          for (let i = 0; i < 16; i++) { if ((i + Math.floor(t * 12)) % 3 === 0) continue; const a = t * 2.4 + i * 2.4, rr = r * Math.sqrt((i + 1) / 16), sx = x + Math.cos(a) * rr, sy = y - 8 + Math.sin(a) * rr * 0.5 - (i % 4) * 3; this.R(i % 3 ? '#ffffff' : '#c8f0ff', sx, sy, 2, 1); this.R('#8ad0a0', sx, sy + 1); }
-          break;
-        }
-        case 'zFeathers': { // Orkanfedern: Wind drückt nach außen, Federn wirbeln
-          for (let arm = 0; arm < 4; arm++) for (let q = 0.15; q < 1; q += 0.07) { const a = -t * 7 + arm * 1.57 + q * 2.5, rr = r * q; this.R(q > 0.75 ? '#ffffff' : '#d8d4e8', x + Math.cos(a) * rr, y - 6 + Math.sin(a) * rr * 0.5); }
-          for (let i = 0; i < 6; i++) { const a = t * 3 + i * 1.05, rr = r * (0.4 + (i % 3) * 0.25), fx = x + Math.cos(a) * rr, fy = y - 8 + Math.sin(a) * rr * 0.5; this.R('#c8843f', fx, fy, 3, 1); this.R('#f0d0a0', fx + 1, fy - 1, 2, 1); }
-          break;
-        }
-        case 'zSnow': { // Pulverschnee: Frostfläche, wirbelnde Flocken
-          g.globalAlpha *= 0.35; this.disc(x, y, r, '#d4f6ff', r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          this.ringPx(x, y, r, r * 0.6, '#9fe7ff', 0.7);
-          for (let i = 0; i < 6 + r; i++) { const a = t * 3 + i * 2.39, rr = r * (0.2 + ((i * 37) % 10) / 12), fall = (t * 0.9 + i * 0.173) % 1, fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * 0.55 - 22 * (1 - fall); this.R(i % 3 ? '#ffffff' : '#9fe7ff', fx, fy, i % 5 ? 1 : 2, 1); }
-          break;
-        }
-        case 'zFlowers': {
-          g.globalAlpha *= 0.3; this.disc(x, y, r, P[2], r * 0.6); g.globalAlpha = Math.max(0.2, life);
-          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + t * 0.6, fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r * 0.6; this.R('#2e9b3c', fx, fy, 1, 3); this.R(P[2], fx - 1, fy - 1); this.R(P[2], fx + 1, fy - 1); this.R(P[2], fx, fy - 2); this.R('#fff36b', fx, fy - 1); }
-          break;
-        }
-      }
-      g.globalAlpha = 1;
+      const f = VIS('zone', z.def.vis); if (f) f(this, z, t, life, layer === 'under'); this.ctx.globalAlpha = 1; // hinten und vorn getrennt
     }
     drawFx(f, t) {
       if (FX()) { FX().shot(this, f, t); return; }
