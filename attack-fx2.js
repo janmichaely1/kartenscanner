@@ -226,6 +226,33 @@
     // Hydrokanone: im Flug (s0 = Schuss) mit Schweif, Tropfen und Schatten
     water: (A, x, y, s, t, s0) => { const g = A.ctx, P = RAMP.water; if (s0) { al(g, 0.35, () => dot(g, s0.x, s0.y + 1, s, '#0a1a30', s * 0.4)); const T = w => Array.from({ length: 9 }, (_, i) => [x - s0.ux * i * 3.4 - s0.uy * sin(i * 1.1 - t * 26 + w) * i * 0.4, y - s0.uy * i * 3.4 + s0.ux * sin(i * 1.1 - t * 26 + w) * i * 0.4]); ribbon(g, T(0), u => s * 0.95 * (1 - u), P[1]); ribbon(g, T(1.6), u => s * 0.66 * (1 - u), P[2]); ribbon(g, T(3), u => s * 0.34 * (1 - u), P[4]); if (rnd() < 0.8) A.part(x - s0.ux * 8, y - s0.uy * 8, -s0.ux * 25 + (rnd() - 0.5) * 24, -s0.uy * 25 + (rnd() - 0.5) * 24, 0.4, rnd() < 0.5 ? '#e6f7ff' : '#3fa7ff', 1, 60); } water(g, x, y, s, t); },
     // Konter lädt: Faust neben der Karte, wächst und wird heißer mit jeder verlorenen KP; Funken strömen hinein
+    // Rechte Hand: kleine weiße Hand (Handrücken, Daumen links), curl 0 = offen, 1 = Faust
+    whiteHand(g, x, y, k, rot, curl, t) {
+      const H = ['#26304e', '#8c9cc6', '#cfdaf2', '#ffffff'], Fg = [[-3.1, 5.2, -0.2], [-1.05, 6.7, -0.05], [1.05, 6.3, 0.08], [3.05, 4.9, 0.24]];
+      at(g, x, y, rot, k, k, () => {
+        for (const [o, c, dx, dy] of [[1, H[0], 0, 0], [0, H[1], 0, 0], [-0.32, H[2], 0.1, -0.25], [-0.62, H[3], 0.2, -0.5]]) {
+          for (let i = 0; i < 4; i++) { const [X, L, a] = Fg[i], l = L * (1 - 0.72 * curl), w = 1.12 + o; at(g, X + dx, -1 + dy, a * (1 - curl) + sin(t * 3.2 + i * 0.7) * 0.05 * (1 - curl), 1, 1, () => rr(g, -w, -l - o, w * 2, l + 2.4 + o, w, c)); }
+          at(g, -3 + dx, 2.8 + dy, -0.95 + curl * 1.5 + sin(t * 3.2 + 4) * 0.06, 1, 1, () => rr(g, -1.25 - o, -5 * (1 - 0.25 * curl) - o, 2.5 + o * 2, 6 + o * 2, 1.25 + o, c));
+          rr(g, -4.2 - o + dx, -1.6 - o + dy, 8.4 + o * 2, 7.4 + o * 2, 3 + o * 0.6, c);
+        }
+        al(g, 0.75 * (1 - curl * 0.5), () => { for (const X of [-2.05, 0, 2.05]) line(g, H[1], 0.45, X, -1.2, X * 0.9, 0.8); });
+      });
+    },
+    helpHand(A, f, t) {
+      const g = A.ctx; if (f.sh || f.bx == null) return; const HX = f.bx + (f.bw || 35) - 1, HY = f.by - 1 + sin(t * 2.6 + (f.slot || 0)) * 1.8, W = ['#6f86c8', '#a9bdf0', '#dfe9ff', '#ffffff'];
+      if (f.handIn) { // fliegt im Bogen heran, Lichtschweif dahinter
+        const q = cl((t - f.handIn.t0) / (f.handIn.t1 - f.handIn.t0)), P = v => { const e = v * v * (3 - 2 * v), x0 = f.handIn.x, y0 = f.handIn.y - 34; return [x0 + (HX - x0) * e, y0 + (HY - y0) * e - sin(v * PI) * 16]; }, [x, y] = P(q), T = []; for (let i = 0; i <= 8; i++) T.push(P(Math.max(0, q - i * 0.045)));
+        glow(g, x, y, 17, W[1], 0.55); ribbon(g, T, u => 3.6 * (1 - u), W[0]); ribbon(g, T, u => 2.3 * (1 - u), W[2]); for (let i = 0; i < 4; i++) { const [X, Y] = P(Math.max(0, q - 0.1 - i * 0.07)); star(g, X + sin(i * 4 + t * 9) * 4, Y + cos(i * 3 + t * 8) * 4, 2.2 * (1 - i * 0.2), W[3], t * 5 + i, 4, 0.35); }
+        paint.whiteHand(g, x, y, 0.92 * Math.min(1, 0.3 + q * 2.2), sin(q * PI * 2) * 0.35, 0, t); return;
+      }
+      if (f.hand) { // schwebt an der Karte, leises Leuchten
+        const a = t - f.hand.t0, pop = 1 + 0.35 * Math.max(0, 1 - a / 0.2); if (a < 0.45) { const e = ease(a / 0.45); al(g, 1 - a / 0.45, () => { ring(g, HX, HY, 4 + e * 13, 4 + e * 13, 2, W[1]); ring(g, HX, HY, 4 + e * 12, 4 + e * 12, 0.9, W[3]); }); }
+        glow(g, HX, HY, 15 + 1.5 * sin(t * 4), W[1], 0.5); for (let i = 0; i < 3; i++) { const v = fr(t * 0.5 + i / 3), b = i * 2.1 + t * 1.3; al(g, sin(v * PI), () => star(g, HX + cos(b) * 9, HY + sin(b) * 8 - v * 3, 1.9, W[3], t * 2 + i, 4, 0.32)); }
+        paint.whiteHand(g, HX, HY, 0.92 * pop, sin(t * 2.1) * 0.1, 0, t); return;
+      }
+      const q = cl((t - f.handOut) / 0.5), b = f.tgt, dx = b && b.x < f.x ? -1 : 1, c = cl(q / 0.3), m = ease(cl((q - 0.24) / 0.5)), x = HX + dx * m * 26, y = HY + m * 9 - sin(c * PI) * 4; // ballt sich zur Faust, stößt nach vorn und zerfällt
+      al(g, cl((1 - q) * 3), () => { glow(g, x, y, 20, W[1], 0.7); if (m > 0) { const T = []; for (let i = 0; i <= 6; i++) T.push([x - dx * i * 4 * m, y - i * 1.4 * m]); ribbon(g, T, u => 5 * (1 - u), W[0]); ribbon(g, T, u => 3.2 * (1 - u), W[2]); } if (q > 0.55) star(g, x, y, 15 * ease((q - 0.55) / 0.45), W[3], q * 2, 8, 0.3); paint.whiteHand(g, x, y, 0.95 + 0.25 * c, dx * 0.9 * m, c, t); });
+    },
     counter(A, f, t) { const g = A.ctx, c = f.ctr, q = cl((t - c.t0) / (c.until - c.t0)), h = Math.min(1, c.lost / f.maxHp / 0.5), b = f.tgt && f.tgt.alive ? f.tgt : null, dx = b && b.x < f.x ? -1 : 1; if (c.seen !== c.lost) { if (c.seen != null) c.hitT = t; c.seen = c.lost; } const hit = Math.max(0, 1 - (t - (c.hitT ?? -9)) / 0.2), s = 5.5 + q * 4 + h * 7 + hit * 3, x = f.x + dx * (20 + s * 0.4) - dx * q * 4 + sin(t * 40) * q * 0.9, y = f.y - 13, P = h > 0.55 ? RAMP.fire : h > 0.2 ? ['#3a140a', '#b0401a', '#f08a3a', '#ffc078', '#ffe8c0', '#ffffff'] : FAUST.fighting; glow(g, x, y, s * 3, P[2], 0.35 + 0.4 * h + 0.3 * hit); for (let i = 0; i < 9; i++) { const v = fr(t * 1.6 + i * 0.31), a = i * 2.4, R = (1 - v) * (18 + h * 16) + s; al(g, v, () => ribbon(g, [[x + cos(a) * R, y + sin(a) * R * 0.85], [x + cos(a) * (R + 4), y + sin(a) * (R + 4) * 0.85], [x + cos(a + 0.1) * (R + 9), y + sin(a + 0.1) * (R + 9) * 0.85]], u => 1.3 * (1 - u), P[i % 3 ? 3 : 5])); } if (h > 0.2) for (let i = 0; i < 4; i++) tongue(g, x - dx * (2 + i * 3), y + s * 0.5, s * (0.9 + 0.5 * h) * (0.8 + 0.2 * sin(t * 24 + i * 2)), s * 0.3, -dx * 3, P); fist(g, x, y, s, dx, hit > 0.5 ? ['#6a3a1a', '#ffe0b0', '#ffffff', '#ffffff', '#ffffff', '#ffffff'] : P); g.strokeStyle = G[0]; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y, s * 1.3 + 4, -PI / 2, -PI / 2 + TAU * q); g.stroke(); g.strokeStyle = G[3]; g.lineWidth = 1.3; g.stroke(); },
     // Magnetsalve: Feldlinien ziehen am Boden nach innen, über der Karte wächst die Kugel; s = Radius der Kugel
     magUnder(A, f, t) { const g = A.ctx, m = f.mag, fade = Math.min(1, (t - m.t0) * 4), { x, y } = f; al(g, 0.14 * fade, () => dot(g, x, y, m.r, '#5ab0ff', m.r * 0.75)); al(g, 0.85 * fade, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.5; g.strokeStyle = i % 2 ? '#ff4a56' : '#4aa4ff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, m.r, m.r * 0.75, 0, a, a + 0.36); g.stroke(); } for (let i = 0; i < 14; i++) { const v = fr(t * 1.2 + i * 0.37), a = i / 14 * TAU, T = []; for (let j = 0; j <= 6; j++) { const u = cl(1 - v + j * 0.05), b = a + (1 - u) * 1.2; T.push([x + cos(b) * m.r * u, y + sin(b) * m.r * 0.75 * u]); } al(g, sin(v * PI), () => ribbon(g, T, u => 1.7 * (1 - u), i % 2 ? '#ff4a56' : '#4aa4ff')); } }); },
