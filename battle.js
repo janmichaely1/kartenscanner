@@ -207,7 +207,7 @@
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1.1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
-      { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 2, tick: 1, w: 10.5, gap: 30, mult: 0.84, knock: 0, from: 'self', vis: 'bondNova', cdFix: 6 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 2 Takte je Strahl; w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
+      { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 2, tick: 1, w: 10.5, gap: 30, mult: 0.84, stun: 0.5, knock: 0, from: 'self', vis: 'bondNova', cdFix: 6 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 2 Takte je Strahl; w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.5, cdFix: 5.5, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
@@ -1174,7 +1174,10 @@
             const inn = (o, m = 0) => { const rx = o.x - x, ry = o.y - y, al = rx * ux + ry * uy; return al >= -6 && al <= L + 6 && Math.abs(rx * uy - ry * ux) <= d.w + m; };
             if (this.env) for (let k = 8; k <= L; k += 20) this.env.touch(d.k || q.k, x + ux * k, y + uy * k, d.w, a, d);
             for (const o of [...this.rocks]) if (o.hp > 0 && inn(o, o.r)) this.hitObst(o, a.dmg * d.mult, a, d.k || q.k);
-            for (const f of this.foesOf(a)) if (inn(f)) this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+            for (const f of this.foesOf(a)) if (inn(f)) {
+              const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+              if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } // jeder Treffer betäubt
+            }
           }
           this.events.push({ e: 'bondTick', t });
         }
