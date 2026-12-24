@@ -4,6 +4,7 @@
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0', ice: '#9fe7ff' };
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
+  const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
   const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, EX_MALUS = 0.9;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
@@ -206,7 +207,7 @@
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
-      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 25, delay: 1.0, mult: 1.4, abyss: 0.1, root: 1.8, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
+      { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.4, cdAdd: 0.75, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
       { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
@@ -1917,7 +1918,7 @@
       this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.maws = []; this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
-      this.decals = []; this.glows = []; this.stopUntil = 0; this.shakeAmp = 2;
+      this.decals = []; this.glows = []; this.sinks = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
@@ -1934,7 +1935,7 @@
         const real = Math.min(0.05, (now - last) / 1000); last = now;
         if (!this.opts.idle && FX() && !FX().lite) { this.lag = (this.lag || 0.016) * 0.985 + real * 0.015; if (this.lag > 0.038) FX().lite = true; } // dauerhaft unter etwa 26 Bildern pro Sekunde: Attacken ohne Lichtschein
         this.tick(real, now);
-        if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), 1200); }
+        if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), this.sim.ko.some(f => f.abyssT === f.koT && this.sim.t - f.koT < 1) ? 2800 : 1200); } // Abgrundriss: erst zu Ende versinken lassen
         this.opts.onFrame?.(this.sim);
         requestAnimationFrame(loop);
       };
@@ -2059,7 +2060,7 @@
         } else if (ev.e === 'heal') {
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
-          if (ev.abyss) { this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
+          if (ev.abyss) { this.sinks.push(ev.f); this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
           else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33'); }
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b);
@@ -2188,6 +2189,7 @@
         if (s.free) { const P = this.P(s.k); for (let k = 1; k < 7; k++) { this.ctx.globalAlpha = 0.7 - k * 0.1; this.disc(s.x - s.ux * k * 3, s.y - 13 - s.uy * k * 3, 3.6 - k * 0.45, P[k < 3 ? 1 : 2]); } this.ctx.globalAlpha = 1; this.orb(s.x, s.y - 13, 3.5, P); continue; }
         if (s.def.spear) { this.iceSpear(s, t); continue; } if (s.def.water) { this.waterBall(s.x, s.y - 13, 6 + 2 * Math.sin((t - s.t0) * 9), t, s); continue; } if (s.def.pierce) { this.spukBall(s.x, s.y - 13, 9 + 3 * Math.sin((t - s.t0) * 9), t, s.ux); if (Math.random() < 0.8) this.part(s.x - s.ux * 8 + (Math.random() - 0.5) * 12, s.y - 13 - s.uy * 8 + (Math.random() - 0.5) * 12, -s.ux * 22, -s.uy * 22 - 8, 0.6, ['#c9a8ff', '#8a4dff', '#4a2280'][Math.floor(Math.random() * 3)], Math.random() < 0.4 ? 2 : 1); continue; } this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
       for (const s of this.strikes) this.drawStrike(s, t);
+      this.sinks = this.sinks.filter(f => !f.alive && t - f.koT < SWALLOW); { const sm = this.sm; this.sm = false; for (const f of this.sinks) this.drawSwallow(f, t); this.sm = sm; }
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
         const q = Math.min(1, (t - f.t0) / TREE_FALL), ang = q * q * Math.PI / 2 * f.dir, fade = t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
@@ -2388,7 +2390,23 @@
         }
       }
     }
+    // Abgrundriss: besiegte Karte wird langsam in ein Loch unter die Arena gezogen, drei Schattenhände halten sie fest
+    drawSwallow(f, t) {
+      const p = (t - f.koT) / SWALLOW; if (p >= 1) return;
+      const g = this.ctx, X = Math.round(f.x), Y = Math.round(f.y), FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, open = p < 0.1 ? p / 0.1 : p > 0.88 ? (1 - p) / 0.12 : 1, rx = FW * 0.66 * open, ry = rx * 0.36, q = Math.max(0, Math.min(1, (p - 0.1) / 0.76)), jerk = q * 4 % 1, k = Math.min(1, (Math.floor(q * 4) + jerk * jerk * (3 - 2 * jerk)) / 4), sink = k * (FH + 9);
+      this.disc(X, Y, rx + 2, '#b07bff', ry + 1.5); this.disc(X, Y, rx, '#150820', ry); this.disc(X, Y + 1, rx * 0.78, '#000000', ry * 0.7);
+      g.save(); g.beginPath(); g.rect(X - 70, Y - 160, 140, 160); g.ellipse(X, Y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); g.clip(); // unter dem vorderen Lochrand ist nichts mehr zu sehen
+      f.sinkY = sink; this.drawFighter(f, t); f.sinkY = null;
+      for (let i = 0; i < 3; i++) { // Hände greifen über die Karte und ziehen sie mit nach unten
+        const grab = Math.min(1, p / 0.14), hx = X + (i - 1) * FW * 0.36, h = Math.max(0, (FH * (i === 1 ? 0.5 : 0.82) + 4) * grab - sink * (i === 1 ? 0.5 : 0.8)), bend = (1 - i) * 3 + Math.sin(t * 5 + i * 2) * 1.2, tx = hx + bend, ty = Y + 2 - h; if (h < 3) continue;
+        for (let j = 0; j < h; j++) { const v = j / h, wx = hx + bend * v * v; this.R('#0a0414', wx - 2, Y + 2 - j, 5, 1); this.R(j % 4 ? '#2b1240' : '#4a2280', wx - 1, Y + 2 - j, 3, 1); }
+        this.R('#0a0414', tx - 4, ty - 2, 9, 4); for (let c = 0; c < 4; c++) { this.R('#0a0414', tx - 4 + c * 2.5, ty - 6, 2, 5); this.R('#c9a8ff', tx - 4 + c * 2.5, ty - 7, 1, 1); } this.R('#8a4dff', tx - 1, ty - 1, 3, 1);
+      }
+      g.restore();
+      if (Math.random() < 0.5 * open) this.part(X + (Math.random() - 0.5) * rx * 2, Y, 0, -14 - Math.random() * 18, 0.6, Math.random() < 0.5 ? '#8a4dff' : '#d45bff', 1);
+    }
     drawFighter(f, t) {
+      if (!f.alive && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
       let x = P.x - Math.floor(FW / 2), y = P.y - FH - 2;
@@ -2417,15 +2435,12 @@
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       let ko = 0;
       if (!f.alive) {
+        if (f.sinkY != null) { y += Math.round(f.sinkY); x += Math.round(Math.sin(t * 26) * 0.9); } else {
         ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1 || f.mawT) return; // mawT: steckt im Maul
         if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
-        else if (f.abyssT) { // in den Abgrundriss gezogen: Karte sinkt in den Boden, Schattenranken ziehen
-          y += Math.round(ko * 30); x += Math.round(Math.sin(ko * 20) * 1.5 * (1 - ko)); ctx.globalAlpha = 1 - ko * 0.8;
-          const g2 = ctx.globalAlpha; ctx.globalAlpha = 0.7 * (1 - ko); this.disc(P.x, P.y + 1, 10 + ko * 6, '#150820', 4); ctx.globalAlpha = g2;
-          for (let i = 0; i < 4; i++) { const hx = P.x - 12 + i * 8, hh = 10 + 6 * Math.sin(ko * 6 + i); this.linePx(hx, P.y + 1, hx + Math.sin(i + ko * 8) * 3, P.y - hh * (1 - ko), '#2b1240', 2); this.R('#d45bff', hx, P.y - hh * (1 - ko), 1, 1); }
-        }
         else if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
+        }
       }
       f.bx = x; f.by = y; f.bw = FW; f.bh = FH; // wo die Karte gerade zu sehen ist (zum Antippen)
       ctx.fillStyle = '#0007'; if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
@@ -2493,7 +2508,7 @@
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
         for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
       }
-      if (!f.alive) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
+      if (!f.alive && f.sinkY == null) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
       ctx.globalAlpha = 1;
     }
     // ======== Angriffs-Effekte (Stufe 2–5) ========
@@ -3674,7 +3689,7 @@
           for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2 + s.seed; for (let k = 0; k < r * 1.6; k += 2) this.R(k % 6 < 2 ? '#8a4dff' : '#150820', x + Math.cos(a0) * (hr + k), y + Math.sin(a0) * (hr + k) * 0.5, 2, 1); }
           const rise = Math.min(1, p / 0.35) * (p > 0.75 ? Math.max(0, (1 - p) / 0.25) : 1);
           for (let i = 0; i < 5; i++) {
-            const hx = x + (i - 2) * r * 0.43 + Math.sin(i * 2.3 + s.seed) * 2, h = rise * (22 + (i % 2) * 14 + (i === 2 ? 10 : 0)), bend = Math.sin(t * 6 + i) * 2 * rise; if (h < 2) continue;
+            const hx = x + (i - 2) * r * 0.43 + Math.sin(i * 2.3 + s.seed) * 2, h = rise * 0.9 * (22 + (i % 2) * 14 + (i === 2 ? 10 : 0)), bend = Math.sin(t * 6 + i) * 2 * rise; if (h < 2) continue;
             for (let k = 0; k < h; k++) { const wx = hx + bend * (k / h); this.R('#0a0414', wx - 1, y - k, 5, 1); this.R(k % 3 ? '#2b1240' : '#4a2280', wx, y - k, 3, 1); }
             const tx = hx + bend, ty = y - h; // Hand mit Krallen
             this.R('#0a0414', tx - 3, ty - 3, 9, 4); for (let f = 0; f < 4; f++) { this.R('#0a0414', tx - 3 + f * 2.5, ty - 8, 2, 6); this.R('#c9a8ff', tx - 3 + f * 2.5, ty - 9, 1, 1); } this.R('#8a4dff', tx, ty - 2, 3, 1);
