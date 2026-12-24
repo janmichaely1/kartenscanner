@@ -51,7 +51,7 @@
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.GYMS[r.gym.type].tr };
-    return l.map((e, i) => { const c = x.P[e.id] || (rv && CL.TRAINERS[rv.trainer].fixed && CL.TRAINERS[rv.trainer].fixed.card); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
+    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
@@ -293,7 +293,7 @@
   async function trainerwahl(x) {
     const n = x.sicht.neu, zu = new Set(n.zu || []), ks = Object.keys(CL.TRAINERS).filter(k => !zu.has(k) && CL.startCount(k, x.ranked) >= 3); if (!ks.length) return null;
     if (ks.length === 1) return { k: ks[0], why: 'Der einzige freigeschaltete Trainer.' };
-    const P = { ...x.P }; for (const t of Object.values(CL.TRAINERS)) if (t.fixed) for (const c of [t.fixed.card, t.fixed.evo && t.fixed.evo.card]) if (c && !P[c.id]) P[c.id] = c;
+    const P = { ...x.P }; for (const t in CL.TRAINERS) for (const c of CL.trainerCards(t)) if (!P[c.id]) P[c.id] = c;
     const y = { ...x, P, run: { ...CL.newRun(n.mode), stage: 3 }, merk: {} };
     const runde = async (ks, o) => { const q = await werte(y, ks.map(k => ({ lists: Array.from({ length: o.max }, () => startTeam(y, k, n.mode)) })), o); y.merk = {}; return ks.map((k, i) => ({ k, win: q.res[i].win, v: q.res[i].w + (TR_PLUS[k] || 0) })).sort((a, b) => b.v - a.v); };
     const T = await runde(ks, { min: 4, max: 6, ms: 2500 }), b = (await runde(T.slice(0, 4).map(t => t.k), { min: 8, max: 14, ms: 2000 }))[0];

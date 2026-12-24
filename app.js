@@ -1354,9 +1354,9 @@ function clPoolMap(s) {
   const P = clPool[s.lang] || {}, out = {};
   const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {})].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar
   for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
-  const fx = CL.trainerOf(s.cardlocke)?.fixed; if (fx) for (const c of [fx.card, fx.evo?.card]) if (c) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
-  const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr), rfx = rv && CL.TRAINERS[rv]?.fixed; // Rivale Christoph bringt sein Flemmli ★ mit
-  if (rfx) for (const c of [rfx.card, rfx.evo?.card]) if (c && !out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
+  for (const c of CL.trainerCards(s.cardlocke?.trainer)) if (!out[c.id] || CL.trainerOf(s.cardlocke).fixed) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
+  const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr); // Rivale Christoph bringt sein Flemmli ★ mit
+  if (rv) for (const c of CL.trainerCards(rv)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
   return out;
 }
 // Testzugang (Browser-Tests), sonst ungenutzt
@@ -1983,7 +1983,7 @@ function clTeamList(s, attr, filter, teamOnly) {
   const row = (m, j, ball) => {
     if (filter && !filter(m, j)) return '';
     const c = P[m.id] || { name: m.id };
-    const mv = Battle.isArceus(c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''));
+    const mv = Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(mv => mv ? clMvName(mv) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''));
     return '<button ' + attr + '="' + j + '">' + clImg(c, m.shiny, true, m.animatic) + '<span><b>' + esc(c.name) + '</b><span class="muted">' + (ball ? ClArt.ball('ballTag') + ' ' : '') + 'Lv ' + m.level + clMark(m) + '</span><span class="muted tlMv">' + mv.map(esc).join(' · ') + '</span>' + clItemNames(m) + '</span></button>';
   };
   const bank = teamOnly ? '' : (r.bank || []).map((m, bi) => row(m, -1 - bi, true)).join('');
@@ -2237,7 +2237,7 @@ const clEvCols = n => n < 4 ? 3 : n < 5 ? 4 : n < 7 ? 3 : 4;
 const clEvTile = (m, c, bank, mv) => '<span class="evT">' + clImg(c, m.shiny, false, m.animatic) + '</span><b>' + esc(c.name) + '</b><span class="evLv">' + (bank ? ClArt.ball('ballTag') : '') + '<span>Lv ' + m.level + '</span>' + [m.item, m.berry].filter(k => k && CL.ITEMS[k]).map(k => '<span role="img" aria-label="' + esc(CL.ITEMS[k].n) + '">' + ClArt.itemIcon(k) + '</span>').join('') + '</span>' + (mv ? '<span class="muted">' + mv + '</span>' : '');
 function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Karten zum Antippen
   const P = clPoolMap(s), r = s.cardlocke, L = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => !filter || filter(m, j));
-  const mv = (m, c) => (Battle.isArceus(c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(v => v ? clMvName(v) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''))).map(esc).join(', ');
+  const mv = (m, c) => (Battle.isArceus(c) || CL.hasSecond(r, c) ? clFighter(s, m)?.moves.map(x => x.def.n) || [] : (CL.isMew(c) ? [null] : m.moves || [null]).map(v => v ? clMvName(v) : (clFighter(s, { ...m, moves: [null] })?.def.n || ''))).map(esc).join(', ');
   return '<div class="evTeam" style="--n:' + clEvCols(L.length) + '">' + L.map(([m, j]) => { const c = P[m.id] || { name: m.id }; return '<button ' + attr + '="' + j + '">' + clEvTile(m, c, j < 0, moves && mv(m, c)) + '</button>'; }).join('') + '</div>';
 }
 function clEvBg() { // Hintergrund zur gerade sichtbaren Szene

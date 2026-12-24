@@ -95,6 +95,18 @@
       fixed: { level: 5, shiny: true, noEvolve: true, card: { id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
       s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und Schaden.' }
   };
+  // Henri: Famieps und Pummeluff. extra: mitgelieferte Karten, falls die Sets der Session weniger als 3 passende haben. Die Famieps-Karte in ihrer Hand legt das Stylesheet hinter das Loch im Bild (index.html)
+  const henriCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stage, evolveFrom) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Psychic' ? 'Metal' : 'Fighting'], resist: [], rarEn, stage, evolveFrom, stars: 0, ex: false });
+  TRAINERS.henri = { n: 'Henri', img: 'henri.webp', start: { flt: 'henri', picks: 1, level: START_LEVEL },
+    s: 'Wähle 1 von 3 Karten: Pummeluff oder Famieps.', d: 'Famieps und Pummeluff haben als zweite Attacke Rechte Hand.',
+    extra: [
+      henriCard('sv01-161', 'sv/sv01/161', 'Famieps', 'Maushold', 'Colorless', 70, 70, 'Familienangriff', 'Family Attack', 'Uncommon', 'Stage1', 'Tandemaus'),
+      henriCard('sv02-168', 'sv/sv02/168', 'Famieps', 'Maushold', 'Colorless', 60, 50, 'Sanfter Hieb', 'Gentle Slap', 'Uncommon', 'Stage1', 'Tandemaus'),
+      henriCard('sv03.5-039', 'sv/sv03.5/039', 'Pummeluff', 'Jigglypuff', 'Colorless', 70, 20, 'Hopphopphurra', 'Stompy Stomp', 'Common', 'Basic', ''),
+      henriCard('sv02-083', 'sv/sv02/083', 'Pummeluff', 'Jigglypuff', 'Psychic', 70, 20, 'Gesang', 'Sing', 'Common', 'Basic', '')
+    ] };
+  // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
+  const trainerCards = tr => { const T = TRAINERS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
   const typStart = (type, wort) => ({ start: { type, picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 ' + wort + '-Pokémon.' }), normStart = { start: { picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Karten.' };
   Object.assign(TRAINERS, {
@@ -124,11 +136,13 @@
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
-  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
+  const isHenriMon = c => /\b(jigglypuff|maushold|pummeluff|famieps)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
+  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2, henri: c => isHenriMon(c) && !c.ex, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
   const startFits = (st, c) => (!st.type || c.type === st.type) && (!st.flt || !START_FLT[st.flt] || START_FLT[st.flt](c));
-  const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
+  const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) || TRAINERS[tr].extra ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
   // Rivalenkampf (Event): Sprüche der Trainer als Gegner
   const RIVAL_TALK = {
+    henri: { q: 'Klein, rund und flauschig? Unterschätz uns bloß nicht!', win: 'Wow, stark! Da muss ich mir erst mal den Schal richten.', lose: 'Tja, meine Kleinen haben es faustdick hinter den Ohren!' },
     volkner: { q: 'Mir war langweilig. Mal sehen, ob du mich unter Strom setzen kannst!', win: 'Endlich mal Spannung! Danke für den Kampf.', lose: 'Hm. Doch wieder langweilig.' },
     lee: { q: 'Ein Schwarzgurt kneift nie. Verbeugen, und los!', win: 'Starker Stand, starker Schlag. Ich verneige mich.', lose: 'Mehr Training! Hundert Tritte, dann komm wieder.' },
     marinus: { q: 'Spürst du die Brandung? Gleich rollt sie über dich hinweg!', win: 'Du hast die Welle geritten. Respekt!', lose: 'Weggespült. Die See verzeiht nichts.' },
@@ -166,6 +180,7 @@
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
       case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 2 } : {};
+      case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
       case 'fire': return { burnJump: 2 };
       case 'erika': return c.type === 'Grass' ? { hpMul: 1.3 } : {};
       case 'sabrina': return c.type === 'Psychic' ? { floatP: 0.05 } : {};
@@ -186,7 +201,7 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    const neu = { henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 5 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
@@ -207,6 +222,11 @@
     const st = run.start, own = teamIds(run), typed = ranked.filter(c => startFits(st, c));
     return (typed.length ? typed : ranked).filter(c => !own.has(c.id));
   }
+  // Henri: alle Pummeluff und Famieps der Sets (ohne ex und GX); sind es weniger als 3, kommen ihre mitgelieferten Karten dazu
+  function henriPool(ranked) { const l = ranked.filter(c => startFits(TRAINERS.henri.start, c)), da = new Set(l.map(c => c.id)); return l.length >= 3 ? l : l.concat(TRAINERS.henri.extra.filter(c => !da.has(c.id))); }
+  const mix = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // 3 Karten, möglichst beide Pokémon dabei. Stufe und Stärke zählen hier nicht, sonst käme Famieps (Entwicklung) am Anfang nie vor
+  function henriOffer(run, ranked, rnd) { const own = teamIds(run), l = mix(henriPool(ranked).filter(c => !own.has(c.id)), rnd), one = l.find(c => B.speciesKey(c.en || c.name) !== B.speciesKey(l[0].en || l[0].name)); return mix(one ? [l[0], one, ...l.filter(c => c !== l[0] && c !== one)].slice(0, 3) : l.slice(0, 3), rnd); }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
   const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
@@ -268,6 +288,7 @@
   function makeOffer(run, ranked, rnd, boost) {
     const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
     let cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage, undefined, own);
+    if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
     if (st && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
     if (run.trainer === 'oak' && !run.offer && !run.only) { run.pickN = (run.pickN || 0) + 1; run.freeRoll = run.pickN % 3 === 0; } // Prof. Eich: bei jeder dritten Kartenwahl einmal gratis neu ziehen
@@ -290,7 +311,7 @@
   // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
   // Ab v177 nur Attacken, die zum Pokémon passen: Zufall aus den 5 passendsten, die es noch nicht kann (known: weitere Attacken)
   function animaticMove(c, rnd, run, known) {
-    if (!c || fixedMoves(c)) return null;
+    if (!c || fixedMoves(c, run)) return null;
     const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.onlyMove(B.pairOf(c, k), atkPick(run, c.id, rnd)), have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
     const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
     while (L.length < 2 && q > 1) L = get(--q); // zu wenig Passendes ab dieser Stufe: auch niedrigere Stufen
@@ -547,6 +568,7 @@
     }
     // übrige Trainer: passende Pokémon wie bei ihrer Startwahl
     if (tr === 'angler') { const g = pick(ranked.filter(isGyarados), 1, 0.3, false)[0], ev = T.fixed.evo.card; return [{ id: g ? g.id : ev.id, level: lv + 1 }, ...pick(typed('Water'), n - 1, 0.1, true).map(x => ({ id: x.id, level: lv }))]; }
+    if (tr === 'henri') { const l = henriPool(ranked), a = []; while (a.length < n) a.push(...mix(l, rnd)); return a.slice(0, n).map(x => ({ id: x.id, level: lv + 1 })); }
     const own = tr === 'giovanni' ? ranked.filter(isRocketMon) : T && T.start ? ranked.filter(x => startFits(T.start, x)) : ranked;
     return pick(own.length ? own : ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, shiny: tr === 'collector' }));
   }
@@ -737,8 +759,11 @@
   function randomMove(rnd) { const k = pickOne(ATK_KEYS, rnd), tier = 1 + Math.floor(rnd() * 5); return { k, tier, v: B.pickV(k, tier, rnd()) }; } // v: Variante (10 Angriffe je Typ)
   // Höchstens 2 Attacken; bei 2 vorhandenen ersetzt die neue die gewählte (replaceIdx)
   const isMew = c => /^mew(\s|$)/i.test(String(c?.en || '').trim());
-  const fixedMoves = c => isMew(c) || B.isArceus(c); // lernen nichts: Mew nutzt immer zufällige Attacken, Arceus hat als zweite immer Urteilskraft
-  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id])); }
+  const fixedMoves = (c, run) => isMew(c) || B.isArceus(c) || hasSecond(run, c); // Henri: siehe hasSecond
+  // Zweite Attacke vom Trainer festgelegt (Henri: Rechte Hand)? Erst, wenn es die Attacke gibt
+  function hasSecond(run, c) { const n = run && c && trainerMods(run, c, 0).second; return !!(n && B.moveNamed(n)); }
+  // lernen nichts: Mew nutzt immer zufällige Attacken, Arceus hat als zweite immer Urteilskraft
+  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id], run)); }
   function learn(run, idx, move, replaceIdx, poolMap) {
     const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
@@ -757,7 +782,7 @@
     let n = 0; run.learnQ = run.learnQ || [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const old = before.get(m.id); if (old == null || m.level <= old) continue;
-      const c = poolMap && poolMap[m.id]; if (!c || fixedMoves(c)) continue;
+      const c = poolMap && poolMap[m.id]; if (!c || fixedMoves(c, run)) continue;
       for (let lv = old + 1; lv <= m.level; lv++) {
         if (lv < LEARN_FROM || run.learnQ.some(q => q.id === m.id) || rnd() >= LEARN_CHANCE) continue;
         const mv = learnMove(c, m, rnd, run); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }
@@ -842,7 +867,7 @@
   }
 
   const api = {
-    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
