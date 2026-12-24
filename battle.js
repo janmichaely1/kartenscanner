@@ -834,18 +834,28 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
+  // Tag-Team (Free for all): Bodenring je Paar, damit man die Partner erkennt
+  const PAIR_COL = ['#ff5a5a', '#3fa7ff', '#3ddc84', '#ffcc33', '#d45bff', '#ff9a3c', '#7ff0ff'];
+  const KING_KEEP = new Set(['kills', 'dealt', 'rings', 'xpPlus', 'ringSum', 'enterT', 'wait']); // Kill-King: das bleibt, wenn ein Pokémon den Ring verlässt
+
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.booms = []; this.rocks = [];
+      // Turnier (Free for all): ffa = Teamkampf ohne die Cardlocke-Beeren, tag = Paare (Karte.team = Nummer des Paars), king = Kill-King
+      this.tag = !!opts.tag; this.king = !!opts.king; this.sides = !!opts.teams || this.tag; this.ffa = !opts.teams || !!opts.ffa;
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.env = this.arenaId !== 'classic' ? new AR.Env(this, opts.wx === undefined ? AR.rollWx(this.arenaId, rnd) : opts.wx, opts.wxQuiet) : null; this.haz = this.env ? this.env.haz : (this.arena.haz || []); // lebendige Umgebung (Steinring: keine)
       this.queue = cards.map(makeFighter);
-      if (!this.teams) for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
-      this.total = this.queue.length;
-      const n = this.teams ? this.queue.length : SLOTS;
+      if (this.tag) { // Paare bleiben beisammen, ihre Reihenfolge ist zufällig
+        const by = new Map(); for (const f of this.queue) by.set(f.team, [...(by.get(f.team) || []), f]);
+        const L = [...by.values()]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+        this.queue = L.flat(); this.pairs = L;
+      } else if (!this.teams) for (let i = this.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
+      this.total = this.queue.length; if (this.king) this.base = new Map(this.queue.map(f => [f, { ...f }]));
+      const n = this.tag ? 0 : this.teams ? this.queue.length : SLOTS;
       this.slots = new Array(n).fill(null);
       if (this.teams) {
         // eigene unten, Gegner oben, jeweils gleichmäßig auf einem Bogen
@@ -855,11 +865,13 @@
           const u = (j + 1) / (list.length + 1), ang = tm === 'p' ? Math.PI * (0.85 - 0.7 * u) : -Math.PI * (0.15 + 0.7 * u);
           this.queue.splice(this.queue.indexOf(f), 1); this.queue.unshift(f); this.enter(i++, null, ang);
         });
-      } else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
+      } else if (this.tag) for (let i = 0, m = Math.min(SLOTS / 2, this.pairs.length); i < m; i++) this.enterPair(-Math.PI / 2 + i * 2 * Math.PI / m);
+      else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
       this.done = false; this.ranking = null; this.winTeam = null;
     }
     enter(i, k, ang0) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
+      if (f.wait) { f.wait = false; f.alive = true; } // Kill-King: wieder da
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
       [f.x, f.y] = this.spawnPos(ang, rr);
@@ -873,6 +885,30 @@
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
+    // Tag-Team: das nächste Paar betritt nebeneinander den Ring (bei ungerader Zahl gibt es ein Dreierteam)
+    enterPair(ang = this.rnd() * Math.PI * 2) {
+      const tm = this.queue[0]; if (!tm) return;
+      const L = []; for (const f of this.queue) { if (f.team !== tm.team) break; L.push(f); }
+      const on = this.alive(), busy = new Set(on.map(f => f.team)), used = new Set(on.map(f => f.tcol)), col = PAIR_COL.find(c => !used.has(c)) || PAIR_COL[0];
+      L.forEach((f, j) => {
+        let i = this.slots.findIndex(x => !x || (!x.alive && !busy.has(x.team) && x.team !== f.team)); if (i < 0) i = this.slots.push(null) - 1;
+        f.tcol = col; this.enter(i, null, ang + (j - (L.length - 1) / 2) * 0.55);
+      });
+    }
+    // Kill-King: wer jemanden besiegt hat, verlässt den Ring, wird geheilt und stellt sich hinten an. Sind nur noch 10 übrig, bleiben alle.
+    kingOut(i) {
+      const f = this.slots[i]; f.toQueue = false;
+      if (this.left() <= SLOTS) return;
+      if (f.sh) this.surface(f);
+      f.ringSum = this.ringT(f); this.events.push({ e: 'king', f, x: f.x, y: f.y, t: this.t });
+      this.pending = this.pending.filter(p => p.a !== f && p.b !== f);
+      for (const k of Object.keys(f)) if (!(k in this.base.get(f)) && !KING_KEEP.has(k)) delete f[k];
+      Object.assign(f, this.base.get(f), { st: {}, alive: false, wait: true, slot: -1 });
+      this.slots[i] = null; this.queue.push(f); this.refill.push({ slot: i, at: this.t + 0.9 });
+    }
+    left() { return this.alive().length + this.queue.length; } // noch nicht besiegt: im Ring und in der Warteschlange
+    // Zeit im Ring; beim Kill-King alle Auftritte zusammen
+    ringT(f) { return (f.ringSum || 0) + (f.wait || f.enterT == null ? 0 : (f.alive ? this.t : f.koT) - f.enterT); }
     // Startplatz: auf einem Bogen der Fläche, nicht in Hindernissen oder Gefahrenzonen
     spawnPos(ang, rr) {
       const sh = this.arena.feet, [cx, cy] = shapeCenter(sh);
@@ -906,8 +942,8 @@
     }
     alive() { return this.slots.filter(f => f && f.alive); }
     // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
-    liveList() { return [...this.alive(), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: (f.alive ? this.t : f.koT) - f.enterT })).sort((a, b) => b.f.alive - a.f.alive || b.k - a.k || b.d - a.d || b.time - a.time); }
-    foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.teams || x.team !== a.team)); }
+    liveList() { const on = x => +!!(x.f.alive || x.f.wait); return [...this.alive(), ...(this.king ? this.queue.filter(f => f.wait) : []), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: this.ringT(f) })).sort((a, b) => on(b) - on(a) || b.k - a.k || b.d - a.d || b.time - a.time); }
+    foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.sides || x.team !== a.team)); }
     pickTarget(a) {
       const foes = this.foesOf(a); if (!foes.length) return null;
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
@@ -1017,17 +1053,24 @@
       if (this.booms.length) this.updateBooms();
       for (let i = this.rocks.length - 1; i >= 0; i--) if (this.rocks[i].until <= t) { const o = this.rocks.splice(i, 1)[0]; if (!o.obst) this.events.push({ e: 'crumble', x: o.x, y: o.y, t }); }
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
-      for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; this.enter(r.slot); }
+      if (this.king) for (let i = 0; i < this.slots.length; i++) if (this.slots[i] && this.slots[i].toQueue) { if (this.slots[i].alive) this.kingOut(i); else this.slots[i].toQueue = false; }
+      for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; if (r.pair) this.enterPair(); else this.enter(r.slot); }
       for (const f of this.slots) if (f && f.item === 'boots' && f.st.slow) f.st.slow = 0; // Turbotreter: auch die Arena (Flut, Beben, Sporen) verlangsamt nicht
-      if (this.alive().length <= 1) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
+      const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
+      if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       const teamEnd = this.teams && new Set(this.alive().map(f => f.team)).size <= 1;
       if (this.teams && this.limit && !teamEnd && t >= this.limit) this.timeUp = this.standing();
-      if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && this.alive().length <= 1)) {
+      if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
         if (this.teams) { this.winTeam = this.timeUp ? this.timeUp.win : this.alive()[0] ? this.alive()[0].team : 'e'; this.pending.length = 0; this.refill.length = 0; }
         for (const f of this.alive()) if (f.sh) this.surface(f);
-        for (const f of [...this.alive(), ...this.ko]) f.ringTime = (f.alive ? t : f.koT) - f.enterT; // Zeit im Ring ab Betreten
+        for (const f of [...this.alive(), ...this.ko]) f.ringTime = this.ringT(f); // Zeit im Ring ab Betreten
         this.ranking = [w, ...this.ko.filter(f => f !== w).reverse()];
+        if (this.teams && this.ffa) this.ranking = [...this.alive(), ...this.ko.slice().reverse()]; // Teamturnier: alle, die noch stehen, zählen mit
+        if (this.tag) { // Paare nach dem Zeitpunkt, an dem der letzte Partner fiel
+          const end = L => L[0].team === w.team ? Infinity : Math.max(...L.map(f => f.koT)); this.pairRank = this.pairs.slice().sort((a, b) => end(b) - end(a));
+          this.ranking = this.pairRank.flatMap(L => L.slice().sort((a, b) => b.alive - a.alive || b.koT - a.koT));
+        }
         this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.booms.length = 0;
         this.done = true; this.events.push({ e: 'end', winner: w, t });
       }
@@ -1269,7 +1312,7 @@
           z.next += d.tick;
           if (this.env && z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1; q += 18) this.env.touch(d.k || a.k, l.x + l.ux * q, l.y + l.uy * q, d.w * 0.9, a); }
           else if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
-          if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
+          if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => z.lane ? this.inLane(z, f) : ell(f.x, f.y, z.x, z.y) <= z.r);
           if (d.pool) { for (const f of inside) { for (let i = 0; i < (d.gift || 1); i++) this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
@@ -1326,7 +1369,7 @@
       return g;
     }
     magOn(f) { return !!f.mag && f.alive && f.mag.until > this.t; }
-    isFoe(a, b) { return a !== b && (!this.teams || a.team !== b.team); }
+    isFoe(a, b) { return a !== b && (!this.sides || a.team !== b.team); }
     // Zwei Attacken: die bereite (in Reichweite) bevorzugen, sonst die als Nächstes bereite; Werte auf den Kämpfer legen
     pickMove(f) {
       const t = this.t, d = f.tgt && f.tgt.alive ? dist(f, f.tgt) : Infinity;
@@ -1688,7 +1731,7 @@
     // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
     cleanse(a, n, range) {
       const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || f.st.conf;
-      const own = this.alive().filter(f => (f === a || (this.teams && f.team === a.team)) && dist(f, a) <= range && bad(f));
+      const own = this.alive().filter(f => (f === a || (this.sides && f.team === a.team)) && dist(f, a) <= range && bad(f));
       own.sort((f, g) => dist(f, a) - dist(g, a));
       for (const f of own.slice(0, n)) {
         f.st.burn = null; f.st.poison = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.conf = false;
@@ -1698,7 +1741,7 @@
     paralyze(b, dur = PARA_DUR) { const t = this.t; if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct) {
-      const al = this.alive().filter(f => f !== a && (this.teams ? f.team === a.team : false));
+      const al = this.alive().filter(f => f !== a && (this.sides ? f.team === a.team : false));
       if (!al.length) return;
       const f = al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       this.events.push({ e: 'allyHeal', a, f, t: this.t });
@@ -1895,7 +1938,7 @@
             this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: sx, y: sy, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
             hits += this.area(a, sx, sy, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null, seen });
           }
-          if (d.rally) for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
+          if (d.rally) for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, gift: d.puddleN, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r * (d.puddleR || 1), t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
           if (d.boulder) for (const [sx, sy] of p.spots || [[x, y]]) { this.rocks.push({ x: sx, y: sy, r: 10, t0: t, until: t + d.boulder }); this.events.push({ e: 'rock', x: sx, y: sy, t }); }
@@ -2049,7 +2092,7 @@
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
             const had = cur.hp + (cur.barrier || 0), hd = this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); if (!d.even) m *= 0.75; hits++; dealt += Math.min(had, hd);
             if (d.stun && hd > 0 && cur.alive) { cur.st.stun = Math.max(cur.st.stun || 0, t + d.stun); cur.st.root = Math.max(cur.st.root || 0, t + d.stun); cur.kb = null; cur.dash = null; } // Lianenpeitsche: betäubt jedes getroffene Ziel
-            const from = cur; cur = this.alive().filter(f => !f.sh && !done.has(f) && (!this.teams || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
+            const from = cur; cur = this.alive().filter(f => !f.sh && !done.has(f) && (!this.sides || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
           }
           this.events.push({ e: 'strike', def: d, vis: 'chain', k: a.k, pts, t }); if (this.env) for (const q of pts.slice(1)) this.env.touch(d.k || a.k, q.x, q.y, 8, a, d);
           if (d.drain && a.alive && dealt > 0) { for (const q of pts.slice(1)) this.events.push({ e: 'dreamDrain', a, x: q.x, y: q.y, t }); this.heal(a, Math.round(dealt * d.drain)); } // Seelenraub
@@ -2090,7 +2133,9 @@
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
         if (bs && bs.burnJump) for (const f of this.foesOf(bs).filter(f => f !== b).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, bs.burnJump)) { f.st.burn = { until: this.t + 3.2, src: bs }; this.events.push({ e: 'burnJump', x0: b.x, y0: b.y, x: f.x, y: f.y, t: this.t }); }
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
-        this.refill.push({ slot: b.slot, at: this.t + 0.9 });
+        if (this.king && a && a !== b && a.alive) a.toQueue = true; // geht am Ende dieses Schritts (kingOut)
+        if (!this.tag) this.refill.push({ slot: b.slot, at: this.t + 0.9 });
+        else if (!this.alive().some(f => f.team === b.team)) this.refill.push({ pair: true, at: this.t + 0.9 }); // erst wenn beide Partner besiegt sind
       }
     }
     // Beeren: Itemplatz (item) und eigener Beerenplatz (berry, eingesammelt). Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
@@ -2117,8 +2162,8 @@
       a.hp = Math.min(a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
   }
-  function simulate(cards, rnd) {
-    const s = new Sim(cards, rnd); let n = 0;
+  function simulate(cards, rnd, opts) {
+    const s = new Sim(cards, rnd, opts); let n = 0;
     while (!s.done && n++ < 200000) { s.step(0.05); s.events.length = 0; }
     return s;
   }
@@ -2204,6 +2249,7 @@
       this.running = true; let last = performance.now();
       const loop = now => {
         if (!this.running) return;
+        if (this.paused) { last = now; requestAnimationFrame(loop); return; } // Optionen offen: das Bild bleibt stehen
         if (this.opts.idle && (this.fc = (this.fc || 0) + 1) % 2) { requestAnimationFrame(loop); return; } // Leerlauf: halbe Bildrate reicht, schont den Akku
         const real = Math.min(0.05, (now - last) / 1000); last = now;
         if (!this.opts.idle && FX() && !FX().lite) { this.lag = (this.lag || 0.016) * 0.985 + real * 0.015; if (this.lag > 0.038) FX().lite = true; } // dauerhaft unter etwa 26 Bildern pro Sekunde: Attacken ohne Lichtschein
@@ -2233,6 +2279,7 @@
       const t = this.sim.t;
       for (const ev of this.sim.events) {
         if (ev.e === 'cast') this.castFx(ev);
+        else if (ev.e === 'king') { this.burst(ev.x, ev.y - 14, 30, ['#ffffff', '#ffe98a', '#ffcc33', '#ff9a3c'], 80, 0.6, -40, 2); this.num(ev.x, ev.y - 34, 'KILL-KING!', '#ffd84a'); }
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
         else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
@@ -2693,7 +2740,9 @@
       ctx.fillStyle = '#0007'; if (f.flyQ != null) { /* im Nichts kein Schatten */ } else if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
       if (this.sel === f && f.alive) this.drawSel(x, y, FW, FH + 5, t);
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
+      if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
+      if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
       ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); // Elite: roter Rahmen
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
@@ -3200,7 +3249,7 @@
     }
   }
 
-  const api = { moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

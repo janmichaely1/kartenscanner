@@ -220,14 +220,14 @@
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
-      if (sim.teams && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
+      if (sim.teams && !sim.ffa && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
         const B = (A.obst || []).filter(o => o.loot === 'berry'), o = B[Math.floor(sim.rnd() * B.length)], [x, y] = o ? [o.x + (o.x < 108 ? 16 : -16), o.y + 8] : sim.randomSpot(30);
         this.drop(this.berry(), x, y); this.picks[this.picks.length - 1].until = Infinity;
       }
     }
     ev(v, d) { this.sim.events.push({ e: 'env', v, t: this.sim.t, ...d }); }
     // Schaden als Anteil der max. KP; zählt nur dann für jemanden, wenn er dem anderen Team angehört
-    foe(a, f) { return !!a && a !== f && (!this.sim.teams || a.team !== f.team); } // Free for all: jeder andere ist Gegner
+    foe(a, f) { return !!a && a !== f && (!this.sim.sides || a.team !== f.team); } // Free for all: jeder andere ist Gegner
     hurt(f, pct, kind, a) { this.sim.hurt(f, Math.max(1, Math.round(f.maxHp * pct)), kind, this.foe(a, f) ? a : null); }
     stun(f, s) { const t = this.sim.t; if (!f.alive) return; f.st.stun = Math.max(f.st.stun || 0, t + s); f.st.root = Math.max(f.st.root || 0, t + s); f.kb = null; f.dash = null; }
     later(at, fn) { this.q.push({ at, fn }); }
@@ -312,7 +312,7 @@
       }
     }
     // Cardlocke: eine Beere zum Mitnehmen (Mischung je Arena); Free for all: Beere, die sofort heilt
-    berry() { const M = BERRY_MIX[this.sim.arenaId]; if (!this.sim.teams || !M) return 'heal'; let x = this.sim.rnd() * Object.values(M).reduce((a, w) => a + w, 0); for (const k in M) if ((x -= M[k]) < 0) return k; return 'berry'; }
+    berry() { const M = BERRY_MIX[this.sim.arenaId]; if (!this.sim.teams || this.sim.ffa || !M) return 'heal'; let x = this.sim.rnd() * Object.values(M).reduce((a, w) => a + w, 0); for (const k in M) if ((x -= M[k]) < 0) return k; return 'berry'; }
     drop(k, x, y) { const t = this.sim.t; [x, y] = this.sim.clampXY(x, y, 0.95); this.picks.push({ k, x, y, t0: t, until: t + (BERRY_COL[k] ? 25 : 14) }); }
     canTake(f, p) { return !BERRY_COL[p.k] || !f.berry; } // Beerenplatz voll: liegen lassen
     ghost(x, y, a) { const t = this.sim.t; this.ghosts.push({ x, y, a: a || null, t0: t, until: t + 7 }); this.ev('ghost', { x, y }); }

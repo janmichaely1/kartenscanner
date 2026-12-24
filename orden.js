@@ -97,7 +97,8 @@
       st.total += own.length;
       st.wanted += (s.wantedFound || []).length;
       for (const b of s.battles || []) {
-        if (b.winner && mine(s)({ player: b.winner.player })) { st.champ = true; st.wins++; if (species(b.winner.en || b.winner.name) === 'mew') st.mewWin++; }
+        const W = b.winner ? [b.winner, ...(b.mates || [])].filter(w => mine(s)({ player: w.player })) : []; // Team und Tag-Team: ein Sieg, auch wenn mehrere eigene dabei sind
+        if (W.length) { st.champ = true; st.wins++; if (W.some(w => species(w.en || w.name) === 'mew')) st.mewWin++; }
         if (b.n >= 60) st.big = true;
         for (const p of b.pl || []) if (mine(s)({ player: p.player })) { st.maxKills = Math.max(st.maxKills, p.kills || 0); st.maxDmg = Math.max(st.maxDmg, p.dmg || 0); st.rings += p.rings || 0; }
       }
