@@ -173,7 +173,7 @@
     const q = await werte(x, L, { max: 12, min: 4, ms: 2400 });
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
-    if ((r.freeRoll || r.rerolls > 0) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: r.freeRoll ? 'Zieht gratis neue Karten' : 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
+    if (CL.canReroll(r) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: r.freeRoll ? 'Zieht gratis neue Karten' : 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
     if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der drei Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
     return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen drei: ' : '') + vergleich(q, b.n, erste ? null : 0) };

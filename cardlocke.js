@@ -285,7 +285,15 @@
     if (repeat) { const src = out.length ? out.slice() : list; while (out.length < k && src.length) out.push(pickOne(src, rnd)); }
     return out;
   }
+  // Leuchtendes Booster (Wunsch des Nutzers): 5 % der Booster-Events. Nur Karten, die gerade im Team sind (ohne Pokéball), alle schillernd
+  const GLOW_RATE = 0.05;
+  const glowCards = (run, ranked) => ranked.filter(c => run.team.some(m => m.id === c.id));
+  function boosterGlow(run, ranked, rnd) { const e = run.event; if (!e || e.type !== 'booster') return false; if (e.glow == null) e.glow = glowCards(run, ranked).length > 0 && rnd() < GLOW_RATE; return e.glow; }
   function makeOffer(run, ranked, rnd, boost) {
+    if (run.only === 'glow') {
+      const L = glowCards(run, ranked), out = []; while (out.length < 3 && L.length) out.push(L.splice(Math.floor(rnd() * L.length), 1)[0]);
+      if (out.length) return run.offer = out.map(c => { const o = { id: c.id, shiny: true }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } return o; });
+    }
     const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
     let cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage, undefined, own);
     if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
@@ -302,6 +310,7 @@
   }
   // Event Booster (v252): resealed, alle Karten haben denselben Typ (run.only). Danach eine normale Kartenwahl
   function openBooster(run, ranked, rnd, boost) {
+    if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.freeRoll = false; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
     const n = {}; for (const c of ranked) if (minStage(c) <= run.stage) n[c.type] = (n[c.type] || 0) + 1;
     const ts = Object.keys(n).filter(t => n[t] >= 3); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
     run.event = null; run.offer = null; run.freeRoll = false; run.only = pickOne(ts, rnd); run.phase = 'pick';
@@ -331,8 +340,9 @@
     const add = (tens - had) * Math.max(1, nSets | 0);
     run.rrTens = tens; run.rerolls = (run.rerolls || 0) + add; return add;
   }
+  const canReroll = run => (run.rerolls > 0 || !!run.freeRoll) && !(run.only === 'glow' && run.team.length <= 3); // leuchtendes Booster: bis 3 Karten im Team kämen nur dieselben
   function reroll(run, ranked, rnd, boost) {
-    if (run.phase !== 'pick' || !(run.rerolls > 0 || run.freeRoll)) return false;
+    if (run.phase !== 'pick' || !canReroll(run)) return false;
     const old = new Set((run.offer || []).map(o => o.id));
     let best = null;
     for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
@@ -871,7 +881,7 @@
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
