@@ -1902,6 +1902,7 @@
   const PHOENIX = ['a.......a', 'ab.....ba', 'abb...bba', '.abbcbba.', '..bcdcb..', '...cdc...', '....c....'];
   const RUNE = ['101010101', '010111010', '111101111', '110011110', '011110011', '100111001', '111010111', '101101101'];
 
+  const FX = () => root.AttackFX; // glatte Attacken-Effekte (attack-fx.js, ab v314); fehlt die Datei, bleibt es bei den Pixel-Fassungen hier
   const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   class Arena {
     constructor(canvas, sim, opts = {}) {
@@ -1931,6 +1932,7 @@
         if (!this.running) return;
         if (this.opts.idle && (this.fc = (this.fc || 0) + 1) % 2) { requestAnimationFrame(loop); return; } // Leerlauf: halbe Bildrate reicht, schont den Akku
         const real = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!this.opts.idle && FX() && !FX().lite) { this.lag = (this.lag || 0.016) * 0.985 + real * 0.015; if (this.lag > 0.038) FX().lite = true; } // dauerhaft unter etwa 26 Bildern pro Sekunde: Attacken ohne Lichtschein
         this.tick(real, now);
         if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), 1200); }
         this.opts.onFrame?.(this.sim);
@@ -2090,15 +2092,15 @@
       for (let i = 0; i < 6; i++) this.part(x + (Math.random() - 0.5) * 6, y, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 0.5 + Math.random() * 0.3, DEBRIS[k][i % DEBRIS[k].length], 1, 230);
       this.glows.push({ x, y, r: 7, c: this.P(k)[2], c2: this.P(k)[0], t0: t, dur: 0.2 });
       switch (k) {
-        case 'fire': I(0.35); this.burst(x, y, 22, ['#fff36b', '#ffb02e', '#ff6a1f', '#d8341a', '#5a3a3a'], 55, 0.55, -30, 1); break;
+        case 'fire': I(0.5); this.burst(x, y, 22, ['#fff36b', '#ffb02e', '#ff6a1f', '#d8341a', '#5a3a3a'], 55, 0.55, -30, 1); break;
         case 'water': I(0.45); for (let i = 0; i < 18; i++) this.part(x + (Math.random() - 0.5) * 6, y + 6, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 0.7, i % 3 ? '#3fa7ff' : '#bfe6ff', 1, 140); break;
         case 'grass': I(0.6); this.burst(x, y, 10, ['#5fd35a', '#2e9b3c', '#a6f08a'], 35, 0.6, 30, 1); break;
-        case 'electric': I(0.28); this.burst(x, y, 14, ['#fff8b0', '#ffe14d', '#ffffff'], 70, 0.3, 0, 1); break;
+        case 'electric': I(0.36); this.burst(x, y, 14, ['#fff8b0', '#ffe14d', '#ffffff'], 70, 0.3, 0, 1); break;
         case 'psychic': I(0.6); this.burst(x, y, 10, ['#f5a3ff', '#d45bff'], 25, 0.6, -10, 1); break;
         case 'fighting': I(0.4); this.shakeUntil = t + (ev.crit ? 0.35 : 0.22); for (let i = 0; i < 16; i++) this.part(x, y + 8, (Math.random() - 0.5) * 90, -Math.random() * 25, 0.5, ['#8a6a4a', '#6a5a4a', '#b0906a'][i % 3], i % 4 ? 1 : 2, 60); break;
         case 'dark': I(0.45); for (let i = 0; i < 12; i++) this.part(x + (Math.random() - 0.5) * 20, y + 6, (Math.random() - 0.5) * 8, -15 - Math.random() * 20, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1, 0); break;
-        case 'metal': I(0.3); this.burst(x, y, 16, ['#ffffff', '#fff3b0', '#c8d0e0'], 85, 0.25, 0, 1); break;
-        case 'dragon': I(0.4); this.shakeUntil = t + 0.15; this.burst(x, y, 24, ['#8a4dff', '#ff9a3c', '#ffd27a', '#5a2dbf'], 60, 0.55, 0, 1); break;
+        case 'metal': I(0.36); this.burst(x, y, 16, ['#ffffff', '#fff3b0', '#c8d0e0'], 85, 0.25, 0, 1); break;
+        case 'dragon': I(0.5); this.shakeUntil = t + 0.15; this.burst(x, y, 24, ['#8a4dff', '#ff9a3c', '#ffd27a', '#5a2dbf'], 60, 0.55, 0, 1); break;
         case 'normal': I(0.35); this.burst(x, y, 10, ['#ffffff', '#e8e8e8'], 45, 0.4, 0, 1); break;
         case 'fairy': I(0.9); this.burst(x, y, 14, ['#ffffff', '#ffc2e8', '#ff8fd0'], 35, 0.6, -10, 1); break;
         case 'ice': I(0.4); this.burst(x, y, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.45, 40, 1); break;
@@ -2147,7 +2149,7 @@
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       if (this.sim.arenaId === 'classic' || !this.sim.arenaId) { root.ArenaArt.classicAnim(this, t); this.drawTorches(t); this.drawRunes(t); } else root.ArenaArt.under(this, t);
-      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.cv.width / 2), Math.round(d.y - d.cv.height / 2)); } ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h); } ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       if (!this.hd) for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
@@ -2159,10 +2161,12 @@
         else ctx.fillRect(V.x, V.y, V.w, V.h);
         ctx.globalAlpha = 1;
       }
+      this.sm = !!FX(); // ab hier Attacken
       if (this.skies.length) this.drawSky(t, false);
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
       this.maws = this.maws.filter(m => t - m.t0 < 1.7); for (const m of this.maws) this.drawMaw(m, t, true);
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
+      this.sm = false;
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
         if (f.rock) { this.drawRock(f.rock, t); continue; }
@@ -2173,6 +2177,7 @@
         if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
       }
+      this.sm = !!FX();
       for (const z of this.sim.zones) this.drawZone(z, t, 'over');
       for (const m of this.maws) this.drawMaw(m, t, false);
       for (const f of this.sim.slots) if (f && f.alive) { if (f.mag) this.magField(f, t, false); if (f.mir) this.mirDome(f, t); if (f.ctr) this.ctrFist(f, t); }
@@ -2186,7 +2191,7 @@
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
         const q = Math.min(1, (t - f.t0) / TREE_FALL), ang = q * q * Math.PI / 2 * f.dir, fade = t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
-        g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); g.restore();
+        g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); { const sm = this.sm; this.sm = false; this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); this.sm = sm; } g.restore();
       }
       for (const c of this.flocks) { // Krähenschwarm: Vögel ziehen Kreise über dem Ziel, fliegen am Ende davon
         const life = Math.min(1, (t - c.t0) / 0.3), away = Math.max(0, (t - (c.t1 - 0.5)) / 0.5);
@@ -2202,10 +2207,18 @@
       for (const f of this.impacts) this.drawImpact(f, t);
       for (const f of this.fx) this.drawFx(f, t);
       ctx.globalCompositeOperation = 'lighter';
-      for (const g of this.glows) { const p = (t - g.t0) / g.dur; if (p < 0 || p > 1) continue; if (this.hd) { ctx.globalAlpha = 1; root.ArenaHD.glow(ctx, g.x, g.y, g.r * (1.7 + p * 0.8), g.c, (1 - p) * 0.9); root.ArenaHD.glow(ctx, g.x, g.y, g.r * 0.9, g.c2, (1 - p) * 0.9); continue; } ctx.globalAlpha = (1 - p) * 0.45; this.disc(g.x, g.y, g.r * (0.8 + p * 0.5), g.c, g.r * (0.8 + p * 0.5) * 0.7); ctx.globalAlpha = (1 - p) * 0.6; this.disc(g.x, g.y, g.r * 0.4, g.c2, g.r * 0.3); }
+      for (const g of this.glows) { const p = (t - g.t0) / g.dur; if (p < 0 || p > 1) continue; if (this.sm) { ctx.globalAlpha = 1; const r = Math.min(g.r, 46); FX().glow(ctx, g.x, g.y, r * (1.7 + p * 0.8), g.c, (1 - p) * 0.55); FX().glow(ctx, g.x, g.y, r * 0.9, g.c2, (1 - p) * 0.5); continue; } ctx.globalAlpha = (1 - p) * 0.45; this.disc(g.x, g.y, g.r * (0.8 + p * 0.5), g.c, g.r * (0.8 + p * 0.5) * 0.7); ctx.globalAlpha = (1 - p) * 0.6; this.disc(g.x, g.y, g.r * 0.4, g.c2, g.r * 0.3); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      const smooth = this.sm; this.sm = false;
       if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
-      if (this.hd) for (const p of this.parts) { ctx.fillStyle = p.c; ctx.globalAlpha = Math.min(1, p.life / p.max * 2.2); ctx.beginPath(); ctx.arc(p.x, p.y, p.s > 1 ? 1.15 : 0.7, 0, 6.2832); ctx.fill(); } else for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+      if (this.hd || smooth) { // Funken als runde Punkte; schnelle ziehen einen kurzen Strich nach
+        ctx.lineCap = 'round';
+        for (const p of this.parts) {
+          const age = p.max - p.life, r = p.s > 1 ? 0.95 : 0.62, k = Math.hypot(p.vx, p.vy) > 34 ? Math.min(0.036, age * 0.3) : 0; ctx.globalAlpha = Math.min(1, p.life / p.max * 2.2, 0.1 + age * 12); ctx.strokeStyle = p.c; ctx.lineWidth = r * 2;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * k - 0.01, p.y - p.vy * k); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+      } else for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
       ctx.globalAlpha = 1;
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
       for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer
@@ -2486,11 +2499,12 @@
     // ======== Angriffs-Effekte (Stufe 2–5) ========
     P(k) { return PAL[k] || PAL.normal; }
     R(c, x, y, w = 1, h = 1) { this.ctx.fillStyle = c; this.ctx.fillRect(Math.round(x), Math.round(y), w, h); }
-    disc(x, y, r, c, ry = r) { if (r < 0.5) return; if (this.hd) { const g = this.ctx; g.fillStyle = c; g.beginPath(); g.ellipse(x + 0.5, y + 0.5, r + 0.5, ry + 0.5, 0, 0, 6.2832); g.fill(); return; } this.ctx.fillStyle = c; x = Math.round(x); y = Math.round(y); const R2 = Math.ceil(ry); for (let j = -R2; j <= R2; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); if (w > 0) this.ctx.fillRect(x - w, y + j, w * 2 + 1, 1); } }
-    ringPx(x, y, rx, ry, c, dens = 1) { if (rx < 1) return; if (this.hd) { const g = this.ctx, o = g.globalAlpha; g.globalAlpha = o * Math.min(1, 0.35 + 0.65 * dens); g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 0.5, y + 0.5, rx, Math.max(0.1, ry), 0, 0, 6.2832); g.stroke(); g.globalAlpha = o; return; } const n = Math.max(12, Math.round(rx * 4 * dens)); this.ctx.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.ctx.fillRect(Math.round(x + rx * Math.cos(a)), Math.round(y + ry * Math.sin(a)), 1, 1); } }
-    orb(x, y, s, P) { this.disc(x, y, s + 1, P[3]); this.disc(x, y, s, P[2]); this.disc(x, y, Math.max(1, s - 1), P[1]); this.R(P[0], x - 1, y - 1, 2, 2); }
-    linePx(x0, y0, x1, y1, c, w = 1) { if (this.hd) { const g = this.ctx; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 + 0.5, y0 + 0.5); g.lineTo(x1 + 0.5, y1 + 0.5); g.stroke(); g.lineCap = 'butt'; return; } const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) this.R(c, x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), w, w); }
+    disc(x, y, r, c, ry = r) { if (r < 0.5) return; if (this.hd || this.sm) { const g = this.ctx; g.fillStyle = c; g.beginPath(); g.ellipse(x + 0.5, y + 0.5, r + 0.5, ry + 0.5, 0, 0, 6.2832); g.fill(); return; } this.ctx.fillStyle = c; x = Math.round(x); y = Math.round(y); const R2 = Math.ceil(ry); for (let j = -R2; j <= R2; j++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); if (w > 0) this.ctx.fillRect(x - w, y + j, w * 2 + 1, 1); } }
+    ringPx(x, y, rx, ry, c, dens = 1) { if (rx < 1) return; if (this.hd || this.sm) { const g = this.ctx, o = g.globalAlpha; g.globalAlpha = o * Math.min(1, 0.35 + 0.65 * dens); g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 0.5, y + 0.5, rx, Math.max(0.1, ry), 0, 0, 6.2832); g.stroke(); g.globalAlpha = o; return; } const n = Math.max(12, Math.round(rx * 4 * dens)); this.ctx.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.ctx.fillRect(Math.round(x + rx * Math.cos(a)), Math.round(y + ry * Math.sin(a)), 1, 1); } }
+    orb(x, y, s, P) { this.disc(x, y, s + 1, P[3]); this.disc(x, y, s, P[2]); this.disc(x, y, Math.max(1, s - 1), P[1]); if (this.sm) this.disc(x - s * 0.25, y - s * 0.3, Math.max(0.6, s * 0.32), P[0]); else this.R(P[0], x - 1, y - 1, 2, 2); }
+    linePx(x0, y0, x1, y1, c, w = 1) { if (this.hd || this.sm) { const g = this.ctx; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 + 0.5, y0 + 0.5); g.lineTo(x1 + 0.5, y1 + 0.5); g.stroke(); g.lineCap = 'butt'; return; } const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) this.R(c, x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), w, w); }
     boltPx(x0, y0, x1, y1, P, thick, seed) {
+      if (this.sm && FX()) { FX().bolt(this.ctx, x0, y0, x1, y1, seed, 0.35 + thick * 0.75, [P[3], P[3], P[2], P[1], P[0], '#ffffff'], thick > 1 ? 2 : 0); return; }
       const pts = [[x0, y0]], n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
       let s = seed * 9301 + 49297; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
       for (let i = 1; i < n; i++) { const q = i / n; pts.push([x0 + (x1 - x0) * q + (rnd() - 0.5) * 12, y0 + (y1 - y0) * q + (rnd() - 0.5) * 4]); }
@@ -2532,7 +2546,8 @@
         case 'fairy': for (let i = 0; i < r * 0.8; i++) { const a = noise(i, 8) * 6.3, rr = Math.sqrt(noise(i, 9)) * r, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55; px('#2e9b3c', x, y + 1); const c = i % 3 ? '#ff8fd0' : '#ffffff'; px(c, x - 1, y); px(c, x + 1, y); px(c, x, y - 1); px('#fff36b', x, y); } break;
         default: for (let a = 0; a < Math.PI * 2; a += 0.1) if (noise(a * 9, 10) > 0.35) px('#4a4462', cx + Math.cos(a) * r * (0.7 + noise(a, 11) * 0.3), cy + Math.sin(a) * ry * (0.7 + noise(a, 12) * 0.3), 2, 1);
       }
-      this.decals.push({ cv, x, y, t0: this.sim.t, life, k, r });
+      let out = cv; if (FX() && !this.hd) { out = document.createElement('canvas'); out.width = w * 3; out.height = h * 3; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(cv, 0, 0, w * 3, h * 3); } // einmal weich vergrößert statt in jedem Bild (spart Rechenzeit)
+      this.decals.push({ cv: out, w, h, x, y, t0: this.sim.t, life, k, r });
       if (this.decals.length > 45) this.decals.shift();
     }
     // Wucht eines Einschlags: Lichtschein, Wackeln, Treffer-Stopp, bei großer Inszenierung (full) Druckwelle durch die Arena
@@ -2787,6 +2802,8 @@
       const d = c.def, a = c.a, P = this.P(c.k), g = this.ctx, big = d.tier >= 4 ? 1.5 : 1, q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1))), left = c.t1 - t;
       if (t < c.tc && a.tgt && a.tgt.alive) { const vx = a.tgt.x - a.x, vy = a.tgt.y - a.y, l = Math.hypot(vx, vy) || 1; c.ux = vx / l; c.uy = vy / l; } // zielt mit, bis der Strahl feststeht
       const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11 - (d.hover && a.hovT1 > t ? this.hovH(a, t) : 0), s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
+      if (Math.random() < 0.5) this.part(a.x + (Math.random() - 0.5) * 26, a.y + 4, 0, -30 - Math.random() * 20, 0.4, P[Math.random() < 0.5 ? 0 : 1], 1);
+      if (FX()) { FX().charge(this, x, y, s, q, t, c.k, big, a.x, a.y + 2, left); return; }
       g.globalAlpha = 0.3 * q; this.disc(a.x, a.y + 2, (12 + 10 * q) * big, P[2], (5 + 4 * q) * big); // Schein am Boden
       for (let i = 0; i < 3; i++) { const v = (q * 2.6 + i / 3) % 1, R = (1 - v) * 24 * big + s; g.globalAlpha = 0.75 * v; this.ringPx(x, y, R, R * 0.8, P[1], 0.8); } // Ringe ziehen sich zusammen
       for (let i = 0; i < 14; i++) { // Funkenstreifen fließen spiralförmig zur Mitte
@@ -2796,7 +2813,6 @@
       g.globalAlpha = 0.35; this.disc(x, y, s * 1.8 + Math.sin(t * 40) * 1.2, P[2]); g.globalAlpha = 1;
       this.orb(x, y, s + Math.sin(t * 34) * 0.7, P); this.disc(x, y, s * 0.45, '#ffffff');
       if (left < 0.1) { this.disc(x, y, s * 1.15, '#ffffff'); this.ringPx(x, y, s + (0.1 - left) * 160, (s + (0.1 - left) * 160) * 0.8, '#ffffff'); }
-      if (Math.random() < 0.5) this.part(a.x + (Math.random() - 0.5) * 26, a.y + 4, 0, -30 - Math.random() * 20, 0.4, P[Math.random() < 0.5 ? 0 : 1], 1);
       g.globalAlpha = ga;
     }
     // Schleifenband: zwei gewellte Bänder an der Karte. Eine Welle läuft von der Karte zur Spitze (wie beim Gymnastikband), im Takt der Treffer schnellen sie aufs Ziel zu.
@@ -3111,6 +3127,7 @@
         this.disc(hx, hy, 6, '#2a6a96', 6); this.disc(hx, hy, 5, '#9fe7ff', 5); this.disc(hx - 1, hy - 1, 3, '#e4faff', 3); this.R('#ffffff', hx - 3, hy - 3, 2, 2); this.R('#5ab4dc', hx + 1, hy + 2, 2, 1);
         return;
       }
+      if (FX() && FX().fall[kind]) { FX().fall[kind](this, x, y, q, t); return; }
       const fx = x - 50 * (1 - q), fy = y - 190 * (1 - q), sh = 2 + q * 8;
       this.disc(x, y + 1, sh, '#0006', sh * 0.4);
       switch (kind) {
@@ -3180,7 +3197,7 @@
     }
     strikeFx(ev) {
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.55, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.4, bolt: 0.25, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.3, triSlash: 0.4, tackle: 0.35, beamFlame: 0.45, beamBubble: 0.5, beamSolar: 0.55, beamHyper: 0.55, wave: 0.55, chain: 0.32, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.35, spinKick: 0.45, bigSlash: 0.4, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -3189,7 +3206,7 @@
       if (!['shieldUp', 'chain', 'soulChain'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
-          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult);
+          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult); if (ev.vis === 'wave' && FX()) this.glows[this.glows.length - 1].t0 += 0.42; // leuchtet erst, wenn die Welle ankommt
         } else {
           this.decal(ev.k, x, y, ev.small ? r * 0.8 : r * (tier >= 4 ? 1.1 : 0.9), ev.small ? 3 : 3 + tier * 1.4);
           this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small, ev.def && ev.def.noRays);
@@ -3253,6 +3270,7 @@
     }
     // Eiszapfen aus Pixeln: breiter Fuß, spitz nach oben, Lichtkante links, Schatten rechts
     icicle(x, y, h, w) {
+      if (FX()) { FX().crystal(this.ctx, x, y, h, w); return; }
       x = Math.round(x); y = Math.round(y);
       for (let k = 0; k < h; k++) {
         const q = k / h, hw = Math.max(0.5, w * Math.pow(1 - q, 0.85)), L = Math.round(x - hw), W = Math.max(1, Math.round(hw * 2));
@@ -3315,6 +3333,7 @@
     }
     drawStrike(s, t) {
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return;
+      const nu = FX() && FX().strike[s.vis]; if (nu) { nu(this, s, t, p); this.ctx.globalAlpha = 1; return; }
       const P = this.P(s.k), x = s.x, y = s.y, r = s.r || 12, g = this.ctx, inv = 1 - p;
       switch (s.vis) {
         case 'boom': {
@@ -3747,6 +3766,7 @@
     drawZone(z, t, layer = 'over') {
       const d = z.def, P = this.P(d.k), x = z.x, y = z.y, r = z.r, g = this.ctx;
       const life = Math.min(1, (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
+      const nu = FX() && FX().zone[d.vis]; if (nu) { nu(this, z, t, life, layer === 'under'); g.globalAlpha = 1; return; } // hinten und vorn getrennt
       if (layer === 'under' ? !['zLava', 'zThunder', 'zBlades', 'zLeafStorm', 'zSludge'].includes(d.vis) : d.vis === 'zLava' || d.vis === 'zSludge') return;
       g.globalAlpha = Math.max(0.2, life);
       if (layer === 'under') {
@@ -3881,6 +3901,7 @@
       g.globalAlpha = 1;
     }
     drawFx(f, t) {
+      if (FX()) { FX().shot(this, f, t); return; }
       if (t < f.t0 || t > f.t1) return;
       const ctx = this.ctx, p = (t - f.t0) / (f.t1 - f.t0);
       let x = f.ax + (f.bx - f.ax) * p, y = f.ay + (f.by - f.ay) * p;
@@ -3906,6 +3927,7 @@
       }
     }
     drawImpact(f, t) {
+      if (FX()) { FX().hit(this, f, t); return; }
       const ctx = this.ctx, p = (t - f.t0) / f.dur; if (p < 0 || p > 1) return;
       const R = (c, xx, yy, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(xx), Math.round(yy), w, h); };
       const ring = (rx, ry, c, step = 0.12) => { for (let a = 0; a < Math.PI * 2; a += step) R(c, f.x + rx * Math.cos(a), f.y + ry * Math.sin(a)); };
