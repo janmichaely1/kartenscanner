@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 343</p>
+  <p class="ver">Version 344</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -486,6 +486,8 @@ button.mv.on{border-color:var(--acc)}
 #clLives:empty{display:none}
 #clLives svg{width:17px;height:15px;filter:drop-shadow(0 1px 1px #000)}
 #clCompass .ruler{position:relative;flex:1;overflow:hidden}
+#clCompass{position:relative}
+#clTime{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);z-index:3;padding:3px 9px;border-radius:9px;background:#10151ce0;border:1px solid #b8923f;font:800 13px/1 Cinzel,Georgia,serif;font-variant-numeric:tabular-nums;color:#f6d474}#clTime.low{color:#fff;background:#a8261ce8;border-color:#ff8a7a}
 #clTrack{position:absolute;left:50%;top:0;bottom:0;transition:transform .8s cubic-bezier(.25,.9,.3,1)}
 #clTrack i{position:absolute;bottom:3px;width:1.5px;height:6px;margin-left:-.75px;background:#8f949a}
 #clTrack i.m{height:10px;background:#c9cdd1}
@@ -984,7 +986,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M3 16C7 9.4 11.4 7 16 7s9 2.4 13 9c-4 6.6-8.4 9-13 9S7 22.6 3 16z" fill="#10151c" stroke="url(#clgGold)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="5" fill="url(#clgParch)"/><circle cx="16" cy="16" r="2.3" fill="#10151c"/></g><path class="zu" d="M5 27L27 5" stroke="#10151c" stroke-width="6"/><path class="zu" d="M5 27L27 5" stroke="#e2574c" stroke-width="3" stroke-linecap="round"/></svg></button>
-    <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span></button>
+    <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span><span id="clTime" role="timer" aria-label="Restzeit" hidden></span></button>
     <button id="kiBtn" class="slot" aria-pressed="false" aria-label="KI spielen lassen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v5" stroke="url(#clgGold)" stroke-width="2.4" stroke-linecap="round"/><circle class="kiL" cx="16" cy="3.6" r="2.6"/><rect x="1.8" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="26.2" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="5" y="8" width="22" height="19" rx="5" fill="url(#clgBlade)" stroke="#1b1e21" stroke-width="1.4"/><rect x="8" y="12" width="16" height="8.4" rx="3.6" fill="#10151c"/><circle class="kiL" cx="12.4" cy="16.2" r="2.2"/><circle class="kiL" cx="19.6" cy="16.2" r="2.2"/><path d="M12 23.6h8" stroke="#3b4249" stroke-width="1.8" stroke-linecap="round"/></svg><span class="n">KI</span></button>
     <div id="clLog" class="hf" role="log" aria-live="polite" aria-label="Kampflog" tabindex="0"></div>
     <button id="clDmg" class="hf" aria-label="Schaden"></button>
@@ -1083,18 +1085,18 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=4"></script>
 <script src="attack-fx2.js?v=7"></script>
-<script src="battle.js?v=192"></script>
+<script src="battle.js?v=193"></script>
 <script src="clart.js?v=16"></script>
 <script src="evfx.js?v=2"></script>
-<script src="cardlocke.js?v=74"></script>
+<script src="cardlocke.js?v=75"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=15"></script>
+<script src="ki.js?v=16"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=140"></script>
+<script src="app.js?v=141"></script>
 </body>
 </html>

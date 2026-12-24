@@ -6,11 +6,11 @@
 
   // ---------- Probekämpfe ----------
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const T_MAX = 90; // Sekunden Kampfzeit, danach zählt der Stand
+  const T_MAX = 60; // wie im echten Kampf (FIGHT_MAX in cardlocke.js): danach zählen Pokémon, dann KP
   function kampf(own, foes, x, seed) {
     const rnd = rng(seed), mk = c => ({ ...c, pick: c.pick == null ? (rnd() < 0.5 ? 0 : 1) : c.pick }); // Attacke noch unbekannt: auslosen
-    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], wx: x.wx || null });
-    while (!s.done && s.t < T_MAX) { s.step(0.05); s.events.length = 0; }
+    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], wx: x.wx || null, limit: T_MAX });
+    while (!s.done && s.t < T_MAX + 1) { s.step(0.05); s.events.length = 0; }
     let hp = 0, lebt = 0, fhp = foes.length;
     for (const f of s.alive()) if (f.team === 'p') { hp += f.hp / f.maxHp; lebt++; }
     for (const f of s.ko) if (f.team === 'e') fhp--;
