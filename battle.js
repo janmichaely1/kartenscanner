@@ -111,7 +111,7 @@
       { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.0, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.4, mult: 1.2, pull: 34, from: 'proj', vis: 'zHole', cdAdd: 0.5 },
-      { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, delay: 0.2, allyHeal: 0.08, vis: 'chain', cdMul: 1.71 },
+      { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, even: true, delay: 0.2, drain: 0.3, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 55 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
       { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 63.6, dur: 4.5, grow: 1.5, tick: 0.375, mult: 0.825, pull: 28, from: 'proj', delay: 0.4, gloom: 0.3, gloomEvade: 0.3, vis: 'zGloom', cdFix: 10 } // v338: wächst in 1,5 s auf Radius 70, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
     ],
     metal: [
@@ -1905,7 +1905,7 @@
         }
         case 'chain': {
           const pts = [{ x: a.x, y: a.y }], done = new Set([a]);
-          let cur = b, m = d.mult;
+          let cur = b, m = d.mult, dealt = 0;
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R * 1.6) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           if (d.zip) { this.zipTo({ a, k: a.k, def: d, done: [a], x: a.x, y: a.y, m: d.mult, n: 0 }, b); return; }
           for (let i = 0; i < d.cnt && cur; i++) {
@@ -1913,11 +1913,12 @@
             if (mr) { const l = Math.hypot(from0.x - mr.x, (from0.y - mr.y) / 0.75) || 1, x = mr.x + (from0.x - mr.x) / l * mr.mir.r, y = mr.y + (from0.y - mr.y) / l * mr.mir.r; pts.push({ x, y }); this.mirHit(mr, x, y); break; } // Kette endet an der Spiegelblase
             const mg = !this.magOn(cur) && this.fields(a, 'mag').find(f => !done.has(f) && ell(cur.x, cur.y, f.x, f.y) <= f.mag.r); if (mg) cur = mg; // Magnetsalve zieht den Blitz an
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
-            const hd = this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); m *= 0.75; hits++;
+            const had = cur.hp + (cur.barrier || 0), hd = this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); if (!d.even) m *= 0.75; hits++; dealt += Math.min(had, hd);
             if (d.stun && hd > 0 && cur.alive) { cur.st.stun = Math.max(cur.st.stun || 0, t + d.stun); cur.st.root = Math.max(cur.st.root || 0, t + d.stun); cur.kb = null; cur.dash = null; } // Lianenpeitsche: betäubt jedes getroffene Ziel
             const from = cur; cur = this.alive().filter(f => !f.sh && !done.has(f) && (!this.teams || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
           }
           this.events.push({ e: 'strike', def: d, vis: 'chain', k: a.k, pts, t }); if (this.env) for (const q of pts.slice(1)) this.env.touch(d.k || a.k, q.x, q.y, 8, a, d);
+          if (d.drain && a.alive && dealt > 0) { for (const q of pts.slice(1)) this.events.push({ e: 'dreamDrain', a, x: q.x, y: q.y, t }); this.heal(a, Math.round(dealt * d.drain)); } // Seelenraub
           break;
         }
       }
