@@ -90,7 +90,7 @@
       { n: 'Kettenblitz', arch: 'chain', zip: 280, range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.9 },
-      { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3 },
+      { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3, cdAdd: 0.2 },
       { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5.5, tick: 0.306, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
     ],
     psychic: [
