@@ -216,7 +216,7 @@
       { n: 'Klingenwurf', arch: 'proj', range: 80, mult: 0.5, delay: 0.1, pspeed: 320, haste: 1, cdMul: 0.34, walkCd: true },
       { n: 'Magnetbombe', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
       { n: 'Stahlstrahl', cdFix: 3.5, arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.7, knock: 12, vis: 'beamHyper' },
-      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 8, rad: 24, bounce: 1 }, shake: 0.45, flash: true, cdMul: 1.39 } // v146: Stahlkuppel als eigene Grafik; v334: statt Projektilschild wirft sie die nächsten 3 Projektile zurück (voller Schaden) und platzt nicht
+      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.4, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 10 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 140 % Schaden, 10 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
@@ -571,7 +571,7 @@
     if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
     if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
-    if (d.fort) out.push('Wirft die nächsten ' + d.fort.n + ' Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz), höchstens ' + num(d.fort.dur) + ' s lang. Nahkampf und Flächen gehen durch');
+    if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
     if (d.gloom) out.push('Solange sie liegt: alle Finsternis-Pokémon in der Arena +' + pct(d.gloom) + ' Schaden');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
@@ -605,7 +605,7 @@
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); F(d.fort, 'wirft ' + (d.fort || {}).n + ' Projektile zurück'); F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
     F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k]);
@@ -1020,9 +1020,9 @@
       }
     }
     // Magnetsalve und Spiegelblase: Felder, die gegnerische Schüsse umlenken oder abprallen lassen
-    fields(a, kind) { const t = this.t; return this.slots.filter(f => f && f.alive && !f.sh && this.isFoe(a, f) && f[kind] && f[kind].until > t && f[kind].left !== 0); }
-    // Etwas prallt an Spiegelblase oder Eisenfestung ab; die Festung verliert dabei eine ihrer Platten und verschwindet nach der letzten ohne Platzen
-    mirHit(f, x, y) { const m = f.mir, t = this.t; if (m) { m.hitT = t; if (m.left > 0 && --m.left === 0) m.until = Math.min(m.until, t + 0.35); } this.events.push({ e: 'mirHit', f, x, y, t, fort: !!(m && m.n) }); }
+    fields(a, kind) { const t = this.t; return this.slots.filter(f => f && f.alive && !f.sh && this.isFoe(a, f) && f[kind] && f[kind].until > t); }
+    // Etwas prallt an Spiegelblase oder Eisenfestung ab
+    mirHit(f, x, y) { const m = f.mir, t = this.t; if (m) m.hitT = t; this.events.push({ e: 'mirHit', f, x, y, t, fort: !!(m && m.n) }); }
     outside(f, x, y) { return !!f.mir.n || ell(x, y, f.x, f.y) > f.mir.r; } // Spiegelblase: nur, was von außen kommt; Festung: auch aus nächster Nähe
     // Abprallen am echten Winkel (in Bodenkoordinaten, die Fläche ist gestaucht); null, wenn der Schuss nicht hineinfliegt
     bounceDir(m, x, y, ux, uy) {
@@ -1235,10 +1235,11 @@
       const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
       if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
     }
-    bladeSpeed(f) { for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen
+    bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
+    fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
     guardOf(b) {
-      let g = b.guard || 1;
+      let g = b.guard || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -1376,7 +1377,7 @@
       if (d.haste) a.st.haste = t + d.haste;
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
-      if (d.fort) { a.mir = { t0: t, until: t + d.fort.dur, r: d.fort.rad, d: d.fort, left: d.fort.n, n: d.fort.n }; this.events.push({ e: 'fortStart', f: a, t }); } // Eisenfestung: wie die Spiegelblase, aber nach Treffern gezählt und ohne Platzen
+      if (d.fort) { a.mir = { t0: t, until: t + d.fort.dur, r: d.fort.rad, d: d.fort, n: d.fort.n }; this.events.push({ e: 'fortStart', f: a, t }); } // Eisenfestung: wie die Spiegelblase, aber ohne Platzen
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * Math.PI + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);

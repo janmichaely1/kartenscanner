@@ -259,12 +259,12 @@
     magUnder(A, f, t) { const g = A.ctx, m = f.mag, fade = Math.min(1, (t - m.t0) * 4), { x, y } = f; al(g, 0.14 * fade, () => dot(g, x, y, m.r, '#5ab0ff', m.r * 0.75)); al(g, 0.85 * fade, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.5; g.strokeStyle = i % 2 ? '#ff4a56' : '#4aa4ff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, m.r, m.r * 0.75, 0, a, a + 0.36); g.stroke(); } for (let i = 0; i < 14; i++) { const v = fr(t * 1.2 + i * 0.37), a = i / 14 * TAU, T = []; for (let j = 0; j <= 6; j++) { const u = cl(1 - v + j * 0.05), b = a + (1 - u) * 1.2; T.push([x + cos(b) * m.r * u, y + sin(b) * m.r * 0.75 * u]); } al(g, sin(v * PI), () => ribbon(g, T, u => 1.7 * (1 - u), i % 2 ? '#ff4a56' : '#4aa4ff')); } }); },
     magOver(A, x, y, s, t, left) { const g = A.ctx; magnet(g, x, y, s, t); if (left < 0.25) al(g, 0.8, () => ring(g, x, y, s * (1 + (0.25 - left) * 6), s * (1 + (0.25 - left) * 6), 2, '#ffffff')); },
     // Spiegelblase: schillernde Kuppel, blitzt beim Abprallen auf, flackert kurz vor dem Platzen
-    // Eisenfestung: matte Stahlkuppel, davor je eine Schildplatte für jedes Projektil, das sie noch zurückwirft
+    // Eisenfestung: matte Stahlkuppel, um die Schildplatten kreisen
     fortDome(A, f, t) {
       const g = A.ctx, m = f.mir, grow = ease(cl((t - m.t0 - 0.35) / 0.3)), left = m.until - t, hit = Math.max(0, 1 - (t - (m.hitT ?? -9)) / 0.25), R = m.r * 0.92 * grow, x = f.x, y = f.y - 13, ry = R * 0.9; if (R < 1) return;
-      al(g, m.left === 0 ? cl(left / 0.35) : left < 0.6 && fl(t * 16) % 2 ? 0.5 : 1, () => {
+      al(g, left < 0.25 ? cl(left / 0.25) : left < 0.8 && fl(t * 16) % 2 ? 0.55 : 1, () => {
         dot(g, x, y, R, lin(g, x - R, y - ry, x + R, y + ry, [0, hexA(MET[4], 0.3 + hit * 0.4)], [0.45, hexA(MET[3], 0.06 + hit * 0.3)], [1, hexA(MET[1], 0.34 + hit * 0.3)]), ry); ring(g, x, y, R, ry, 2, MET[1]); ring(g, x, y, R, ry, 0.9, MET[3]);
-        const L = []; for (let i = 0; i < m.left; i++) { const a = t * 1.5 + i * TAU / m.n; L.push([a, sin(a)]); } L.sort((a, b) => a[1] - b[1]);
+        const L = []; for (let i = 0; i < m.n; i++) { const a = t * 1.5 + i * TAU / m.n; L.push([a, sin(a)]); } L.sort((a, b) => a[1] - b[1]);
         for (const [a, S] of L) { const X = x + cos(a) * (R + 2), Y = y + 5 + S * R * 0.42, k = 0.82 + 0.22 * S; al(g, S < 0 ? 0.45 : 1, () => at(g, X, Y, cos(a) * 0.12, k * Math.max(0.45, abs(S) * 0.5 + 0.5), k, () => {
           poly(g, [-6, -7.6, 0, -9.4, 6, -7.6, 5.6, 2.4, 0, 9, -5.6, 2.4], MET[0]); poly(g, [-4.9, -6.7, 0, -8.2, 0, 7.6, -4.6, 2], MET[4]); poly(g, [4.9, -6.7, 0, -8.2, 0, 7.6, 4.6, 2], MET[2]); poly(g, [-2.3, -2, 0, -5, 2.3, -2, 0, 2.4], G[2]); poly(g, [-2.3, -2, 0, -5, 0, 2.4], G[3]); })); }
         if (hit > 0) star(g, x, y, R * hit, '#ffffff', 0.4, 8, 0.1, 0.6);
