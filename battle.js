@@ -10,6 +10,7 @@
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
   const FIT = typeof module !== 'undefined' && module.exports ? require('./fit.js') : root.Fit; // welche Attacke zu welchem Pokémon passt
+  const ALTER = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Altersbonus nach Erscheinungsjahr
   const { ARENAS, inPoly, inShape, inHaz, shapeCenter } = AR;
   // Punkt in die Fläche ziehen (m < 1: etwas weiter nach innen)
   function clampShape(sh, x, y, m = 1) {
@@ -706,8 +707,9 @@
   const DMG_RATIO = 0.45, TIER_DMG = [1, 1, 1.05, 1.1, 1.15, 1.2];
   function effDmg(c) {
     const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
-    return d < exp * 0.6 ? exp : d;
+    return (d < exp * 0.6 ? exp : d) * ALTER.mul(c); // Altersbonus zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
+  const effHp = c => (c.hp > 0 ? c.hp : 60) * ALTER.mul(c); // KP der Karte mit Altersbonus
   const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach ID, denn sarFix überschreibt die Seltenheit)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
@@ -784,7 +786,7 @@
   function makeFighter(c) {
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     const lv = Math.max(1, c.level || 1), k = kindOf(c);
-    // Basiswerte (KP, Schaden): Bonus nach Seltenheit (rarMul), ex, V, VMAX und VSTAR −10 % (v206, vorher nur ex −20 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), ex, V, VMAX und VSTAR −10 % (v206, vorher nur ex −20 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * exMul(c) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
@@ -804,7 +806,7 @@
       const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)) + (c.hpAdd || 0); // Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1)) + (c.hpAdd || 0); // Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -3005,7 +3007,7 @@
     }
   }
 
-  const api = { moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
