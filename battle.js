@@ -74,7 +74,7 @@
       { n: 'Schneesturm', arch: 'zone', range: 95, r: 24, dur: 4 / 1.1, tick: 0.5, mult: 1.2, slow: true, iceFirst: 1.5, from: 'proj', vis: 'zSnow', cdAdd: 1.5 }, // v337: 4 s (Eis-Zonen × 1,1), 120 %, friert jeden Gegner beim ersten Treffer 1,5 s ein, Abklingzeit +1,5 s
       { n: 'Eisspeer', cdFix: 3, arch: 'sphere', pierce: true, spear: true, drag: true, range: 120, r: 11, fly: 0.75, speed: 190, chargeT: 0.7, delay: 0.05, mult: 1.0, vis: 'spear2' },
       // v116: Blizzard (vorher Eiszeit): −20 % Schaden, +30 % Fläche und Dauer, +1 s Abklingzeit; jetzt Standard, Gletscherspeer ist die Variante
-      { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 56.2, dur: 5, tick: 0.5, mult: 1.1, slow: true, from: 'proj', vis: 'zSnow', cdMul: 1.8, cdAdd: 1 }
+      { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 15.5, lane: 0.9, w: 17, dur: 5, tick: 0.5, mult: 1.1, slow: true, from: 'lane', delay: 0.6, vis: 'zBlizzard', cdMul: 1.8, cdAdd: 1 } // v357: fegt in lane Sekunden geradlinig von einem Rand der Arena durch das Ziel bis zum gegenüberliegenden Rand (w = halbe Breite wie bei Strahlen) und weht dort weiter
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj', mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
@@ -499,7 +499,7 @@
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin',
       multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
-      zone: d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      zone: d.lane ? 'Schneesturm fegt geradlinig von einem Rand der Arena durch das Ziel zum anderen, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
@@ -597,7 +597,7 @@
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
       aoe: d.self ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen, ' + s(d.dur || 2), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
-      zone: d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.armor ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
+      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.armor ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear || d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
@@ -1201,6 +1201,19 @@
     }
     // Finsternis: liegt dieses Pokémon in der dunklen Fläche? (nicht stapelbar)
     gloomAt(f) { return f.ck === 'dark' ? this.zones.find(z => z.def.gloom && z.until >= this.t && ell(f.x, f.y, z.x, z.y) <= z.r) : null; }
+    // Blizzard: Bahn von Rand zu Rand durch (x, y). Richtung: die meisten Gegner, bei Gleichstand möglichst die Blickrichtung des Anwenders
+    laneFor(a, x, y, w) {
+      const base = Math.atan2(y - a.y, x - a.x), foes = this.foesOf(a), sh = this.arena.feet; let best = null;
+      for (let i = 0; i < 12; i++) {
+        const an = base + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, ux = Math.cos(an), uy = Math.sin(an), end = m => { let e = 0; for (let q = 4; q <= 260; q += 4) if (inShape(sh, x + ux * q * m, y + uy * q * m)) e = q; return e + 6; };
+        const v = foes.filter(f => Math.abs((f.x - x) * uy - (f.y - y) * ux) <= w * 0.8).length - i * 0.01; if (best && v <= best.v) continue;
+        const b = end(-1), f = end(1); best = { v, x: x - ux * b, y: y - uy * b, ux, uy, L: b + f };
+      }
+      return best;
+    }
+    // von wo bis wo der Schnee gerade weht: vorn läuft er in lane Sekunden durch, am Ende zieht der Rest hinterher
+    laneSpan(z) { const T = z.def.lane, L = z.lane.L; return [L * Math.max(0, 1 - (z.until - this.t) / (T * 0.7)), L * Math.min(1, (this.t - z.t0) / T)]; }
+    inLane(z, f) { const l = z.lane, rx = f.x - l.x, ry = f.y - l.y, q = rx * l.ux + ry * l.uy, [q0, q1] = this.laneSpan(z); return q >= q0 - 4 && q <= q1 + 4 && Math.abs(rx * l.uy - ry * l.ux) <= z.def.w; }
     updateZones(dt) {
       const t = this.t;
       for (let i = this.zones.length - 1; i >= 0; i--) {
@@ -1251,9 +1264,10 @@
         }
         if (t >= z.next) {
           z.next += d.tick;
-          if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
+          if (this.env && z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1; q += 18) this.env.touch(d.k || a.k, l.x + l.ux * q, l.y + l.uy * q, d.w * 0.9, a); }
+          else if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.teams && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
-          const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => ell(f.x, f.y, z.x, z.y) <= z.r);
+          const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => z.lane ? this.inLane(z, f) : ell(f.x, f.y, z.x, z.y) <= z.r);
           if (d.pool) { for (const f of inside) { for (let i = 0; i < (d.gift || 1); i++) this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
@@ -1967,6 +1981,7 @@
             return;
           }
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.grow ? 3 : d.r, t0: t, until: t + d.dur, next: t + 0.05, attach: !!d.attach };
+          if (d.lane) z.lane = this.laneFor(a, z.x, z.y, d.w);
           if (d.wander) { const ang = this.rnd() * Math.PI * 2; z.vx = Math.cos(ang) * d.wander; z.vy = Math.sin(ang) * d.wander * 0.75; } // Blättersturm: ein einzelner Wirbel wandert
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           if (d.blades) { z.left = d.blades; z.on = Array(d.blades).fill(true); z.last = new Map(); z.cd = a.bladeCd || { cd: a.cd, m: a.cur }; } // Klingenwirbel
@@ -2951,7 +2966,7 @@
     }
     drawLavaBomb(d, q, t) { PT().lavaBomb(this, d, q, t); }
     stormBolt(ev) {
-      const t = this.sim.t, P = this.P('electric'), z = ev.z, cy = Math.max(12, z.y - 66);
+      const t = this.sim.t, P = this.P('electric'), z = ev.z, cy = this.view.y + 18; // aus der Wolke am oberen Rand
       z.flick = t;
       this.strikes.push({ vis: 'stormBolt', k: 'electric', x: ev.x, y: ev.y, cy, cx: ev.x + (Math.random() - 0.5) * z.r, t0: t, dur: 0.3, seed: Math.random() * 1000 });
       this.decal('electric', ev.x, ev.y, 6, 3.5);
