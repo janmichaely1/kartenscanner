@@ -9,11 +9,14 @@
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.35]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
+  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
+  const CLASSIC_CHANCE = 0.4, classicMul = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || '') ? CLASSIC_CHANCE : 1;
+  const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
-    return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t];
+    return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
@@ -735,14 +738,14 @@
     let near = cand.filter(c => Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
     if (!near.length) near = cand.slice().sort((a, b) => Math.abs(a.rank - r0) - Math.abs(b.rank - r0)).slice(0, 1);
     if (!near.length) return null;
-    return { give, get: pickOne(near, rnd).id, level: run.team[give].level };
+    return { give, get: pickClassic(near, rnd).id, level: run.team[give].level };
   }
   function acceptTrade(run, t) { if (t && run.team[t.give]) run.team[t.give] = member(t.get, t.level, false); }
   // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, gleiches Level
   function wonder(run, idx, ranked, rnd) {
     const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    const c = pickOne(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
+    const c = pickClassic(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
     setAt(run, idx, member(c.id, old.level, sh, ani, ani ? animaticMove(c, rnd, run) : null));
     return at(run, idx);
   }
