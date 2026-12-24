@@ -1793,8 +1793,9 @@ function clShOffer(s, r, P, j) {
 const clDuSeg = (r, own) => '<div class="duSeg">' + [[0, r.rocket ? 'Team Rocket' : r.rival ? CL.TRAINERS[r.rival.tr].n : CL.GYMS[r.gym.type].name], [1, 'Dein Team']].map(([o, n]) => '<button data-duside="' + o + '" class="' + (own === !!o ? 'on' : '') + '" aria-pressed="' + (own === !!o) + '">' + esc(n) + '</button>').join('') + '</div>';
 // Pokémon des Gegners: erst alle als Karten, nach Tipp Werte und Attacken wie im Kampf
 function clShFoe(r, P, j) {
+  const g = !r.rival && !r.rocket && r.gym && CL.GYMS[r.gym.type], gfx = g ? '<p class="trNote"><b>Fähigkeit:</b> ' + esc(g.fx) + '</p>' : ''; // Fähigkeit des Arenaleiters
   const T = clFoeTeam(r), F = clFoeMk(r, P, T); if (!T.length || F.length < T.length) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  if (j == null) return '<div class="evTeam duFoes" style="--n:' + (T.length > 4 ? 3 : 2) + '">' + T.map((e, i) => '<button data-duel="' + i + '">' + clEvTile(e, P[e.id]) + '</button>').join('') + '</div><div class="clBtns"><button data-shx="1">Zurück</button></div>';
+  if (j == null) return '<div class="evTeam duFoes" style="--n:' + (T.length > 4 ? 3 : 2) + '">' + T.map((e, i) => '<button data-duel="' + i + '">' + clEvTile(e, P[e.id]) + '</button>').join('') + '</div>' + gfx + '<div class="clBtns"><button data-shx="1">Zurück</button></div>';
   const e = T[j], c = P[e.id], f = Battle.makeFighter(F[j]), note = r.rival && CL.trainerNote({ trainer: r.rival.tr, team: [], boosts: [] }, c, j);
   return '<div class="ofTabs many">' + T.map((x, i) => '<button data-duel="' + i + '" class="' + (i === j ? 'on' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id].name) + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, e.shiny, true) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + e.level + (e.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
@@ -1889,8 +1890,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 // Eigene Karten als Kämpfer (für Leerlauf und Kampf gleich)
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
 const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
-// Gegner als Kämpfer. Rivale: Die Fähigkeit seines Trainers gilt für sein Team
-const clFoeMk = (r, P, list) => { const t = r.rival && { trainer: r.rival.tr }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }); }).filter(Boolean); };
+// Gegner als Kämpfer. Rivale und Arenaleiter: Ihre Fähigkeit gilt für ihr Team
+const clFoeMk = (r, P, list) => { const tr = CL.foeTrainer(r), t = tr && { trainer: tr }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }); }).filter(Boolean); };
 // Team von Arenaleiter, Rivale oder Team Rocket, so wie es gleich antritt
 function clFoeTeam(r) {
   if (r.rival || r.rocket) return (r.rival || r.rocket).team;

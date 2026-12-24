@@ -58,6 +58,21 @@
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
+  // Fähigkeit der Arenaleiter: dieselbe wie beim Trainer ihres Typs (tr in TRAINERS), gilt für ihr Team
+  const GYM_FX = {
+    Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
+    Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
+    Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
+    Lightning: ['volkner', 'Treffer lösen zu 5\u00a0% zusätzlich Kettenblitz aus.'],
+    Psychic: ['sabrina', 'Attacken lassen Getroffene zu 5\u00a0% für 1,5 s schweben.'],
+    Fighting: ['lee', 'Attacken mit Rückstoß machen 20\u00a0% mehr Schaden und stoßen doppelt so weit.'],
+    Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
+    Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
+    Dragon: ['siegfried', 'Jeder K.o. durch einen Drachen gibt ihm 25\u00a0% mehr Schaden.'],
+    Colorless: ['norman', 'Farblos-Pokémon machen 20\u00a0% mehr Schaden.'],
+    Fairy: ['nurse', 'Das erste Pokémon unter 20\u00a0% KP wird um 33\u00a0% geheilt.']
+  };
+  for (const t in GYMS) [GYMS[t].tr, GYMS[t].fx] = GYM_FX[t];
   for (const g of Object.values(GYMS)) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
@@ -159,6 +174,7 @@
     }
     return {};
   }
+  const foeTrainer = run => run.rival ? run.rival.tr : run.rocket || !run.gym ? null : GYMS[run.gym.type].tr; // wessen Fähigkeit für das Gegnerteam gilt
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
@@ -813,7 +829,7 @@
   }
 
   const api = {
-    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
