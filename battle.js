@@ -215,7 +215,7 @@
       { n: 'Klingenwurf', arch: 'proj', range: 80, mult: 0.5, delay: 0.1, pspeed: 320, haste: 1, cdMul: 0.34, walkCd: true },
       { n: 'Magnetbombe', arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
       { n: 'Stahlstrahl', cdFix: 3.5, arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.7, knock: 12, vis: 'beamHyper' },
-      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'fortress', bubble: 8, shake: 0.45, flash: true, cdMul: 1.39 } // v146: Stahlkuppel als eigene Grafik
+      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.15, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 8, rad: 24, bounce: 1 }, shake: 0.45, flash: true, cdMul: 1.39 } // v146: Stahlkuppel als eigene Grafik; v334: statt Projektilschild wirft sie die nächsten 3 Projektile zurück (voller Schaden) und platzt nicht
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
@@ -254,7 +254,7 @@
   // Fallen-Varianten sind selten (TRAP_P), Schild-Varianten etwas seltener (SHIELD_P), sonst 50 % der Karten/Würfe
   const TRAP_P = 0.15, SHIELD_P = 0.3;
   const SCHILD = d => /schild/i.test(d && d.n || ''), SCHILD_P = 0.75; // v95: Attacken mit „Schild“ im Namen 25 % seltener
-  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; if (EXTRA[k] && EXTRA[k][tier - 1] && (r % 0.5) >= 0.5 * (1 - EXTRA_P)) return 2; return r < (!d ? 0.5 : d.varP != null ? d.varP : d.arch === 'trap' ? TRAP_P : d.bubble ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
+  function pickV(k, tier, r) { const d = VAR[k] && VAR[k][tier - 1]; if (EXTRA[k] && EXTRA[k][tier - 1] && (r % 0.5) >= 0.5 * (1 - EXTRA_P)) return 2; return r < (!d ? 0.5 : d.varP != null ? d.varP : d.arch === 'trap' ? TRAP_P : d.bubble || d.fort ? SHIELD_P * (SCHILD(d) ? SCHILD_P : 1) : 0.5) ? 1 : 0; }
   function varOf(c, k, tier) { const s = String(c.cid || c.id || c.name || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
@@ -433,7 +433,7 @@
     return speciesKey(name).split(' & ')[0].replace(/^(m|primal|black|white|dusk mane|dawn wings|ultra|origin forme|rapid strike|single strike|special delivery|shadow rider|ice rider|surfing|flying|cool|ash|detective|mow|fan|heat|frost|wash|\w+ mask)\s+/, '')
       .replace(/^(unown|deoxys|castform|burmy|wormadam|shellos|gastrodon)\s.*$/, '$1').replace(/(\s+(on the ball|fb|e4|gl?|c|x|y|☆|★|◇|δ))+$/, '').replace(/’/g, "'").replace(/\s+(?=[♀♂])/g, '').trim();
   }
-  const FIT_TIER = 1.1, FIT_WORD = 2.5, SOFT = d => !!(d.arch === 'trap' || d.allyHeal || d.teamHeal || d.cleanse || d.bubble);
+  const FIT_TIER = 1.1, FIT_WORD = 2.5, SOFT = d => !!(d.arch === 'trap' || d.allyHeal || d.teamHeal || d.cleanse || d.bubble || d.fort);
   // Alle passenden Attacken einer Karte, beste zuerst. lo: Mindeststufe (Lernen, Animatic: alle Stufen darüber), solo: ohne Team (Heilung für andere zählt nicht)
   function fitList(c, k, o = {}) {
     const own = tierOf(effDmg(c)), key = fitKey(c.en || c.name), base = key.replace(/^(alolan|galarian|hisuian|paldean)\s+/, ''), row = (FIT.DATA[key] || {})[k] || (FIT.DATA[base] || {})[k];
@@ -570,6 +570,7 @@
     if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
     if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
+    if (d.fort) out.push('Wirft die nächsten ' + d.fort.n + ' Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz), höchstens ' + num(d.fort.dur) + ' s lang. Nahkampf und Flächen gehen durch');
     if (d.bubble) out.push('Projektilschild: blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
     if (d.gloom) out.push('Solange sie liegt: alle Finsternis-Pokémon in der Arena +' + pct(d.gloom) + ' Schaden');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
@@ -603,7 +604,7 @@
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); F(d.fort, 'wirft ' + (d.fort || {}).n + ' Projektile zurück'); F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
     F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k]);
@@ -974,7 +975,7 @@
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
-        if (f.mir && t >= f.mir.until) this.mirPop(f);
+        if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
         if (f.tick <= t) {
           f.tick = t + 1;
@@ -1017,7 +1018,10 @@
       }
     }
     // Magnetsalve und Spiegelblase: Felder, die gegnerische Schüsse umlenken oder abprallen lassen
-    fields(a, kind) { const t = this.t; return this.slots.filter(f => f && f.alive && !f.sh && this.isFoe(a, f) && f[kind] && f[kind].until > t); }
+    fields(a, kind) { const t = this.t; return this.slots.filter(f => f && f.alive && !f.sh && this.isFoe(a, f) && f[kind] && f[kind].until > t && f[kind].left !== 0); }
+    // Etwas prallt an Spiegelblase oder Eisenfestung ab; die Festung verliert dabei eine ihrer Platten und verschwindet nach der letzten ohne Platzen
+    mirHit(f, x, y) { const m = f.mir, t = this.t; if (m) { m.hitT = t; if (m.left > 0 && --m.left === 0) m.until = Math.min(m.until, t + 0.35); } this.events.push({ e: 'mirHit', f, x, y, t, fort: !!(m && m.n) }); }
+    outside(f, x, y) { return !!f.mir.n || ell(x, y, f.x, f.y) > f.mir.r; } // Spiegelblase: nur, was von außen kommt; Festung: auch aus nächster Nähe
     // Abprallen am echten Winkel (in Bodenkoordinaten, die Fläche ist gestaucht); null, wenn der Schuss nicht hineinfliegt
     bounceDir(m, x, y, ux, uy) {
       let nx = x - m.x, ny = (y - m.y) / 0.75; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
@@ -1032,7 +1036,7 @@
         const mags = this.fields(p.a, 'mag'), mirs = this.fields(p.a, 'mir'); if (!mags.length && !mirs.length) continue;
         const q = Math.min(1, (t - p.t0) / (p.at - p.t0 || 1)), x = p.ax + (p.x - p.ax) * q, y = p.ay + (p.y - p.ay) * q;
         const l = Math.hypot(p.x - p.ax, p.y - p.ay) || 1, s = { free: true, a: p.a, def: d, k: d.k || p.k, x, y, ox: p.ax, oy: p.ay, ux: (p.x - p.ax) / l, uy: (p.y - p.ay) / l, t0: t, dmg: p.a.dmg * (d.mult ?? 1), sp: d.pspeed || PSPEED[d.k || p.k] || 150, left: 260 };
-        const m = mirs.find(f => ell(x, y, f.x, f.y) <= f.mir.r && ell(p.ax, p.ay, f.x, f.y) > f.mir.r), dir = m && this.bounceDir(m, x, y, s.ux, s.uy);
+        const m = mirs.find(f => ell(x, y, f.x, f.y) <= f.mir.r && this.outside(f, p.ax, p.ay)), dir = m && this.bounceDir(m, x, y, s.ux, s.uy);
         const g = !dir && mags.find(f => ell(x, y, f.x, f.y) <= f.mag.r);
         if (!dir && !g) continue;
         this.pending.splice(i, 1); this.events.push({ e: 'shotCut', c: p.c });
@@ -1044,10 +1048,10 @@
     bounced(s, m, dir) {
       s.base = s.base != null ? s.base : s.a.dmg; s.mul = (s.mul || 1) * m.mir.d.bounce; if (s.free) s.dmg *= m.mir.d.bounce;
       s.a = m; [s.ux, s.uy] = dir; s.ox = s.x; s.oy = s.y; s.n = (s.n || 0) + 1; s.hit = new Set(); s.on = new Map(); s.left = Math.max(s.left || 0, 60);
-      m.mir.hitT = this.t; this.events.push({ e: 'mirHit', f: m, x: s.x, y: s.y, t: this.t });
+      this.mirHit(m, s.x, s.y);
     }
     bendShot(s, q) {
-      const m = !(s.n >= 3) && this.fields(s.a, 'mir').find(f => ell(s.x, s.y, f.x, f.y) <= f.mir.r && ell(s.ox ?? s.x, s.oy ?? s.y, f.x, f.y) > f.mir.r);
+      const m = !(s.n >= 3) && this.fields(s.a, 'mir').find(f => ell(s.x, s.y, f.x, f.y) <= f.mir.r && this.outside(f, s.ox ?? s.x, s.oy ?? s.y));
       if (m) { const dir = this.bounceDir(m, s.x, s.y, s.ux, s.uy); if (dir) { this.bounced(s, m, dir); return; } }
       const g = this.fields(s.a, 'mag').filter(f => !(s.hit && s.hit.has(f)) && ell(s.x, s.y, f.x, f.y) <= f.mag.r).sort((a, b) => dist(a, s) - dist(b, s))[0];
       if (g) { const dx = g.x - s.x, dy = g.y - s.y, l = Math.hypot(dx, dy) || 1, w = Math.min(1, q * (0.05 + 1.6 / Math.max(4, l))), ux = s.ux * (1 - w) + dx / l * w, uy = s.uy * (1 - w) + dy / l * w, n = Math.hypot(ux, uy) || 1; s.ux = ux / n; s.uy = uy / n; }
@@ -1057,7 +1061,7 @@
       if (d.flood || d.ride || p.bent >= 3) return null;
       const entry = (f, r) => { const X = p.ax - f.x, Y = (p.ay - f.y) / 0.75, vx = p.ux, vy = p.uy / 0.75, A = vx * vx + vy * vy, B = X * vx + Y * vy, C = X * X + Y * Y - r * r, D = B * B - A * C; if (D < 0) return null; const q = (-B - Math.sqrt(D)) / A; return C <= 0 ? -1 : q > 0 ? q : null; };
       let best = null;
-      for (const f of this.fields(p.a, 'mir')) { const q = entry(f, f.mir.r); if (q != null && q >= 0 && q < len && (!best || q < best.q)) best = { q, f, mir: true }; }
+      for (const f of this.fields(p.a, 'mir')) { let q = entry(f, f.mir.r); if (q === -1 && f.mir.n && this.bounceDir(f, p.ax, p.ay, p.ux, p.uy)) q = Math.min(4, len * 0.5); if (q != null && q >= 0 && q < len && (!best || q < best.q)) best = { q, f, mir: true }; }
       if (!p.mag) for (const f of this.fields(p.a, 'mag')) {
         const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy; if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w) continue; // trifft ihn ohnehin
         let q = entry(f, f.mag.r); if (q === -1) q = Math.min(12, len * 0.3); if (q != null && q < len && (!best || q < best.q)) best = { q, f };
@@ -1370,6 +1374,7 @@
       if (d.haste) a.st.haste = t + d.haste;
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
+      if (d.fort) { a.mir = { t0: t, until: t + d.fort.dur, r: d.fort.rad, d: d.fort, left: d.fort.n, n: d.fort.n }; this.events.push({ e: 'fortStart', f: a, t }); } // Eisenfestung: wie die Spiegelblase, aber nach Treffern gezählt und ohne Platzen
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
       let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * Math.PI + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
@@ -1425,14 +1430,15 @@
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
     // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
     zipTo(z, g) {
-      const t = this.t, { a, def: d } = z, mr = this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && ell(z.x, z.y, f.x, f.y) > f.mir.r);
+      const t = this.t, { a, def: d } = z, mr = this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && this.outside(f, z.x, z.y));
       if (mr) { const l = Math.hypot(z.x - mr.x, (z.y - mr.y) / 0.75) || 1; g = { x: mr.x + (z.x - mr.x) / l * mr.mir.r, y: mr.y + (z.y - mr.y) / l * mr.mir.r, mr }; } // endet an der Spiegelblase
       else { const mg = !this.magOn(g) && this.fields(a, 'mag').find(f => !z.done.includes(f) && ell(g.x, g.y, f.x, f.y) <= f.mag.r); if (mg) g = mg; } // Magnetsalve zieht den Blitz an
       const dur = Math.max(0.12, Math.hypot(g.x - z.x, g.y - z.y) / d.zip); this.events.push({ e: 'zip', k: z.k, x: z.x, y: z.y, to: g, dur, t });
       this.pending.push({ hop: z, at: t + dur, a, b: g, def: d, x: g.x, y: g.y, ax: z.x, ay: z.y, ux: 1, uy: 0 });
     }
     zipHit(p) {
-      const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.mr) { g.mr.mir.hitT = t; this.events.push({ e: 'mirHit', f: g.mr, x: g.x, y: g.y, t }); return; }
+      const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.mr) {
+        const f = g.mr, back = f.mir && f.mir.n; this.mirHit(f, g.x, g.y); if (back && f.alive && a.alive && !a.sh) { z.a = f; z.m *= a.dmg / f.dmg; z.done = [f]; z.x = g.x; z.y = g.y; this.zipTo(z, a); } return; } // Eisenfestung: springt zum Absender zurück
       z.done.push(g); z.x = g.x; z.y = g.y; this.events.push({ e: 'zipHit', k: z.k, x: g.x, y: g.y, t });
       if (g.alive && !g.sh) { const k = a.k; a.k = z.k; this.hitUnit(a, g, a.dmg * z.m, d, { fx: 0.7, small: true }); a.k = k; } // a.k: Attacke des Abschusses
       if (this.env) this.env.touch(d.k || z.k, z.x, z.y, 8, a, d);
@@ -1684,8 +1690,8 @@
             this.hitUnit(a, f, base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (F && F.mir) { // abgeprallt: Reststrecke, gehört jetzt der Blase
-            const dir = this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; F.f.mir.hitT = t; this.events.push({ e: 'mirHit', f: F.f, x: x2, y: y2, t });
-            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: Math.max(50, full - len), base: base * F.f.mir.d.bounce, bent: (p.bent || 0) + 1 });
+            const dir = this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.f.mir.d.bounce; this.mirHit(F.f, x2, y2);
+            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: Math.max(50, full - len), base: base * bn, bent: (p.bent || 0) + 1 });
           } else if (F) { const l = Math.hypot(F.f.x - x2, F.f.y - y2) || 1; this.pending.push({ at: t, a, b: F.f, def: d, k: pk, ax: x2, ay: y2, ux: (F.f.x - x2) / l, uy: (F.f.y - y2) / l, x: F.f.x, y: F.f.y, len: l + 6, base, bent: (p.bent || 0) + 1, mag: true, skip: F.hit }); }
           if (!hits && !F && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           if (d.cleanse && !p.bent) this.cleanse(a, d.cleanse, d.range || 90);
@@ -1864,8 +1870,8 @@
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R * 1.6) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           if (d.zip) { this.zipTo({ a, k: a.k, def: d, done: [a], x: a.x, y: a.y, m: d.mult, n: 0 }, b); return; }
           for (let i = 0; i < d.cnt && cur; i++) {
-            const from0 = pts[pts.length - 1], mr = this.fields(a, 'mir').find(f => ell(cur.x, cur.y, f.x, f.y) <= f.mir.r && ell(from0.x, from0.y, f.x, f.y) > f.mir.r);
-            if (mr) { const l = Math.hypot(from0.x - mr.x, (from0.y - mr.y) / 0.75) || 1, x = mr.x + (from0.x - mr.x) / l * mr.mir.r, y = mr.y + (from0.y - mr.y) / l * mr.mir.r; pts.push({ x, y }); mr.mir.hitT = t; this.events.push({ e: 'mirHit', f: mr, x, y, t }); break; } // Kette endet an der Spiegelblase
+            const from0 = pts[pts.length - 1], mr = this.fields(a, 'mir').find(f => ell(cur.x, cur.y, f.x, f.y) <= f.mir.r && !f.mir.n && ell(from0.x, from0.y, f.x, f.y) > f.mir.r);
+            if (mr) { const l = Math.hypot(from0.x - mr.x, (from0.y - mr.y) / 0.75) || 1, x = mr.x + (from0.x - mr.x) / l * mr.mir.r, y = mr.y + (from0.y - mr.y) / l * mr.mir.r; pts.push({ x, y }); this.mirHit(mr, x, y); break; } // Kette endet an der Spiegelblase
             const mg = !this.magOn(cur) && this.fields(a, 'mag').find(f => !done.has(f) && ell(cur.x, cur.y, f.x, f.y) <= f.mag.r); if (mg) cur = mg; // Magnetsalve zieht den Blitz an
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
             const hd = this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); m *= 0.75; hits++;
@@ -2055,6 +2061,7 @@
         if (ev.e === 'cast') this.castFx(ev);
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
+        else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
         else if (ev.e === 'mirHit') { this.strikes.push({ vis: 'mirHit', k: 'psychic', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 12, ['#ffffff', '#ffc2f4', '#9fe7ff'], 70, 0.35, 0, 1); }
         else if (ev.e === 'mirPop') { this.strikes.push({ vis: 'mirPop', k: 'psychic', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: 0.45 }); for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; this.part(ev.x + Math.cos(q) * ev.r, ev.y - 13 + Math.sin(q) * ev.r * 0.9, Math.cos(q) * 45, Math.sin(q) * 45, 0.5, ['#ffffff', '#ffc2f4', '#d45bff', '#9fe7ff'][i % 4], i % 3 ? 1 : 2, 40); } }
         else if (ev.e === 'mirStart') this.burst(ev.f.x, ev.f.y - 13, 18, ['#ffffff', '#ffc2f4', '#9fe7ff'], 55, 0.4, 0, 1);
@@ -2694,7 +2701,7 @@
       const s = Math.max(1.5, m.vs * Math.min(1, 0.25 + q * 0.75)); PT().magOver(this, f.x, f.y - 34 - s, s, t, m.until - t);
     }
     // Spiegelblase: schillernde Kuppel, blitzt beim Abprallen auf, flackert kurz vor dem Platzen
-    mirDome(f, t) { PT().mirror(this, f, t); }
+    mirDome(f, t) { PT()[f.mir.n ? 'fortDome' : 'mirror'](this, f, t); }
     // Aurasphäre: blaue Energiekugel mit hellem Kern und umlaufenden Bögen (s = Radius)
     auraBall(x, y, s, t) { PT().aura(this, x, y, s, t); }
     // Hydrokanone: praller Wasserball mit Glanzlicht und wandernder Welle; im Flug (sh) mit Tropfenschweif und Schatten
