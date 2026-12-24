@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 327</p>
+  <p class="ver">Version 328</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -517,7 +517,7 @@ button.mv.on{border-color:var(--acc)}
 #clDmg .dr.out{opacity:.5}#clDmg .dr.out .dn{text-decoration:line-through}
 #clDmg .d0{margin:auto;font-size:11.5px;color:var(--dim)}
 #clx #clTrainer{grid-area:tr;justify-self:end;height:124px;aspect-ratio:63/88;display:block;overflow:hidden;border-radius:5px;background:#15110d;box-shadow:0 0 0 1px #050506,0 0 0 2.5px #b98a35,0 6px 16px rgba(0,0,0,.6);transition:transform .15s}
-#clx #clTrainer img{display:block;width:100%;height:100%;object-fit:cover}#clx #clTrainer:active{transform:scale(.96)}
+#clx #clTrainer img,#clx #clTrainer .trSvg{display:block;width:100%;height:100%;object-fit:cover}#clx #clTrainer:active{transform:scale(.96)}
 #clx #clTrainer .noTr{display:grid;place-items:center;height:100%;opacity:.35}#clx #clTrainer .noTr svg{width:40px;height:40px}
 
 /* Unten: Aktionsleiste und Team-Porträts */
@@ -896,11 +896,9 @@ button.mv.on{border-color:var(--acc)}
 #clx .trGrid{--cH:calc((100cqw - 32px)/4*88/63);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc(var(--cH) + 20px);gap:8px;height:calc(2*var(--cH) + 56px);padding:4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scroll-padding:4px;scrollbar-width:none}
 #clx .trGrid::-webkit-scrollbar{display:none}
 #clx #clPop .trCard{height:auto;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:block;text-align:center;scroll-snap-align:start}
-/* Christoph hält Flemmli, Jungglut und Lohgock aus Ewige Rivalen (sv10 040–042): gleiche Bauart wie bei Henri, Lohgock liegt vorn */
-#clx img[src*="christoph.webp"]{background-image:url(https://assets.tcgdex.net/de/sv/sv10/042/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/042/low.webp),url(https://assets.tcgdex.net/de/sv/sv10/041/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/041/low.webp),url(https://assets.tcgdex.net/de/sv/sv10/040/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/040/low.webp),linear-gradient(#f4ecd9,#f4ecd9),linear-gradient(#f4ecd9,#f4ecd9),linear-gradient(#f4ecd9,#f4ecd9);background-repeat:no-repeat;background-size:14.33% 14.24%;background-position:30.35% 34.35%,30.35% 34.35%,21.21% 33.22%,21.21% 33.22%,12.06% 32.08%,12.06% 32.08%,30.35% 34.35%,21.21% 33.22%,12.06% 32.08%}
-/* Henri hält eine echte Famieps-Karte: Ihr Bild hat an der Stelle ein Loch, dahinter liegt das Kartenbild (deutsch, sonst englisch, sonst schlicht creme) */
+/* Christoph: clTrImg in app.js. Henri hält eine echte Famieps-Karte: Ihr Bild hat an der Stelle ein Loch, dahinter liegt das Kartenbild (deutsch, sonst englisch, sonst schlicht creme) */
 #clx img[src*="henri.webp"]{background:url(https://assets.tcgdex.net/de/sv/sv02/226/low.webp),url(https://assets.tcgdex.net/en/sv/sv02/226/low.webp),linear-gradient(#f4ecd9,#f4ecd9);background-repeat:no-repeat;background-size:21.83% 21.82%;background-position:17.48% 24.56%}
-#clx .trPic{position:relative;display:block}#clx .trPic img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:5%/3.6%;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.6)}
+#clx .trPic{position:relative;display:block}#clx .trPic img,#clx .trPic .trSvg{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:5%/3.6%;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.6)}
 #clx .trCard b{display:block;margin-top:5px;font:700 11px/1.2 Cinzel,Georgia,serif;letter-spacing:-.03em;color:#ece3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #clx .trLeer svg{width:40%;filter:drop-shadow(0 2px 4px #000)}
 #clx .trLeer{display:grid;place-items:center;align-self:start;aspect-ratio:63/88;border-radius:5%/3.6%;border:2px solid #5f5437;background:linear-gradient(#17130e,#0e0b08);box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #3d3524;scroll-snap-align:start}
@@ -913,7 +911,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .trName{display:block;margin-bottom:7px;font:700 20px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
 #clx .trWarn{color:#ffb39c!important}
 #clx .trBtns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
-#clx .trShow{display:grid;grid-template-columns:min(36%,132px) minmax(0,1fr);gap:12px;align-items:start}#clx .trShow img{display:block;width:100%;border-radius:6px;box-shadow:0 4px 14px #000}#clx #clSheet .trShow h3{text-align:left;margin:0 30px 6px 0;font-size:20px}
+#clx .trShow{display:grid;grid-template-columns:min(36%,132px) minmax(0,1fr);gap:12px;align-items:start}#clx .trShow img,#clx .trShow .trSvg{display:block;width:100%;border-radius:6px;box-shadow:0 4px 14px #000}#clx #clSheet .trShow h3{text-align:left;margin:0 30px 6px 0;font-size:20px}
 #clx #clSheet .trNote{margin:10px 0 0;padding:7px 9px;font-size:12.5px;background:rgba(236,198,101,.08);border:1px solid #7d6a3c}
 #clx .pfr .trTag{position:absolute;z-index:3;left:2px;bottom:2px;width:20px;height:20px;padding:2px;border-radius:50%;background:#15110d;border:1px solid #e2b54c}#clx .pfr .trTag svg{display:block;width:100%;height:100%}
 /* quer und am PC: links die Karten, rechts der Text; linke Breite so, dass 2 Reihen in die Höhe passen */
@@ -1084,7 +1082,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=179"></script>
 <script src="clart.js?v=16"></script>
 <script src="evfx.js?v=2"></script>
-<script src="cardlocke.js?v=71"></script>
+<script src="cardlocke.js?v=72"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
@@ -1093,6 +1091,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=13"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=136"></script>
+<script src="app.js?v=137"></script>
 </body>
 </html>

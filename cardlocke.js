@@ -131,8 +131,8 @@
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
   });
-  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph ist immer frei, alle anderen besiegt man als Rivalen
-  const FREE_TRAINERS = ['christoph'];
+  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph und Henri sind immer frei, alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph', 'henri'];
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ

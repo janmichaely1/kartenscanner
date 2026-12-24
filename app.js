@@ -1572,7 +1572,7 @@ function clCompass() {
 function clTrainerDraw() {
   const r = cur?.cardlocke, t = CL.trainerOf(r), el = $('clTrainer'), key = t ? r.trainer : '-'; if (el.dataset.k === key) return;
   el.dataset.k = key; el.setAttribute('aria-label', t ? 'Trainer: ' + t.n + '. Fähigkeit zeigen' : 'Kein Trainer');
-  el.innerHTML = t ? '<img alt="" src="' + esc(t.img) + '">' : '<span class="noTr">' + ClArt.ball() + '</span>';
+  el.innerHTML = t ? clTrImg(r.trainer, t.img) : '<span class="noTr">' + ClArt.ball() + '</span>';
 }
 let clDmgFoe = false; try { clDmgFoe = localStorage.getItem(KEY + '.dmgFoe') === '1'; } catch (e) { } // Schadensanzeige: eigenes Team oder Gegner (Knopf in der Aktionsleiste)
 const clDmgLast = r => (clDmgFoe ? r?.lastDmg?.foes : r?.lastDmg?.list) || [];
@@ -1689,7 +1689,7 @@ function clSheetBody() {
   if (k === 'bcard') return r?.bank?.[clSheet.j] ? clShCard(s, r, P, clSheet.j, true) : null;
   if (k === 'menu') return clShMenu(s, r);
   if (k === 'log') { const a = clLogArr(); return '<h3>Log</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
-  if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow"><img alt="" src="' + esc(t.img) + '"><div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t) + '</div></div>'
+  if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow">' + clTrImg(r.trainer, t.img) + '<div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
   if (k === 'bag') {
@@ -2016,6 +2016,12 @@ function clLearnPop(s, r, P) {
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
+// Bild eines Trainers. Christoph hält Flemmli, Jungglut und Lohgock aus Ewige Rivalen (sv10 040–042) gefächert in der Hand:
+// In christoph.webp sind die drei Karten durchsichtig, die echten Kartenbilder liegen gedreht dahinter (deutsch über englisch über creme). [Nummer, Mitte x, Mitte y, Winkel]
+const TR_HAND = { christoph: [['040', 130, 320, -33.7], ['041', 165, 303, -12.7], ['042', 200, 307, 18.4]] };
+const clTrImg = (k, src, cls = '') => { const L = TR_HAND[k]; if (!L) return '<img' + (cls ? ' class="' + cls + '"' : '') + ' alt="" src="' + esc(src) + '">';
+  return '<svg class="trSvg ' + cls + '" viewBox="0 0 600 825" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + L.map(([n, x, y, a]) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')"><rect x="-33" y="-45.5" width="66" height="91" rx="3" fill="#f4ecd9"/>' +
+    ['en', 'de'].map(l => '<image x="-33.5" y="-46" width="67" height="92" preserveAspectRatio="none" href="https://assets.tcgdex.net/' + l + '/sv/sv10/' + n + '/low.webp"/>').join('') + '</g>').join('') + '<image width="600" height="825" href="' + esc(src) + '"/></svg>'; };
 // Trainer schaltet man pro Session frei (s.clTr), indem man sie als Rivalen besiegt. Laufende Runs von früher behalten ihren Trainer.
 function clFreeTr() { const s = cur; if (!s.clTr) { const k = s.cardlocke?.trainer; s.clTr = []; if (k) CL.unlockTrainer(s.clTr, k); save(); } return s.clTr; }
 const clLockedTr = () => CL.lockedTrainers(clFreeTr());
@@ -2025,8 +2031,8 @@ function clTrainerPick() {
   const t = CL.TRAINERS[clNew.tr], klein = u => u.replace('/high.', '/low.'), zu = clLockedTr(), all = Object.entries(CL.TRAINERS);
   const none = t && clLoadDone && clRanked.length && !CL.startCount(clNew.tr, clRanked);
   const p = '<h3>Trainer <span class="trCnt">' + (all.length - zu.length) + ' von ' + all.length + ' frei</span></h3><div class="trWrap"><div class="trGrid">' + all.filter(([k]) => !zu.includes(k)).map(([k, x]) =>
-    '<button class="trCard' + (clNew.tr === k ? ' on' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + '"><span class="trPic"><img alt="" src="' + esc(klein(x.img)) + '"></span><b>' + esc(x.n) + '</b></button>').join('') + ('<div class="trLeer" aria-hidden="true">' + TR_LOCK + '</div>').repeat(zu.length) + '</div></div><p class="trMore" aria-hidden="true">▾ mehr ▾</p>';
-  const foot = '<div class="trBox" aria-live="polite">' + (t ? '<img class="trPrev" alt="" src="' + esc(t.img) + '"><div><b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>'
+    '<button class="trCard' + (clNew.tr === k ? ' on' : '') + '" data-tr="' + k + '" aria-pressed="' + (clNew.tr === k) + '" aria-label="' + esc(x.n) + '"><span class="trPic">' + clTrImg(k, klein(x.img)) + '</span><b>' + esc(x.n) + '</b></button>').join('') + ('<div class="trLeer" aria-hidden="true">' + TR_LOCK + '</div>').repeat(zu.length) + '</div></div><p class="trMore" aria-hidden="true">▾ mehr ▾</p>';
+  const foot = '<div class="trBox" aria-live="polite">' + (t ? clTrImg(clNew.tr, t.img, 'trPrev') + '<div><b class="trName">' + esc(t.n) + '</b>' + clTrainerInfo(t) + (none ? '<p class="trWarn">In deinen Sets gibt es keine passenden Pokémon. Du wählst deinen Starter aus allen Karten.</p>' : '') + '</div>'
     : '<div><p>Tippe eine Karte an, um ihre Fähigkeit zu sehen. Nochmal antippen hebt die Auswahl auf.</p><p>Ohne Trainer beginnst du mit einer normalen Kartenwahl.</p>' + (zu.length ? '<p>Weitere Trainer fordern dich ab Stufe ' + CL.RIVAL_FROM + ' als Rivalen heraus. Gewinnst du, sind sie in dieser Session frei.</p>' : '') + '</div>') + '</div>' +
     '<div class="trBtns"><button id="clTrBack">Zurück</button><button class="pri" id="clTrGo">' + (t ? 'Run starten' : 'Ohne Trainer starten') + '</button></div>';
   clPopSet(p, false, foot);
@@ -2196,7 +2202,7 @@ const EV_CARDS = {
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
 const TR_FULL = { volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
-const clFullImg = k => '<img alt="" src="' + (TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : esc(CL.TRAINERS[k].img)) + '">';
+const clFullImg = k => clTrImg(k, TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : CL.TRAINERS[k].img);
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
 const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], wheel: ['party', '#ff6ac0'], booster: ['pack', '#ffffff'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
