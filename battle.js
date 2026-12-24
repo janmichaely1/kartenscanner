@@ -531,7 +531,7 @@
     if (d.knock > 0) out.push(d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß');
     if (d.knock < 0) out.push('Zieht Gegner heran');
     if (d.drag) out.push('Zieht getroffene Gegner mit sich');
-    if (d.trDmg) out.push('Schwarzgurt-Lee: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
+    if (d.trDmg) out.push('Trainer: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
     if (d.trAqua) out.push('Marinus: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
     if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
     if (d.pull < 0) out.push('Drückt Gegner weg');
@@ -753,6 +753,7 @@
       if (d.cdFix) up.cdFix = d.cdFix * q; else up.cdAll = (d.cdAll || 1) * q;
       d = { ...d, ...up };
     }
+    if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.knockUp && hasKnock(d)) d = { ...d, trDmg: c.knockUp.dmg };
     if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: c.trapUp.stun }; // Koga
     return d;
@@ -788,7 +789,7 @@
       const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)); // Elite: vierfache KP, Trainer Christoph: doppelte KP
+    const maxHp = Math.round((c.hp > 0 ? c.hp : 60) * mul * (c.hpMul || 1)) + (c.hpAdd || 0); // Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -839,7 +840,7 @@
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = trigOf(f.def, f.k);
-      const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && d.trAqua ? cd / d.trAqua : cd));
+      const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && (d.trAqua || d.trCd) ? cd / (d.trAqua || d.trCd) : cd));
       f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
@@ -1823,7 +1824,7 @@
       if (this.magOn(b)) { b.mag.dmg += d; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + d); } // Magnetsalve speichert den Schaden
       this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
-      if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.2 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 20 % KP
+      if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
         b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = b.elite ? eliteSt(b, this) : {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
@@ -1832,7 +1833,7 @@
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
-        if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // Siegfried: +25 % je K.o. bis Kampfende
+        if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
         if (bs && bs.burnJump) for (const f of this.foesOf(bs).filter(f => f !== b).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, bs.burnJump)) { f.st.burn = { until: this.t + 3.2, src: bs }; this.events.push({ e: 'burnJump', x0: b.x, y0: b.y, x: f.x, y: f.y, t: this.t }); }
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });

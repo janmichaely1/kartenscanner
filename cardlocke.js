@@ -58,19 +58,19 @@
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
-  // Fähigkeit der Arenaleiter: dieselbe wie beim Trainer ihres Typs (tr in TRAINERS), gilt für ihr Team
+  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Mastrich und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
   const GYM_FX = {
     Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
     Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
     Lightning: ['volkner', 'Treffer lösen zu 5\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 5\u00a0% für 1,5 s schweben.'],
-    Fighting: ['lee', 'Attacken mit Rückstoß machen 20\u00a0% mehr Schaden und stoßen doppelt so weit.'],
+    Fighting: ['mastrich', 'Attacken mit Rückstoß machen 10\u00a0% mehr Schaden und stoßen doppelt so weit.'],
     Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
-    Dragon: ['siegfried', 'Jeder K.o. durch einen Drachen gibt ihm 25\u00a0% mehr Schaden.'],
-    Colorless: ['norman', 'Farblos-Pokémon machen 20\u00a0% mehr Schaden.'],
-    Fairy: ['nurse', 'Das erste Pokémon unter 20\u00a0% KP wird um 33\u00a0% geheilt.']
+    Dragon: ['siegfried', 'Drachen-Pokémon machen 20\u00a0% mehr Schaden.'],
+    Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
+    Fairy: ['nurse', 'Das erste Pokémon unter 25\u00a0% KP wird einmal voll geheilt.']
   };
   for (const t in GYMS) [GYMS[t].tr, GYMS[t].fx] = GYM_FX[t];
   for (const g of Object.values(GYMS)) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
@@ -98,8 +98,8 @@
     grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Angriffe, die verlangsamen, frieren den Gegner zu 33 % stattdessen für 1,5 s ein.' },
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
-    siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Jeder K.o. durch einen Drachen gibt ihm bis zum Ende des Kampfes 25 % mehr Schaden.' },
-    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon.', d: 'Dein erstes Pokémon, das im Kampf unter 20 % KP fällt, wird um 33 % seiner KP geheilt.' },
+    siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Deine Drachen-Pokémon machen 20 % mehr Schaden.' },
+    nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon.', d: 'Dein erstes Pokémon, das im Kampf unter 25 % KP fällt, wird einmal voll geheilt.' },
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
     koga: { n: 'Koga', img: TCG + 'de/sm/sm10/177/high.webp', start: { flt: 'trap', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Fallen-Attacke.', d: 'Deine Fallen liegen 50 % länger und betäuben 3 statt 2 s.' },
@@ -107,7 +107,7 @@
       fixed: { level: 1, evo: { level: 10, card: { id: 'sv03.5-130', name: 'Garados', en: 'Gyarados', img: TCG + 'de/sv/sv03.5/130/low.webp', type: 'Water', hp: 190, dmg: 200, atk: 'Hyper Beam', retreat: 4, weak: ['Lightning'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Magikarp', stars: 0, ex: false } },
         card: { id: 'sv03.5-129', name: 'Karpador', en: 'Magikarp', img: TCG + 'de/sv/sv03.5/129/low.webp', type: 'Water', hp: 30, dmg: 0, atk: '', retreat: 1, weak: ['Lightning'], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
       s: 'Karpador auf Level 1, dazu wählst du 1 von 3 Karten.', d: 'Karpador steigt nach jeder gewonnenen Stufe ein Level und wird auf Level 10 zu Garados. Deine Garados haben 50 % mehr KP und Schaden.' },
-    hiker: { n: 'Wanderer', img: TCG + 'de/sm/sm7/133/high.webp', start: { flt: 'heavy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Rückzug 2 oder mehr.', d: 'Deine Pokémon haben 5 % mehr KP pro Rückzugspunkt.' },
+    hiker: { n: 'Wanderer', img: TCG + 'de/sm/sm7/133/high.webp', start: { flt: 'heavy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Rückzug 2 oder mehr.', d: 'Deine Pokémon haben 5 KP mehr pro Rückzugspunkt.' },
     collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern 3-mal so oft.' },
     oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Bei jeder dritten Kartenwahl darfst du einmal alle 3 Karten neu ziehen.' },
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
@@ -155,6 +155,8 @@
     switch (run && run.trainer) {
       case 'volkner': return c.type === 'Lightning' ? { chainP: 0.05 } : {};
       case 'lee': return { knockUp: { dmg: 1.2, push: 2 } };
+      case 'mastrich': return { knockUp: { dmg: 1.1, push: 2 } }; // Arenaleiter
+      case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
       case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 2 } : {};
@@ -164,13 +166,13 @@
       case 'grusha': return { freezeP: 0.33 };
       case 'janina': return { poisonMul: 2 };
       case 'jasmin': return c.type === 'Metal' ? { deflect: true } : {};
-      case 'siegfried': return c.type === 'Dragon' ? { koRage: 0.25 } : {};
-      case 'nurse': return { rescue: 0.33 };
+      case 'siegfried': return c.type === 'Dragon' ? { dmgMul: 1.2 } : {};
+      case 'nurse': return { rescue: 1 };
       case 'norman': return c.type === 'Colorless' ? { dmgMul: 1.2 } : {};
       case 'nio': return B.isGhost(c) ? { revive: 0.25 } : {};
       case 'koga': return { trapUp: { dur: 1.5, stun: 3 } };
       case 'angler': return isGyarados(c) ? { hpMul: 1.5, dmgMul: 1.5 } : {};
-      case 'hiker': return c.retreat > 0 ? { hpMul: 1 + 0.05 * c.retreat } : {};
+      case 'hiker': return c.retreat > 0 ? { hpAdd: 5 * c.retreat } : {};
     }
     return {};
   }
@@ -178,7 +180,7 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '+25 % Schaden je K.o. bis Kampfende', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' % KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    const neu = { erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 5 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
