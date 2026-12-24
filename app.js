@@ -1848,21 +1848,29 @@ function clArenaBox() { // oberster und unterster Punkt, den Karten in der Arena
   const ys = F.e ? [F.e[1] - F.e[3], F.e[1] + F.e[3]] : F.p.map(q => q[1]);
   return { y0: Math.min(...ys) - 36 - V.y, y1: Math.max(...ys) + 5 - V.y, vw: V.w }; // 36: Kartenhöhe samt Lebensbalken
 }
+let clTopAus = false; try { clTopAus = localStorage.getItem(KEY + '.topAus') === '1'; } catch (e) { } // Auge oben links: obere Anzeigen ausgeblendet
+function clEyeTap() {
+  clTopAus = !clTopAus; try { localStorage.setItem(KEY + '.topAus', clTopAus ? '1' : '0'); } catch (e) { }
+  if (clTopAus && ['menu', 'log', 'dmg', 'trainer'].includes(clSheet?.k)) clSheetClose(); // ihr Knopf ist jetzt weg
+  clLayout(); if (!clFightOn) clIdle();
+}
 function clLayout() {
   const X = $('clx'); if (!clOn()) return;
   const W = X.clientWidth, H = X.clientHeight, wide = W > H * 1.05;
   X.classList.toggle('wide', wide); X.classList.toggle('low', H < 560);
+  X.classList.toggle('topAus', clTopAus); $('clEye').setAttribute('aria-label', clTopAus ? 'Obere Anzeigen einblenden' : 'Obere Anzeigen ausblenden');
+  const eye = $('clEye').getBoundingClientRect(); // ausgeblendet: Platz erst ab unter dem Auge gerechnet
   let st;
   if (!wide) {
     const comp = $('clCompass').getBoundingClientRect(), bot = $('clBot').getBoundingClientRect(), log = $('clLog').getBoundingClientRect();
     const y0 = comp.bottom + 8, y1 = bot.top - 10;
     let w = Math.min(W, Math.max(120, y1 - y0) * 0.75);
     // Das begehbare Feld (samt Karten am Rand) muss zwischen Log/Schaden/Trainerkarte und Leiste passen: sonst rauszoomen und nach unten rücken
-    const b = clArenaBox(), pT = Math.max(...['clLog', 'clDmg', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
+    const b = clArenaBox(), pT = clTopAus ? eye.bottom + 3 : Math.max(...['clLog', 'clDmg', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
     w = Math.max(w * 0.6, Math.min(w, (bot.top - 3 - pT) / (b.y1 - b.y0) * b.vw));
     const h = w / 0.75, t = Math.max(y1 - h, pT - b.y0 * w / b.vw);
     st = { l: (W - w) / 2, t, w, h };
-    X.style.setProperty('--fT', Math.round(log.bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
+    X.style.setProperty('--fT', Math.round((clTopAus ? eye : log).bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
     clGeo = { wide: false };
   } else {
     const top = $('clTop').getBoundingClientRect().top, bot = $('clBot').getBoundingClientRect().bottom, h = bot - top + 8,  w = h * 0.75;
@@ -1873,7 +1881,7 @@ function clLayout() {
     X.style.setProperty('--fT', Math.round(comp.bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot + 6) + 'px');
     const log = $('clLog').getBoundingClientRect(), party = $('clParty').getBoundingClientRect(), map = $('clTrainer').getBoundingClientRect(), bar = $('clBar').getBoundingClientRect();
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Log bzw. Trainerkarte legen
-    clGeo = { wide: true, L: { x: log.left, w: side, t: low ? log.top : log.bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : map.bottom + 24, b: H - bar.top + 22 } };
+    clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? log.top : (clTopAus ? eye : log).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
@@ -2576,6 +2584,7 @@ $('clx').addEventListener('click', e => {
     if (k === 'foe') { clDmgFoe = !clDmgFoe; try { localStorage.setItem(KEY + '.dmgFoe', clDmgFoe ? '1' : '0'); } catch (er) { } clBar(); clDmgDraw(); if (clSheet?.k === 'dmg') clSheetDraw(); return; }
     return clSheetToggle(k);
   }
+  if (e.target.closest('#clEye')) return clEyeTap();
   if (e.target.closest('#clCompass')) return clSheetToggle('menu');
   if (e.target.closest('#clLog')) return clSheetToggle('log');
   if (e.target.closest('#clDmg')) return clSheetToggle('dmg');

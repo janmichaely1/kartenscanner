@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 319</p>
+  <p class="ver">Version 320</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -928,14 +928,19 @@ button.mv.on{border-color:var(--acc)}
 /* Querformat: Anzeigen links und rechts neben der Arena, wie am PC */
 #clx.wide #clTop{display:block;left:14px;right:14px}
 #clx.wide #clCompass{--cw:min(var(--stW),520px);position:absolute;left:calc(50% - var(--cw)/2);top:0;width:calc(var(--cw) - 52px)}#clx.wide #kiBtn{position:absolute;top:0;left:calc(50% + min(var(--stW),520px)/2 - 42px)}
-#clx.wide #clLog{position:absolute;left:0;top:0;width:var(--sideW);height:clamp(96px,24vh,190px)}
+#clx.wide #clLog{position:absolute;left:52px;top:0;width:calc(var(--sideW) - 52px);height:clamp(96px,24vh,190px)}
 #clx.wide #clLog p{font-size:clamp(11.5px,1.5vh,16px)}
 #clx.wide #clTrainer{position:absolute;right:0;top:0;height:clamp(96px,24vh,190px)}
 #clx.wide #clDmg{--trW:calc(clamp(96px,24vh,190px)*.716);position:absolute;right:calc(var(--trW) + 14px);top:0;width:min(calc(var(--sideW) - var(--trW) - 14px),260px);height:clamp(96px,24vh,190px)} /* neben der Trainerkarte: mittig läge es über dem Spielfeld */
 #clx.wide.low #clDmg .dh{display:none}#clx.wide:not(.low) #clDmg .dr{flex-basis:25px;font-size:12.5px}#clx.wide:not(.low) #clDmg .dp{width:24px}#clx.wide:not(.low) #clDmg .dh{font-size:13px;padding-bottom:3px}
 #clx.wide #clBot{display:block;left:14px;right:14px}
+/* Auge oben links: blendet alle oberen Anzeigen aus. visibility statt display: die Maße bleiben für clLayout messbar */
+#clx #clEye{grid-area:cmp;justify-self:start;width:42px;height:42px}#clx.wide #clEye{position:absolute;left:0;top:0}
+#clx #clEye svg{width:28px;height:28px}#clEye .zu{display:none}#clx.topAus #clEye .zu{display:block}#clx.topAus #clEye .auf{opacity:.45}
+#clx.topAus #clTop>:not(#clEye){visibility:hidden}
+#clx.topAus #clTop:has(#kiBtn.on) #clEye{border-image:linear-gradient(#bfe6ff,#3f8fd6 55%,#1d4f86) 1} /* KI spielt, ihr Knopf ist gerade ausgeblendet */
 /* KI-Knopf: rechts neben dem Stufen-Lineal, immer erreichbar. Blau = KI spielt, blinkt = sie überlegt */
-#clx #kiBtn{grid-area:cmp;justify-self:end;width:42px;height:42px}#clx:not(.wide) #clCompass{margin-right:52px}
+#clx #kiBtn{grid-area:cmp;justify-self:end;width:42px;height:42px}#clx:not(.wide) #clCompass{margin:0 52px}
 #clx #kiBtn svg{width:27px;height:27px}#clx #kiBtn .n{right:-5px;bottom:-6px;min-width:0;height:15px;font-size:9.5px}
 #kiBtn .kiL{fill:#5a636c;transition:fill .2s}#kiBtn.on .kiL{fill:#7fd0ff;filter:drop-shadow(0 0 2px #39a8ff)}
 #clx #kiBtn.on{border-image:linear-gradient(#bfe6ff,#3f8fd6 55%,#1d4f86) 1;box-shadow:0 0 0 1px #050506,0 0 16px 2px rgba(80,175,255,.75),inset 0 0 0 1px #000,inset 0 2px 9px rgba(0,0,0,.85)}#clx #kiBtn.on .n{color:#dff2ff;border-color:#6fb7ec}
@@ -973,6 +978,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
+    <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M3 16C7 9.4 11.4 7 16 7s9 2.4 13 9c-4 6.6-8.4 9-13 9S7 22.6 3 16z" fill="#10151c" stroke="url(#clgGold)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="5" fill="url(#clgParch)"/><circle cx="16" cy="16" r="2.3" fill="#10151c"/></g><path class="zu" d="M5 27L27 5" stroke="#10151c" stroke-width="6"/><path class="zu" d="M5 27L27 5" stroke="#e2574c" stroke-width="3" stroke-linecap="round"/></svg></button>
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span></button>
     <button id="kiBtn" class="slot" aria-pressed="false" aria-label="KI spielen lassen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v5" stroke="url(#clgGold)" stroke-width="2.4" stroke-linecap="round"/><circle class="kiL" cx="16" cy="3.6" r="2.6"/><rect x="1.8" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="26.2" y="14" width="4" height="8" rx="1.6" fill="#8d959d" stroke="#1b1e21"/><rect x="5" y="8" width="22" height="19" rx="5" fill="url(#clgBlade)" stroke="#1b1e21" stroke-width="1.4"/><rect x="8" y="12" width="16" height="8.4" rx="3.6" fill="#10151c"/><circle class="kiL" cx="12.4" cy="16.2" r="2.2"/><circle class="kiL" cx="19.6" cy="16.2" r="2.2"/><path d="M12 23.6h8" stroke="#3b4249" stroke-width="1.8" stroke-linecap="round"/></svg><span class="n">KI</span></button>
     <div id="clLog" class="hf" role="log" aria-live="polite" aria-label="Kampflog" tabindex="0"></div>
@@ -1082,6 +1088,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=12"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=133"></script>
+<script src="app.js?v=135"></script>
 </body>
 </html>
