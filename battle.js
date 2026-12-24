@@ -2603,7 +2603,15 @@
       g.restore();
       if (Math.random() < 0.5 * open) this.part(X + (Math.random() - 0.5) * rx * 2, Y, 0, -14 - Math.random() * 18, 0.6, Math.random() < 0.5 ? '#8a4dff' : '#d45bff', 1);
     }
+    // Steinring: wer hinausgestoßen wird, fliegt trudelnd ins Nirgendwo und wird dabei immer kleiner
+    drawVoid(f, t) {
+      const q = (t - f.koT) / 1.15; if (q >= 1) return; const g = this.ctx, E = this.sim.arena.edge.e, a = Math.atan2(f.y - E[1], f.x - E[0]), e = 1 - (1 - q) * (1 - q), X = f.x, Y = f.y - 16, nx = X + Math.cos(a) * e * 22, ny = Y + Math.sin(a) * e * 46 + q * q * 14, s = Math.max(0.06, 1 - 0.94 * q);
+      g.save(); g.translate(nx, ny); g.rotate((Math.cos(a) < 0 ? -1 : 1) * q * q * 7); g.scale(s, s); g.translate(-X, -Y); f.flyQ = q; this.drawFighter(f, t); f.flyQ = null; g.restore();
+      if (Math.random() < 0.7) this.part(nx + (Math.random() - 0.5) * 24 * s, ny + (Math.random() - 0.5) * 20 * s, Math.cos(a) * 8, Math.sin(a) * 8, 0.6, ['#ffffff', '#c4baff', '#7ad0ff'][Math.floor(Math.random() * 3)], 1);
+      if (q > 0.86) { const k = Math.sin((q - 0.86) / 0.14 * Math.PI) * 7; g.strokeStyle = '#ffffff'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(nx - k, ny); g.lineTo(nx + k, ny); g.moveTo(nx, ny - k); g.lineTo(nx, ny + k); g.stroke(); } // letztes Aufblitzen in der Ferne
+    }
     drawFighter(f, t) {
+      if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
       if (!f.alive && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
@@ -2634,14 +2642,15 @@
       let ko = 0;
       if (!f.alive) {
         if (f.sinkY != null) { y += Math.round(f.sinkY); x += Math.round(Math.sin(t * 26) * 0.9); } else {
-        ko = Math.min(1, (t - f.koT) / 0.85); if (ko >= 1 || f.mawT) return; // mawT: steckt im Maul
-        if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
+        ko = f.flyQ ?? Math.min(1, (t - f.koT) / 0.85); if (ko >= 1 || f.mawT) return; // mawT: steckt im Maul
+        if (f.flyQ != null) ctx.globalAlpha = 1 - ko ** 4; // fliegt ins Nirgendwo
+        else if (f.fallT && this.sim.arena.sea) { y += Math.round(ko * 12); this.ringPx(P.x, P.y + 1, 4 + ko * 16, 2 + ko * 6, '#ffffff', 0.8); this.ringPx(P.x, P.y + 1, ko * 9, ko * 3, '#e8ffff', 0.6); ctx.globalAlpha = 1 - ko; } // versinkt im Meer
         else if (f.fallT) { y += Math.round(ko * ko * 70); x += Math.round(Math.sin(ko * 9) * 2); ctx.globalAlpha = 1 - ko * 0.6; } // stürzt in die Tiefe
         else { y += Math.round(ko * 6); ctx.globalAlpha = 1 - ko; }
         }
       }
       f.bx = x; f.by = y; f.bw = FW; f.bh = FH; // wo die Karte gerade zu sehen ist (zum Antippen)
-      ctx.fillStyle = '#0007'; if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
+      ctx.fillStyle = '#0007'; if (f.flyQ != null) { /* im Nichts kein Schatten */ } else if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
       if (this.sel === f && f.alive) this.drawSel(x, y, FW, FH + 5, t);
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte

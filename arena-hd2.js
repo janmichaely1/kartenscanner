@@ -239,32 +239,38 @@
   const wall = (c, x, y, w, h, P, seed, o = {}) => { tiles(c, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], o.tw || 11, o.th || 6.4, P, seed, { rr: 1 }); c.fillStyle = lin(c, 0, y, 0, y + h, [0, A(P.hi, 0.2)], [0.4, A(P.lo, 0)], [1, A(P.lo, 0.55)]); c.fillRect(x, y, w, h); c.fillStyle = A(P.hi, 0.7); c.fillRect(x, y, w, 0.8); };
   const gitter = (c, x, y, w, h, col = ['#e0e6f4', '#8c94b0', '#3c4260']) => { c.fillStyle = 'rgba(8,8,24,0.82)'; c.beginPath(); c.roundRect(x, y, w, h, [Math.min(6, w / 4), Math.min(6, w / 4), 0, 0]); c.fill(); c.save(); c.clip(); for (let i = 2; i < w; i += 5) { c.fillStyle = lin(c, x + i - 1, 0, x + i + 1.2, 0, [0, col[0]], [0.4, col[1]], [1, col[2]]); c.fillRect(x + i - 1, y, 2.1, h); } for (const v of [0.3, 0.68]) { c.fillStyle = lin(c, 0, y + h * v - 1, 0, y + h * v + 1.4, [0, col[0]], [1, col[2]]); c.fillRect(x, y + h * v - 1, w, 2.2); } c.restore(); };
 
-  // ======== Steinring: Burghof bei Nacht ========
-  const NIGHTL = ['#123c50', '#1a5458', '#2a7462', '#4a9a6c', '#84c47c'];
+  // ======== Steinring: schwebt im Nirgendwo ========
+  // treibender Brocken: oben Pflaster, unten zerklüfteter Fels
+  const brocken = (c, x, y, w, h, seed, top = true) => {
+    const r = rng(seed), n = 11, lo = []; for (let i = 0; i <= n; i++) { const u = i / n; lo.push([x + w * (1 - u * 2), y + Math.pow(sin(u * Math.PI), 0.8) * h * (0.65 + r() * 0.45)]); } trace(c, lo); c.save(); c.clip(); slabs(c, { x: x - w, y: y - 1, w: w * 2, h: h * 1.2 }, ['#1a1440', '#342a66', '#574a8e', '#7f72b6'], seed, { sx: Math.max(4, w * 0.42), sy: Math.max(3, h * 0.3), gap: '#0e0a28', res: 0.6 }); c.fillStyle = lin(c, 0, y, 0, y + h, [0, 'rgba(180,170,255,0.18)'], [1, 'rgba(8,4,32,0.75)']); c.fillRect(x - w, y - 1, w * 2, h * 1.2); c.restore();
+    if (top) { oval(c, x, y, w, w * 0.24, '#d8cef8'); oval(c, x, y + 0.5, w * 0.95, w * 0.21, lin(c, x - w, 0, x + w, 0, [0, '#a89cd4'], [1, '#5c5288'])); }
+  };
   arena('classic', (c, V, r) => {
-    skyTo(c, V, 50, [0, '#1a1c4e'], [0.6, '#3a3a86'], [1, '#6a5aa8']); stars(c, V, 40, 60, 3); moonArt(c, 133, 9, 7);
-    turf(c, V, NIGHTL, 9, { y0: 56, b: -0.04 });
-    // Burgmauer mit Zinnen, Türmen, Logen und Tor
-    const P = STONE.violet; for (let x = -2; x < 218; x += 12) wall(c, x, 18, 7.4, 6, P, x + 40); wall(c, -2, 23, 220, 40, P, 7);
-    c.fillStyle = 'rgba(20,14,50,0.4)'; c.fillRect(-2, 62, 220, 3); mist(c, 108, 65, 130, 6, '#0a1430', 0.6);
-    for (const x of [16, 168]) { box(c, x - 2, 31, 36, 25, ['#d0c6f4', '#8a7eb8', '#4a4078'], 1.5); c.fillStyle = lin(c, 0, 33, 0, 54, [0, '#1a1236'], [1, '#4a2c5c']); c.fillRect(x, 33, 32, 21); glow(c, x + 16, 52, 18, '#ffb060', 0.4, 9); }
-    for (const x of [8, 54, 162, 208]) { box(c, x - 6, 12, 12, 52, ['#c8bef0', '#7f74ac', '#40366a'], 1); for (let y = 18; y < 62; y += 7) { c.strokeStyle = 'rgba(40,30,80,0.45)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y); c.stroke(); } box(c, x - 8, 9, 16, 4.4, ['#e4dcff', '#998ec4', '#574f80'], 1); box(c, x - 8, 61, 16, 4.4, ['#c8bef0', '#7f74ac', '#40366a'], 1); }
-    box(c, 86, 24, 44, 41, ['#d8cef8', '#998ec4', '#4e447c'], 3); c.fillStyle = '#ffd95a'; star5(c, 108, 24, 4.4, '#ffd95a'); gitter(c, 91, 29, 34, 36);
-    // Büsche an der Mauer, Rasen
-    for (const [x, y, s, i] of [[30, 68, 0.8, 0], [70, 67, 0.75, 1], [146, 67, 0.75, 2], [186, 68, 0.8, 0], [4, 70, 0.9, 1], [212, 70, 0.9, 2]]) shrub(c, x, y, s, 'teal', i);
-    for (let i = 0; i < 70; i++) { const x = r() * 216, y = 74 + r() * 210; if (Math.hypot((x - 108) / 108, (y - 182) / 101) < 1.02) continue; sprig(c, x, y, 4 + r() * 3, r, SPRIG.teal); }
+    const Y1 = V.y + V.h, n = fbm(21), m = fbm(48), N = hexes(['#05041a', '#0b0a30', '#1c1658', '#3c2480', '#7a3e9e']);
+    // Leere mit Nebelschleiern, die sich um den Ring drehen
+    field(c, V.x, V.y, V.w, V.h, 2, (x, y) => { const dx = x - 108, dy = (y - 175) * 0.9, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + d * 0.011, u = cos(a) * d, v = sin(a) * d; return ramp(N, 0.2 + (n(u / 58 + 9, v / 34 + 9) - 0.5) * 1.35 + (m(u / 20 + 5, v / 14 + 5) - 0.5) * 0.3); });
+    glow(c, 224, 40, 90, '#3a6ae0', 0.3); glow(c, -10, 90, 80, '#c04ab8', 0.24); glow(c, 10, 316, 90, '#3a8ae0', 0.26); glow(c, 226, 300, 80, '#a04ad8', 0.26);
+    for (let i = 0; i < 330; i++) { const x = V.x + r() * V.w, y = V.y + r() * V.h, s = 0.2 + r() * r() * 0.7; oval(c, x, y, s, s, A(['#ffffff', '#cfd8ff', '#ffe6f4', '#bfeaff'][i % 4], 0.35 + r() * 0.65)); if (r() < 0.07) glow(c, x, y, 4, '#dfe8ff', 0.7); }
+    // ferne Galaxie
+    { c.save(); c.translate(108, 14); c.rotate(-0.22); c.scale(1, 0.36); glow(c, 0, 0, 44, '#8a7aff', 0.55); for (let i = 0; i < 420; i++) { const q = r(), a = (i % 2) * Math.PI + q * 6.4 + (r() - 0.5) * 0.7, d = 3 + q * 38; oval(c, cos(a) * d, sin(a) * d, 0.45, 1, A(q < 0.35 ? '#fff0d0' : i % 3 ? '#c4baff' : '#8ad8ff', 0.9 - q * 0.6)); } glow(c, 0, 0, 13, '#fff0d0', 1); c.restore(); }
+    // treibende Brocken und die zwei Logen
+    for (const [x, y, w, h] of [[62, -8, 5, 7], [158, 40, 4, 6], [-14, 96, 7, 11], [232, 104, 6, 10], [-18, 262, 6, 10], [235, 252, 7, 12], [4, 312, 8, 11], [214, 318, 7, 10], [48, 46, 3, 4]]) brocken(c, x, y, w, h, x + 90);
+    for (const x of [-10, 194]) { brocken(c, x + 16, 47, 25, 25, x + 40); box(c, x - 2, 20, 36, 26, ['#d0c6f4', '#8a7eb8', '#4a4078'], 1.5); c.fillStyle = lin(c, 0, 22, 0, 44, [0, '#1a1236'], [1, '#4a2c5c']); c.fillRect(x, 22, 32, 22); glow(c, x + 16, 41, 18, '#ffb060', 0.4, 9); box(c, x - 4, 17, 40, 4.4, ['#e4dcff', '#998ec4', '#574f80'], 1); for (const u of [-3, 32]) box(c, x + u, 20, 3.4, 27, ['#e4dcff', '#998ec4', '#574f80'], 0.6); }
+    // Ring, 10 % größer als bis v357: erst der Fels darunter, dann Platten und Kranz
+    c.save(); c.translate(108, 182); c.scale(1.1, 1.1); c.translate(-108, -182);
+    glow(c, 108, 190, 132, '#6a5aff', 0.34, 122);
+    { const p = wob(dens([[5, 196], [10, 222], [20, 246], [36, 262], [44, 284], [60, 288], [70, 302], [88, 300], [102, 311], [118, 302], [132, 305], [146, 290], [160, 288], [174, 266], [194, 248], [206, 222], [211, 196]], 4), 2.6, 10, 6); c.save(); trace(c, p); c.clip(); slabs(c, { x: 0, y: 194, w: 216, h: 122 }, ['#1a1440', '#342a66', '#574a8e', '#7f72b6', '#a89cd4'], 29, { sx: 17, sy: 13, gap: '#0e0a28' }); c.fillStyle = lin(c, 0, 268, 0, 312, [0, 'rgba(8,4,32,0)'], [1, 'rgba(8,4,32,0.72)']); c.fillRect(0, 194, 216, 122); c.fillStyle = lin(c, 0, 0, 216, 0, [0, 'rgba(190,180,255,0.24)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(8,4,40,0.5)']); c.fillRect(0, 194, 216, 122); c.restore(); }
+    oval(c, 108, 185.5, 104, 97, '#2c2550');
     // Ring: Sockel, Platten, Kranz
-    const E = [108, 182, 104, 97]; mist(c, 114, 192, 116, 104, '#061428', 0.75); cliff(c, lowerEdge(ell(...E, 90)).slice(3, -3), 7, { hi: '#a89cd4', mid: '#6a6096', lo: '#40366a', gap: '#1c163c', rim: '#e4dcff' }, 4, { sh: 'rgba(6,16,40,0.4)' });
+    const E = [108, 182, 104, 97];
     c.save(); trace(c, ell(...E, 80)); c.clip(); tiles(c, ell(108, 182, 100, 94, 60), 19, 12, STONE.violet, 11, { rr: 1.8 }); c.fillStyle = rad(c, 84, 140, 20, 108, 182, 116, [0, 'rgba(200,200,255,0.2)'], [0.5, 'rgba(120,110,200,0)'], [1, 'rgba(20,10,60,0.42)']); c.fillRect(0, 80, 216, 208); c.restore();
     kranz(c, ...E, 8, 44, { fill: ['#6a6096', '#8a7eb8', '#a89cd4', '#c4baec'], gap: '#2a2450', hi: '#f4f0ff', lo: '#2c2550' }, 5); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.26; star5(c, 108 + cos(a) * 100, 182 + sin(a) * 93.8, 2.1, '#ffd95a'); }
     // Kompassstern
     oval(c, 108, 180, 43, 36, '#3a3478'); oval(c, 108, 180, 41, 34.2, rad(c, 98, 168, 0, 108, 180, 44, [0, '#5a5ab8'], [1, '#383482'])); for (const [a, w] of [[43, 1], [36, 0.7], [16, 0.7]]) { c.strokeStyle = '#a8b0ff'; c.lineWidth = w; c.beginPath(); c.ellipse(108, 180, a, a * 0.84, 0, 0, TAU); c.stroke(); }
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, m = i % 4 === 0 ? 35 : i % 2 === 0 ? 27 : 17, q = 0.2, k = i % 4 === 0 ? 8 : 6; if (i % 2 && m < 20) continue; const px = 108 + cos(a) * m, py = 180 + sin(a) * m * 0.84; for (const s of [-1, 1]) { c.fillStyle = s < 0 ? '#e4e8ff' : '#8088d8'; c.beginPath(); c.moveTo(108, 180); c.lineTo(108 + cos(a + s * q * 1.9) * k, 180 + sin(a + s * q * 1.9) * k * 0.84); c.lineTo(px, py); c.closePath(); c.fill(); } } oval(c, 108, 180, 3.4, 2.9, '#ffe9a0');
-    // Moos und Risse
-    for (const [x, y] of [[46, 116], [182, 250], [58, 262], [164, 96], [24, 200], [196, 168]]) { for (let i = 0; i < 12; i++) oval(c, x + (r() - 0.5) * 18, y + (r() - 0.5) * 9, 1.5 + r() * 2.6, 1 + r() * 1.4, A(['#2a7462', '#4a9a6c', '#7cc47c'][i % 3], 0.75)); for (let i = 0; i < 3; i++) sprig(c, x + (r() - 0.5) * 12, y + (r() - 0.5) * 6, 3.4, r, SPRIG.teal); }
-    for (const [x, y, s, i] of [[6, 104, 0.9, 0], [212, 106, 0.95, 1], [3, 268, 1, 2], [214, 266, 1, 0], [24, 284, 0.9, 1], [196, 284, 0.9, 2]]) shrub(c, x, y, s, 'teal', i); for (const [x, y, s, q] of [[14, 118, 4, 2], [204, 120, 4, 3], [10, 256, 5, 4], [206, 254, 4.4, 5]]) stoneArt(c, x, y, s, q, ROCK.violet, { top: '#3f8a68' });
-    for (const [x, y, k] of [[20, 88, '#c4baff'], [196, 88, '#ffd0f0'], [30, 278, '#ffd0f0'], [188, 280, '#c4baff']]) for (let j = 0; j < 4; j++) flower(c, x + (r() - 0.5) * 12, y + (r() - 0.5) * 6, 1.8, k, r);
-    vignette(c, V, '#0a0a34', 0.42);
+    // Risse, Sternenstaub in den Fugen
+    for (const [x, y, a, l] of [[30, 150, 0.5, 6], [178, 236, 2.3, 7], [70, 254, -0.5, 5], [160, 112, 1.3, 5]]) { let u = x, v = y, q = a; c.strokeStyle = 'rgba(24,16,60,0.8)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u, v); for (let i = 0; i < l; i++) { q += (r() - 0.5) * 1.2; u += cos(q) * 4; v += sin(q) * 3; c.lineTo(u, v); } c.stroke(); }
+    c.restore(); vignette(c, V, '#04031a', 0.4);
   });
 
   // ======== Tempelruine über den Wolken ========

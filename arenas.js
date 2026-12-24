@@ -19,7 +19,7 @@
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
   const ARENAS = {
-    classic: { n: 'Steinring', em: '🏛️', feet: { e: [108, 188, 88, 74] }, edge: { e: [108, 182, 104, 97] }, fall: true, tags: 'klassischer Ring ohne Besonderheiten', feat: ['Wer über den Rand gestoßen wird, fällt aus dem Ring.'] },
+    classic: { n: 'Steinring', em: '🏛️', view: BIG, feet: { e: [108, 188.6, 96.8, 81.4] }, edge: { e: [108, 182, 114.4, 106.7] }, fall: true, void: true, tags: 'schwebender Ring ohne Besonderheiten', feat: ['Der Ring schwebt im Nirgendwo. Wer über den Rand gestoßen wird, fliegt hinaus und kommt nicht wieder.'] },
     volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: BIG, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
       haz: [{ k: 'lava', x: 108, y: 196, rx: 34, ry: 21, dps: 0.06, fix: true }, { k: 'lava', x: 26, y: 154, rx: 16, ry: 10, dps: 0.06 }, { k: 'lava', x: 190, y: 246, rx: 16, ry: 10, dps: 0.06 }],
       slab: { x0: 88, x1: 128, y: 196, rx: 13, ry: 8, T: 9 },
