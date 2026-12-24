@@ -88,10 +88,10 @@
     electric: [
       { n: 'Funke', arch: 'proj' },
       { n: 'Kettenblitz', arch: 'chain', zip: 280, range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
+      { n: 'Lähmfeld', arch: 'zone', range: 100, r: 26, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 0.9, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.6 },
-      { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3, cdAdd: 0.2 },
-      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5.5, tick: 0.306, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 60, dur: 5.5, tick: 0.306, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1 }
     ],
     psychic: [
       { n: 'Psystrahl', cdFix: 3, arch: 'beam', range: 85, w: 7, chargeT: 0.3, delay: 0.2, mult: 1.0, vis: 'beamPsy' },
@@ -184,8 +184,9 @@
     electric: [
       { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
       { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
-      { n: 'Lähmfeld', arch: 'zone', range: 100, r: 26, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
-      { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdMul: 1.13 },
+      { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 4.4 },
+      // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfStun Sekunden selbst betäubt
+      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 58, b: 34, w: 12, leg: 0.11, delay: 0.3, mult: 1.3, knock: 10, stun: 0.75, recoil: 0.1, selfStun: 0.5, vis: 'voltLeg', shake: 0.12, cdFix: 4 },
       { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, chargeT: 1.2, delay: 0.8, mult: 1.8, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6, cdAdd: 0.5 } // v139: 180 %, +0,5 s Abklingzeit
     ],
     psychic: [
@@ -505,6 +506,7 @@
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
       judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lichter auf zufällige Stellen der ganzen Arena',
+      zigzag: 'Rast blitzschnell im Zickzack (Z) durch die Gegner, trifft jeden einmal',
       runblade: 'Rast bis zu ' + d.len + ' weit durch alle Gegner aufs Ziel zu, am Ende ein Hieb mit brennender Klinge im Halbkreis vor dir',
       phantom: 'Reißt ' + num(d.delay) + ' s lang den Boden vor sich auf und verschwindet ' + num(d.gone || 0) + ' s darin (nicht angreifbar). Rast irgendwo in der Arena durch die Gegner wieder heraus, am Ende ein Klauenhieb um sich',
       dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
@@ -573,6 +575,7 @@
     if (d.haste) out.push('Danach ' + num(d.haste) + ' s doppelt so schnell');
     if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
+    if (d.selfStun) out.push('Danach bist du selbst ' + num(d.selfStun) + ' s betäubt');
     if (d.healHit) out.push('Jedes Licht, das mindestens ein Pokémon trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
@@ -598,7 +601,7 @@
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
       aoe: d.self ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen, ' + s(d.dur || 2), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
       zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.armor ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
-      blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear || d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
+      blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear || d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
     const dmg = d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? 'deine aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.arch === 'volcano' || d.storm ? '' :
@@ -1455,6 +1458,7 @@
         const L = Math.min(d.len, Math.max(1, bd - 6)); [ex, ey] = this.clampXY(a.x + ux * L, a.y + uy * L);
         a.kb = null; a.dash = { x: ex, y: ey, until: t + delay }; a.busyUntil = t + delay + 0.2;
       }
+      if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + d.leg * 3 + 0.05; }
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
@@ -1530,6 +1534,40 @@
       if (this.env) this.env.touch(d.k || z.k, z.x, z.y, 8, a, d);
       z.m *= 0.75; if (++z.n >= d.cnt) return;
       const nx = this.foesOf(a).filter(f => !f.sh && !z.done.includes(f) && dist(f, z) <= d.jump).sort((x, y) => dist(x, z) - dist(y, z))[0]; if (nx) this.zipTo(z, nx);
+    }
+    // Volttackle: Z aus drei Bahnen (hin, schräg zurück, wieder hin); Richtung und Seite mit den meisten Treffern, bei Gleichstand erste Bahn durch das Ziel
+    zPath(a, b, d) {
+      const foes = this.foesOf(a); let best = null;
+      for (const g of [b, ...foes.filter(f => f !== b)]) for (const m of [1, -1]) {
+        const l = dist(g, a) || 1, ux = (g.x - a.x) / l, uy = (g.y - a.y) / l, q = (x, y, k, o) => this.clampXY(x + ux * k - uy * o * m, y + uy * k + ux * o * m), A = Math.max(d.a, Math.min(d.a + 20, l + 12)), P = [[a.x, a.y]]; // steht das Ziel weiter weg, werden die Bahnen etwas länger
+        P.push(q(...P[0], A, 0)); P.push(q(...P[1], -A * 0.85, d.b)); P.push(q(...P[2], A, 0));
+        const v = foes.filter(f => [0, 1, 2].some(i => this.onLeg(f, P[i], P[i + 1], d.w))).length + (g === b ? 0.1 : 0); if (!best || v > best.v) best = { v, P };
+      }
+      return best.P;
+    }
+    onLeg(f, A, B, w) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return this.onRun(f, A[0], A[1], (B[0] - A[0]) / L, (B[1] - A[1]) / L, L, w); }
+    zigzag(p) {
+      const { a, b, def: d, k } = p, t = this.t; if (!a.alive || a.sh) return;
+      const i = p.step || 0, P = p.path || this.zPath(a, b, d), met = p.met || new Set();
+      if (i > 0) { // Bahn i zu Ende
+        const A = P[i - 1], B = P[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L; a.x = B[0]; a.y = B[1]; a.dash = null;
+        if (this.env) for (let q = 8; q <= L; q += 16) this.env.touch(k, A[0] + ux * q, A[1] + uy * q, d.w, a, d);
+        for (const f of this.foesOf(a)) if (!met.has(f) && this.onLeg(f, A, B, d.w)) {
+          met.add(f); const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.8, small: true });
+          if (hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.dash = null; }
+          this.knock(f, ux, uy, d.knock, a);
+        }
+        if (!a.alive) return;
+      }
+      if (i < 3) {
+        const A = P[i], B = P[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+        a.x = A[0]; a.y = A[1]; a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x: B[0], y: B[1], until: t + d.leg }; a.flyUntil = t + d.leg; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
+        this.events.push({ e: 'strike', def: d, vis: d.vis, k, x: A[0], y: A[1], x2: B[0], y2: B[1], ux, uy, w: d.w, rush: d.leg, leg: i, f: a, t, small: true, shake: d.shake });
+        this.pending.push({ ...p, step: i + 1, path: P, met, at: t + d.leg }); return;
+      }
+      if (!met.size) this.events.push({ e: 'miss', a, b, k, x: a.x, y: a.y, t });
+      if (d.recoil) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true });
+      if (a.alive && d.selfStun) { a.st.stun = Math.max(a.st.stun || 0, t + d.selfStun); a.st.root = Math.max(a.st.root || 0, t + d.selfStun); a.dash = null; }
     }
     // Loderklinge: Richtung mit den meisten Treffern (der Hieb am Ende zählt fünfmal so viel), bei Gleichstand die weitere Bahn
     runAim(a, d) {
@@ -1644,7 +1682,7 @@
         const g = b.alive ? b : this.foesOf(a).sort((x, y) => dist(x, b) - dist(y, b))[0];
         if (g) { a.chainCast = a.castN; this.pending.push({ at: t + 0.15, a, b: g, def: BONUS_CHAIN, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: 1, uy: 0 }); }
       }
-      if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
+      if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
       return d;
     }
     // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
@@ -1749,6 +1787,7 @@
         const g = d.arch === 'runblade' ? this.runAim(a, d) : b.alive && !b.sh ? b : this.foesOf(a).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (!g) return;
         const k = a.k; a.k = p.k; a.lungeT = t; this.launch(a, g, d); a.k = k; return; // a.k: Attacke des Aufladens, nicht die inzwischen gewählte
       }
+      if (d.arch === 'zigzag') { const k = a.k; a.k = p.k; this.zigzag(p); a.k = k; return; }
       if (d.arch === 'runblade') { const k = a.k; a.k = p.k; this.runblade(p); a.k = k; return; } // a.k: Attacke des Aufladens
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5, area: true }); u.st.root = t + 0.5; return; }
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
@@ -2993,14 +3032,14 @@
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { bondNova: 0.7, fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.6, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.6, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (!['shieldUp', 'chain', 'soulChain'].includes(ev.vis)) {
-        if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
+        if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'voltLeg'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
           this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult); if (ev.vis === 'wave' && FX()) this.glows[this.glows.length - 1].t0 += 0.76 * (ev.def && ev.def.roll || 0.55); // leuchtet erst, wenn die Welle ankommt
         } else {
@@ -3010,7 +3049,7 @@
       }
       if (ev.flash && ult) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
       if (ult && (!ev.small || ev.def.arch === 'multi') && !['shieldUp', 'chain', 'soulChain', 'blazeSmall'].includes(ev.vis)) {
-        const lineHit = ev.x2 != null && (String(ev.vis).startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash'].includes(ev.vis));
+        const lineHit = ev.x2 != null && (String(ev.vis).startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'voltLeg'].includes(ev.vis));
         this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small, ev.def.noRays);
       }
       const n = Math.round(6 + r * 0.8);
@@ -3034,6 +3073,7 @@
         case 'sound': case 'mindRing': this.burst(x, y - 6, 8, [P[0], P[1]], 50, 0.4); break;
         case 'pillar': this.burst(x, y - 6, n, [P[0], P[1], P[2]], 50, 0.6, -40); break;
         case 'punch': case 'tackle': case 'triSlash': this.burst(x, y - 12, 10, [P[0], P[1], '#ffffff'], 55, 0.35); break;
+        case 'voltLeg': for (let i = 0; i < 16; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 12 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 70, (Math.random() - 0.7) * 70, 0.4, ['#ffffff', '#fff6a8', '#ffd21f'][i % 3], i % 4 ? 1 : 2, 60); } break;
         case 'fireDash': for (let i = 0; i < 24; i++) { const q = Math.random(); this.part(ev.x + (ev.x2 - ev.x) * q, ev.y - 4 + (ev.y2 - ev.y) * q, (Math.random() - 0.5) * 20, -20 - Math.random() * 30, 0.6, ['#fff36b', '#ffb02e', '#ff6a1f'][i % 3], 1, -10); } break;
         case 'ramDash': this.burst(ev.x2, ev.y2 - 10, 20, ['#ffffff', '#fff3b0', '#c8d0e0', '#8c94a8'], 90, 0.35, 60); break;
         case 'phantomDash': this.burst(ev.x2, ev.y2 - 12, 14, ['#c9a8ff', '#8a4dff', '#150820'], 45, 0.45); break;
