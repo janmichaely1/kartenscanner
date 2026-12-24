@@ -70,6 +70,10 @@
     return () => { dead = true; stop.forEach(f => f()); };
   }
   async function addScan(code, scan) { await init(); await S.setDoc(ref(code, 'scans', scan.id), clean({ ...scan, uid })); }
+  // Ganzes Set auf einmal hinzufügen oder entfernen (Pakete zu 400)
+  async function many(list, f) { await init(); for (let i = 0; i < list.length; i += 400) { const b = S.writeBatch(db); list.slice(i, i + 400).forEach(x => f(b, x)); await b.commit(); } }
+  const addScans = (code, scans) => many(scans, (b, x) => b.set(ref(code, 'scans', x.id), clean({ ...x, uid })));
+  const delScans = (code, ids) => many(ids, (b, id) => b.delete(ref(code, 'scans', id)));
   async function patchScan(code, id, fields) { await init(); await S.updateDoc(ref(code, 'scans', id), clean(fields)); }
   // Eigene Orden für die anderen sichtbar machen (im eigenen Spieler-Eintrag)
   async function setOrden(code, me, got) { await init(); await S.updateDoc(ref(code, 'players', pkey(me)), { orden: got, uid }); }
@@ -87,5 +91,5 @@
     await S.deleteDoc(ref(code));
   }
 
-  root.Shared = { init, create, info, join, watch, addScan, patchScan, delScan, delSession, setOrden, pkey, get uid() { return uid; } };
+  root.Shared = { init, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);

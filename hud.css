@@ -183,6 +183,9 @@
 #brList{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px 10px;align-items:start}
 #brList h3{grid-column:1/-1;position:sticky;top:0;z-index:2;margin:0 -16px;padding:10px 16px;background:var(--bg);font-size:16px;display:flex;align-items:baseline;gap:8px;justify-content:space-between}
 #brList h3 small{flex:none;color:var(--mute);font-weight:500;font-stretch:100%;font-size:13.5px;letter-spacing:0}
+#brList h3 .all{flex:none;min-height:34px;margin:-5px 0;padding:0 12px;border-radius:17px;font-size:13.5px;font-weight:650;background:none;border:1.5px solid var(--line);color:var(--ink);align-self:center}
+#brList h3 .all:disabled{opacity:.6;border-color:transparent;padding:0 4px}
+#brList h3 span{flex:1;min-width:0}
 #brList>p{grid-column:1/-1;margin:8px 0}
 .bc{position:relative;display:block;width:100%;min-height:0;padding:0;background:none;border-radius:8px;text-align:left;font-size:13px;line-height:1.3;touch-action:manipulation}
 .bc .pic{display:block;position:relative;aspect-ratio:63/88;border-radius:var(--kr);overflow:hidden;background:var(--panel)}

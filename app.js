@@ -87,6 +87,32 @@ function dropScan(id) {
   if (isShared(cur)) Shared.delScan(cur.shared.code, id).catch(syncErr);
   return g;
 }
+// Ganzes Set auf einmal: alle Scans tragen dieselbe Kennung `bulk`, damit Rückgängig sie zusammen entfernt
+function pushBulk(scans) {
+  const s = cur, vorher = s.scans.length, neu = scans.map(x => x.cardId).filter(id => !s.cards[id].full && !s.scans.some(y => y.cardId === id));
+  if (isShared(s)) for (const x of scans) x.player = s.shared.me;
+  s.scans.push(...scans);
+  try { // Speicher des Browsers ist begrenzt: vorher prüfen, ob auch die Kartenwerte (etwa 900 Zeichen je Karte) noch passen
+    localStorage.setItem(KEY + '.probe', 'x'.repeat(neu.length * 900)); localStorage.setItem(KEY, JSON.stringify(db));
+  } catch (e) {
+    s.scans.length = vorher; for (const id of neu) delete s.cards[id];
+    try { localStorage.removeItem(KEY + '.probe'); } catch (e2) { } save(); return false;
+  }
+  localStorage.removeItem(KEY + '.probe');
+  if (isShared(s)) Shared.addScans(s.shared.code, scans.map(x => ({ ...x, card: cardInfo(x.cardId) }))).catch(syncErr);
+  return true;
+}
+function dropBulk(bulk) {
+  const s = cur, weg = s.scans.filter(x => x.bulk === bulk && myScan(x)); if (!weg.length) return weg;
+  const ids = new Set(weg.map(x => x.id)); s.scans = s.scans.filter(x => !ids.has(x.id));
+  const da = new Set(s.scans.map(x => x.cardId)); for (const x of weg) if (!da.has(x.cardId)) delete s.cards[x.cardId];
+  // Orden, die nur durch dieses Set verdient waren, gehen mit zurück
+  const got = s.orden?.got, t0 = Math.min(...weg.map(x => x.t));
+  if (got) { const noch = new Set(Orden.earned([s], ordenMine)); for (const id of Object.keys(got)) if (got[id] >= t0 && !noch.has(id)) delete got[id]; ordenQ = ordenQ.filter(id => got[id]); }
+  save();
+  if (isShared(s)) { Shared.delScans(s.shared.code, [...ids]).catch(syncErr); pushOrden(s); }
+  return weg;
+}
 function patchScan(s, fields) {
   Object.assign(s, fields); save();
   if (isShared(cur)) Shared.patchScan(cur.shared.code, s.id, { ...fields, card: cardInfo(s.cardId) }).catch(syncErr);
@@ -105,7 +131,7 @@ function ensureWatch(s) {
         return x;
       }).sort((a, b) => a.t - b.t);
       save(); refreshViews(s);
-      if (fresh.length) Promise.all(fresh.map(id => ensureCard(id, s.lang))).then(() => refreshViews(s));
+      if (fresh.length) loadCards(fresh, s).then(() => refreshViews(s));
     },
     onPlayers(ps) {
       s.shared.players = ps.map(p => p.name).filter(Boolean);
@@ -216,9 +242,14 @@ async function lookup(ocrName, hyps, lang, setIds) {
 }
 let lastLookup = '';
 
+// Viele Karten: höchstens 6 gleichzeitig laden
+async function loadCards(ids, s) {
+  let i = 0; const lauf = async () => { while (i < ids.length && cur === s) await ensureCard(ids[i++], s.lang); };
+  await Promise.all(Array.from({ length: Math.min(6, ids.length) }, lauf));
+}
 async function ensureCard(id, lang) {
   if (!id || !cur) return;
-  const have = cur.cards[id];
+  const s0 = cur, have = cur.cards[id];
   if (have && have.full && have.types && have.bt >= 2 && (have.img || have.bt >= 4)) return; // ohne Bild einmal mit Ersatzbild-Suche neu laden
   try {
     const c = await getJSON(API + lang + '/cards/' + encodeURIComponent(id));
@@ -232,6 +263,7 @@ async function ensureCard(id, lang) {
     const bt = E ? 4 : 0; // 2 = inkl. englischer Seltenheit, 4 = Ersatzbild in allen Quellen gesucht
     let img = c.image ? c.image + '/low.webp' : '';
     if (!img) { const f = Bilder.basis(id, lang) ? await Bilder.finden(Bilder.basis(id, lang) + '/low.webp') : null; img = f && f.ok === 1 ? f.url : E?.image ? E.image + '/low.webp' : (have?.img || ''); }
+    if (cur !== s0 || (have && !s0.cards[id])) return; // Session gewechselt oder Karte inzwischen rückgängig gemacht
     cur.cards[id] = {
       full: true, name: c.name, en, localId: c.localId, total: c.set?.cardCount?.official ?? '',
       setName: c.set?.name || '', rarity: c.rarity || '', category: c.category || '', catEn, types,
@@ -596,6 +628,11 @@ $('photoIn').onchange = async e => {
 $('btnUndo').onclick = $('brUndo').onclick = () => {
   const last = cur ? [...cur.scans].reverse().find(myScan) : null;
   if (!last) return;
+  if (last.bulk) {
+    const setName = cur.cards[last.cardId]?.setName || br.byId.get(last.cardId)?.setName || '', n = dropBulk(last.bulk).length;
+    syncCount(); state = 'armed'; lockSig = null; guideClass('');
+    return toastMsg(n.toLocaleString('de-DE') + (n === 1 ? ' Karte' : ' Karten') + (setName ? ' aus „' + setName + '“' : '') + ' wieder entfernt.');
+  }
   const name = last.cardId && cur.cards[last.cardId] ? cur.cards[last.cardId].name : '';
   const s = dropScan(last.id) || last;
   syncCount();
@@ -660,6 +697,7 @@ async function openBrowse() {
   br.sets = [...bySet.keys()].sort((a, b) => (order.get(mains.get(b)) ?? -1) - (order.get(mains.get(a)) ?? -1) || (mains.get(a) === a ? -1 : 0) - (mains.get(b) === b ? -1 : 0));
   for (const sid of br.sets) br.cards.push(...bySet.get(sid).sort((a, b) => (a.pre ? 1 : 0) - (b.pre ? 1 : 0) || a.pre.localeCompare(b.pre) || a.n - b.n || a.k.localeCompare(b.k)));
   for (const c of br.cards) br.byId.set(c.id, c);
+  br.bySet = bySet;
   br.key = key;
   $('brSets').innerHTML = chosen.size && br.sets.length > 1 ? ['', ...br.sets].map(id => '<button type="button" data-set="' + esc(id) + '">' + esc(id ? sets[id]?.name || id : 'Alle Sets') + '</button>').join('') : '';
   renderBrowse();
@@ -696,8 +734,8 @@ function brTokens(q) {
 function renderBrowse() {
   if (!br.key) return;
   const q = $('brQ').value, toks = brTokens(q), base = br.set ? br.cards.filter(c => c.sid === br.set) : br.cards;
-  const items = [], group = (title, list) => { if (list.length) { items.push({ h: title, n: list.length }); for (const c of list) items.push(c); } };
-  const bySets = list => { const g = new Map(); for (const c of list) { if (!g.has(c.sid)) g.set(c.sid, []); g.get(c.sid).push(c); } for (const l of g.values()) group(l[0].setName, l); };
+  const items = [], group = (title, list, sid) => { if (list.length) { items.push({ h: title, n: list.length, sid }); for (const c of list) items.push(c); } };
+  const bySets = list => { const g = new Map(); for (const c of list) { if (!g.has(c.sid)) g.set(c.sid, []); g.get(c.sid).push(c); } for (const l of g.values()) group(l[0].setName, l, toks.length ? '' : l[0].sid); }; // „Alle“ nur ohne Suche
   br.exact = [];
   let hits = base;
   if (toks.length) {
@@ -723,11 +761,12 @@ function brMore(step = BR_STEP) {
   const part = br.items.slice(br.at, br.at + step), n = brCounts(), multi = br.sets.length > 1;
   br.at += part.length; br.seen = br.at;
   $('brList').insertAdjacentHTML('beforeend', part.map(c => {
-    if (c.h) return '<h3><span>' + esc(c.h) + '</span><small>' + c.n.toLocaleString('de-DE') + (c.n === 1 ? ' Karte' : ' Karten') + '</small></h3>';
+    if (c.h) return '<h3><span>' + esc(c.h) + '</span><small>' + c.n.toLocaleString('de-DE') + (c.n === 1 ? ' Karte' : ' Karten') + '</small>' + (c.sid ? '<button type="button" class="all" data-all="' + esc(c.sid) + '"></button>' : '') + '</h3>';
     const k = n.get(c.id) || 0;
     return '<button type="button" class="bc' + (k ? ' has' : '') + '" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + ', Nummer ' + c.localId + ', ' + c.setName + ' hinzufügen') + '"><span class="pic"><span class="no">' + esc(c.name) + '</span>' + (c.img ? brImg(c) : '') +
       '<span class="n">' + (k ? k + '×' : '') + '</span></span><span class="tx"><b>' + esc(c.localId) + '</b> ' + esc(c.name) + '</span>' + (multi && $('brQ').value.trim() ? '<span class="tx" style="padding-top:0">' + esc(c.setName) + '</span>' : '') + '</button>';
   }).join(''));
+  brAllSync();
   brIO.unobserve($('brEnd')); if (br.at < br.items.length) brIO.observe($('brEnd'));
 }
 const brIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && br.at < br.items.length) brMore(); }, { root: $('brScroll'), rootMargin: '900px 0px' });
@@ -742,6 +781,26 @@ function syncCount() {
   $('brUndo').hidden = !cur.scans.some(myScan);
   const n = brCounts();
   for (const el of $('brList').querySelectorAll('.bc')) { const k = n.get(el.dataset.id) || 0; el.classList.toggle('has', !!k); el.querySelector('.n').textContent = k ? k + '×' : ''; }
+  brAllSync();
+}
+// Knopf „+ Alle“ neben jedem Set: fügt die Karten hinzu, die man selbst noch nicht hat
+function brMissing(sid) { const mein = new Set(cur.scans.filter(myScan).map(s => s.cardId)); return (br.bySet?.get(sid) || []).filter(c => !mein.has(c.id)); }
+function brAllSync() {
+  for (const b of $('brList').querySelectorAll('[data-all]')) {
+    const n = brMissing(b.dataset.all).length, name = br.bySet.get(b.dataset.all)[0].setName;
+    b.disabled = !n; b.textContent = n ? '+ Alle' : 'Komplett';
+    b.setAttribute('aria-label', n ? 'Alle ' + n + ' fehlenden Karten aus ' + name + ' hinzufügen' : name + ' ist komplett');
+  }
+}
+function brAddAll(sid) {
+  const s = cur, list = brMissing(sid); if (!list.length) return;
+  const t = Date.now(), bulk = uid();
+  const scans = list.map(c => { if (!s.cards[c.id]) s.cards[c.id] = { name: c.name, img: c.img ? c.img + '/low.webp' : '', localId: c.localId, total: c.setTotal, setName: c.setName }; return { ...scanOf(c), t, bulk }; });
+  if (!pushBulk(scans)) { syncCount(); return brHint('Der Speicher auf diesem Gerät reicht dafür nicht. Es wurde nichts hinzugefügt.'); }
+  beep(true); syncCount();
+  brHint(list.length.toLocaleString('de-DE') + (list.length === 1 ? ' Karte' : ' Karten') + ' aus „' + list[0].setName + '“ hinzugefügt.');
+  // Kartenwerte im Hintergrund laden; Orden dabei still eintragen, sonst käme ein Fenster nach dem anderen
+  bulkN++; checkOrden(true); loadCards(list.map(c => c.id), s).finally(() => { bulkN--; });
 }
 let brLast = { id: '', t: 0 };
 function brAdd(c) {
@@ -771,15 +830,16 @@ $('brForm').onsubmit = e => {
 $('brSets').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { br.set = b.dataset.set; br.scroll = 0; renderBrowse(); } };
 $('brList').onclick = e => {
   if (e.target.closest('[data-retry]')) return openBrowse();
+  const all = e.target.closest('[data-all]'); if (all) { unlockAudio(); return brAddAll(all.dataset.all); }
   const c = br.byId.get(e.target.closest('.bc')?.dataset.id); if (!c) return;
   unlockAudio(); brAdd(c);
 };
 $('brList').onmousedown = e => { if (e.target.closest('.bc')) e.preventDefault(); }; // Tastatur beim Antippen offen lassen
 $('brScroll').addEventListener('touchmove', () => $('brQ').blur(), { passive: true }); // Wischen schließt die Tastatur
 $('brList').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true); // kein Bild: Name bleibt sichtbar
+const scanOf = c => { const ln = parseInt(c.localId, 10); return { id: uid(), t: Date.now(), cardId: c.id, num: (isNaN(ln) ? c.localId : ln) + '/' + (c.setTotal || ''), ocr: '', manual: true, flagged: false, cands: [] }; };
 function addFound(pick) {
-  const ln = parseInt(pick.localId, 10);
-  const scan = { id: uid(), t: Date.now(), cardId: pick.id, num: (isNaN(ln) ? pick.localId : ln) + '/' + (pick.setTotal || ''), ocr: '', manual: true, flagged: false, cands: [] };
+  const scan = scanOf(pick);
   if (!cur.cards[pick.id]) cur.cards[pick.id] = { name: pick.name, img: pick.img ? pick.img + '/low.webp' : '', localId: pick.localId, total: pick.setTotal };
   pushScan(scan);
   beep(true); renderToast(scan); syncCount();
@@ -855,9 +915,11 @@ $('wpOk').onclick = () => { $('wantedPop').classList.remove('on'); popOpen = fal
 // Pro Session und pro Person: zählt nur eigene Scans dieser Session.
 // Einmal verdient bleibt verdient, auch wenn Scans gelöscht werden.
 const ordenMine = s => x => !s.shared || x.player === s.shared.me;
-const ordenQ = [];
+let ordenQ = [];
+let bulkN = 0; // > 0: ein ganzes Set wird gerade geladen
 function checkOrden(silent, s = cur) {
   if (!s) return;
+  if (bulkN) silent = true;
   if (!s.orden) { s.orden = { got: {} }; silent = true; } // ältere Session: still nachtragen, ohne Popup-Flut
   const got = s.orden.got;
   const fresh = Orden.earned([s], ordenMine).filter(id => !got[id]);
@@ -900,7 +962,7 @@ function renderCase() {
 $('caseWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { caseWho = b.dataset.who; renderCase(); } };
 $('wNext').onclick = () => { if (cur) { const old = cur.wanted; pickWanted(cur).then(() => { if (cur.wanted === old) toastMsg('Keine andere Karte gefunden.'); }); } };
 function scanDetails() { // Details für alle Karten nachladen (z. B. nach Offline-Phase)
-  const s = cur; Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s && $('rank').classList.contains('on')) renderRank(); });
+  const s = cur; loadCards(Object.keys(s.cards), s).then(() => { if (cur === s && $('rank').classList.contains('on')) renderRank(); });
 }
 function afterScan() {
   scanDetails();
@@ -2701,7 +2763,7 @@ $('sessList').onclick = $('homeTop').onclick = e => {
   if ('neu' in b.dataset) return sheet('newDlg', true);
   const s = db.sessions.find(x => x.id === (b.dataset.open || b.dataset.scan)); if (!s) return;
   cur = s; who = ''; ensureWatch(s);
-  if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); Promise.all(Object.keys(s.cards).map(id => ensureCard(id, s.lang))).then(() => { if (cur === s) renderRank(); }); }
+  if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); loadCards(Object.keys(s.cards), s).then(() => { if (cur === s) renderRank(); }); }
 };
 $('sShared').onchange = () => { $('sMeWrap').hidden = !$('sShared').checked; if ($('sShared').checked && !$('sMe').value) try { $('sMe').value = localStorage.getItem(KEY + '.me') || ''; } catch (e) { } };
 $('newForm').onsubmit = async e => {

@@ -127,7 +127,7 @@
         const l = en && legendOf(en); if (l) leg.add(l);
       }
       for (const v of same.values()) st.maxSame = Math.max(st.maxSame, v);
-      const ts = own.map(x => x.t).filter(Boolean).sort((a, b) => a - b);
+      const ts = own.filter(x => !x.bulk).map(x => x.t).filter(Boolean).sort((a, b) => a - b);
       for (let i = 24; i < ts.length && !st.speed; i++) if (ts[i] - ts[i - 24] <= 120000) st.speed = true;
       for (let i = 49; i < ts.length && !st.speed20; i++) if (ts[i] - ts[i - 49] <= 300000) st.speed20 = true;
     }
