@@ -372,7 +372,8 @@
   for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) d.cdAll = 1.1;
   // v241: Fallen lösen genau einmal aus (frühestens TRAP_ARM s nach dem Platzieren), liegen 12 s, beliebig viele je Pokémon; Schaden +50 %, Abklingzeit +30 %, geringe Reichweite
   const TRAP_ARM = 1, TRAP_RANGE = 40;
-  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.dur = 12; d.mult = Math.round(d.mult * 1500) / 1000; d.cdAll = Math.round((d.cdAll || 1) * 1300) / 1000; d.range = TRAP_RANGE; }
+  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.dur = 12; d.mult = Math.round(d.mult * 1500) / 1000; d.cdAll = Math.round((d.cdAll || 1) * 1300) / 1000; d.range = TRAP_RANGE; d.startN = 2; }
+  SIG.bearTrap.startN = 2; // v321: Fallen haben zu Kampfbeginn 2 Aufladungen (startN), danach normale Abklingzeit; nie zwei Fallen übereinander (trapSpot)
   // v266: Strahl-Attacken (Blubb-, Solar-, Psy-, Hyper-, Stahlstrahl) und Hydropumpe laden vorher 0,5 s sichtbar auf; gezielt wird erst danach
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (d && (/strahl$/i.test(d.n || '') || ['Hydropumpe', 'Flammenwurf', 'Eisspeer', 'Drachenodem', 'Blitzkanone'].includes(d.n))) d.chargeT = d.chargeT || 0.5; // v267: auch Flammenwurf, Eisspeer, Drachenodem, Blitzkanone
   // v180: alle Biss-Attacken lähmen 0,75 s (Käferbiss, Giftzahn, Knirscher, Kiemenbiss, Hyperzahn, Eiszahn, Stahlbiss, Donnerzahn)
@@ -522,6 +523,7 @@
     if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
+    if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
     if (d.full) out.push(pct(d.full) + ' Chance auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
@@ -596,7 +598,7 @@
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.selfShield || d.bubble, 'Schild für dich'); F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.selfShield || d.bubble, 'Schild für dich'); F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
     F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k]);
@@ -1255,6 +1257,10 @@
       if (d.charges && !(a.mew && (!a.cur || a.cur.own))) { // Aufladungen: gespeicherte Einsätze, jede lädt für sich nach (tat = Zeitpunkt, an dem alle wieder voll sind)
         const cd = a.next - t, T = a.tat = a.tat || {}; T[d.n] = Math.max(t, T[d.n] || 0) + cd; a.next = Math.max(t + CHARGE_GAP, T[d.n] - cd * (d.charges - 1)); a.keepMove = a.next < t + CHARGE_GAP + 0.01; // Free for all: die zweite Aufladung folgt direkt
       }
+      if (d.startN && !(a.mew && (!a.cur || a.cur.own))) { // Fallen: zu Kampfbeginn 2 Aufladungen, die zweite folgt direkt
+        const N = a.startUsed = a.startUsed || {}; N[d.n] = (N[d.n] || 0) + 1;
+        if (N[d.n] < d.startN) { a.next = t + CHARGE_GAP; a.keepMove = true; }
+      }
       a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < 0.5) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
@@ -1288,11 +1294,28 @@
       }
       this.launch(a, b, d);
     }
+    // Fallen liegen nie übereinander (egal von wem, auch noch fliegende zählen): nächste freie Stelle neben dem Ziel, am liebsten in dessen Laufrichtung
+    trapHits(x, y, r, l) { return l.filter(q => ell(x, y, q.x, q.y) < q.r + r - 0.01); }
+    trapSpot(x, y, r, b) {
+      const l = [...this.zones.filter(z => z.trap), ...this.pending.filter(p => p.def && p.def.arch === 'trap').map(p => ({ x: p.x, y: p.y, r: p.def.r }))];
+      if (!this.trapHits(x, y, r, l).length) return [x, y];
+      const sh = this.arena.feet, bad = (px, py) => !inShape(sh, px, py) || this.rocks.some(o => ell(px, py, o.x, o.y) < o.r) || this.haz.some(h => Math.hypot((px - h.x) / h.rx, (py - h.y) / h.ry) < 1) || (this.env && this.env.crumb.some(c => ell(px, py, c.x, c.y) < c.r));
+      for (let q = 2, w0 = this.rnd() * 6.28; q < 220; q += 2) {
+        let best = null, bs = -Infinity;
+        for (let i = 0; i < 24; i++) {
+          const w = w0 + i * Math.PI / 12, px = x + Math.cos(w) * q, py = y + Math.sin(w) * q * 0.75; if (bad(px, py) || this.trapHits(px, py, r, l).length) continue;
+          const s = Math.cos(w) * ((b && b.vx) || 0) + Math.sin(w) * ((b && b.vy) || 0); if (s > bs) { bs = s; best = [px, py]; }
+        }
+        if (best) return best;
+      }
+      return [x, y]; // Arena voll: ersetzt beim Landen die alte Falle
+    }
     // Zielen und auslösen (bei Strahl-Attacken erst nach dem Aufladen)
     launch(a, b, d) {
       const t = this.t, rnd = this.rnd;
       let aimX = d.self ? a.x : b.x, aimY = d.self ? a.y : b.y;
       if (d.lob) { const T = 0.15 + Math.hypot(b.x - a.x, b.y - a.y) / d.lob; [aimX, aimY] = this.clampXY(b.x + (b.vx || 0) * T * 0.8, b.y + (b.vy || 0) * T * 0.8, 0.97); } // langsamer Wurf: dorthin, wo das Ziel gleich ist
+      if (d.arch === 'trap') [aimX, aimY] = this.trapSpot(aimX, aimY, d.r, b);
       const dd = Math.hypot(aimX - a.x, aimY - a.y);
       const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
@@ -1783,6 +1806,7 @@
         }
         case 'trap': { // Stachelfalle: bleibt liegen, löst einmal aus; beliebig viele je Pokémon
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, armT: t + TRAP_ARM };
+          for (const o of this.trapHits(z.x, z.y, z.r, this.zones.filter(q => q.trap))) this.zones.splice(this.zones.indexOf(o), 1); // kein Platz mehr frei: die alte Falle verschwindet
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           return;
         }
