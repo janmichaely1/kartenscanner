@@ -70,13 +70,34 @@
     if (h < 0.6) return; if (P === RAMP.fire && h > 5 && !lite && licks < 60) { licks++; return lick(g, x, y, h, w, sw, P, from); }
     for (const [i, k] of [[from, 1], [from + 1, 0.76], [from + 2, 0.52], [from + 3, 0.28]]) { const H = h * (0.35 + 0.65 * k), W = w * k, S = sw * k; g.fillStyle = P[Math.min(5, i)]; g.beginPath(); g.moveTo(x - W, y); g.bezierCurveTo(x - W * 1.25, y - H * 0.45, x - W * 0.1 + S * 0.3, y - H * 0.55, x + S, y - H); g.bezierCurveTo(x + W * 0.45 + S * 0.5, y - H * 0.55, x + W * 1.3, y - H * 0.35, x + W, y); g.quadraticCurveTo(x, y + W * 0.75, x - W, y); g.fill(); }
   }
-  // Eiskristall: heller Schliff links, dunkler rechts, Glanzkante; lean = Neigung zur Seite
-  function crystal(g, x, y, h, w, lean = 0, P = RAMP.ice) {
-    if (h < 0.8) return; const t = [x + lean * h, y - h], sm = w < 3, s = h * (sm ? 0.3 : 0.66), L = [x - w * 0.92 + lean * s, y - s * 0.94], R = [x + w * 0.8 + lean * s, y - s], m = [x - w * 0.12 + lean * s, y - s * 0.84], f = [x - w * 0.08, y + w * 0.26], b0 = [x - w, y], b1 = [x + w, y];
-    g.lineJoin = 'round'; g.strokeStyle = P[0]; g.lineWidth = Math.min(1.8, 0.5 + w * 0.13); g.beginPath(); for (const [i, p] of [b0, L, t, R, b1, f].entries()) i ? g.lineTo(...p) : g.moveTo(...p); g.closePath(); g.stroke();
-    poly(g, [...b0, ...L, ...t, ...m, ...f], P[3]); poly(g, [...b1, ...R, ...t, ...m, ...f], P[1]); poly(g, [...m, ...t, ...R], P[2]); poly(g, [b0[0] + w * 0.22, b0[1], L[0] + w * 0.2, L[1], t[0], t[1], (L[0] + m[0]) / 2, (L[1] + m[1]) / 2, x - w * 0.45, y + w * 0.1], P[4]);
-    g.strokeStyle = P[5]; g.lineWidth = Math.max(0.35, w * 0.07); g.beginPath(); g.moveTo(...t); g.lineTo(...m); g.lineTo(f[0], f[1] - 1); g.stroke();
+  // Eiskristall: Klinge mit Taille und schiefer Spitze, tiefblauer Rücken, weiße Schlifffläche, abgesetzte Kerben; lean = Neigung, sd = Form (gespiegelt, Schulterhöhe)
+  const FROST = ['#0d2260', '#2a66d4', '#4fa8f6', '#9fe6ff', '#e0f8ff', '#ffffff'], RIME = ['#143a86', '#3f8ce6', '#78ccfa', '#bdf0ff', '#effcff', '#ffffff']; // RIME: heller, für kleine Kristalle
+  function crystal(g, x, y, h, w, lean = 0, P = FROST, sd = 0) {
+    if (h < 0.8) return; if (P === RAMP.ice || P === FROST) P = h < 19 ? RIME : FROST; const S = h < 19, n = Math.hypot(1, lean), nx = w / n, ny = w * lean / n, m = h1(sd, 41) < 0.5 && sd ? -1 : 1, d = (h1(sd, 42) - 0.5) * 0.16;
+    const q = (v, u) => [x + v * m * nx + lean * h * u, y + v * m * ny - h * u], b0 = q(S ? -0.8 : -0.62, 0), sl = q(S ? -0.92 : -1, (S ? 0.24 : 0.4) + d), nl = q(S ? -0.5 : -0.7, (S ? 0.6 : 0.66) + d), t = q(0.12, S ? 1.08 : 1), sr = q(S ? 0.86 : 0.95, (S ? 0.32 : 0.52) - d), br = q(S ? 0.8 : 0.7, 0), bt = [x, y + w * 0.3], o = Math.min(1.5, 0.35 + w * 0.12);
+    g.lineJoin = 'miter'; g.miterLimit = 7; g.strokeStyle = P[0]; g.lineWidth = o * 2; g.beginPath(); g.moveTo(...b0); g.lineTo(...sl); g.lineTo(...nl); g.lineTo(...t); g.lineTo(...sr); g.lineTo(...br); g.lineTo(...bt); g.closePath(); g.stroke(); g.fillStyle = P[2]; g.fill(); g.miterLimit = 10;
+    const k0 = q(0.1, 0.02), k1 = q(0.22, 0.5 - d), k2 = q(-0.16, 0.58 + d);
+    poly(g, [...k0, ...k1, ...t, ...sr, ...br, ...bt], P[1]); // Schattenseite
+    if (!S) { poly(g, [...q(0.52, 0.12), ...q(0.95, 0.52 - d), ...q(0.7, 0)], P[0]); poly(g, [...k1, ...t, ...q(0.62, 0.68), ...q(0.4, 0.6)], P[2]); poly(g, [...b0, ...q(-0.8, 0.2), ...q(-0.46, 0.14), ...q(-0.3, 0.3), ...q(-0.06, 0.1), ...k0, ...bt], P[1]); }
+    poly(g, [...sl, ...nl, ...t, ...k2, ...q(-0.34, 0.24 + d), ...q(-0.62, 0.3)], P[3]);
+    poly(g, [...q(S ? -0.74 : -0.84, (S ? 0.26 : 0.42) + d), ...nl, ...t, ...q(-0.26, 0.62), ...q(-0.42, 0.5), ...q(-0.5, 0.56)], P[5]); // Glanzfläche mit Kerbe
+    if (!S) { poly(g, [...q(-0.12, 0.44), ...q(0.12, 0.56), ...q(0.02, 0.3)], P[4]); poly(g, [...q(0.34, 0.34), ...q(0.5, 0.46), ...q(0.44, 0.22)], P[3]); }
+    g.lineJoin = 'miter';
   }
+  // Kristallgruppe: Klingen fächern aus einem Punkt auf, die höchste in der Mitte; gr 0–1 = herausgewachsen
+  // Fertige Gruppen werden einmal gemalt und als Bild wiederverwendet (viele davon im Blizzard)
+  const TUFT = new Map(), TS = 5;
+  function tuft(g, x, y, h, sd, gr = 1, lean = 0) {
+    h = Math.max(6, Math.round(h / 2) * 2); lean = Math.round(lean * 5) / 5; sd = sd % 8; const id = h + '|' + sd + '|' + lean; let c = TUFT.get(id);
+    if (!c) { if (TUFT.size > 90) TUFT.clear(); c = document.createElement('canvas'); c.width = h * 3.2 * TS; c.height = h * 1.6 * TS; const q = c.getContext('2d'); q.scale(TS, TS); q.translate(h * 1.6, h * 1.32); cluster(q, 0, 0, h, sd, 1, lean); TUFT.set(id, c); }
+    const sm = g.imageSmoothingEnabled, W = h * 3.2 * (0.6 + 0.4 * gr), H = h * 1.6 * gr; g.imageSmoothingEnabled = true; g.drawImage(c, x - W / 2, y - H * 1.32 / 1.6, W, H); g.imageSmoothingEnabled = sm;
+  }
+  function cluster(g, x, y, h, sd, gr = 1, lean = 0) {
+    const L = h > 22 ? [[-0.36, 0.7, -0.5], [0.38, 0.66, 0.52], [-0.17, 0.86, -0.2], [0.04, 1, 0.04], [0.24, 0.8, 0.3], [-0.5, 0.36, -0.95], [0.52, 0.34, 0.95], [-0.06, 0.42, -0.24], [0.2, 0.32, 0.34]] : [[-0.26, 0.68, -0.46], [0.28, 0.6, 0.5], [0, 1, 0.02], [-0.34, 0.34, -0.95], [0.12, 0.4, 0.3]], m = h1(sd, 43) < 0.5 ? -1 : 1;
+    for (const [i, [ox, k, l]] of L.entries()) { const H = h * k * (0.86 + 0.28 * h1(sd, i + 50)) * gr; crystal(g, x + ox * m * h * 0.42, y + (i > (h > 22 ? 4 : 2) ? h * 0.07 : 0), H, h * (0.085 + 0.055 * k) * (0.5 + 0.5 * gr), l * m * (0.8 + 0.4 * h1(sd, i + 60)) + lean, FROST, sd + i * 3 + 1); }
+  }
+  // Eissplitter: kantig, zwei Schliffe
+  function splinter(g, x, y, s, a) { const ux = cos(a) * s, uy = sin(a) * s, A = [x + ux * 1.9, y + uy * 1.9], B = [x - uy * 0.62 + ux * 0.2, y + ux * 0.62 + uy * 0.2], C0 = [x - ux * 1.2, y - uy * 1.2], D = [x + uy * 0.55 - ux * 0.3, y - ux * 0.55 - uy * 0.3]; g.lineJoin = 'miter'; g.strokeStyle = FROST[0]; g.lineWidth = Math.min(1.4, 0.3 + s * 0.16); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.lineTo(...C0); g.lineTo(...D); g.closePath(); g.stroke(); g.fillStyle = FROST[2]; g.fill(); poly(g, [...A, ...D, ...C0, x + ux * 0.1, y + uy * 0.1], FROST[5]); }
   // Blitz: immer wieder halbierte Strecke mit seitlichem Versatz, dazu Äste
   function boltPts(x0, y0, x1, y1, seed, amp = 0.36) {
     let p = [[x0, y0], [x1, y1]]; const n = cl(Math.ceil(Math.log2(Math.hypot(x1 - x0, y1 - y0) / 5)), 1, 5);
@@ -137,7 +158,7 @@
       case 'metal': for (let i = 0; i < 3; i++) { const q = p * 1.25 - i * 0.12; if (q < 0 || q > 1) continue; const [a, c] = at(q), o = (i - 1) * 4, X = a - uy * o, Y = c + ux * o, r = t * 26 + i; al(g, 0.6, () => ribbon(g, [[X - ux * 15, Y - uy * 15], [X - ux * 7, Y - uy * 7], [X, Y]], u => u * 1.2, P[3])); star(g, X, Y, 5.4, P[0], r, 4, 0.34); star(g, X, Y, 4.6, P[3], r, 4, 0.3); star(g, X, Y, 3.4, P[5], r + 0.12, 4, 0.18); dot(g, X, Y, 0.8, P[1]); } break;
       case 'dragon': glow(g, x, y, 17, P[2], 0.75); ribbon(g, tail(32, 12, 5, 0, 6), thin(4), P[1]); ribbon(g, tail(29, 12, 5, 0.5, 6), thin(2.6), P[2]); ribbon(g, tail(26, 12, 5, 3.3, 6), thin(2.4), P[3]); ribbon(g, tail(19, 12, 4, 3.6, 6), thin(1.2), P[4]); dot(g, x, y, 5.2, P[1]); dot(g, x, y, 4.3, P[2]); dot(g, x + ux * 0.8, y + uy * 0.8, 3.2, P[3]); dot(g, x + ux * 1.4, y + uy * 1.4, 1.9, P[5]); break;
       case 'fairy': { glow(g, x, y, 14, P[2], 0.6); const T = tail(26, 10, 2.6, 0); ribbon(g, T, thin(2.6), P[2]); ribbon(g, T, thin(1.2), P[4]); for (let i = 1; i < 4; i++) { const q = p - i * 8 / L; if (q > 0) { const [a, c] = at(q); star(g, a + sin(i * 5 + t * 9) * 4, c + cos(i * 3 + t * 8) * 4, 2.6 * (1 - i * 0.16) * (0.6 + 0.4 * sin(t * 24 + i)), P[5], t * 3); } } const s = 5 + sin(t * 26) * 0.5; heart(g, x, y, s + 1, P[0], sin(t * 11) * 0.2); heart(g, x, y, s, P[2], sin(t * 11) * 0.2); heart(g, x - 0.7, y - 0.7, s * 0.6, P[3], sin(t * 11) * 0.2); dot(g, x - s * 0.42, y - s * 0.46, s * 0.17, P[5]); break; }
-      case 'ice': glow(g, x, y, 13, P[2], 0.5); ribbon(g, tail(20, 8), thin(2), P[2]); poly(g, [x + ux * 9, y + uy * 9, x - uy * 3.4, y + ux * 3.4, x - ux * 7, y - uy * 7, x + uy * 3.4, y - ux * 3.4], P[0]); poly(g, [x + ux * 7.6, y + uy * 7.6, x - uy * 2.6, y + ux * 2.6, x - ux * 5.6, y - uy * 5.6], P[2]); poly(g, [x + ux * 7.6, y + uy * 7.6, x + uy * 2.6, y - ux * 2.6, x - ux * 5.6, y - uy * 5.6], P[4]); break;
+      case 'ice': glow(g, x, y, 13, P[2], 0.5); ribbon(g, tail(20, 8), thin(2), P[2]); ribbon(g, tail(14, 7), thin(0.9), '#ffffff'); splinter(g, x, y, 4.8, Math.atan2(uy, ux)); break;
       default: { glow(g, x, y, 14, '#ffe9a0', 0.6); const T = tail(28, 10, 1.4, 0); ribbon(g, T, thin(3), '#ffd86a'); ribbon(g, T, thin(1.5), '#fffbe0'); const r = t * 10; star(g, x, y, 7.4, '#8a5a14', r, 5, 0.52); star(g, x, y, 6.2, '#ffd23f', r, 5, 0.5); star(g, x, y, 4.2, '#fff6c8', r, 5, 0.46); }
     }
     if (d.bubble) bubble(g, x, y, 9 + sin(t * 20) * 0.5, RAMP.ice); // Schild-Geschosse: in einer Blase
@@ -161,7 +182,7 @@
       case 'metal': { const s = p < 0.2 ? p / 0.2 : (1 - p) / 0.8; glow(g, x, y, 18, P[3], 0.6 * s); star(g, x, y, 21 * s, P[4], 0, 4, 0.08); star(g, x, y, 11 * s, P[5], Math.PI / 4, 4, 0.14); wave(3 + 15 * e, P[3], 1.3); fly(9, 23, (X, Y, a) => al(g, inv * 1.6, () => ribbon(g, [[X, Y], [X - cos(a) * 3, Y - sin(a) * 2.4], [X - cos(a) * 7 * inv, Y - sin(a) * 5.6 * inv]], u => 0.9 * (1 - u), '#ffe9a0')), 0.3); break; }
       case 'dragon': blast(g, x, y + 5, 9.5, p, P, sd, 0); wave(4 + 18 * e, P[2], 2.4); wave(2 + 13 * e, P[3], 1.6); break;
       case 'fairy': wave(3 + 15 * e, P[3], 2); if (p < 0.3) star(g, x, y, 14 * (1 - p / 0.3), P[5], 0, 8, 0.3, 0.6); for (let i = 0; i < 4; i++) { const a = -Math.PI * (0.2 + 0.2 * i), X = x + cos(a) * 15 * e, Y = y + sin(a) * 9 * e - p * 11 + sin(t * 7 + i) * 1.2, s = (3.2 + i % 2) * Math.min(1, p * 6) * cl(inv * 2.4); heart(g, X, Y, s + 0.7, P[1], sin(t * 6 + i) * 0.25); heart(g, X, Y, s, P[i % 2 ? 3 : 2], sin(t * 6 + i) * 0.25); dot(g, X - s * 0.4, Y - s * 0.45, s * 0.18, P[5]); } fly(6, 21, (X, Y, a, h, i) => star(g, X, Y, 3 * inv * (0.5 + 0.5 * sin(t * 22 + i * 2)), P[5], 0)); break;
-      case 'ice': wave(4 + 15 * e, P[4], 2); if (p < 0.3) star(g, x, y, 15 * (1 - p / 0.3), P[5], sd, 6, 0.18); fly(8, 20, (X, Y, a, h) => { const s = (2.6 + h * 2) * inv, b = a + p * 5; poly(g, [X + cos(b) * s * 1.7, Y + sin(b) * s * 1.7, X + cos(b + 2.1) * s, Y + sin(b + 2.1) * s, X + cos(b + 4) * s, Y + sin(b + 4) * s], P[1]); poly(g, [X + cos(b) * s * 1.3, Y + sin(b) * s * 1.3, X + cos(b + 2.1) * s * 0.6, Y + sin(b + 2.1) * s * 0.6, X, Y], P[4]); }); break;
+      case 'ice': wave(4 + 15 * e, P[4], 2); if (p < 0.3) star(g, x, y, 15 * (1 - p / 0.3), P[5], sd, 6, 0.18); fly(8, 20, (X, Y, a, h) => splinter(g, X, Y, (2.4 + h * 1.8) * inv, a + p * 5)); break;
       default: wave(4 + 16 * e, P[4], 2.6); wave(2 + 11 * e, P[2], 1.6); if (p < 0.4) { star(g, x, y, 15 * (1 - p / 0.4), P[5], sd, 8, 0.3, 0.6); } fly(5, 20, (X, Y, a, h, i) => star(g, X, Y, 3 * inv, i % 2 ? '#ffe9a0' : P[5], t * 8 + i, 5, 0.48));
     }
     return true;
@@ -347,7 +368,7 @@
       al(g, 1 - brk, () => { shade(g, x, y, r * 1.35, '#bfeaff', 0.75 * Math.min(1, p * 6), r * 0.85); });
       al(g, 1 - p, () => { const R = r * (0.4 + ease(p) * 1.1); ring(g, x, y, R, R * 0.6, 3.2 * (1 - p), P[4]); ring(g, x, y, R * 0.86, R * 0.52, 1.4 * (1 - p), P[5]); });
       const K = [[-0.62, -0.2, 26, 4.5, -0.42, 0.06], [0.64, -0.18, 30, 5, 0.4, 0.09], [-0.3, -0.3, 40, 6, -0.2, 0.04], [0.34, -0.26, 44, 6.4, 0.2, 0.07], [0, 0, 74, 13.5, 0, 0], [-0.46, 0.2, 27, 5.6, -0.34, 0.12], [0.48, 0.22, 24, 5.4, 0.36, 0.14], [-0.14, 0.32, 17, 4.6, -0.12, 0.17], [0.2, 0.34, 14, 4, 0.18, 0.2], [-0.86, 0.08, 13, 3.4, -0.5, 0.22], [0.88, 0.1, 12, 3.2, 0.5, 0.24]];
-      if (brk < 1) al(g, 1 - brk * brk, () => { for (const [i, [ox, oy, h, w, l, d]] of K.entries()) { const q = cl((p - d * 0.7) / 0.17); if (q <= 0) continue; crystal(g, x + ox * r + (brk ? sin(t * 90 + i) * 0.6 : 0), y + oy * r + brk * h * 0.32, h * over(q) * (1 - brk * 0.55), w * (0.6 + 0.4 * q), l); } });
+      if (brk < 1) al(g, 1 - brk * brk, () => { for (const [i, [ox, oy, h, w, l, d]] of K.entries()) { const q = cl((p - d * 0.7) / 0.17); if (q <= 0) continue; crystal(g, x + ox * r + (brk ? sin(t * 90 + i) * 0.6 : 0), y + oy * r + brk * h * 0.32, h * over(q) * (1 - brk * 0.55), w * (0.6 + 0.4 * q), l, FROST, i === 4 ? 0 : i + 1); } });
       for (let i = 0; i < 4; i++) { const v = fr(p * 3.2 + i * 0.27), k = K[[4, 3, 2, 5][i]]; if (p > 0.2 && !brk) star(g, x + k[0] * r + k[4] * k[2] * 0.8 - 1, y + k[1] * r - k[2] * (0.72 + 0.22 * (i % 2)), 7 * sin(v * Math.PI), P[5], 0, 4, 0.12); }
       if (p < 0.14) { const f = 1 - p / 0.14; star(g, x, y - 5, r * 1.3 * f, P[5], s.seed, 8, 0.24, 0.6); }
     }
@@ -421,5 +442,5 @@
     if (left < 0.1) { dot(g, x, y, s * 1.15, '#ffffff'); al(g, left * 10, () => ring(g, x, y, s + (0.1 - left) * 170, (s + (0.1 - left) * 170) * 0.8, 1.6, '#ffffff')); }
   }
 
-  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, bolt, blast, dropShape, bubble, stone, orb, along, twister, shard, inkArcs, INK, saw }, set lite(v) { lite = v; }, get lite() { return lite; }, begin() { licks = 0; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
+  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, cluster, tuft, splinter, FROST, bolt, blast, dropShape, bubble, stone, orb, along, twister, shard, inkArcs, INK, saw }, set lite(v) { lite = v; }, get lite() { return lite; }, begin() { licks = 0; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
 })(typeof self !== 'undefined' ? self : this);
