@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 325</p>
+  <p class="ver">Version 326</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -896,6 +896,8 @@ button.mv.on{border-color:var(--acc)}
 #clx .trGrid{--cH:calc((100cqw - 32px)/4*88/63);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc(var(--cH) + 20px);gap:8px;height:calc(2*var(--cH) + 56px);padding:4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scroll-padding:4px;scrollbar-width:none}
 #clx .trGrid::-webkit-scrollbar{display:none}
 #clx #clPop .trCard{height:auto;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:block;text-align:center;scroll-snap-align:start}
+/* Christoph hält Flemmli, Jungglut und Lohgock aus Ewige Rivalen (sv10 040–042): gleiche Bauart wie bei Henri, Lohgock liegt vorn */
+#clx img[src*="christoph.webp"]{background-image:url(https://assets.tcgdex.net/de/sv/sv10/042/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/042/low.webp),url(https://assets.tcgdex.net/de/sv/sv10/041/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/041/low.webp),url(https://assets.tcgdex.net/de/sv/sv10/040/low.webp),url(https://assets.tcgdex.net/en/sv/sv10/040/low.webp),linear-gradient(#f4ecd9,#f4ecd9),linear-gradient(#f4ecd9,#f4ecd9),linear-gradient(#f4ecd9,#f4ecd9);background-repeat:no-repeat;background-size:14.33% 14.24%;background-position:30.35% 34.35%,30.35% 34.35%,21.21% 33.22%,21.21% 33.22%,12.06% 32.08%,12.06% 32.08%,30.35% 34.35%,21.21% 33.22%,12.06% 32.08%}
 /* Henri hält eine echte Famieps-Karte: Ihr Bild hat an der Stelle ein Loch, dahinter liegt das Kartenbild (deutsch, sonst englisch, sonst schlicht creme) */
 #clx img[src*="henri.webp"]{background:url(https://assets.tcgdex.net/de/sv/sv02/226/low.webp),url(https://assets.tcgdex.net/en/sv/sv02/226/low.webp),linear-gradient(#f4ecd9,#f4ecd9);background-repeat:no-repeat;background-size:21.83% 21.82%;background-position:17.48% 24.56%}
 #clx .trPic{position:relative;display:block}#clx .trPic img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:5%/3.6%;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.6)}
