@@ -319,7 +319,7 @@
     judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, vary: 5, dur: 10, fall: 0.6, mult: 0.33, healHit: 0.02, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 15, cdAbs: true },
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
-    phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 75, w: 12, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
+    phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 96, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdAdd: 0.7 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 24, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 0.7, from: 'sky', fall: 'moon', vis: 'moonbeam' },
@@ -2179,7 +2179,7 @@
         else if (ev.e === 'zipHit') { this.strikes.push({ vis: 'zipHit', k: ev.k, x: ev.x, y: ev.y, t0: ev.t, dur: 0.34, seed: Math.random() * 100 }); this.burst(ev.x, ev.y - 14, 12, this.P(ev.k).slice(0, 3), 75, 0.3, 0, 1); this.glows.push({ x: ev.x, y: ev.y - 14, r: 12, c: this.P(ev.k)[2], c2: this.P(ev.k)[0], t0: ev.t, dur: 0.22 }); }
         else if (ev.e === 'phantom') { // Schemenriss: Riss schließt sich bzw. reißt neu auf, Schattenbahn
           this.strikes.push({ vis: 'riftGate', k: 'psychic', x: ev.x, y: ev.y + (ev.st ? 1 : 0), out: ev.st, t0: t, dur: ev.st ? 0.5 : 0.45, seed: Math.random() * 100 }); this.burst(ev.x, ev.y - 6, 14, ['#0c0414', '#3a1060', '#d14bf0', '#8e1024'], 55, 0.45, -20);
-          if (ev.st) { this.strikes.push({ ...ev, vis: 'riftDash', k: 'psychic', t0: t, dur: 0.6, seed: Math.random() * 100 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
+          if (ev.st) { this.strikes.push({ ...ev, vis: 'riftDash', k: 'psychic', t0: t, dur: 1.05, seed: Math.random() * 100 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.2); this.darkUntil = Math.max(this.darkUntil, t + 0.75); }
         }
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
@@ -2951,8 +2951,9 @@
     hailCloud(x, y, r, a, t) { PT().hailCloud(this, x, y, r, a, t); }
     drawFall(kind, x, y, q, P, t) { const f = VIS('fall', kind); if (f) f(this, x, y, q, t, P); this.ctx.globalAlpha = 1; } // fallende Gegenstände
     strikeFx(ev) {
+      if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { bondNova: 0.7, fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 0.5, emberCut: 0.6, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { bondNova: 0.7, fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.6, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);

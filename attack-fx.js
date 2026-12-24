@@ -190,24 +190,41 @@
   }
   const strike = {
     riftGate: (A, s, t, p) => gash(A.ctx, s.x, s.y, 21, 8.5, 0.28, s.out ? Math.min(1, p * 9) * (p > 0.4 ? 1 - ease((p - 0.4) / 0.6) : 1) : p < 0.4 ? 1.12 : 1.12 * (1 - ease((p - 0.4) / 0.6)), t, s.seed),
-    riftDash: (A, s, t, p) => { // Schattenbahn: schwarzer Schweif mit Magenta-Rand, wenige dunkelrote Striche, Rautensplitter
-      const g = A.ctx, L = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1, el = p * s.dur, q = cl(el / s.rush), fade = cl((el - s.rush) / (s.dur - s.rush)), head = q, tl = Math.max(0, fade * 0.85), nx = -s.uy, ny = s.ux, cy = -12, at = (v, o) => [s.x + s.ux * L * v + nx * o, s.y + cy + s.uy * L * v + ny * o]; if (head - tl < 0.06) return;
-      const T = (o, wob, ph) => { const r = []; for (let i = 0; i <= 16; i++) { const v = tl + (head - tl) * i / 16; r.push(at(v, o + sin(v * 13 - t * 22 + ph) * wob * (1 - v * 0.6))); } return r; }, W = w => u => w * Math.pow(sin(cl(u * 0.96 + 0.02) * Math.PI), 0.55) * (0.45 + 0.55 * u) * (1 - fade * 0.7);
-      al(g, 1 - fade * 0.5, () => {
-        const m = at((head + tl) / 2, 0); glow(g, m[0], m[1], L * 0.5 * (head - tl) + 10, PH[3], 0.5 * (1 - fade), 22);
-        ribbon(g, T(0, 1.6, 0), W(12.5), PH[1]); ribbon(g, T(0, 1.4, 0), W(11.2), PH[3]); ribbon(g, T(0, 1.2, 0), W(9.8), PH[0]);
-        for (const [o, w, c, ph] of [[-5, 0.9, RED[1], 1], [1.5, 1.2, RED[0], 3], [5.5, 0.8, RED[1], 5]]) ribbon(g, T(o * (1 - fade), 1.6, ph), W(w), c);
-        for (const o of [-11, 10.5]) { ribbon(g, T(o, 2.2, o), W(1.5), PH[2]); ribbon(g, T(o, 2.2, o), W(0.6), PH[4]); } // Windkanten
+    riftDash: (A, s, t, p) => { // Schattenbahn: breite schwarze Schleppe mit zerfetzten Fahnen, Rauch bleibt über der Bahn stehen
+      const g = A.ctx, L = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1, el = p * s.dur, q = cl(el / s.rush), fade = cl((el - s.rush) / (s.dur - s.rush)), tl = Math.pow(fade, 1.5) * 0.92, len = q - tl, nx = -s.uy, ny = s.ux, B = s.w || 13, cy = -12, at = (v, o) => [s.x + s.ux * L * v + nx * o, s.y + cy + s.uy * L * v + ny * o], K = '#000000';
+      if (len < 0.04) return; const inv = 1 - fade, soft = cl(inv * 1.7);
+      for (let i = 0; i <= 7; i++) { const [X, Y] = at(tl + len * i / 7, 0); shade(g, X, Y + 11, B * 2.1, K, 0.5 * soft, B * 1.2); shade(g, X, Y, B * 1.9, K, 0.55 * soft, B * 1.6); } // Boden und Luft werden schwarz
+      const T = (o, wob, ph, b = 0) => { const r = [], a = Math.max(0, tl - b); for (let i = 0; i <= 18; i++) { const v = a + (q - a) * i / 18; r.push(at(v, o * (0.5 + 0.5 * (1 - v)) + sin(v * 12 - t * 20 + ph) * wob * (1.1 - v * 0.7))); } return r; }, W = w => u => w * Math.pow(sin(cl(u * 0.93 + 0.05) * Math.PI), 0.45) * (0.6 + 0.4 * u) * (1 - fade * 0.55);
+      for (let i = 0; i < 20; i++) { // Rauchballen quellen aus der Bahn und steigen auf
+        const v = (i + 0.4) / 20; if (v > q) continue; const a = cl((el - v * s.rush) / 0.85), sd = i % 2 ? 1 : -1, [X, Y] = at(v, sd * B * (0.35 + 0.75 * ease(a) * (0.5 + h1(i, s.seed)))), R = B * (0.3 + 0.42 * h1(i, 5)) * (0.6 + 0.6 * ease(a)) * (1 - Math.pow(a, 3));
+        al(g, 0.9 * cl((1 - a) * 2.2), () => { dot(g, X, Y - a * 13, R + 0.6, PH[0]); dot(g, X, Y - a * 13, R, K); });
+      }
+      al(g, soft, () => {
+        for (const [o, w, ph] of [[-B * 1.15, 3.6, 0], [B * 1.15, 3.6, 2], [-B * 0.75, 5, 4], [B * 0.75, 5, 5.5]]) { ribbon(g, T(o, 3.4, ph, 0.08), W(w + 0.7), PH[2]); ribbon(g, T(o, 3.4, ph, 0.08), W(w), K); } // zerfetzte Fahnen
+        ribbon(g, T(0, 1.8, 0), W(B * 1.12), PH[2]); ribbon(g, T(0, 1.7, 0), W(B * 1.04), PH[0]); ribbon(g, T(0, 1.4, 0), W(B * 0.9), K);
+        for (const [o, w, c, ph] of [[-B * 0.5, 0.9, RED[1], 1], [B * 0.12, 1.3, RED[0], 3], [B * 0.52, 0.8, RED[1], 5]]) ribbon(g, T(o, 1.8, ph), W(w), c);
+        for (const o of [-B * 0.98, B * 0.98]) ribbon(g, T(o, 1.8, 0), W(0.6), PH[3]); // schmale Kante, damit das Schwarz sich abhebt
       });
-      for (let i = 0; i < 13; i++) { const v = (i + 0.5) / 13; if (v > q) continue; const a = cl((el - v * s.rush) / 0.36); if (a >= 1) continue; const sd = i % 2 ? 1 : -1, [X, Y] = at(v, sd * (5 + a * (9 + 9 * h1(i, s.seed)))); al(g, 1 - a, () => { diamond(g, X, Y - a * 6, 3.6 * (1 - a * 0.6), i % 4 === 3 ? RED[1] : PH[3]); diamond(g, X, Y - a * 6, 2.3 * (1 - a * 0.6), PH[0]); }); }
-      if (q < 1 && Math.random() < 0.9) { const h = at(q, (Math.random() - 0.5) * 18); A.part(h[0], h[1], -s.ux * 40 + (Math.random() - 0.5) * 40, -s.uy * 40 - Math.random() * 25, 0.5, [PH[0], PH[2], PH[3]][Math.floor(Math.random() * 3)], 2); }
+      if (q < 1 || fade < 0.12) { // Schattenkopf: geschwungene Fahnen reißen die Schleppe hinter sich her
+        const [X, Y] = at(q, 0), f = 1 - cl(fade / 0.12), pt = (u, v) => [X + s.ux * u + nx * v, Y + s.uy * u + ny * v]; al(g, f, () => { shade(g, X, Y, 34, K, 0.9, 28); for (const [k, c] of [[1.09, PH[2]], [1, K]]) for (const z of [-1, 1]) { ribbon(g, [pt(15 * k, 0), pt(4, z * 8), pt(-12, z * 16), pt(-32 * k, z * 19 + sin(t * 26 + z) * 2)], u => 6.5 * k * Math.pow(1 - u, 0.8) * (0.35 + u * 1.3), c); ribbon(g, [pt(16 * k, 0), pt(-2, z * 4), pt(-20, z * 7), pt(-40 * k, z * 8 + sin(t * 22 + z) * 3)], u => 8 * k * Math.pow(1 - u, 0.7) * (0.3 + u), c); } });
+      }
+      for (let i = 0; i < 14; i++) { const v = (i + 0.5) / 14; if (v > q) continue; const a = cl((el - v * s.rush) / 0.55); if (a >= 1) continue; const sd = i % 2 ? 1 : -1, [X, Y] = at(v, sd * (B * 0.8 + a * (12 + 13 * h1(i, s.seed)))); al(g, 1 - a, () => { diamond(g, X, Y - a * 8, 4.6 * (1 - a * 0.6), i % 4 === 3 ? RED[1] : PH[2]); diamond(g, X, Y - a * 8, 3.5 * (1 - a * 0.6), K); }); }
+      if (fade < 0.4) for (let i = 0; i < 2; i++) { const h = at(tl + len * Math.random(), (Math.random() - 0.5) * B * 2); A.part(h[0], h[1], -s.ux * 30 + (Math.random() - 0.5) * 40, -s.uy * 30 - 8 - Math.random() * 25, 0.6, [K, PH[0], PH[2]][Math.floor(Math.random() * 3)], 2); }
     },
-    riftClaw: (A, s, t, p) => { // Klauenhieb: drei Krallenspuren rasen einmal ganz herum
-      const g = A.ctx, x = s.x, y = s.y - 10, a0 = s.seed % TAU, inv = 1 - p, R0 = (s.r || 15) + 8; glow(g, x, y, R0 * 1.7, PH[3], 0.6 * inv, R0 * 1.3);
-      shade(g, x, s.y, R0 * 1.3, PH[0], 0.6 * inv, R0 * 0.7);
-      for (let i = 0; i < 3; i++) { const d = i * 0.05, R = R0 * (1.12 - i * 0.23), head = ease(cl((p - d) / 0.46)), end = Math.pow(cl((p - d - 0.26) / 0.62), 1.25), at = v => { const a = a0 + v * TAU * 0.97; return [x + cos(a) * R, y + sin(a) * R * 0.74]; }; smear(g, at, 7 - i * 1.1, CLAW, head, end, -1, 30); if (head - end > 0.12) { const T = []; for (let j = 0; j <= 14; j++) { const [X, Y] = at(end + (head - end) * j / 14); T.push([x + (X - x) * 1.02, y + (Y - y) * 1.02]); } if (i < 2) ribbon(g, T, u => 0.8 * SM(u), RED[1]); } }
-      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + a0, r = R0 * (0.7 + 1.1 * ease(p)); al(g, inv * 1.4, () => { diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 3.4 * inv, i % 4 ? PH[3] : RED[1]); diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 2.1 * inv, PH[0]); }); }
-      if (p > 0.1 && p < 0.4) star(g, x, y, 17 * (1 - (p - 0.1) / 0.3), PH[5], a0, 4, 0.12);
+    riftClaw: (A, s, t, p) => { // Klauenhieb: schwarzer Wirbel um die Karte, dann drei Pranken; ihre Kratzer bleiben in der Luft offen stehen und ziehen sich langsam zu
+      const g = A.ctx, x = s.x, y = s.y - 13, el = p * s.dur, a0 = s.seed % TAU, m = s.seed % 2 < 1 ? 1 : -1, R0 = (s.r || 15) + 8, K = '#000000', inv = 1 - p;
+      shade(g, x, s.y, R0 * 1.8, K, 0.85 * inv, R0); shade(g, x, y, R0 * 1.6, K, 0.6 * cl(inv * 1.4), R0 * 1.4);
+      const w = cl(el / 0.42); // Rundhieb
+      if (w < 1) for (let i = 0; i < 3; i++) { const d = i * 0.05, R = R0 * (1.22 - i * 0.3), head = ease(cl((w - d) / 0.5)), end = Math.pow(cl((w - d - 0.28) / 0.62), 1.25); smear(g, v => { const a = a0 + v * TAU * 0.97; return [x + cos(a) * R, y + 3 + sin(a) * R * 0.74]; }, 6.2 - i * 0.8, [PH[1], K, K, K, K, PH[3]], head, end, -1, 30); }
+      const e2 = el - 0.1; if (e2 > 0) for (let i = 0; i < 4; i++) { // Kratzer: gezackte schwarze Risse, frisch mit heller Kante
+        const st = i * 0.035, q = ease(cl((e2 - st) / 0.13)); if (q < 0.05) continue; const life = cl((e2 - st - 0.13) / (s.dur - 0.23 - st)), open = (0.35 + 0.65 * ease(cl((e2 - st) / 0.2))) * (1 - Math.pow(life, 2.2)), hot = 1 - cl((e2 - st) / 0.24), O = (i - 1.5) * 10.5, H = (i === 0 || i === 3 ? 19 : 26), n = 12;
+        const c = v => { const b = v * 2 - 1; return [x + O + m * b * 15 - m * (1 - b * b) * 4, y + b * H]; }, a = life * life * 0.4, T = [], jag = u => 0.78 + 0.44 * h1(Math.round(u * n), s.seed + i * 7); for (let j = 0; j <= n; j++) { const v = a + (q - a) * j / n; if (v > q - 0.001 && j < n) break; const [X, Y] = c(cl(v)), z = (h1(j * 3 + i, s.seed) - 0.5) * 2.2; T.push([X + z, Y + sin(t * 7 + j + i) * 0.3]); }
+        const S = k => u => k * open * Math.pow(sin(cl(u, 0.01, 0.99) * Math.PI), 0.7) * jag(u); shade(g, x + O, y, 13, K, 0.7 * open, H * 1.1);
+        ribbon(g, T, S(6.4), PH[1]); ribbon(g, T, S(5.3), hot > 0.45 ? PH[4] : PH[3]); ribbon(g, T, S(4.5), K); if (hot > 0) al(g, hot, () => ribbon(g, T, S(1.6), PH[5])); else if (i % 2) ribbon(g, T, S(0.9), RED[0], u => sin(u * 9 + t * 5) * 1.2);
+        for (let j = 1; j < n; j += 2) if (T[j]) { const v = fr(t * 0.9 + h1(j, i)), l = (7 + 9 * h1(j, i + 3)) * open, [X, Y] = T[j], z = (j % 4 === 1 ? 1 : -1); al(g, cl(open * 1.3) * sin(v * Math.PI), () => ribbon(g, [[X, Y], [X + z * 2.5 + sin(t * 6 + j) * 1.5, Y - l * (0.4 + v * 0.4)], [X + z * 4 + sin(t * 5 + j) * 2.4, Y - l * (0.8 + v * 0.7)]], u => 2.6 * (1 - u), K)); } // Schatten sickern heraus
+      }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + a0, e = ease(cl(el / 0.6)), r = R0 * (0.7 + 1.25 * e), f = 1 - cl(el / 0.65); if (f > 0) al(g, f * 1.6, () => { diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 4.8 * f + 0.8, i % 4 ? PH[2] : RED[1]); diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 3.8 * f, K); }); }
+      if (el < 0.6 && Math.random() < 0.8) A.part(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 34, (Math.random() - 0.5) * 24, -12 - Math.random() * 26, 0.6, Math.random() < 0.7 ? K : PH[2], 2);
     },
     spark: (A, s, t, p) => { const g = A.ctx, P = C(s.k); star(g, s.x, s.y, 5 + 9 * (1 - p), P[3], s.seed, 4, 0.2); star(g, s.x, s.y, 3 + 6 * (1 - p), '#ffffff', s.seed, 4, 0.22); },
     boom: (A, s, t, p) => blast(A.ctx, s.x, s.y, s.r || 12, p, C(s.k), s.seed % 6),
