@@ -62,9 +62,9 @@
     water: [
       { n: 'Aquaknarre', arch: 'proj', range: 140 }, // v115: Reichweite 140
       { n: 'Blubbstrahl', cdFix: 2.5, arch: 'beam', range: 85, w: 8, chargeT: 0.3, delay: 0.2, mult: 0.85, vis: 'beamBubble' },
-      { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, cdAdd: -0.5, pull: 24, from: 'proj', vis: 'zWhirl' },
+      { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, cdAdd: 1, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', cdAdd: -0.2, arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.7, knock: 24, ride: 65, vis: 'wave' },
-      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 0.9, mult: 1.05, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, cdAdd: 0.5 } // v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
+      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 0.9, mult: 1.05, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, roll: 0.55 / 0.7, cdFix: 5 } // roll (v356): so lange rollt die Welle, 30 % langsamer als Surfer; trifft jeden erst, wenn sie bei ihm ankommt. v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
     ],
     // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
     ice: [
@@ -1692,7 +1692,19 @@
       }
       return n;
     }
+    // Tsunami: die Wellenfront rollt über das Feld und trifft jeden einmal, sobald sie ihn erreicht. Rollt weiter, auch wenn der Anwender besiegt ist
+    tide(p) {
+      const { a, def: d } = p, t = this.t, q = Math.min(1, (t - p.tide) / d.roll), front = q * p.len, k = a.k; a.k = p.k;
+      for (const f of this.foesOf(a)) {
+        const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy; if (p.met.has(f) || along < Math.max(0, front - 20) || along > Math.min(p.len, front + 6) || Math.abs(rx * p.uy - ry * p.ux) > d.w) continue;
+        p.met.add(f); this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a);
+      }
+      a.k = k;
+      if (q < 1) this.pending.push({ ...p, at: t });
+      else if (!p.met.size) this.events.push({ e: 'miss', a, b: p.b, k: p.k, x: p.ax + p.ux * p.len * 0.6, y: p.ay + p.uy * p.len * 0.6, t, quiet: true });
+    }
     resolve(p) {
+      if (p.tide) return this.tide(p);
       if (p.maw) { // Bärenfalle: verschlungen, auch durch Fokusband und Schilde hindurch ('fall')
         const f = p.b; if (!f.alive) return;
         f.mawT = this.t; f.invulnUntil = 0; f.sh = null; this.hurt(f, f.hp, 'fall', p.a); return;
@@ -1785,6 +1797,7 @@
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: pk, x: p.ax, y: p.ay, x2, y2, w: d.w, ux: p.ux, uy: p.uy, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
+          if (d.roll) { this.pending.push({ ...p, at: t, k: pk, base, tide: t, len, met: new Set() }); break; }
           for (const f of this.foesOf(a)) {
             const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy, perp = Math.abs(rx * p.uy - ry * p.ux);
             if (along < 0 || along > len || perp > d.w || (p.skip && p.skip.has(f))) continue;
@@ -2957,7 +2970,7 @@
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
       const DUR = { bondNova: 0.7, fortress: 1.0, counterHit: 0.5, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.6, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
-      const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
+      const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
@@ -2965,7 +2978,7 @@
       if (!['shieldUp', 'chain', 'soulChain'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
-          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult); if (ev.vis === 'wave' && FX()) this.glows[this.glows.length - 1].t0 += 0.42; // leuchtet erst, wenn die Welle ankommt
+          this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult); if (ev.vis === 'wave' && FX()) this.glows[this.glows.length - 1].t0 += 0.76 * (ev.def && ev.def.roll || 0.55); // leuchtet erst, wenn die Welle ankommt
         } else {
           this.decal(ev.k, x, y, ev.small ? r * 0.8 : r * (tier >= 4 ? 1.1 : 0.9), ev.small ? 3 : 3 + tier * 1.4);
           this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small, ev.def && ev.def.noRays);
