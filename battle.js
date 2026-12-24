@@ -89,7 +89,7 @@
       { n: 'Funke', arch: 'proj' },
       { n: 'Kettenblitz', arch: 'chain', zip: 280, range: 110, cnt: 3, jump: 55, mult: 0.6, delay: 0.15, vis: 'chain' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
-      { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 1.2, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.9 },
+      { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 0.9, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.6 },
       { n: 'Blitzgewitter', arch: 'multi', range: 120, r: 34, cnt: 7, sr: 12, gap: 0.09, fall: 0.12, delay: 0.35, mult: 0.33, knock: 8, drop: 'bolt', vis: 'thunder', final: { r: 30, mult: 0.6, knock: 16, vis: 'thunder' }, flash: true, shake: 0.3, cdAdd: 0.2 },
       { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 40, dur: 5.5, tick: 0.306, bolts: 2, sr: 9, bolt: 0.187, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304 }
     ],
@@ -110,7 +110,7 @@
     dark: [
       { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.0, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
-      { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 28, dur: 2.8, tick: 0.4, mult: 1.2, pull: 34, from: 'proj', vis: 'zHole', cdAdd: 0.5 },
+      { n: 'Schwarzes Loch', arch: 'zone', range: 90, r: 33.6, dur: 2.8, tick: 0.4, mult: 1.08, pull: 51, from: 'proj', vis: 'zHole', cdAdd: 1 },
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, even: true, delay: 0.2, drain: 0.3, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 55 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
       { n: 'Finsternis', quake: true, arch: 'zone', range: 100, r: 63.6, dur: 4.5, grow: 1.5, tick: 0.375, mult: 0.825, pull: 14, from: 'proj', delay: 0.4, gloom: 0.3, gloomEvade: 0.3, vis: 'zGloom', cdFix: 10 } // v338: wächst in 1,5 s auf Radius 70, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
     ],
@@ -284,7 +284,7 @@
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.95, knock: 26, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
-    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 3 },
+    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 3.5 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück.
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
@@ -299,7 +299,7 @@
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
-    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15, cdAdd: 1 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg (Elite: ein Viertel der KP, sie haben vierfache)
+    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdMul: 1.15, cdAdd: 1.5 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg (Elite: ein Viertel der KP, sie haben vierfache)
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.6, mult: 1.2, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, r: 31.8, chargeT: 2, hover: true, delay: 0.45, mult: 2.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt; ganze Arena · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
@@ -312,7 +312,7 @@
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.3, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
-    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.9, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.25, from: 'proj', vis: 'sludge', cdFix: 5 },
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.8, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.3 },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
@@ -320,7 +320,7 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.6, drain: 0.5, vis: 'claws', cdFix: 5 },
+    dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 96, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdAdd: 0.7 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 24, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 0.7, from: 'sky', fall: 'moon', vis: 'moonbeam' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
