@@ -285,6 +285,21 @@
         if (hit > 0) star(g, x, y, R * hit, '#ffffff', 0.4, 8, 0.1, 0.6);
       });
     },
+    // Überschallknall: Druckwelle als Ring aus Luftsicheln mit hellem Kamm, zieht Schlieren hinter sich her; die letzte ist golden, dicker und reißt den Boden auf
+    boom(A, w, t, under) {
+      const g = A.ctx, d = w.def, u = (t - w.t0) / d.grow, p = cl(u), f = u > 1 ? cl(1 - (u - 1) * 2.4) : 1, P = w.last ? G : RAMP.normal, k = 0.75, R = w.r * p, { x, y } = w, W = (w.last ? 6.4 : 3.8) * (1 - 0.35 * p) * f; if (f <= 0) return;
+      if (under) {
+        if (w.last) cracks(g, x, y, w.r * 0.85 * p, 10, w.t0 * 7, 0.8 * f, null); glow(g, x, y - 3, R * 1.15 + 8, P[3], (w.last ? 0.75 : 0.45) * (1 - p * 0.6) * f, (R * 1.15 + 8) * k); dust(g, x, y, R * 0.95 + 4, p * 0.8, w.last ? 14 : 8, w.i * 5);
+      }
+      for (let j = 0; j < 8; j++) { // Sicheln: hintere Hälfte unter den Karten, vordere darüber
+        const a = j / 8 * TAU + w.i * 0.39, m = sin(a); if ((m < 0) !== under) continue; const arc = (q, sp) => Array.from({ length: 11 }, (_, i) => { const b = a + (i / 10 - 0.5) * sp, r = R * q * (1 + 0.025 * sin(i * 2.6 + t * 46 + j)); return [x + cos(b) * r, y - 5 + sin(b) * r * k]; }), S = v => sin(v * PI);
+        al(g, f, () => { ribbon(g, arc(1, 0.98), v => (W + 1.3) * S(v), P[0]); ribbon(g, arc(1, 0.94), v => W * S(v), P[2]); ribbon(g, arc(1.012, 0.88), v => W * 0.62 * S(v), P[3]); ribbon(g, arc(1.03, 0.8), v => W * 0.26 * S(v), '#ffffff'); });
+        for (let i = 1; i < (w.last ? 4 : 3); i++) al(g, (0.55 - i * 0.13) * f, () => ribbon(g, arc(1 - i * 0.13, 0.8 - i * 0.1), v => W * (0.5 - i * 0.1) * S(v), P[3]));
+      }
+      if (under) return;
+      for (let j = 0, n = w.last ? 18 : 10; j < n; j++) { const a = j / n * TAU + h1(j, w.i) * 0.5, l = (w.last ? 15 : 9) * (0.6 + 0.6 * h1(j, 3)) * (1 - p) + 1, r0 = R * 0.72, X = x + cos(a) * r0, Y = y - 7 + sin(a) * r0 * k; al(g, (1 - p) * f, () => ribbon(g, [[X, Y], [X + cos(a) * l * 0.5, Y + sin(a) * l * 0.5 * k], [X + cos(a) * l, Y + sin(a) * l * k]], v => 1.2 * sin(v * PI), '#ffffff')); }
+      if (p < 0.55) burstStar(g, x, y - 13, w.last ? 30 : 17, p / 0.55, P, w.i * 2 + 1, w.last ? 11 : 8);
+    },
     // Schattenfesseln: vor dem Schuss schwarze Punkte (see: nur eigene), dann das Dreieck aus schwarzen Strahlen mit weißen Blitzen
     bonds(A, q, t, under, see) {
       const g = A.ctx, P = RAMP.dark, d = q.def, fire = t - q.t1, w = d.w;

@@ -189,7 +189,7 @@ normal: [
   ['v1', .7, /heal|wish|helping hand|soft boiled|charm|baby|heil|wunsch|weichei|rechte hand/, x => req(x.healer || x.baby) + 2.4 * n(x.healer) + .4 * n(x.baby)],
   ['v2', 1, /protect|defense curl|cotton guard|endure|harden|schutzschild|einigler/, x => -1 * n(x.heavy) + .8 * n(x.guard) + .8 * n(x.wool)],
   ['v3', 1.4, /leer|glare|mean look|scary face|stare|glance|hypnosis|silberblick|giftblick|grimasse|blick/, x => .6 * n(x.sleep) + .5 * n(x.owl)],
-  ['v4', 2.2, /thrash|uproar|rampage|fury|double slap|comet punch|raserei|furienschlag|duplexhieb|fuchtler/, x => .8 * n(x.punch) + .3 * n(x.heavy)],
+  ['v4', 2.2, /boomburst|uproar|howl|shout|scream|loud|noise|sonic|shock ?wave|thrash|rampage|überschall|aufruhr|krawall|gebrüll|lärm|schrei|druckwelle|raserei|fuchtler/, x => 1.2 * n(x.sing) + .5 * n(x.punch) + .4 * n(x.heavy)],
   ['v5', 1.8, /stomp|body slam|earthquake|giga impact|heavy|stampfer|bodyslam|gigastoß/, x => req(!x.small || x.heavy, 2.4 * n(x.heavy))],
   ['bellyFlop', NO], ['featherGale', 4.8, /wing|feather|gust|fly\b|peck|hurricane|flügel|feder|bohrschnabel|orkan/, x => req(x.bird)],
   ['hyperFang', 4.2, /hyper fang|super fang|bite|crunch|fang|gnaw|hyperzahn|superzahn|biss|knirscher|nager/, x => req(x.bite && !x.bird && !x.legend, .6 * n(x.rodent))],
