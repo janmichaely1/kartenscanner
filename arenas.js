@@ -14,7 +14,7 @@
   // ---- Arenen ----
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
-  // pads: Sprungpilze · moon: Mondblumen · hd: weiche HD-Grafik aus arena-hd.js statt Pixelart
+  // pads: Sprungpilze · moon: Mondblumen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
@@ -90,8 +90,8 @@
       ports: [{ a: [-8, 244], b: [226, 196], c: 'leaf' }], sw: { x: 108, y: 250, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
       feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] },
-    // Leuchtpilzwald (v309): erste Arena in HD-Grafik (arena-hd.js)
-    mycel: { n: 'Leuchtpilzwald', em: '🍄', fall: false, hd: true, view: BIG, feet: { e: [108, 196, 116, 104] },
+    // Leuchtpilzwald (v309): war die erste gemalte Arena (arena-hd.js)
+    mycel: { n: 'Leuchtpilzwald', em: '🍄', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 112, y: 110, rx: 24, ry: 11 }, { x: 188, y: 218, rx: 25, ry: 13 }, { x: 128, y: 284, rx: 25, ry: 11 }, { x: 28, y: 212, rx: 24, ry: 13 }],
       haz: [{ k: 'shallow', x: 158, y: 246, rx: 25, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 48, y: 144, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(84, 122, 7, 'gshroom', 100, { topple: true }), o(200, 178, 7, 'gshroom', 100, { topple: true }), o(16, 180, 7, 'gshroom', 100, { topple: true }), o(56, 276, 7, 'gshroom', 100, { topple: true }), o(180, 270, 7, 'gshroom', 100, { topple: true }),
@@ -102,6 +102,7 @@
       ev: ['spores', 'wisps'], wx: { p: 0.1, k: ['rain', 'fog', 'dark'] }, tags: 'kippende Riesenpilze, Sprungpilze, Mondblumen',
       feat: ['Riesenpilze kippen um wie Bäume, treffen alle darunter und lassen eine Sporenwolke zurück, die langsamer macht.', 'Sprungpilze schleudern dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Boviste platzen und verwirren alle in der Nähe. Sie stecken sich gegenseitig an.', 'Schnappblumen beißen zu und schleudern weg. Zerstört lassen sie heilenden Nektar fallen.', 'Mondblumen heilen, solange sie blühen. Wasser und Pflanze öffnen sie sofort, Feuer lässt sie welken.', 'Leuchtfarn versteckt und brennt wie hohes Gras. Zwei Hexenringe verbinden zwei Stellen am Rand.', 'Im hohlen Baumstumpf liegt ein Schatz (Fee, Psycho, Pflanze oder Feuer öffnet ihn).', 'Sporenregen lässt neue Boviste wachsen. Irrlichter geben Tempo und etwas Heilung.'] }
   };
+  for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----

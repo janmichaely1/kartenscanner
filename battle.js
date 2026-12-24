@@ -1868,7 +1868,6 @@
 
   // ---------- Arena (Renderer) ----------
   const W = 216, H = 288, CX = 108, CY = 182, RX = 106, RY = 100; // Kampffläche: großer Steinring, Mauer nur oben
-  const PILLARS = [8, 54, 162, 208];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const hash = (x, y) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -2149,7 +2148,7 @@
       if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); } } // Kamera-Ruck zum Einschlag
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
-      if (this.sim.arenaId === 'classic' || !this.sim.arenaId) { root.ArenaArt.classicAnim(this, t); this.drawTorches(t); this.drawRunes(t); } else root.ArenaArt.under(this, t);
+      root.ArenaArt.under(this, t);
       ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h); } ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
@@ -2233,34 +2232,6 @@
       this.drawStamps(now); this.drawCutins(now); this.drawImpactFrame(now);
       ctx.restore();
     }
-    drawTorches(t) {
-      const ctx = this.ctx;
-      for (let i = 0; i < PILLARS.length; i++) {
-        const x = PILLARS[i], fl = Math.sin(t * 9 + i * 2) * 0.5 + Math.sin(t * 23 + i) * 0.5;
-        ctx.globalAlpha = 0.12 + 0.04 * fl; ctx.fillStyle = '#ff9a3c';
-        ctx.beginPath(); ctx.arc(x, 10, 11 + fl * 1.5, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-        const cols = ['#d8341a', '#ff6a1f', '#ffb02e', '#fff36b'];
-        for (let j = -3; j <= 2; j++) {
-          const h = Math.max(1, Math.round(5 + Math.sin(t * 14 + j * 1.7 + i) * 2 - Math.abs(j + 0.5) * 1.3));
-          for (let k = 0; k < h; k++) { ctx.fillStyle = cols[Math.min(3, Math.floor(k / h * 4 + (Math.abs(j + 0.5) < 1.5 ? 0.6 : 0)))]; ctx.fillRect(x + j, 14 - k, 1, 1); }
-        }
-        if (Math.random() < 0.15) { ctx.fillStyle = '#ffd04d'; ctx.fillRect(x + Math.round((Math.random() - 0.5) * 6), 6 - Math.round(Math.random() * 5), 1, 1); }
-      }
-    }
-    drawRunes(t) {
-      const ctx = this.ctx, keys = Object.keys(COL), ci = Math.floor(t / 2.5) % keys.length;
-      const col = COL[keys[ci]], pulse = 0.35 + 0.25 * Math.sin(t * 2.2);
-      ctx.globalAlpha = pulse; ctx.fillStyle = col;
-      for (let a = 0; a < Math.PI * 2; a += 0.035) ctx.fillRect(Math.round(CX + 43 * Math.cos(a)), Math.round(CY + 39 * Math.sin(a)), 1, 1);
-      ctx.globalAlpha = Math.min(1, pulse + 0.35);
-      for (let i = 0; i < 8; i++) {
-        const a = t * 0.25 + i * Math.PI / 4, rx = Math.round(CX + 35 * Math.cos(a)) - 1, ry = Math.round(CY + 31 * Math.sin(a)) - 1, g = RUNE[i];
-        for (let p = 0; p < 9; p++) if (g[p] === '1') ctx.fillRect(rx + (p % 3), ry + ((p / 3) | 0), 1, 1);
-      }
-      ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 2.2); ctx.beginPath(); ctx.ellipse(CX, CY, 28, 24, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
-    }
     // Nuzlocke-Geist: steigt wabernd aus der K.o.-Stelle auf und verlässt oben das Bild
     drawGhosts(t) {
       const ctx = this.ctx, G = GHOST, C = { a: '#f4f0ff', b: '#c9bff0', c: '#2a1a4a' };
@@ -2273,19 +2244,7 @@
         ctx.globalAlpha = 1;
       }
     }
-    torchAt(x, y, t) { // Wandfackel mit Lichtschein
-      const ctx = this.ctx, fl = Math.sin(t * 9 + x) * 0.5 + Math.sin(t * 23 + y) * 0.5;
-      ctx.globalCompositeOperation = 'lighter'; for (const [r, al] of [[16, 0.05], [11, 0.06], [6, 0.08]]) { ctx.globalAlpha = al + 0.02 * fl; this.disc(x, y - 3, r + fl, '#ff8a2c', (r + fl) * 0.85); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      this.R('#3a2410', x - 1, y, 3, 6); this.R('#5a5662', x - 2, y, 5, 1);
-      const cols = ['#d8341a', '#ff6a1f', '#ffb02e', '#fff36b'];
-      for (let j = -2; j <= 2; j++) { const hh = Math.max(1, Math.round(4 + Math.sin(t * 14 + j * 1.7 + x) * 1.5 - Math.abs(j) * 1.2)); for (let k = 0; k < hh; k++) this.R(cols[Math.min(3, Math.floor(k / hh * 4 + (Math.abs(j) < 1 ? 0.6 : 0)))], x + j, y - 1 - k, 1, 1); }
-    }
-    grassOver(x, yb, w, t, seed) {
-      if (this.hd) { root.ArenaHD.grassOver(this, x, yb, w, t, seed); return; }
-      const ctx = this.ctx;
-      for (let i = -1; i <= w; i += 2) { const hg = 5 + Math.abs((i * 7 + (seed || 0) * 3) % 4), sw = Math.round(Math.sin(t * 2.5 + i * 0.6 + (seed || 0)) * 1);
-        ctx.fillStyle = (i >> 1) % 2 ? '#2a7a2a' : '#3a9a34'; ctx.fillRect(x + i, yb - hg + 2, 2, hg); ctx.fillStyle = '#7ad058'; ctx.fillRect(x + i + sw, yb - hg + 1, 1, 2); }
-    }
+    grassOver(x, yb, w, t, seed) { root.ArenaHD.grassOver(this, x, yb, w, t, seed); }
     // Elite-Aura: pulsierender roter Rahmen mit Glut, Funken steigen auf
     eliteAura(x, y, w, h, t) {
       const ctx = this.ctx, p = (Math.sin(t * 4) + 1) / 2;
@@ -2960,65 +2919,7 @@
       }
     }
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
-    drawObstacle(o, t) {
-      if (this.sim.env && root.ArenaArt.object(this, o, t)) return; // neue Objekte: arena-art.js
-      const ctx = this.ctx, hit = o.hitT != null && t - o.hitT < 0.15, x = Math.round(o.x) + (hit ? Math.round(Math.sin(t * 80) * 1.5) : 0), y = Math.round(o.y), R = (c, a, b, w = 1, h = 1) => this.R(c, x + a, y + b, w, h);
-      this.disc(o.x, o.y + 1, o.r + 3, this.sim.arenaId === 'glacier' ? '#7a90c055' : '#0007', 3); // auf Schnee weicher, bläulicher Schatten
-      const k = o.kind;
-      if (k === 'tree') { // Laubbaum: Stamm mit Wurzeln, Krone in Schichten, Licht von links oben
-        R('#4a2e16', -3, -14, 6, 14); R('#6a4424', -3, -14, 2, 14); R('#2a1a0c', 2, -14, 1, 14); R('#4a2e16', -5, -2, 2, 2); R('#4a2e16', 3, -2, 3, 2); R('#2a1a0c', -1, -9, 1, 2);
-        for (const [cx, cy, r, c] of [[0, -22, 12, '#1a4a18'], [-7, -19, 8, '#1f5a1c'], [7, -20, 8, '#1f5a1c'], [-3, -27, 9, '#2a6e24'], [4, -26, 8, '#2a6e24'], [-4, -30, 6, '#3a8a2e'], [1, -33, 4, '#4aa03a'], [-6, -29, 3, '#5ab446']]) this.disc(x + cx, y + cy, r, c, r * 0.8);
-        R('#74c856', -6, -32, 2, 1); R('#74c856', -2, -35, 2, 1); R('#d83a3a', 5, -24, 1, 1); R('#d83a3a', -8, -21, 1, 1); }
-      else if (k === 'basalt') { // Basaltsäule mit glühenden Adern
-        R('#1a1416', -7, -24, 14, 24); R('#3a3134', -6, -24, 4, 24); R('#2a2224', -2, -24, 4, 24); R('#141012', 4, -24, 3, 24); R('#4a3f42', -7, -27, 14, 3); R('#5a4e50', -6, -27, 6, 1);
-        const gl = 0.6 + 0.4 * Math.sin(t * 3 + o.x); this.ctx.globalAlpha = gl; R('#ff6a1f', 1, -18, 1, 6); R('#ff6a1f', 2, -13, 1, 4); R('#ffb02e', 1, -16, 1, 2); R('#ff6a1f', -4, -9, 1, 5); this.ctx.globalAlpha = 1; }
-      else if (k === 'statue') { // Wächterstatue mit Speer auf Sockel, Gold-Akzenten
-        R('#8a7a5a', -8, -6, 16, 6); R('#b8a07a', -8, -7, 16, 1); R('#ffd04d', -8, -4, 16, 1);
-        R('#c8b89a', -4, -24, 8, 18); R('#e0d4b8', -4, -24, 2, 18); R('#9a8a6a', 3, -24, 1, 18); R('#b8a888', -5, -14, 10, 2);
-        this.disc(x, y - 27, 3, '#c8b89a', 3); R('#ffd04d', -3, -31, 6, 1); R('#5a4a3a', 6, -34, 1, 28); R('#ffd04d', 5, -36, 3, 2); R('#e0d4b8', -6, -21, 2, 6); R('#3a8a3a', -3, -2, 2, 1); }
-      else if (k === 'pillar') { // Säule mit Kannelierung, abgebrochener Kopf, Efeu
-        R('#9a8460', -7, -3, 14, 3); R('#b89a6a', -5, -28, 10, 25); for (let i = -4; i <= 4; i += 2) R('#d8c08a', i, -28, 1, 25); R('#8a7048', 4, -28, 1, 25);
-        R('#c8aa78', -6, -31, 12, 3); R('#c8aa78', -6, -33, 5, 2); R('#4a8a3a', -5, -20, 2, 3); R('#4a8a3a', -4, -15, 2, 4); R('#5aa04a', -3, -10, 2, 3); }
-      else if (k === 'crystal') { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 3); this.disc(x, y - 10, 10, '#9fe7ff', 10); this.ctx.globalAlpha = g;
-        for (const [a, b2, w, hh] of [[-7, -9, 3, 9], [-3, -20, 5, 20], [3, -14, 4, 14], [-1, -6, 3, 6]]) { R('#7ccbf0', a, b2, w, hh); R('#e6f8ff', a, b2, 1, hh); R('#2a7ab0', a + w - 1, b2 + 1, 1, hh - 1); R('#ffffff', a + (w >> 1), b2, 1, 1); }
-        if (Math.floor(t * 2) % 3 === 0) R('#ffffff', 1, -19, 1, 1); }
-      else if (k === 'pine') { R('#4a2e1e', -1, -4, 3, 4); for (let j = 0; j < 22; j++) { const w = Math.round((j % 6) * 0.9 + j * 0.28); R(j % 6 < 2 ? '#f4f8ff' : (j % 2 ? '#1f4a3e' : '#2a5a48'), -w, -26 + j, w * 2 + 1, 1); } R('#ffffff', 0, -27, 1, 1); R('#ffffff', -1, -26, 3, 1); }
-      else if (k === 'snowman') { this.disc(x, y - 5, 7, '#dfe8f4', 6); this.disc(x - 1, y - 6, 6, '#ffffff', 5); this.disc(x, y - 15, 5, '#dfe8f4', 5); this.disc(x - 1, y - 16, 4, '#ffffff', 4); this.disc(x, y - 23, 4, '#ffffff', 4);
-        R('#1a1a24', -2, -24, 1, 1); R('#1a1a24', 1, -24, 1, 1); R('#ff8a2a', 0, -23, 3, 1); R('#c83a3a', -4, -19, 9, 2); R('#c83a3a', 2, -17, 2, 3); R('#1a1a24', 0, -15, 1, 1); R('#1a1a24', 0, -12, 1, 1);
-        R('#5a3a24', -9, -17, 4, 1); R('#5a3a24', 6, -16, 4, 1); R('#1a1a24', -4, -29, 8, 1); R('#1a1a24', -3, -33, 6, 4); }
-      else if (k === 'lantern') { // Holzpfosten mit Papierlaterne und Wimpel
-        R('#4a2e18', -1, -26, 3, 26); R('#6a4424', -1, -26, 1, 26); R('#4a2e18', 0, -27, 7, 2); R('#2a1a0c', 5, -25, 1, 2);
-        const sw = Math.round(Math.sin(t * 2 + o.x) * 1); R('#c83a3a', 3 + sw, -23, 5, 8); R('#ff6a5a', 3 + sw, -23, 2, 8); R('#ffd04d', 4 + sw, -21, 3, 4); R('#2a1a0c', 3 + sw, -24, 5, 1); R('#2a1a0c', 3 + sw, -15, 5, 1);
-        const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.22 + 0.1 * Math.sin(t * 4); this.disc(x + 5 + sw, y - 19, 8, '#ffd04d', 7); this.ctx.globalAlpha = g;
-        R('#3a7ae8', -1, -26 + 0, 1, 1); for (let i = 0; i < 4; i++) R(i % 2 ? '#ffd04d' : '#3a7ae8', -2 - i, -25 + Math.round(Math.sin(t * 6 + i) * 0.8), 1, 2); }
-      else if (k === 'grave') { // verwitterter Grabstein: Kreuz oder Rundbogen, Moos, Kerze
-        const cross = o.x % 2 < 1;
-        if (cross) { R('#5a5a68', -2, -22, 4, 22); R('#5a5a68', -7, -17, 14, 4); R('#7a7a88', -2, -22, 1, 22); R('#7a7a88', -7, -17, 14, 1); R('#3a3a46', 1, -22, 1, 22); }
-        else { R('#4a4a56', -6, -14, 12, 14); this.disc(x, y - 14, 6, '#4a4a56', 4); R('#6a6a78', -6, -14, 2, 14); R('#2a2a34', -3, -11, 6, 1); R('#2a2a34', -3, -8, 6, 1); R('#2a2a34', -2, -5, 4, 1); }
-        R('#3a6a2a', -6, -2, 4, 2); R('#4a7a32', 3, -3, 3, 3); R('#3a6a2a', cross ? -2 : -6, -7, 2, 2);
-        R('#e8e0c8', 6, -4, 2, 4); R('#ffd46a', 6 + Math.round(Math.sin(t * 9)), -6, 2, 2); const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.2; this.disc(x + 7, y - 5, 4, '#ffd46a', 3); this.ctx.globalAlpha = g; }
-      else if (k === 'bush') { // kleiner Baum wie zum Zerschneiden
-        R('#5a3a1e', -1, -4, 3, 4); this.disc(x, y - 10, 8, '#164a1a', 7); this.disc(x, y - 10, 7, '#1e5a22', 6); this.disc(x - 1, y - 11, 6, '#2a7a2c', 5); this.disc(x - 2, y - 13, 3, '#4aa03a', 2);
-        for (let i = -6; i <= 6; i += 3) R('#164a1a', i, -18 - (Math.abs(i) % 2), 1, 2); R('#7ad058', -4, -15, 2, 1); R('#7ad058', -1, -17, 2, 1); }
-      else if (k === 'sign') { // Holzschild am Weg
-        R('#3a2410', -1, -12, 3, 12); R('#5a3a1e', -1, -12, 1, 12); R('#2a1a0c', -8, -21, 16, 11); R('#c89858', -7, -20, 14, 9); R('#e0b878', -7, -20, 14, 1); R('#6a4424', -5, -17, 10, 1); R('#6a4424', -5, -14, 7, 1); R('#2a1a0c', -7, -12, 14, 1); }
-      else if (k === 'palm') { // Palme mit Kokosnüssen, Wedel wiegen im Wind
-        const dir = o.x < 108 ? 1 : -1; let tx = 0;
-        for (let j = 0; j < 24; j++) { tx = Math.round(Math.sin(j / 24 * 1.3) * 5 * dir); R(j % 3 === 0 ? '#7a5a30' : '#a8844a', tx - 1, -j - 1, 3, 1); R('#c8a468', tx - 1, -j - 1, 1, 1); }
-        const sw = Math.sin(t * 1.8 + o.x) * 0.15;
-        for (const a0 of [-2.9, -2.3, -1.6, -0.9, -0.25]) for (let q = 0; q < 13; q++) { const a = a0 + sw, px = tx + Math.cos(a) * q, py = -25 + Math.sin(a) * q * 0.55 + q * q * 0.045; R(q % 2 ? '#2a8a32' : '#3aa83a', px, py, 1, 2); if (q > 3 && q % 2) R('#1e6a26', px, py + 2, 1, 1); }
-        R('#5a3a1e', tx - 2, -24, 2, 2); R('#6a4a2a', tx + 1, -23, 2, 2); }
-      else if (k === 'rock') { this.disc(x, y - 5, 8, '#4a4a54', 6); this.disc(x - 1, y - 6, 7, '#6a6a76', 5); this.disc(x - 2, y - 8, 4, '#8a8a96', 3); R('#a8a8b4', -4, -11, 2, 1); R('#3a3a44', 2, -4, 4, 1); R('#3a3a44', 4, -7, 1, 2); }
-      else if (k === 'boulder') { // schwerer Felsbrocken
-        this.disc(x, y - 8, 10, '#2a221c', 9); this.disc(x, y - 8, 9, '#4a3e36', 8); this.disc(x - 1, y - 9, 8, '#6a5a4c', 7); this.disc(x - 3, y - 11, 4, '#8a7864', 3);
-        R('#a8967e', -6, -15, 2, 1); R('#a8967e', -4, -16, 2, 1); R('#2a221c', 3, -12, 1, 3); R('#2a221c', 4, -9, 1, 2); R('#2a221c', 2, -6, 2, 1); R('#2a221c', -5, -4, 3, 1); }
-      else if (k === 'chest') { // Holztruhe mit Goldbeschlägen
-        R('#2a1a0c', -8, -13, 16, 13); R('#8a5a2a', -7, -8, 14, 7); R('#a86a32', -7, -12, 14, 4); R('#c8844a', -7, -12, 14, 1); R('#5a3a1a', -7, -8, 14, 1);
-        R('#c8a040', -5, -12, 2, 11); R('#c8a040', 3, -12, 2, 11); R('#ffd04d', -1, -9, 2, 3); R('#8a6a1a', -1, -7, 2, 1); }
-      else if (k === 'barrel') { this.disc(x, y - 6, 6, '#3a2410', 7); R('#7a4e26', -5, -12, 10, 12); R('#8a5a2e', -3, -12, 2, 12); R('#5a5662', -5, -10, 10, 1); R('#5a5662', -5, -3, 10, 1); R('#a86a32', -4, -13, 8, 2); }
-      if (o.hp < o.maxHp * 0.5) { const c = k === 'crystal' ? '#ffffff' : '#140c0c'; R(c, -2, -10, 1, 3); R(c, -1, -8, 1, 1); R(c, 1, -14, 1, 3); R(c, 2, -12, 1, 2); } // Risse
-      if (hit) { const g = this.ctx.globalAlpha; this.ctx.globalAlpha = 0.5; R('#ffffff', -o.r, -18, o.r * 2, 18); this.ctx.globalAlpha = g; }
-    }
+    drawObstacle(o, t) { root.ArenaArt.object(this, o, t); } // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
     drawRock(o, t) {
       if (o.obst && o.grow && t - o.t0 < 0.6) { // wächst aus dem Boden
         const q = Math.max(0.05, (t - o.t0) / 0.6), e = 1 - (1 - q) * (1 - q), g = this.ctx;
@@ -3028,10 +2929,7 @@
       }
       if (o.obst) return this.drawObstacle(o, t);
       if (o.kind === 'volcano') return this.drawVolcano(o, t);
-      const drop = Math.min(1, (t - o.t0) / 0.12), left = o.until - t, x = Math.round(o.x), y = Math.round(o.y);
-      if (left < 0.4 && Math.floor(t * 16) % 2) return; // blinkt kurz vor dem Zerfallen
-      this.disc(x, y + 1, 14, '#0007', 4);
-      this.sprite(BOULDER, x - 14 + (left < 0.4 ? Math.round(Math.sin(t * 60)) : 0), y - 17 - (1 - drop) * 20, BCOL, 2);
+      root.ArenaHD3.fels(this, o, t);
     }
     // Vulkankegel: h = Höhe (0…26), heat = Glut im Krater (0…1)
     drawCone(x, y, h, t, heat) {
