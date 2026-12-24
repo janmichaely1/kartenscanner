@@ -8,7 +8,7 @@
   const fr = v => v - Math.floor(v); // auch bei negativer Zeit (vor dem Kampfbeginn) immer 0–1
   // Farbstufen je Typ: Kontur, dunkel, mittel, hell, Glanz, Kern
   const RAMP = {
-    fire: ['#4a0f14', '#a8240f', '#f0561a', '#ffa02a', '#ffe27a', '#fffbe6'], water: ['#0e2a66', '#1f5cc0', '#3a9cf5', '#8fd6ff', '#d8f4ff', '#ffffff'],
+    fire: ['#3c0a12', '#b01c0c', '#f4521a', '#ff9f22', '#ffe066', '#fffbe6'], water: ['#0e2a66', '#1f5cc0', '#3a9cf5', '#8fd6ff', '#d8f4ff', '#ffffff'],
     ice: ['#1a4470', '#3a8ab8', '#74c8ee', '#b4ecff', '#e6fbff', '#ffffff'], grass: ['#0f3a1e', '#1f7a2e', '#44b844', '#8fe36a', '#dcffa6', '#ffffff'],
     electric: ['#5a3c00', '#c08a00', '#ffcf2e', '#ffee8a', '#fffbd8', '#ffffff'], psychic: ['#38105e', '#7c2ab8', '#cf52f0', '#f59cff', '#ffdcff', '#ffffff'],
     fighting: ['#3a2114', '#7a4a26', '#c07a3a', '#eab878', '#ffe6bc', '#ffffff'], dark: ['#0a0414', '#2b1148', '#5a2a9a', '#9a5cff', '#d8bcff', '#ffffff'],
@@ -50,8 +50,23 @@
   const leaf = (g, x, y, L, a, P) => { const ux = cos(a), uy = sin(a), pt = (u, v) => [x + ux * u - uy * v, y + uy * u + ux * v], s = (k, c, o) => { g.fillStyle = c; g.beginPath(); g.moveTo(...pt(-L * k, 0)); g.quadraticCurveTo(...pt(-L * 0.15, L * 0.8 * k + o), ...pt(L * k, 0)); g.quadraticCurveTo(...pt(-L * 0.15, -L * 0.8 * k + o), ...pt(-L * k, 0)); g.fill(); }; s(1.15, P[0], 0); s(1, P[2], 0); s(0.7, P[3], -L * 0.09); g.strokeStyle = P[4]; g.lineWidth = Math.max(0.3, L * 0.09); g.beginPath(); g.moveTo(...pt(-L * 0.9, 0)); g.lineTo(...pt(L * 0.75, 0)); g.stroke(); };
   const heart = (g, x, y, s, c, rot = 0) => { if (s <= 0.2) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0.95); g.bezierCurveTo(-1.5, -0.1, -1.05, -1.15, -0.42, -0.95); g.quadraticCurveTo(-0.08, -0.85, 0, -0.42); g.quadraticCurveTo(0.08, -0.85, 0.42, -0.95); g.bezierCurveTo(1.05, -1.15, 1.5, -0.1, 0, 0.95); g.fill(); g.restore(); };
   // Flammenzunge: Fuß bei x|y, Spitze um sw versetzt
+  // v360 Feuer: züngelnde Flamme mit Bauch, welligem Rand, Seitenzunge und Fetzen, die sich oben ablösen (Ideen aus den Vorschauen der Feuer-Pakete von CreativeKind, pimen und dkproductions auf itch.io, alles selbst gemalt)
+  const INK = '#16050a'; let licks = 0; // höchstens 60 feine Flammen je Bild, der Rest in der einfachen Form (Tempo)
+  const shard = (g, x, y, s, a, c) => { const ux = cos(a), uy = sin(a); g.fillStyle = c; g.beginPath(); g.moveTo(x + ux * s * 1.9, y + uy * s * 1.9); g.quadraticCurveTo(x - uy * s, y + ux * s, x - ux * s * 1.1, y - uy * s * 1.1); g.quadraticCurveTo(x + uy * s * 0.8, y - ux * s * 0.8, x + ux * s * 1.9, y + uy * s * 1.9); g.fill(); };
+  const saw = u => { const f = fr(u); return f < 0.78 ? f / 0.78 : (1 - f) / 0.22; }; // langsam auf, schnell ab: Flammenzacken
+  function lick(g, x, y, h, w, sw, P, from) {
+    const T = performance.now() / 1000, sd = x * 0.31 + y * 0.53 + w, n = h > 26 ? 14 : h > 13 ? 10 : 6, wave = Math.min(1, h / 22), cx = v => x + sw * Math.pow(v, 1.5) + sin(v * 4.4 - T * 10 + sd) * w * 0.5 * v * wave, hw = (v, m) => w * 1.3 * Math.pow(1 - v, 0.72) * (0.84 + 0.34 * sin(Math.min(1, v * 1.7) * Math.PI)) * (1 + (0.5 * saw(v * (h > 20 ? 2.4 : 1.6) - T * 2.6 + sd + m * 0.23) - 0.2) * wave * Math.min(1, v * 5));
+    for (const [i, k] of [[from, 1], [from + 1, 0.77], [from + 2, 0.52], [from + 3, 0.27]]) {
+      const H = h * (0.3 + 0.7 * k), L = [], R = []; for (let j = 0; j < n; j++) { const v = j / n, f = v * H / h, c = cx(f), q = hw(v, 0) * k, e = hw(v, 2) * k; L.push(c - q, y - v * H); R.push(c + e, y - v * H); }
+      const o = [x + w * 0.5 * k, y + w * 0.22 * k, x - w * 0.5 * k, y + w * 0.22 * k, ...L, cx(H / h), y - H]; for (let j = n - 1; j >= 0; j--) o.push(R[j * 2], R[j * 2 + 1]); flow(g, o, P[Math.min(5, i)]);
+    }
+    if (h > 17) { const m = sin(sd * 3) > 0 ? 1 : -1, f = fr(T * 1.3 + sd), v0 = 0.22 + 0.3 * f, X = cx(v0) + m * hw(v0, 1) * 0.7, Y = y - h * v0, l = h * 0.3 * (1 - f * 0.5); for (const [c, k] of [[P[from], 1], [P[from + 1], 0.55]]) ribbon(g, [[X - m * w * 0.3, Y + l * 0.35], [X + m * w * 0.4, Y], [X + m * w * 0.75, Y - l * 0.5], [X + m * w * 0.5, Y - l]], u => w * 0.42 * k * (1 - u), c); }
+    if (h > 12) for (let i = 0; i < (h > 24 ? 3 : 2); i++) { const f = fr(T * 1.7 + i * 0.41 + sd), z = w * 0.42 * (1 - f) + 0.2, X = cx(1) + sin(f * 5 + sd + i * 2) * w * 0.7, Y = y - h * (0.8 + 0.55 * f); shard(g, X, Y, z, -Math.PI / 2 + sin(f * 4 + i) * 0.5, P[from]); shard(g, X, Y + z * 0.3, z * 0.55, -Math.PI / 2 + sin(f * 4 + i) * 0.5, P[from + 2]); }
+  }
+  // Tuschebögen: vier schwarze Sicheln mit Glutkante rasen um die Mitte nach außen
+  const inkArcs = (g, x, y, R, p, a0, k = 0.62, n = 4) => { const e = ease(p), rr = R * (0.55 + 0.75 * e), f = 1 - p; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + e * 2.2, T = []; for (let j = 0; j <= 10; j++) { const v = j / 10; T.push([x + cos(a + v * 1.25) * rr * (0.9 + 0.16 * v), y + sin(a + v * 1.25) * rr * (0.9 + 0.16 * v) * k]); } const w = u => R * 0.13 * f * Math.sin(cl(u, 0.02, 0.98) * Math.PI); ribbon(g, T, u => w(u) * 1.35, RAMP.fire[2]); ribbon(g, T, w, INK); } };
   function tongue(g, x, y, h, w, sw, P, from = 1) {
-    if (h < 0.6) return;
+    if (h < 0.6) return; if (P === RAMP.fire && h > 5 && !lite && licks < 60) { licks++; return lick(g, x, y, h, w, sw, P, from); }
     for (const [i, k] of [[from, 1], [from + 1, 0.76], [from + 2, 0.52], [from + 3, 0.28]]) { const H = h * (0.35 + 0.65 * k), W = w * k, S = sw * k; g.fillStyle = P[Math.min(5, i)]; g.beginPath(); g.moveTo(x - W, y); g.bezierCurveTo(x - W * 1.25, y - H * 0.45, x - W * 0.1 + S * 0.3, y - H * 0.55, x + S, y - H); g.bezierCurveTo(x + W * 0.45 + S * 0.5, y - H * 0.55, x + W * 1.3, y - H * 0.35, x + W, y); g.quadraticCurveTo(x, y + W * 0.75, x - W, y); g.fill(); }
   }
   // Eiskristall: heller Schliff links, dunkler rechts, Glanzkante; lean = Neigung zur Seite
@@ -78,6 +93,10 @@
     const e = ease(cl(p / 0.28)), n = r > 16 ? 13 : 8, L = [];
     if (p < 0.5) glow(g, x, y - r * 0.3, r * (1.5 + e), P[2], 0.75 * (1 - p / 0.5), r * (1.2 + e * 0.7));
     for (let i = 0; i < n; i++) { const u = Math.sqrt((i + 0.4) / n), a = i * 2.4 + sd, h = h1(i, sd); L.push([x + cos(a) * r * 0.72 * u * e, y - r * 0.28 + sin(a) * r * 0.46 * u * e - Math.pow(p, 1.4) * r * (0.55 + h * 0.8), r * (0.3 + 0.2 * h) * (0.45 + 0.75 * e) * (1 - Math.pow(cl((p - 0.3) / 0.7), 1.3) * (0.7 + 0.3 * h)), 1.12 - p * 1.55 - u * 0.24 + h * 0.12]); }
+    if (P === RAMP.fire && r > 8 && p < 0.72) { // Feuer: Tuschebögen und Flammenspitzen brechen nach allen Seiten aus dem Ballen
+      const q = p / 0.72, m = r > 16 ? 11 : 7, cy = y - r * 0.28; if (r > 12) inkArcs(g, x, cy, r * 1.25, q, sd);
+      for (let i = 0; i < m; i++) { const a = i / m * TAU + sd, h = r * (0.85 + 0.6 * h1(i, sd)) * sin(cl(q * 1.15 + 0.12) * Math.PI); if (h < 3) continue; g.save(); g.translate(x + cos(a) * r * 0.42 * e, cy + sin(a) * r * 0.3 * e); g.rotate(a + Math.PI / 2); tongue(g, 0, 0, h, r * 0.17 + 1, sin(i * 2.7) * r * 0.25, P); g.restore(); }
+    }
     // vier Hitzestufen, die kühlste zuerst: Ballen einer Stufe verschmelzen zu einer Wolke
     const smk = P === RAMP.dragon ? ['#1a1030', '#33245a', '#54408a'] : SMOKE;
     for (const [lo, hi, Q] of [[-9, 0.2, smk], [0.2, 0.46, [P[0], P[1], P[2]]], [0.46, 0.74, [P[1], P[2], P[3]]], [0.74, 9, [P[3], P[4], P[5]]]]) {
@@ -85,6 +104,7 @@
       al(g, hi === 0.2 ? 0.62 * cl((1 - p) * 2.4) : 1, () => { for (const [bx, by, s] of B) dot(g, bx, by, s, Q[0]); for (const [bx, by, s] of B) dot(g, bx - s * 0.1, by - s * 0.15, s * 0.82, Q[1]); B.forEach(([bx, by, s], i) => { if (i % 3 !== 1) dot(g, bx - s * 0.2, by - s * 0.3, s * 0.46, Q[2]); }); });
     }
     if (p < 0.16) { const f = 1 - p / 0.16; dot(g, x, y - r * 0.3, r * 0.75 * f + r * 0.2, P[5], r * 0.55 * f + r * 0.15); star(g, x, y - r * 0.3, r * 1.7 * (0.5 + 0.5 * f), P[5], sd, 6, 0.2, 0.7); }
+    if (P === RAMP.fire && r > 8) for (let i = 0; i < 9; i++) { const f = cl(p * 1.25 - h1(i, 8) * 0.25); if (f <= 0 || f >= 1) continue; const a = i * 2.4 + sd, X = x + cos(a) * r * (0.5 + f * 0.9), Y = y - r * 0.4 + sin(a) * r * 0.5 - f * f * r * 1.3, z = (1 - f) * (1.4 + r * 0.07); shard(g, X, Y, z, -Math.PI / 2 + cos(a) * 0.7, P[2]); shard(g, X, Y, z * 0.55, -Math.PI / 2 + cos(a) * 0.7, P[4]); }
     al(g, 1 - p, () => { ring(g, x, y, r * (0.35 + ease(p) * 1.05), r * (0.35 + ease(p) * 1.05) * 0.58, 2.6 * (1 - p), P[3]); ring(g, x, y, r * (0.2 + ease(p) * 0.95), r * (0.2 + ease(p) * 0.95) * 0.58, 1.1 * (1 - p), P[5]); });
   }
   const dropShape = (g, x, y, r, a, P) => { const ux = cos(a), uy = sin(a), s = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - ux * r * 2.3 * k, y - uy * r * 2.3 * k); g.quadraticCurveTo(x - ux * r * 0.6 - uy * r * k, y - uy * r * 0.6 + ux * r * k, x - uy * r * k, y + ux * r * k); g.arc(x, y, r * k, a + Math.PI / 2, a - Math.PI / 2, true); g.quadraticCurveTo(x - ux * r * 0.6 + uy * r * k, y - uy * r * 0.6 - ux * r * k, x - ux * r * 2.3 * k, y - uy * r * 2.3 * k); g.fill(); }; s(1.18, P[0]); s(1, P[2]); s(0.66, P[3]); dot(g, x + uy * r * 0.35 - ux * r * 0.1, y - Math.abs(ux) * r * 0.38, r * 0.26, P[5]); };
@@ -101,7 +121,12 @@
     // Schweif auf der echten Flugbahn; wob = Schlängeln quer dazu
     const tail = (len, n = 10, wob = 0, ph = 0, fq = 5) => { const o = [], s = Math.min(p, len / L); for (let i = 0; i <= n; i++) { const u = i / n, [a, c] = at(p - s * u), w = sin(u * fq - t * 26 + ph) * wob * u; o.push([a - uy * w, c + ux * w]); } return o; }, thin = w => u => w * Math.pow(1 - u, 0.8);
     switch (f.k) {
-      case 'fire': glow(g, x, y, 15, P[2], 0.8); ribbon(g, tail(27, 10, 3.6, 0), thin(4.6), P[1]); ribbon(g, tail(23, 10, 4.4, 2.2), thin(3.6), P[2]); ribbon(g, tail(17, 10, 3, 4), thin(2.7), P[3]); dot(g, x, y, 5, P[1]); dot(g, x + ux * 0.6, y + uy * 0.6, 4.1, P[2]); dot(g, x + ux, y + uy, 3, P[3]); dot(g, x + ux * 1.4, y + uy * 1.4, 1.9, P[5]); break;
+      case 'fire': { // Feuerball mit flatterndem Flammenschweif, Fetzen bleiben zurück
+        glow(g, x, y, 20, P[2], 0.9); ribbon(g, tail(34, 11, 5, 1), thin(5.6), P[0]); ribbon(g, tail(31, 11, 5, 1), thin(4.6), P[1]);
+        g.save(); g.translate(x, y); g.rotate(an - Math.PI / 2); for (const [o, h, k] of [[-3.4, 17, 2.6], [3.4, 19, 2.6], [0, 27, 5]]) tongue(g, o, 1, h, k, sin(t * 21 + o) * 5, P); g.restore();
+        for (let i = 0; i < 4; i++) { const q = p - (15 + i * 8) / L, f = fr(t * 2 + i * 0.3); if (q > 0) { const [a, c] = at(q); shard(g, a + sin(i * 3 + t * 9) * 5, c - f * 5, 2 * (1 - f * 0.6), an + Math.PI, i % 2 ? P[2] : P[3]); } }
+        dot(g, x, y, 6, P[1]); dot(g, x + ux * 0.6, y + uy * 0.6, 5, P[2]); dot(g, x + ux * 1.2, y + uy * 1.2, 3.8, P[4]); dot(g, x + ux * 1.6, y + uy * 1.6, 2.4, P[5]); g.strokeStyle = P[5]; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y, 6.6, an - 0.9, an + 0.9); g.stroke(); }
+        break;
       case 'water': glow(g, x, y, 12, P[2], 0.4); ribbon(g, tail(24, 10, 2.2, 0, 7), thin(3), P[1]); ribbon(g, tail(18, 10, 2.2, 0.6, 7), thin(1.7), P[3]); dropShape(g, x, y, 4.1 + sin(t * 30) * 0.3, an, P); for (let i = 0; i < 3; i++) { const q = p - (13 + i * 7) / L; if (q > 0) { const [a, c] = at(q); dot(g, a + sin(i * 4 + t * 14) * 2.4, c + 2 + i, 1.5 - i * 0.28, P[3]); } } break;
       case 'grass': { const T = tail(22, 9, 3, sd); ribbon(g, T, thin(1.6), P[1]); ribbon(g, T, thin(0.7), P[4]); leaf(g, x, y, 6.2, t * 22 + sd, P); if (!d.volley) for (let i = 1; i < 3; i++) { const q = p - i * 9 / L; if (q > 0) { const [a, c] = at(q); leaf(g, a + sin(t * 17 + i * 2) * 4, c + cos(t * 15 + i * 2) * 3, 3.2, t * 18 + i, P); } } break; }
       case 'electric': { const k = Math.floor(t * 24), T = at(Math.max(0, p - 26 / L)); glow(g, x, y, 16, P[2], 0.75); bolt(g, T[0], T[1], x, y, sd + k, 1.1, P, 1, 0.9); for (let i = 0; i < 3; i++) { const a = h1(k, i) * TAU; bolt(g, x, y, x + cos(a) * 9, y + sin(a) * 9, k + i * 7, 0.6, P, 0); } dot(g, x, y, 3.8, P[2]); dot(g, x, y, 2.6, P[4]); dot(g, x, y, 1.6, '#ffffff'); break; }
@@ -232,7 +257,9 @@
       const g = A.ctx, P = C(s.k), x = s.x, y = s.y, r = s.r || 12, e = ease(p), inv = 1 - p, R = r * (0.2 + 0.95 * e), n = 24;
       glow(g, x, y, r * 1.6, P[2], 0.6 * inv, r); al(g, inv, () => { ring(g, x, y, R, R * 0.6, 5 * inv, P[1]); ring(g, x, y, R * 0.97, R * 0.58, 2.6 * inv, P[3]); });
       if (p < 0.3) { const f = 1 - p / 0.3; dot(g, x, y - 4, r * 0.6 * f, P[4], r * 0.4 * f); dot(g, x, y - 4, r * 0.38 * f, P[5], r * 0.26 * f); }
-      for (const front of [0, 1]) for (let i = 0; i < n; i++) { const a = i / n * TAU + s.seed, S = sin(a); if ((S >= 0) !== !!front) continue; const h = r * (0.34 + 0.24 * h1(i, s.seed)) * inv * Math.min(1, p * 7) * (0.8 + 0.2 * sin(t * 34 + i * 2)); tongue(g, x + cos(a) * R, y + S * R * 0.6, h, 1.6 + r * 0.055, cos(a) * h * 0.5, P); }
+      const hot = P === RAMP.fire; if (hot && p < 0.8) inkArcs(g, x, y - 2, r * 1.05, p / 0.8, s.seed, 0.6, 5);
+      if (hot) for (let i = 0; i < 11; i++) { const a = i / 11 * TAU - s.seed, S = sin(a), Q = R * 0.55, h = r * 0.5 * Math.pow(inv, 1.6) * Math.min(1, p * 7); tongue(g, x + cos(a) * Q, y + S * Q * 0.6, h, 1.4 + r * 0.05, -cos(a) * h * 0.3, P); }
+      for (const front of [0, 1]) for (let i = 0; i < n; i++) { const a = i / n * TAU + s.seed, S = sin(a); if ((S >= 0) !== !!front) continue; const h = r * (hot ? 0.46 : 0.34) * (1 + 0.7 * h1(i, s.seed)) * inv * Math.min(1, p * 7) * (0.8 + 0.2 * sin(t * 34 + i * 2)); tongue(g, x + cos(a) * R, y + S * R * 0.6, h, 1.6 + r * 0.055, cos(a) * h * 0.5, P); }
     },
     jaws: jaws(false), fangs: jaws(true),
     stormBolt: skyBolt(false), bolt: skyBolt(false), thunder: skyBolt(true),
@@ -269,7 +296,13 @@
       const hw = (k, sd) => x => { const u = (x - START) / L; return Math.max(0.2, (1.8 + u * W) * f * k + (sin(x * 0.27 - t * 34 + sd) * 1.9 + sin(x * 0.52 - t * 47 + sd * 2.3) * 1.2) * (0.25 + u) * k); };
       for (let i = 0; i < 4; i++) glow(g, tail + (head - tail) * (0.2 + i * 0.25), 0, W * 1.9, P[2], 0.32 * f);
       for (let i = 0; i < 9; i++) { const q = fr(t * 2.6 + i * 0.37), x = START + q * L, sg = i % 2 ? 1 : -1; if (x < tail || x > head) continue; const b = (1.8 + q * W) * f * 0.75, l = 5 + q * 7; ribbon(g, [[x - 6, sg * b * 0.5], [x, sg * b], [x + l * 0.7, sg * (b + l * 0.42)], [x + l * 0.8, sg * (b + l * 0.85)]], u => (1 - u) * (1.6 + q * 2.2) * f, P[i % 3 ? 1 : 2]); } // abreißende Zungen
+      if (P === RAMP.fire) { // Feuerfächer an der Spitze, Tuschekontur, Feuerspirale um den Strahl
+        const H = Math.sin(cl(p * 1.25 + 0.05) * Math.PI); for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.3; g.save(); g.translate(head - 8, 0); g.rotate(a + Math.PI / 2); tongue(g, 0, 0, W * (1.5 + 0.9 * h1(i, 4)) * H, W * 0.3 + 0.8, sin(t * 15 + i * 2) * 5, P); g.restore(); }
+        jet(g, tail, head + 1.5, hw(1.24, 0), P[0], 14);
+      }
       for (const [c, k, sd] of [[P[1], 1.12, 0], [P[2], 0.92, 1.7], [P[3], 0.64, 3.1], [P[4], 0.4, 4.6], [P[5], 0.18, 6]]) jet(g, tail, head - (1 - k) * 9, hw(k, sd), c, 14);
+      if (P === RAMP.fire) { for (const z of [0, Math.PI]) { const T = []; for (let x = Math.max(tail, START); x <= head - 6; x += 4) { const b = hw(0.95, 0)(x); T.push([x, sin(x * 0.16 - t * 30 + z) * b]); } if (T.length > 3) { al(g, 0.75, () => ribbon(g, T, u => 1.7 * f * sin(cl(u, 0.03, 0.97) * Math.PI), z ? P[2] : P[1])); } }
+        for (let i = 0; i < 8; i++) { const q = fr(t * 1.9 + i * 0.27), x = START + q * L * 1.05; if (x < tail || x > head + 8) continue; const m = i % 2 ? 1 : -1, y = m * (4 + q * W * 1.5); shard(g, x, y, 2.3 * (1 - q * 0.4) * f, m * 0.5, P[2]); shard(g, x, y, 1.2 * (1 - q * 0.4) * f, m * 0.5, P[4]); } }
       if (p < 0.5) { const m = 1 - p; dot(g, START, 0, 4.4 * m, P[3]); dot(g, START, 0, 2.8 * m, P[5]); }
     }),
     beamHyper: (A, s, t, p) => along(A.ctx, s, L => { // Energiestrahl: heller Kern, Ringe rasen nach vorn, Stränge winden sich darum
@@ -329,7 +362,20 @@
     for (let i = 0; i < n; i++) { const u = i / (n - 1), rr = r * (0.42 + 0.5 * Math.pow(u, 1.25)), hy = H * u * life, sw = sin(t * 3 + u * 3) * 3.4 * u, a = t * (8.4 - u * 2.6) + i * 1.15; const cover = !under && u > 0.12 && u < 0.72; for (let k = 0; k < 2; k++) { if (cover && k && !o.dense) continue; const Q = o.cols[(i + k) % o.cols.length], w = o.w * (0.65 + 0.5 * u) * (cover ? o.dense ? 0.62 : 0.55 : 1); for (const [c, m, d] of [[Q[0], 1.3, 0], [Q[1], 0.9, 0.12], [Q[2], 0.4, 0.3]]) al(g, o.a * life * (cover ? 0.8 : 1), () => halfArc(g, x + sw, y - hy, rr, rr * 0.36, a + k * Math.PI + d, 2.5 - d, w * m, c, under)); } }
   }
   const F = RAMP.fire, D = RAMP.dragon, zone = {
-    zFire: (A, z, t, life, under) => { if (under) glow(A.ctx, z.x, z.y - 8, z.r * 1.5, F[1], 0.7 * life, z.r); twister(A, z, t, life, under, { h: 48, n: 13, dense: true, w: 2.9, a: 0.96, floor: '#3a0c08', cols: [[F[1], F[2], F[4]], [F[2], F[3], F[5]]] }); if (!under && Math.random() < 0.5) { const a = Math.random() * TAU; A.part(z.x + cos(a) * z.r * 0.8, z.y - Math.random() * 30, -sin(a) * 40, -35 - Math.random() * 30, 0.6, Math.random() < 0.5 ? F[3] : F[4], 1, -10); } },
+    zFire: (A, z, t, life, under) => { // Feuertornado: Trichter aus Flammen, Feuerbänder klettern spiralförmig hinauf, Zungen an Fuß und Krone
+      const g = A.ctx, { x, y, r } = z, H = 56 * life, few = lite || licks > 40, NB = few ? 3 : 5, rr = u => r * (0.4 + 0.58 * Math.pow(u, 1.2)), sw = u => sin(t * 3.2 + u * 3.4) * 4.2 * u, sd = z.t0 * 7;
+      if (under) {
+        shade(g, x, y, r * 1.3, '#2a0608', 0.85 * life, r * 0.8); glow(g, x, y - H * 0.4, r * 1.7, F[2], 0.55 * life, H * 0.9);
+        for (const [c, k, al0] of [[F[0], 1.1, 0.75], [F[1], 1, 0.9], [F[2], 0.8, 0.85], [F[3], 0.52, 0.8]]) { const L = [], R = [], N = few ? 14 : 26; for (let i = 0; i <= N; i++) { const u = i / N, w = rr(u) * k, z = 7.5 * (0.35 + u) * k, cx = x + sw(u); L.push(cx - w - z * saw(u * 4.2 - t * 3.1 + sd), y + 2 - H * u); R.push(cx + w + z * saw(u * 4.2 - t * 2.7 + sd + 0.45), y + 2 - H * u); } const o = [...L]; for (let i = N; i >= 0; i--) o.push(R[i * 2], R[i * 2 + 1]); al(g, al0 * life, () => flow(g, o, c)); }
+      }
+      for (const [N, u, h, w] of [[7, 0.03, 13, 3.6], [7, 0.86, 26, 5.2]]) for (let i = 0; i < N; i++) { const a = t * (u > 0.5 ? 5 : 6.5) + i / N * TAU, S = sin(a); if ((S < 0) !== under) continue; tongue(g, x + sw(u) + cos(a) * rr(u) * 1.02, y - H * u + S * rr(u) * 0.36, h * life * (0.75 + 0.5 * h1(i, 3)), w, cos(a) * 6 - S * 4, F); }
+      for (let i = 0; i < NB; i++) { // Bänder: q läuft vom Fuß zur Krone
+        const a0 = t * 8.4 + i / NB * TAU, B = []; let T = [], U = []; for (let j = 0; j <= 24; j++) { const q = j / 24, a = a0 + q * 8.2, S = sin(a); if ((S < 0) === under) { T.push([x + sw(q) + cos(a) * rr(q), y - H * q + S * rr(q) * 0.36]); U.push(q); } else if (T.length) { B.push([T, U]); T = []; U = []; } } if (T.length) B.push([T, U]);
+        for (const [T2, V] of B) { if (T2.length < 3) continue; const q0 = V[0], q1 = V[V.length - 1], mid = (q0 + q1) / 2, w = u => (1.7 + 3.1 * mid) * Math.pow(sin(cl(q0 + (q1 - q0) * u, 0.02, 0.98) * Math.PI), 0.6) * Math.min(1, u * 5 + 0.15, (1 - u) * 5 + 0.15) * (under ? 1 : mid > 0.12 && mid < 0.7 ? 0.72 : 1); al(g, life * (under ? 1 : 0.92), () => { ribbon(g, T2, u => w(u) * 1.35, F[1]); ribbon(g, T2, w, F[i % 2 ? 2 : 3]); ribbon(g, T2, u => w(u) * 0.42, F[i % 2 ? 3 : 4], u => -w(u) * 0.3); }); }
+      }
+      if (!under) for (let i = 0; i < 7; i++) { const f = fr(t * 0.9 + i * 0.143), a = t * 6 + i * 2.4 + f * 5, q = rr(f) * (1.05 + f * 0.35); al(g, life * sin(f * Math.PI), () => { const X = x + cos(a) * q, Y = y - H * 1.25 * f + sin(a) * q * 0.36; shard(g, X, Y, 2.5 * (1.1 - f * 0.5), a + 1.9, F[2]); shard(g, X, Y, 1.3, a + 1.9, F[4]); }); }
+      if (!under && Math.random() < 0.5) { const a = Math.random() * TAU; A.part(x + cos(a) * r * 0.8, y - Math.random() * 40, -sin(a) * 45, -35 - Math.random() * 35, 0.6, Math.random() < 0.5 ? F[3] : F[4], 1, -10); }
+    },
     zDragon: (A, z, t, life, under) => { if (under) glow(A.ctx, z.x, z.y - 8, z.r * 1.5, D[2], 0.6 * life, z.r); twister(A, z, t, life, under, { h: 48, w: 3, a: 0.94, floor: '#160838', cols: [[D[0], D[1], D[2]], ['#a83a14', D[3], D[4]]] }); if (!under && Math.random() < 0.45) { const a = Math.random() * TAU; A.part(z.x + cos(a) * z.r * 0.8, z.y - Math.random() * 34, -sin(a) * 45, -30 - Math.random() * 25, 0.55, Math.random() < 0.5 ? D[2] : D[4], 1, -10); } },
     zWind: (A, z, t, life, under) => { const g = A.ctx; twister(A, z, t, life, under, { h: 50, w: 2.2, a: 0.72, floor: '#4a4658', cols: [['#8f96b4', '#ccd4ea', '#ffffff'], ['#a8b0cc', '#e6ecfa', '#ffffff']] }); for (let i = 0; i < 9; i++) { const a = t * (5 + i % 3) + i * 2.4, S = sin(a); if ((S < 0) !== under) continue; const u = fr(t * 0.45 + i * 0.13), rr = z.r * (0.45 + 0.55 * u), X = z.x + cos(a) * rr, Y = z.y - u * 48 + S * rr * 0.36; al(g, life * sin(u * Math.PI), () => i % 3 ? dot(g, X, Y, 1.2, '#cfc6b8') : leaf(g, X, Y, 3, a * 2, RAMP.grass)); } if (under) for (let i = 0; i < 6; i++) { const q = fr(t * 1.2 + i / 6), a = i * 1.05 + t; al(g, 0.4 * life * (1 - q), () => dot(g, z.x + cos(a) * z.r * (0.5 + q * 0.6), z.y + sin(a) * z.r * 0.6 * (0.5 + q * 0.6), 3 + q * 4, '#a9a2b6', 2 + q * 2)); } },
     zWhirl: (A, z, t, life, under) => { // Strudel am Boden, Schaumarme laufen in die Mitte, Wasser steigt am Rand hoch
@@ -356,7 +402,8 @@
     const g = A.ctx, P = RAMP[pal], fx = x - 50 * (1 - q), fy = y - 190 * (1 - q), l = Math.hypot(50, 190), ux = 50 / l, uy = 190 / l, sh = 3 + q * 9;
     al(g, 0.45, () => dot(g, x, y + 1, sh, '#000000', sh * 0.42)); glow(g, x, y, sh * 2, P[2], 0.5 * q, sh);
     const T = (len, wob, ph) => { const r = []; for (let i = 0; i <= 14; i++) { const u = i / 14, w = sin(u * 8 - t * 30 + ph) * wob * u; r.push([fx - ux * len * u - uy * w, fy - uy * len * u + ux * w]); } return r; }, th = w => u => w * Math.pow(1 - u, 0.75) * (0.82 + 0.18 * cos(u * 9));
-    glow(g, fx, fy, 24, P[2], 0.9); ribbon(g, T(74, 5, 0), th(7.6), P[1]); ribbon(g, T(62, 6, 2), th(6), P[2]); ribbon(g, T(46, 5, 4), th(4.4), P[3]); ribbon(g, T(28, 3, 1), th(2.8), P[5]);
+    glow(g, fx, fy, 24, P[2], 0.9); if (pal === 'fire') { ribbon(g, T(86, 6, 0), th(9.4), P[0]); g.save(); g.translate(fx, fy); g.rotate(Math.atan2(uy, ux) - Math.PI / 2); for (const [o, h, w] of [[-7, 24, 3.4], [7, 27, 3.4], [-3, 38, 4], [4, 34, 4]]) tongue(g, o, 3, h, w, o * 0.9 + sin(t * 19 + o) * 4, P); g.restore(); for (let i = 0; i < 5; i++) { const f = fr(t * 2.2 + i * 0.2), D0 = 26 + f * 62, X = fx - ux * D0 + sin(i * 3 + t * 8) * 9, Y = fy - uy * D0; shard(g, X, Y, 3 * (1 - f * 0.7), -Math.PI / 2, i % 2 ? P[2] : P[3]); } }
+    ribbon(g, T(74, 5, 0), th(7.6), P[1]); ribbon(g, T(62, 6, 2), th(6), P[2]); ribbon(g, T(46, 5, 4), th(4.4), P[3]); ribbon(g, T(28, 3, 1), th(2.8), P[5]);
     dot(g, fx, fy, 8, P[2]); dot(g, fx + ux, fy + uy, 6.8, P[4]); stone(g, fx + ux * 0.5, fy + uy * 0.5, 4.6, t * 9, 5); g.strokeStyle = P[5]; g.lineWidth = 1.4; g.beginPath(); g.arc(fx, fy, 8.4, Math.atan2(uy, ux) - 1, Math.atan2(uy, ux) + 1); g.stroke();
     if (Math.random() < 0.6) A.part(fx + (Math.random() - 0.5) * 8, fy - 5, (Math.random() - 0.5) * 34, -14 - Math.random() * 20, 0.4, Math.random() < 0.5 ? P[3] : P[4], 1, 40);
   };
@@ -373,5 +420,5 @@
     if (left < 0.1) { dot(g, x, y, s * 1.15, '#ffffff'); al(g, left * 10, () => ring(g, x, y, s + (0.1 - left) * 170, (s + (0.1 - left) * 170) * 0.8, 1.6, '#ffffff')); }
   }
 
-  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, bolt, blast, dropShape, bubble, stone, orb, along, twister }, set lite(v) { lite = v; }, get lite() { return lite; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
+  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, bolt, blast, dropShape, bubble, stone, orb, along, twister, shard, inkArcs, INK, saw }, set lite(v) { lite = v; }, get lite() { return lite; }, begin() { licks = 0; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
 })(typeof self !== 'undefined' ? self : this);
