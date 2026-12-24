@@ -115,7 +115,7 @@ psychic: [
   ['psyBlade', 5, /psycho cut|psyblade|sword|blade|slash|psychoklinge|klinge|schwert|schlitzer/, x => req(x.blade && (x.humanoid || x.sword))],
   ['sludgeP', 5, /sludge|poison|acid|toxic|smog|gas|venom|gunk shot|belch|spit|mud|slime|mülltreffer|schleim|rülpser|matsch|gift|säure/, x => req(x.poison && !x.fairy, x.ghost ? -1.2 : .8)],
   ['venomFangP', 5.2, /poison fang|bite|fang|crunch|giftzahn|biss/, x => req(x.poison && x.bite && !x.ghost)],
-  ['mirrorBubble', 7, /mirror|reflect|magic coat|counter|barrier|bubble|spiegel|konter|barriere|blase/, x => req(/^(wobbuffet|wynaut|mr-mime|mime-jr|espeon|natu|xatu)$/.test(x.id))],
+  ['phantomRift', NO], ['mirrorBubble', 7, /mirror|reflect|magic coat|counter|barrier|bubble|spiegel|konter|barriere|blase/, x => req(/^(wobbuffet|wynaut|mr-mime|mime-jr|espeon|natu|xatu)$/.test(x.id))],
 ],
 fighting: [
   ['s1', 2.6, /rock throw|rock blast|smack down|mud slap|mud shot|steinwurf|lehmschelle|felswurf/, x => (x.rock || x.ground ? 1.6 : -.6) + .6 * n(x.small)],
@@ -178,7 +178,7 @@ dragon: [
   ['v4', 3.2, /flamethrower|breath|burst|hyper beam|flare|fusion|flammenwurf|odem|strahl/, x => .6 * n(x.heavy) + .4 * n(x.legend)],
   ['v5', 2.8, /outrage|rage|thrash|fury|wutanfall|raserei|zorn/, x => .7 * n(x.claw) + .4 * n(x.bite)],
   ['tailSweep', 4.6, /dragon tail|tail|slam|sweep|drachenrute|schweif/, x => req(x.tail && !x.snake || x.snake && x.heavy)],
-  ['skyDive', 4.8, /fly\b|dive|sky|dragon ascent|dual wingbeat|flug|sturz|zenit/, x => req(x.wing)],
+  ['phantomRift', NO], ['skyDive', 4.8, /fly\b|dive|sky|dragon ascent|dual wingbeat|flug|sturz|zenit/, x => req(x.wing)],
 ],
 normal: [
   ['s1', 3.2, /swift|star|sterne|stern/, x => 1.2 * n(x.small) + n(x.baby) + 1.4 * n(x.fairy) + .8 * n(x.lunar)],

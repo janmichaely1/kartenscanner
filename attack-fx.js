@@ -167,7 +167,48 @@
     if (on) { glow(g, x, y - 5, r * 1.5, P[2], 0.85 * inv, r * 1.1); bolt(g, x0, top, x, y - 3, s.seed + (p < 0.3 ? 0 : k), (big ? 3 : 1.6) * (1 - p * 0.7), P, big ? 4 : 2, p < 0.34 ? 1 : 0.6); }
     if (p < 0.28) { const f = 1 - p / 0.28; dot(g, x, y - 3, (big ? 9 : 5) * f, '#ffffff', (big ? 6 : 3.4) * f); star(g, x, y - 4, (big ? 24 : 13) * f, P[4], s.seed, 6, 0.14, 0.6); }
   };
+  // ---- Schemenriss (Giratina) ---- Ideen aus den Vorschauen „Dark Spell Effect“ (pimen: schwarze Schemen mit Magenta-Rand, Rautensplitter, schwarze Sichel mit weißer Schneide) und „PVFX Foundry“ (Risse, die aufklappen und zufallen)
+  const PH = ['#0c0414', '#2c0c48', '#6d1fa6', '#d14bf0', '#ffc4ff', '#ffffff'], RED = ['#6e0c1c', '#a8142a'], CLAW = [PH[2], PH[0], PH[0], PH[1], PH[3], PH[3]]; // CLAW: schwarze Krallen mit schmaler Magenta-Schneide
+  const diamond = (g, x, y, s, c) => star(g, x, y, s, c, 0, 4, 0.55, 0.7);
+  // Riss im Boden: gezackte Linse, L halbe Länge, H halbe Höhe, an Neigung, o = wie weit offen
+  function gash(g, x, y, L, H, an, o, t, sd) {
+    if (o < 0.03) return; const ca = cos(an), sa = sin(an), shape = (k, j) => { const p = [], n = 9; for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const u = (s < 0 ? i : n - i) / n * 2 - 1, z = (h1(i + s * 20, sd) - 0.5) * j, a = u * L * k * (0.7 + 0.3 * o), b = s * H * k * o * Math.pow(1 - u * u, 0.7) * (0.8 + z) + sin(t * 9 + i * 1.7 + s) * 0.35; p.push(x + ca * a - sa * b, y + (sa * a + ca * b) * 0.8); } return p; };
+    glow(g, x, y, L * 1.5, PH[3], 0.55 * o, H * 2.6); poly(g, shape(1.34, 1.1), PH[1]); poly(g, shape(1.17, 1), PH[3]); poly(g, shape(1.06, 0.9), PH[4]); poly(g, shape(1, 0.9), PH[0]);
+    for (let i = 0; i < 3; i++) { const u = -0.55 + i * 0.5, v = sin(t * 5 + i * 2.1) * 0.2, T = []; for (let j = 0; j <= 5; j++) { const q = j / 5, a = (u + q * 0.42) * L * 0.8, b = (v + (i - 1) * 0.28 + sin(q * 5 + t * 6 + i) * 0.1) * H * o; T.push([x + ca * a - sa * b, y + (sa * a + ca * b) * 0.8]); } ribbon(g, T, q => 1.05 * sin(cl(q, 0.05, 0.95) * Math.PI) * o, RED[i % 2]); } // dunkelrote Striche in der Schwärze
+    for (let i = 0; i < 7; i++) { const u = (i + 0.5) / 7 * 2 - 1, h = (6 + 7 * h1(i, sd)) * o * (1 - u * u * 0.6) * (0.75 + 0.25 * sin(t * 13 + i * 2)), X = x + ca * u * L * 0.8, Y = y + sa * u * L * 0.64, T = []; for (let j = 0; j <= 5; j++) { const q = j / 5; T.push([X + sin(q * 4 + t * 8 + i) * 2.2 * q, Y - h * q]); } al(g, 0.9, () => { ribbon(g, T, q => 2.2 * (1 - q), PH[1]); ribbon(g, T, q => 1.3 * (1 - q), PH[0]); }); } // Schemen steigen auf
+  }
+  const gashAn = c => Math.atan2(c.uy, c.ux) + Math.PI / 2 > Math.PI / 2 ? 0.28 : -0.28;
+  // Aufreißen (0,75 s): zwei Klauenhiebe in den Boden, danach klafft der Riss auf
+  function tear(A, c, t, p) {
+    const g = A.ctx, x = c.ax + c.ux * 21, y = c.ay + c.uy * 16 + 2, sd = c.seed || 0, m = c.ux < 0 ? -1 : 1, o = p < 0.24 ? 0 : p < 0.56 ? 0.3 * ease(cl((p - 0.24) / 0.12)) : 0.3 + 0.7 * ease(cl((p - 0.56) / 0.3));
+    shade(g, x, y, 30, PH[0], 0.75 * cl(p * 3), 15);
+    al(g, cl((p - 0.24) * 6), () => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + sd, T = []; for (let j = 0; j <= 5; j++) { const q = j / 5, R = 8 + q * (14 + 9 * h1(i, sd)) * cl((p - 0.24) * 2.2); T.push([x + cos(a + (h1(i * 7 + j, sd) - 0.5) * 0.5) * R, y + sin(a + (h1(i * 7 + j, sd) - 0.5) * 0.5) * R * 0.55]); } ribbon(g, T, q => 1.3 * (1 - q), PH[0]); ribbon(g, T, q => 0.5 * (1 - q), i % 3 ? PH[3] : RED[1]); } }); // Sprünge im Boden
+    gash(g, x, y, 21, 8.5, gashAn(c), o, t, sd);
+    for (const [s0, dir] of [[0.08, m], [0.4, -m]]) { const q = (p - s0) / 0.34; if (q <= 0 || q >= 1) continue; for (let i = 0; i < 3; i++) { const d = i * 0.06, head = ease(cl((q - d) / 0.42)), end = Math.pow(cl((q - d - 0.36) / 0.55), 1.3), O = (i - 1) * 8; smear(g, v => { const b = v * 2 - 1; return [x + dir * b * 21 + O * 0.35, y - 15 + v * 19 + O * 0.75 - (1 - b * b) * 7]; }, 4.6, CLAW, head, end, dir, 14); } if (q > 0.3 && q < 0.6) star(g, x + dir * 15, y + 3, 9 * (1 - (q - 0.3) / 0.3), PH[5], 0.4, 4, 0.14); } // Schattenklauen
+    for (let i = 0; i < 8; i++) { const v = fr(t * 1.5 + i * 0.37), a = i * 2.4, R = p > 0.56 ? (1 - v) * 27 : v * 20; al(g, cl((p - 0.2) * 5) * sin(v * Math.PI), () => diamond(g, x + cos(a) * R, y + sin(a) * R * 0.6 - 5 - sin(v * 3) * 5, 2.3, i % 4 ? (i % 2 ? PH[3] : PH[0]) : RED[1])); }
+    if (Math.random() < 0.5 * p) A.part(x + (Math.random() - 0.5) * 30, y, (Math.random() - 0.5) * 10, -20 - Math.random() * 25, 0.5, Math.random() < 0.6 ? PH[2] : PH[0], 1);
+  }
   const strike = {
+    riftGate: (A, s, t, p) => gash(A.ctx, s.x, s.y, 21, 8.5, 0.28, s.out ? Math.min(1, p * 9) * (p > 0.4 ? 1 - ease((p - 0.4) / 0.6) : 1) : p < 0.4 ? 1.12 : 1.12 * (1 - ease((p - 0.4) / 0.6)), t, s.seed),
+    riftDash: (A, s, t, p) => { // Schattenbahn: schwarzer Schweif mit Magenta-Rand, wenige dunkelrote Striche, Rautensplitter
+      const g = A.ctx, L = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1, el = p * s.dur, q = cl(el / s.rush), fade = cl((el - s.rush) / (s.dur - s.rush)), head = q, tl = Math.max(0, fade * 0.85), nx = -s.uy, ny = s.ux, cy = -12, at = (v, o) => [s.x + s.ux * L * v + nx * o, s.y + cy + s.uy * L * v + ny * o]; if (head - tl < 0.06) return;
+      const T = (o, wob, ph) => { const r = []; for (let i = 0; i <= 16; i++) { const v = tl + (head - tl) * i / 16; r.push(at(v, o + sin(v * 13 - t * 22 + ph) * wob * (1 - v * 0.6))); } return r; }, W = w => u => w * Math.pow(sin(cl(u * 0.96 + 0.02) * Math.PI), 0.55) * (0.45 + 0.55 * u) * (1 - fade * 0.7);
+      al(g, 1 - fade * 0.5, () => {
+        const m = at((head + tl) / 2, 0); glow(g, m[0], m[1], L * 0.5 * (head - tl) + 10, PH[3], 0.5 * (1 - fade), 22);
+        ribbon(g, T(0, 1.6, 0), W(12.5), PH[1]); ribbon(g, T(0, 1.4, 0), W(11.2), PH[3]); ribbon(g, T(0, 1.2, 0), W(9.8), PH[0]);
+        for (const [o, w, c, ph] of [[-5, 0.9, RED[1], 1], [1.5, 1.2, RED[0], 3], [5.5, 0.8, RED[1], 5]]) ribbon(g, T(o * (1 - fade), 1.6, ph), W(w), c);
+        for (const o of [-11, 10.5]) { ribbon(g, T(o, 2.2, o), W(1.5), PH[2]); ribbon(g, T(o, 2.2, o), W(0.6), PH[4]); } // Windkanten
+      });
+      for (let i = 0; i < 13; i++) { const v = (i + 0.5) / 13; if (v > q) continue; const a = cl((el - v * s.rush) / 0.36); if (a >= 1) continue; const sd = i % 2 ? 1 : -1, [X, Y] = at(v, sd * (5 + a * (9 + 9 * h1(i, s.seed)))); al(g, 1 - a, () => { diamond(g, X, Y - a * 6, 3.6 * (1 - a * 0.6), i % 4 === 3 ? RED[1] : PH[3]); diamond(g, X, Y - a * 6, 2.3 * (1 - a * 0.6), PH[0]); }); }
+      if (q < 1 && Math.random() < 0.9) { const h = at(q, (Math.random() - 0.5) * 18); A.part(h[0], h[1], -s.ux * 40 + (Math.random() - 0.5) * 40, -s.uy * 40 - Math.random() * 25, 0.5, [PH[0], PH[2], PH[3]][Math.floor(Math.random() * 3)], 2); }
+    },
+    riftClaw: (A, s, t, p) => { // Klauenhieb: drei Krallenspuren rasen einmal ganz herum
+      const g = A.ctx, x = s.x, y = s.y - 10, a0 = s.seed % TAU, inv = 1 - p, R0 = (s.r || 15) + 8; glow(g, x, y, R0 * 1.7, PH[3], 0.6 * inv, R0 * 1.3);
+      shade(g, x, s.y, R0 * 1.3, PH[0], 0.6 * inv, R0 * 0.7);
+      for (let i = 0; i < 3; i++) { const d = i * 0.05, R = R0 * (1.12 - i * 0.23), head = ease(cl((p - d) / 0.46)), end = Math.pow(cl((p - d - 0.26) / 0.62), 1.25), at = v => { const a = a0 + v * TAU * 0.97; return [x + cos(a) * R, y + sin(a) * R * 0.74]; }; smear(g, at, 7 - i * 1.1, CLAW, head, end, -1, 30); if (head - end > 0.12) { const T = []; for (let j = 0; j <= 14; j++) { const [X, Y] = at(end + (head - end) * j / 14); T.push([x + (X - x) * 1.02, y + (Y - y) * 1.02]); } if (i < 2) ribbon(g, T, u => 0.8 * SM(u), RED[1]); } }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + a0, r = R0 * (0.7 + 1.1 * ease(p)); al(g, inv * 1.4, () => { diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 3.4 * inv, i % 4 ? PH[3] : RED[1]); diamond(g, x + cos(a) * r, y + sin(a) * r * 0.74, 2.1 * inv, PH[0]); }); }
+      if (p > 0.1 && p < 0.4) star(g, x, y, 17 * (1 - (p - 0.1) / 0.3), PH[5], a0, 4, 0.12);
+    },
     spark: (A, s, t, p) => { const g = A.ctx, P = C(s.k); star(g, s.x, s.y, 5 + 9 * (1 - p), P[3], s.seed, 4, 0.2); star(g, s.x, s.y, 3 + 6 * (1 - p), '#ffffff', s.seed, 4, 0.22); },
     boom: (A, s, t, p) => blast(A.ctx, s.x, s.y, s.r || 12, p, C(s.k), s.seed % 6),
     nova: (A, s, t, p) => { // Feuerring: Flammenzungen laufen nach außen, erst die hintere, dann die vordere Hälfte
@@ -315,5 +356,5 @@
     if (left < 0.1) { dot(g, x, y, s * 1.15, '#ffffff'); al(g, left * 10, () => ring(g, x, y, s + (0.1 - left) * 170, (s + (0.1 - left) * 170) * 0.8, 1.6, '#ffffff')); }
   }
 
-  root.AttackFX = { set lite(v) { lite = v; }, get lite() { return lite; }, shot, hit, strike, zone, fall, charge, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
+  root.AttackFX = { set lite(v) { lite = v; }, get lite() { return lite; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
 })(typeof self !== 'undefined' ? self : this);
