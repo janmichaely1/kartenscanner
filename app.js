@@ -1513,10 +1513,12 @@ const ANI_MOTES = [[14, 7, 5.6, -0.4, '#ffe27a'], [27, 5, 6.8, -3.1, '#8ff6ff', 
   [78, 6, 5.4, -4.4, '#9dffc8'], [86, 5, 7.9, -0.9, '#ffe27a', 1], [34, 4, 8.6, -6.3, '#ffffff'], [70, 4, 6.9, -3.8, '#ffc0f4']]; // links %, Größe %, Dauer s, Start s, Farbe, Stern
 const clAniFx = () => '<span class="aniRays"></span><span class="aniGlow"></span><span class="aniPulse"></span>' +
   ANI_MOTES.map(([x, s, t, d, c, st]) => '<i' + (st ? ' class="st"' : '') + ' style="--x:' + x + '%;--s:' + s + '%;--t:' + t + 's;--d:' + d + 's;--c:' + c + '"></i>').join('');
-const clAniLayers = src => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span><span class="aniRing" aria-hidden="true"></span>';
+// Wogen ohne Ruckeln: ein ruhiges und ein fertig verzerrtes Bild blenden ineinander. Verzerrung (SVG-Filter) und Leuchten werden nur einmal gezeichnet, bewegt wird nur per transform und opacity
+const clAniPic = (src, css) => { const im = '<img alt=""' + (css ? ' style="' + css + '"' : '') + ' src="' + src + '">'; return '<span class="aniPic">' + im + '<span class="aniWog">' + im + '</span></span>'; };
+const clAniLayers = src => '<span class="aniClip" aria-hidden="true">' + clAniPic(src) + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span><span class="aniRing" aria-hidden="true"></span>';
 // Team-Porträt im Hub: das Porträt zeigt ohnehin nur das Bild, also lebt das ganze Porträt
-const clAniPortrait = (src, css) => '<span class="aniClip" aria-hidden="true"><img alt="" class="aniPic" style="' + css + '" src="' + src + '">' + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span>';
-const clAniTxt = cls => '<span class="aniTxt' + (cls ? ' ' + cls : '') + '" role="img" aria-label="Animatic">' + [...'Animatic'].map((ch, i) => '<em style="--i:' + i + '">' + ch + '</em>').join('') + '</span>';
+const clAniPortrait = (src, css) => '<span class="aniClip" aria-hidden="true">' + clAniPic(src, css) + clAniFx() + '</span><span class="aniHalo" aria-hidden="true"></span>';
+const clAniTxt = cls => '<span class="aniTxt' + (cls ? ' ' + cls : '') + '" role="img" aria-label="Animatic">' + [...'Animatic'].map((ch, i) => '<em style="--i:' + i + '" data-c="' + ch + '">' + ch + '</em>').join('') + '</span>';
 const clAniNote = o => o && o.ani ? '<br>' + clAniTxt('sm') + '<span class="muted">: ' + (o.id && cur && clIsMew(clPoolMap(cur)[o.id] || {}) ? 'D' : '2 Attacken sofort und d') + 'oppelte Erfahrung für jeden besiegten Gegner.</span>' : '';
 const clAniKicker = (c, o, fresh) => '<div class="aniKicker' + (fresh ? ' reveal' : '') + '"><div class="aniHead">' + clAniTxt('big') + '</div><small>Ein lebendiges Pokémon ist aufgetaucht!</small>' +
   clImg(c, o.shiny, false, true, 'aniBig') + '<small class="aniPerks">2 Attacken sofort · doppelte Erfahrung</small></div>';
@@ -2217,9 +2219,9 @@ $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirg
 function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; reveal = überraschender Auftritt; foot = Knopf, der unten stehen bleibt
   const pop = $('clPop'), wait = clPopHold - Date.now(), all = html + (foot || '');
   if (html && wait > 0) { pop.hidden = true; clEvBg(); clearTimeout(clPopSet.to); clPopSet.to = setTimeout(() => clOn() && clRender(), wait + 20); return; }
-  if (all !== clPopHtml) { pop.innerHTML = html ? '<div class="scr"><div class="ci">' + html + '</div></div>' + (foot ? '<div class="pfoot">' + foot + '</div>' : '') : ''; clPopHtml = all; }
+  const neu = all !== clPopHtml; if (neu) { pop.innerHTML = html ? '<div class="scr"><div class="ci">' + html + '</div></div>' + (foot ? '<div class="pfoot">' + foot + '</div>' : '') : ''; clPopHtml = all; }
   pop.hidden = !html; clEvBg();
-  clPopFit();
+  pop.classList.toggle('ruhe', neu); clPopFit(); pop.classList.remove('ruhe'); // ruhe: neuer Inhalt wird ohne laufende Effekte ausgemessen (viel schneller), danach starten sie
   pop.classList.toggle('reveal', !!(html && reveal));
 }
 // Pop-ups und Info-Fenster ohne Scrollen: Inhalt so groß wie möglich (Zoom). Reicht der Platz nicht, wächst das Fenster:
@@ -2227,11 +2229,12 @@ function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; 
 let clPopLv = 0, clShLv = 0;
 function clZoomFit(el, min, max) { // größter passender Zoom zwischen min und max, sonst 0 (dann steht min)
   const sc = el.querySelector('.scr'), ft = el.querySelector('.pfoot'); if (!sc) return 1;
-  for (let i = Math.round(max * 20), lo = Math.round(min * 20); i >= lo; i--) {
-    const z = i / 20; sc.style.zoom = z; if (ft) ft.style.zoom = z; el.style.setProperty('--cw', Math.min(1, z));
-    if (sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1) return z;
-  }
-  return 0;
+  let last = 0; const fits = i => { const z = last = i / 20; sc.style.zoom = z; if (ft) ft.style.zoom = z; el.style.setProperty('--cw', Math.min(1, z)); return sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1; };
+  let lo = Math.round(min * 20), hi = Math.round(max * 20); // jede Probe rechnet das ganze Layout neu: erst die Enden, dann halbieren statt alle Größen durchzugehen
+  if (fits(hi)) return hi / 20; if (!fits(lo)) return 0;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }
+  if (last !== lo / 20) fits(lo);
+  return lo / 20;
 }
 function clPopFit() {
   const pop = $('clPop'), mid = $('clMid'), X = $('clx'), tr = X.classList.contains('trPick'); /* Trainerwahl scrollt selbst, kein Zoom */ clPopLv = 0; mid.dataset.lv = 0;

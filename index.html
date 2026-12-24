@@ -40,14 +40,14 @@ a{color:var(--acc)}
 <link rel="stylesheet" href="hud.css?v=4">
 </head>
 <body class="hud">
-<!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große) -->
+<!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große). Nicht animieren: das zeichnet jedes Bild neu und lässt Handys hängen, bewegt wird per .aniWog -->
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
   <filter id="aniWarpS" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.07 0.1" numOctaves="1" seed="7"><animate attributeName="baseFrequency" dur="9s" values="0.07 0.1;0.09 0.07;0.06 0.11;0.07 0.1" repeatCount="indefinite"/></feTurbulence>
+    <feTurbulence type="fractalNoise" baseFrequency="0.07 0.1" numOctaves="1" seed="7"></feTurbulence>
     <feDisplacementMap in="SourceGraphic" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
   <filter id="aniWarpL" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.024 0.036" numOctaves="2" seed="3"><animate attributeName="baseFrequency" dur="10s" values="0.024 0.036;0.032 0.026;0.02 0.04;0.024 0.036" repeatCount="indefinite"/></feTurbulence>
+    <feTurbulence type="fractalNoise" baseFrequency="0.024 0.036" numOctaves="2" seed="3"></feTurbulence>
     <feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben nur auf diesem Gerät. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 363</p>
+  <p class="ver">Version 364</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -217,16 +217,22 @@ a{color:var(--acc)}
 
 /* Animatic: das Bild lebt. Normale Karten nur im Bildfenster (.win), Full Arts auf der ganzen Karte (.full).
    Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
+/* Alles, was neu gezeichnet werden muss (Farben, Schatten, Ring), läuft in Stufen mit 8 bis 15 Bildern je Sekunde; Bewegungen nur mit transform und opacity */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}
 .aniWrap{position:relative;display:inline-block;flex:none;line-height:0;border-radius:6px}
 .clRow .aniWrap{border-radius:5px}.clList .aniWrap,.bankTile .aniWrap{border-radius:4px}
 .clCard .aniWrap,.aniBig.aniWrap{display:block;width:100%}
 .aniClip{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;isolation:isolate;z-index:1}
 .aniWrap.win .aniClip{clip-path:inset(11% 8.5% 50.5% 8.5% round 3%)}
-.aniWrap .aniPic{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;object-fit:cover;border-radius:inherit;outline:0;box-shadow:none;
-  transform-origin:50% 30%;filter:url(#aniWarpS) saturate(1.18) contrast(1.06);animation:aniBreathe 8s ease-in-out infinite;will-change:transform}
+.aniWrap .aniPic{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;border-radius:inherit;
+  transform-origin:50% 30%;animation:aniBreathe 8s ease-in-out infinite;will-change:transform}
 .aniWrap.full .aniPic{transform-origin:50% 50%;animation-name:aniBreatheFull}
-.clCard .aniWrap .aniPic,.aniBig .aniPic{filter:url(#aniWarpL) saturate(1.18) contrast(1.06)}
+.aniWrap .aniPic img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;object-fit:cover;border:0;border-radius:inherit;outline:0;box-shadow:none}
+.aniClip .aniPic img{animation:none;filter:saturate(1.18) contrast(1.06)}
+.aniWog{position:absolute;inset:0;border-radius:inherit;will-change:opacity;animation:aniWog 2.3s ease-in-out infinite alternate}
+@keyframes aniWog{from{opacity:0}to{opacity:1}}
+.aniClip .aniWog img{filter:url(#aniWarpS) saturate(1.18) contrast(1.06)}
+.clCard .aniWrap .aniWog img,.aniBig .aniWog img{filter:url(#aniWarpL) saturate(1.18) contrast(1.06)}
 @keyframes aniBreathe{0%,100%{transform:scale(1.045) translate(0,0) rotate(0)}25%{transform:scale(1.085) translate(-1.8%,-1.1%) rotate(-.6deg)}50%{transform:scale(1.055) translate(1.4%,-2%) rotate(.4deg)}75%{transform:scale(1.09) translate(1.7%,.9%) rotate(.7deg)}}
 @keyframes aniBreatheFull{0%,100%{transform:scale(1.02) translate(0,0) rotate(0)}25%{transform:scale(1.045) translate(-.8%,-.6%) rotate(-.4deg)}50%{transform:scale(1.025) translate(.7%,-.9%) rotate(.3deg)}75%{transform:scale(1.05) translate(.8%,.5%) rotate(.5deg)}}
 .aniRays{position:absolute;left:32%;top:15%;width:190%;aspect-ratio:1;border-radius:50%;mix-blend-mode:screen;opacity:.75;
@@ -254,20 +260,20 @@ a{color:var(--acc)}
 .aniWrap.win .aniRing,.aniWrap.win .aniHalo{inset:11% 8.5% 50.5% 8.5%;border-radius:3px}
 .aniRing{border:1.5px solid transparent;background:conic-gradient(from var(--aa),#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8) border-box;
   -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;
-  animation:aniTurn 3s linear infinite}
+  animation:aniTurn 3s steps(45) infinite}
 .clCard .aniRing,.aniBig .aniRing{border-width:2px}
-.aniHalo{animation:aniHalo 3s ease-in-out infinite}
+.aniHalo{animation:aniHalo 3s steps(8) infinite}
 @keyframes aniTurn{to{--aa:360deg}}
 @keyframes aniHalo{0%,100%{box-shadow:0 0 5px 1px rgba(255,79,216,.8),inset 0 0 6px rgba(255,79,216,.55)}33%{box-shadow:0 0 6px 1px rgba(69,216,255,.85),inset 0 0 6px rgba(69,216,255,.55)}66%{box-shadow:0 0 6px 1px rgba(255,207,63,.85),inset 0 0 6px rgba(255,207,63,.55)}}
-.aniWrap.full{animation:aniAura 3s ease-in-out infinite}
+.aniWrap.full{animation:aniAura 3s steps(8) infinite}
 @keyframes aniAura{0%,100%{box-shadow:0 0 7px #ff4fd8,0 0 16px #ff4fd866}33%{box-shadow:0 0 8px #45d8ff,0 0 18px #45d8ff66}66%{box-shadow:0 0 8px #ffcf3f,0 0 18px #ffcf3f66}}
 .shineWrap.aniWrap::after,.shineWrap.aniWrap::before{z-index:3} /* schillernd und Animatic: Glanz läuft obendrüber */
 /* Schriftzug „Animatic“: Farben fließen durch die Buchstaben, die Buchstaben wogen, Funkeln an den Ecken */
 .aniTxt{display:inline-flex;align-items:baseline;position:relative;font-weight:900;font-style:italic;letter-spacing:.04em;line-height:1.15;padding:0 .14em;white-space:nowrap;font-size:inherit}
 .aniTxt em{display:inline-block;font-weight:900;font-style:italic;font-family:inherit;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;
-  background-image:linear-gradient(90deg,#ff4fd8,#ffcf3f 18%,#fff 25%,#5dffb0 32%,#45d8ff 50%,#8b6bff 68%,#ff4fd8);background-size:500% 100%;
-  filter:drop-shadow(0 0 1.5px rgba(255,120,230,.95)) drop-shadow(0 0 4px rgba(110,200,255,.65));
-  animation:aniFlow 2.2s linear infinite,aniWave 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.14s),calc(var(--i) * .11s)}
+  background-image:linear-gradient(90deg,#ff4fd8,#ffcf3f 18%,#fff 25%,#5dffb0 32%,#45d8ff 50%,#8b6bff 68%,#ff4fd8);background-size:500% 100%;position:relative;
+  animation:aniFlow 2.2s steps(30) infinite,aniWave 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.14s),calc(var(--i) * .11s)}
+.aniTxt em::before{content:attr(data-c);position:absolute;left:0;top:0;z-index:-1;will-change:transform;text-shadow:0 0 2px rgba(255,120,230,.95),0 0 6px rgba(110,200,255,.65)} /* Leuchten: eigene Ebene, wird nur einmal gezeichnet */
 @keyframes aniFlow{from{background-position:0 0}to{background-position:125% 0}}
 @keyframes aniWave{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-.16em) scale(1.08)}60%{transform:translateY(.04em) scale(.98)}}
 .aniTxt::before,.aniTxt::after{content:"✦";position:absolute;font-style:normal;font-size:.6em;line-height:1;color:#fff;text-shadow:0 0 4px #ff9cf0,0 0 8px #7fdcff;animation:aniTwk 1.6s ease-in-out infinite;pointer-events:none}
@@ -275,7 +281,8 @@ a{color:var(--acc)}
 @keyframes aniTwk{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(90deg)}}
 .aniTxt.xs{font-size:10px;margin-left:.2em}.aniTxt.sm{font-size:12.5px}
 .aniTxt.big{font-size:34px;letter-spacing:.07em;padding:0 .2em}
-.aniTxt.big em{filter:drop-shadow(0 0 2px rgba(255,120,230,1)) drop-shadow(0 0 8px rgba(110,200,255,.8)) drop-shadow(0 3px 0 rgba(40,0,70,.8))}
+.aniTxt:not(.big) em::before{will-change:auto}.pick:not(.op):has(.aniKicker) .clCard .aniClip i{display:none} /* Funken nur auf der großen Karte darüber */
+.aniTxt.big em::before{text-shadow:0 0 3px rgba(255,120,230,1),0 0 12px rgba(110,200,255,.8),0 3px 0 rgba(40,0,70,.8)}
 .aniTxt.big::before,.aniTxt.big::after{font-size:.5em}
 /* Auftritt im Kartenangebot */
 .aniKicker{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:0 0 4px;padding:4px 0 2px;overflow:hidden}
@@ -287,19 +294,19 @@ a{color:var(--acc)}
 .clRow .ballGap{float:right;width:30px;height:20px} /* Platz für den Pokéball-Knopf oben rechts */
 .aniBig.aniWrap{width:44%;max-width:180px;margin:4px auto 2px;border-radius:8px}
 .aniBig > img:first-child{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:8px;display:block}
-.aniKicker.reveal .aniTxt em{animation:aniDrop .7s cubic-bezier(.2,1.6,.4,1) both,aniFlow 2.2s linear infinite,aniWave 1.8s ease-in-out infinite;
+.aniKicker.reveal .aniTxt em{animation:aniDrop .7s cubic-bezier(.2,1.6,.4,1) both,aniFlow 2.2s steps(30) infinite,aniWave 1.8s ease-in-out infinite;
   animation-delay:calc(var(--i) * .08s + .15s),calc(var(--i) * -.14s),calc(var(--i) * .11s + .9s)}
 @keyframes aniDrop{from{translate:0 -1.4em;scale:2.6;opacity:0;rotate:-25deg}to{translate:0 0;scale:1;opacity:1;rotate:0deg}}
-.aniKicker.reveal .aniBig{animation:aniReveal 1.4s cubic-bezier(.2,1.25,.4,1) .35s both,aniAura 3s ease-in-out infinite}
+.aniKicker.reveal .aniBig{animation:aniReveal 1.4s cubic-bezier(.2,1.25,.4,1) .35s both,aniAura 3s steps(8) infinite}
 .aniKicker.reveal .aniBig.win{animation:aniReveal 1.4s cubic-bezier(.2,1.25,.4,1) .35s both}
 .aniKicker.reveal::after{content:"";position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,170,245,.55) 28%,rgba(110,200,255,.25) 45%,transparent 62%);animation:aniFlash 1.2s ease-out 1.1s both}
 @keyframes aniReveal{0%{opacity:0;transform:perspective(600px) rotateY(540deg) scale(.25)}65%{opacity:1;transform:perspective(600px) rotateY(-14deg) scale(1.1)}100%{opacity:1;transform:none}}
 @keyframes aniFlash{0%{opacity:0;transform:scale(.2)}18%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 .clCards .clCard.ani,.clCards .clCard.ani.rar5{border:2px solid transparent;background:linear-gradient(#1b2236,#1b2236) padding-box,conic-gradient(from var(--aa),#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8) border-box;
-  animation:aniTurn 3s linear infinite,aniCardGlow 3s ease-in-out infinite}
+  animation:aniTurn 3s steps(45) infinite,aniCardGlow 3s steps(8) infinite}
 @keyframes aniCardGlow{0%,100%{box-shadow:0 0 9px #ff4fd8,0 0 20px #ff4fd855}33%{box-shadow:0 0 10px #45d8ff,0 0 22px #45d8ff55}66%{box-shadow:0 0 10px #ffcf3f,0 0 22px #ffcf3f55}}
-.clCards .clCard.ani.reveal{animation:aniReveal 1.2s cubic-bezier(.2,1.25,.4,1) .9s both,aniTurn 3s linear infinite,aniCardGlow 3s ease-in-out infinite}
+.clCards .clCard.ani.reveal{animation:aniReveal 1.2s cubic-bezier(.2,1.25,.4,1) .9s both,aniTurn 3s steps(45) infinite,aniCardGlow 3s steps(8) infinite}
 button.mv{min-height:30px;height:auto;padding:3px 8px;margin:3px 4px 0 0;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;display:inline-flex;align-items:center;gap:4px}
 button.mv.on{border-color:var(--acc)}
 .mvInfo{margin:6px 0 2px;padding:8px 10px 8px 24px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;font-size:12.5px;line-height:1.45}
@@ -562,18 +569,19 @@ button.mv.on{border-color:var(--acc)}
 #clx .pslot.shiny .pfr img{animation:clShinyP 2.4s ease-in-out infinite}
 /* Animatic im Hub: Porträt lebt, Name schimmert, Karten im Angebot und im Info-Fenster */
 #clx .pfr .aniClip{z-index:0}
-#clx .pslot .pfr img.aniPic{animation:aniBreathe 8s ease-in-out infinite;filter:url(#aniWarpS) saturate(1.18) contrast(1.06);transform-origin:50% 30%;will-change:transform}
+#clx .pslot .pfr .aniPic{position:absolute;inset:0;animation:aniBreathe 8s ease-in-out infinite;transform-origin:50% 30%;will-change:transform}
+#clx .pslot .pfr .aniPic img{animation:none;filter:saturate(1.18) contrast(1.06)}#clx .pslot .pfr .aniWog img{filter:url(#aniWarpS) saturate(1.18) contrast(1.06)}
 #clx .pfr .aniGlow{background:radial-gradient(38% 30% at 30% 30%,rgba(255,236,170,.5),transparent 70%),radial-gradient(32% 26% at 72% 70%,rgba(150,215,255,.42),transparent 70%)}
 #clx .pfr .aniPulse{top:50%;width:150%}
 #clx .pfr .aniRays{left:35%;top:30%}
-#clx .pfr .aniHalo{z-index:1;border-radius:0;animation:aniHaloIn 3s ease-in-out infinite}
+#clx .pfr .aniHalo{z-index:1;border-radius:0;animation:aniHaloIn 3s steps(8) infinite}
 @keyframes aniHaloIn{0%,100%{box-shadow:inset 0 0 0 2px #ff4fd8,inset 0 0 12px rgba(255,79,216,.85)}33%{box-shadow:inset 0 0 0 2px #45d8ff,inset 0 0 12px rgba(69,216,255,.85)}66%{box-shadow:inset 0 0 0 2px #ffcf3f,inset 0 0 12px rgba(255,207,63,.85)}}
 #clx .pslot.dead .aniClip,#clx .pslot.dead .aniHalo{display:none}
-#clx .pname .aniName{color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#ff7be3,#ffd65a 18%,#fff 25%,#7dffc2 32%,#6fe0ff 50%,#a58cff 68%,#ff7be3);background-size:500% 100%;animation:aniFlow 3s linear infinite}
-#clx .clCards .clCard.ani,#clx .clCards .clCard.ani.rar5{border:2px solid transparent;background:linear-gradient(#211b16,#0f0c0a) padding-box,conic-gradient(from var(--aa),#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8) border-box;animation:aniTurn 3s linear infinite,aniCardGlow 3s ease-in-out infinite}
-#clx .clCards .clCard.ani.reveal{animation:aniReveal 1.2s cubic-bezier(.2,1.25,.4,1) .9s both,aniTurn 3s linear infinite,aniCardGlow 3s ease-in-out infinite}
+#clx .pname .aniName{color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#ff7be3,#ffd65a 18%,#fff 25%,#7dffc2 32%,#6fe0ff 50%,#a58cff 68%,#ff7be3);background-size:500% 100%;animation:aniFlow 3s steps(40) infinite}
+#clx .clCards .clCard.ani,#clx .clCards .clCard.ani.rar5{border:2px solid transparent;background:linear-gradient(#211b16,#0f0c0a) padding-box,conic-gradient(from var(--aa),#ff4fd8,#ffcf3f,#5dffb0,#45d8ff,#8b6bff,#ff4fd8) border-box;animation:aniTurn 3s steps(45) infinite,aniCardGlow 3s steps(8) infinite}
+#clx .clCards .clCard.ani.reveal{animation:aniReveal 1.2s cubic-bezier(.2,1.25,.4,1) .9s both,aniTurn 3s steps(45) infinite,aniCardGlow 3s steps(8) infinite}
 #clx .shCard .big .aniWrap{display:block;width:100%}
-#clx .shCard .big .aniPic{box-shadow:none;filter:url(#aniWarpL) saturate(1.18) contrast(1.06)}
+#clx .shCard .big .aniPic img{box-shadow:none}#clx .shCard .big .aniWog img{filter:url(#aniWarpL) saturate(1.18) contrast(1.06)}
 #clx .shCard .big .aniRing{border-width:2px}
 #clx #clSheet p.shAni{margin:2px 0 6px;font-size:12px;line-height:1.35}
 #clBanner .ani b{background-image:linear-gradient(90deg,#ff4fd8,#ffcf3f 18%,#fff 25%,#5dffb0 32%,#45d8ff 50%,#8b6bff 68%,#ff4fd8);background-size:500% 100%;font-style:italic;
@@ -819,7 +827,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .fxP{z-index:4;opacity:1;width:0;height:0}#clx .fxP b{position:absolute;left:calc(var(--z)/-2);top:calc(var(--z)/-2);width:var(--z);height:var(--z);background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--c) 80%,#fff0a0));clip-path:polygon(50% 0,72% 50%,50% 100%,28% 50%);animation:pkBit .62s calc(var(--t) + .98s) cubic-bezier(.1,.7,.4,1) both}
 #clx .sp.ani .fxP b{width:calc(var(--z)*1.5);height:calc(var(--z)*1.5);background:hsl(var(--h) 100% 72%);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation-delay:calc(var(--t) + .9s)}
 @keyframes pkBit{0%{opacity:0;transform:rotate(var(--a)) translateY(-20px) scale(.3)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.35)) scale(1) rotate(120deg)}}
-#clx #clPop.fit .fx{width:0;height:0}
+#clx #clPop.fit .fx{width:0;height:0}#clPop.ruhe.fit *,#clPop.ruhe.fit *::before,#clPop.ruhe.fit *::after{animation:none!important}#clPop.ruhe.fit :is(.aniClip,.aniHalo,.aniRing){display:none!important}
 #clx .pkD{position:absolute;inset:0;z-index:4;pointer-events:none;background:#04060ccc;box-shadow:0 0 0 1500px #04060ccc;animation:pkDim calc(var(--n) + .25s) 1.65s linear both}@keyframes pkDim{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
 #clx .pick.op .only,#clx .pick.op .aniKicker{animation:pkShow .4s var(--te,1.75s) ease-out both}@keyframes pkShow{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
 #clx .cdInfo{display:contents}#clx .ev.pick .clCard{padding:5px}
@@ -1097,6 +1105,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=16"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=142"></script>
+<script src="app.js?v=143"></script>
 </body>
 </html>
