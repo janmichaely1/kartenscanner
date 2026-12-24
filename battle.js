@@ -208,7 +208,7 @@
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1.1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
       { n: 'Finsterkralle', arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
-      { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 2, tick: 1, w: 10.5, gap: 30, mult: 0.84, stun: 0.5, knock: 0, from: 'self', vis: 'bondNova', cdFix: 6 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 2 Takte je Strahl; w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
+      { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 2, tick: 1, w: 10.5, gap: 50, mult: 0.84, stun: 0.5, knock: 0, from: 'self', vis: 'bondNova', cdFix: 6 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 2 Takte je Strahl; w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.5, cdFix: 5.5, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
@@ -323,7 +323,7 @@
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 96, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdAdd: 0.7 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
-    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 24, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 0.7, from: 'sky', fall: 'moon', vis: 'moonbeam' },
+    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 1.2, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
@@ -1162,7 +1162,7 @@
     // Schattenfesseln: 3 Punkte mit Abstand; nach der Wartezeit verbinden Strahlen sie zum Dreieck. Läuft weiter, auch wenn der Anwender besiegt ist
     bondSpots(gap) {
       let best = null, bd = -1;
-      for (let i = 0; i < 200 && bd < gap; i++) { const P = [this.randomSpot(6), this.randomSpot(6), this.randomSpot(6)], m = Math.min(...[0, 1, 2].map(j => Math.hypot(P[j][0] - P[(j + 1) % 3][0], P[j][1] - P[(j + 1) % 3][1]))); if (m > bd) { bd = m; best = P; } }
+      for (let i = 0; i < 600 && bd < gap; i++) { const P = [this.randomSpot(6), this.randomSpot(6), this.randomSpot(6)], m = Math.min(...[0, 1, 2].map(j => Math.hypot(P[j][0] - P[(j + 1) % 3][0], P[j][1] - P[(j + 1) % 3][1]))); if (m > bd) { bd = m; best = P; } }
       return best;
     }
     updateBonds() {
@@ -3026,6 +3026,7 @@
     }
     // Mondsegen: riesiger Vollmond über dem Ziel, q = 0 unsichtbar bis 1 ganz da
     moonY(ty) { return this.view.y + Math.max(34, Math.min(84, ty - this.view.y - 64)); } // unter dem Namensbanner, über der Karte
+    moonHiY() { return this.view.y + 26; } // Mondgewalt: Mond steht ganz oben in der Arena
     crowPx(x, y, dir, flap, s = 1) { PT().crow(this, x, y, dir, flap, s); }
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
     hailCloud(x, y, r, a, t) { PT().hailCloud(this, x, y, r, a, t); }
@@ -3033,7 +3034,7 @@
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, solarFall: 0.75, moonRay: 0.95, moonForce: 1.0, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
@@ -3068,7 +3069,7 @@
         case 'blazeSmall': this.flame(ev.f, x, y, s.dur, false); for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 45; this.part(x + Math.cos(a) * 8, y - 4, Math.cos(a) * v, Math.sin(a) * v * 0.4 - 35, 0.45 + Math.random() * 0.45, ['#fff6c8', '#ffd23f', '#ff8a1f', '#e8401a'][i % 4], i % 6 ? 1 : 2, -15); } break;
         case 'crowPeck': for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; this.part(x, y - 12, Math.cos(a) * v, Math.sin(a) * v * 0.6 - 25, 0.9 + Math.random() * 0.4, ['#150820', '#2b1240', '#3a2a50', '#ff4d4d'][i % 4], i % 5 ? 1 : 2, 30); } break; // schwarze Federn stieben
         case 'darkPulse': case 'claws': case 'hands': for (let i = 0; i < n; i++) this.part(x + (Math.random() - 0.5) * r * 1.5, y, (Math.random() - 0.5) * 10, -15 - Math.random() * 25, 0.8, i % 2 ? '#2b1240' : '#8a4dff', 1); break;
-        case 'glitter': case 'moonRay': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
+        case 'glitter': case 'moonRay': case 'moonForce': case 'moonbeam': this.burst(x, y - 6, n, ['#ffffff', P[1], P[2]], 30, 0.8, -15); break;
         case 'sparks': case 'swing': this.burst(x, y - 8, 12, ['#ffffff', '#fff3b0', '#c8d0e0'], 80, 0.25); break;
         case 'leafStorm': this.burst(x, y - 6, n, [P[1], P[2], P[3]], 40, 0.7, 20); break;
         case 'sound': case 'mindRing': this.burst(x, y - 6, 8, [P[0], P[1]], 50, 0.4); break;

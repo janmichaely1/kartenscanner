@@ -13,6 +13,7 @@
     electric: ['#5a3c00', '#c08a00', '#ffcf2e', '#ffee8a', '#fffbd8', '#ffffff'], psychic: ['#38105e', '#7c2ab8', '#cf52f0', '#f59cff', '#ffdcff', '#ffffff'],
     fighting: ['#3a2114', '#7a4a26', '#c07a3a', '#eab878', '#ffe6bc', '#ffffff'], dark: ['#0a0414', '#2b1148', '#5a2a9a', '#9a5cff', '#d8bcff', '#ffffff'],
     metal: ['#20242e', '#4f586c', '#8e9ab0', '#c8d2e2', '#f0f5fc', '#ffffff'], dragon: ['#1e0f4a', '#5428b0', '#9a50ff', '#ff9a3c', '#ffd88a', '#fff8e6'],
+    pinkBolt: ['#4a0a3c', '#c01e92', '#ff3cc0', '#ff8ade', '#ffd8f4', '#ffffff'],
     normal: ['#3c3a4a', '#77758a', '#b8b6c8', '#e4e2ee', '#ffffff', '#ffffff'], fairy: ['#6a1c50', '#c23c8c', '#ff74c0', '#ffb2dc', '#ffe4f4', '#ffffff'],
     hyper: ['#6a2a14', '#e8743a', '#ffb45a', '#ffe2a8', '#fff8e2', '#ffffff'], gold: ['#4a2c0a', '#a86a14', '#f0b02e', '#ffdc7a', '#fff6cc', '#ffffff']
   };
