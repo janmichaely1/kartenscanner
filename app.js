@@ -2324,7 +2324,7 @@ function clEventHtml(s, r, P) {
     const t = CL.TRAINERS[e.tr], tk = CL.RIVAL_TALK[e.tr];
     return clEvScene('rival', '#ff5a3d', clEvFig(clFullImg(e.tr), '', '', 'foil'), esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', clLockedTr().includes(e.tr) ? 'Gewinn, dann ist der <b>Trainer frei</b>.' : 'Kampf gegen <b>' + e.team.length + ' Pokémon</b>.', '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')));
   }
-  if (e.type === 'booster') return clEvScene('booster', '#5aa2f2', clEvPack(), 'Ein Booster!', 'Alle Karten haben denselben Typ. <b>Eine</b> gehört dir.', 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen')));
+  if (e.type === 'booster') return clEvScene('booster', '#5aa2f2', clEvPack(), 'Ein Booster!', '', 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen')));
   if (e.type === 'legend') {
     if (!e.leg || !P[e.leg.id]) {
       e.leg = CL.legendMeet(r, clRanked, Math.random);
