@@ -3,7 +3,7 @@
 const NO = -99, req = (c, v = 0) => c ? v : NO, n = v => v ? 1 : 0;
 // v307: seltene Attacken bekommen hier passende Arten von Hand: [Ziffer in fit.js, Arten]. 9 = Paradeattacke (darf 2 Stufen von der Karte abweichen)
 const PLUS = {
-  fire: { v1: [8, 'slugma numel torkoal salandit sizzlipede'], v3: [8, 'torkoal turtonator volcarona magcargo armarouge heatran coalossal carkol'] },
+  fire: { v4: [9, 'ceruledge'], v1: [8, 'slugma numel torkoal salandit sizzlipede'], v3: [8, 'torkoal turtonator volcarona magcargo armarouge heatran coalossal carkol'] },
   water: { v4: [9, 'vaporeon politoed primarina wailord tapu-fini'] },
   ice: { v1: [8, 'snorunt cryogonal'] },
   electric: { v4: [8, 'magnezone electrode ampharos eelektross rotom lanturn heliolisk togedemaru regieleki'] },
@@ -23,7 +23,7 @@ fire: [
   ['v1', .5, /smog|smokescreen|trap|sand tomb|falle|rauchwolke/, x => 1.2 * n(x.web) + .8 * n(x.poison)],
   ['v2', 3, /heat wave|overheat|heat|hitze/, x => .8 * n(x.wing) + .3 * n(x.heavy)],
   ['v3', .3, /protect|iron defense|withdraw|shell|harden|bulwark|shield|armor|schild|panzer/, x => req(x.armor, 2.9) + .5 * n(x.guard)],
-  ['v4', 3, /fire pledge|blast burn|mystical fire|sacred fire|pillar|tower|psybeam|säule|lohekanonade/, x => 1 * n(x.humanoid) + .7 * n(x.mage)],
+  ['v4', 2.6, /bitter blade|sword|blade|slash|cut\b|sever|cleave|sacred fire|klinge|schwert|schlitzer|schnitt|säbel|hieb/, x => 2.6 * n(x.blade || x.sword) + 1 * n(x.humanoid) + .8 * n(x.claw)],
   ['v5', 2.4, /fiery dance|storm|hurricane|tornado|quiver dance|twister|sturm|tanz/, x => 1.8 * n(x.bugwing) + .8 * n(x.wing) + .8 * n(x.legend)],
   ['blaze', NO], ['phoenix', 5, /sky attack|brave bird|fly\b|wing|feather|peck|flügel|sturzflug/, x => req(x.bird)],
   ['fireMane', 4.6, /flame charge|stomp|quick attack|extreme speed|flare blitz|take down|dash|run\b|nitroladung/, x => req(x.quad && !x.rock && !x.bigjaw)],
