@@ -55,9 +55,9 @@
   const ATTACKS = {
     fire: [
       { n: 'Glut', arch: 'proj', typeP: 0.5 }, // v132: 50 % Verbrennungschance
-      { n: 'Flammenwurf', arch: 'beam', range: 70, w: 9, delay: 0.5, mult: 0.95, vis: 'beamFlame' },
+      { n: 'Flammenwurf', arch: 'beam', range: 90, w: 9, delay: 0.5, mult: 0.95, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdMul: 1.2, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
-      { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 0.7, knock: 22, vis: 'nova' }, flash: true, shake: 0.4 },
+      { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 1.2, knock: 22, vis: 'nova' }, flash: true, shake: 0.4, cdFix: 4 },
       { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 31.8, delay: 1.5, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.4, cnt: 16, vary: 4, fall: 0.75, sr: 11, bomb: 0.5, aim: 0.35, spread: 80, lava: 1.06, lr: 22.7, cdFix: 10, shake: 0.5, flash: true }
     ],
     water: [
@@ -78,7 +78,7 @@
       { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 15.5, lane: 0.9, laneMax: 0.85, w: 22.1, dur: 5.4546, tick: 0.5, mult: 1.1, slow: true, from: 'lane', delay: 0.6, vis: 'zBlizzard', cdMul: 1.8, cdAdd: 2 } // v357: fegt in lane Sekunden geradlinig durch das Ziel (w = halbe Breite wie bei Strahlen) und weht dort weiter; v370: höchstens laneMax des Arenadurchmessers lang
     ],
     grass: [
-      { n: 'Rasierblatt', arch: 'proj', mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
+      { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.2 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden bleibt 80 %, verteilt auf die 4 s, heilt nicht mehr (typeP 0), Abklingzeit 7,5 s bei Rückzug 2
       { n: 'Blättersturm', arch: 'zone', range: 85, r: 62, delay: 0.4, dur: 4, tick: 0.4, mult: 0.9, pull: 12, wander: 20, typeP: 0, from: 'proj', vis: 'zLeafStorm', cdFix: 7.5 },
@@ -102,7 +102,7 @@
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.3, knock: 0, floatFor: 0.5, cdFix: 4.5, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
-      { n: 'Steinwurf', arch: 'proj', stun: 0.5 }, // v123: betäubt 0,5 s
+      { n: 'Steinwurf', arch: 'proj', range: 45, air: 0.25, stun: 0.5, cdFix: 2.5 }, // betäubt 0,5 s; air = fliegt so viele Sekunden länger
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.05, knock: 26, dash: true, vis: 'punch', shake: 0.15 },
       { n: 'Felsgrab', arch: 'aoe', range: 90, r: 20, stones: 3, stun: 2, delay: 0.85, mult: 0.9, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 }, // v292: 3 Felsen (einer aufs Ziel, zwei daneben), jeder Gegner wird höchstens einmal getroffen
       { n: 'Erdbeben', arch: 'aoe', self: true, r: 72, delay: 0.4, mult: 0.8, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1 }, // v126: doppelte Fläche, verlangsamt 1 s
@@ -173,7 +173,7 @@
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.88, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
       // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
-      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 0.8, core: 0.2, coreMult: 2.5, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdMul: 1.464 } // v380: Mitte (core = Anteil des Radius) 250 %, außenrum überall 80 %
+      { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 0.8, core: 13 / 35.2, coreMult: 2.5, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdFix: 6 } // Mitte: 13 im Spiel (core = Anteil des Radius, 32 × 1,1 = 35,2) 250 %, außenrum überall 80 %
     ],
     grass: [
       { n: 'Dornensaat', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.58, root: 0.6, from: 'proj' },
@@ -186,8 +186,8 @@
       { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
       { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.75, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 3.5 },
-      // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfStun Sekunden selbst betäubt
-      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 12, leg: 0.165, delay: 0.3, mult: 1.3, knock: 10, stun: 0.75, recoil: 0.1, selfStun: 0.75, vis: 'voltLeg', shake: 0.12, cdFix: 4.5 },
+      // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfPara Sekunden selbst gelähmt
+      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 12, leg: 0.165, delay: 0.3, mult: 1.3, knock: 10, stun: 0.75, recoil: 0.1, selfPara: 5, vis: 'voltLeg', shake: 0.12, cdFix: 4.5 },
       { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, chargeT: 1.2, delay: 0.8, mult: 1.8, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6, cdAdd: 0.5 } // v139: 180 %, +0,5 s Abklingzeit
     ],
     psychic: [
@@ -266,6 +266,8 @@
   const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5;
   const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
   // Temposchub (`boost: 1` bei einer Attacke): danach 2 s lang 25 % mehr Lauftempo; erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
+  // Schild −30 % Schaden, Stahlpanzer (Typ-Effekt Metall) −15 %; beide zusammen: nur der stärkere zählt
+  const shieldCut = (f, t) => f.st.shield > t ? 0.7 : f.st.steel > t ? 1 - STEEL_CUT : 1;
   const BOOST = { mul: 1.25, dur: 2 }, boosted = (f, t) => !!f.st.boost && t >= f.st.boost.from && t < f.st.boost.until;
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
@@ -316,7 +318,7 @@
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.3, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
-    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.8, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.3 },
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.7, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.3 },
     venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
@@ -371,7 +373,7 @@
   const FLING = { push: 3, dmg: 0.3, stun: 2 }; // Wegschleudern: dreifacher Rückstoß, Aufprall auf Hindernis oder Arenarand kostet 30 % vom Kartenschaden des Angreifers
   const VT = { p: 0.25, dmg: 1.5, cd: 1 };
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = VT.p; }
-  // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, dazu Blitzfäuste (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
+  // v181: Schlag-Attacken lösen den Typ-Effekt öfter aus (40 %): Feuerschlag, dazu Blitzfäuste (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
   for (const d of [...ATTACKS.fighting, ...VAR.fighting, ...Object.values(SIG).filter(d => d.k === 'fighting')]) if (d.knock > 0) d.knock = Math.round(d.knock * 13) / 10;
@@ -476,17 +478,19 @@
     let cd = base * (1 + CD_EXTRA[def.tier - 1] * (0.7 + 0.15 * Math.max(0, Math.min(4, retreat || 0))));
     return (cd * (def.cdMul || (def.tier >= 4 ? 1.1 : 1)) * (def.cdUp || 1) + (def.cdAdd || 0)) * (def.cdAll || 1); // cdAdd: feste Sekunden obendrauf; mächtige Angriffe laden länger; cdUp: zusätzlicher Aufschlag einzelner Attacken
   }
+  const DASH_TRIG = 65; // Ansturm startet ab dieser Entfernung (v390, vorher 80)
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
-  const trigOf = (d, k) => d.dash ? 80 : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
+  const trigOf = (d, k) => d.dash ? DASH_TRIG : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
-  const TYPE_FX = { fire: '20 % je Treffer: verbrennt', water: '20 % je Treffer: verlangsamt', ice: '20 % je Treffer: verlangsamt, friert oft kurz ein',
-    grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
-    dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
+  const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt, friert oft kurz ein', grass: 'heilt dich um 12,5 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
+    dark: 'vergiftet', metal: 'gibt dir 4 s lang einen Stahlpanzer (−15 % Schaden)', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
-  const TYPE_P = 0.2; // Chance, dass der Typ-Effekt bei einem Treffer eintritt
+  // v390: Zufalls-Effekte treten zu 33 % ein; Pflanze, Metall und Fee wirken bei jedem Treffer (dafür schwächer)
+  const TYPE_P = 0.33, TYPE_ALWAYS = { grass: 1, metal: 1, fairy: 1 }, GRASS_HEAL = 0.125, FAIRY_HEAL = 0.05, STEEL_CUT = 0.15;
+  const typeChance = (k, p) => p === 0 ? 0 : TYPE_ALWAYS[k] ? 1 : p ?? TYPE_P; // p: eigene Chance einer Attacke (z. B. Glut 50 %, 0 = kein Typ-Effekt)
   // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Seelenketten, Lodern, Psychohammer)
   const CALM = new Set(['Drachenzorn']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
   const isUlt = d => !!d && (d.ult || (d.tier >= 5 && !d.sig && !CALM.has(d.n)) || d.arch === 'soulChain'); // Effekte über die ganze Arena nur für diese Attacken
@@ -505,7 +509,7 @@
       aoe: d.self ? 'Fläche um dich' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
-      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag' : ''),
+      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
       zone: d.lane ? 'Schneesturm fegt geradlinig durch das Ziel, ' + pct(d.laneMax) + ' des Arenadurchmessers weit, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s jeden, dem du nahe kommst. Andere Attacken laufen weiter' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
@@ -532,7 +536,7 @@
     else if (d.arch === 'hand') out.push('Diese Attacke macht ' + (d.handMul === 2 ? 'doppelten' : num(d.handMul) + '-fachen') + ' Schaden', 'Heilt das Pokémon sofort um ' + pct(d.handHeal) + ' seiner max. KP');
     else if (d.hpDmg) out.push('Schaden: ' + pct(d.hpDmg) + ' deiner aktuellen KP, mindestens ' + pct(d.hpMin) + ' deiner max. KP');
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
-    else if (d.core) out.push(pct(d.coreMult) + ' Schaden genau in der Mitte, ' + pct(m) + ' außenrum');
+    else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte (Radius ' + num(Math.round(d.r * d.core)) + '), ' + pct(m) + ' außenrum');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
     if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
@@ -587,6 +591,7 @@
     if (d.boost) out.push('Danach Temposchub: +' + pct(BOOST.mul - 1) + ' Lauftempo für ' + num(BOOST.dur) + ' s');
     if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
+    if (d.selfPara) out.push('Danach bist du selbst ' + num(d.selfPara) + ' s gelähmt');
     if (d.selfStun) out.push('Danach bist du selbst ' + num(d.selfStun) + ' s betäubt');
     if (d.healHit) out.push('Jedes Licht, das mindestens ein Pokémon trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
     if (d.wash) out.push('Beim Einsatz: löscht deine Verbrennung und heilt dich um ' + pct(d.wash) + ' deiner max. KP');
@@ -605,11 +610,11 @@
     if (d.cleanseAll) out.push('Befreit alle eigenen Pokémon (auch dich) von allen Zuständen');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
-    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push((d.k === 'normal' || d.k === 'fighting' ? '' : typeChance(d.k, d.typeP) === 1 ? 'Jeder Treffer ' : pct(typeChance(d.k, d.typeP)) + ' je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
     return out;
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
-  const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', metal: 'Schild für dich', fairy: 'heilt dich' };
+  const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', metal: 'Stahlpanzer', fairy: 'heilt dich' };
   function brief(d) {
     const s = x => num(Math.round((x || 0) * 10) / 10) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
@@ -633,7 +638,7 @@
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
     F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
-    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
+    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
     return { hit, dmg, fx: [...new Set(fx)].slice(0, 3) };
   }
@@ -1604,6 +1609,7 @@
       else if (d.from === 'proj') delay = 0.15 + dd / (d.lob || 140);
       else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
       else delay = d.delay || 0.3;
+      if (d.air) delay += d.air; // Steinwurf: längere Flugzeit
       if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
         const [nx, ny] = this.clampXY(b.x + ux * 13, b.y + uy * 10, 0.97);
         this.events.push({ e: 'blink', x0: a.x, y0: a.y, x1: nx, y1: ny, t });
@@ -1747,6 +1753,7 @@
       }
       if (!met.size) this.events.push({ e: 'miss', a, b, k, x: a.x, y: a.y, t });
       if (d.recoil) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true });
+      if (a.alive && d.selfPara) this.paralyze(a, d.selfPara);
       if (a.alive && d.selfStun) { a.st.stun = Math.max(a.st.stun || 0, t + d.selfStun); a.st.root = Math.max(a.st.root || 0, t + d.selfStun); a.dash = null; }
     }
     // Loderklinge: Richtung mit den meisten Treffern (der Hieb am Ende zählt fünfmal so viel), bei Gleichstand die weitere Bahn
@@ -1848,7 +1855,7 @@
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (o.area && b.item === 'areaguard') d *= AREA_CUT; // Flächenschutz
-      if (b.st.shield > t) d *= 0.7;
+      d *= shieldCut(b, t);
       const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
       if (!o.self && a !== b && ia && ia.until > t && ia.n > 0) { d *= 1 - ia.cut; if (--ia.n <= 0) { ia.z.until = t; b.st.iceArmor = null; this.events.push({ e: 'armorBreak', f: b, t, x: b.x, y: b.y }); } }
       d = Math.max(1, Math.round(d));
@@ -1885,22 +1892,22 @@
       this.events.push({ e: 'allyHeal', a, f, t: this.t });
       this.heal(f, Math.round(f.maxHp * pct), a);
     }
-    // v120: Typ-Effekte treten bei jedem Treffer zu genau TYPE_P (20 %) ein, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
-    typeEffect(a, b, d, ch, k = a.k, p = TYPE_P) {
+    // Typ-Effekte: Chance je Treffer siehe typeChance, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
+    typeEffect(a, b, d, ch, k = a.k, p) {
       const t = this.t, rnd = this.rnd;
       if (p !== 1 && !sameType(a.ck, k)) return; // nur beim eigenen Typ
-      if (!(ch > 0) || rnd() >= (p ?? TYPE_P)) return; // p: eigene Chance einer Attacke (z. B. Glut 50 %)
+      if (!(ch > 0) || rnd() >= typeChance(k, p)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
         case 'fire': if (b.alive) b.st.burn = { until: t + 3.2, src: a }; break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
         case 'water': this.slow(a, b, 4); break;
         case 'ice': this.slow(a, b, 4); if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = Math.max(b.st.frost || 0, t + 0.4); } break; // kann kurz einfrieren (0,4 s)
-        case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
+        case 'grass': { const q = (a.sap || 0) + d * GRASS_HEAL, h = Math.floor(q + 1e-9); a.sap = q - h; if (h) this.heal(a, h); break; } // Bruchteile kleiner Treffer sammeln sich an
         case 'electric': if (b.alive) this.paralyze(b); break; // `PARA_DUR`
         case 'psychic': b.st.conf = true; break;
         case 'dark': if (b.alive) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
-        case 'metal': a.st.shield = t + 4; break;
-        case 'fairy': this.heal(a, Math.round(a.maxHp * 0.08 * ch)); break;
+        case 'metal': a.st.steel = t + 4; break;
+        case 'fairy': this.heal(a, Math.max(1, Math.round(a.maxHp * FAIRY_HEAL))); break;
       }
     }
     // Fläche: alle Gegner im Radius, Schaden fällt zum Rand ab, Rückstoß nach außen
@@ -1975,7 +1982,7 @@
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
         if (b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return; }
-        let dmg = b.maxHp * d.pct * (d.hand || 1); if (b.st.shield > t) dmg *= 0.7; dmg *= this.guardOf(b);
+        let dmg = b.maxHp * d.pct * (d.hand || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b);
         dmg = Math.max(1, Math.round(dmg));
         this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
         this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
@@ -2927,6 +2934,7 @@
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
       if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren
       if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.st.steel > t && !(f.st.shield > t)) { const a0 = ctx.globalAlpha, q = (t * 0.9 + f.slot * 0.3) % 1.6; ctx.globalAlpha = a0 * Math.min(1, (f.st.steel - t) / 0.4); ctx.fillStyle = '#7d8aa8'; for (const [ex, ey, ew, eh] of [[-2, -2, 7, 1], [-2, -2, 1, 7], [FW - 5, -2, 7, 1], [FW + 1, -2, 1, 7], [-2, FH + 1, 7, 1], [-2, FH - 5, 1, 7], [FW - 5, FH + 1, 7, 1], [FW + 1, FH - 5, 1, 7]]) { const near = Math.abs((ex + ey + 4) / (FW + FH) - q) < 0.22; ctx.fillStyle = near ? '#ffffff' : '#a9b6d2'; ctx.fillRect(x + ex, y + ey, ew, eh); } ctx.globalAlpha = a0; } // Stahlpanzer: ruhige Metallecken, ein Glanz läuft darüber
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
       if (f.alive && f.taunt && f.taunt.until > t && f.taunt.by.alive) { // provoziert: pochendes Wutzeichen über der Ecke
         const z = Math.floor(t * 6) % 2, zx = x + FW - 5, zy = y - 5 - z; for (const [ox, oy, c] of [[1, 1, '#3a0614'], [0, 0, '#ff3a5a']]) { ctx.fillStyle = c; for (const [a, b, w, h] of [[2, 0, 2, 3], [0, 2, 3, 2], [6, 0, 2, 3], [7, 2, 3, 2], [2, 7, 2, 3], [0, 6, 3, 2], [6, 7, 2, 3], [7, 6, 3, 2]]) ctx.fillRect(zx + a + ox, zy + b + oy, w, h); }
