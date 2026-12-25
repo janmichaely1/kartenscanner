@@ -343,7 +343,7 @@
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', cdFix: 3, arch: 'dashline', range: 110, len: 113, w: 13, delay: 0.35, mult: 1.0, knock: 16, vis: 'ramDash', selfShield: 2 }, // v338: Reichweite 110 (vorher 75, Strecke wächst mit), nach einem Treffer 2 s −30 % erlittener Schaden
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    furySwipes: { k: 'normal', n: 'Kratzfurie', arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 8, vis: 'triSlash' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 4.5, full: 0.175, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 8, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', cdFix: 3, arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
@@ -549,7 +549,7 @@
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
-    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
+    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
@@ -2029,10 +2029,12 @@
         case 'melee': {
           if (d.back && a.alive && !(a.st.stun > t)) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
+          if (d.claw && !p.vtc) p.vtc = {}; // jeder Hieb würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
+          const hitDef = d.claw && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d;
           const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + 0.13, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: ((a.castN || 0) + nth) % 2, r: 12, t, shake: d.shake });
-          const hd = this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), d, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knockHit(b, ux, uy, d.knock, a, d, hd); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
+          const hd = this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), hitDef, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knockHit(b, ux, uy, d.knock, a, d, hd); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
           if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
         }
