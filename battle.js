@@ -81,8 +81,8 @@
       { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.2 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
       { n: 'Dornenfeld', cdFix: 3.4, arch: 'zone', range: 85, r: 26, dur: 3.75, tick: 0.5, mult: 1.125, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
-      // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden bleibt 80 %, verteilt auf die 4 s, heilt nicht mehr (typeP 0), Abklingzeit 7,5 s bei Rückzug 2
-      { n: 'Blättersturm', arch: 'zone', range: 85, r: 62, delay: 0.4, dur: 4, tick: 0.4, mult: 0.9, pull: 12, wander: 20, typeP: 0, from: 'proj', vis: 'zLeafStorm', cdFix: 7.5 },
+      // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
+      { n: 'Blättersturm', arch: 'zone', range: 85, r: 54.55, delay: 0.4, dur: 4, tick: 0.4, mult: 1.05, pull: 12, wander: 20, from: 'proj', vis: 'zLeafStorm', cdFix: 7.5 },
       // v100: riesiger Sonnenstrahl knallt leicht schräg aus dem Himmel auf eine Stelle
       { n: 'Solarstrahl', cdFix: 6, sunCd: 3, arch: 'aoe', range: 130, r: 27.3, delay: 0.8, mult: 1.5, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
     ],
