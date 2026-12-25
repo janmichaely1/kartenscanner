@@ -339,7 +339,7 @@
     crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 0, vis: 'jaws' },
     razorShell: { k: 'water', n: 'Kalkklinge', cdFix: 3, arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
     firePunch: { k: 'fire', n: 'Feuerschlag', cdFix: 3, arch: 'melee', range: 32, dash: true, mult: 1.0, knock: 20, vis: 'punch', shake: 0.15 },
-    blazeKick: { k: 'fire', n: 'Feuerfeger', cdFix: 3, arch: 'aoe', self: true, r: 30, delay: 0.35, mult: 1.1, knock: 22, typeP: 1, from: 'self', vis: 'spinKick' }, // v178: verbrennt immer, 110 % (vorher 95 %)
+    blazeKick: { k: 'fire', n: 'Feuerfeger', cdFix: 3, arch: 'aoe', self: true, r: 30, delay: 0.35, mult: 1, full: 0.5, knock: 22, typeP: 1, from: 'self', vis: 'spinKick' }, // v178: verbrennt immer
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', cdFix: 3, arch: 'dashline', range: 110, len: 113, w: 13, delay: 0.35, mult: 1.0, knock: 16, vis: 'ramDash', selfShield: 2 }, // v338: Reichweite 110 (vorher 75, Strecke wächst mit), nach einem Treffer 2 s −30 % erlittener Schaden
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
