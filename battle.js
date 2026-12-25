@@ -183,7 +183,7 @@
       { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 51, dur: 5, tick: 0.5, mult: 1.3, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdFix: 7, trees: 3 } // lässt 3 Bäume wachsen, die bis Kampfende stehen; hält 5 s fest
     ],
     electric: [
-      { n: 'Donnerwelle', arch: 'proj', mult: 0.74, para: 1 },
+      { n: 'Donnerwelle', cdFix: 3.5, arch: 'proj', mult: 0.8 / 1.15, para: 1, stun: 0.5, stunToo: true }, // 80 % im Spiel („Welle“ × 1,15); stunToo: betäubt und lähmt
       { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.75, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 3.5 },
       // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfPara Sekunden selbst gelähmt
@@ -393,7 +393,7 @@
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
   // v373: Elektro-Attacken lähmen (`PARA_DUR`), statt zu betäuben: Blitzfäuste, Volttackle. Fallen betäuben weiter (Spannungsfalle: beides)
-  for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) if (d.stun) { delete d.stun; d.para = 1; }
+  for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) if (d.stun && !d.stunToo) { delete d.stun; d.para = 1; }
   // v229: Attacken mit „Welle“ im Namen (Hitzewelle, Gedankenwelle, Schallwelle, Donnerwelle): Schaden und Radius +15 % (Donnerwelle ist ein Geschoss ohne Radius)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/welle/i.test(d && d.n || '')) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1150) / 1000; if (d.r) d.r = Math.round(d.r * 11.5) / 10; }
   // Aussehen → Signatur-Attacke (englische Namen; eine Art kann mehrere haben, es zählt die zum Kartentyp passende)
