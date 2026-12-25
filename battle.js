@@ -214,7 +214,7 @@
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.5, cdFix: 5.5, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
     ],
     metal: [
-      { n: 'Stahlschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.56 },
+      { n: 'Stahlschild', cdFix: 3, arch: 'proj', mult: 0.8 / 1.2, bubble: 8 },
       // v108: Klingenwurf ersetzt Krähenfüße: blitzschnelle Klinge (0,1 s), 50 %, danach 1 s doppelt so schnell; Abklingzeit 1 s bei Rückzug 2
       { n: 'Klingenwurf', arch: 'proj', range: 80, mult: 0.5, delay: 0.1, pspeed: 320, haste: 1, cdMul: 0.34, walkCd: true },
       { n: 'Magnetbombe', cdFix: 3, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
