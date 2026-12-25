@@ -87,7 +87,7 @@
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 5 % Chance, zusätzlich Kettenblitz einzusetzen.' },
     lee: { n: 'Schwarzgurt-Lee', img: TCG + 'de/hgss/hgss4/85/high.webp', start: { type: 'Fighting', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Attacken mit Rückstoß machen 20 % mehr Schaden und stoßen doppelt so weit zurück.' },
+      s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Kampf-Attacken haben 5 % Chance, Gegner wegzuschleudern. Kampf-Pokémon haben 10 % mehr maximale KP.' },
     marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Wasser-Pokémon.', d: 'Deine Wasser-Attacken sind größer und mächtiger.' },
     breeder: { n: 'Züchter', img: TCG + 'de/sm/sm3.5/63/high.webp', start: { all: true, level: 1 },
@@ -177,7 +177,7 @@
   function trainerMods(run, c, slot) {
     switch (run && run.trainer) {
       case 'volkner': return c.type === 'Lightning' ? { chainP: 0.05 } : {};
-      case 'lee': return { knockUp: { dmg: 1.2, push: 2 } };
+      case 'lee': return { flingP: 0.05, ...(c.type === 'Fighting' ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { dmg: 1.1, push: 2 } }; // Arenaleiter
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
@@ -204,7 +204,7 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 5 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }

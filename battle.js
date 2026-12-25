@@ -552,6 +552,7 @@
     if (d.fling) out.push(pct(d.fling) + ' Chance auf Wegschleudern: ' + FLING.push + '-facher Rückstoß, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s länger betäubt');
     if (d.knock < 0) out.push('Zieht Gegner heran');
     if (d.drag) out.push('Zieht getroffene Gegner mit sich');
+    if (d.trFling) out.push('Trainer: ' + pct(d.trFling) + ' Chance auf Wegschleudern, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s betäubt');
     if (d.trDmg) out.push('Trainer: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
     if (d.trAqua) out.push('Marinus: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
     if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
@@ -768,7 +769,7 @@
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2 }, SCOPE = 1.15, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
-  // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Schwarzgurt-Lee: Rückstoß-Attacken)
+  // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
   const hasKnock = d => d.knock > 0 || !!(d.final && d.final.knock > 0);
   // Arceus (alle Varianten, auch im Tag Team): zweite Attacke ist immer Urteilskraft
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
@@ -790,6 +791,7 @@
       d = { ...d, ...up };
     }
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
+    if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
     if (c.knockUp && hasKnock(d)) d = { ...d, trDmg: c.knockUp.dmg };
     if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: d.stunFor && c.trapUp.stun }; // Koga
     return d;
@@ -1175,7 +1177,7 @@
           s.x += s.ux * q; s.y += s.uy * q; this.bendShot(s, q);
           if (s.free) { // umgelenktes oder abgepralltes Geschoss: trifft den ersten Gegner
             const o = this.rocks.find(o => o.until > this.t && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
-            if (f) { const hd = this.hitUnit(s.a, f, s.dmg, d, { fx: 1 }), t = this.t; if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } }
+            if (f) { const hd = this.hitUnit(s.a, f, s.dmg, d, { fx: 1 }), t = this.t; if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } }
             else if (o) this.hitObst(o, s.dmg, s.a, s.k);
             if (f || o || s.left <= 0) { gone = true; break; } continue;
           }
@@ -1226,7 +1228,7 @@
         if (!f.alive || s.hit.has(f) || ell(f.x, f.y, s.x, s.y) > d.r) continue;
         s.hit.add(f); this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: f.x, y: f.y, r: d.r, t, small: true });
         const hd = this.hitUnit(s.a, f, (s.base ?? s.a.dmg) * d.mult * (s.mul || 1), d, { fx: 1 });
-        if (hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; }
+        if (hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; }
         if (this.env) this.env.touch(s.k, f.x, f.y, d.r, s.a, d);
       }
     }
@@ -1250,7 +1252,7 @@
             for (const o of [...this.rocks]) if (o.hp > 0 && inn(o, o.r)) this.hitObst(o, a.dmg * d.mult, a, d.k || q.k);
             for (const f of this.foesOf(a)) if (inn(f)) { met.add(f);
               const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
-              if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } // jeder Treffer betäubt
+              if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // jeder Treffer betäubt
             }
           }
           // Feld im Dreieck: schwächer, ohne Betäubung, trifft nur, wen gerade kein Strahl trifft
@@ -1322,7 +1324,7 @@
           const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: !big, fix: big ? f.maxHp * d.big : 0 });
           if (d.root) f.st.root = Math.max(f.st.root || 0, t + d.root);
           if (hd > 0 && f.alive) {
-            if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); f.kb = null; f.dash = null; } // Falle betäubt
+            if (d.stunFor) { f.st.stun = Math.max(f.st.stun || 0, t + d.stunFor); f.st.root = Math.max(f.st.root || 0, t + d.stunFor); if (!this.flung(f)) f.kb = null; f.dash = null; } // Falle betäubt
             if (d.burnAlways) f.st.burn = { until: t + 3.2, src: a }; // Glutfalle: verbrennt immer
           }
           if (d.trapCdBack && a.alive && (!a.duo || a.lastD === d)) { // ausgelöste Falle: Abklingzeit der Fallen-Attacke wird kürzer (Free for all: nur die Pause nach der Falle selbst)
@@ -1575,8 +1577,16 @@
     float(f, dur, keep) { const t = this.t; if (!f.alive || f.sh || this.magOn(f)) return; dur = fxDur(f, dur); if (!(f.floatUntil > t)) f.floatT0 = t; f.floatUntil = Math.max(f.floatUntil || 0, t + dur); f.liftUntil = Math.max(f.liftUntil || 0, f.floatUntil); if (!keep) f.kb = null; f.dash = null; }
     // Rückstoß eines Treffers, bei Hammer-Attacken manchmal Wegschleudern (hd: angerichteter Schaden, abgewehrte Treffer schleudern nicht)
     knockHit(b, ux, uy, k, a, d, hd) {
+      if (this.flung(b)) return; // eben von Lee weggeschleudert: der normale Rückstoß desselben Treffers überschreibt das nicht
       const w = d.fling && k > 0 && hd > 0 && b.alive && this.rnd() < d.fling; this.knock(b, ux, uy, w ? k * FLING.push : k, a);
       if (w && b.kb && b.kb.src === a) { b.kb.fling = Math.max(1, Math.round(a.dmg * FLING.dmg)); this.events.push({ e: 'fling', f: b, x: b.x, y: b.y, t: this.t }); }
+    }
+    flung(f) { return !!(f.kb && f.kb.hold === this.t); } // gerade eben von Lee weggeschleudert: Betäubung desselben Treffers stoppt den Flug nicht
+    // Schwarzgurt-Lee: Kampf-Attacke schleudert weg, auch ohne eigenen Rückstoß (dann wie ein starker)
+    flingAway(b, a, d) {
+      const l = dist(a, b), ux = l > 0.5 ? (b.x - a.x) / l : 1, uy = l > 0.5 ? (b.y - a.y) / l : 0, alt = b.kb;
+      this.knock(b, ux, uy, Math.max(30, d.knock || 0) * FLING.push, a);
+      if (b.kb && b.kb !== alt) { b.kb.hold = this.t; b.kb.fling = Math.max(1, Math.round(a.dmg * FLING.dmg)); this.events.push({ e: 'fling', f: b, x: b.x, y: b.y, t: this.t }); }
     }
     knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
@@ -1748,7 +1758,7 @@
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
-      if (!o.self && def.trDmg) d *= def.trDmg; // Schwarzgurt-Lee: Attacken mit Rückstoß
+      if (!o.self && def.trDmg) d *= def.trDmg; // Arenaleiter Mastrich: Attacken mit Rückstoß
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
@@ -1763,6 +1773,7 @@
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k, def.typeP);
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
+      if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
       if (a.chainP && !o.self && !o.pop && a !== b && !def.bonusChain && a.alive && a.chainCast !== a.castN && rnd() < a.chainP) { // Volkner: höchstens ein Kettenblitz pro Attacke
         const g = b.alive ? b : this.foesOf(a).sort((x, y) => dist(x, b) - dist(y, b))[0];
@@ -1917,7 +1928,7 @@
           if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           const hd = this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1;
-          if (d.stun && hd > 0 && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.kb = null; b.dash = null; } // betäubt (z. B. Steinwurf)
+          if (d.stun && hd > 0 && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); if (!this.flung(b)) b.kb = null; b.dash = null; } // betäubt (z. B. Steinwurf)
           break;
         }
         case 'melee': {
@@ -1966,7 +1977,7 @@
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
             const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(d.hpDmg / 0.9, a.elite ? a.hp / 4 : a.hp) : a.dmg * d.mult, d, { fx: 0.8, small: true });
-            if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
+            if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
           if (d.drag) a.drag = null;
@@ -2136,7 +2147,7 @@
             const mg = !this.magOn(cur) && this.fields(a, 'mag').find(f => !done.has(f) && ell(cur.x, cur.y, f.x, f.y) <= f.mag.r); if (mg) cur = mg; // Magnetsalve zieht den Blitz an
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
             const had = cur.hp + (cur.barrier || 0), hd = this.hitUnit(a, cur, a.dmg * m, d, { fx: 0.7, small: i > 0 }); if (!d.even) m *= 0.75; hits++; dealt += Math.min(had, hd);
-            if (d.stun && hd > 0 && cur.alive) { cur.st.stun = Math.max(cur.st.stun || 0, t + d.stun); cur.st.root = Math.max(cur.st.root || 0, t + d.stun); cur.kb = null; cur.dash = null; } // Lianenpeitsche: betäubt jedes getroffene Ziel
+            if (d.stun && hd > 0 && cur.alive) { cur.st.stun = Math.max(cur.st.stun || 0, t + d.stun); cur.st.root = Math.max(cur.st.root || 0, t + d.stun); if (!this.flung(cur)) cur.kb = null; cur.dash = null; } // Lianenpeitsche: betäubt jedes getroffene Ziel
             const from = cur; cur = this.alive().filter(f => !f.sh && !done.has(f) && (!this.sides || f.team !== a.team) && dist(f, from) <= d.jump).sort((x, y) => dist(x, from) - dist(y, from))[0];
           }
           this.events.push({ e: 'strike', def: d, vis: 'chain', k: a.k, pts, t }); if (this.env) for (const q of pts.slice(1)) this.env.touch(d.k || a.k, q.x, q.y, 8, a, d);
