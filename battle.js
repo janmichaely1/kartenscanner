@@ -155,7 +155,7 @@
       // v350: Loderklinge ersetzt Flammensäule: lädt chargeT auf, rast dann höchstens len weit bis vor das Ziel (delay, Breite w, mult, verbrennt), am Ende Hieb im Halbkreis nach vorn (r, slash)
       { n: 'Loderklinge', arch: 'runblade', range: 55, len: 50, w: 10, r: 13.6, chargeT: 2, delay: 0.2, mult: 0.3, slash: 1.5, knock: 8, burnAlways: true, typeP: 0, vis: 'emberCut', shake: 0.2, cdFix: 5.5 },
       // v98: beschwört 4 Feuerwirbel irgendwo auf der Karte, die 5 s langsam umherwandern; Abklingzeit 8 s bei Rückzug 2 (Stufe 5)
-      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 13, dur: 5, tick: 0.4, mult: 0.75, pull: 12, swarm: 7, wander: 14, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 2.342 }
+      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 13, dur: 6, tick: 0.4, mult: 0.9, pull: 12, swarm: 7, wander: 16.8, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 2.342 }
     ],
     water: [
       { n: 'Blasenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.45 },
@@ -359,13 +359,13 @@
   for (const id of ['blaze', 'psyHammer']) if (SIG[id]) SIG[id].ult = true; // v152: nur noch die zwei mit rund 8 s Abklingzeit bekommen die große Inszenierung
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit; v373: betäuben 2 s statt zu lähmen
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/hammer/i.test(d && d.n || '')) {
-    d.stun = 2; d.cdAdd = (d.cdAdd || 0) + 1; d.fling = 0.1; // v370: 10 % Wegschleudern
+    d.stun = 2; d.cdAdd = (d.cdAdd || 0) + 1; d.fling = 0.125; // v370: Wegschleudern, seit v375 12,5 %
     // v218: Radius +20 % (Krabbhammer: Reichweite), Rückstoß +30 %, 0,5 s länger ausholen
     if (d.r) d.r = Math.round(d.r * 12) / 10; else d.range = Math.round(d.range * 1.2);
     d.knock = Math.round(d.knock * 13) / 10; if (d.arch === 'melee') d.windup = 0.5; else d.delay = Math.round((d.delay + 0.5) * 100) / 100;
   }
   // v217: Klingen-Attacken: 25 % Chance auf Volltreffer (statt doppeltem Schaden), einmal je Einsatz gewürfelt: +50 % Schaden, Abklingzeit der Attacke −1 s, sobald sie trifft
-  const FLING = { push: 3, dmg: 0.3 }; // Wegschleudern: dreifacher Rückstoß, Aufprall auf Hindernis oder Arenarand kostet 30 % vom Kartenschaden des Angreifers
+  const FLING = { push: 3, dmg: 0.3, stun: 2 }; // Wegschleudern: dreifacher Rückstoß, Aufprall auf Hindernis oder Arenarand kostet 30 % vom Kartenschaden des Angreifers
   const VT = { p: 0.25, dmg: 1.5, cd: 1 };
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = VT.p; }
   // v181: Schlag-Attacken lösen den Typ-Effekt doppelt so oft aus (40 % statt 20 %): Feuerschlag, dazu Blitzfäuste (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
@@ -479,7 +479,7 @@
   const TYPE_FX = { fire: '20 % je Treffer: verbrennt', water: '20 % je Treffer: verlangsamt', ice: '20 % je Treffer: verlangsamt, friert oft kurz ein',
     grass: '20 % je Treffer: heilt dich um 25 % des Schadens', electric: '20 % je Treffer: lähmt', psychic: '20 % je Treffer: verwirrt',
     dark: '20 % je Treffer: vergiftet', metal: '20 % je Treffer: Schild für dich (−30 % Schaden)', fairy: '20 % je Treffer: heilt dich um 8 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
-  const pct = x => Math.round(x * 100) + ' %';
+  const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
@@ -549,7 +549,7 @@
     if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
     // Wirkung auf Gegner
     if (d.knock > 0) out.push((d.waves ? 'Letzter Ring: ' : '') + (d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß'));
-    if (d.fling) out.push(pct(d.fling) + ' Chance auf Wegschleudern: ' + FLING.push + '-facher Rückstoß, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden');
+    if (d.fling) out.push(pct(d.fling) + ' Chance auf Wegschleudern: ' + FLING.push + '-facher Rückstoß, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s länger betäubt');
     if (d.knock < 0) out.push('Zieht Gegner heran');
     if (d.drag) out.push('Zieht getroffene Gegner mit sich');
     if (d.trDmg) out.push('Trainer: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
@@ -597,7 +597,7 @@
     if (d.cleanseAll) out.push('Befreit alle eigenen Pokémon (auch dich) von allen Zuständen');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
-    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]);
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push(d.typeP === 1 ? TYPE_FX[d.k].replace('20 % je Treffer: ', 'Jeder Treffer ') : d.typeP ? TYPE_FX[d.k].replace('20 %', pct(d.typeP)) : TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
     return out;
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
@@ -625,7 +625,7 @@
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
     F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
-    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k]);
+    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
     return { hit, dmg, fx: [...new Set(fx)].slice(0, 3) };
   }
@@ -772,7 +772,16 @@
   const hasKnock = d => d.knock > 0 || !!(d.final && d.final.knock > 0);
   // Arceus (alle Varianten, auch im Tag Team): zweite Attacke ist immer Urteilskraft
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
+  // v375: Typ-Effekte (verbrennen, lähmen, 30 % mehr Rückstoß bei Kampf …) wirken nur, wenn das Pokémon den Typ der Attacke hat.
+  // Eis und Wasser zählen gleich (auf den Karten beides Wasser). typeP 1 gehört fest zur Attacke und wirkt immer (Feuerfeger)
+  const sameType = (a, b) => (a === 'ice' ? 'water' : a) === (b === 'ice' ? 'water' : b);
+  function typed(d, k, c) {
+    k = d.k || k; if (sameType(k, c.ck || kindOf(c))) return d;
+    if (k === 'fighting') return d.knock > 0 ? { ...d, typeP: 0, knock: Math.round(d.knock / 0.13) / 10 } : d;
+    return d.typeP === 1 ? d : { ...d, typeP: 0 };
+  }
   function scoped(d, k, c) {
+    d = typed(d, k, c);
     if (c.item === 'scope' && !d.self && !d.dash) d = { ...d, range: (d.range || RANGE[k] || 60) * SCOPE };
     if (c.aqua && k === 'water') { // Marinus: Breite, Radius, Reichweite, Schaden und Abklingzeit aller Wasser-Attacken (w0: Hindernisse stoppen den Strahl wie bisher)
       const q = c.aqua, up = { trAqua: q, range: (d.range || RANGE[k]) * q, mult: Math.round((d.mult == null ? 1 : d.mult) * q * 1000) / 1000 };
@@ -990,7 +999,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
         const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { if (!this.arena.fall) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
-        if (kb.fling && f.alive && f.dropT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
+        if (kb.fling && f.alive && f.dropT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
@@ -1784,6 +1793,7 @@
     // v120: Typ-Effekte treten bei jedem Treffer zu genau TYPE_P (20 %) ein, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
     typeEffect(a, b, d, ch, k = a.k, p = TYPE_P) {
       const t = this.t, rnd = this.rnd;
+      if (p !== 1 && !sameType(a.ck, k)) return; // nur beim eigenen Typ
       if (!(ch > 0) || rnd() >= (p ?? TYPE_P)) return; // p: eigene Chance einer Attacke (z. B. Glut 50 %)
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
@@ -1922,7 +1932,7 @@
         }
         case 'beam': {
           const pk = p.k || a.k, base = p.base ?? a.dmg; let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len; // Hindernisse stoppen den Strahl
-          if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0)) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
+          if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
@@ -1975,7 +1985,7 @@
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && ell(f.x, f.y, x, y) <= d.r) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); this.rocks.push({ x: cx, y: cy, r: 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, gift: d.puddleN, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r * (d.puddleR || 1), t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
-          if (d.boulder) for (const [sx, sy] of p.spots || [[x, y]]) { this.rocks.push({ x: sx, y: sy, r: d.rest ? 13 : 10, kind: d.rest, t0: t, until: t + d.boulder }); if (!d.rest) this.events.push({ e: 'rock', x: sx, y: sy, t }); }
+          if (d.boulder) for (const [sx, sy] of p.spots || [[x, y]]) { this.rocks.push({ x: sx, y: sy, r: d.rest ? 13 : 10, kind: d.rest, stop: true, t0: t, until: t + d.boulder }); if (!d.rest) this.events.push({ e: 'rock', x: sx, y: sy, t }); }
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           if (d.abyss) for (const f of this.foesOf(a)) if (f.alive && ell(f.x, f.y, x, y) <= d.r && f.hp < f.maxHp * d.abyss) { f.abyssT = t; this.ringOut(f, a); } // Abgrund verschlingt schwache Gegner
           if (d.recoil && a.alive) this.hitUnit(a, a, a.maxHp * d.recoil, d, { fx: 0, self: true, small: true }); // Rückschlag: kostet den Anwender einen Teil seiner max. KP
@@ -3290,7 +3300,7 @@
     }
   }
 
-  const api = { SLOTS, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

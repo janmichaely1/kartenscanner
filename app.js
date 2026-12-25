@@ -1754,7 +1754,7 @@ const clMvName = mv => { const d = Battle.atk(mv.k, mv.tier, mv.v); return d ? d
 const clIsPika = c => /\bpikachu\b/i.test(String(c?.en || c?.name || '')); // jede Fassung: Pikachu, Pikachu-ex, V, VMAX, Ashs Pikachu, Pikachu & Zekrom …
 const clBoostName = b => b.k === 'energy' ? (TYPE_DE[b.t] || b.t) + '-Energie' : b.k === 'tm' ? 'TM: ' + clMvName(b.move) : CL.BOOSTS[b.k]?.n || b.k;
 const clBoostDesc = b => b.k === 'energy' ? 'Attacken vom Typ ' + (TYPE_DE[b.t] || b.t) + (b.t === 'Water' ? ' (auch Eis)' : '') + ' machen 10 % mehr Schaden. Mehrere Energien addieren sich.'
-  : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v) }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
+  : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v), tm: true }).join(' · ') : CL.BOOSTS[b.k]?.d || '';
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
 // Traineritem-Wahl (v307): zwei gleich große Hälften, im Hochformat oben und unten, im Querformat links und rechts. Jede Hälfte ist der Knopf,
 // hat ihr eigenes Licht und zeigt das Item als 3D-Körper (evfx.js). Dazu Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
@@ -1762,7 +1762,7 @@ const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', pin: '#c48cff', cross: '#c98
 const clBoostCol = b => b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
 function clTmFacts(mv) {
-  const D = { k: mv.k, tier: mv.tier, ...Battle.atk(mv.k, mv.tier, mv.v) }, x = Battle.brief(D);
+  const D = { k: mv.k, tier: mv.tier, ...Battle.atk(mv.k, mv.tier, mv.v), tm: true }, x = Battle.brief(D);
   return '<span class="tmF">' + [['Trifft', esc(x.hit)], ['Schaden', esc(x.dmg)], ['Abklingzeit', clCdTxt(mv.k, D).replace('Abklingzeit ', '')], ['Effekt', x.fx.map(f => '<span>' + esc(f) + '</span>').join('')]].filter(f => f[1]).map(f => '<i>' + f[0] + '</i><span>' + f[1].replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</span>').join('') + '</span>';
 }
 // TM lernen (Event und Traineritem): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte
@@ -2289,7 +2289,7 @@ function clLearnPop(s, r, P) {
   const name = mv => mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || 'eigene Attacke';
   let p = '<div class="evKicker">✨ Neue Attacke! ✨</div><div class="lrnArt"><span class="lrnRays" aria-hidden="true"></span><span class="lrnCard">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true) + '</span></div>' +
     '<h3>' + esc(c.name) + ' will ' + esc(d.n) + ' lernen!</h3><p style="text-align:center"><span class="mv"><i style="background:' + Battle.COL[q.move.k] + '"></i>' + esc(KEY_DE[q.move.k] || q.move.k) + ' · ' + '★'.repeat(q.move.tier) + '</span> <span class="muted">Level ' + (q.level || m.level) + '</span></p>' +
-    '<ul class="mvInfo"><li>' + clCdTxt(q.move.k, { k: q.move.k, tier: q.move.tier, ...d }) + '</li>' + Battle.describe({ k: q.move.k, tier: q.move.tier, ...d }).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    '<ul class="mvInfo"><li>' + clCdTxt(q.move.k, { k: q.move.k, tier: q.move.tier, ...d }) + '</li>' + Battle.describe(Battle.typed({ k: q.move.k, tier: q.move.tier, ...d }, q.move.k, c)).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   let foot;
   if (cur2.length < 2) foot = '<div class="clBtns"><button class="pri" data-lrn="add">Lernen</button><button data-lrn="-1">Nicht lernen</button></div>';
   else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
