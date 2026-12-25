@@ -443,7 +443,24 @@
     // Ziel über Umwege: Treppen (Ebenen) oder Tor, wenn der Weg dadurch deutlich kürzer wird
     aim(f, b) {
       const A = this.A, t = this.sim.t;
-      if (A.levels) return waypoint(A, f.x, f.y, b.x, b.y);
+      if (A.levels) {
+        // Der Wegpunkt hängt vom Standort ab und kann an Treppenecken hin und her springen: Wer 1,2 s nicht vom Fleck kommt,
+        // läuft danach stur von Zelle zu Zelle (Mauern und Gedränge zählen dabei nicht), bis der Weg zum Ziel frei ist
+        if (!f.spot || Math.hypot(f.x - f.spot[0], f.y - f.spot[1]) > 6) f.spot = [f.x, f.y, t];
+        else if (t - f.spot[2] > 1.2 && !(f.track > t)) { f.spot = [f.x, f.y, t]; f.track = t + 2; f.cell = null; }
+        if (f.track > t) {
+          const N = navOf(A), to = N.idx(b.x, b.y), D = to < 0 ? null : N.field(to), near = c => Math.hypot(c[0] - f.x, c[1] - f.y) < 3;
+          if (!D || wide(A, f.x, f.y, b.x, b.y)) f.track = 0;
+          else {
+            if (!f.cell || near(f.cell.at) || t > f.cell.t1) {
+              const at = f.cell && near(f.cell.at), cur = at ? f.cell.i : N.idx(f.x, f.y); let i = cur; if (at || (cur >= 0 && near(N.ctr(cur)))) for (const j of N.nb[cur]) if (D[j] >= 0 && (D[i] < 0 || D[j] < D[i])) i = j;
+              f.cell = i >= 0 && D[i] >= 0 ? { i, at: N.ctr(i), t1: t + 1.5 } : null; f.track = f.cell ? t + 2 : 0;
+            }
+            if (f.cell && D[f.cell.i] > 0) return f.cell.at;
+          }
+        }
+        return waypoint(A, f.x, f.y, b.x, b.y);
+      }
       if (A.ports && !(f.portT > t)) { const d = Math.hypot(b.x - f.x, b.y - f.y); for (const p of A.ports) for (const [u, v] of [[p.a, p.b], [p.b, p.a]]) if (Math.hypot(u[0] - f.x, u[1] - f.y) + Math.hypot(v[0] - b.x, v[1] - b.y) + 24 < d * 0.7) return u; }
       if (this.pads.length && f.trig <= 60 && !(f.padT > t) && !f.elite && f.item !== 'heavy' && Math.hypot(b.x - f.x, b.y - f.y) > 80) for (const p of this.pads) if (t - p.t0 > PAD_CD && Math.hypot(p.x - f.x, p.y - f.y) < 40) return [p.x, p.y]; // Nahkämpfer nehmen gern den Sprungpilz
       return [b.x, b.y];
@@ -475,7 +492,7 @@
     // steht der Punkt sicher über einer Fläche (Scholle)?
     safe(f) { if (f.hop) return true; const s = this.A.slab; return !!s && inHaz(slabAt(s, this.sim.t), f.x, f.y); }
     // nach dem Laufen: Mauern und Treppenseiten sind zu, sonst an der Kante entlanggleiten
-    walls(f, ox, oy) { const A = this.A; if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
+    walls(f, ox, oy) { const A = this.A; if (!A.levels || f.track > this.sim.t || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
     // Rückstoß: von oben nach unten fällt man, von unten prallt man ab
     kbWalls(f, ox, oy) {
       const A = this.A, t = this.sim.t; if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;

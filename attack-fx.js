@@ -442,5 +442,5 @@
     if (left < 0.1) { dot(g, x, y, s * 1.15, '#ffffff'); al(g, left * 10, () => ring(g, x, y, s + (0.1 - left) * 170, (s + (0.1 - left) * 170) * 0.8, 1.6, '#ffffff')); }
   }
 
-  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, cluster, tuft, splinter, FROST, bolt, blast, dropShape, bubble, stone, orb, along, twister, shard, inkArcs, INK, saw }, set lite(v) { lite = v; }, get lite() { return lite; }, begin() { licks = 0; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
+  root.AttackFX = { kit: { RAMP, C, SMOKE, cl, ease, h1, fr, glow, shade, al, dot, ring, poly, flow, ribbon, smear, star, leaf, heart, tongue, crystal, cluster, tuft, splinter, FROST, bolt, boltPts, blast, dropShape, bubble, stone, orb, along, twister, shard, inkArcs, INK, saw }, set lite(v) { lite = v; }, get lite() { return lite; }, begin() { licks = 0; }, shot, hit, strike, zone, fall, charge, tear, crystal, bolt, glow, orb: (g, x, y, s, k) => orb(g, x, y, s, C(k)) };
 })(typeof self !== 'undefined' ? self : this);
