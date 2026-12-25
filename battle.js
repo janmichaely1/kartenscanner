@@ -96,7 +96,7 @@
     ],
     psychic: [
       { n: 'Psystrahl', cdFix: 3, arch: 'beam', range: 85, w: 7, chargeT: 0.3, delay: 0.2, mult: 1.0, vis: 'beamPsy' },
-      { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.75, cdPlus: 1.5, knock: 16, from: 'self', vis: 'mindRing', selfShield: 3 },
+      { n: 'Gedankenwelle', arch: 'aoe', self: true, r: 32, delay: 0.35, mult: 0.8 / 1.15, cdPlus: 1.5, knock: 8, typeP: 0.3, from: 'self', vis: 'mindRing', selfShield: 3 },
       { n: 'Telekinese', cdFix: 3, arch: 'aoe', range: 110, r: 18, delay: 0.8, mult: 1.05, knock: 12, lift: true, from: 'lift', vis: 'slam', shake: 0.2 },
       { n: 'Schwebebann', arch: 'aoe', range: 110, r: 20, delay: 0.7, mult: 0.4, knock: 0, levitate: 2, slam: 0.7, from: 'rune', vis: 'levitate', cdMul: 1.35, shake: 0.15 },
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.3, knock: 0, floatFor: 0.5, cdFix: 4.5, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
