@@ -138,7 +138,7 @@
     ],
     fairy: [
       { n: 'Herzschuss', arch: 'proj' },
-      { n: 'Feenstaub', arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.85, from: 'proj', vis: 'glitter' },
+      { n: 'Feenstaub', cdFix: 3.3, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.85, from: 'proj', vis: 'glitter' },
       { n: 'Mondglanz', cdFix: 3, arch: 'aoe', range: 100, r: 18, delay: 0.7, mult: 1.05, heal: 0.08, from: 'sky', fall: 'moon', vis: 'moonbeam' },
       { n: 'Feenring', arch: 'zone', range: 90, r: 26, dur: 3, tick: 0.5, mult: 0.9, slow: true, from: 'ground', delay: 0.3, vis: 'zFlowers' },
       { n: 'Sternenregen', arch: 'multi', range: 100, r: 36, cnt: 8, sr: 12, gap: 0.09, fall: 0.35, delay: 0.35, mult: 0.45, knock: 8, heal: 0.15, drop: 'star', vis: 'glitter', shake: 0.2 }
