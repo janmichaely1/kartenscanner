@@ -41,8 +41,8 @@
   const isMew = c => CL.isMew(c);
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
-    const boostK = CL.energyBoost(r), pika = CL.hasBoost(r, 'pika');
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, style: m.style, boostK, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika');
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, style: m.style, boostK, poisonAdd, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -195,7 +195,7 @@
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006;
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 

@@ -1126,7 +1126,7 @@
         if (f.tick <= t) {
           f.tick = t + 1;
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * BURN_PCT)), 'burn', f.st.burn.src);
-          if (f.alive && f.st.poison && f.st.poison.until > t) this.hurt(f, POISON_DMG * f.st.poison.stacks * ((f.st.poison.src && f.st.poison.src.poisonMul) || 1), 'poison', f.st.poison.src); // Janina: doppelter Giftschaden
+          if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, (POISON_DMG * f.st.poison.stacks + ((q && q.poisonAdd) || 0)) * ((q && q.poisonMul) || 1), 'poison', q); } // Toxinrezept: +1 je Rezept und Takt; Janina: doppelter Giftschaden
           if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
         for (const h of this.haz) if (f.alive && !h.off && inHaz(h, f.x, f.y) && !(this.env && (f.hole || this.env.safe(f)))) { // Lava / Sumpf: Schaden alle 0,5 s

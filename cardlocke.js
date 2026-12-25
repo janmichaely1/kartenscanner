@@ -835,6 +835,7 @@
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
+    toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Tick 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
   };
@@ -892,11 +893,13 @@
     for (const b of run.boosts || []) if (b.k === 'energy') { const k = B.TYPE_KEY[b.t]; if (!k) continue; out[k] = (out[k] || 0) + ENERGY_PCT; if (k === 'water') out.ice = (out.ice || 0) + ENERGY_PCT; }
     return out;
   }
+  // Toxinrezept: zusätzlicher Schaden je Gift-Takt, je Rezept 1
+  const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
 
   const api = {
     RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

@@ -170,7 +170,7 @@
   const stone = (t, cls) => svg('0 0 24 24', stoneSvg(t), cls || 'stoneIco');
 
 
-  // Traineritem-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Schillerpin, Wegekreuz
+  // Traineritem-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Toxinrezept, Schillerpin, Wegekreuz
   const EN_COL = { Fire: '#e8502a', Water: '#2f8fe6', Grass: '#3daa3d', Lightning: '#f4c81e', Psychic: '#9b4fcf', Fighting: '#c46a2c', Darkness: '#33404c', Metal: '#9ea7b1', Dragon: '#b89a26', Colorless: '#ececec', Fairy: '#ec7fbe' };
   const EN_SYM = {
     Fire: '<path d="M12 5c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 2 1.6 2.2C10.6 9.5 11 7.4 12 5z"/>',
@@ -192,6 +192,7 @@
   const BOOST_ICON = {
     candy: '<path d="M3 8.5 6.5 12 3 15.5l2.6-.2L7.4 12 5.6 8.7zM21 8.5 17.5 12l3.5 3.5-2.6-.2L16.6 12l1.8-3.3z" fill="#8ad3ff" stroke="#1d5f8a" stroke-width=".8"/><ellipse cx="12" cy="12" rx="5.6" ry="4.6" fill="#4fa8f0" stroke="#1d5f8a" stroke-width="1"/><path d="M8.4 10.6c1.6-1.6 5.6-1.6 7.2 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".75"/><path d="M9 13.6h6" stroke="#ffe066" stroke-width="1.4"/>',
     pika: '<circle cx="12" cy="12" r="9" fill="#ffe14a" stroke="#a37c00" stroke-width="1.2"/><circle cx="9.2" cy="8.8" r="2.8" fill="#fff" opacity=".45"/><path d="M13.6 4.8 8.6 12.6h3.3l-1.5 6.6 5.5-8.3H12.6z" fill="#d43b1f" stroke="#7a1c0c" stroke-width=".7"/><path d="M3.4 9.4 1.8 8.4M3 14.6l-1.6 1M20.6 9.4l1.6-1M21 14.6l1.6 1" stroke="#e8b400" stroke-width="1.2" stroke-linecap="round"/>',
+    toxin: '<path d="M5.6 4.6h12.8v14.8H5.6z" fill="#f3e2b4" stroke="#6b4a1c" stroke-width=".9"/><rect x="3.6" y="2.6" width="16.8" height="3.4" rx="1.7" fill="#e0c384" stroke="#6b4a1c" stroke-width=".9"/><rect x="3.6" y="18" width="16.8" height="3.4" rx="1.7" fill="#e0c384" stroke="#6b4a1c" stroke-width=".9"/><path d="M12 7c-2.5 0-4.1 1.6-4.1 3.6 0 1.2.6 2.1 1.5 2.7v1.4h5.2v-1.4c.9-.6 1.5-1.5 1.5-2.7C16.1 8.6 14.5 7 12 7z" fill="#8a3fd0" stroke="#4a1a7a" stroke-width=".6"/><circle cx="10.3" cy="10.7" r="1.15" fill="#c8ff8a"/><circle cx="13.7" cy="10.7" r="1.15" fill="#c8ff8a"/><path d="M8.2 16.5h7.6" stroke="#8a6a3a" stroke-width=".9" stroke-linecap="round"/>',
     pin: '<path d="M12 2.8 14.4 8l5.4.6-4 3.8 1.1 5.4L12 15l-4.9 2.8 1.1-5.4-4-3.8L9.6 8z" fill="#ffd84a" stroke="#9a6a00" stroke-width="1"/><path d="M12 15v6.4" stroke="#777" stroke-width="1.6" stroke-linecap="round"/><path d="M10.4 7.4 12 4.6" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"/><path d="M19.6 2.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5zM4.4 16l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z" fill="#fff6c0" stroke="#c9a000" stroke-width=".4"/>',
     cross: '<rect x="11" y="4" width="2" height="17" rx=".8" fill="#7a4a24"/><path d="M4 6.2h9.2l2.4 2.3-2.4 2.3H4z" fill="#e8b45a" stroke="#6b3d16" stroke-width=".9"/><path d="M20 11.6h-9.2l-2.4 2.3 2.4 2.3H20z" fill="#d8954a" stroke="#6b3d16" stroke-width=".9"/><ellipse cx="12" cy="21" rx="4.5" ry="1.2" fill="#000" opacity=".25"/>'
   };
