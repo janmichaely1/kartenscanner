@@ -118,7 +118,7 @@
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: Infinity, tick: 0.4, blades: 5, bladeCut: 0.1, bladeSpd: 0.1, mult: 0.6, delay: 0.1, vis: 'zBlades', cdFix: 2 }, // v163: 5 Klingen kreisen, jeder Treffer (60 %, bis v331 70 %) verbraucht eine; solange welche kreisen −10 % erlittener Schaden (vorher 15 %) und 10 % schneller; Abklingzeit (fest 2 s) startet erst nach der letzten Klinge
-      { n: 'Schwertregen', cdFix: 3.8, full: 0.25, fullEach: true, arch: 'multi', range: 90, r: 31.8, cnt: 7, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.5, knock: 6, drop: 'sword', vis: 'sparks' },
+      { n: 'Schwertregen', cdFix: 3.8, full: 0.25, fullEach: true, arch: 'multi', range: 90, r: 31.8, cnt: 8, sr: 10, gap: 0.1, fall: 0.3, delay: 0.3, mult: 0.5, knock: 6, drop: 'sword', vis: 'sparks' },
       { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.75, mult: 1.5, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true }
     ],
     dragon: [
