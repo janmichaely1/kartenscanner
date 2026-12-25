@@ -62,8 +62,8 @@ ice: [
 grass: [
   ['s1', 3.2, /razor leaf|leafage|leaf\b|magical leaf|rasierblatt|blatt/, x => x.bug ? req(x.leafbug, 1) : 1 * n(x.small) - (x.plant ? 0 : 1)],
   ['s2', 3, /vine whip|power whip|vine|rankenhieb|blattgeißel/, x => req(x.plant && !x.nolimb, 1.6 * n(x.vine))],
-  ['s3', 3.2, /leaf storm|petal|leaf tornado|hurricane|whirl|grassy|blättersturm|blüten|grasmixer|wirbel|orkan/, x => (x.bug ? req(x.leafbug, 1) : .5 * n(x.wing) + .3) + .5 * n(x.legend) + .4 * n(x.heavy) - .5 * n(x.vine) - .8 * n(x.small || x.baby)],
-  ['s4', 1.6, /needle|thorn|spike|pin missile|cotton spore|ingrain|dorn|nadel|stachel/, x => 2.5 * n(x.spiky) + .3 * n(x.vine)],
+  ['s3', 1.6, /needle|thorn|spike|pin missile|cotton spore|ingrain|dorn|nadel|stachel/, x => 2.5 * n(x.spiky) + .3 * n(x.vine)],
+  ['s4', 3.2, /leaf storm|petal|leaf tornado|hurricane|whirl|grassy|blättersturm|blüten|grasmixer|wirbel|orkan/, x => (x.bug ? req(x.leafbug, 1) : .5 * n(x.wing) + .3) + .5 * n(x.legend) + .4 * n(x.heavy) - .5 * n(x.vine) - .8 * n(x.small || x.baby)],
   ['s5', 3.2, /solar beam|solar blade|sunny day|sun|solarstrahl|sonne/, x => x.bug ? req(x.leafbug, 0) : .8 * n(x.flower) + .8 * n(x.legend) + .5 * n(x.heavy)],
   ['v1', 1, /leech seed|spikes|seed|worry seed|egelsamen|samen/, x => (x.bug ? -1 : .6) + 1.2 * n(x.spiky) + 1.2 * n(x.seed)],
   ['v2', .8, /aromatherapy|synthesis|life dew|sweet scent|honey|heal|nectar|aromakur|synthese|honig/, x => req(x.healer || x.flower || x.honey || !x.bug && x.plant) + 1.8 * n(x.healer) + .6 * n(x.flower) + 1.5 * n(x.honey)],
