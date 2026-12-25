@@ -2659,7 +2659,7 @@ function clStartFight() {
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
   clLog(r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? 'Rivale ' + CL.TRAINERS[r.rival.tr].n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? CL.GYMS[r.gym.type].name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', r.gym || r.elite || r.rival || r.rocket ? 'lose' : 'gain');
-  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic', off: CL.arenaOff(r), wx: CL.arenaWx(r), limit: CL.FIGHT_MAX }); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic', off: CL.arenaOff(r), wx: CL.arenaWx(r), limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
   clFightMap = new Map();
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
@@ -2691,7 +2691,7 @@ function clFightEnd(s, sm) {
     clMsg = { cls: won ? 'win' : 'lose', html: (won ? '<b>Sieg gegen Team Rocket!</b><br>„Das war ja wieder nichts!“ Team Rocket fliegt in hohem Bogen davon.' + tUp + (rr.prize ? '<br>🎁 Dabei fällt ein Item herunter!' : '')
       : '<b>Niederlage gegen Team Rocket.</b>' + tUp + (rr.lost ? '<br>🚀 ' + esc(lootTxt) + ' ist weg.' : '')) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
     clBanner(won ? 'Sieg' : 'Niederlage', 'Team Rocket', won ? 'win' : 'lose');
-    save(); return clRender();
+    halleMerken(s); save(); return clRender();
   }
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
@@ -2703,7 +2703,7 @@ function clFightEnd(s, sm) {
       (won ? 'Deine ' + mine.length + ' Kämpfer steigen ein Level.' : 'Deine ' + mine.length + ' Kämpfer verlieren ein Level.') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + (neu ? '<br>🔓 Neuer Trainer freigeschaltet: ' + esc(t.n) + '!' : '') + (rr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
     clBanner(won ? 'Sieg' : 'Niederlage', neu ? t.n + ' ist jetzt frei' : 'Rivale ' + t.n, won ? 'win' : 'lose');
-    save(); return clRender();
+    halleMerken(s); save(); return clRender();
   }
   if (sm.winTeam === 'p') {
     const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
@@ -2728,7 +2728,8 @@ function clFightEnd(s, sm) {
       (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: ' + esc(arNew.n) + '.' : '') + (cross ? '<br>Arenawechsel! Am Wegekreuz wählst du die nächste Arena.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') };
     clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
-  save();
+  if (r.phase === 'over') r.ende = Date.now();
+  halleMerken(s); save();
   clRender();
 }
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
@@ -2851,7 +2852,7 @@ $('clSheet').onclick = e => {
   if (d.exit) return clExit();
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
-    s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = null; clNew = null; clTrackInit = false; save(); return clRender();
+    halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
   if (!r || clFightOn) return;
   if (d.stil != null) { const [i, k] = d.stil.split(':'); if (!CL.setStyle(r, +i, k)) return; save(); clParty(); clSheetDraw(); $('clSheet').querySelector('[data-stil="' + d.stil + '"]')?.focus({ preventScroll: true }); return; }
@@ -2952,7 +2953,7 @@ function ask(text, yes) {
 }
 function forgetCur() {
   if (watching === cur && unwatch) { unwatch(); unwatch = null; watching = null; }
-  db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
+  halleMerken(cur, true); db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
 }
 $('btnDel').onclick = () => {
   sheet('actDlg', false);
@@ -2963,6 +2964,69 @@ $('btnDel').onclick = () => {
   });
   ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
 };
+
+// ---------- Ruhmeshalle: die 10 besten Nuzlocke-Runs aus allen Sessions ----------
+// Liegt in db.halle (nur auf diesem Gerät) als fertiges Abbild. Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
+// Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
+const HALLE_MAX = 10;
+const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
+function halleKarte(s, m) {
+  const c = clPoolMap(s)[m.id], f = c && clFighter(s, m), set = setIdOf(m.id);
+  return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
+    ...(f ? { n: c.name, img: c.img, k: f.k, typ: typTxt(c), hp: f.maxHp, dmg: Math.round(f.dmg / Battle.DMG_SCALE), mv: f.moves.map(x => ({ n: x.def.n, k: x.k, cd: +x.cd.toFixed(1) })) } : { n: m.id, mv: [] }) };
+}
+function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
+  try {
+    const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
+    r.halle = r.halle || uid();
+    const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
+    if (alt?.ende) return;
+    Object.assign(e, { stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() });
+    if (!alt || !over) {
+      const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
+      Object.assign(e, { s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
+        tr: CL.trainerOf(r)?.n || '', orden: [...(r.badges || [])], boosts: clBoostGroups(r).map(x => ({ b: x.b, n: x.n })) });
+      // Nur die eigenen Karten nachschlagen: geht schnell und auch, wenn die Session noch nicht offen war
+      const vor = clPoolIdCache.get(s), bank = r.bank || []; clPoolIdCache.set(s, [...r.team, ...bank].map(m => m.id));
+      try { if (r.team.length || bank.length) { e.team = r.team.map(m => halleKarte(s, m)); e.bank = bank.map(m => halleKarte(s, m)); } }
+      finally { if (vor) clPoolIdCache.set(s, vor); else clPoolIdCache.delete(s); }
+    }
+    if (!alt) L.push(e);
+    db.halle = L.sort(halleSort).slice(0, HALLE_MAX);
+  } catch (err) { console.warn('Ruhmeshalle', err); } // darf nie einen Kampf aufhalten
+}
+let halleAuf = null; // aufgeklappter Run
+function openHalle() {
+  for (const s of db.sessions) halleMerken(s); // auch Runs von vor der Ruhmeshalle
+  const da = new Set(db.sessions.map(s => s.cardlocke?.halle).filter(Boolean)); for (const e of db.halle || []) if (!da.has(e.id)) e.ende = true;
+  save(); halleAuf = db.halle?.[0]?.id || null; renderHalle(); show('halle');
+  // Setnamen, die beim Merken noch fehlten
+  for (const l of new Set((db.halle || []).map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if ($('halle').classList.contains('on')) renderHalle(); }).catch(() => { });
+}
+const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
+const halleItem = (k, zusatz) => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + (zusatz || '') + '</span>' : '';
+const hallePic = k => k.img ? '<img alt="" loading="lazy" src="' + esc(k.img) + '">' : '<span class="back"></span>';
+const halleMon = (e, k) => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' +
+  (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + k.kos + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
+  (k.mv.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
+  halleItem(k.item) + halleItem(k.beere, ' (eingesammelt)') + '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p></div></li>';
+function renderHalle() {
+  const L = db.halle || [], zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
+  setHtml($('halleList'), !L.length ? '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>' : '<ol class="hList">' + L.map((e, i) => {
+    const auf = e.id === halleAuf;
+    return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b>Stufe ' + e.stufe + '</b><span>' + esc(e.s) + (e.ende ? e.t ? ', ' + fmtDate(e.t) : '' : ', läuft noch') + '</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
+        '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) + zeile('Traineritems', e.boosts.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('')) +
+        zeile('Arenaorden', e.orden.map(t => esc(CL.GYMS[t]?.badge || t)).join(', ')) + zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl></div>'
+        : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + '</div>') + '</li>';
+  }).join('') + '</ol>');
+}
+$('halleList').onclick = e => {
+  const id = e.target.closest('[data-run]')?.dataset.run || (e.target.closest('.hStrip') && e.target.closest('.hRun').querySelector('[data-run]').dataset.run); if (!id) return;
+  halleAuf = halleAuf === id ? null : id; renderHalle();
+  const b = $('halleList').querySelector('[data-run="' + id + '"]'); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
+};
+$('btnHalle').onclick = openHalle;
 
 // ---------- Start ----------
 const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7.500" width="7" height="9" rx="1.200"/></svg>';
@@ -2978,7 +3042,7 @@ function renderHome() {
   setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
     (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><div class="two"><button class="pri" data-scan="' + esc(top.id) + '">Scannen</button><button data-open="' + esc(top.id) + '">Rangliste</button></div></div>'
       : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
-  $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
+  $('btnNew').hidden = !top; $('btnHalle').hidden = !top && !db.halle?.length; $('sessHead').hidden = list.length < 2;
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button>' +
     '<button class="ic" data-scan="' + esc(s.id) + '" aria-label="In ' + esc(s.name) + ' scannen">' + CAM + '</button></div>'; }).join(''));
 }
