@@ -47,6 +47,7 @@
   // dashline: Angreifer rast in einer Linie durch alle Gegner · boulder: Felsbrocken bleibt n Sekunden als Hindernis
   // heal / selfShield: kleine Heilung (Anteil der KP) bzw. Schild (Sekunden) für den Angreifer, wenn der Angriff trifft
   // volcano: Vulkan wächst aus dem Boden (Hindernis), bricht aus, schleudert Lavabomben und hinterlässt einen Lavasee
+  // wide: Gebiet so viel breiter als sonst (oval), Höhe bleibt (v381, nur Gewittersturm)
   // storm: Gewitterwolken über einer Fläche, Blitze schlagen über die ganze Dauer verteilt ein
   // levitate: Gegner schweben n Sekunden hilflos in der Luft (keine Bewegung, kein Angriff) und knallen dann herunter (slam)
   // quake: nur diese Angriffe lassen den Bildschirm wackeln
@@ -91,7 +92,7 @@
       { n: 'Lähmfeld', arch: 'zone', range: 100, r: 30, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 0.75, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.4 },
-      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, dur: 5.5, tick: 0.55, bolts: 2, sr: 9, bolt: 0.3, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, wide: 1.2, dur: 5.5, tick: 0.55, bolts: 2, sr: 9, bolt: 0.3, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1 }
     ],
     psychic: [
       { n: 'Psystrahl', cdFix: 3, arch: 'beam', range: 85, w: 7, chargeT: 0.3, delay: 0.2, mult: 1.0, vis: 'beamPsy' },
@@ -1423,14 +1424,14 @@
           if (this.env && z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1; q += 18) this.env.touch(d.k || a.k, l.x + l.ux * q, l.y + l.uy * q, d.w * 0.9, a); }
           else if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
           if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
-          const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => z.lane ? this.inLane(z, f) : ell(f.x, f.y, z.x, z.y) <= z.r);
+          const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => z.lane ? this.inLane(z, f) : ell(z.x + (f.x - z.x) / (d.wide || 1), f.y, z.x, z.y) <= z.r);
           if (d.pool) { for (const f of inside) { for (let i = 0; i < (d.gift || 1); i++) this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
           if (d.blades) continue; // Klingen treffen einzeln (bladeHits)
           if (d.storm) { // Gewittersturm: mehrere Blitze pro Takt, manche gezielt auf Gegner im Feld
             for (let i = 0; i < d.bolts; i++) {
               let px, py;
               if (inside.length && this.rnd() < d.aim) { const f = inside[Math.floor(this.rnd() * inside.length)]; px = f.x + (this.rnd() - 0.5) * 8; py = f.y + (this.rnd() - 0.5) * 6; }
-              else { const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * z.r; px = z.x + Math.cos(ang) * rr; py = z.y + Math.sin(ang) * rr * 0.75; }
+              else { const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * z.r; px = z.x + Math.cos(ang) * rr * (d.wide || 1); py = z.y + Math.sin(ang) * rr * 0.75; }
               this.events.push({ e: 'zstrike', storm: true, z, k: d.k, x: px, y: py, t });
               for (const f of foes) if (ell(f.x, f.y, px, py) <= d.sr) this.hitUnit(a, f, a.dmg * d.bolt, d, { fx: 0.15, small: true, area: true });
             }
