@@ -9,7 +9,7 @@ const PLUS = {
   electric: { v4: [9, 'pikachu raichu pichu luxray luxio zebstrika manectric boltund electivire zeraora pawmot'], v3: [8, 'magnezone electrode ampharos eelektross rotom lanturn heliolisk togedemaru regieleki'] },
   psychic: { v4: [9, 'cresselia xerneas togekiss florges alcremie audino comfey'] },
   dragon: { v1: [8, 'deino zweilous noibat axew'], v2: [8, 'jangmo-o hakamo-o druddigon turtonator dragalge gabite'] },
-  fairy: { v3: [8, 'mimikyu mawile klefki shiinotic'], v5: [9, 'gardevoir sylveon'], s5: [9, 'xerneas togekiss'] }
+  fairy: { v3: [8, 'togepi togetic spritzee aromatisse comfey cutiefly ribombee cottonee whimsicott morelull shiinotic milcery alcremie'], v5: [9, 'gardevoir sylveon'], s5: [9, 'xerneas togekiss'] }
 };
 // v307: Feinabgleich, damit keine Attacke bei mehr als 40 % der Karten ihres Typs landet (Abzug auf die Wertung, nicht bei Paradeattacken)
 const ADJ = {water: {s1: 1.2, s2: 0.6}, ice: {s2: 0.6}, electric: {s1: 0.6, s2: 0.3}, dragon: {tailSweep: 1.2}, normal: {s2: 0.6}, fairy: {s2: 0.6, s1: 0.3}};
@@ -203,7 +203,7 @@ fairy: [
   ['s5', 3, /swift|star|meteor|cosmic|stern|gewandt/, x => .8 * n(x.legend) + .4 * n(x.mage)],
   ['v1', .8, /kiss|wish|heal|charm|kuss|heil|wunsch/, x => 1.6 * n(x.healer) + .5 * n(x.baby)],
   ['v2', 1.1, /reflect|light screen|protect|misty|bubble|barrier|reflektor|lichtschild|schutz/, x => .8 * n(x.guard)],
-  ['v3', .8, /spikes|trap|crafty|falle|trick/, x => .6 * n(x.web) + .5 * n(x.trick)],
+  ['v3', 1.4, /sweet scent|aroma|scent|perfume|charm|lucky|fortune|mist|duft|parfüm|charme|glück|nebel/, x => 1.6 * n(x.flower) + 1.2 * n(x.honey) + .3 * n(x.small)],
   ['v4', .8, /heal bell|aromatherapy|sing|bell|heal|vitalglocke|gesang|aromakur|glocke/, x => 1.6 * n(x.healer) + .8 * n(x.sing)],
   ['v5', 1, /moonlight|wish|lunar|heal|mondschein|wunsch|lunar/, x => 1.2 * n(x.healer) + 1.4 * n(x.lunar)],
   ['ribbons', NO], ['sugarRain', NO],

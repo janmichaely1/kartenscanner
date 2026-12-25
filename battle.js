@@ -237,10 +237,10 @@
       { n: 'Riesenstampfer', quake: true, arch: 'aoe', range: 70, r: 34, delay: 1.0, mult: 1.21, knock: 28, from: 'leap', leap: true, vis: 'quake', shake: 0.5, flash: true, cdMul: 1.5 }
     ],
     fairy: [
-      { n: 'Sanftkuss', arch: 'proj', mult: 0.3, confuse: 1, allyHeal: 0.1, cdMul: 0.72 },
-      { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, bubbleAlly: 1, cdFix: 5 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
-      { n: 'Feenfalle', arch: 'trap', range: 90, r: 17, dur: 7, mult: 0.46, slow: true, from: 'proj' },
-      { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 60.9, dur: 4, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 7 }, // v295: Zone um dich, 4 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
+      { n: 'Sanftkuss', cdFix: 2.2, arch: 'proj', mult: 0.3, confuse: 1, allyHeal: 0.1 },
+      { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, bubbleAlly: 1, cdFix: 5.2 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
+      { n: 'Glücksduft', arch: 'zone', self: true, r: 68.2, dur: 4, tick: 1, mult: 0.35, luck: 0.1, charm: 0.5, delay: 0.4, from: 'self', vis: 'zScent', cdFix: 8 }, // v406 (ersetzt Feenfalle): duftender Glitzernebel, bleibt am Startpunkt liegen; luck: Volltrefferchance für eigene Pokémon darin, charm: Chance je Gegner (ein Wurf je Einsatz) auf verwirrt und gelähmt
+      { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 60.9, dur: 4, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 7.5 }, // v295: Zone um dich, 4 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
       { n: 'Mondsegen', arch: 'aoe', range: 100, r: 22.7, delay: 0.5, mult: 1.0, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 6.5 }
     ]
   };
@@ -538,7 +538,7 @@
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
     else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte (Radius ' + num(Math.round(d.r * d.core)) + '), ' + pct(m) + ' außenrum');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
     if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
     if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
@@ -606,6 +606,8 @@
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
     if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : '') + ': blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
+    if (d.charm) out.push(pct(d.charm) + ' Chance je Gegner: verwirrt und lähmt');
+    if (d.luck) out.push('Eigene Pokémon darin (auch du): +' + pct(d.luck) + ' Chance auf Volltreffer');
     if (d.gloom) out.push('Breitet sich in ' + num(d.grow) + ' s bis zum Rand aus', 'Alle Finsternis-Pokémon darin: +' + pct(d.gloom) + ' Schaden und ' + pct(d.gloomEvade) + ' Chance, Treffern auszuweichen');
     if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
     if (d.teamHeal) out.push('Jede Sekunde: heilt eigene Pokémon im Radius (auch dich) um ' + pct(d.teamHeal) + ' ihrer max. KP');
@@ -628,13 +630,13 @@
       magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
     const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? '' :
-      pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
+      pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge' : d.luck ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
-    F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichen'); F(d.cleanse || d.cleanseAll, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
+    F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltreffer'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichen'); F(d.cleanse || d.cleanseAll, 'entfernt Zustände im Team'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts + '-fach Gift'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
@@ -1368,6 +1370,8 @@
     }
     // Finsternis: liegt dieses Pokémon in der dunklen Fläche? (nicht stapelbar)
     gloomAt(f) { return f.ck === 'dark' ? this.zones.find(z => z.def.gloom && z.until >= this.t && ell(f.x, f.y, z.x, z.y) <= z.r) : null; }
+    // Glücksduft: steht dieses Pokémon in einer Duftwolke des eigenen Teams? (nicht stapelbar)
+    luckAt(f) { let q = 0; for (const z of this.zones) if (z.def.luck > q && z.until >= this.t && (z.a === f || (this.sides && z.a.team === f.team)) && ell(f.x, f.y, z.x, z.y) <= z.r) q = z.def.luck; return q; }
     // Blizzard: Bahn von Rand zu Rand durch (x, y). Richtung: die meisten Gegner, bei Gleichstand möglichst die Blickrichtung des Anwenders
     laneFor(a, x, y, d) {
       const w = d.w;
@@ -1458,6 +1462,7 @@
             const hd = this.hitUnit(a, f, per, d, { fx: 0.25, small: true, quiet: !d.lash, area: true }); if (d.lash) this.events.push({ e: 'lash', x: f.x, y: f.y, t });
             if (d.burnAlways && hd > 0 && f.alive && !this.magOn(f)) f.st.burn = { until: t + 3.2, src: a }; // Flammenmähne
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + 0.6);
+            if (d.charm && hd > 0 && f.alive && !this.magOn(f) && !(z.met = z.met || new Set()).has(f)) { z.met.add(f); if (this.rnd() < d.charm) { f.st.conf = true; this.paralyze(f); } } // Glücksduft
             if (d.iceFirst && hd > 0 && f.alive && !this.magOn(f) && !(z.iced = z.iced || new Set()).has(f)) { // Schneesturm: friert jeden Gegner einmal ein
               z.iced.add(f); const u = t + fxDur(f, d.iceFirst), q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
             }
@@ -1532,7 +1537,7 @@
       const t = this.t, rnd = this.rnd;
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
-      let d = (a.def.full && !a.def.fullEach && rnd() < a.def.full) || a.vtN > 0 || (a.item === 'lens' && isBeam(a.def) && rnd() < LENS_P) ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
+      let d = (a.def.full && !a.def.fullEach && rnd() < a.def.full) || (this.luckAt(a) > 0 && rnd() < this.luckAt(a)) || a.vtN > 0 || (a.item === 'lens' && isBeam(a.def) && rnd() < LENS_P) ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
       if (d.multMax) d = { ...d, mult: d.mult + rnd() * (d.multMax - d.mult) }; // Erdbeben: ein Wurf je Einsatz, gilt für alle Getroffenen
       if (a.hand && d.arch !== 'taunt') { d = { ...d, hand: a.hand.mul }; a.hand = null; a.handOut = t; this.events.push({ e: 'handUse', f: a, t }); } // Rechte Hand: gilt für jeden Treffer dieses Einsatzes (Verhöhner macht keinen Schaden und verbraucht sie nicht)
       let b = a.tgt; a.lastD = a.def;
