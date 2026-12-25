@@ -472,6 +472,8 @@
     speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && f.ck !== 'ice' ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4); }
+    // Vorsichtig (Kampfstil): kann f geradeaus dorthin zurückweichen?
+    open(f, x, y) { return this.free(x, y) && (!this.A.levels || lineWalk(this.A, f.x, f.y, x, y)) && !this.sim.rocks.some(o => ell(o.x, o.y, x, y) < o.r + 9); }
     // Gefahren ausweichen: Warnkreise, Löcher, brennendes Gras; Fundstücke und Heilung anlaufen
     steer(f, vx, vy) {
       const t = this.sim.t, out = (x, y, rx, ry, w) => { const hx = (f.x - x) / rx, hy = (f.y - y) / ry, d = Math.hypot(hx, hy) || 0.01; if (d < 1) { const nx = hx / d, ny = hy / d, p = vx * nx + vy * ny; if (p < 0) { vx -= p * nx; vy -= p * ny; } vx += nx * w * (1.2 - d); vy += ny * w * (1.2 - d); } };
@@ -482,10 +484,21 @@
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const low = f.hp < f.maxHp * 0.6;
-      let g = null, gd = low ? 70 : 34; for (const p of this.picks) { if (!this.canTake(f, p)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
+      let g = null; const S = this.sim, wide1 = low && S.teams && f.style === 'gather' && !(f.gatherNo > t); // Sammler: bei wenig KP zählt die ganze Arena
+      let gd = wide1 ? 400 : low ? 70 : 34; for (const p of this.picks) { if (!this.canTake(f, p)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
       for (const w of this.wisps) { const p = wispAt(w, t), d = Math.hypot(p.x - f.x, p.y - f.y); if (d < Math.min(gd, 40)) { gd = d; g = p; } }
-      if (!g && low) for (const m of this.moon) if (m.st === 'open' && m.until > t + 1) { const d = Math.hypot(m.x - f.x, m.y - f.y); if (d < 80 && d > 8) g = m; }
-      if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < 80 && d > 8) g = h; }
+      if (!g && low) for (const m of this.moon) if (m.st === 'open' && m.until > t + 1) { const d = Math.hypot(m.x - f.x, m.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = m; }
+      if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = h; }
+      if (wide1 && !g) { // nichts liegt herum: am nächsten Beerenbusch, an der Palme oder am Schnapper rütteln, bis etwas herausfällt
+        let od = 400; for (const o of S.rocks) { if (!(o.hp > 0) || !(o.loot === 'heal' || (o.loot === 'berry' && !f.berry))) continue; const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < od) { od = d; g = o; } }
+        if (g && ell(f.x, f.y, g.x, g.y) < g.r + 13 && !(f.shakeT > t)) {
+          f.shakeT = t + 0.5; if (g.kind !== 'palm') S.hitObst(g, g.maxHp * 0.34, f, 'normal'); else if ((g.shake = (g.shake || 0) + 1) >= 3) { const o = g; o.loot = null; this.drop(this.berry(), o.x + (f.x < o.x ? -10 : 10), o.y + 8); } else S.events.push({ e: 'ohit', o: g, t }); // Palmen kippen dabei nicht um
+        }
+      }
+      if (wide1 && g) { // kommt er 7 s lang nicht hin, kämpft er erst einmal weiter
+        if (!f.gatherT || t - f.gatherL > 1) f.gatherT = t; f.gatherL = t; if (t - f.gatherT > 7) { f.gatherNo = t + 8; f.gatherT = 0; }
+        if (this.A.levels) { const w = waypoint(this.A, f.x, f.y, g.x, g.y); g = { x: w[0], y: w[1] }; }
+      }
       if (g) { const d = Math.hypot(g.x - f.x, g.y - f.y) || 1; vx = vx * 0.35 + (g.x - f.x) / d; vy = vy * 0.35 + (g.y - f.y) / d; }
       return [vx, vy];
     }

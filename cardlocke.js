@@ -432,10 +432,23 @@
   // Pokémon von Arenaleitern (v258): 10 bis 30 % höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
   const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.3, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
+  // Kampfstil: eigene Karten stellt der Spieler ein (m.style, fehlt = Ausgewogen). Arenaleiter, Rivalen und Team Rocket bekommen passende
+  function setStyle(run, idx, k) { const m = at(run, idx); if (!m) return false; if (B.STYLES[k]) m.style = k; else delete m.style; return true; }
+  function giveStyles(run, ranked, team, rnd, tr) {
+    const cards = [...ranked, ...(tr ? trainerCards(tr) : [])];
+    return team.map(e => {
+      const c = cards.find(x => x.id === e.id); if (!c) return e;
+      const f = B.makeFighter({ ...c, level: e.level, moves: e.moves || null, pick: atkPick(run, e.id, rnd) }), d = f.def, rt = c.retreat || 0, w = { '': 1, effect: 1, finisher: 1, pack: 1 };
+      if (d.dash || d.self || B.trigOf(d, f.k) < 60) Object.assign(w, { aggro: 3, assassin: rt <= 1 || d.blink ? 3 : 0, guard: rt >= 3 ? 3 : 0 }); // Nahkampf: draufgehen, flinke nach hinten durch, schwere schützen
+      else Object.assign(w, { careful: 3, effect: d.r || d.arch === 'beam' ? 3 : 2, gather: 1 });
+      let x = rnd() * Object.values(w).reduce((a, n) => a + n, 0), s = ''; for (const k in w) if ((x -= w[k]) < 0) { s = k; break; }
+      return s ? { ...e, style: s } : e;
+    });
+  }
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
     const c = curve(run.stage), list = ranked.filter(x => x.type === g.type);
-    return g.team = pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; });
+    return g.team = giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; }), rnd);
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
@@ -564,7 +577,8 @@
     return back;
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  function rivalTeam(run, ranked, tr, rnd) {
+  const rivalTeam = (run, ranked, tr, rnd) => giveStyles(run, ranked, rivalMons(run, ranked, tr, rnd), rnd, tr);
+  function rivalMons(run, ranked, tr, rnd) {
     const c = curve(run.stage), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
     const pick = (list, k, up, rep) => pickIn(list, clamp01(c.lo + up), clamp01(c.hi + up), k, rnd, null, rep, null, run.stage, GATE_FOE);
@@ -627,7 +641,7 @@
     take(ranked.filter(isRocketMon)); // zuerst die typischen Rocket-Pokémon, jede Karte nur einmal
     if (out.length < n) take(ranked.filter(x => x.type === 'Darkness')); // dann Finsternis
     if (out.length < n) take(ranked);
-    return out;
+    return giveStyles(run, ranked, out, rnd);
   }
   function rocketLoot(run, rnd) { // was Rocket haben will: ein getragenes Item oder ein Stein aus dem Beutel
     const opts = [...[...run.team, ...(run.bank || [])].filter(m => m.item && ITEMS[m.item] && !ITEMS[m.item].life).map(m => ({ kind: 'item', id: m.id, key: m.item })),
@@ -883,7 +897,7 @@
     RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, ATK_KEYS,
-    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };

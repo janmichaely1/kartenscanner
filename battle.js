@@ -853,6 +853,18 @@
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
   // Tag-Team (Free for all): Bodenring je Paar, damit man die Partner erkennt
+  // Kampfstile (Cardlocke): Karte.style ändert nur Zielwahl und Bewegung, keine Werte. Ohne style (Ausgewogen) bleibt alles wie immer.
+  // re: Sekunden bis zur nächsten Zielwahl
+  const STYLES = {
+    aggro: { n: 'Aggressiv', d: 'Geht direkt auf den nächsten Gegner los und bleibt dran. Weicht Angriffen nicht aus.', re: 4 },
+    careful: { n: 'Vorsichtig', d: 'Greift aus größter Entfernung an und weicht zurück, bis die Attacke wieder bereit ist.', re: 1 },
+    effect: { n: 'Effektivität', d: 'Sucht Ziele, bei denen es am meisten Schaden macht: Schwäche, bei Flächen möglichst viele Gegner.', re: 2 },
+    assassin: { n: 'Assassine', d: 'Läuft an den vorderen Gegnern vorbei zu denen, die sich hinten halten.', re: 8 },
+    guard: { n: 'Beschützer', d: 'Bleibt beim schwächsten Teamkollegen und greift an, wer ihn angreift.', re: 1 },
+    finisher: { n: 'Vollstrecker', d: 'Greift immer den Gegner mit den wenigsten KP an.', re: 1.5 },
+    pack: { n: 'Rudel', d: 'Greift dasselbe Ziel an wie die Teamkollegen.', re: 1 },
+    gather: { n: 'Sammler', d: 'Holt sich bei wenig KP zuerst Beeren und Heilung in der Arena. Kämpft sonst ausgewogen.', re: 0 },
+  };
   const PAIR_COL = ['#ff5a5a', '#3fa7ff', '#3ddc84', '#ffcc33', '#d45bff', '#ff9a3c', '#7ff0ff'];
   const KING_KEEP = new Set(['kills', 'dealt', 'rings', 'xpPlus', 'ringSum', 'enterT', 'wait']); // Kill-King: das bleibt, wenn ein Pokémon den Ring verlässt
 
@@ -964,8 +976,62 @@
     foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.sides || x.team !== a.team)); }
     pickTarget(a) {
       const foes = this.foesOf(a); if (!foes.length) return null;
+      if (this.teams && a.style) { const g = this.styleTarget(a, foes); if (g) return g; }
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       return foes[Math.floor(this.rnd() * foes.length)];
+    }
+    // Kampfstil: Ziel wählen (null = wie ohne Stil)
+    styleTarget(a, foes) {
+      const best = (L, v) => L.reduce((m, x) => { const q = v(x); return !m || q > m.q ? { x, q } : m; }, null).x, near = () => best(foes, x => -dist(x, a));
+      switch (a.style) {
+        case 'aggro': case 'careful': return near();
+        case 'finisher': return best(foes, x => -(x.hp + (x.barrier || 0)) - dist(x, a) * 0.02);
+        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === a.tgt ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
+        case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht; kommt es lange nicht zum Schlag, erst einmal den nächsten
+          if (this.t - Math.max(a.enterT, a.lungeT || 0) > 8) return near();
+          const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length;
+          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === a.tgt ? 25 : 0));
+        }
+        case 'guard': { const w = this.ward(a); if (!w) return null; const hunt = foes.filter(x => x.tgt === w); return hunt.length ? hunt.reduce((m, x) => dist(x, w) < dist(m, w) ? x : m) : best(foes, x => -dist(x, w)); }
+        case 'pack': { // Ziel mit den meisten Teamkollegen; bei Gleichstand das bisherige, dann das nächste
+          const n = x => this.alive().filter(f => f !== a && f.team === a.team && f.tgt === x).length; return best(foes, x => n(x) * 1000 + (x === a.tgt ? 500 : 0) - dist(x, a));
+        }
+      }
+      return null;
+    }
+    // Beschützer: der Teamkollege mit den wenigsten KP (kein anderer Beschützer, sonst warten beide aufeinander)
+    ward(a) { return this.alive().filter(f => f !== a && f.team === a.team && f.style !== 'guard' && !f.sh).reduce((m, x) => !m || x.hp < m.hp ? x : m, null); }
+    // Wie viele Gegner träfe die Attacke ungefähr, wenn sie auf x geht? (weitere Gegner zählen etwas weniger, sie laufen weg)
+    crowd(a, x, foes) {
+      const d = a.def, line = d.arch === 'beam' || d.arch === 'dashline' || d.arch === 'cone', r = d.r || 0; if (!line && !r) return 1;
+      const l = dist(x, a) || 1, ux = (x.x - a.x) / l, uy = (x.y - a.y) / l; let n = 1;
+      for (const f of foes) { if (f === x) continue; const rx = f.x - a.x, ry = f.y - a.y; if (line ? rx * ux + ry * uy > 0 && Math.hypot(rx, ry) <= Math.max(a.trig, l) && Math.abs(rx * uy - ry * ux) < (d.arch === 'cone' ? 24 : 12) : dist(f, x) <= r) n += 0.7; }
+      return n;
+    }
+    // Vorsichtig: Laufrichtung mit dem größten Abstand zu allen Gegnern, nicht in Sackgassen, Mauern oder an den Abgrund
+    fleeDir(f) {
+      const c = f.flee; if (c && c.until > this.t) return c;
+      const foes = this.foesOf(f), S = 22, m = this.arena.fall ? 0.8 : 0.93; let b = null;
+      const score = (x, y) => { let q = Infinity, s = 0; for (const o of foes) { const d = Math.hypot(o.x - x, o.y - y); if (d < q) q = d; s += Math.min(d, 160); } const [px, py] = this.clampXY(x, y, m); return q + 0.25 * s / (foes.length || 1) - Math.hypot(px - x, py - y) * 2.5; };
+      const here = score(f.x, f.y);
+      for (let i = 0; i < 12; i++) {
+        const w = i * Math.PI / 6, x = Math.cos(w), y = Math.sin(w), tx = f.x + x * S, ty = f.y + y * S; if (this.env && !this.env.open(f, tx, ty)) continue;
+        const q = score(tx, ty) + (c ? (c.x * x + c.y * y) * 4 : 0); if (!b || q > b.q) b = { q, x, y };
+      }
+      return f.flee = b && b.q > here + 1 ? { x: b.x, y: b.y, until: this.t + 0.2 } : { x: 0, y: 0, until: this.t + 0.2 }; // schon am besten Platz: stehen bleiben
+    }
+    // Kampfstil: Bewegung. to/stop: wohin und bis auf welchen Abstand · vx, vy: feste Richtung (null = wie ohne Stil)
+    styleMove(f, b, trig) {
+      if (f.taunt) return null; // Verhöhner geht vor
+      if (f.style === 'aggro') return { to: b, stop: Math.min(trig * 0.85, 22) };
+      if (f.style === 'careful') {
+        const l = f.lastD; if (f.next === Infinity || (l && l.self && l.dur && this.t < (f.lungeT || 0) + l.dur)) return null; // Flächen, die mitlaufen, müssen am Gegner bleiben
+        const d = dist(f, b), back = Math.max(0, d - trig * 0.95) / Math.max(8, f.mspd); // so lange dauert der Weg zurück in Reichweite
+        if (f.next - this.t > back + 0.15) return this.fleeDir(f);
+        return { to: b, stop: trig * 0.95 };
+      }
+      if (f.style === 'guard') { const w = this.ward(f); if (w && dist(b, w) > trig + 60 && dist(f, b) > trig * 0.85) return { to: w, stop: 36 }; }
+      return null;
     }
     // Felsbrocken: niemand läuft hindurch
     collide(f) {
@@ -1008,16 +1074,23 @@
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.root > t || f.liftUntil > t || (f.elite && f.splitUntil > t)) { f.moving = false; return; }
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
-      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + 3 + this.rnd() * 3; }
+      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
-      const b = f.tgt, way = env && b ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y), trig = f.trig * (env ? env.rng(f) : 1);
+      const trig = f.trig * (env ? env.rng(f) : 1), sm = this.teams && f.style && f.tgt ? this.styleMove(f, f.tgt, trig) : null;
+      const b = sm && sm.to || f.tgt, stop = sm && sm.to ? sm.stop : trig * 0.85, way = env && b && !(sm && !sm.to) ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y);
       if (f.dodgeUntil > t) { vx = f.dodgeX * 2.6; vy = f.dodgeY * 2.6; }
+      else if (sm && !sm.to) { vx = sm.x; vy = sm.y; } // Vorsichtig: zurückweichen
       else if (b) {
         const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-        if (far && (d > trig * 0.85 || !env.reach(f, b))) { const l = Math.hypot(way[0] - f.x, way[1] - f.y) || 1; vx = (way[0] - f.x) / l; vy = (way[1] - f.y) / l; } // Umweg über Treppe oder Tor
-        else if (d > trig * 0.85) { vx = ux; vy = uy; }
+        if (far && (d > stop || !env.reach(f, b))) { const l = Math.hypot(way[0] - f.x, way[1] - f.y) || 1; vx = (way[0] - f.x) / l; vy = (way[1] - f.y) / l; } // Umweg über Treppe oder Tor
+        else if (d > stop) { vx = ux; vy = uy; }
         else if (f.trig > 60 && d < f.trig * 0.45 && !this.teams) { vx = -ux * 0.5; vy = -uy * 0.5; } // im Teamkampf kein Wegrennen (sonst endloses Ausweichen 1 gegen 1)
         else { const s = Math.sin(t * 0.9 + f.slot * 1.7) > 0 ? 1 : -1; vx = -uy * 0.35 * s; vy = ux * 0.35 * s; }
+      }
+      if (this.teams && f.style === 'assassin' && b && !(f.track > t)) for (const o of this.foesOf(f)) { // Assassine: im Bogen um die vorderen Gegner herum
+        if (o === f.tgt || dist(f, f.tgt) <= trig * 0.85) continue;
+        const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy) || 1; if (d > 52 || dx * vx + dy * vy <= 0) continue;
+        const q = (1 - d / 52) * 1.5, s = vx * dy - vy * dx > 0 ? 1 : -1; vx += dy / d * q * s; vy -= dx / d * q * s;
       }
       if (!(f.track > t)) for (const o of this.slots) { // track: hing auf einer Treppe fest und läuft gerade stur den Weg ab (arenas.js)
         if (!o || o === f || !o.alive || o.sh) continue;
@@ -1568,7 +1641,7 @@
         }
       }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
-      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && !(this.teams && b.style === 'aggro') && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
@@ -3311,7 +3384,7 @@
     }
   }
 
-  const api = { SLOTS, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
