@@ -147,19 +147,19 @@
 
   // Zweite Variante je Typ und Stufe (zusammen 10 Angriffe pro Typ). Jede Karte hat fest eine der beiden (varOf).
   // allyHeal: heilt dein nächstes anderes Pokémon (nie sich selbst) um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
-  // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (10 s: 30 % langsamer, 30 % längere Abklingzeit)
+  // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (5 s: 30 % langsamer, 30 % längere Abklingzeit)
   const VAR = {
     fire: [
       { n: 'Glutfalle', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.56, from: 'proj' },
       { n: 'Hitzewelle', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 1.04, knock: 14, from: 'self', vis: 'nova' },
-      { n: 'Glutschild', arch: 'aoe', self: true, r: 34, delay: 0.3, mult: 0.7, knock: 10, from: 'self', vis: 'boom', bubble: 8, cdMul: 0.75 },
+      { n: 'Glutschild', arch: 'aoe', self: true, r: 34, delay: 0.3, mult: 0.625, knock: 10, from: 'self', vis: 'boom', bubble: 8, cdFix: 2.5 },
       // v350: Loderklinge ersetzt Flammensäule: lädt chargeT auf, rast dann höchstens len weit bis vor das Ziel (delay, Breite w, mult, verbrennt), am Ende Hieb im Halbkreis nach vorn (r, slash)
       { n: 'Loderklinge', arch: 'runblade', range: 60.5, len: 55, w: 10, r: 13.6, chargeT: 1, delay: 0.2, mult: 0.3, slash: 1.5, knock: 8, burnAlways: true, typeP: 0, vis: 'emberCut', shake: 0.2, cdFix: 5.5 },
       // v98: beschwört 4 Feuerwirbel irgendwo auf der Karte, die 5 s langsam umherwandern; Abklingzeit 8 s bei Rückzug 2 (Stufe 5)
       { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 13, dur: 6, tick: 0.4, mult: 0.9, pull: 12, swarm: 7, wander: 16.8, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 2.342 }
     ],
     water: [
-      { n: 'Blasenschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.45 },
+      { n: 'Blasenschild', arch: 'proj', mult: 0.625, bubble: 8, cdFix: 3.5, wash: 0.05 }, // v387: wash = löscht beim Einsatz die eigene Verbrennung und heilt so viel der eigenen max. KP
       { n: 'Heilwasser', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.5, allyHeal: 0.05, cleanse: 2, vis: 'beamBubble', cdMul: 0.98 }, // v136: heilt nur noch 5 %, befreit wie Lebenstau bis zu 2 eigene Pokémon von allen Zuständen
       { n: 'Wasserfalle', arch: 'trap', range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
       { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.5, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
@@ -264,7 +264,9 @@
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
   // Bäume (Laubbaum, Tanne, Palme): wenn sie zerstört werden, kippen sie zur Seite um
   const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5;
-  const PARA_DUR = 10, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung 10 s; Projektilschild platzt mit 50 % Schaden
+  const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
+  // Temposchub (`boost: 1` bei einer Attacke): danach 2 s lang 25 % mehr Lauftempo; erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
+  const BOOST = { mul: 1.25, dur: 2 }, boosted = (f, t) => !!f.st.boost && t >= f.st.boost.from && t < f.st.boost.until;
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
   // Passt das Pokémon zu einer Aussehen-Liste und der Kartentyp zur Attacke, ersetzt sie die Stufen-Attacke.
@@ -329,7 +331,7 @@
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
     bugBuzz: { k: 'grass', n: 'Käfergebrumm', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, cdPlus: 0.5, knock: 10, from: 'self', vis: 'sound' },
-    uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, vis: 'punch' }, // v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
+    uTurn: { k: 'grass', n: 'Kehrtwende', arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, boost: 1, vis: 'punch' }, // v387: danach Temposchub; v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
     leafBlade: { k: 'grass', n: 'Laubklinge', arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', arch: 'melee', range: 36, dash: true, mult: 1.15, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 0, vis: 'jaws' },
@@ -388,7 +390,7 @@
   // v95: Attacken mit „Schild“ im Namen: +20 % Schaden, dafür 0,5 s mehr Abklingzeit
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (SCHILD(d)) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1.2 * 1000) / 1000; d.cdAdd = 0.5; }
   Object.values(SIG).forEach(areaUp);
-  // v373: Elektro-Attacken lähmen (10 s), statt zu betäuben: Blitzfäuste, Volttackle. Fallen betäuben weiter (Spannungsfalle: beides)
+  // v373: Elektro-Attacken lähmen (`PARA_DUR`), statt zu betäuben: Blitzfäuste, Volttackle. Fallen betäuben weiter (Spannungsfalle: beides)
   for (const d of [...ATTACKS.electric, ...VAR.electric, ...Object.values(SIG).filter(d => d.k === 'electric')]) if (d.stun) { delete d.stun; d.para = 1; }
   // v229: Attacken mit „Welle“ im Namen (Hitzewelle, Gedankenwelle, Schallwelle, Donnerwelle): Schaden und Radius +15 % (Donnerwelle ist ein Geschoss ohne Radius)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/welle/i.test(d && d.n || '')) { d.mult = Math.round((d.mult == null ? 1 : d.mult) * 1150) / 1000; if (d.r) d.r = Math.round(d.r * 11.5) / 10; }
@@ -582,10 +584,12 @@
     // Wirkung auf dich und dein Team
     if (d.ride) out.push('Du reitest auf der Welle mit');
     if (d.haste) out.push('Danach ' + num(d.haste) + ' s doppelt so schnell');
+    if (d.boost) out.push('Danach Temposchub: +' + pct(BOOST.mul - 1) + ' Lauftempo für ' + num(BOOST.dur) + ' s');
     if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.selfStun) out.push('Danach bist du selbst ' + num(d.selfStun) + ' s betäubt');
     if (d.healHit) out.push('Jedes Licht, das mindestens ein Pokémon trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
+    if (d.wash) out.push('Beim Einsatz: löscht deine Verbrennung und heilt dich um ' + pct(d.wash) + ' deiner max. KP');
     if (d.healPer) out.push('Heilt dich je getroffenem Gegner um ' + pct(d.healPer) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.aura) out.push('Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo');
@@ -626,7 +630,7 @@
     // hält Gegner auf
     F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
     F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : pct(d.typeP || TYPE_P) + ': ' + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
@@ -1108,7 +1112,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1623,10 +1627,12 @@
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
+      if (d.boost) { const from = t + delay + (d.back || 0); a.st.boost = { from: boosted(a, t) ? a.st.boost.from : from, until: from + BOOST.dur }; } // Temposchub: zählt ab dem Ende der Attacke (Kehrtwende: ab der Landung)
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
       if (d.fort) { a.mir = { t0: t, until: t + d.fort.dur, r: d.fort.rad, d: d.fort, n: d.fort.n }; this.events.push({ e: 'fortStart', f: a, t }); } // Eisenfestung: wie die Spiegelblase, aber ohne Platzen
       if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
+      if (d.wash) { a.st.burn = null; this.heal(a, Math.round(a.maxHp * d.wash)); } // Blasenschild
       let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * Math.PI + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
@@ -1890,7 +1896,7 @@
         case 'water': this.slow(a, b, 4); break;
         case 'ice': this.slow(a, b, 4); if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = Math.max(b.st.frost || 0, t + 0.4); } break; // kann kurz einfrieren (0,4 s)
         case 'grass': this.heal(a, Math.round(d * 0.25 * ch)); break;
-        case 'electric': if (b.alive) this.paralyze(b); break; // Lähmung 10 s
+        case 'electric': if (b.alive) this.paralyze(b); break; // `PARA_DUR`
         case 'psychic': b.st.conf = true; break;
         case 'dark': if (b.alive) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + 5.2, stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
         case 'metal': a.st.shield = t + 4; break;
@@ -2407,6 +2413,23 @@
     stop() { this.running = false; }
     center(f) { return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
     // ---- Partikel ----
+    // Temposchub: geschwungene Windbänder wehen gegen die Laufrichtung hinter der Karte hervor, spitz an beiden Enden; im Stand nur kurz
+    windTrail(cx, cy, w, h, f, t) {
+      const { ctx } = this, vx = f.vx || 0, vy = f.vy || 0, v = Math.hypot(vx, vy), q = Math.min(1, v / 14), b = f.st.boost, fade = Math.max(0, Math.min(1, (t - b.from) / 0.12, (b.until - t) / 0.3));
+      const ux = v > 2 ? vx / v : 1, uy = v > 2 ? vy / v : 0, S = Math.abs(ux) * h + Math.abs(uy) * w, a0 = ctx.globalAlpha;
+      for (let i = 0; i < 5; i++) {
+        const ph = t * 2.6 + i * 0.41, p = ph % 1, o = ((i + 0.5) / 5 - 0.5) * S * 0.8, ox = -uy * o, oy = ux * o; // seitlicher Versatz
+        const e = Math.max(0, Math.min((w / 2 + Math.sign(ux) * ox) / (Math.abs(ux) || 1e-3), (h / 2 + Math.sign(uy) * oy) / (Math.abs(uy) || 1e-3))); // hier endet die Karte
+        const s0 = e - 5 + p * 9 * q, L = (8 + 16 * q) * Math.sin(Math.PI * (0.15 + 0.85 * p)), N = 10;
+        ctx.globalAlpha = a0 * fade * Math.min(1, (1 - p) * 2.2);
+        for (const [c, m, l] of [['#0b3a34', 1.5, 1], ['#58e6b4', 0.95, 0.94], ['#f4fffa', 0.42, 0.8]]) {
+          const A = [], B = [];
+          for (let k = 0; k <= N; k++) { const z = k / N, d = s0 + L * (0.5 + (z - 0.5) * l), n = Math.sin(z * 4.4 + ph * 5) * 1.5 * z, r = m * Math.sin(Math.PI * z ** 0.7), X = cx + ox - ux * d - uy * n, Y = cy + oy - uy * d + ux * n; A.push([X - uy * r, Y + ux * r]); B.unshift([X + uy * r, Y - ux * r]); }
+          ctx.fillStyle = c; ctx.beginPath(); [...A, ...B].forEach(([X, Y], k) => k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y)); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = a0;
+    }
     part(x, y, vx, vy, life, c, s = 1, g = 0) { this.parts.push({ x, y, vx, vy, life, max: life, c, s, g }); }
     burst(x, y, n, cols, sp = 40, life = 0.5, g = 0, s = 1) {
       for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.3 + Math.random() * 0.7); this.part(x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.6 + Math.random() * 0.6), cols[i % cols.length], s, g); }
@@ -2879,6 +2902,7 @@
       f.bx = x; f.by = y; f.bw = FW; f.bh = FH; // wo die Karte gerade zu sehen ist (zum Antippen)
       ctx.fillStyle = '#0007'; if (f.flyQ != null) { /* im Nichts kein Schatten */ } else if (this.hd) { ctx.beginPath(); ctx.ellipse(P.x + 0.5, P.y + 2, FW * 0.42, 3.6, 0, 0, 6.2832); ctx.fill(); } else { ctx.fillRect(P.x - 13, P.y + 1, 26, 2); ctx.fillRect(P.x - 9, P.y + 3, 18, 1); }
       if (this.sel === f && f.alive) this.drawSel(x, y, FW, FH + 5, t);
+      if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
