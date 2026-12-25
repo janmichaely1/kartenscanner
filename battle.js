@@ -186,7 +186,7 @@
       { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 4.4 },
       // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfStun Sekunden selbst betäubt
-      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 58, b: 34, w: 12, leg: 0.11, delay: 0.3, mult: 1.3, knock: 10, stun: 0.75, recoil: 0.1, selfStun: 0.5, vis: 'voltLeg', shake: 0.12, cdFix: 4 },
+      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 12, leg: 0.165, delay: 0.3, mult: 1.3, knock: 10, stun: 0.75, recoil: 0.1, selfStun: 0.75, vis: 'voltLeg', shake: 0.12, cdFix: 4 },
       { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, chargeT: 1.2, delay: 0.8, mult: 1.8, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6, cdAdd: 0.5 } // v139: 180 %, +0,5 s Abklingzeit
     ],
     psychic: [
@@ -323,7 +323,7 @@
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, vis: 'claws', cdFix: 5 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 96, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdAdd: 0.7 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
-    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.2, knock: 0, cdAdd: 1.2, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
+    moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, cdAdd: 1.2, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
@@ -1582,9 +1582,9 @@
     zPath(a, b, d) {
       const foes = this.foesOf(a); let best = null;
       for (const g of [b, ...foes.filter(f => f !== b)]) for (const m of [1, -1]) {
-        const l = dist(g, a) || 1, ux = (g.x - a.x) / l, uy = (g.y - a.y) / l, q = (x, y, k, o) => this.clampXY(x + ux * k - uy * o * m, y + uy * k + ux * o * m), A = Math.max(d.a, Math.min(d.a + 20, l + 12)), P = [[a.x, a.y]]; // steht das Ziel weiter weg, werden die Bahnen etwas länger
+        const l = dist(g, a) || 1, ux = (g.x - a.x) / l, uy = (g.y - a.y) / l, q = (x, y, k, o) => this.clampXY(x + ux * k - uy * o * m, y + uy * k + ux * o * m), A = Math.max(d.a, Math.min(d.a * 1.345, l + 12)), P = [[a.x, a.y]]; // steht das Ziel weiter weg, werden die Bahnen etwas länger
         P.push(q(...P[0], A, 0)); P.push(q(...P[1], -A * 0.85, d.b)); P.push(q(...P[2], A, 0));
-        const v = foes.filter(f => [0, 1, 2].some(i => this.onLeg(f, P[i], P[i + 1], d.w))).length + (g === b ? 0.1 : 0); if (!best || v > best.v) best = { v, P };
+        const v = foes.filter(f => [0, 1, 2].some(i => this.onLeg(f, P[i], P[i + 1], d.w))).length + (g === b ? 0.1 : 0) + [0, 1, 2].reduce((n, i) => n + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), 0) / 1e4; if (!best || v > best.v) best = { v, P }; // sonst die Seite, auf der das Z nicht am Rand abgeschnitten wird
       }
       return best.P;
     }
@@ -1604,7 +1604,7 @@
       }
       if (i < 3) {
         const A = P[i], B = P[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-        a.x = A[0]; a.y = A[1]; a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x: B[0], y: B[1], until: t + d.leg }; a.flyUntil = t + d.leg; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
+        a.x = A[0]; a.y = A[1]; a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x: B[0], y: B[1], until: t + d.leg, bolt: true }; a.flyUntil = t + d.leg; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
         this.events.push({ e: 'strike', def: d, vis: d.vis, k, x: A[0], y: A[1], x2: B[0], y2: B[1], ux, uy, w: d.w, rush: d.leg, leg: i, f: a, t, small: true, shake: d.shake });
         this.pending.push({ ...p, step: i + 1, path: P, met, at: t + d.leg }); return;
       }
@@ -2445,13 +2445,14 @@
       // Status-Partikel und Spuren
       const t = this.sim.t;
       for (const f of this.sim.slots) {
-        if (!f || !f.alive) continue;
+        if (!f) continue;
+        const tr = this.trails.get(f) || []; if (f.alive && f.dash && f.dash.until > t && !f.dash.bolt) tr.push({ x: f.x, y: f.y, t }); this.trails.set(f, tr.filter(p => t - p.t < 0.18)); // auch nach dem K.o. aufräumen; Volttackle hat seine Blitzspur statt Nachbildern
+        if (!f.alive) continue;
         const c = this.center(f);
         if (f.st.burn && f.st.burn.until > t && Math.random() < dt * 8) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 4, 0, -18, 0.5, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1, 0);
         if (f.st.poison && f.st.poison.until > t && Math.random() < dt * 5) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 6, 0, -10, 0.8, '#b45cff', 1, 0);
         // Rückstoß: Staub an den Füßen · Sprung: Nachbilder
         if (f.kb && f.kb.until > t && Math.random() < dt * 40) this.part(f.x + (Math.random() - 0.5) * 16, f.y, -f.kb.vx * 0.1, -6, 0.4, Math.random() < 0.5 ? '#8a7f9e' : '#5d5470', 1, 20);
-        const tr = this.trails.get(f) || []; if (f.dash && f.dash.until > t) { tr.push({ x: f.x, y: f.y, t }); } this.trails.set(f, tr.filter(p => t - p.t < 0.18));
       }
       for (const f of this.fx) {
         if (t < f.t0 || t > f.t1) continue;
@@ -2504,7 +2505,7 @@
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
         if (f.rock) { this.drawRock(f.rock, t); continue; }
-        for (const g of this.trails.get(f) || []) { ctx.globalAlpha = 0.35 * (1 - (t - g.t) / 0.18); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
+        for (const g of this.trails.get(f) || []) { ctx.globalAlpha = Math.max(0, 0.35 * (1 - (t - g.t) / 0.18)); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
         for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
