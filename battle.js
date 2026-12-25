@@ -92,7 +92,7 @@
       { n: 'Lähmfeld', arch: 'zone', range: 100, r: 30, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, charges: 2, mult: 0.75, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.4 },
-      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, wide: 1.2, dur: 5.5, tick: 0.55, bolts: 2, sr: 9, bolt: 0.3, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, wide: 1.2, dur: 5.5, tick: 0.3666, bolts: 1, sr: 9, bolt: 0.4, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1 }
     ],
     psychic: [
       { n: 'Psystrahl', cdFix: 3, arch: 'beam', range: 85, w: 7, chargeT: 0.3, delay: 0.2, mult: 1.0, vis: 'beamPsy' },
