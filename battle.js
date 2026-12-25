@@ -300,7 +300,7 @@
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
-    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 50, knock: 30, vis: 'ramDash', shake: 0.25, cdFix: 5.5 }, // v288: Schaden = eigene aktuelle KP, mindestens hpDmg (Elite: ein Viertel der KP, sie haben vierfache)
+    ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 0.5, hpMin: 0.1, knock: 30, vis: 'ramDash', shake: 0.25, cdFix: 4.5 }, // v379: Schaden = Hälfte der eigenen aktuellen KP, mindestens 10 % der max. KP (Elite: davon ein Viertel, sie haben vierfache KP)
     tailSweep: { k: 'dragon', n: 'Drachenschweif', arch: 'aoe', self: true, r: 36, delay: 0.6, mult: 1.2, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, r: 31.8, chargeT: 2, hover: true, delay: 0.45, mult: 2.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt; ganze Arena · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
@@ -527,7 +527,7 @@
     else if (d.arch === 'runblade') out.push(pct(m) + ' Schaden beim Durchrasen, ' + pct(d.slash) + ' beim Hieb');
     else if (d.arch === 'phantom') out.push(pct(m) + ' Schaden beim Durchrasen, ' + pct(d.slash) + ' beim Klauenhieb');
     else if (d.arch === 'hand') out.push('Diese Attacke macht ' + (d.handMul === 2 ? 'doppelten' : num(d.handMul) + '-fachen') + ' Schaden', 'Heilt das Pokémon sofort um ' + pct(d.handHeal) + ' seiner max. KP');
-    else if (d.hpDmg) out.push('Schaden in Höhe deiner aktuellen KP, mindestens ' + d.hpDmg);
+    else if (d.hpDmg) out.push('Schaden: ' + pct(d.hpDmg) + ' deiner aktuellen KP, mindestens ' + pct(d.hpMin) + ' deiner max. KP');
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
@@ -612,7 +612,7 @@
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
-    const dmg = d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? 'deine aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? '' :
+    const dmg = d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? '' :
       pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
@@ -2049,7 +2049,7 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
-            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(d.hpDmg / 0.9, a.elite ? a.hp / 4 : a.hp) : a.dmg * d.mult, d, { fx: 0.8, small: true });
+            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(a.maxHp * d.hpMin / 0.9, a.hp * d.hpDmg) / (a.elite ? 4 : 1) : a.dmg * d.mult, d, { fx: 0.8, small: true });
             if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
