@@ -385,6 +385,7 @@
   }
   const F = RAMP.fire, D = RAMP.dragon, zone = {
     zFire: (A, z, t, life, under) => { // Feuertornado: Trichter aus Flammen, Feuerbänder klettern spiralförmig hinauf, Zungen an Fuß und Krone
+      if (z.r < 20 && !z.mini) { const g = A.ctx, k = z.r / 28.6; g.save(); g.translate(z.x, z.y); g.scale(k, k); g.translate(-z.x, -z.y); zone.zFire(A, { ...z, r: 28.6, mini: true }, t, life, under); g.restore(); return; } // kleine Wirbel (Feuersturm): im Ganzen verkleinert
       const g = A.ctx, { x, y, r } = z, H = 56 * life, few = lite || licks > 40, NB = few ? 3 : 5, rr = u => r * (0.4 + 0.58 * Math.pow(u, 1.2)), sw = u => sin(t * 3.2 + u * 3.4) * 4.2 * u, sd = z.t0 * 7;
       if (under) {
         shade(g, x, y, r * 1.3, '#2a0608', 0.85 * life, r * 0.8); glow(g, x, y - H * 0.4, r * 1.7, F[2], 0.55 * life, H * 0.9);

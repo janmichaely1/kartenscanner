@@ -75,7 +75,7 @@
   const lineHit = fn => (A, s, t, p) => { const L = Math.hypot(s.x2 - s.x, s.y2 - s.y); if (L < 4) return; fn(A.ctx, A, s, t, p, L, (k, o = 0) => [s.x + s.ux * k - s.uy * o, s.y + s.uy * k + s.ux * o]); };
   const speed = (g, s, p, L, q, c, n = 7, h = 12) => { for (let i = 0; i < n; i++) { const v = fr(i * 0.143 + p * 0.7), o = (i % 3 - 1) * s.w * 0.9 + sin(i * 5) * 2, a = q(L * v, o), b = q(Math.max(0, L * v - 16), o); al(g, sin(v * PI) * (1 - p), () => ribbon(g, [[a[0], a[1] - h], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - h], [b[0], b[1] - h]], u => 1.1 * (1 - u), c)); } };
   const strike = {
-    bondNova: (A, s, t, p) => { const g = A.ctx, P = RAMP.dark, Q = ['#000000', '#05020a', '#0e0520', '#1c0c38', '#4a2890', '#d8c8ff'], { x, y } = s; shade(g, x, y - 7, 46 * (0.5 + p), '#000000', 1 - p); shock(g, x, y, 30, p, Q); burstStar(g, x, y - 7, 17, p / 0.5, Q, s.seed, 9); rubble(g, x, y, 25, p, 7, s.seed, (X, Y, z, a) => { poly(g, [X - z * 1.2, Y, X, Y - z * 1.4, X + z * 1.2, Y + z * 0.2, X, Y + z * 1.2], Q[3]); poly(g, [X - z * 0.8, Y, X, Y - z, X + z * 0.8, Y + z * 0.1, X, Y + z * 0.8], P[0]); }); },
+    bondNova: (A, s, t, p) => { const g = A.ctx, P = RAMP.dark, Q = ['#000000', '#05020a', '#0e0520', '#1c0c38', '#4a2890', '#d8c8ff'], { x, y } = s; shade(g, x, y - 7, 28 * (0.5 + p), '#000000', 1 - p); shock(g, x, y, 17, p, Q); burstStar(g, x, y - 7, 10, p / 0.5, Q, s.seed, 9); rubble(g, x, y, 17, p, 6, s.seed, (X, Y, z, a) => { poly(g, [X - z * 1.2, Y, X, Y - z * 1.4, X + z * 1.2, Y + z * 0.2, X, Y + z * 1.2], Q[3]); poly(g, [X - z * 0.8, Y, X, Y - z, X + z * 0.8, Y + z * 0.1, X, Y + z * 0.8], P[0]); }); },
     // Kettenblitz: Blitzkugel springt im Zickzack zum Ziel (das sich noch bewegen darf), die Bahn knistert kurz nach
     zip: (A, s, t, p) => {
       const g = A.ctx, P = C(s.k), el = p * s.dur, x0 = s.x, y0 = s.y - 14, x1 = s.to.x, y1 = s.to.y - 14, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, N = Math.max(3, Math.round(L / 13)), k = Math.floor(t * 30);
@@ -93,7 +93,7 @@
     },
     quake: ground(), dust: ground({ flat: true }),
     slam: ground({ top: (g, A, s, t, p, P, r) => { if (p < 0.6) { const q = p / 0.6; beamDown(g, s.x, s.y, r * 0.6 * (1 - q), s.y - 60, P, 1 - q, t); burstStar(g, s.x, s.y - 8, r * 0.9, q, P, s.seed, 7); } } }),
-    hammerHit: ground({ top: (g, A, s, t, p, P, r) => { if (p < 0.72) al(g, cl((0.72 - p) * 5), () => hammer(g, s.x, s.y + 1 - (p > 0.1 ? 3 * Math.exp(-p * 9) : 0), 1.25, G, 0.05 * sin(p * 40) * Math.exp(-p * 8))); if (p < 0.32) burstStar(g, s.x, s.y - 4, r * 0.75, p / 0.32, RAMP.gold, s.seed, 11); } }),
+    hammerHit: ground({ top: (g, A, s, t, p, P, r) => { if (p < 0.32) burstStar(g, s.x, s.y - 4, r * 0.75, p / 0.32, RAMP.gold, s.seed, 11); } }),
     woodSlam: ground({ top: (g, A, s, t, p, P, r) => { const dx = s.side || 1, X = s.x, Y = s.y; rubble(g, X, Y, r * 0.8, p, 12, s.seed + 3, (u, v, k, w) => chip(g, u, v, k, w)); if (p < 0.24) burstStar(g, X, Y - 3, r * 0.62, p / 0.24, ['', WOOD[1], '', WOOD[4], '#ffe9b8', '#ffffff'], s.seed, 11); if (p < 0.66) al(g, cl((0.66 - p) * 6), () => malletAt(g, X, Y + 2, dx, -0.2 * abs(sin(p * 16)) * Math.exp(-p * 9))); } }),
     gigaPunch: ground({ top: (g, A, s, t, p, P, r) => { const q = cl(p / 0.12); if (p < 0.3) burstStar(g, s.x, s.y - 12, r * 1.05, p / 0.3, RAMP.gold, s.seed, 11); if (p < 0.6) al(g, cl((0.6 - p) * 5), () => { glow(g, s.x, s.y - 24, 34, '#ffb04a', 0.6); fist(g, s.x, s.y - 22 - 18 * (1 - q), 17, 1, FAUST.fighting, PI / 2); }); } }),
     punch: (A, s, t, p) => { const g = A.ctx, P = C(s.k), Q = FAUST[s.k] || FAUST.fighting, x = s.x, y = s.y - 13, dx = (s.ux || 1) < 0 ? -1 : 1, q = cl(p / 0.2), e = ease(q), rot = Math.atan2(s.uy || 0, abs(s.ux || 1)) * dx * 0.7; glow(g, x, y, 24, P[2], 0.6 * (1 - p)); if (p > 0.12) burstStar(g, x + dx * 3, y, 17, (p - 0.12) / 0.5, s.k === 'fighting' ? RAMP.gold : P, s.seed, 9);
@@ -343,6 +343,8 @@
   // ======== Übrige Zeichner (battle.js ruft sie direkt auf) ========
   const lump = (g, x, y, r, ry, c, sd, w = 0.16) => { const T = [], n = 40; for (let i = 0; i < n; i++) { const a = i / n * TAU, k = 1 + w * (sin(a * 3 + sd) * 0.5 + sin(a * 5 + sd * 2) * 0.35 + sin(a * 9 + sd * 3) * 0.25); T.push(x + cos(a) * r * k, y + sin(a) * ry * k); } poly(g, T, c); };
   const paint = {
+    // Titanhammer bleibt nach dem Einschlag als Hindernis stehen: wackelt nach, verblasst am Ende
+    hammerRest(A, o, t) { const g = A.ctx, p = (t - o.t0) / 0.7, f = cl((o.until - t) / 0.3); al(g, 0.5 * f, () => dot(g, o.x + 3, o.y + 2, 26, '#0a0614', 7)); al(g, f, () => hammer(g, o.x, o.y + 1 - (p > 0.1 ? 3 * Math.exp(-p * 9) : 0), 1.25, G, 0.05 * sin(p * 40) * Math.exp(-p * 8))); },
     // Bodenspuren: einmal gemalt, bleiben ein paar Sekunden liegen
     decal: (g, k, x, y, r, ry, sd) => {
       const at = (i, f = 0.9) => { const a = h1(i, sd) * TAU, q = Math.sqrt(h1(i, sd + 4)) * f; return [x + cos(a) * r * q, y + sin(a) * ry * q]; }, burn = (A, B, D) => { al(g, 0.45, () => lump(g, x, y, r, ry, A, sd)); al(g, 0.75, () => lump(g, x, y, r * 0.78, ry * 0.78, B, sd + 2, 0.2)); lump(g, x, y, r * 0.48, ry * 0.48, D, sd + 4, 0.22); }, rays = (n, c, hl) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + h1(i, sd) * 0.6, T = [0, 0.3, 0.6, 0.95].map((q, j) => { const b = a + (h1(i * 5 + j, sd) - 0.5) * 0.6; return [x + cos(b) * r * q, y + sin(b) * ry * q]; }), w = u => 0.12 + r * 0.05 * (1 - u); if (hl) ribbon(g, T.map(p => [p[0], p[1] - 0.5]), w, hl); ribbon(g, T, w, c); } };
@@ -460,7 +462,7 @@
       const g = A.ctx, P = ['#000000', '#05020a', '#120626', '#2e1458', '#6238a8'], d = q.def, fire = t - q.t1, w = d.w;
       if (fire < 0) {
         if (!see || !under) return; const p = cl((t - q.t0) / 0.3), h = cl(1 + fire / 0.9);
-        for (const [i, [x, y]] of q.pts.entries()) { const R = (3 + 0.35 * sin(t * 5 + i * 2) + h * 2.6) * p; shade(g, x, y, R * 3.4, '#000000', 0.5 + 0.4 * h, R * 2.2); dot(g, x, y, R + 1, P[4], (R + 1) * 0.62); dot(g, x, y, R, '#000000', R * 0.62); const v = fr(t * 0.9 + i / 3); al(g, 1 - v, () => ring(g, x, y, R + v * 9, (R + v * 9) * 0.62, 0.9, P[3])); if (h > 0) for (let j = 0; j < 5; j++) { const u = fr(t * 1.8 + j / 5), a = j * 2.5 + t * 3; al(g, h * u, () => dot(g, x + cos(a) * (1 - u) * 18, y + sin(a) * (1 - u) * 11, 1.3, P[0])); } }
+        for (const [i, [x, y]] of q.pts.entries()) { const R = (2 + 0.25 * sin(t * 5 + i * 2) + h * 1.4) * p; shade(g, x, y, R * 3.4, '#000000', 0.5 + 0.4 * h, R * 2.2); dot(g, x, y, R + 1, P[4], (R + 1) * 0.62); dot(g, x, y, R, '#000000', R * 0.62); const v = fr(t * 0.9 + i / 3); al(g, 1 - v, () => ring(g, x, y, R + v * 6, (R + v * 6) * 0.62, 0.8, P[3])); if (h > 0) for (let j = 0; j < 5; j++) { const u = fr(t * 1.8 + j / 5), a = j * 2.5 + t * 3; al(g, h * u, () => dot(g, x + cos(a) * (1 - u) * 12, y + sin(a) * (1 - u) * 7.4, 1, P[0])); } }
         return;
       }
       const hd = ease(cl(fire / 0.16)), left = q.until - t, f = Math.pow(cl(left / 0.3), 0.7), beat = Math.max(0, 1 - fr(cl(fire - 0.15, 0, 9)) / 0.3) * (fire > 0.15 ? 1 : 0), W = w * f * (1 + 0.05 * sin(t * 47) + 0.14 * beat); if (f <= 0) return;
@@ -477,7 +479,7 @@
           if (hd < 1) { shade(g, H, 0, W * 3, '#000000', 0.9); star(g, H, 0, W * 0.95, '#e6dcff', t * 9, 6, 0.3, 0.7); }
         });
       }
-      for (const [i, [x, y]] of q.pts.entries()) { const R = W * (0.68 + 0.09 * beat); if (under) { shade(g, x, y - 4, R * 4, '#000000', 0.85 * f, R * 3); cracks(g, x, y, 24, 7, i * 9 + q.t0, f, [P[2], P[4]]); continue; }
+      for (const [i, [x, y]] of q.pts.entries()) { const R = W * (0.52 + 0.08 * beat); if (under) { shade(g, x, y - 4, R * 3.6, '#000000', 0.85 * f, R * 2.7); cracks(g, x, y, 14, 6, i * 9 + q.t0, f, [P[2], P[4]]); continue; }
         for (let j = 0; j < 3; j++) al(g, f, () => at(g, x, y - 7, t * (j % 2 ? -5 : 6) + j * 2.1, 1, 0.82, () => ribbon(g, Array.from({ length: 13 }, (_, s) => [cos(s / 12 * 2.4) * R * (1.35 + j * 0.16), sin(s / 12 * 2.4) * R * (1.35 + j * 0.16)]), u => 1.5 * sin(u * PI), j === 1 ? P[4] : P[1])));
         dot(g, x, y - 7, R * 1.16, P[4], R * 1.04); dot(g, x, y - 7, R * 1.05, P[1], R * 0.94); dot(g, x, y - 7, R * 0.94, '#000000', R * 0.84); for (let j = 0; j < 3; j++) { const a = h1(j, fl(t * 18) + i) * TAU; bolt(g, x, y - 7, x + cos(a) * R * 1.7, y - 7 + sin(a) * R * 1.4, fl(t * 18) + j * 5, 0.8 * f, WHITE, 1); } }
     },
