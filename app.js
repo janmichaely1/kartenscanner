@@ -1181,25 +1181,28 @@ function artStars(r) {
 function setSpeedBtn() { $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); $('btSpeed3').setAttribute('aria-pressed', String(btSpeed === 3)); if (arena) arena.speed = btSpeed; }
 const setSpeed = v => { btSpeed = btSpeed === v ? 1 : v; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); }; // ×2 / ×3 an, nochmal tippen = normal
 $('btSpeed').onclick = () => setSpeed(2); $('btSpeed3').onclick = () => setSpeed(3);
-$('btBack').onclick = () => { if (!$('btPick').hidden) return pickStep === 'arena' ? openFfaMode() : openBattleMenu(); if (arena) arena.stop(); arena = null; tour = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
+$('btBack').onclick = () => { if (!$('btPick').hidden) return pickStep === 'arena' ? openFfaMode() : openBattleMenu(); if (tb) return openFfaPick(); if (arena) arena.stop(); arena = null; tour = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
 // Free for all: erst den Modus wählen (Klassisch oder eines der Turniere, turnier.js), dann das Stadion (Zufall zuerst)
 const lsGet = (k, d) => { try { return localStorage.getItem(KEY + k) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(KEY + k, v); } catch (e) { } };
 let ffaMode = lsGet('.ffaMode', 'ffa'), pickStep = 'mode';
 if (!Turnier.MODES[ffaMode]) ffaMode = 'ffa';
 const ffaRule = { team: lsGet('.ffaRule.team', 'random'), tag: lsGet('.ffaRule.tag', 'random') }; // wie Teams und Paare gebildet werden
+let ffaSize = Turnier.teamSize(lsGet('.ffaSize', Turnier.TEAM)); // Teammodus: Pokémon je Team
+const sizeRow = () => '<div class="tmSize"><span>Pokémon je Team</span><button type="button" data-size="-1" aria-label="Kleinere Teams"' + (ffaSize <= Turnier.TEAM_MIN ? ' disabled' : '') + '>−</button><b aria-live="polite">' + ffaSize + '</b><button type="button" data-size="1" aria-label="Größere Teams"' + (ffaSize >= Turnier.TEAM_MAX ? ' disabled' : '') + '>+</button></div>';
+const setSize = d => { ffaSize = Turnier.teamSize(ffaSize + d); lsSet('.ffaSize', ffaSize); };
 function openFfaMode() {
   if (!cur) return;
-  if (arena) arena.stop(); arena = null; tour = null; clActiveFor = null; clFightOn = false; pickStep = 'mode';
+  if (arena) arena.stop(); arena = null; tour = tb = null; clActiveFor = null; clFightOn = false; pickStep = 'mode';
   battleUi('pick'); show('battle');
   const tile = id => { const m = Turnier.MODES[id]; return '<div class="tmCard' + (id === ffaMode ? ' last' : '') + '"><button type="button" class="tmGo" data-mode="' + id + '"><span class="tmEm" aria-hidden="true">' + m.em + '</span><span class="g"><b>' + esc(m.n) + '</b><span>' + esc(m.txt) + '</span></span><span class="tmAr" aria-hidden="true">›</span></button>' +
-    (m.rule ? '<div class="tmRule" role="group" aria-label="' + (id === 'tag' ? 'Partner' : 'Teams') + ' bilden nach">' + Object.entries(Turnier.RULES).map(([k, n]) => '<button type="button" data-rule="' + k + '" data-for="' + id + '" aria-pressed="' + (ffaRule[id] === k) + '">' + esc(n) + '</button>').join('') + '</div>' : '') + '</div>'; };
+    (m.rule ? '<div class="tmRule" role="group" aria-label="' + (id === 'tag' ? 'Partner' : 'Teams') + ' bilden nach">' + Object.entries(Turnier.RULES).map(([k, n]) => '<button type="button" data-rule="' + k + '" data-for="' + id + '" aria-pressed="' + (ffaRule[id] === k) + '">' + esc(n) + '</button>').join('') + '</div>' + (id === 'team' ? sizeRow() : '') : '') + '</div>'; };
   $('btPick').innerHTML = '<h2>Modus wählen</h2>' + tile('ffa') + '<h3 class="tmH">Tournament</h3>' + ['half', 'king', 'team', 'tag'].map(tile).join('');
 }
 let ffaArena = (() => { try { return localStorage.getItem(KEY + '.ffaArena') || 'random'; } catch (e) { return 'random'; } })();
 function openFfaPick() {
   if (!cur) return;
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false;
-  pickStep = 'arena'; tour = null; battleUi('pick'); show('battle');
+  pickStep = 'arena'; tour = tb = null; battleUi('pick'); show('battle');
   if (ffaArena !== 'random' && !Battle.ARENAS[ffaArena]) ffaArena = 'random';
   const tile = (id, pic, n, sub) => '<button data-ffa="' + id + '" class="stBtn' + (id === ffaArena ? ' last' : '') + '"><span class="stPic">' + pic + '</span><b>' + esc(n) + '</b><span class="muted">' + esc(sub) + '</span></button>', ids = Object.keys(Battle.ARENAS);
   $('btPick').innerHTML = '<h2>Stadion wählen <span class="muted">· ' + esc(Turnier.MODES[ffaMode].n) + '</span></h2><div class="stGrid">' + tile('random', '<span class="stDice">🎲</span>', 'Zufall', 'jedes Mal ein anderes Stadion') +
@@ -1210,6 +1213,7 @@ function openFfaPick() {
   setTimeout(next, 30, 0);
 }
 $('btPick').onclick = e => {
+  const sz = e.target.closest('[data-size]'); if (sz) { setSize(+sz.dataset.size); const row = sz.parentNode, d = sz.dataset.size; row.outerHTML = sizeRow(); const n = $('btPick').querySelector('[data-size="' + d + '"]'); if (!n.disabled) n.focus({ preventScroll: true }); return; }
   const ru = e.target.closest('[data-rule]'), mo = e.target.closest('[data-mode]');
   if (ru) { ffaRule[ru.dataset.for] = ru.dataset.rule; lsSet('.ffaRule.' + ru.dataset.for, ru.dataset.rule); return ru.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ru))); }
   if (mo) { ffaMode = mo.dataset.mode; lsSet('.ffaMode', ffaMode); return openFfaPick(); }
@@ -1225,7 +1229,7 @@ function ffaArenaId() {
 async function openBattle() {
   if (!cur) return;
   const s = cur;
-  if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false;
+  if (arena) arena.stop(); arena = null; tb = null; clActiveFor = null; clFightOn = false;
   battleUi('ffa');
   $('btEnd').hidden = true; $('btLog').textContent = ''; $('btCanvas').hidden = false; setSpeedBtn();
   show('battle');
@@ -1243,14 +1247,73 @@ async function openBattle() {
     $('btEnd').innerHTML = '<p>Für ' + (ffaMode === 'ffa' ? 'einen Kampf' : '„' + esc(M.n) + '“') + ' braucht es mindestens ' + M.min + ' Pokémon-Karten mit Bild und Werten.' + (ids.length ? ' Einige Kartenwerte konnten nicht geladen werden (Internet?).' : '') + '</p><div class="btAct"><button id="btModus">Anderer Modus</button><button class="pri" id="btRank">Zur Übersicht</button></div>';
     return;
   }
+  if (M.rule && ffaRule[ffaMode] === 'own') return ffaBuild(s, cards);
+  ffaStart(s, cards);
+}
+// own = selbst gewählte Teams oder Paare [{ n, id, cards }]; wer in keinem steckt, macht nicht mit
+function ffaStart(s, all, own) {
+  tb = null;
+  const cards = own ? Object.assign(own.flatMap(t => t.cards), { noImg: all.noImg }) : all;
   // Ein Turnier (oder ein klassischer Kampf): sum = Schaden, K.o.s und Zeit je Karte über alle Kämpfe, pl = Bestwerte je Spieler für die Orden
-  tour = { s, mode: ffaMode, cards, field: cards, round: 1, sum: new Map(), pl: new Map(), out: [], spec: null };
+  tour = { s, mode: ffaMode, cards, field: cards, round: 1, sum: new Map(), pl: new Map(), out: [], spec: null, all, own };
   if (tour.mode === 'half') tour.rounds = Turnier.rounds(cards.length);
-  if (tour.mode === 'team') { tour.teams = Turnier.teams(cards, ffaRule.team, ffaKey); tour.tree = [Turnier.bracket(tour.teams)]; return ffaPlan(); }
-  if (tour.mode === 'tag') { tour.teams = Turnier.pairs(cards, ffaRule.tag, ffaKey); tour.field = tour.teams.flatMap(p => p.cards.map(c => ({ ...c, team: p.id }))); }
+  if (tour.mode === 'team') { tour.teams = own || Turnier.teams(cards, ffaRule.team, ffaKey, Math.random, ffaSize); tour.tree = [Turnier.bracket(tour.teams)]; return ffaPlan(); }
+  if (tour.mode === 'tag') { tour.teams = own || Turnier.pairs(cards, ffaRule.tag, ffaKey); tour.field = tour.teams.flatMap(p => p.cards.map(c => ({ ...c, team: p.id }))); }
   ffaFight(tour.field, { king: tour.mode === 'king', tag: tour.mode === 'tag' });
 }
 let tour = null;
+// Teams oder Paare selbst zusammenstellen: oben das gewählte Team mit seinen Plätzen, darunter alle Pokémon ohne Team.
+// tb = { s, cards, tag, teams: [{ n, cards }], on: gewähltes Team, q: Suche }. Die Auswahl bleibt in der Session gespeichert (s.ffaTeams).
+let tb = null;
+const tbMax = () => tb.tag ? 2 : ffaSize, tbWord = () => tb.tag ? 'Paar' : 'Team';
+function ffaBuild(s, cards) {
+  const tag = ffaMode === 'tag', by = new Map(cards.map(c => [c.id, c])); tb = { s, cards, tag, teams: [], on: 0, q: '' };
+  for (const t of s.ffaTeams?.[ffaMode] || []) { const L = []; for (const id of t.ids) if (by.has(id) && L.length < tbMax()) { L.push(by.get(id)); by.delete(id); } tb.teams.push({ n: t.n, cards: L }); }
+  while (tb.teams.length < 2) tb.teams.push({ n: Turnier.freeName(tb.teams, tbWord()), cards: [] });
+  tour = null; ffaClear();
+  $('btTitle').textContent = tag ? '🤝 Paare wählen' : '🛡️ Teams wählen';
+  $('btEnd').innerHTML = '<div id="tb"><div id="tbTop"></div><div id="tbSize"></div><div class="tbQ"><input id="tbQ" type="search" placeholder="Name, Typ oder Set suchen" aria-label="Pokémon suchen" autocomplete="off"></div><div id="tbPool"></div><div class="btNext" id="tbNext"></div></div>';
+  $('tbQ').oninput = e => { tb.q = e.target.value; tbPool(); };
+  $('tb').onclick = tbClick; $('tb').onchange = e => { if (e.target.id === 'tbName') { const t = tb.teams[tb.on]; t.n = e.target.value.trim().slice(0, 24) || Turnier.freeName(tb.teams.filter(x => x !== t), tbWord()); tbDraw(); } };
+  $('tb').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'tbName') e.target.blur(); };
+  tbDraw();
+}
+const tbFree = () => { const on = new Set(tb.teams.flatMap(t => t.cards.map(c => c.id))); return tb.cards.filter(c => !on.has(c.id)); };
+function tbSave() { (tb.s.ffaTeams = tb.s.ffaTeams || {})[tb.tag ? 'tag' : 'team'] = tb.teams.map(t => ({ n: t.n, ids: t.cards.map(c => c.id) })); save(); }
+function tbDraw() {
+  const t = tb.teams[tb.on], max = tbMax(), w = tbWord(), left = $('tbTop').querySelector('.tbTabs')?.scrollLeft || 0;
+  $('tbTop').innerHTML = '<div class="tbTabs">' + tb.teams.map((x, i) => '<button type="button" data-tt="' + i + '" aria-pressed="' + (i === tb.on) + '">' + esc(x.n) + ' <span>' + x.cards.length + '/' + max + '</span></button>').join('') + '<button type="button" id="tbAdd" aria-label="' + w + ' hinzufügen">+ ' + w + '</button></div>' +
+    '<div class="tbBox"><div class="tbHead">' + (tb.tag ? '<b>' + esc(t.n) + '</b>' : '<input id="tbName" maxlength="24" value="' + esc(t.n) + '" aria-label="Teamname" autocomplete="off">') + '<button type="button" id="tbDel"' + (tb.teams.length > 2 || t.cards.length ? '' : ' disabled') + '>' + (tb.teams.length > 2 ? 'Löschen' : 'Leeren') + '</button></div>' +
+    '<div class="tbSlots">' + Array.from({ length: max }, (_, i) => t.cards[i] ? '<button type="button" data-out="' + i + '" aria-label="' + esc(t.cards[i].name) + ' herausnehmen">' + ffaMini(t.cards[i]) + '<span class="tbX" aria-hidden="true">×</span><span class="tbN">' + esc(t.cards[i].name) + '</span></button>' : '<span class="tbE"></span>').join('') + '</div></div>'; $('tbSize').innerHTML = tb.tag ? '' : sizeRow();
+  const tabs = $('tbTop').querySelector('.tbTabs'), act = tabs.children[tb.on]; tabs.scrollLeft = left;
+  if (act.offsetLeft < left || act.offsetLeft + act.offsetWidth > left + tabs.clientWidth) tabs.scrollLeft = act.offsetLeft - 20;
+  tbPool();
+}
+function tbPool() {
+  const F = tbFree(), q = Recog.norm(tb.q), set = c => tb.s.cards[c.id]?.setName || '', full = tb.teams.filter(t => t.cards.length);
+  const L = F.filter(c => !q || Recog.norm([c.name, TYPE_DE[c.type] || c.type, set(c)].join(' ')).includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('tbPool').innerHTML = '<div class="tbInfo"><span>' + (F.length ? F.length + ' ohne ' + tbWord() + '<small>machen nicht mit</small>' : 'Alle Pokémon sind verteilt') + '</span>' + (F.length ? '<button type="button" id="tbFill">Rest zufällig verteilen</button>' : '') + '</div>' +
+    (L.length ? '<div class="tbGrid">' + L.map(c => '<button type="button" data-in="' + esc(c.id) + '" title="' + esc(set(c)) + '">' + ffaMini(c, 4 / 3) + '<b>' + esc(c.name) + '</b><span>' + esc(TYPE_DE[c.type] || c.type) + '</span><span>KP ' + Math.round(Battle.effHp(c)) + (c.owner ? ' · ' + esc(c.owner) : '') + '</span></button>').join('') + '</div>' : F.length ? '<p class="muted">Keine Treffer.</p>' : '');
+  $('tbNext').innerHTML = '<button type="button" class="pri" id="tbGo"' + (full.length > 1 ? '>' + (tb.tag ? 'Kampf starten (' + full.length + ' Paare)' : 'Weiter zum Turnier (' + full.length + ' Teams)') : ' disabled>Mindestens 2 ' + (tb.tag ? 'Paare' : 'Teams') + ' füllen') + '</button>';
+  $('btInfo').textContent = (tb.cards.length - F.length) + ' von ' + tb.cards.length + ' Pokémon verteilt';
+}
+function tbClick(e) {
+  const b = e.target.closest('button'); if (!b || !tb) return; e.stopPropagation();
+  const d = b.dataset, T = tb.teams, t = T[tb.on], max = tbMax(), refocus = sel => $('tb')?.querySelector(sel)?.focus({ preventScroll: true });
+  if (b.id === 'tbGo') { const own = T.filter(x => x.cards.length).map((x, id) => ({ n: x.n, id, cards: x.cards.slice() })); return ffaStart(tb.s, tb.cards, own); }
+  if (d.tt) { tb.on = +d.tt; tbDraw(); return refocus('[data-tt="' + tb.on + '"]'); }
+  if (d.in) {
+    if (t.cards.length >= max) { const i = T.findIndex(x => x.cards.length < max); if (i >= 0) tb.on = i; else { T.push({ n: Turnier.freeName(T, tbWord()), cards: [] }); tb.on = T.length - 1; } }
+    T[tb.on].cards.push(tb.cards.find(c => c.id === d.in));
+  }
+  else if (d.out) t.cards.splice(+d.out, 1);
+  else if (b.id === 'tbAdd') { T.push({ n: Turnier.freeName(T, tbWord()), cards: [] }); tb.on = T.length - 1; }
+  else if (b.id === 'tbDel') { if (T.length > 2) { T.splice(tb.on, 1); tb.on = Math.min(tb.on, T.length - 1); } else t.cards = []; }
+  else if (b.id === 'tbFill') Turnier.fill(T, tbFree(), max, tbWord());
+  else if (d.size) { setSize(+d.size); for (const x of T) x.cards.length = Math.min(x.cards.length, ffaSize); } // zu viele: die letzten zurück zu den Übrigen
+  else return;
+  tbSave(); tbDraw(); if (d.size) refocus('[data-size="' + d.size + '"]:not([disabled])');
+}
 const ffaKey = (c, rule) => { const id = setIdOf(c.id); return rule === 'type' ? { k: c.type, n: TYPE_DE[c.type] || c.type } : { k: id, n: cur.cards[c.id]?.setName || id }; };
 const ffaPl = f => f.owner || (cur.shared ? cur.shared.me : '');
 // Einen Kampf starten; „Kampf neu starten“ nimmt dieselben Karten und dasselbe Stadion
@@ -1315,7 +1378,7 @@ function ffaPlan() {
   const T = tour, i = T.tree.length - 1, R = T.tree[i], m = R.matches.find(x => !x.win), L = T.last; ffaClear();
   $('btTitle').textContent = '🛡️ ' + tmRound(R, i); $('btInfo').textContent = 'Kampf ' + (R.matches.indexOf(m) + 1) + ' von ' + R.matches.length + ' · ' + T.teams.length + ' Teams';
   $('btEnd').innerHTML = (L ? '<div class="tmWin"><b>' + esc(L.win.n) + ' gewinnt</b><span>gegen ' + esc((L.win === L.a ? L.b : L.a).n) + (L.sm.timeUp ? ' nach Ablauf der Zeit' : '') + ', ' + L.sm.alive().filter(f => f.team === L.sm.winTeam).length + ' von ' + L.win.cards.length + ' stehen noch.</span></div>' : '') +
-    tmTree(T.tree, m) + '<div class="btNext"><button class="pri" id="btGo">' + (L ? 'Nächster Kampf' : 'Turnier starten') + ': ' + esc(m.a.n) + ' gegen ' + esc(m.b.n) + '</button></div>';
+    tmTree(T.tree, m) + '<div class="btNext"><button class="pri" id="btGo">' + (L ? 'Nächster Kampf' : 'Turnier starten') + ': ' + esc(m.a.n) + ' gegen ' + esc(m.b.n) + '</button>' + (!L && T.own ? '<button id="btTb">Teams ändern</button>' : '') + '</div>';
   T.go = () => { T.now = m; ffaFight([...m.a.cards.map(c => ({ ...c, team: 'p' })), ...m.b.cards.map(c => ({ ...c, team: 'e' }))], { teams: true, ffa: true, limit: Turnier.FIGHT_MAX }); };
 }
 // Optionen in der Arena (nur Free for all): Solange das Menü offen ist, steht der Kampf
@@ -1341,7 +1404,7 @@ let ffaRows = new Map();
 const setTxt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 function ffaLiveInit() {
   ffaRows = new Map(); $('btDmg').innerHTML = ''; $('btDmg').scrollTop = 0; ffaShow(null);
-  const T = tour, md = T.mode; $('btLive').className = md; $('btTeams').hidden = md !== 'team'; $('btDmg').parentNode.hidden = md === 'team';
+  const T = tour, md = T.mode; $('btLive').className = md + (md === 'team' && Math.max(T.now.a.cards.length, T.now.b.cards.length) > 5 ? ' many' : ''); $('btTeams').hidden = md !== 'team'; $('btDmg').parentNode.hidden = md === 'team';
   $('btLvH').textContent = md === 'half' ? (T.round === T.rounds ? 'Letzte Runde' : 'Runde ' + T.round + '/' + T.rounds + ' · Top ' + Turnier.advance(T.field.length) + ' weiter') : md === 'king' ? 'Kill-King' : md === 'tag' ? 'Paare' : 'Rangliste';
   if (md === 'team') $('btTeams').innerHTML = [['p', T.now.a], ['e', T.now.b]].map(([k, t]) => '<section class="tC ' + k + '"><h3><b>' + esc(t.n) + '</b><span></span></h3><div class="tCs"></div></section>').join('');
 }
@@ -1480,6 +1543,7 @@ $('btEnd').onclick = e => {
   const rk = e.target.closest('[data-rk]'); if (rk) return ffaPop(+rk.dataset.rk);
   if (e.target.id === 'btGo') tour?.go?.();
   else if (e.target.id === 'btAgain') openBattle();
+  else if (e.target.id === 'btTb') ffaBuild(tour.s, tour.all);
   else if (e.target.id === 'btModus') openFfaMode();
   else if (e.target.id === 'btStad') openFfaPick();
   else if (e.target.id === 'btRank') $('btBack').click();
