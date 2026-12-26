@@ -91,5 +91,20 @@
     await S.deleteDoc(ref(code));
   }
 
-  root.Shared = { init, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
+  // Ruhmeshalle über alle Geräte: ein fester Eintrag in „shared“, die Runs liegen in seinen „scans“ (so gelten die vorhandenen Regeln).
+  const HALLE = 'ruhmeshalle';
+  let halleDa = null;
+  function halleInit() {
+    if (!halleDa) halleDa = (async () => {
+      await init();
+      if ((await S.getDoc(ref(HALLE))).exists()) return;
+      try { await S.setDoc(ref(HALLE), { name: 'Ruhmeshalle', created: Date.now(), owner: uid }); }
+      catch (e) { if (!(await S.getDoc(ref(HALLE))).exists()) throw e; } // ein anderes Gerät war schneller
+    })().catch(e => { halleDa = null; throw e; });
+    return halleDa;
+  }
+  async function halleSetzen(e) { await halleInit(); await S.setDoc(ref(HALLE, 'scans', e.id), clean({ ...e, uid })); }
+  async function halleTop(n) { await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('stufe', '<=', 99999), S.orderBy('stufe', 'desc'), S.limit(n)))).docs.map(d => ({ ...d.data(), id: d.id })); }
+
+  root.Shared = { init, halleSetzen, halleTop, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);

@@ -103,6 +103,7 @@
 .tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:13px;background:var(--raise);transform:translateX(calc(var(--i)*100%));transition:transform .32s var(--ease)}
 .tabs button{position:relative;min-height:42px;padding:0 2px;background:none;font-size:14.5px;color:var(--mute)}
 .tabs button[aria-selected=true]{color:var(--ink)}
+.tabs.zwei{grid-template-columns:1fr 1fr}.tabs.zwei::before{width:calc((100% - 8px)/2)}
 /* Podium */
 .pod{list-style:none;display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:4px 0 14px;padding:0}
 .pod li{flex:1 1 0;max-width:190px;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3}
@@ -143,8 +144,12 @@
 .hTop{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px 10px 10px;background:none;text-align:left;line-height:1.3;border-radius:20px}
 .hTop .pos{flex:none;width:32px;text-align:center;font-stretch:125%;font-weight:900;font-size:22px;color:var(--m);font-variant-numeric:tabular-nums}
 .hTop .grow{flex:1}
-.hTop b{display:block;font-stretch:125%;font-weight:850;font-size:20px;letter-spacing:-.02em}
+.hTop b{display:block;overflow-wrap:anywhere;font-stretch:125%;font-weight:850;font-size:20px;letter-spacing:-.02em}
 .hTop .grow span{display:block;color:var(--mute);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+#halleInfo p{margin:0 0 8px;color:#c6d1f5;font-size:14.5px;line-height:1.4}#halleInfo button{margin-bottom:14px;min-height:44px}
+.hTop .grow b{font-size:18px;font-stretch:112%}.hTop .ohne{color:var(--mute)}
+.hTop .hSt{flex:none;text-align:right;line-height:1.1}.hTop .hSt b{color:var(--m);font-size:24px}.hTop .hSt span{color:var(--mute);font-size:12.5px;font-weight:500}
+.hName{display:flex;gap:8px;padding:0 14px 14px}.hName input{flex:1}.hName button{flex:none;min-height:52px}
 .hTop svg{color:var(--mute);transition:transform .2s}
 .hTop[aria-expanded=true] svg{transform:rotate(180deg)}
 .hStrip{display:flex;gap:7px;padding:0 14px 14px 54px;cursor:pointer}

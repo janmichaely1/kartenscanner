@@ -1068,7 +1068,7 @@ function renderRank() {
     '<span class="nm">' + esc(w ? w.name : 'noch keine') + '</span><span>' + esc(w?.localId || '') + '</span>' + (nf ? '<span>' + nf + '× gefunden</span>' : ''));
   const fl = scans.filter(s => s.flagged).length;
   $('rkFlag').innerHTML = fl ? '<span>' + fl + (fl > 1 ? ' Karten' : ' Karte') + ' noch zu prüfen</span><button id="btnGoRv">Prüfen</button>' : '';
-  document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === view)); if (b.dataset.v === view) b.parentNode.style.setProperty('--i', i); });
+  document.querySelectorAll('#rank .tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === view)); if (b.dataset.v === view) b.parentNode.style.setProperty('--i', i); });
   if (view === 'recent') return renderRecent();
   const gs = groups();
   if (!gs.length) return rkEmpty();
@@ -1144,7 +1144,7 @@ $('rkList').addEventListener('click', e => {
   const b = e.target.closest('[data-delscan]'); if (!b || !cur) return;
   dropScan(b.dataset.delscan); renderRank();
 });
-document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rkOpen = ''; renderRank(); } };
+document.querySelector('#rank .tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rkOpen = ''; renderRank(); } };
 $('rkFlag').onclick = e => { if (e.target.id === 'btnGoRv') { renderReview(); show('review'); } };
 $('btnActs').onclick = () => { $('actH').textContent = cur.name; $('copyBox').style.display = 'none'; sheet('actDlg', true); };
 
@@ -1672,7 +1672,18 @@ PokestoryUI.init({
 // Run in s.cardlocke (nur auf diesem Gerät), Rekord in s.clBest. Regeln in cardlocke.js.
 const CL = window.Cardlocke;
 let clRanked = [], clLoadInfo = '', clLoadDone = false, clFightOn = false, clMsg = null, clPick = null, clLearn = null;
-let clNew = null; // neuer Run in Vorbereitung: {mode, tr}, tr = angetippter Trainer
+let clNew = null; // neuer Run in Vorbereitung: {mode, tr, name}, tr = angetippter Trainer
+// Nuzlocke: Vor jedem Run muss ein Name eingegeben werden, unter ihm steht der Run in der Ruhmeshalle
+const clNameFehlt = () => clNew?.mode === 'nuzlocke' && !clNew.name;
+const nameRein = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
+const namenLesen = () => { let l = []; try { l = JSON.parse(localStorage.getItem(KEY + '.namen') || '[]'); } catch (e) { } return Array.isArray(l) ? l.map(nameRein).filter(Boolean) : []; };
+function nameMerken(n) { try { localStorage.setItem(KEY + '.namen', JSON.stringify([n, ...namenLesen().filter(x => x.toLowerCase() !== n.toLowerCase())].slice(0, 6))); } catch (e) { } }
+function clNamePop() {
+  const l = namenLesen(), me = nameRein(cur?.shared?.me); if (me && !l.some(x => x.toLowerCase() === me.toLowerCase())) l.push(me);
+  clPopSet('<h3>Wer spielt?</h3><p style="text-align:center">Unter diesem Namen steht der Run in der Ruhmeshalle. Alle, die die App nutzen, können ihn sehen.</p>' + (l.length ? '<div class="nmAlt">' + l.map(n => '<button data-nm="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : '') +
+    '<input id="clNm" autocomplete="off" maxlength="20" enterkeyhint="go" aria-label="Name" placeholder="Name oder Spitzname"><p id="clNmErr" role="alert"></p><div class="clBtns"><button id="clNmBack">Zurück</button><button class="pri" id="clNmGo">Weiter</button></div>');
+}
+$('clPop').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'clNm') { e.preventDefault(); $('clNmGo').click(); } });
 const TYPE_DE = { Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanze', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drache', Colorless: 'Farblos', Fairy: 'Fee' };
 // Kartentyp, dahinter in Klammern die echten Typen aus den Spielen, die die Karte nicht zeigt: „Pflanze (Käfer, Flug)“
 const typTxt = c => { const z = Typen.zusatz(c.en || c.name, c.type, Battle.fitKey); return (TYPE_DE[c.type] || c.type) + (z ? ' (' + z + ')' : ''); };
@@ -2105,7 +2116,7 @@ function clShDuel(s, r, P, j) {
 function clShMenu(s, r) {
   const best = Math.max(s.clBest || 0, r?.best || 0);
   let h = '<h3>Cardlocke</h3>';
-  if (r) h += '<dl class="shStats"><dt>Stufe</dt><dd>' + r.stage + '</dd><dt>Modus</dt><dd>' + clModeName(r) + '</dd>' + (CL.trainerOf(r) ? '<dt>Trainer</dt><dd>' + esc(CL.trainerOf(r).n) + '</dd>' : '') + (r.mode !== 'nuzlocke' ? '<dt>Niederlagen übrig</dt><dd>' + Math.max(0, CL.maxLosses(r) - r.losses) + '</dd>' : '') +
+  if (r) h += '<dl class="shStats"><dt>Stufe</dt><dd>' + r.stage + '</dd><dt>Modus</dt><dd>' + clModeName(r) + '</dd>' + (r.name ? '<dt>Name</dt><dd>' + esc(r.name) + '</dd>' : '') + (CL.trainerOf(r) ? '<dt>Trainer</dt><dd>' + esc(CL.trainerOf(r).n) + '</dd>' : '') + (r.mode !== 'nuzlocke' ? '<dt>Niederlagen übrig</dt><dd>' + Math.max(0, CL.maxLosses(r) - r.losses) + '</dd>' : '') +
     '<dt>Siege</dt><dd>' + (r.wins || 0) + '</dd><dt>Rekord</dt><dd>Stufe ' + best + '</dd>' + (r.rerolls > 0 ? '<dt>Neu ziehen</dt><dd>' + r.rerolls + '×</dd>' : '') + '</dl>' +
     (r.badges?.length ? '<p>Arenaorden: ' + r.badges.map(t => CL.GYMS[t]?.emoji || '🏅').join(' ') + '</p>' : '') +
     (r.daycare?.length ? '<p>🏡 In der Pension: ' + r.daycare.map(d => esc(clPoolMap(s)[d.m.id]?.name || '')).join(', ') + '</p>' : '');
@@ -2338,12 +2349,12 @@ function clRender() {
   if (clMsg && clMsg !== clMsgDone) { clMsgDone = clMsg; clLogHtml(clMsg.html, clMsg.cls); } // Meldungen landen im Log oben links
   const evo = r && r.phase !== 'over' && !clFightOn && CL.trainerEvolve(r); // Angler: Karpador wird zu Garados
   if (evo) { const c = P[evo.id]; clLog('Karpador entwickelt sich zu ' + (c?.name || 'Garados') + '!', 'gain'); clBanner('Entwicklung', 'Karpador wird zu ' + (c?.name || 'Garados') + '!', 'win'); save(); }
-  const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew)); // Trainerwahl nutzt den ganzen Bildschirm
+  const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
   if (over) {
-    if (clNew) return clTrainerPick();
+    if (clNew) return clNameFehlt() ? clNamePop() : clTrainerPick();
     if (r && r.phase === 'over') p += '<div class="enc"><p class="k">Run vorbei</p><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
     p += '<h3>Neuer Run</h3><div class="clList">' +
       '<button data-mode="normal"><span><b>Normal</b><br><span class="muted" style="font-size:12px">K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run.</span></span></button>' +
@@ -2746,11 +2757,16 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     save(); return clRender();
   }
   if (d.mode) { clNew = { mode: d.mode, tr: null }; return clRender(); } // weiter zur Trainerwahl
-  if (clNew && b.id === 'clTrBack') { clNew = null; return clRender(); }
+  if (clNew && (d.nm || b.id === 'clNmGo')) {
+    const n = nameRein(d.nm || $('clNm').value); if (!n) { $('clNmErr').textContent = 'Bitte gib einen Namen ein.'; $('clNm').focus(); return; }
+    document.activeElement?.blur?.(); clNew.name = n; nameMerken(n); return clRender();
+  }
+  if (clNew && b.id === 'clNmBack') { clNew = null; return clRender(); }
+  if (clNew && b.id === 'clTrBack') { if (clNew.name) clNew.name = ''; else clNew = null; return clRender(); }
   if (clNew && d.tr) { const y = $('clPop').querySelector('.trGrid')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.trGrid'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
     const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
-    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); clNew = null; clTrackInit = false; clRanked = clRank(s);
+    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); if (clNew.name) s.cardlocke.name = clNew.name; clNew = null; clTrackInit = false; clRanked = clRank(s);
     clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
     save(); return clRender();
   }
@@ -2901,7 +2917,7 @@ $('clLog').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preven
 KI.init({
   get da() { return clOn() && !!cur; }, get run() { return cur?.cardlocke || null; }, get P() { return clPoolMap(cur); }, get ranked() { return clRanked; },
   get sicht() { const r = cur?.cardlocke; if (r?.phase === 'fight' && !clFightOn && CL.duel(r)) clFoeTeam(r); // Team des Arenaleiters steht fest, wie beim Team-Knopf
-    return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, neu: clNew ? { ...clNew, zu: clLockedTr() } : null }; },
+    return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, neu: clNew && !clNameFehlt() ? { ...clNew, zu: clLockedTr() } : null }; },
   get kampf() { return clFightOn; }, get tempo() { return btSpeed; }, get bereit() { return clReady(); }, get sheet() { return !!clSheet; },
   get packt() { return !!clPackT && Date.now() - clPackT < clPackMs; }, // Booster geht gerade auf
   fenster(o) { if (!o) return clSheetClose(); clSheet = { ...o }; clMvOpen = null; clSheetDraw(); clParty(); clBar(); },
@@ -2966,8 +2982,8 @@ $('btnDel').onclick = () => {
   ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
 };
 
-// ---------- Ruhmeshalle: die 10 besten Nuzlocke-Runs aus allen Sessions ----------
-// Liegt in db.halle (nur auf diesem Gerät) als fertiges Abbild. Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
+// ---------- Ruhmeshalle: die 10 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
+// Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
 const HALLE_MAX = 10;
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
@@ -2982,7 +2998,8 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     r.halle = r.halle || uid();
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
     if (alt?.ende) return;
-    Object.assign(e, { stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() });
+    const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
+    Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() });
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
       Object.assign(e, { s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
@@ -2993,16 +3010,61 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
       finally { if (vor) clPoolIdCache.set(s, vor); else clPoolIdCache.delete(s); }
     }
     if (!alt) L.push(e);
+    if (alt && stand() === vorher) e.t = t0; else e.neu = uid(); // neu: noch nicht im gemeinsamen Ranking
     db.halle = L.sort(halleSort).slice(0, HALLE_MAX);
+    if (e.neu && e.name) halleHoch(e.ende ? 0 : 15000);
   } catch (err) { console.warn('Ruhmeshalle', err); } // darf nie einen Kampf aufhalten
 }
-let halleAuf = null; // aufgeklappter Run
+// Hochladen: laufende Runs höchstens alle 15 s, beendete sofort. Ohne Netz bleibt „neu“ stehen und es klappt beim nächsten Mal.
+let halleTimer = 0, halleWann = Infinity, halleLauf = false, halleNoch = false;
+function halleHoch(ms) {
+  const wann = Date.now() + ms; if (wann >= halleWann) return;
+  clearTimeout(halleTimer); halleWann = wann; halleTimer = setTimeout(halleSenden, ms);
+}
+async function halleSenden() {
+  halleWann = Infinity; if (halleLauf) { halleNoch = true; return; }
+  halleLauf = true; halleNoch = false;
+  try {
+    for (const e of (db.halle || []).filter(e => e.neu && e.name)) {
+      const { neu, s, ...rest } = e; // der Name der Session bleibt auf dem Gerät
+      await Shared.halleSetzen(rest); if (e.neu === neu) delete e.neu;
+    }
+    save();
+  } catch (err) { console.warn('Ruhmeshalle: Hochladen ging nicht', err); halleNoch = false; }
+  halleLauf = false; if (halleNoch) halleHoch(1000);
+}
+// Einträge anderer Geräte sind fremde Daten: nur bekannte Felder, richtige Arten, begrenzte Längen
+function halleRein(o) {
+  const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
+  const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
+    mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte),
+    orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
+  return e.id && e.name && e.stufe ? e : null;
+}
+let halleAuf = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy
+let halleNetz = { L: [], st: '' }; // zuletzt geladenes gemeinsames Ranking, st: 'lädt' | 'ok' | Fehlercode
+try { halleNetz.L = JSON.parse(localStorage.getItem(KEY + '.halleAlle') || '[]').map(halleRein).filter(Boolean); } catch (e) { }
+function halleListe() {
+  if (halleTab === 'hier') return db.halle || [];
+  const m = new Map(halleNetz.L.map(e => [e.id, e])); for (const e of db.halle || []) if (e.name) m.set(e.id, e); // eigene Runs sind hier am neuesten
+  return [...m.values()].sort(halleSort).slice(0, HALLE_MAX);
+}
+const halleOffen = () => $('halle').classList.contains('on');
+function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
+async function halleLaden() {
+  halleNetz.st = 'lädt'; renderHalle();
+  try {
+    const L = (await Promise.race([Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(Boolean).sort(halleSort).slice(0, HALLE_MAX);
+    halleNetz = { L, st: 'ok' }; try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
+  } catch (err) { console.warn('Ruhmeshalle: Laden ging nicht', err); halleNetz.st = err?.code || 'fehler'; }
+  if (halleOffen()) { renderHalle(); halleNamen(); }
+}
 function openHalle() {
   for (const s of db.sessions) halleMerken(s); // auch Runs von vor der Ruhmeshalle
-  const da = new Set(db.sessions.map(s => s.cardlocke?.halle).filter(Boolean)); for (const e of db.halle || []) if (!da.has(e.id)) e.ende = true;
-  save(); halleAuf = db.halle?.[0]?.id || null; renderHalle(); show('halle');
-  // Setnamen, die beim Merken noch fehlten
-  for (const l of new Set((db.halle || []).map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if ($('halle').classList.contains('on')) renderHalle(); }).catch(() => { });
+  const da = new Set(db.sessions.map(s => s.cardlocke?.halle).filter(Boolean)); for (const e of db.halle || []) if (!da.has(e.id) && !e.ende) { e.ende = true; e.neu = uid(); }
+  for (const e of db.halle || []) if (e.name && e.neu) halleHoch(0);
+  save(); halleTab = 'alle'; halleAuf = null; show('halle'); halleLaden(); halleNamen();
 }
 const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
 const halleItem = (k, zusatz) => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + (zusatz || '') + '</span>' : '';
@@ -3011,22 +3073,40 @@ const halleMon = (e, k) => '<li><span class="hPic">' + hallePic(k) + '</span><di
   (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + k.kos + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
   (k.mv.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
   halleItem(k.item) + halleItem(k.beere, ' (eingesammelt)') + '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p></div></li>';
-function renderHalle() {
-  const L = db.halle || [], zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
-  setHtml($('halleList'), !L.length ? '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>' : '<ol class="hList">' + L.map((e, i) => {
-    const auf = e.id === halleAuf;
-    return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b>Stufe ' + e.stufe + '</b><span>' + esc(e.s) + (e.ende ? e.t ? ', ' + fmtDate(e.t) : '' : ', läuft noch') + '</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
-      (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
-        '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) + zeile('Traineritems', e.boosts.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('')) +
-        zeile('Arenaorden', e.orden.map(t => esc(CL.GYMS[t]?.badge || t)).join(', ')) + zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl></div>'
-        : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + '</div>') + '</li>';
-  }).join('') + '</ol>');
+const halleLaeuft = e => !e.ende && Date.now() - e.t < 7 * 864e5; // seit einer Woche nichts passiert: Datum statt „läuft noch“
+function halleZeile(e, i) {
+  const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
+  const unter = [halleTab === 'hier' ? esc(e.s) : '', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
+  return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span></span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+    (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
+    (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
+      '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) + zeile('Traineritems', e.boosts.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('')) +
+      zeile('Arenaorden', e.orden.map(t => esc(CL.GYMS[t]?.badge || t)).join(', ')) + zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl></div>'
+      : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + '</div>') + '</li>';
 }
+function renderHalle() {
+  const L = halleListe(), alle = halleTab === 'alle', st = halleNetz.st, ohne = (db.halle || []).filter(e => !e.name).length;
+  $('halleTabs').style.setProperty('--i', alle ? 0 : 1); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
+  $('halleSub').textContent = alle ? 'Die 10 besten Nuzlocke-Runs von allen Geräten' : 'Die 10 besten Nuzlocke-Runs auf diesem Handy';
+  setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>Lade das gemeinsame Ranking …</p>' : st && st !== 'ok' ? '<p>Das gemeinsame Ranking lädt gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
+    (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
+  if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
+  setHtml($('halleList'), L.length ? '<ol class="hList">' + L.map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
+}
+const halleZeige = t => { halleTab = t; halleAuf = null; renderHalle(); halleNamen(); };
+$('halleTabs').onclick = e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h) halleZeige(h); };
+$('halleInfo').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('neu' in b.dataset) halleLaden(); else halleZeige('hier'); };
+$('halleList').onsubmit = ev => {
+  ev.preventDefault(); const f = ev.target, n = nameRein(f.elements.n.value), e = (db.halle || []).find(x => x.id === f.dataset.id); if (!n || !e) return;
+  e.name = n; e.neu = uid(); for (const s of db.sessions) if (s.cardlocke?.halle === e.id) s.cardlocke.name = n;
+  nameMerken(n); save(); halleHoch(0); document.activeElement?.blur?.(); renderHalle();
+};
 $('halleList').onclick = e => {
   const id = e.target.closest('[data-run]')?.dataset.run || (e.target.closest('.hStrip') && e.target.closest('.hRun').querySelector('[data-run]').dataset.run); if (!id) return;
   halleAuf = halleAuf === id ? null : id; renderHalle();
-  const b = $('halleList').querySelector('[data-run="' + id + '"]'); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
+  const b = [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
 };
+if (db.halle?.some(e => e.neu && e.name)) halleHoch(4000); // vom letzten Mal übrig, z. B. ohne Netz gespielt
 $('btnHalle').onclick = openHalle;
 
 // ---------- Start ----------
@@ -3043,7 +3123,7 @@ function renderHome() {
   setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
     (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><div class="two"><button class="pri" data-scan="' + esc(top.id) + '">Scannen</button><button data-open="' + esc(top.id) + '">Rangliste</button></div></div>'
       : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
-  $('btnNew').hidden = !top; $('btnHalle').hidden = !top && !db.halle?.length; $('sessHead').hidden = list.length < 2;
+  $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button>' +
     '<button class="ic" data-scan="' + esc(s.id) + '" aria-label="In ' + esc(s.name) + ' scannen">' + CAM + '</button></div>'; }).join(''));
 }

@@ -27,7 +27,11 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.size() < 20000;
         // Rückgängig, Prüfen und Löschen: jeder in der Session (Beitritt nur mit Namen)
-        allow update, delete: if request.auth != null && exists(/databases/$(database)/documents/shared/$(code));
+        // Ruhmeshalle: jedes Gerät nur seine eigenen Runs
+        allow update: if request.auth != null && exists(/databases/$(database)/documents/shared/$(code))
+          && (code != 'ruhmeshalle' || (resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid));
+        allow delete: if request.auth != null && exists(/databases/$(database)/documents/shared/$(code))
+          && (code != 'ruhmeshalle' || resource.data.uid == request.auth.uid);
       }
     }
   }
