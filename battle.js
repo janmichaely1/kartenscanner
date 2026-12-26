@@ -167,8 +167,8 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
-      // v137: Zapfenpanzer ersetzt Eisschild (gleiche Karten: varP 22,5 %): Eiszapfen kreisen um dich (20 % je Tick an sehr nahen Gegnern), die nächsten 3 Treffer gegen dich −30 %; endet danach oder nach 5 s; feste Abklingzeit 6 s
-      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 16, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 3, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
+      // v137: Zapfenpanzer ersetzt Eisschild (gleiche Karten: varP 22,5 %): Eiszapfen kreisen um dich (20 % je Tick an sehr nahen Gegnern), die nächsten 5 Treffer (v417) gegen dich −30 %, Temposchub; endet danach oder nach 5 s; feste Abklingzeit 6 s
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 18.2, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 5, boost: 1, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
