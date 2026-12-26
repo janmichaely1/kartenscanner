@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika');
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, style: m.style, boostK, poisonAdd, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -204,7 +204,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'daycare', 'shop', 'find', 'attack', 'berries', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
@@ -239,6 +239,17 @@
       const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = pool[Math.floor(Math.random() * pool.length)]; R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
       const q = await werte(x, [{ own: own(r, P) }, { lists }], { min: 8 }), ja = q.res[1].w > q.res[0].w + 0.01;
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
+    }
+    if (e.type === 'slot') { // Glücksautomat: schwächste Karte im Team hinein, dann alle Drehungen nutzen
+      const n = CL.SLOT_N - (e.n || 0), min = e.spin ? 6000 : 0, eilig = true; // so lange laufen Walzen und Effekt; auf Tempo ×3 ohne Animation
+      if (e.ask) { const R = clone(r); CL.slotSwap(R, true); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w; return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.ask].n : 'Behält ' + CL.ITEMS[e.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig }; }
+      if (e.tm) { const j = CL.idxOf(r, e.card), b = await lernen(x, e.tm, [j]); return { sel: '[data-slotrepl="' + (b && b.j != null && b.i != null ? b.i : -1) + '"]', txt: b && b.j != null ? name(x, e.card) + ' lernt ' + move(e.tm) : 'Lehnt ' + move(e.tm) + ' ab', why: '', min, eilig }; }
+      if (n <= 0) return { ...weiter, min, eilig };
+      if (A.length < 3) return { sel: '#clNo', txt: 'Lässt den Glücksautomaten stehen', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' wäre eine zerrissene Karte zu schlimm.', min, eilig };
+      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '7 von 8 Symbolen helfen der Karte.', quick: true, min, eilig };
+      if (e.spin && !e.wahl) return { sel: '#clSlotCard', txt: 'Steckt eine andere Karte ein', why: '', quick: true, min, eilig };
+      const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); if (!w) return { sel: '#clNo', txt: 'Hört auf', why: '' };
+      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '7 von 8 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
       if (e.spin && e.spin.ask) { // gewonnenes Item gegen das alte?
@@ -330,9 +341,9 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = [0, 2000, 1200, 600]; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×2/×3
-  const wartezeit = p => Math.max(p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
+  const wartezeit = p => Math.max(p.eilig && A.tempo === 3 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
 
   function marke(el) { document.querySelectorAll('.kiPick').forEach(x => x !== el && x.classList.remove('kiPick')); if (el && !el.classList.contains('kiPick')) { el.classList.add('kiPick'); el.scrollIntoView({ block: 'nearest' }); } }

@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 442</p>
+  <p class="ver">Version 443</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -909,8 +909,50 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .vsTeam button{position:relative}#clx #clPop .vsTeam button.on{background:color-mix(in srgb,var(--ec) 44%,#17120e);border-color:#ffe9a8;box-shadow:0 0 0 1px #ffe9a8,0 0 16px color-mix(in srgb,var(--ec) 70%,transparent)}#clx #clPop .vsTeam button:disabled{opacity:.42;filter:grayscale(.6)}
 #clx .vsGo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#clx #clPop .vsGo button{min-height:50px}#clx #clPop .vsGo #clTeamBtn{width:auto;padding:0 14px;display:flex;align-items:center;gap:5px}
 #clx.wide.low .vsBar{padding:4px 12px;margin:0}#clx.wide.low .vsBar>b{font-size:26px}#clx.wide.low .evBeer svg{width:min(19cqw,30cqh)}#clx.wide.low .evLv{justify-content:flex-start}
+/* Glücksautomat (v443): alles in --u gebaut, damit der Automat jede Größe füllt. Bewegt wird nur per transform und opacity */
+#clx .slM{--u:min(100cqw/102,100cqh/129,4.4px);position:relative;width:calc(100*var(--u));margin:auto;font-family:Archivo,system-ui,sans-serif}#clx .slM.slim{--u:min(100cqw/102,100cqh/76,4.4px)}
+#clx .slBox{position:relative;padding-bottom:calc(2.5*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) calc(3*var(--u)) calc(3*var(--u));background:linear-gradient(90deg,#6d0f35,#d81f5c 18%,#ff5f8f 34%,#d81f5c 62%,#6d0f35);box-shadow:inset 0 0 0 calc(.6*var(--u)) #ffd257,0 calc(3*var(--u)) calc(7*var(--u)) #000b}
+#clx .slBox::after{content:"";position:absolute;z-index:-1;left:4%;right:4%;bottom:calc(-1.6*var(--u));height:calc(3*var(--u));border-radius:2px;background:#3a0a20}
+#clx .slTop{position:relative;height:calc(12*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(1.6*var(--u))}#clx .slTop b{order:7;margin:0 calc(1*var(--u));font:800 calc(6.2*var(--u))/1 Cinzel,Georgia,serif;color:#fff3cf;text-shadow:0 calc(.5*var(--u)) 0 #5a0a2a,0 0 calc(3*var(--u)) #ffd257;white-space:nowrap}
+#clx .slTop i{width:calc(1.9*var(--u));height:calc(1.9*var(--u));border-radius:50%;background:#ffe9a0;box-shadow:0 0 calc(1.4*var(--u)) #ffd257;animation:slBulb 1.1s steps(1) infinite}#clx .slTop i:nth-of-type(n+7){order:8}#clx .slTop i:nth-of-type(even){animation-delay:-.55s}#clx .slM.run .slTop i{animation-duration:.3s}#clx .slM.run .slTop i:nth-of-type(even){animation-delay:-.15s}@keyframes slBulb{50%{background:#8a2348;box-shadow:none}}
+#clx .slWin{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(1*var(--u));height:calc(57*var(--u));margin:0 calc(15*var(--u)) 0 calc(4*var(--u));padding:calc(1*var(--u));box-sizing:content-box;border-radius:calc(2*var(--u));background:#14060e;box-shadow:0 0 0 calc(1*var(--u)) #ffd257,0 0 0 calc(1.7*var(--u)) #7a4a10}
+#clx .slR{position:relative;overflow:hidden;border-radius:calc(1.2*var(--u));background:linear-gradient(#e9dfc6,#fffdf3 30%,#fffdf3 70%,#e9dfc6)}#clx .slR::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(30,8,20,.78),rgba(30,8,20,.12) 33%,transparent 34% 66%,rgba(30,8,20,.12) 67%,rgba(30,8,20,.78))}
+#clx .slS span{display:grid;place-items:center;height:calc(19*var(--u))}#clx .slS svg{display:block;width:calc(16*var(--u));height:calc(16*var(--u));margin:0;filter:none}
+#clx .slS.go{will-change:transform;animation:slGo var(--d) .3s cubic-bezier(.2,.55,.2,1.03) both}@keyframes slGo{from{transform:translateY(calc(var(--n)*-19*var(--u)))}to{transform:none}}
+#clx .slR.hot{animation:slHot .28s 2.4s 6 alternate}@keyframes slHot{to{box-shadow:0 0 0 calc(1.2*var(--u)) #fff,0 0 calc(5*var(--u)) #ff4f9a}}
+#clx .slLine{position:absolute;pointer-events:none;left:calc(-.4*var(--u));right:calc(-.4*var(--u));top:calc(20*var(--u));height:calc(19*var(--u));border:calc(.9*var(--u)) solid #ff2f6d;border-radius:calc(1.6*var(--u));box-sizing:border-box}#clx .slLine::before,#clx .slLine::after{content:"";position:absolute;top:50%;margin-top:calc(-2.2*var(--u));border:calc(2.2*var(--u)) solid transparent}#clx .slLine::before{left:0;border-left-color:#ff2f6d}#clx .slLine::after{right:0;border-right-color:#ff2f6d}
+#clx .slLine.win{border-color:#ffd21f;box-shadow:0 0 calc(4*var(--u)) #ffd21f,inset 0 0 calc(3*var(--u)) #ffd21f}#clx .slM.run .slLine.win{animation:slWin .22s var(--D) 6 alternate backwards}@keyframes slWin{from{border-color:#ff2f6d;box-shadow:none}to{border-color:#fff;box-shadow:0 0 calc(7*var(--u)) #ffe27a,inset 0 0 calc(5*var(--u)) #ffe27a}}
+#clx #clPop .slLev{position:absolute;right:calc(1*var(--u));top:calc(13*var(--u));width:calc(13*var(--u));height:calc(58*var(--u));min-height:0;margin:0;padding:0;background:none;border:0;border-image:none;box-shadow:none;opacity:1;filter:none}
+#clx .slLev .hub{position:absolute;left:18%;top:52%;width:64%;height:24%;border-radius:calc(1.5*var(--u));background:linear-gradient(90deg,#8b8f9c,#f3f5fa 45%,#767a88);box-shadow:0 0 0 1px #2a2c36}#clx .slLev .stk{position:absolute;left:calc(5.2*var(--u));top:calc(8*var(--u));width:calc(2.6*var(--u));height:calc(29*var(--u));border-radius:9px;background:linear-gradient(90deg,#9a9eac,#fff 45%,#7a7e8c);transform-origin:50% 100%}#clx .slLev .stk i{position:absolute;left:50%;top:calc(-6*var(--u));width:calc(10.5*var(--u));height:calc(10.5*var(--u));margin-left:calc(-5.25*var(--u));border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 8%,#ff8a9a 20%,#e01436 55%,#7a0418)}
+#clx .slLev.pull .stk{animation:slPull .9s cubic-bezier(.5,0,.3,1) both}@keyframes slPull{0%,100%{transform:none}38%,50%{transform:scaleY(-.72)}}#clx .slLev:not(.pull):not(:disabled) .stk{animation:slWink 2.6s ease-in-out infinite}@keyframes slWink{0%,70%,100%{transform:none}80%{transform:scaleY(.86)}88%{transform:scaleY(1.03)}}
+#clx .slPan{display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(3*var(--u));margin:calc(3.5*var(--u)) calc(4*var(--u)) 0;height:calc(50*var(--u))}
+#clx .slSlot{position:relative;height:100%;aspect-ratio:63/88;border-radius:calc(1.7*var(--u));background:#14060e;box-shadow:0 0 0 calc(.8*var(--u)) #ffd257,0 0 calc(4*var(--u)) #ffd25788}#clx .slC{position:absolute;inset:0}#clx .slC>div{position:absolute;inset:0}#clx .slC img,#clx .slC .aniWrap,#clx .slC .shineWrap{display:block;width:100%;height:100%;border-radius:calc(1.7*var(--u))}#clx .slC img{object-fit:contain}
+#clx .slRes{margin:auto 0}#clx .slRes.rip.late{animation-delay:calc(var(--D) + .8s)}#clx .slDis{position:relative;z-index:2;min-width:0;padding:calc(2*var(--u)) calc(2.4*var(--u));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:calc(1*var(--u));text-align:center;border-radius:calc(2*var(--u));background:radial-gradient(circle at 50% 30%,#31123c,#12061c);box-shadow:inset 0 0 0 calc(.6*var(--u)) #3fd8ff,inset 0 0 calc(4*var(--u)) #3fd8ff66}
+#clx #clPop .slWho{margin:0;max-width:100%;display:flex;flex-direction:column;font-size:calc(3.5*var(--u));line-height:1.2;color:#bfe9f7}#clx .slWho b{font-size:calc(4.1*var(--u));color:#fff;overflow-wrap:break-word;hyphens:auto}
+#clx .slRes{max-width:100%;display:flex;flex-direction:column;gap:calc(.8*var(--u))}#clx .slRes b{font:800 calc(6.4*var(--u))/1.08 Archivo,system-ui,sans-serif;color:#ffd84a;overflow-wrap:break-word;hyphens:auto}#clx .slRes span{font-size:calc(3.9*var(--u));line-height:1.28;color:#f3e9ff;overflow-wrap:break-word;hyphens:auto}#clx .slRes em{font-style:normal}#clx .slRes.nix b{color:#c9b8d8}#clx .slRes.rip b{color:#ff6a7a}#clx .slRes.up2 b{color:#8dff86}#clx .slRes.hp b{color:#ff9fb2}#clx .slRes.dmg b{color:#ffa24a}#clx .slRes.swap b{color:#ff9ce8}#clx .slRes.tm b{color:#c2a8ff}
+#clx .slLamps{display:inline-flex;gap:calc(1.8*var(--u,3px));vertical-align:middle}#clx .slLamps i{width:calc(3.8*var(--u,3px));height:calc(3.8*var(--u,3px));border-radius:50%;background:#3a2446;box-shadow:inset 0 0 0 1px #6d4a80}#clx .slLamps i.an{background:radial-gradient(circle at 35% 30%,#fff,#ffd84a 45%,#d89000);box-shadow:0 0 calc(2*var(--u,3px)) #ffd84a}
+#clx .late.slRes{animation:wheelRes .45s calc(var(--D) + .15s) cubic-bezier(.2,1.6,.4,1) both}#clx .slBtn{display:flex;flex-direction:column;gap:7px}#clx .slBtn.late{animation:slShow .25s var(--D) both}@keyframes slShow{from{visibility:hidden;opacity:0}}#clx #clPop .slBtn .evBtns button{font-size:14px;line-height:1.15}
+#clx .slx .evBody h3{display:none}#clx .slBtn .tmI{position:static}
+/* Wirkung auf die Karte, beginnt mit --D, wenn die letzte Walze steht */
+#clx .slC .hl{clip-path:polygon(0 0,58% 0,44% 16%,60% 32%,40% 50%,58% 68%,42% 84%,52% 100%,0 100%);transform:translate(-5%,2%) rotate(-5deg)}#clx .slC .hr{clip-path:polygon(58% 0,100% 0,100% 100%,52% 100%,42% 84%,58% 68%,40% 50%,60% 32%,44% 16%);transform:translate(5%,3%) rotate(5deg)}#clx .slC.rip>.hl,#clx .slC.rip>.hr{filter:grayscale(.7) brightness(.72)}
+#clx .run .slC .alt.weg{z-index:1;animation:slWeg .01s calc(var(--D) + .12s) both}@keyframes slWeg{to{visibility:hidden}}#clx .run .slC .hl{animation:slHl .9s calc(var(--D) + .1s) cubic-bezier(.3,0,.3,1) backwards}#clx .run .slC .hr{animation:slHr .9s calc(var(--D) + .1s) cubic-bezier(.3,0,.3,1) backwards}@keyframes slHl{from{transform:none;filter:none}45%{transform:translate(-13%,-3%) rotate(-13deg)}}@keyframes slHr{from{transform:none;filter:none}45%{transform:translate(13%,-3%) rotate(13deg)}}
+#clx .run .slC.turn{animation:slTurn 1s var(--D) cubic-bezier(.45,0,.3,1) both}#clx .run .slC.turn .alt.weg{animation-delay:calc(var(--D) + .5s)}@keyframes slTurn{0%{transform:perspective(600px)}50%{transform:perspective(600px) rotateY(810deg) scale(.55)}100%{transform:perspective(600px) rotateY(1440deg)}}
+#clx .run.h-dmg .slSlot{animation:slShake .4s calc(var(--D) + .42s) both}@keyframes slShake{0%,100%{transform:none}20%{transform:translate(-5px,3px) rotate(-3deg)}45%{transform:translate(5px,-3px) rotate(3deg)}70%{transform:translate(-3px,-2px)}}
+#clx .run.h-up2 .slC,#clx .run.h-hp .slC{animation:slPop .7s calc(var(--D) + .2s) both}@keyframes slPop{40%{transform:scale(1.09)}}
+#clx .slFx{position:absolute;inset:0;z-index:3;pointer-events:none}#clx .slFx b{position:absolute;inset:-12%;border-radius:12%;opacity:0;background:radial-gradient(circle,#fff,var(--fc,#ffd84a) 38%,transparent 72%);animation:slFl .9s calc(var(--D) + var(--w,0s)) ease-out both}@keyframes slFl{0%{opacity:0;transform:scale(.5)}18%{opacity:.95}100%{opacity:0;transform:scale(1.35)}}
+#clx .f-rip{--fc:#ff2f4a}#clx .f-swap{--fc:#e85fd8;--w:.38s}#clx .f-tm{--fc:#9d7bff;--w:.5s}#clx .f-up2{--fc:#5dff6a}#clx .f-hp{--fc:#ff7f9a}#clx .f-dmg{--fc:#ff8a2a;--w:.38s}#clx .f-item{--fc:#ffd84a;--w:.5s}
+#clx .slFx i{position:absolute;opacity:0}#clx .slFx svg{display:block;width:100%;height:100%;margin:0}
+#clx .f-up2 i,#clx .f-hp i{width:20%;aspect-ratio:1;bottom:0;left:calc(4% + var(--i)*37%);animation:slRise 1s calc(var(--D) + var(--i)*.08s) ease-out both}#clx .slFx i:nth-of-type(3n+1){left:4%}#clx .slFx i:nth-of-type(3n+2){left:41%}#clx .slFx i:nth-of-type(3n){left:76%}@keyframes slRise{0%{opacity:0;transform:translateY(20%)}25%{opacity:1}100%{opacity:0;transform:translateY(-480%)}}
+#clx .f-shiny i{width:26%;aspect-ratio:1;animation:slStar .8s calc(var(--D) + var(--i)*.09s) ease-in-out both}#clx .f-shiny i:nth-of-type(-n+3){top:2%}#clx .f-shiny i:nth-of-type(n+4){top:38%}#clx .f-shiny i:nth-of-type(n+7){top:72%}@keyframes slStar{0%,100%{opacity:0;transform:scale(0) rotate(-60deg)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+#clx .slFx.f-tm i,#clx .slFx.f-item i,#clx .slFx.f-dmg i{left:14%;top:24%;width:72%;aspect-ratio:1}#clx .f-tm i,#clx .f-item i{animation:slIn 1s var(--D) cubic-bezier(.5,0,.4,1) both}@keyframes slIn{0%{opacity:0;transform:translateY(-150%) scale(1.3) rotate(-160deg)}30%,55%{opacity:1;transform:none}100%{opacity:0;transform:scale(.15)}}#clx .f-dmg i{animation:slHit .9s calc(var(--D) + .3s) cubic-bezier(.2,1.4,.4,1) both}@keyframes slHit{0%{opacity:0;transform:scale(3)}25%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+/* Querformat: Karte und Anzeige rechts neben den Walzen */
+#clx.wide .slx .slBtn{margin-top:auto}#clx.wide .slx .evBtns{grid-auto-flow:row}#clx.wide #clPop .slx .evBtns button{min-height:42px}#clx.wide .evx.slx.slx{grid-template-columns:minmax(0,66%) minmax(0,1fr)}#clx.wide .slM:not(.slim){--u:min(100cqw/152,100cqh/76,5px);width:calc(150*var(--u));display:block}#clx.wide .slM:not(.slim) .slBox{padding-right:calc(50*var(--u))}#clx.wide #clPop .slM:not(.slim) .slLev{right:calc(51*var(--u))}#clx.wide .slPan{position:absolute;right:calc(3*var(--u));top:calc(3*var(--u));bottom:calc(3*var(--u));width:calc(45*var(--u));height:auto;margin:0;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:calc(2*var(--u))}#clx.wide .slSlot{height:calc(36*var(--u));justify-self:center}#clx.wide .slDis{padding:calc(1.2*var(--u)) calc(2*var(--u))}#clx.wide #clPop .slWho{display:none}#clx.wide .slRes b{font-size:calc(5.2*var(--u))}#clx.wide .slRes span{font-size:calc(3.5*var(--u))}#clx.wide .slLamps i{width:calc(3*var(--u));height:calc(3*var(--u))}
+#clx .slLeft{display:block}#clx .slTh{display:flex;gap:3px;padding:8px 5px;background:#d81f5c;border:2px solid #ffd257;border-radius:6px}#clx .slTh i{background:#fffdf3;border-radius:3px;padding:3px}#clx .slTh svg{display:block;width:26px;height:26px}
+#clx .slInf{margin:0;padding:0;list-style:none;display:grid;gap:7px}#clx .slInf li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;font-size:13px;line-height:1.3;break-inside:avoid}#clx .slInf span{display:grid;place-items:center;width:42px;height:42px;background:#fffdf3;border-radius:5px}#clx .slInf svg{width:34px;height:34px;margin:0}#clx .slInf b{display:block;font-size:14.5px;color:#fff3cf}#clx #clSheet .slHint{margin:0 0 8px}
+@media (max-height:700px){#clx:not(.wide) .slx .evSwap{zoom:.8}}
+@media (prefers-reduced-motion:reduce){#clx .slTop i,#clx .slLev .stk{animation:none!important}}
 /* Auftritt der Karte, einmal je Event */
-#clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .evWheel,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
+#clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .evWheel,#clx #clPop.reveal .slM,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
 /* Hintergrund je Event */
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
@@ -1277,19 +1319,19 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=27"></script>
-<script src="battle.js?v=438"></script>
+<script src="battle.js?v=443"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=18"></script>
-<script src="evfx.js?v=5"></script>
-<script src="cardlocke.js?v=442"></script>
+<script src="clart.js?v=19"></script>
+<script src="evfx.js?v=6"></script>
+<script src="cardlocke.js?v=443"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=442"></script>
+<script src="ki.js?v=443"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=442"></script>
+<script src="app.js?v=443"></script>
 </body>
 </html>
