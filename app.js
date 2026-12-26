@@ -3003,7 +3003,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
       Object.assign(e, { s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
-        tr: CL.trainerOf(r)?.n || '', orden: [...(r.badges || [])], boosts: clBoostGroups(r).map(x => ({ b: x.b, n: x.n })) });
+        tr: CL.trainerOf(r)?.n || '', orden: [...(r.badges || [])], boosts: clBoostGroups(r).filter(x => x.b.k !== 'tm').map(x => ({ b: x.b, n: x.n })) }); // TMs stehen schon als Attacke beim Pokémon
       // Nur die eigenen Karten nachschlagen: geht schnell und auch, wenn die Session noch nicht offen war
       const vor = clPoolIdCache.get(s), bank = r.bank || []; clPoolIdCache.set(s, [...r.team, ...bank].map(m => m.id));
       try { if (r.team.length || bank.length) { e.team = r.team.map(m => halleKarte(s, m)); e.bank = bank.map(m => halleKarte(s, m)); } }
@@ -3074,15 +3074,19 @@ const halleMon = (e, k) => '<li><span class="hPic">' + hallePic(k) + '</span><di
   (k.mv.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
   halleItem(k.item) + halleItem(k.beere, ' (eingesammelt)') + '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p></div></li>';
 const halleLaeuft = e => !e.ende && Date.now() - e.t < 7 * 864e5; // seit einer Woche nichts passiert: Datum statt „läuft noch“
+const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
+  const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
   const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
-  const unter = [halleTab === 'hier' ? esc(e.s) : '', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
+  const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
   return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span></span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
     (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
-      '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) + zeile('Traineritems', e.boosts.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('')) +
-      zeile('Arenaorden', e.orden.map(t => esc(CL.GYMS[t]?.badge || t)).join(', ')) + zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl></div>'
-      : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + '</div>') + '</li>';
+      '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
+      zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl>' +
+      (e.orden.length ? '<details class="hTi"><summary>Arenaorden (' + e.orden.length + ')</summary>' + [...new Set(e.orden)].map(t => { const n = e.orden.filter(x => x === t).length; return '<span class="hIt">' + esc((CL.GYMS[t]?.emoji || '🏅') + ' ' + (CL.GYMS[t]?.badge || t)) + (n > 1 ? ' ×' + n : '') + '</span>'; }).join('') + '</details>' : '') +
+      (ti.length ? '<details class="hTi"><summary>Traineritems (' + tiN + ')</summary>' + ti.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('') + '</details>' : '') + '</div>'
+      : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + (tk ? '<span class="hTr">' + clTrImg(tk, CL.TRAINERS[tk].img.replace('/high.', '/low.')) + '</span>' : '') + '</div>') + '</li>';
 }
 function renderHalle() {
   const L = halleListe(), alle = halleTab === 'alle', st = halleNetz.st, ohne = (db.halle || []).filter(e => !e.name).length;

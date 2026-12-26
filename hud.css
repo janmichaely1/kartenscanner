@@ -152,8 +152,10 @@
 .hName{display:flex;gap:8px;padding:0 14px 14px}.hName input{flex:1}.hName button{flex:none;min-height:52px}
 .hTop svg{color:var(--mute);transition:transform .2s}
 .hTop[aria-expanded=true] svg{transform:rotate(180deg)}
-.hStrip{display:flex;gap:7px;padding:0 14px 14px 54px;cursor:pointer}
-.hStrip>span{position:relative;flex:0 1 46px}
+.hStrip{display:flex;gap:7px;padding:0 14px 14px;cursor:pointer}
+.hStrip .hTr{margin-left:auto}.hStrip .hTr>*{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:var(--kr);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--m)}
+.hTi{margin-top:12px;border-top:1px solid #2b3f82}.hTi summary{padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}
+.hStrip>span{position:relative;flex:0 1 48px}
 .hStrip b{position:absolute;right:-3px;bottom:-4px;min-width:21px;padding:0 4px;border-radius:9px;background:var(--well);font-size:12px;line-height:18px;font-weight:750;text-align:center}
 .hStrip img,.hPic img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:var(--kr);background:var(--raise)}
 .hBody{padding:0 14px 16px}
