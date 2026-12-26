@@ -487,6 +487,7 @@
     dark: 'vergiftet', metal: 'gibt dir 4 s lang einen Stahlpanzer (−15 % Schaden)', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
+  const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
   const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
   // v390: Zufalls-Effekte treten zu 33 % ein; Pflanze, Metall und Fee wirken bei jedem Treffer (dafür schwächer)
@@ -604,7 +605,7 @@
     if (d.healPer) out.push('Heilt dich je getroffenem Gegner um ' + pct(d.healPer) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.aura) out.push('Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo');
-    if (d.ward) out.push('Getroffene frieren ' + num(d.ward) + ' s ein', 'Jeder Zapfen kann stattdessen einen Angriff auf dich ganz abwehren. Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal. Abklingzeit beginnt erst, wenn alle weg sind');
+    if (d.ward) out.push('Getroffene frieren ' + num(d.ward) + ' s ein', 'Jeder Zapfen kann stattdessen einen Angriff auf dich ganz abwehren (nicht Zonen und Flächen). Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal. Abklingzeit beginnt erst, wenn alle weg sind');
     if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
@@ -1352,7 +1353,7 @@
         if (t < q.land || f.sh) continue;
         if (!q.on) { // legt sich um das Ziel; Projektilschild oder Ausweichen wehren den Ring ab
           if (this.env) this.env.touch(q.k, f.x, f.y, 6, a, d);
-          const hd = this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 1, small: true, quiet: true });
+          const hd = this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 1, small: true, quiet: true, land: true });
           if (!(hd > 0) || !f.alive) { off(); continue; }
           q.on = t; q.n = 1; q.until = t + d.dur; q.next = t + d.dur / d.ticks; this.events.push({ e: 'ringOn', f, t }); continue;
         }
@@ -1898,7 +1899,7 @@
       const ge = !o.self && a !== b && this.gloomAt(b); if (ge && rnd() < ge.def.gloomEvade) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // Finsternis
       if (b.item === 'cloak' && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // Düsterumhang
       if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
-      if (!o.self && a !== b && this.zones.length && this.wardOff(a, b, def)) return 0; // Zapfenpanzer
+      if (!o.self && a !== b && this.zones.length && !o.area && !WARD_OPEN.has(def.arch) && (def.arch !== 'rings' || o.land) && this.wardOff(a, b, def)) return 0; // Zapfenpanzer
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
