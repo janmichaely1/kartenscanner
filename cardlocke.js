@@ -712,7 +712,10 @@
     const tr = run.rival.tr, zerr = won ? zerrOut(run) : null; run.rival = null;
     run.phase = run.team.length ? 'fight' : 'pick';
     let boost = null;
-    if (won) { boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost'; }
+    if (won) { // Traineritem. Elite-Rivalen: danach gleich noch eine Wahl (more = was das zweite Angebot braucht)
+      const more = ELITE_RIVALS[tr] ? { pika: typeof (res && res.pika) === 'function' && run.team.some(m => res.pika(m.id)), types: (res && res.types) || [] } : null;
+      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; if (more) boost.more = more; run.phase = 'boost';
+    }
     return { tr, won, levelUps, boost, zerr };
   }
   // Team-Rocket-Überfall (Event): Rocket will ein Item oder einen Stein. Hergeben oder kämpfen.
@@ -949,7 +952,11 @@
     }
     return out;
   }
-  function endBoost(run) { const nx = run.boost ? run.boost.next : 'pick'; run.boost = null; run.phase = nx === 'fight' && !run.team.length ? 'pick' : nx; }
+  function endBoost(run) {
+    const mo = run.boost && run.boost.more, L = mo ? boostOffer(run, Math.random, () => mo.pika, mo.types) : [];
+    if (L.length) { run.boost = { offer: L, next: run.boost.next, zwei: true }; return; } // zweite Wahl nach einem Elite-Rivalen
+    const nx = run.boost ? run.boost.next : 'pick'; run.boost = null; run.phase = nx === 'fight' && !run.team.length ? 'pick' : nx;
+  }
   function chooseBoost(run, i) {
     const o = run.boost && run.boost.offer[i]; if (!o) return false;
     run.boosts = run.boosts || []; run.boosts.push(o);
