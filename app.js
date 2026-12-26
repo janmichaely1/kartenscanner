@@ -2589,6 +2589,7 @@ const clEvFig = (img, name, sub, cls) => '<figure class="evFig' + (cls ? ' ' + c
 const clEvPoke = (c, o, tag, cls) => clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani || o.animatic), esc(c.name), tag, cls);
 // ev = Szene, col = Farbe, hero = Karte(n), key = der eine Satz, auf den es ankommt, sub = kleine Regel dazu, body = Auswahl und Knöpfe
 const clEvScene = (ev, col, hero, title, key, sub, body, fx) => '<div class="evx" data-ev="' + ev + '" data-fx="' + (fx || ev) + '" data-col="' + col + '" style="--ec:' + col + '"><div class="evHero' + (hero.split('<figure').length > 2 ? ' two' : '') + (hero.includes('<figcaption') ? ' cap' : '') + '">' + hero + '</div><div class="evBody"><h3>' + title + '</h3>' + (key ? '<p class="evKey">' + key.replace(/(\d) %/g, '$1\u00a0%') + '</p>' : '') + (sub ? '<p class="evSub">' + sub + '</p>' : '') + body.replace(/(\d) %/g, '$1\u00a0%') + '</div></div>';
+const clTauschTxt = (P, m, k, alt) => ClArt.itemIcon(k, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' trägt jetzt ' + esc(CL.ITEMS[k].n) + (alt && alt !== k ? ' (statt ' + esc(CL.ITEMS[alt].n) + ')' : '') + '.';
 const clEvBtns = (...b) => '<div class="evBtns">' + b.join('') + '</div>';
 const clEvCols = n => n < 4 ? 3 : n < 5 ? 4 : n < 7 ? 3 : 4;
 const clEvTile = (m, c, bank, mv) => '<span class="evT">' + clImg(c, m.shiny, false, m.animatic) + '</span><b>' + esc(c.name) + '</b><span class="evLv">' + (bank ? ClArt.ball('ballTag') : '') + '<span>Lv ' + m.level + '</span>' + [m.berry, m.item].filter(k => k && CL.ITEMS[k]).map(k => '<span role="img" aria-label="' + esc(CL.ITEMS[k].n) + '">' + ClArt.itemIcon(k) + '</span>').join('') + (clStil(m.style) ? '<span class="stIn" role="img" aria-label="Kampfstil ' + esc(clStilN(m.style)) + '">' + clStilIco(m.style) + '</span>' : '') + '</span>' + (mv ? '<span class="muted">' + mv + '</span>' : '');
@@ -2652,6 +2653,9 @@ const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine �
   wheel: ['Glücksrad', 'Level, Item oder Totenkopf.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
   legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
+// Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
+const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItShort(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
+  return '<p class="evKey evAsk"><b>' + esc(P[m.id]?.name || '') + '</b> hat schon ' + art + '. Tauschen?</p><div class="evSwap">' + it(alt, 'alt') + '<i aria-label="wird ersetzt durch">' + CL_SWAP + '</i>' + it(neu, 'neu') + '</div><p class="evSub">' + (alt === neu ? 'Beide sind gleich.' : esc(CL.ITEMS[alt].n) + ' ist danach weg.') + '</p>' + clEvBtns('<button class="pri" data-swap="1">Tauschen</button>', '<button data-swap="0">Behalten</button>'); };
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
   const art = () => clEvFig(clEvArt(e), '', '', 'foil'), nm = id => esc(P[id]?.name || '');
@@ -2684,14 +2688,16 @@ function clEventHtml(s, r, P) {
     const sp = e.spin, n = esc(sp.name || ''), now = !e.spinShown, up = x => ClArt.statIcon('lvl', 'msgIco') + ' +' + x + ' Level! ' + n + ' ist jetzt Level ' + sp.level + '.';
     const txt = { up1: up(1), up2: up(2), up3: up(3), item: sp.item && CL.ITEMS[sp.item] ? ClArt.itemIcon(sp.item, 'msgIco') + ' Item gewonnen: <b>' + esc(CL.ITEMS[sp.item].n) + '</b>!' : 'Item gewonnen!', down1: '−1 Level. ' + n + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + n + ' verlässt deine Cardlocke.' }[sp.res];
     if (now) { e.spinShown = true; save(); }
-    return clEvScene('wheel', '#ffd84a', '<div class="evWheel">' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), now) + '</div>', n + ' dreht das Rad', '', '', '<div class="wheelRes ' + sp.res + (now ? ' late' : '') + '"><p class="evKey">' + txt + '</p>' + next + '</div>');
+    const spM = [...r.team, ...(r.bank || [])].find(m => m.id === sp.id);
+    return clEvScene('wheel', '#ffd84a', '<div class="evWheel">' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), now) + '</div>', n + ' dreht das Rad', '', '', '<div class="wheelRes ' + sp.res + (now ? ' late' : '') + '"><p class="evKey">' + txt + '</p>' + (sp.ask && spM ? clSwapAskHtml(P, spM, sp.ask, sp.item) : next) + '</div>');
   }
   if (e.type === 'shop' || e.type === 'find') {
     if (e.type === 'find' && !e.pick) { e.pick = CL.pickItem(CL.lootKeys(), Math.random); save(); }
     if (e.type === 'shop' && !e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
     const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found || e.type === 'find';
+    const sw = it && e.swap != null && CL.heldFor(r, e.swap, e.pick);
     if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
-      clItShort(e.pick), e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy') + (loot ? no('Liegen lassen') : no('Anderes Item', 'clItemBack')));
+      clItShort(e.pick), e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy') + (loot ? no('Liegen lassen') : no('Anderes Item', 'clItemBack')));
     return clEvScene('shop', '#ff7a90', art(), 'Pokémon-Center', 'Such dir <b>ein Geschenk</b> aus.', '', '<div class="evShelf">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItShort(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
@@ -2721,9 +2727,9 @@ function clEventHtml(s, r, P) {
   if (e.type === 'berries') {
     if (!e.berries) { e.berries = CL.berryTree(Math.random); e.given = []; save(); }
     const g = e.given || [], i = !g[e.sel] && e.berries[e.sel] ? e.sel : e.berries.findIndex((k, q) => !g[q]), k = e.berries[i];
-    e.sel = i;
+    e.sel = i; const sw = e.swap != null && CL.berryFree(r, e.swap) && CL.heldFor(r, e.swap, k);
     return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n) + '</b></button>').join('') + '</div></div>', 'Beerenbaum',
-      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItShort(k).replace(/ <em>.*/, ''), 'Wer bekommt sie?', clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
+      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItShort(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
   }
   if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
@@ -2899,15 +2905,22 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   } else if (d.item && r.event?.type === 'shop') {
     if (CL.ITEMS[d.item]?.life) { CL.buyItem(r, d.item); clMsg = { cls: 'win', html: '❤️ Herz gekauft! Du hast jetzt ein Leben mehr.' }; CL.endEvent(r); }
     else r.event.pick = d.item;
-  } else if (b.id === 'clItemBack' && r.event) r.event.pick = null;
-  else if (d.buy != null && r.event?.pick) {
-    const m = CL.at(r, +d.buy), k = r.event.pick, prev = m?.[CL.slotOf(k)];
-    if (CL.buyItem(r, k, +d.buy)) { clMsg = { html: ClArt.itemIcon(k, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' trägt jetzt ' + esc(CL.ITEMS[k].n) + (prev && prev !== k ? ' (statt ' + esc(CL.ITEMS[prev]?.n || '') + ')' : '') + '.' }; CL.endEvent(r); }
+  } else if (b.id === 'clItemBack' && r.event) { r.event.pick = null; delete r.event.swap; }
+  else if (d.swap === '0' && r.event) { if (r.event.spin) { clMsg = { html: esc(r.event.spin.name || '') + ' behält ' + esc(CL.ITEMS[r.event.spin.ask]?.n || 'das Item') + '.' }; CL.endEvent(r); } else delete r.event.swap; } // Behalten: am Glücksrad weiter, sonst neu wählen
+  else if (d.swap && r.event?.spin?.ask) { // Glücksrad: gewonnenes Item gegen das alte tauschen
+    const sp = r.event.spin, m = [...r.team, ...(r.bank || [])].find(x => x.id === sp.id);
+    if (m) { CL.putItem(m, sp.item); clMsg = { html: clTauschTxt(P, m, sp.item, sp.ask) }; } CL.endEvent(r);
   }
-  else if (d.bsel != null && r.event?.berries) r.event.sel = +d.bsel;
-  else if (d.beer != null && r.event?.berries) {
-    const k = r.event.berries[r.event.sel], m = CL.at(r, +d.beer);
-    if (CL.giveBerry(r, r.event.sel, +d.beer)) { clMsg = { html: ClArt.itemIcon(k, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' bekommt ' + esc(CL.ITEMS[k].n) + '.' }; if (CL.berriesDone(r)) CL.endEvent(r); }
+  else if (r.event?.pick && (d.buy != null || d.swap && r.event.swap != null)) {
+    const j = d.swap ? r.event.swap : +d.buy, m = CL.at(r, j), k = r.event.pick, prev = CL.heldFor(r, j, k);
+    if (prev && !d.swap) r.event.swap = j; // Platz belegt: erst fragen
+    else if (CL.buyItem(r, k, j)) { clMsg = { html: clTauschTxt(P, m, k, prev) }; CL.endEvent(r); }
+  }
+  else if (d.bsel != null && r.event?.berries) { r.event.sel = +d.bsel; delete r.event.swap; }
+  else if (r.event?.berries && (d.beer != null || d.swap && r.event.swap != null)) {
+    const j = d.swap ? r.event.swap : +d.beer, k = r.event.berries[r.event.sel], m = CL.at(r, j), prev = CL.heldFor(r, j, k);
+    if (prev && !d.swap) r.event.swap = j; // Beerenplatz belegt: erst fragen
+    else if (CL.giveBerry(r, r.event.sel, j)) { delete r.event.swap; clMsg = { html: clTauschTxt(P, m, k, prev) }; if (CL.berriesDone(r)) CL.endEvent(r); }
   }
   else if (d.boost != null && r.phase === 'boost' && r.boost) {
     const bo = r.boost.offer[+d.boost], ms = d.now ? 0 : EvFx.take(+d.boost);
