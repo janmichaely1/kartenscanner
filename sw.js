@@ -1,5 +1,5 @@
 // Netz zuerst, Cache als Rückfall: Updates kommen sofort, offline startet die App trotzdem.
-const C = 'kartenscanner-v407';
+const C = 'kartenscanner-v408';
 const SHELL = ['./', 'index.html', 'hud.css', 'archivo-hud.woff2', 'app.js', 'recog.js', 'shared.js', 'orden.js', 'fit.js', 'typen.js', 'arenas.js', 'alter.js', 'arena-hd.js', 'arena-hd2.js', 'arena-hd3.js', 'arena-art.js', 'bilder.js', 'fokus.js', 'attack-fx.js', 'attack-fx2.js', 'battle.js', 'turnier.js', 'clart.js', 'evfx.js', 'cardlocke.js', 'ki.js', 'ki-worker.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'christoph.webp', 'henri.webp', 'pokestory.css', 'ps-wesen.js', 'ps-daten.js', 'ps-kapitel1.js', 'ps-kapitel2.js', 'ps-szenen.js', 'pokestory.js', 'pokestory-ui.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

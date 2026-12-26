@@ -835,7 +835,7 @@
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
-    toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Tick 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
+    toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
   };
@@ -893,7 +893,7 @@
     for (const b of run.boosts || []) if (b.k === 'energy') { const k = B.TYPE_KEY[b.t]; if (!k) continue; out[k] = (out[k] || 0) + ENERGY_PCT; if (k === 'water') out.ice = (out.ice || 0) + ENERGY_PCT; }
     return out;
   }
-  // Toxinrezept: zusätzlicher Schaden je Gift-Takt, je Rezept 1
+  // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
 
   const api = {
