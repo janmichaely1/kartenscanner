@@ -306,7 +306,7 @@
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 0.5, hpMin: 0.1, knock: 30, vis: 'ramDash', shake: 0.25, cdFix: 4.5 }, // v379: Schaden = Hälfte der eigenen aktuellen KP, mindestens 10 % der max. KP (Elite: davon ein Viertel, sie haben vierfache KP)
     tailSweep: { k: 'dragon', n: 'Drachenschweif', cdFix: 3, full: 0.2, fling: 0.2, para: 0.2, stun: 1, stunP: 0.2, arch: 'aoe', self: true, r: 36, delay: 0.6, mult: 1.2, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
-    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, r: 31.8, chargeT: 2, hover: true, delay: 0.45, mult: 2.2, knock: 26, from: 'sky', fall: 'dragonDive', vis: 'boom', shake: 0.35, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt; ganze Arena · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
+    skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, arenaR: 0.9, r: 31.8, chargeT: 2, hover: true, plunge: true, delay: 0.45, mult: 2.2, knock: 26, from: 'leap', vis: 'diveCrash', shake: 0.5, cdFix: 6.5, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt sich selbst auf das Ziel (plunge, v430); Reichweite 90 % der Arenabreite (arenaR) · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.5 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 3.4, tick: 0.4, mult: 1.7, pull: -22, move: 20, from: 'proj', delay: 0.4, vis: 'zFeathers', cdAdd: 1 }, // v330: 1 s länger (je Treffer so stark wie vorher: 120 % auf 2,4 s = 170 % auf 3,4 s), folgt dem Ziel, +1 s Abklingzeit
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.4, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 6 },
@@ -508,7 +508,7 @@
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag vor dir: trifft alle Gegner darin' : 'Kurzer Kegel vor dir: trifft alle Gegner darin',
       beam: 'Strahl: trifft alle Gegner in einer Linie',
-      aoe: d.self ? 'Fläche um dich' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
+      aoe: d.self ? 'Fläche um dich' : d.plunge ? 'Stürzt sich aus der Luft selbst auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
       multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
@@ -932,11 +932,11 @@
       if (f.elite) f.st = eliteSt(f, this);
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
-      f.trig = trigOf(f.def, f.k);
+      f.trig = this.trigOf(f.def, f.k);
       const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && (d.trAqua || d.trCd) ? cd / (d.trAqua || d.trCd) : cd));
       f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
-      if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
+      if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = this.trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
     // Tag-Team: das nächste Paar betritt nebeneinander den Ring (bei ungerader Zahl gibt es ein Dreierteam)
@@ -1320,6 +1320,7 @@
       for (const o of [...this.rocks]) if (o.hp > 0 && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + d.pop.r) this.hitObst(o, B * m, s.a, s.k);
       for (const f of this.foesOf(s.a)) if ((s.on && s.on.has(f)) || ell(f.x, f.y, s.x, s.y) <= d.pop.r) this.hitUnit(s.a, f, B * m, d, { fx: 0.5, area: true });
     }
+    trigOf(d, k) { return d.arenaR ? d.arenaR * this.arenaWidth() : trigOf(d, k); }
     arenaWidth() { const e = this.arena.feet; if (e.e) return e.e[2] * 2; const x = e.p.map(q => q[0]); return Math.max(...x) - Math.min(...x); }
     // Spukball: trifft jeden Gegner im Weg genau einmal und betäubt ihn
     pierceHits(s, d) {
@@ -1577,13 +1578,13 @@
     // Free for all: nach jedem Einsatz (und dessen Abklingzeit) entscheidet der Zufall, welche der beiden Attacken kommt
     rollMove(f) {
       let m = f.moves[this.rnd() < 0.5 ? 0 : 1]; if ((m.def.arch === 'mirror' || m.def.arch === 'taunt' || m.def.aura) && f.mirNext > this.t + 0.6) m = f.moves.find(x => x !== m) || m;
-      f.cur = m; f.k = m.k; f.def = m.def; f.cd = m.cd; f.trig = trigOf(m.def, m.k); f.tier = m.def.tier;
+      f.cur = m; f.k = m.k; f.def = m.def; f.cd = m.cd; f.trig = this.trigOf(m.def, m.k); f.tier = m.def.tier;
     }
     // Mew: vor jedem Angriff eine zufällige Attacke aus allen Typen und Stufen
     mewRoll(f) {
       const ks = Object.keys(ATTACKS), k = ks[Math.floor(this.rnd() * ks.length)], ti = Math.floor(this.rnd() * 5);
       f.k = k; f.tier = ti + 1; f.def = scoped({ tier: ti + 1, k, ...atk(k, ti + 1, pickV(k, ti + 1, this.rnd())) }, k, f);
-      f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = trigOf(f.def, k); f.mewReady = true;
+      f.cd = cdFor(f.cdBase, f.def, f.retreat) * (f.cdK || 1); f.trig = this.trigOf(f.def, k); f.mewReady = true;
     }
     attack(a) {
       const t = this.t, rnd = this.rnd;
@@ -1680,6 +1681,7 @@
       }
       if (d.dash) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 16); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + Math.min(delay, 0.28) }; }
       if (d.lift && b) this.float(b, delay); // Telekinese: Ziel schwebt bis zum Aufprall
+      if (d.plunge) { const [x, y] = this.clampXY(aimX, aimY, 0.98); aimX = x; aimY = y; a.holdUntil = 0; a.hovT1 = t; a.kb = null; a.st.root = 0; a.dash = { x, y, until: t + delay }; a.diveT0 = t; a.diveT1 = a.flyUntil = t + delay; a.diveX = ux; a.busyUntil = t + delay + 0.15; } // Himmelssturz: das Pokémon stürzt selbst auf die Stelle
       if (d.leap) { const stop = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - 10); a.dash = { x: a.x + ux * stop, y: a.y + uy * stop, until: t + delay }; a.leapT0 = t; a.leapT1 = t + delay; } // Sprung aufs Ziel
       let ex, ey;
       if (d.arch === 'dashline') { // durch das Ziel hindurch rasen, im Ring bleiben
@@ -2160,7 +2162,8 @@
           break;
         }
         case 'aoe': {
-          const [x, y] = d.front ? this.frontOf(a, b, d) : d.self ? [a.x, a.y] : [p.x, p.y];
+          if (d.plunge && !a.alive) return;
+          const [x, y] = d.plunge ? [a.x, a.y] : d.front ? this.frontOf(a, b, d) : d.self ? [a.x, a.y] : [p.x, p.y];
           if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken });
           if (d.cleanseAll) this.cleanse(a, 99, Infinity); // Mondsegen: auch ohne Treffer
           const seen = p.spots ? new Set() : null;
@@ -2702,7 +2705,7 @@
       const t = this.sim.t;
       for (const f of this.sim.slots) {
         if (!f) continue;
-        const tr = this.trails.get(f) || []; if (f.alive && f.dash && f.dash.until > t && !f.dash.bolt) tr.push({ x: f.x, y: f.y, t }); this.trails.set(f, tr.filter(p => t - p.t < 0.18)); // auch nach dem K.o. aufräumen; Volttackle hat seine Blitzspur statt Nachbildern
+        const tr = this.trails.get(f) || []; if (f.alive && f.dash && f.dash.until > t && !f.dash.bolt && !(f.diveT1 > t)) tr.push({ x: f.x, y: f.y, t }); this.trails.set(f, tr.filter(p => t - p.t < 0.18)); // auch nach dem K.o. aufräumen; Volttackle hat seine Blitzspur statt Nachbildern
         if (!f.alive) continue;
         const c = this.center(f);
         if (f.st.burn && f.st.burn.until > t && Math.random() < dt * 8) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 4, 0, -18, 0.5, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1, 0);
@@ -2979,6 +2982,8 @@
         const h = this.hovH(f, t); y -= Math.round(h); const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.45; this.disc(P.x, P.y + 1, 13 - h * 0.12, '#0a0618', 4); ctx.globalAlpha = ga;
         for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; ctx.globalAlpha = ga * 0.7 * (1 - v); this.ringPx(P.x, P.y + 1, 6 + v * 20, 2.5 + v * 7, i % 2 ? '#c9a8ff' : '#ffffff', 0.7); } ctx.globalAlpha = ga;
       }
+      const dive = f.alive && f.diveT1 > t && t >= f.diveT0 ? (t - f.diveT0) / (f.diveT1 - f.diveT0) : 0; // Himmelssturz: noch ein Stück hoch, dann im Sturzflug auf die Stelle
+      if (f.alive && f.diveT1 > t && t >= f.diveT0) { y -= Math.round(dive < 0.35 ? 40 + 26 * Math.sin(dive / 0.35 * Math.PI / 2) : 66 * (1 - ((dive - 0.35) / 0.65) ** 2)); const ga = ctx.globalAlpha; ctx.globalAlpha = ga * (0.3 + 0.4 * dive); this.disc(P.x, P.y + 1, 7 + 8 * dive, '#0a0618', 4); ctx.globalAlpha = ga; if (FX()) PT().dive(this, x + FW / 2, y + FH / 2, FW, FH, dive, f.diveX || 0, t, true); }
       if (f.alive && f.leapT1 > t && t >= f.leapT0) y -= Math.round(Math.sin((t - f.leapT0) / (f.leapT1 - f.leapT0) * Math.PI) * 34); // Bauchplatscher: Sprung
       if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
@@ -3033,6 +3038,7 @@
       }
       if (f.alive && f.st.swift && f.st.swift.until > t && !f.st.swift.fire) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.55 + 0.35 * Math.sin(t * 12)); this.ringPx(x + FW / 2, y + FH / 2, FW / 2 + 4, FH / 2 + 4, Math.floor(t * 10) % 2 ? '#ff3a5a' : '#c22cff', 0.7); ctx.globalAlpha = a0; if (Math.random() < 0.7) this.part(f.x + (Math.random() - 0.5) * 24, f.y - 4 - Math.random() * 18, -(f.vx || 0) * 0.4, -(f.vy || 0) * 0.4, 0.35, Math.random() < 0.5 ? '#ff3a5a' : '#8a4dff', 2); } // Verhöhner: schnell und schwer zu treffen
       hoops.forEach((q, i) => PT().hoopOn(this, q, x + FW / 2, y + FH / 2, FW, FH, t, i, false)); // vordere Hälfte
+      if (dive > 0 && FX()) PT().dive(this, x + FW / 2, y + FH / 2, FW, FH, dive, f.diveX || 0, t, false);
       if (f.alive && f.st.bubble > t) { // Projektilschild: schillernde Blase um die Karte
         const cx = x + FW / 2, cy = y + FH / 2, rx = FW / 2 + 5 + Math.sin(t * 5) * 0.6, ry = FH / 2 + 5; const a0 = ctx.globalAlpha;
         ctx.globalAlpha = a0 * 0.16; ctx.fillStyle = '#9fe7ff'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
@@ -3349,7 +3355,7 @@
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, dragonRoar: 1.05, solarFall: 0.75, moonRay: 0.95, moonForce: 1.3, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, woodSlam: 0.9, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, dragonRoar: 1.05, diveCrash: 0.75, solarFall: 0.75, moonRay: 0.95, moonForce: 1.3, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, woodSlam: 0.9, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const s = { ...ev, t0: t, dur: ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
