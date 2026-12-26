@@ -167,7 +167,7 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
-      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 1.5, mult: 0.42, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 4, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, full: 0.05, fullEach: true, bladeCut: 0, ward: 1.5, mult: 0.42, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 4, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
@@ -553,7 +553,7 @@
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
-    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
+    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : d.ward ? 'je Zapfen ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
@@ -1519,7 +1519,8 @@
         const i = z.on.findIndex((on, j) => { if (!on) return false; const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < 0.35; });
         if (i < 0) continue;
         z.last.set(f, t);
-        if (!(this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
+        const hit = d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: z.vtc = z.vtc || {} } : d; // Zapfen: jeder würfelt selbst, die Abklingzeit sinkt je Einsatz nur einmal
+        if (!(this.hitUnit(a, f, a.dmg * d.mult, hit, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
         z.on[i] = false; z.left--;
         this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward);
       }
@@ -1746,7 +1747,7 @@
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
     fullHit(a, b, def) {
       this.events.push({ e: 'full', a, b, x: b.x, y: b.y, t: this.t });
-      if (def.blades) { const z = this.zones.find(z => z.def === def); if (z && z.cd) z.cd.cd = Math.max(0.2, z.cd.cd - VT.cd); return; }
+      if (def.blades) { const z = this.zones.find(z => z.def === def || (z.a === a && z.def.n === def.n)); if (z && z.cd) z.cd.cd = Math.max(0.2, z.cd.cd - VT.cd); return; }
       if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === def.n) a.next -= VT.cd; return; }
       const m = a.moves.find(x => x.def && x.def.n === def.n); if (m) { m.next -= VT.cd; if (a.cur === m) a.next = m.next; }
     }
