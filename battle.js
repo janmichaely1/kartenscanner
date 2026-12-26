@@ -56,7 +56,7 @@
     fire: [
       { n: 'Glut', arch: 'proj', typeP: 0.5 }, // v132: 50 % Verbrennungschance
       { n: 'Flammenwurf', arch: 'beam', range: 90, w: 9, delay: 0.5, mult: 0.95, vis: 'beamFlame' },
-      { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdMul: 1.2, dur: 2.6, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
+      { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 30, cdFix: 3.7, dur: 2.3, tick: 0.4, mult: 1.0, pull: 12, from: 'proj', vis: 'zFire' },
       { n: 'Inferno', arch: 'multi', range: 100, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 1.2, knock: 22, vis: 'nova' }, flash: true, shake: 0.4, cdFix: 4 },
       { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 31.8, delay: 1.5, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.4, cnt: 16, vary: 4, fall: 0.75, sr: 11, bomb: 0.5, aim: 0.35, spread: 80, lava: 1.06, lr: 22.7, cdFix: 10, shake: 0.5, flash: true }
     ],
@@ -78,7 +78,7 @@
       { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 15.5, lane: 0.9, laneMax: 0.85, w: 22.1, dur: 5.4546, tick: 0.5, mult: 1.1, slow: true, from: 'lane', delay: 0.6, vis: 'zBlizzard', cdMul: 1.8, cdAdd: 2 } // v357: fegt in lane Sekunden geradlinig durch das Ziel (w = halbe Breite wie bei Strahlen) und weht dort weiter; v370: höchstens laneMax des Arenadurchmessers lang
     ],
     grass: [
-      { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.7, dbl: 0.3, volley: 3, vgap: 0.1 }, // v127: 3 Blätter zu je 70 %
+      { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.7, dbl: 0.3, full: 0.1, fullEach: true, volley: 3, vgap: 0.2, pspeed: 180, cdFix: 3 }, // v127: 3 Blätter zu je 70 %; v415: fliegen 1,5-mal so schnell, alle 0,2 s eins
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.2 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
       { n: 'Dornenfeld', cdFix: 4.5, arch: 'zone', range: 85, r: 28.6, dur: 3.75, tick: 0.5, mult: 1.1, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
@@ -318,7 +318,7 @@
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.3, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', cdFix: 3, arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
-    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.7, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.3 },
+    sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.55, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.6 },
     venomFang: { k: 'dark', n: 'Giftzahn', cdFix: 2.7, arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, gifts: 1, typeP: 0, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
@@ -551,7 +551,7 @@
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
-    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
+    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
     if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
@@ -1688,11 +1688,12 @@
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
       if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       if (d.vanish && a.alive) { a.sh = { t0: t, until: t + d.vanish, hit: t + delay, x: a.x, y: a.y, b, side: ux < 0 ? -1 : 1, heal: 0 }; a.kb = null; a.dash = null; a.moving = false; } // versinkt im Boden
-      this.pending.push({ spots: at, at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
+      const vtc = d.volley && d.fullEach ? {} : null;
+      this.pending.push({ vtc, spots: at, at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
       for (let i = 1; i < (d.volley || 0); i++) { // Salve: weitere Geschosse kurz nacheinander aufs selbe Ziel
         const t0 = t + i * (d.vgap || 0.1);
         this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0, t1: t0 + delay });
-        this.pending.push({ at: t0 + delay, t0, c: this.events[this.events.length - 1], a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy });
+        this.pending.push({ vtc, at: t0 + delay, t0, c: this.events[this.events.length - 1], a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy });
       }
       if (d.twin) { // zweiter Stern auf den nächsten anderen Gegner
         const c2 = this.foesOf(a).filter(f => f !== b).sort((f, g) => dist(f, a) - dist(g, a))[0];
@@ -2078,7 +2079,8 @@
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); if (this.env) { this.env.touch(d.k || a.k, rock.x, rock.y, 4, a, d); if (rock.mirror) this.env.mirror(rock, a, d, a.dmg * (d.mult ?? 1)); } this.hitObst(rock, a.dmg, a, d.k || a.k); return; }
           if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
-          const hd = this.hitUnit(a, b, a.dmg * (d.mult ?? 1), d, { fx: 1 }); hits = 1;
+          const shot = d.volley && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d; // Rasierblatt: jedes Blatt würfelt selbst, die Abklingzeit sinkt je Einsatz nur einmal
+          const hd = this.hitUnit(a, b, a.dmg * (d.mult ?? 1), shot, { fx: 1 }); hits = 1;
           if (d.stun && hd > 0 && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); if (!this.flung(b)) b.kb = null; b.dash = null; } // betäubt (z. B. Steinwurf)
           break;
         }
