@@ -319,7 +319,7 @@
     xScissor: { k: 'grass', n: 'Kreuzschere', cdFix: 3, arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
     sludge: { k: 'dark', n: 'Matschbombe', arch: 'aoe', range: 95, r: 22, delay: 0.6, lob: 70, mult: 0.7, poisonAll: true, slowFor: 2.5, typeP: 0, puddle: 2.5, puddleN: 3, puddleR: 1.4375, from: 'proj', vis: 'sludge', cdFix: 5.3 },
-    venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, vis: 'jaws' },
+    venomFang: { k: 'dark', n: 'Giftzahn', arch: 'melee', range: 34, dash: true, mult: 1.1, knock: 8, gifts: 1, typeP: 0, vis: 'jaws' },
     // v215: pulsierende Geisterkugel, fliegt wie Aurasphäre geradeaus, platzt aber nicht: durch Gegner und Hindernisse hindurch bis aus der Arena; jeder Gegner wird einmal getroffen, 130 %, 1,5 s betäubt
     // v221: Urteilskraft (nur Arceus, immer als zweite Attacke, Typ = Kartentyp, deshalb ohne k): ein goldweißes Licht steigt in den Himmel, danach fallen 10 s lang 15 bis 25 (je Einsatz zufällig) Lichter auf zufällige Stellen der ganzen Arena. Startet mit voller Abklingzeit (12 s)
     judgment: { n: 'Urteilskraft', arch: 'judgment', range: 999, sr: 30, delay: 1.1, cnt: 20, vary: 5, dur: 10, fall: 0.6, mult: 0.33, healHit: 0.02, flat: true, charge: true, ult: true, vis: 'judgeHit', cdFix: 15, cdAbs: true },
@@ -348,7 +348,7 @@
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
   for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
-  delete SIG.sludgeP.typeP; delete SIG.sludgeG.typeP; // Psycho und Pflanze behalten zusätzlich ihren Typ-Effekt
+  for (const id of ['sludgeP', 'sludgeG', 'venomFangP', 'venomFangG']) delete SIG[id].typeP; // Psycho und Pflanze behalten zusätzlich ihren Typ-Effekt
   SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
   SIG.bearTrapF = { ...SIG.bearTrap, k: 'fighting' }; SIG.bearTrapM = { ...SIG.bearTrap, k: 'metal' }; // Flunschlik gibt es als Elektro-, Kampf- und Metall-Karte
   // Rechte Hand (nur Pummeluff und Famieps von Trainerin Henri, kommt über second als zweite Attacke dazu, siehe moveNamed): weiße Hand schwebt zu einem eigenen Pokémon, heilt es und verdoppelt den Schaden seiner nächsten Attacke
@@ -578,7 +578,7 @@
     if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
-    if (d.gifts) out.push('Vergiftet ' + d.gifts + '-fach');
+    if (d.gifts) out.push(d.gifts > 1 ? 'Vergiftet ' + d.gifts + '-fach' : 'Vergiftet immer');
     if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: verlangsamt und gibt Gegnern darin jede Sekunde ' + (d.puddleN || 1) + ' Gift');
     if (d.floatFor) out.push('Lässt Gegner ' + num(d.floatFor) + ' s schweben');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
@@ -639,7 +639,7 @@
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
     F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltreffer'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichen'); F(d.cleanse || d.cleanseAll, 'entfernt Zustände im Team'); F(d.cleanseOne, 'entfernt je einen Zustand bei dir und einem anderen'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
-    F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts + '-fach Gift'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
+    F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? d.gifts + '-fach Gift' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
     F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
@@ -1876,6 +1876,7 @@
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k, def.typeP);
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
       if (!o.self && def.confuse && b.alive && !this.magOn(b)) b.st.conf = true; // Sanftkuss: verwirrt immer
+      if (!o.self && def.gifts && def.arch !== 'trap' && b.alive && !this.magOn(b)) for (let q = 0; q < def.gifts; q++) this.addPoison(a, b); // Giftzahn
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
