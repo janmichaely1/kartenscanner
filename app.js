@@ -2777,6 +2777,7 @@ function clFightEnd(s, sm) {
   CL.keepBerries(r, mine); // gegessene Beeren weg, eingesammelte behalten
   const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden
+  halleZaehlen(s, r.lastDmg.list);
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
@@ -3095,10 +3096,32 @@ function halleKarte(s, m) {
     ...(f ? { n: c.name, img: c.img, k: f.k, typ: typTxt(c), hp: f.maxHp, dmg: Math.round(f.dmg / Battle.DMG_SCALE), mv: f.moves.map(x => ({ n: x.def.n, k: x.k, cd: +x.cd.toFixed(1) })) } : { n: m.id, mv: [] }) };
 }
 // Nuzlocke: im Kampf gestorbene Pokémon (nicht getauschte oder abgegebene). Das Team der letzten Niederlage steht schon als Team da.
+// MVP eines Runs: Schaden, K.o.s und höchstes Level zählen gleich viel, jeweils im Verhältnis zum besten Pokémon des Runs. run.st zählt alle mit, die gekämpft haben, auch später gestorbene.
+function halleZaehlen(s, list) {
+  try {
+    const r = s.cardlocke; if (r.mode !== 'nuzlocke') return;
+    const st = r.st = r.st || {}, P = clPoolMap(s); if (r.stAb == null) r.stAb = r.stage; // ab dieser Stufe wird Schaden gezählt (laufende Runs von vor dem MVP)
+    for (const x of list) {
+      const m = [...r.team, ...(r.bank || [])].find(m => m.id === x.id); if (!m) continue;
+      const q = st[x.id] = st[x.id] || { n: x.n, img: P[x.id]?.img || '', d: 0, k: m.kos || 0, lv: 0 };
+      q.d += x.d; q.k += x.k; q.lv = Math.max(q.lv, m.level);
+    }
+  } catch (err) { console.warn('Ruhmeshalle', err); }
+}
+function halleBester(L) {
+  const top = f => Math.max(1, ...L.map(x => x[f] || 0)), D = top('d'), K = top('k'), V = top('lv'), w = x => (x.d || 0) / D + (x.k || 0) / K + (x.lv || 0) / V;
+  return [...L].sort((a, b) => w(b) - w(a) || b.d - a.d)[0] || null;
+}
+function halleMvp(r) {
+  if (!r.st) return null; const da = new Map([...r.team, ...(r.bank || [])].map(m => [m.id, m]));
+  const b = halleBester(Object.entries(r.st).map(([id, q]) => ({ id, n: q.n, img: q.img, d: q.d, k: q.k, lv: Math.max(q.lv, da.get(id)?.level || 0), st: da.has(id) ? 0 : q.st || 0 })));
+  return b && { ...b, ab: r.stAb > 1 ? r.stAb : 0 };
+}
 const TOT_MAX = 60; // die letzten 60, damit der Eintrag klein bleibt
 function halleTot(s, ids, stage) {
   const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return;
   const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => ({ id: m.id, n: P[m.id]?.name || m.id, img: P[m.id]?.img || '', lv: m.level, st: stage }));
+  for (const x of L) if (r.st?.[x.id]) r.st[x.id].st = stage;
   r.toteN = (r.toteN || 0) + L.length; r.tote = [...(r.tote || []), ...L].slice(-TOT_MAX);
 }
 function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
@@ -3108,7 +3131,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
     if (alt?.ende) return;
     const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
-    Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() });
+    Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {});
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
       Object.assign(e, { tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
@@ -3148,6 +3171,7 @@ function halleRein(o) {
   const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
   const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999) })), toteN: z(o.toteN, 99999),
+    mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
 }
@@ -3182,6 +3206,12 @@ const halleMon = (e, k) => '<li><span class="hPic">' + hallePic(k) + '</span><di
   (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + k.kos + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
   (k.mv.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
   halleItem(k.beere, ' (einmalig)') + halleItem(k.item) + '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p></div></li>';
+// Ältere Runs haben keinen gezählten Schaden: Dann entscheiden K.o.s und Level der noch bekannten Pokémon
+function halleMvpBox(e) {
+  const alt = !e.mvp, m = e.mvp || halleBester([...e.team, ...e.bank].map(k => ({ n: k.n, img: k.img, d: 0, k: k.kos, lv: k.lv }))); if (!m) return '';
+  const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? 'Gestorben auf Stufe ' + m.st + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
+  return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
+}
 const halleLaeuft = e => !e.ende && Date.now() - e.t < 7 * 864e5; // seit einer Woche nichts passiert: Datum statt „läuft noch“
 const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
@@ -3190,7 +3220,7 @@ function halleZeile(e, i) {
   const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
   return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span></span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
-    (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
+    (auf ? '<div class="hBody">' + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
       '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
       zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl>' +
       (e.tote?.length ? '<details class="hTi"><summary>Gestorben (' + Math.max(e.toteN || 0, e.tote.length) + ')</summary><ul class="hTot">' + [...e.tote].reverse().map(k => '<li>' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span><span>Stufe ' + k.st + '</span></li>').join('') + '</ul></details>' : '') +
