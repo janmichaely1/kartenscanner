@@ -334,7 +334,7 @@
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
     bugBuzz: { k: 'grass', n: 'Käfergebrumm', cdFix: 3, arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.85, cdPlus: 0.5, knock: 10, from: 'self', vis: 'sound' },
     uTurn: { k: 'grass', n: 'Kehrtwende', cdFix: 3, arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, boost: 1, vis: 'punch' }, // v387: danach Temposchub; v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
-    leafBlade: { k: 'grass', n: 'Laubklinge', cdFix: 3, arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
+    leafBlade: { k: 'grass', n: 'Laubklinge', fullP: 0.35, cdFix: 3, arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', cdFix: 3, arch: 'melee', range: 36, dash: true, mult: 1.15, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     crunch: { k: 'dark', n: 'Knirscher', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 0, vis: 'jaws' },
     razorShell: { k: 'water', n: 'Kalkklinge', cdFix: 3, arch: 'melee', range: 36, dash: true, mult: 1.15, knock: 10, vis: 'bigSlash' },
@@ -372,7 +372,7 @@
   // v217: Klingen-Attacken: 25 % Chance auf Volltreffer (statt doppeltem Schaden), einmal je Einsatz gewürfelt: +50 % Schaden, Abklingzeit der Attacke −1 s, sobald sie trifft
   const FLING = { push: 3, dmg: 0.3, stun: 2 }; // Wegschleudern: dreifacher Rückstoß, Aufprall auf Hindernis oder Arenarand kostet 30 % vom Kartenschaden des Angreifers
   const VT = { p: 0.25, dmg: 1.5, cd: 1 };
-  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = VT.p; }
+  for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/klinge/i.test(d && d.n || '')) { delete d.dbl; d.full = d.fullP || VT.p; } // fullP: eigene Chance (Laubklinge 35 %)
   // v181: Schlag-Attacken lösen den Typ-Effekt öfter aus (40 %): Feuerschlag, dazu Blitzfäuste (typeP oben) (der Kampf-Effekt wirkt immer, keine Chance)
   for (const list of [...Object.values(ATTACKS), ...Object.values(VAR), Object.values(SIG)]) for (const d of list) if (/schlag$/i.test(d && d.n || '') && d.k !== 'fighting' && !ATTACKS.fighting.includes(d)) d.typeP = 0.4;
   // v184: Typ-Effekt Kampf: Rückstoß aller Kampf-Attacken 30 % stärker (vorher 20 % Chance auf 60 % mehr Schaden)
