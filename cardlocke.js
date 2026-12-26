@@ -187,7 +187,7 @@
       ] },
     natural: { n: 'N', sub: 'König von Team Plasma', img: TCG + 'de/bw/bw3/101/high.webp', n0: [6, 6], ace: /\bzoroark\b/i, must: /^(?!.*\b(pikachu|charizard)\b).*\b(zekrom|reshiram)\b/i,
       main: [/\barcheops\b/i, /\bcarracosta\b/i, /\bvanilluxe\b/i, /\bklinklang\b/i, /\bdarmanitan\b/i],
-      like: /\b(archen|tirtouga|vanillish|vanillite|klang|klink|darumaka|zorua|sigilyph|scrafty|scraggy|krookodile|krokorok|sandile|seismitoad|palpitoad|conkeldurr|gurdurr|liepard|purrloin|gigalith|boldore|ferrothorn|ferroseed|galvantula|joltik|unfezant|tranquill|leavanny|whimsicott|emolga)\b/i,
+      like: /\b(archen|tirtouga|vanillish|vanillite|klang|klink|darumaka|zorua|sigilyph|scrafty|scraggy|krookodile|krokorok|sandile|seismitoad|palpitoad|conkeldurr|gurdurr|liepard|purrloin|gigalith|boldore|ferrothorn|ferroseed|galvantula|joltik|unfezant|tranquill|leavanny|whimsicott|emolga)\b/i, type: ['Fighting', 'Water', 'Metal', 'Fire', 'Dragon'], // Typen seiner Liste
       d: 'Wird eines seiner Pokémon besiegt, machen alle anderen 10 % mehr Schaden.',
       extra: [
         { id: 'sv09-098', name: 'Ns Zoroark-ex', en: 'N\'s Zoroark ex', img: TCG + 'de/sv/sv09/098/low.webp', type: 'Darkness', hp: 280, dmg: 0, atk: 'Nachtjoker', retreat: 2, weak: ['Grass'], resist: [], rarEn: 'Double rare', stage: 'Stage1', evolveFrom: 'N\'s Zorua', stars: 0, ex: true },
@@ -653,7 +653,7 @@
       nm = x => (x.en || x.name || ''), kind = x => B.speciesKey(nm(x)), got = [];
     const eigen = ranked.filter(x => E.ace.test(nm(x))), A = pickOne(eigen.length ? eigen : E.extra, rnd), fest = E.aceMove && B.moveNamed(E.aceMove);
     let moves = null;
-    if (fest) { const k = B.kindOf(A), own = B.onlyMove(B.pairOf(A, k), atkPick(run, A.id, rnd)), gleich = own && B.atk(k, own.tier, own.v)?.n === E.aceMove; moves = [fest, gleich ? animaticMove(A, rnd, run, [fest]) : null]; } // Vulkan oder Tsunami, dazu die eigene Attacke
+    if (fest) { const k = B.kindOf(A), own = B.onlyMove(B.pairOf(A, k), atkPick(run, A.id, rnd)), gleich = own && B.atk(k, own.tier, own.v)?.n === E.aceMove; moves = [{ ...fest, up: tr }, gleich ? animaticMove(A, rnd, run, [fest]) : null]; } // Vulkan oder Tsunami, dazu die eigene Attacke
     else { const mv = animaticMove(A, rnd, run); if (mv) moves = [null, mv]; }
     const out = [{ id: A.id, level: lv, animatic: true, moves }]; got.push(A);
     const take = (list, k, rep) => { for (let i = 0; i < k && out.length < n; i++) { // rep: notfalls auch dasselbe Pokémon oder dieselbe Karte noch einmal
@@ -662,7 +662,7 @@
     if (E.must) take(ranked.filter(x => E.must.test(nm(x))), 1);
     for (const re of mix(E.main, rnd)) take(ranked.filter(x => re.test(nm(x)) && !E.ace.test(nm(x))), 1);
     if (E.like) take(ranked.filter(x => E.like.test(nm(x))), n);
-    const typ = E.type ? ranked.filter(x => x.type === E.type) : []; if (typ.length) take(typ, n, E.only);
+    const typ = E.type ? ranked.filter(x => [].concat(E.type).includes(x.type)) : []; if (typ.length) take(typ, n, E.only);
     take(ranked, n, true);
     return out;
   }

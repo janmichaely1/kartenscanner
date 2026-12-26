@@ -829,6 +829,11 @@
     'dreepy drakloak dragapult spectrier shedinja basculegion annihilape greavard houndstone skeledirge gimmighoul gholdengo bramblin brambleghast ceruledge poltchageist sinistcha').split(' '));
   const isGhost = c => { const n = String((c && (c.en || c.name)) || '').toLowerCase(); return /flutter mane/.test(n) || n.split(/[^a-zé]+/).some(w => GHOSTS.has(w)); };
   const hasTrap = c => { const k = kindOf(c); return pairOf(c, k).findIndex(m => { const d = atk(k, m.tier, m.v); return !!d && d.arch === 'trap'; }); }; // Platz der Fallen-Attacke unter den zwei eigenen, sonst −1
+  // Stärkere Fassungen nur für zwei Elite-Rivalen (Wunsch des Nutzers): Feld up an der gelernten Attacke, die normale Attacke bleibt unverändert
+  const BOSS_UP = {
+    adrian: d => ({ ...d, w: d.w * 2 }), // Tsunami von Adrians Kyogre: doppelt so breit
+    marc: d => ({ ...d, r: d.r * 1.3, lr: d.lr * 1.3, big: 1.3, cnt: d.cnt + 5, spread: d.spread * 2, sr: d.sr * 2, bombBig: 2 }) // Vulkan von Marcs Groudon: 30 % größer (Ausbruch, Lavasee, Berg), 5 Lavabomben mehr, die doppelt so weit fliegen und doppelt so großen Radius haben
+  };
   // Attacke nach ihrem Namen (Trainerin Henri: Rechte Hand) als { k, tier, v }, null = gibt es nicht
   function moveNamed(n) {
     for (const v in SIG) if (SIG[v].n === n) return { k: SIG[v].k || 'normal', tier: SIG[v].tier || 3, v };
@@ -855,7 +860,7 @@
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
     const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k, tier, v: 'judgment' }] : second ? [(c.moves && c.moves[0]) || null, second] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd: c.mew ? cd : cdFor(cdBase, scoped(def, k, c), c.retreat) * sh }; // Mew: Metronom
-      const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
+      const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
     const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1)) + (c.hpAdd || 0); // Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
@@ -2200,7 +2205,7 @@
         }
         case 'volcano': {
           const x = p.x, y = p.y;
-          this.rocks.push({ x, y, r: 12, t0: t, until: t + d.dur, kind: 'volcano' });
+          this.rocks.push({ x, y, r: 12 * (d.big || 1), t0: t, until: t + d.dur, kind: 'volcano', big: d.big });
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
@@ -2215,7 +2220,7 @@
               if (f || Math.hypot(bx - wx, by - wy) < 1) break;
             }
             const t0 = t + 0.2 + i * gap, at = t0 + d.fall;
-            this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26, x: bx, y: by, t0, t1: at });
+            this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26 * (d.big || 1), x: bx, y: by, t0, t1: at });
             this.pending.push({ sub: true, at, a, def: d, x: bx, y: by, mult: d.bomb, knock: 6, vis: 'boom' });
           }
           const lz = { ...d, arch: 'zone', dur: d.dur - 0.4, tick: 0.5, mult: d.lava, vis: 'zLava', under: true, knock: 0 };
@@ -3325,12 +3330,15 @@
       root.ArenaHD3.fels(this, o, t);
     }
     // Vulkankegel: h = Höhe (0…26), heat = Glut im Krater (0…1)
-    drawCone(x, y, h, t, heat) { PT().cone(this, x, y, h, t, heat); }
+    drawCone(x, y, h, t, heat, B = 1) { // B: Größe (Marcs Groudon 1,3)
+      if (B === 1) return PT().cone(this, x, y, h, t, heat);
+      const g = this.ctx; g.save(); g.translate(x, y); g.scale(B, B); g.translate(-x, -y); PT().cone(this, x, y, h, t, heat); g.restore();
+    }
     drawVolcano(o, t) {
-      const age = t - o.t0, left = o.until - t, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
+      const age = t - o.t0, left = o.until - t, B = o.big || 1, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
       const sx = left < 0.5 ? Math.round(Math.sin(t * 60)) : 0;
-      this.drawCone(o.x + sx, o.y, h, t, heat);
-      const top = o.y - h - 2;
+      this.drawCone(o.x + sx, o.y, h, t, heat, B);
+      const top = o.y - h * B - 2;
       if (heat > 0.2 && Math.random() < 0.5) this.part(o.x + (Math.random() - 0.5) * 6, top, (Math.random() - 0.5) * 30, -40 - Math.random() * 50, 0.6, ['#ffb02e', '#ff6a1f', '#fff36b'][Math.floor(Math.random() * 3)], 1, 120);
       if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.5 ? '#4a4048' : '#6a6070', 2, -4); // Rauch
       if (age < 0.25) { const g = this.ctx; g.globalAlpha = 0.6 * (1 - age / 0.25); this.disc(o.x, top, 10, '#fff36b', 6); g.globalAlpha = 1; }
