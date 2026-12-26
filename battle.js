@@ -349,6 +349,7 @@
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
   for (const [suf, k] of [['P', 'psychic'], ['G', 'grass']]) for (const id of ['sludge', 'venomFang']) SIG[id + suf] = { ...SIG[id], k };
   for (const id of ['sludgeP', 'sludgeG', 'venomFangP', 'venomFangG']) delete SIG[id].typeP; // Psycho und Pflanze behalten zusätzlich ihren Typ-Effekt
+  SIG.illusionP = { ...SIG.illusion, k: 'psychic' }; SIG.illusionN = { ...SIG.illusion, k: 'normal' }; // Hisui-Zorua und Hisui-Zoroark: Psycho- und Farblos-Karten
   SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
   SIG.bearTrapF = { ...SIG.bearTrap, k: 'fighting' }; SIG.bearTrapM = { ...SIG.bearTrap, k: 'metal' }; // Flunschlik gibt es als Elektro-, Kampf- und Metall-Karte
   // Rechte Hand (nur Pummeluff und Famieps von Trainerin Henri, kommt über second als zweite Attacke dazu, siehe moveNamed): weiße Hand schwebt zu einem eigenen Pokémon, heilt es und verdoppelt den Schaden seiner nächsten Attacke
@@ -419,6 +420,7 @@
     spinKick: 'hitmonlee hitmontop tyrogue mienfoo mienshao hawlucha meditite medicham scraggy scrafty',
     pillar: 'timburr gurdurr conkeldurr machop machoke machamp geodude graveler golem onix rhyhorn rhydon rhyperior regirock sudowoodo bonsly',
     crows: 'murkrow honchkrow vullaby mandibuzz yveltal rookidee corvisquire corviknight bombirdier',
+    illusionP: 'zorua zoroark', illusionN: 'zorua zoroark',
     illusion: 'zorua zoroark purrloin liepard sneasel weavile meowth persian nickit thievul',
     magSalve: 'magnemite magneton magnezone nosepass probopass beldum metang metagross klink klang klinklang',
     mirrorBubble: 'wobbuffet wynaut espeon natu xatu',
