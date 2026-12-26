@@ -2381,7 +2381,7 @@
         else if (!this.alive().some(f => f.team === b.team)) this.refill.push({ pair: true, at: this.t + 0.9 }); // erst wenn beide Partner besiegt sind
       }
     }
-    // Beeren: Itemplatz (item) und eigener Beerenplatz (berry, eingesammelt). Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
+    // Beeren: eigener Beerenplatz (berry); auf dem Itemplatz (item) nur noch in älteren Runs. Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
     nibble(f) {
       if (!f.item && !f.berry) return;
       for (const s of ['item', 'berry']) {

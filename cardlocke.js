@@ -428,7 +428,7 @@
     if (run.start) { // Startwahl eines Trainers
       if (run.start.all) return takeStart(run) ? 'add' : 'needRelease';
       const neu = fromPick(pick, run.start.level); run.team.push(neu); run.offer = null;
-      if (run.start.item) neu.item = pickItem(lootKeys(), Math.random); // Giovanni
+      if (run.start.item) putItem(neu, pickItem(lootKeys(), Math.random)); // Giovanni
       if (--run.start.left <= 0) { run.start = null; nextPhase(run); }
       return 'add';
     }
@@ -772,7 +772,7 @@
     const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
     let item = null;
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
-    else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item) m.item = item; } // zufälliges Item (kein Herz), ersetzt ein altes
+    else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item) putItem(m, item); } // zufälliges Item (kein Herz), ersetzt ein altes
     else dropAt(run, idx);
     return { res, seg, id: m.id, level: m.level, item };
   }
@@ -780,6 +780,11 @@
   const ITEMS = B.ITEMS;
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
   function pickItem(keys, rnd) { const w = k => ITEMS[k].w || 1; let x = rnd() * keys.reduce((a, k) => a + w(k), 0); for (const k of keys) if ((x -= w(k)) < 0) return k; return keys[keys.length - 1]; }
+  // Beeren kommen immer auf den eigenen Beerenplatz (links neben dem Item), alles andere auf den Itemplatz. Beides ersetzt nur dort das Alte
+  const slotOf = k => ITEMS[k] && ITEMS[k].berry ? 'berry' : 'item';
+  function putItem(m, k) { m[slotOf(k)] = k; }
+  // Ältere Runs: Beeren, die noch auf dem Itemplatz liegen, ziehen um, sobald der Beerenplatz frei ist
+  function fixBerries(run) { for (const m of [...(run.team || []), ...(run.bank || []), ...careMembers(run)]) if (m.item && slotOf(m.item) === 'berry' && !m.berry) { m.berry = m.item; m.item = null; } }
   // Nach jedem Kampf: gegessene Beeren sind weg, eingesammelte gehören der Karte (eigener Platz, zählt nicht als Item). list: eigene Kämpfer
   function keepBerries(run, list) {
     for (const f of list) {
@@ -787,6 +792,7 @@
       if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
       if (f.berry) m.berry = f.berry; else delete m.berry;
     }
+    fixBerries(run);
   }
   function shopOffer(run, rnd) {
     const keys = Object.keys(ITEMS).filter(k => !(ITEMS[k].life && run.mode === 'nuzlocke')), out = [];
@@ -798,7 +804,7 @@
     if (!ITEMS[key]) return false;
     if (ITEMS[key].life) { if (run.mode === 'nuzlocke') return false; run.extraLives = (run.extraLives || 0) + 1; return true; }
     const m = at(run, idx); if (!m) return false;
-    m.item = key; return true;
+    putItem(m, key); return true;
   }
   // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
   const legendLevel = stage => Math.max(1, Math.ceil(stage / 10));
@@ -1008,7 +1014,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, shareN, shareXp, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, takeLegend, backLegend, slotOf, putItem, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

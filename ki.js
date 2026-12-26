@@ -246,15 +246,15 @@
       return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 9 Feldern bringen Level, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
-      const traeger = async () => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !t.m.item); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
-      const mit = (k, j) => { const R = clone(r); CL.at(R, j).item = k; return { own: own(R, P) }; };
+      const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !t.m[CL.slotOf(k)]); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
+      const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k); return { own: own(R, P) }; };
       if (e.pick) {
-        const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
-        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j).item && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
+        const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(e.pick), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
+        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j)[CL.slotOf(e.pick)] && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
         return { sel: '[data-buy="' + j + '"]', txt: name(x, r.team[j].id) + ' trägt: ' + CL.ITEMS[e.pick].n, why: vergleich(q, i + 1, 0), quick: plan.item === e.pick };
       }
-      const js = await traeger(), O = [], L = [{ own: own(r, P) }];
-      for (const k of e.items || []) { if (CL.ITEMS[k].life) { O.push({ k, fest: 0.035 + 0.03 * r.losses }); continue; } for (const j of js) { O.push({ k, j, n: L.length, extra: k === 'luckyegg' ? 0.012 : 0 }); L.push(mit(k, j)); } }
+      const O = [], L = [{ own: own(r, P) }];
+      for (const k of e.items || []) { if (CL.ITEMS[k].life) { O.push({ k, fest: 0.035 + 0.03 * r.losses }); continue; } for (const j of await traeger(k)) { O.push({ k, j, n: L.length, extra: k === 'luckyegg' ? 0.012 : 0 }); L.push(mit(k, j)); } }
       const q = await werte(x, L, { ms: 2400 }); for (const o of O) o.v = o.fest != null ? o.fest : q.res[o.n].w - q.res[0].w + o.extra; const b = best(O);
       if (b.v < -0.01) return { sel: '#clNo', txt: 'Nimmt nichts', why: 'Kein Item hilft dem Team weiter.' };
       plan.item = b.k; plan.itemJ = b.j; return { sel: '[data-item="' + b.k + '"]', txt: 'Nimmt im Shop: ' + CL.ITEMS[b.k].n, why: b.fest != null ? 'Ein Leben mehr verlängert den ganzen Run.' : 'Für ' + name(x, r.team[b.j].id) + '. ' + vergleich(q, b.n, 0) };
