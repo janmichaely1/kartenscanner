@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 432</p>
+  <p class="ver">Version 433</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1059,6 +1059,14 @@ button.mv.on{border-color:var(--acc)}
 #clx .pfr .stBadge{position:absolute;z-index:3;right:2px;top:2px;width:20px;height:20px;padding:3px;border-radius:50%;background:#15110d;border:1px solid #e2b54c;color:#ffe8a6}#clx .stBadge svg,#clx .stIn svg{display:block;width:100%;height:100%}#clx .stIn{width:16px;height:16px;color:#ffe8a6}
 #clx #clSheet .stGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;break-inside:avoid}#clx #clSheet .stGrid button{width:auto;min-width:0;min-height:50px;height:auto;margin:0;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12px/1.15 Archivo,system-ui,sans-serif;color:#cfc4ad;background:#1d1915;border:1px solid #5c5852;border-image:none;border-radius:4px;box-shadow:none;text-shadow:none}
 #clx #clSheet .stGrid svg{width:20px;height:20px}#clx #clSheet .stGrid button.on{border-color:var(--gold);background:#3a2d17;color:#ffe8a6;box-shadow:inset 0 0 0 1px var(--gold)}#clx .stTxt{margin:7px 0 10px;font-size:13px;line-height:1.4;color:#ddd3bd;min-height:2.8em}
+#clx .shStats .wk{display:flex;flex-wrap:wrap;gap:2px 9px}#clx .wk span{display:inline-flex;align-items:center;gap:4px}#clx .wkI{width:16px;height:16px;flex:none}
+/* Rückfrage vor dem Ersetzen */
+#clx .relAsk{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;max-width:330px;margin:4px auto 12px;break-inside:avoid}#clx .relAsk>div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:12.5px;min-width:0}#clx .relAsk b{font-size:14px;line-height:1.2;color:#f3e3b8;overflow-wrap:anywhere}#clx .relAsk img{width:min(100%,112px,17vh);height:auto;aspect-ratio:63/88;object-fit:cover;border-radius:5px}#clx .relAsk .geht img{filter:saturate(.45) brightness(.72)}#clx .relAsk>i{font:800 26px/1 Archivo,system-ui,sans-serif;color:var(--gold)}
+#clx.wide #clSheet:has(.relAsk) .shx{display:none}#clx.wide #clSheet .foeH{padding-top:26px}
+/* TM: Infos-Knopf und Info-Fenster */
+#clx .tiHalf{position:relative}#clx .tiInfo{position:absolute;inset:0;display:grid;grid-auto-rows:minmax(0,1fr);pointer-events:none}#clx .tiInfo span{display:flex;align-items:flex-end;padding:10px}#clx .tiInfo span+span{justify-content:flex-end}#clx.wide .tiInfo{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}#clx .took .tiInfo{display:none}
+#clx #clPop .evx button.tmI{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;width:auto;min-width:0;height:auto;min-height:44px;margin:0;padding:0 14px 0 9px;font:700 14px/1 Archivo,system-ui,sans-serif;color:#fff3cf;background:rgba(10,8,14,.8);border:1px solid #d9b45a;border-image:none;border-radius:999px;box-shadow:0 2px 8px #0008}#clx .tmI i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ecc665;color:#2c1a03;font:800 15px/1 Georgia,serif}
+#clx .tmHead{grid-template-columns:auto minmax(0,1fr) auto}#clx .tmSh{display:flex;align-items:center;gap:12px;margin:0 34px 8px 0}#clx .tmShI{width:54px;height:54px;flex:none}#clx #clSheet .tmSh .shSub{margin:0}#clx #clSheet .tmNote{margin:8px 0 0;font-size:12px}
 #clx .stBox{break-inside:avoid}#clx.wide .stBox{padding-top:22px}#clx.wide #clSheet:has(.ofTabs) .stBox{padding-top:0}#clx.wide .pfr .stBadge{right:0;top:0;width:16px;height:16px;padding:2px} /* quer: das ✕ liegt oben rechts über der zweiten Spalte */
 #clx .stLine{display:flex;align-items:flex-start;gap:9px;margin:4px 0 10px;font-size:13px;line-height:1.4}#clx .stLine svg{flex:none;width:22px;height:22px;margin-top:1px;color:#ffe8a6}
 #clx .pfr .trTag{position:absolute;z-index:3;left:2px;bottom:2px;width:20px;height:20px;padding:2px;border-radius:50%;background:#15110d;border:1px solid #e2b54c}#clx .pfr .trTag svg{display:block;width:100%;height:100%}
@@ -1239,8 +1247,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=20"></script>
+<script src="ki.js?v=21"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=155"></script>
+<script src="app.js?v=156"></script>
 </body>
 </html>
