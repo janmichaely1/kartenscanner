@@ -466,8 +466,9 @@
   // K.O.s bis zum nächsten Level: 6 auf Level 1, +1 pro Level (v260: überall 1 mehr als vorher); schillernd rund 20 % weniger
   const kosNeeded = (level, shiny) => 1 + Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: doppelt; Animatic: 2 pro Gegner. Gibt die Zahl der neuen Level zurück
+  const xpFor = (m, n) => n * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
   function gainXp(m, n) {
-    const lv = m.level; m.kp = (m.kp || 0) + n * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
+    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n);
     while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
     return m.level - lv;
   }
@@ -837,6 +838,7 @@
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
     toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
+    share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
   };
@@ -896,11 +898,18 @@
   }
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
+  // EP-Teiler: nach jedem Kampf EP für das Teammitglied mit dem niedrigsten Level (Gleichstand: vorderer Platz). 1 EP, je 100 Stufen 1 mehr
+  const shareN = stage => 1 + Math.floor(Math.max(0, stage || 0) / 100);
+  function shareXp(run, stage) { // stage = Stufe des Kampfs. Rückgabe: {id, n: EP, up: neue Level, level} oder null
+    if (!hasBoost(run, 'share') || run.phase === 'over' || !run.team.length) return null;
+    const m = run.team.reduce((a, b) => b.level < a.level ? b : a), n = shareN(stage), up = gainXp(m, n);
+    return { id: m.id, n: xpFor(m, n), up, level: m.level };
+  }
 
   const api = {
     RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, shareN, shareXp, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

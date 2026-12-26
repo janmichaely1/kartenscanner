@@ -192,10 +192,10 @@
       const R = clone(r); R.boosts = [...(R.boosts || []), o]; let e = { i, o, extra: 0 };
       if (o.k === 'candy' && R.team[stark]) R.team[stark].level += 3;
       if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
-      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006;
+      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006;
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 

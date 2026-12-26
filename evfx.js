@@ -132,6 +132,13 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.85;flo
 vec2 q=p.xy-vec2(0,.20);float k=length(q*vec2(1.,1.06))-.29;vec2 j=abs(q-vec2(0,-.30))-vec2(.135,.10);k=min(k,max(j.x,j.y));float e=length((vec2(abs(q.x),q.y)-vec2(.125,-.03))*vec2(1.,.9))-.078;float o=max(abs(q.x)*1.7+q.y+.13,-(q.y+.21));float t=max(abs(abs(q.x)-.045)-.010,q.y+.29);
 float in1=smoothstep(.012,-.012,k);float ho=max(smoothstep(.012,-.012,e),max(smoothstep(.01,-.01,o),smoothstep(.006,-.006,t)));vec3 ik=mix(vec3(.40,.08,.72),vec3(.62,.22,.98),vn(q*9.+T*.4));c=mix(c,ik,in1*(1.-ho));c=mix(c,B*(1.1+.35*sin(T*2.4)),smoothstep(.012,-.012,e));
 float l=abs(fract((p.y+.60)*9.)-.5),lw=.40-.16*h1(floor((p.y+.60)*9.)+3.);if(p.y<-.24&&p.y>-.60)c=mix(c,vec3(.36,.20,.12),smoothstep(.20,.12,l)*step(abs(p.x+.40-lw),lw)*.8);return c;}`+'MARCH',
+    // EP-Teiler: kleines Gerät mit Antenne, auf dem Bildschirm steigen Pfeile auf
+    share: `vec3 iR(vec3 p){p.xz=rot(.50*sin(T*.7))*p.xz;p.yz=rot(-.10+.12*sin(T*.53+1.))*p.yz;p.xy=rot(-.08)*p.xy;return p;}
+float iBx(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+float iMap(vec3 w){vec3 p=iR(w)+vec3(0,.10,0);float b=iBx(p,vec3(.60,.74,.17),.13);b=max(b,-iBx(p-vec3(0,.19,.20),vec3(.44,.37,.065),.05));float s=iBx(p-vec3(0,.19,.10),vec3(.45,.38,.045),.02);float k=length((p-vec3(-.30,-.46,.17))*vec3(1,1,1.5))-.105;k=min(k,iBx(p-vec3(.17,-.46,.17),vec3(.21,.055,.05),.045));float a=max(length(p.xz-vec2(.36,0))-.035,abs(p.y-.80)-.13);a=min(a,length(p-vec3(.36,.97,0))-.085);return min(min(b,s),min(k,a))*.85;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(0,.10,0);me=0.;ro=.15;if(p.y>.76&&length(p.xz-vec2(.36,0))<.12){me=.7;return p.y>.87?B:vec3(.72,.76,.82);}vec2 q=p.xy-vec2(0,.19);
+if(p.z>.12&&p.z<.152&&abs(q.x)<.44&&abs(q.y)<.37){ro=.6;vec3 c=vec3(.01,.07,.09)+A*.10*step(.86,fract(q.y*14.));float y=fract(q.y*1.35-T*.45+.5)-.5;float v=abs(y/1.35+abs(q.x)*.75-.06);float m=smoothstep(.062,.045,v)*step(abs(q.x),.24)*smoothstep(.36,.26,abs(q.y));return c+B*m*1.7;}
+if(p.z>.172&&p.y<-.34)return p.x<-.15?vec3(1.,.30,.24):vec3(.05,.24,.24);return A*(.85+.15*smoothstep(-.7,.7,p.y));}`+'MARCH',
     // Schillerpin: geschliffener Goldstern mit Edelstein
     pin: `vec3 iR(vec3 p){p.xz=rot(.65*sin(T*.8))*p.xz;p.yz=rot(.16*sin(T*.57+1.))*p.yz;return p;}
 float iSt(vec2 p,float r,float rf){const vec2 k1=vec2(.809016994375,-.587785252292),k2=vec2(-.809016994375,-.587785252292);p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
