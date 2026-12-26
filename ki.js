@@ -50,7 +50,7 @@
     else if (art === 'rival') l = CL.rivalTeam(R, x.ranked, (r.rival || r.event).tr, Math.random);
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
-    const rv = art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.GYMS[r.gym.type].tr };
+    const rv = art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }; }).filter(Boolean);
   }
@@ -315,7 +315,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=1'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'battle', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'battle', 'liga', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

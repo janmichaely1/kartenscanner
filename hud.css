@@ -171,6 +171,7 @@
 .hMv li{display:flex;align-items:baseline;gap:7px;font-size:15px;font-weight:600;line-height:1.45}
 .hMv i{flex:none;width:10px;height:10px;border-radius:50%}
 .hMv small{color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
+.hTi .bdgR{padding:2px 0 12px;gap:12px}.hTi .bdgR .bdg.bdg.bdg{width:46px;height:46px}.hLg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 10px;padding:2px 0 12px}
 .hIt{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.5}
 .hIt svg{flex:none;width:20px;height:20px}
 .hBody dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;padding-top:12px;border-top:1px solid #2b3f82;font-size:14.5px;line-height:1.4}

@@ -4,6 +4,7 @@
   const B = typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle; // Seltenheit, Schaden-Fix, Bonusse wie im Kampf
   const OR = typeof module !== 'undefined' && module.exports ? require('./orden.js') : root.Orden; // Liste der legendären und mysteriösen Pokémon
   const TY = typeof module !== 'undefined' && module.exports ? require('./typen.js') : root.Typen; // echte Typen (die in Klammern stehen)
+  const LI = typeof module !== 'undefined' && module.exports ? require('./liga.js') : root.Liga; // Top 4 und Champions
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.35]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -18,7 +19,7 @@
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.005, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.017, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100. Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 30;
@@ -83,6 +84,20 @@
   };
   for (const t in GYMS) [GYMS[t].tr, GYMS[t].fx] = GYM_FX[t];
   for (const g of Object.values(GYMS)) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
+  // Liga (Wunsch des Nutzers): 8 verschiedene Orden, dann 4 zufällige Mitglieder der Top 4, dann der Champion. Danach verschwinden die Orden und es beginnt von vorn.
+  // run.badges = Orden dieser Runde (Typen) · run.top4 = {who: 4 Schlüssel aus TOP4, won: wie viele besiegt} · run.tops, run.champs = im ganzen Run Besiegte
+  const { TOP4, CHAMPS } = LI, BADGES = 8, TOP_N = 5;
+  for (const k in TOP4) { const g = TOP4[k]; [g.tr, g.fx] = GYM_FX[g.type]; g.emoji = GYMS[g.type].emoji; } // Fähigkeit wie der Arenaleiter ihres Typs
+  const gymOf = g => !g ? null : g.champ ? CHAMPS[g.champ] : g.top ? TOP4[g.top] : GYMS[g.type]; // wer in run.gym steht: Arenaleiter, Top 4 oder Champion
+  const badgesOf = run => [...new Set((run && run.badges) || [])].filter(t => GYMS[t]).slice(0, BADGES); // ältere Runs haben manche Orden doppelt
+  const ligaPhase = run => badgesOf(run).length < BADGES ? 'gym' : !run.top4 || run.top4.won < run.top4.who.length ? 'top' : 'champ';
+  function ligaWin(run) { // Sieg gegen run.gym: Orden, Mitglied der Top 4 oder Champion. n = wie viele davon in dieser Runde
+    const g = run.gym;
+    if (g.champ) { (run.champs = run.champs || []).push(g.champ); run.badges = []; run.top4 = null; return { k: 'champ', n: run.champs.length }; }
+    if (g.top) { run.top4.won++; (run.tops = run.tops || []).push(g.top); return { k: 'top', n: run.top4.won }; }
+    run.badges = badgesOf(run); if (!run.badges.includes(g.type)) run.badges.push(g.type);
+    return { k: 'gym', n: run.badges.length };
+  }
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 5 % Chance, zusätzlich Kettenblitz einzusetzen.' },
@@ -254,7 +269,7 @@
     }
     return {};
   }
-  const foeTrainer = run => run.rival ? run.rival.tr : run.rocket || !run.gym ? null : GYMS[run.gym.type].tr; // wessen Fähigkeit für das Gegnerteam gilt
+  const foeTrainer = run => run.rival ? run.rival.tr : run.rocket || !run.gym ? null : gymOf(run.gym).tr || null; // wessen Fähigkeit für das Gegnerteam gilt
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
@@ -462,12 +477,14 @@
     const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1)); nextPhase(run); return up;
   }
   function chooseGym(run, ranked, rnd) {
+    run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance fängt wieder klein an
+    if (!ranked.length) { if (run.seen) delete run.seen.duel; return null; } // keine Karten geladen: zählt nicht als Auftritt
+    const ph = ligaPhase(run);
+    if (ph === 'champ') { const k = pickOne(Object.keys(CHAMPS), rnd); return run.gym = { champ: k, n: CHAMPS[k].n, pick: [] }; }
+    if (ph === 'top') { run.top4 = run.top4 || { who: mix(Object.keys(TOP4), rnd).slice(0, 4), won: 0 }; return run.gym = { top: run.top4.who[run.top4.won], n: TOP_N, pick: [] }; } // nach einer Niederlage kommt dasselbe Mitglied wieder
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
-    const types = Object.keys(GYMS).filter(t => n[t] >= 3);
-    run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance wieder ab 0,5 %
-    if (!types.length) { if (run.seen) delete run.seen.duel; return null; } // kein Arenaleiter möglich: zählt nicht als Auftritt
-    run.gym = { type: pickOne(types, rnd), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
-    return run.gym;
+    const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), types = neu.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist
+    return run.gym = { type: pickOne(types.length ? types : neu, rnd), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
   // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
   const duel = run => run.rival || run.rocket || run.gym; // Kampf mit Kämpferwahl: Rivale oder Team Rocket (Events) zuerst, sonst Arenaleiter
@@ -500,9 +517,37 @@
       return s ? { ...e, style: s } : e;
     });
   }
+  // Karten eines Typs. Haben die Sets zu wenige: dazu alle, die in den Spielen diesen Typ haben (Fee, Drache …), notfalls irgendwelche. real: dieser Typ aus den Spielen zuerst (Boden, Geist, Flug)
+  const echt = (c, t) => TY.von(c.en || c.name, B.fitKey).includes(t), arten = L => new Set(L.map(x => B.fitKey(x.en || x.name))).size;
+  function typPool(ranked, type, min, real) {
+    const kt = ranked.filter(c => c.type === type), l = real ? kt.filter(c => echt(c, real)) : []; if (l.length && arten(l) >= min) return l;
+    if (arten(kt) >= min) return kt;
+    const k = B.TYPE_KEY[type], t = k === 'metal' ? 'steel' : k, mehr = [...kt, ...ranked.filter(c => c.type !== type && echt(c, t))];
+    return mehr.length >= min ? mehr : ranked;
+  }
+  // Top 4: 5 verschiedene Pokémon ihres Typs, stärker als beim Arenaleiter, immer mit zweiter Attacke
+  const TOP_LV = [1.3, 1.4], TOP_UP = 0.2, CHAMP_LV = 1.4, ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
+  function topTeam(run, ranked, rnd) {
+    const g = TOP4[run.gym.top], c = curve(run.stage), pool = typPool(ranked, g.type, TOP_N, g.real), got = [];
+    while (got.length < TOP_N) {
+      const da = new Set(got.map(x => B.fitKey(x.en || x.name))), neu = pool.filter(x => !da.has(B.fitKey(x.en || x.name)));
+      const x = pickIn(neu.length ? neu : pool, clamp01(c.lo + TOP_UP), clamp01(c.hi + TOP_UP), 1, rnd, null, true, null, run.stage, GATE_FOE)[0]; if (!x) break; got.push(x);
+    }
+    return got.map(x => { const mv = animaticMove(x, rnd, run); return { id: x.id, level: ligaLevel(c.lvl, TOP_LV[0] + rnd() * (TOP_LV[1] - TOP_LV[0])), moves: mv ? [null, mv] : null }; });
+  }
+  // Champion: sein Pokémon aus ace (zufällige Karte, Animatic, egal welche Sets), dazu die stärksten seiner Lieblinge aus den Sets, jedes einmal, alle schillernd
+  const champCards = run => { const C = run && run.gym && run.gym.champ && CHAMPS[run.gym.champ]; return C ? [...C.ace, ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er unabhängig von den Sets mitbringt
+  function champTeam(run, ranked, rnd) {
+    const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage).lvl, CHAMP_LV), A = pickOne(C.ace, rnd), mv = animaticMove(A, rnd, run), got = [];
+    const add = L => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < C.n - 1 && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
+    add(ranked.filter(x => C.mons.test(x.en || x.name || ''))); add(C.extra);
+    return [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }, ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
+  }
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    const c = curve(run.stage), list = ranked.filter(x => x.type === g.type);
+    if (g.champ) return g.team = giveStyles(run, [...ranked, ...champCards(run)], champTeam(run, ranked, rnd), rnd);
+    if (g.top) return g.team = giveStyles(run, ranked, topTeam(run, ranked, rnd), rnd);
+    const c = curve(run.stage), kt = ranked.filter(x => x.type === g.type), list = kt.length >= 3 ? kt : typPool(ranked, g.type, 3);
     return g.team = giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(c.lvl, rnd), moves: mv ? [null, mv] : null }; }), rnd);
   }
   function enemies(run, ranked, rnd) {
@@ -530,7 +575,7 @@
   function afterWin(run, res, rnd) {
     const won = run.stage, wasGym = !!run.gym, wasElite = !!run.elite;
     const levelUps = [];
-    const gymPick = wasGym ? new Set(run.gym.pick || []) : null;
+    const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
       const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
@@ -538,7 +583,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     const zerr = zerrOut(run), careBack = careReturn(run);
-    if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
+    if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ liga = ligaWin(run); run.gym = null; }
     let grow = null; // Angler: Karpador wächst mit jeder gewonnenen Stufe
     const fx = trainerOf(run) && trainerOf(run).fixed;
     if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }
@@ -548,7 +593,7 @@
     if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
     if (rival) markSeen(run, 'duel');
     const gymNext = run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run);
-    if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +0,5 %
+    if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,7 %
     if (gymNext) markSeen(run, 'duel');
     run.elite = !gymNext && run.stage >= ELITE_FROM && !resting(run, 'elite') && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
     if (run.elite) markSeen(run, 'elite');
@@ -560,7 +605,7 @@
     if (wasGym || wasElite) { // Traineritem: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
     }
-    return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr };
+    return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr, liga };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
@@ -578,7 +623,7 @@
   }
   const eventChance = run => EVENT_RATE + EVENT_STEP * (run.evSince || 0); // v209: 10 % plus 5 % pro Stufe ohne Event (vorher 7,5 % und 3 %), ergibt rund 30 % mehr Events; nach Event zurück auf 10 %
   const eliteLevel = lvl => Math.round((lvl + ELITE_LV) * ELITE_LV_MUL); // Elite: +7 Level, dann nochmal 50 % mehr
-  const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 0,5 % plus 0,5 % pro Stufe ohne Arenaleiter
+  const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,7 % plus 1,7 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 105 (simuliert, 85 bis 125)
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
     run.gym = null; run.gymNext = false; run.event = null; run.elite = false;
@@ -999,7 +1044,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, shareN, shareXp, ATK_KEYS,
-    eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
