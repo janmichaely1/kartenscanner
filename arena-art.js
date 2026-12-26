@@ -7,7 +7,7 @@
   const BIG = new Map(), SMALL = {};
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else b = H.bg(id); BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
-  function under(g, t) { if (!g.sim.env) return H3.classic(g, t); if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
+  function under(g, t) { if (!g.sim.env || g.sim.arenaId === 'classic') return H3.classic(g, t); /* Steinring hat nur mit festem Wetter eine Umgebung */ if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
   // über den Karten: Ausbrüche, Geister, Fundstücke, Wetter, Ereignisname
   function over(g, t) {
     const E = g.sim.env, V = g.view, ctx = g.ctx; if (!E) return; H3.over(g, t); if (mycel(g)) H.over(g, t);

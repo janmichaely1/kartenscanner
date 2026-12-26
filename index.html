@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 433</p>
+  <p class="ver">Version 434</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -915,6 +915,45 @@ button.mv.on{border-color:var(--acc)}
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
 #evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#clx #evBg[data-ev="boost"]::after{content:none}
+/* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
+#clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
+#clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
+#clEl i,#clEl b,#clEl small,#clEl span{font-style:normal}
+#clEl .elV{position:absolute;inset:0;background:#000;opacity:0;animation:elV .5s ease-out both}@keyframes elV{from{opacity:1}to{opacity:0}}
+#clEl .elB{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:elB .7s var(--tb,2s) ease-out both}@keyframes elB{0%{opacity:0}12%{opacity:.85}100%{opacity:0}}
+#clEl .elC{position:absolute;left:var(--x);top:var(--y);width:0;height:0}
+#clEl .elF{position:absolute;height:var(--h);aspect-ratio:63/88;left:0;top:0;translate:-50% -50%;border-radius:4.6%/3.3%}
+#clEl .elF img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+#clEl .elS{position:absolute;inset:0;z-index:2;border-radius:inherit;background:rgba(4,1,10,.88);box-shadow:inset 0 0 0 2px var(--ec2),inset 0 0 26px var(--ec),0 0 30px var(--ec);animation:elS .5s var(--tb,2s) ease-out both}@keyframes elS{to{opacity:0}}
+#clEl .elF::before{content:"";position:absolute;inset:-9%;border-radius:12%;background:var(--ec);opacity:.0;filter:blur(18px);animation:elGl .6s var(--tb,2s) ease-out forwards}@keyframes elGl{to{opacity:.75}}
+#clEl .elT{position:absolute;left:0;right:0;top:calc(var(--b) + 10px);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:0 12px}
+#clEl .elT small{font:800 15px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;color:#fff;text-shadow:0 1px 4px #000,0 0 12px #000;animation:elW .5s calc(var(--tb,2s) - .15s) cubic-bezier(.2,.8,.2,1) both}
+#clEl .elT b{display:flex;font:800 clamp(52px,19vw,120px)/1 Cinzel,Georgia,serif;letter-spacing:.04em}#clEl .elT b.kurz{font-size:clamp(90px,34vw,200px)}
+#clEl .elT b.lang{display:block;max-width:100%;font-size:clamp(30px,10vw,64px);line-height:1.1;letter-spacing:.01em;color:#fff;overflow-wrap:break-word;hyphens:auto;text-shadow:0 3px 0 #0a0418,0 0 22px var(--ec);animation:elW .5s .35s cubic-bezier(.2,.8,.2,1) both}
+#clEl .elT b i{display:block;color:transparent;background:linear-gradient(#fff 8%,var(--ec2) 46%,var(--ec) 74%,#12081c);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #05020c) drop-shadow(0 0 14px var(--ec));animation:elL .42s calc(var(--tb,2s) + var(--i)*.07s) cubic-bezier(.2,1.2,.4,1) both}
+#clEl .elT span{font:700 16px/1.25 Archivo,system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 12px #000;animation:elU .45s calc(var(--tb,2s) + .55s) ease-out both}
+@keyframes elW{from{opacity:0;transform:scaleX(1.7)}}@keyframes elL{from{opacity:0;transform:translateY(-26px) scale(2.6)}}@keyframes elU{from{opacity:0;transform:translateY(12px)}}
+#clEl.go{animation:elOut .3s var(--te,3.4s) ease-in both}@keyframes elOut{to{opacity:0}}
+#clEl.i-zyrus,#clEl.i-zerr{--ec:#7a5cff;--ec2:#d9b8ff}#clEl.i-natural{--ec:#49b4ff;--ec2:#ffffff;--tb:1.75s}#clEl.i-marc{--ec:#ff5a2a;--ec2:#ffd257;--tb:1.8s}#clEl.i-adrian{--ec:#2a9cff;--ec2:#c8f0ff;--tb:1.9s}
+/* Zyrus: Die Karte schiebt sich kopfüber aus dem Riss, dann kippt die Welt */
+#clEl.i-zyrus .elC{animation:elZ1 1.5s .7s both}#clEl.i-zyrus .elF{animation:elZ2 1s .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes elZ1{0%,62%{transform:rotate(180deg);animation-timing-function:cubic-bezier(.6,0,.2,1)}100%{transform:none}}@keyframes elZ2{0%{opacity:0;transform:scale(.02,.5)}30%{opacity:1}100%{transform:none}}
+/* N: Trugbilder wechseln, bis Zoroark sich zeigt */
+#clEl.i-natural .elF{animation:elN .5s .35s cubic-bezier(.2,1.2,.4,1) both}#clEl .elTr{position:absolute;inset:0;z-index:3;border-radius:inherit;opacity:0;animation:elTr .3s calc(.4s + var(--i)*.3s) steps(1)}@keyframes elN{from{opacity:0;transform:scale(1.5)}}@keyframes elTr{0%{opacity:1;transform:translateX(-7px) skewX(-5deg)}16%{transform:translateX(5px) skewX(3deg)}32%,99%{opacity:1;transform:none}100%{opacity:0}}
+#clEl.i-natural .elS{animation:elNs 1.75s both}@keyframes elNs{0%,90%{opacity:0}91%,96%{opacity:1}100%{opacity:0}}#clEl.i-natural .elC{animation:elQ .45s 1.75s linear both}
+/* Marc: Die Erde bebt, die Karte steigt aus der Lava */
+#clEl.i-marc .elF{animation:elM 1.1s .65s cubic-bezier(.15,.9,.3,1.08) both}#clEl.i-marc .elC{animation:elQ 1.3s .3s linear both}@keyframes elM{0%{opacity:0;transform:translateY(70vh) scale(.8)}20%{opacity:1}100%{transform:none}}
+@keyframes elQ{0%,100%{transform:none}10%,50%{transform:translate(-5px,3px)}20%,70%{transform:translate(6px,-3px)}35%,85%{transform:translate(-3px,-4px)}}
+/* Adrian: Die Flutwelle trägt die Karte heran */
+#clEl.i-adrian .elF{animation:elA 1.5s .5s cubic-bezier(.3,.2,.3,1) both}@keyframes elA{0%{opacity:0;transform:translate(-90vw,16vh) rotate(-38deg)}15%{opacity:1}55%{transform:translate(9vw,-7vh) rotate(13deg)}80%{transform:translate(-3vw,1vh) rotate(-4deg)}100%{transform:none}}
+/* Zerrwelt: Schattenarme holen deine Karte */
+#clEl.i-zerr{--tb:2.55s;--te:3.2s}#clEl .elP{position:absolute;left:var(--x);top:var(--y);width:0;height:0}#clEl .elP svg{position:absolute;z-index:2;width:calc(var(--h)*2.1);left:0;top:0;translate:-50% -10%;overflow:visible;animation:elR .75s 1.85s ease-in both}
+#clEl .elP path{fill:none;stroke:#07030f;stroke-width:10;stroke-linecap:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1;opacity:0;animation:elG .6s calc(.75s + var(--i)*.08s) cubic-bezier(.3,.1,.2,1) forwards}#clEl .elP path.rot{stroke:#ff2f5e;stroke-width:1.8}@keyframes elG{0%{opacity:0}12%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}@keyframes elR{to{transform:scale(.04)}}
+#clEl .elO{position:absolute;height:calc(var(--h)*.62);aspect-ratio:63/88;left:0;top:calc(var(--h)*1.02);translate:-50% -50%;border-radius:4.6%/3.3%;animation:elOi .4s cubic-bezier(.2,1.3,.4,1) both,elOs .5s 1.35s linear,elOz .75s 1.85s cubic-bezier(.6,0,.9,.6) forwards}#clEl .elO img,#clEl .elO .shineWrap{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+@keyframes elOi{from{opacity:0;transform:scale(1.4)}}@keyframes elOs{0%,100%{transform:none}25%{transform:translate(-5px,-4px) rotate(-3deg)}50%{transform:translate(5px,-8px) rotate(3deg)}75%{transform:translate(-4px,-5px) rotate(-2deg)}}@keyframes elOz{to{transform:translateY(calc(var(--h)*-1.02)) rotate(560deg) scale(.02);opacity:.6}}
+#clEl.i-zerr .elT{top:auto;bottom:max(24px,9%)}#clEl.i-zerr .elT small{animation-delay:.2s}#clEl.i-zerr .elT span{animation-delay:.5s}
+#clx.wide #clEl .elT{left:var(--r);top:0;bottom:0;justify-content:center}#clx.wide #clEl .elT b{font-size:clamp(52px,11vw,130px)}#clx.wide #clEl .elT b.kurz{font-size:clamp(90px,20vw,230px)}#clx.wide #clEl .elT b.lang{font-size:clamp(28px,5vw,64px)}#clx.wide #clEl .elO{left:0;top:0;animation:elOi .4s cubic-bezier(.2,1.3,.4,1) both,elOs .5s 1.35s linear,elOw .75s 1.85s cubic-bezier(.6,0,.9,.6) forwards}#clx.wide #clEl .elP svg{translate:-50% -45%}@keyframes elOw{to{transform:rotate(560deg) scale(.02);opacity:.6}}
+#clx .elK{display:block;margin-bottom:3px;font:800 12.5px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:color-mix(in srgb,var(--ec) 45%,#fff)}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
 #clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}
@@ -1145,6 +1184,7 @@ button.mv.on{border-color:var(--acc)}
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clBot">
     <div id="clBar" role="toolbar" aria-label="Aktionen"></div>
     <div id="clParty" aria-label="Dein Team"></div>
@@ -1226,29 +1266,29 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=16"></script>
 <script src="typen.js?v=1"></script>
-<script src="arenas.js?v=17"></script>
+<script src="arenas.js?v=18"></script>
 <script src="alter.js?v=1"></script>
 <script src="arena-hd.js?v=3"></script>
 <script src="arena-hd2.js?v=3"></script>
 <script src="arena-hd3.js?v=3"></script>
-<script src="arena-art.js?v=7"></script>
+<script src="arena-art.js?v=8"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=26"></script>
-<script src="battle.js?v=265"></script>
+<script src="battle.js?v=266"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=18"></script>
-<script src="evfx.js?v=4"></script>
-<script src="cardlocke.js?v=81"></script>
+<script src="evfx.js?v=5"></script>
+<script src="cardlocke.js?v=82"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=21"></script>
+<script src="ki.js?v=22"></script>
 <script src="pokestory-ui.js?v=3"></script>
-<script src="app.js?v=156"></script>
+<script src="app.js?v=157"></script>
 </body>
 </html>

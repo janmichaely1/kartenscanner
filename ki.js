@@ -9,7 +9,7 @@
   const T_MAX = 60; // wie im echten Kampf (FIGHT_MAX in cardlocke.js): danach zählen Pokémon, dann KP
   function kampf(own, foes, x, seed) {
     const rnd = rng(seed), mk = c => ({ ...c, pick: c.pick == null ? (rnd() < 0.5 ? 0 : 1) : c.pick }); // Attacke noch unbekannt: auslosen
-    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], wx: x.wx || null, limit: T_MAX });
+    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], wx: x.wx || null, wxFix: !!x.wxFix, limit: T_MAX });
     while (!s.done && s.t < T_MAX + 1) { s.step(0.05); s.events.length = 0; }
     let hp = 0, lebt = 0, fhp = foes.length;
     for (const f of s.alive()) if (f.team === 'p') { hp += f.hp / f.maxHp; lebt++; }
@@ -52,11 +52,11 @@
     else l = CL.enemies({ ...R, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.GYMS[r.gym.type].tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
-    const off = (r.arenaUp && r.arenaUp.off) || [], wx = CL.curWx(r), out = [];
-    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: r.arena || 'classic', off, wx }); }
+    const off = (r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : CL.curWx(r), out = [];
+    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: r.arena || 'classic', off, wx, wxFix }); }
     return out;
   }
   async function werte(x, opts, o = {}) {
@@ -271,7 +271,7 @@
     }
     if (e.type === 'rival' || e.type === 'rocket') {
       const riv = e.type === 'rival', T = await sortiert(x, A), q = await werte(x, [{ own: own(r, P, T.slice(0, (e.team || []).length || 2).map(t => t.m)) }], { art: e.type, max: 16, min: 6 }), p = q.res[0].win, ab = nuz ? 0.8 : riv ? 0.4 : 0.35;
-      const wer = riv ? CL.TRAINERS[e.tr].n : 'Team Rocket', beute = !riv && e.loot && CL.lootThere(r, e.loot);
+      const wer = riv ? CL.rivalOf(e.tr).n : 'Team Rocket', beute = !riv && e.loot && CL.lootThere(r, e.loot);
       if (p >= ab || (!riv && !nuz && !beute)) return { sel: riv ? '#clRivalGo' : '#clRocketGo', txt: 'Kämpft gegen ' + wer, why: 'Geschätzte Siegchance: ' + pct(p) + (nuz ? '' : '. Eine Niederlage kostet hier kein Leben.') };
       return { sel: beute ? '#clRocketGive' : '#clNo', txt: riv ? 'Lehnt die Herausforderung ab' : beute ? 'Gibt die Beute her' : 'Läuft weg', why: 'Geschätzte Siegchance nur ' + pct(p) + '.' };
     }

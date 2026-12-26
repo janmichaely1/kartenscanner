@@ -209,8 +209,8 @@
   const BERRY_P = 0.5; // Chance je Kampf, dass schon eine Beere daliegt
   const BERRY_MIX = { route: { berry: 1, sitrus: 0.1, lum: 0.6, leppa: 0.6 }, forest: { berry: 1, sitrus: 0.1, ganlon: 0.6 }, island: { berry: 0.5, sitrus: 0.05, liechi: 0.6, salac: 0.6, lansat: 0.3 } };
   class Env {
-    constructor(sim, wx, quiet) {
-      const A = sim.arena; this.sim = sim; this.A = A;
+    constructor(sim, wx, quiet, fix) { // fix: Das Wetter bleibt den ganzen Kampf, auch gegen die Wettermaschine (Elite-Rivalen Marc und Adrian)
+      const A = sim.arena; this.sim = sim; this.A = A; this.wxFix = !!fix;
       this.haz = (A.haz || []).map(h => ({ ...h, st: h.st || 'norm', base: h.st || 'norm', until: 0, cd: 0 })); for (const h of this.haz) this.flag(h);
       this.grass = (A.grass || []).map(g => ({ ...g, st: 'norm', until: 0 }));
       this.crumb = (A.crumb || []).map(c => ({ ...c, st: 'ok', load: 0, until: 0 }));
@@ -287,7 +287,7 @@
         const foes = (a ? this.sim.foesOf(a) : this.sim.alive()).filter(f => ell(f.x, f.y, o.x, o.y) <= 76).sort((f, g) => ell(f.x, f.y, o.x, o.y) - ell(g.x, g.y, o.x, o.y)).slice(0, 3);
         for (const f of foes) { this.ev('zap', { x0: o.x, y0: o.y - 34, x: f.x, y: f.y - 12 }); this.hurt(f, 0.06, 'shock', a); if (f.alive) this.sim.paralyze(f, 2); }
       } else if (o.kind === 'magnet' && (k === 'electric' || k === 'metal')) { o.devT = t + 7; o.actT = t; o.act = t + 2.5; this.ev('magnet', { x: o.x, y: o.y }); }
-      else if (o.kind === 'wmachine') { const w = { fire: 'sun', water: 'rain', ice: 'hail', electric: 'storm' }[k]; if (w && !(this.wx && this.wx.k === w && this.wx.until > t + 4)) { o.devT = t + 1.5; o.actT = t; this.weather(w, MACHINE_DUR); } }
+      else if (o.kind === 'wmachine' && !this.wxFix) { const w = { fire: 'sun', water: 'rain', ice: 'hail', electric: 'storm' }[k]; if (w && !(this.wx && this.wx.k === w && this.wx.until > t + 4)) { o.devT = t + 1.5; o.actT = t; this.weather(w, MACHINE_DUR); } }
     }
     weather(k, dur, quiet) { const t = this.sim.t; this.wx = { k, t0: t, until: t + dur, next: t + 1, dir: this.sim.rnd() < 0.5 ? -1 : 1 }; if (!quiet) this.ev('weather', { k, n: WEATHER[k].n }); }
 

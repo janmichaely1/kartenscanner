@@ -109,7 +109,7 @@
       henriCard('sv02-083', 'sv/sv02/083', 'Pummeluff', 'Jigglypuff', 'Psychic', 70, 20, 'Gesang', 'Sing', 'Common', 'Basic', '')
     ] };
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
-  const trainerCards = tr => { const T = TRAINERS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
+  const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
   const typStart = (type, wort) => ({ start: { type, picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 ' + wort + '-Pokémon.' }), normStart = { start: { picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Karten.' };
   Object.assign(TRAINERS, {
@@ -170,6 +170,59 @@
     giovanni: { q: 'Du stehst meinen Geschäften im Weg.', win: 'Hm. Du wärst eine Bereicherung für mein Team.', lose: 'Macht setzt sich durch. Immer.' },
     tourist: { q: 'Moment, erst ein Foto! So, jetzt kämpfen wir!', win: 'Das wird das beste Urlaubsfoto überhaupt!', lose: 'Juhu! Das schicke ich nach Hause!' }
   };
+  // Elite-Rivalen (Wunsch des Nutzers): Kommt ab Stufe 100 ein Rivale, ist es zu 20 % einer von ihnen. Man kann sie (vorerst) nicht freischalten, deshalb stehen sie nicht in TRAINERS.
+  // ace = sein Animatic-Pokémon (zufällig aus den Sets, sonst aus extra), aceMove = feste erste Attacke, main = bevorzugte Pokémon (je Eintrag höchstens eins), must = davon immer dabei,
+  // like = ähnliche, falls main in den Sets fehlt, type = danach dieser Typ (only: nur dieser Typ), n = Größe des Teams [von, bis], wx = Wetter, das den ganzen Kampf bleibt
+  const ELITE_RIVAL_FROM = 100, ELITE_RIVAL_RATE = 0.2;
+  const ELITE_RIVALS = {
+    zyrus: { n: 'Zyrus', sub: 'Boss von Team Galaktik', img: TCG + 'de/sm/sm5/120/high.webp', n0: [4, 5], ace: /\bgiratina\b/i, drag: true,
+      main: [/\bhoundoom\b/i, /\bgyarados\b/i, /\bcrobat\b/i, /\bhonchkrow\b/i, /\bweavile\b/i],
+      like: /\b(houndour|murkrow|sneasel|golbat|zubat|magikarp|toxicroak|skuntank|purugly|drapion|spiritomb|mightyena|absol|umbreon|bronzong|mandibuzz|liepard)\b/i, type: 'Darkness',
+      d: 'Giratina zerrt ein Pokémon aus deinem Team in die Zerrwelt. Es kommt erst nach einem Sieg zurück.',
+      extra: [
+        { id: 'sm8-97', name: 'Giratina', en: 'Giratina', img: TCG + 'de/sm/sm8/97/low.webp', type: 'Psychic', hp: 130, dmg: 130, atk: 'Schatteneinschlag', retreat: 3, weak: ['Darkness'], resist: ['Fighting'], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'sm11-86', name: 'Giratina', en: 'Giratina', img: TCG + 'de/sm/sm11/86/low.webp', type: 'Psychic', hp: 130, dmg: 70, atk: 'Schwarz vor Augen', retreat: 1, weak: ['Darkness'], resist: ['Fighting'], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'me06-045', name: 'Giratina', en: 'Giratina', img: TCG + 'de/me/me06/045/low.webp', type: 'Psychic', hp: 130, dmg: 120, atk: 'Chaoskriecher', retreat: 3, weak: ['Darkness'], resist: ['Fighting'], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'swsh11-131', name: 'Giratina VSTAR', en: 'Giratina VSTAR', img: TCG + 'de/swsh/swsh11/131/low.webp', type: 'Dragon', hp: 280, dmg: 280, atk: 'Nirgendwo-Einschlag', retreat: 2, weak: [], resist: [], rarEn: 'Holo Rare VSTAR', stage: 'VSTAR', evolveFrom: 'Giratina V', stars: 0, ex: false }
+      ] },
+    natural: { n: 'N', sub: 'König von Team Plasma', img: TCG + 'de/bw/bw3/101/high.webp', n0: [6, 6], ace: /\bzoroark\b/i, must: /^(?!.*\b(pikachu|charizard)\b).*\b(zekrom|reshiram)\b/i,
+      main: [/\barcheops\b/i, /\bcarracosta\b/i, /\bvanilluxe\b/i, /\bklinklang\b/i, /\bdarmanitan\b/i],
+      like: /\b(archen|tirtouga|vanillish|vanillite|klang|klink|darumaka|zorua|sigilyph|scrafty|scraggy|krookodile|krokorok|sandile|seismitoad|palpitoad|conkeldurr|gurdurr|liepard|purrloin|gigalith|boldore|ferrothorn|ferroseed|galvantula|joltik|unfezant|tranquill|leavanny|whimsicott|emolga)\b/i,
+      d: 'Wird eines seiner Pokémon besiegt, machen alle anderen 10 % mehr Schaden.',
+      extra: [
+        { id: 'sv09-098', name: 'Ns Zoroark-ex', en: 'N\'s Zoroark ex', img: TCG + 'de/sv/sv09/098/low.webp', type: 'Darkness', hp: 280, dmg: 0, atk: 'Nachtjoker', retreat: 2, weak: ['Grass'], resist: [], rarEn: 'Double rare', stage: 'Stage1', evolveFrom: 'N\'s Zorua', stars: 0, ex: true },
+        { id: 'sv10.5w-062', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/sv/sv10.5w/062/low.webp', type: 'Darkness', hp: 120, dmg: 30, atk: 'Gedankenstoß', retreat: 1, weak: [], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false },
+        { id: 'sv06.5-032', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/sv/sv06.5/032/low.webp', type: 'Darkness', hp: 120, dmg: 110, atk: 'Klauenschlitzer', retreat: 1, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false },
+        { id: 'swsh8-171', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/swsh/swsh8/171/low.webp', type: 'Darkness', hp: 120, dmg: 100, atk: 'Nachtflut', retreat: 2, weak: ['Grass'], resist: [], rarEn: 'Uncommon', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false }
+      ] },
+    marc: { n: 'Marc', sub: 'Boss von Team Magma', img: TCG + 'de/xy/xy5/158/high.webp', n0: [5, 5], ace: /^(?!.*\blegend\b).*\bgroudon\b/i, aceMove: 'Vulkan', main: [], type: 'Fire', only: true, wx: 'sun',
+      d: 'Die Sonne scheint den ganzen Kampf und lässt sich nicht vertreiben.',
+      extra: [
+        { id: 'xy5-85', name: 'Groudon EX', en: 'Groudon EX', img: TCG + 'de/xy/xy5/85/low.webp', type: 'Fighting', hp: 180, dmg: 130, atk: 'Riesiger Riss', retreat: 4, weak: ['Grass'], resist: [], rarEn: 'Ultra Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: true },
+        { id: 'sv04-093', name: 'Groudon', en: 'Groudon', img: TCG + 'de/sv/sv04/093/low.webp', type: 'Fighting', hp: 130, dmg: 60, atk: 'Magma-Auswurf', retreat: 3, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'me02.5-108', name: 'Groudon', en: 'Groudon', img: TCG + 'de/me/me02.5/108/low.webp', type: 'Fighting', hp: 140, dmg: 150, atk: 'Megatonnenfall', retreat: 3, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'cel25-17', name: 'Groudon', en: 'Groudon', img: TCG + 'de/swsh/cel25/17/low.webp', type: 'Fighting', hp: 130, dmg: 120, atk: 'Riesiger Riss', retreat: 3, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false }
+      ] },
+    adrian: { n: 'Adrian', sub: 'Boss von Team Aqua', img: TCG + 'de/xy/xy5/157/high.webp', n0: [5, 5], ace: /^(?!.*\blegend\b).*\bkyogre\b/i, aceMove: 'Tsunami', main: [], type: 'Water', only: true, wx: 'rain',
+      d: 'Es regnet den ganzen Kampf und hört nicht auf.',
+      extra: [
+        { id: 'swsh12.5-037', name: 'Kyogre V', en: 'Kyogre V', img: TCG + 'de/swsh/swsh12.5/037/low.webp', type: 'Water', hp: 230, dmg: 210, atk: 'Aquataifun', retreat: 3, weak: ['Lightning'], resist: [], rarEn: 'Holo Rare V', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'me01-034', name: 'Kyogre', en: 'Kyogre', img: TCG + 'de/me/me01/034/low.webp', type: 'Water', hp: 150, dmg: 130, atk: 'Wellenwirbel', retreat: 3, weak: ['Lightning'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'sm12-53', name: 'Kyogre', en: 'Kyogre', img: TCG + 'de/sm/sm12/53/low.webp', type: 'Water', hp: 130, dmg: 130, atk: 'Wellenwirbel', retreat: 3, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false },
+        { id: 'xy5-54', name: 'Kyogre EX', en: 'Kyogre EX', img: TCG + 'de/xy/xy5/54/low.webp', type: 'Water', hp: 180, dmg: 140, atk: 'Gigantischer Strudel', retreat: 4, weak: ['Grass'], resist: [], rarEn: 'Ultra Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: true }
+      ] }
+  };
+  const ELITE_RIVAL_LV = 1; // Level über den normalen Gegnern der Stufe
+  const ELITE_SLOTS = [['zyrus'], ['natural'], ['marc', 'adrian']]; // Marc und Adrian teilen sich einen Platz
+  Object.assign(RIVAL_TALK, {
+    zyrus: { q: 'Gefühle sind Schwäche. Ich erschaffe eine Welt ohne sie.', win: 'Unmöglich … Die Zerrwelt gibt dich wieder frei.', lose: 'Sieh genau hin. So endet deine unvollkommene Welt.' },
+    natural: { q: 'Ich höre die Stimmen deiner Pokémon. Lass sie für sich sprechen!', win: 'Deine Pokémon … sie sagen, sie sind gern bei dir.', lose: 'Meine Freunde kämpfen für eine Welt der Wahrheit und der Ideale.' },
+    marc: { q: 'Das Land soll wachsen! Groudon, lass die Erde glühen!', win: 'Meine Berechnungen … verbrannt zu Asche.', lose: 'Wie berechnet. Das Feuer der Erde kennt keine Gnade.' },
+    adrian: { q: 'Har har! Das Meer holt sich alles zurück! Kyogre, los!', win: 'Du schwimmst gegen jede Strömung. Respekt!', lose: 'Har har har! Auf den Grund mit dir!' }
+  });
+  const rivalOf = tr => TRAINERS[tr] || ELITE_RIVALS[tr] || null; // Trainer oder Elite-Rivale
+  const eliteOf = run => (run && run.rival && ELITE_RIVALS[run.rival.tr]) || null;
+  const foeWx = run => { const E = eliteOf(run); return (E && E.wx) || null; }; // Wetter, das den ganzen Kampf bleibt (Marc, Adrian)
   const isGyarados = c => /\b(gyarados|garados)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const OWN_BOOST = 2, isTorchicLine = c => /\b(torchic|combusken|blaziken|flemmli|jungglut|lohgock)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const trainerOf = run => (run && TRAINERS[run.trainer]) || null;
@@ -197,6 +250,7 @@
       case 'koga': return { trapUp: { dur: 1.5, stun: 3 } };
       case 'angler': return isGyarados(c) ? { hpMul: 1.5, dmgMul: 1.5 } : {};
       case 'hiker': return c.retreat > 0 ? { hpAdd: 5 * c.retreat } : {};
+      case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};
   }
@@ -483,7 +537,7 @@
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
-    const careBack = careReturn(run);
+    const zerr = zerrOut(run), careBack = careReturn(run);
     if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ run.badges.push(run.gym.type); run.gym = null; }
     let grow = null; // Angler: Karpador wächst mit jeder gewonnenen Stufe
     const fx = trainerOf(run) && trainerOf(run).fixed;
@@ -506,7 +560,7 @@
     if (wasGym || wasElite) { // Traineritem: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
     }
-    return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow };
+    return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr };
   }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
@@ -558,7 +612,7 @@
   // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
   // Pension (Event): Karte bleibt 3–7 gewonnene Kämpfe weg und kommt mit genauso vielen Level mehr zurück
   const CARE_MIN = 3, CARE_MAX = 7;
-  function careMembers(run) { return (run.daycare || []).map(d => d.m); }
+  function careMembers(run) { return [...(run.daycare || []).map(d => d.m), ...(run.zerr ? [run.zerr.m] : [])]; } // auch die Karte in der Zerrwelt gehört weiter dir
   const careOk = (run, idx) => idx < 0 ? !!at(run, idx) : !!run.team[idx] && run.team.length > 1; // im Team bleibt mindestens 1
   function toCare(run, idx, rnd) {
     if (!careOk(run, idx)) return null;
@@ -578,8 +632,40 @@
     if (run.daycare && !run.daycare.length) delete run.daycare;
     return back;
   }
+  // Zyrus: Giratina zerrt ein zufälliges Pokémon aus dem Team in die Zerrwelt (run.zerr). Dein letztes Pokémon verschont es. Es kommt mit dem nächsten Sieg zurück, egal gegen wen, möglichst auf seinen alten Platz
+  function zerrIn(run, rnd) {
+    if (run.zerr || !run.team.length || run.team.length + (run.bank || []).length < 2) return null;
+    const slot = Math.floor(rnd() * run.team.length), m = run.team.splice(slot, 1)[0]; run.zerr = { m, slot };
+    if (!run.team.length) run.team.push(run.bank.shift());
+    return m;
+  }
+  function zerrOut(run) { // ist Team und Pokéball voll, wartet sie auf den nächsten Sieg mit freiem Platz
+    const z = run.zerr; if (!z) return null; const bank = run.team.length >= MAX_TEAM;
+    if (bank && (run.bank = run.bank || []).length >= MAX_BANK) return null;
+    if (bank) run.bank.push(z.m); else run.team.splice(Math.min(z.slot, run.team.length), 0, z.m);
+    delete run.zerr; return { id: z.m.id, bank };
+  }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  const rivalTeam = (run, ranked, tr, rnd) => giveStyles(run, ranked, rivalMons(run, ranked, tr, rnd), rnd, tr);
+  const rivalTeam = (run, ranked, tr, rnd) => giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr);
+  // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
+  function eliteMons(run, ranked, tr, rnd) {
+    const E = ELITE_RIVALS[tr], c = curve(run.stage), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1)))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
+      nm = x => (x.en || x.name || ''), kind = x => B.speciesKey(nm(x)), got = [];
+    const eigen = ranked.filter(x => E.ace.test(nm(x))), A = pickOne(eigen.length ? eigen : E.extra, rnd), fest = E.aceMove && B.moveNamed(E.aceMove);
+    let moves = null;
+    if (fest) { const k = B.kindOf(A), own = B.onlyMove(B.pairOf(A, k), atkPick(run, A.id, rnd)), gleich = own && B.atk(k, own.tier, own.v)?.n === E.aceMove; moves = [fest, gleich ? animaticMove(A, rnd, run, [fest]) : null]; } // Vulkan oder Tsunami, dazu die eigene Attacke
+    else { const mv = animaticMove(A, rnd, run); if (mv) moves = [null, mv]; }
+    const out = [{ id: A.id, level: lv, animatic: true, moves }]; got.push(A);
+    const take = (list, k, rep) => { for (let i = 0; i < k && out.length < n; i++) { // rep: notfalls auch dasselbe Pokémon oder dieselbe Karte noch einmal
+      const da = new Set(got.map(kind)), ids = new Set(got.map(x => x.id)), L = [list.filter(x => !da.has(kind(x))), list.filter(x => !ids.has(x.id)), list].slice(0, rep ? 3 : 1).find(l => l.length); if (!L) return;
+      const x = pickIn(L, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, false, null, run.stage, GATE_FOE)[0]; if (!x) return; got.push(x); out.push({ id: x.id, level: lv }); } };
+    if (E.must) take(ranked.filter(x => E.must.test(nm(x))), 1);
+    for (const re of mix(E.main, rnd)) take(ranked.filter(x => re.test(nm(x)) && !E.ace.test(nm(x))), 1);
+    if (E.like) take(ranked.filter(x => E.like.test(nm(x))), n);
+    const typ = E.type ? ranked.filter(x => x.type === E.type) : []; if (typ.length) take(typ, n, E.only);
+    take(ranked, n, true);
+    return out;
+  }
   function rivalMons(run, ranked, tr, rnd) {
     const c = curve(run.stage), lv = c.lvl + 1, top = Math.min(GYM_MAX, foeCap(run.stage)), n = Math.max(2, Math.min(top, 2 + Math.floor(run.stage / 12)));
     const typed = t => { const l = ranked.filter(x => x.type === t); return l.length ? l : ranked; };
@@ -603,12 +689,15 @@
   }
   // locked: noch gesperrte Trainer. Solange es welche gibt, kommt einer von ihnen (ein Sieg schaltet ihn frei), danach irgendeiner
   function rivalEvent(run, ranked, rnd, locked) {
+    if (run.stage >= ELITE_RIVAL_FROM && rnd() < ELITE_RIVAL_RATE) { const tr = pickOne(pickOne(ELITE_SLOTS, rnd), rnd); return { tr, team: rivalTeam(run, ranked, tr, rnd) }; } // Elite-Rivale statt eines Trainers
     const keys = locked && locked.length ? locked : Object.keys(TRAINERS), tr = pickOne(keys, rnd);
     return { tr, team: rivalTeam(run, ranked, tr, rnd) };
   }
-  function acceptRival(run) {
+  function acceptRival(run, rnd) {
     const e = run.event; if (!e || e.type !== 'rival' || !e.team) return false;
-    run.rival = { tr: e.tr, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight'; return true;
+    run.rival = { tr: e.tr, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight';
+    if (ELITE_RIVALS[e.tr] && ELITE_RIVALS[e.tr].drag) { const m = zerrIn(run, rnd || Math.random); if (m) run.rival.zerr = m.id; }
+    return true;
   }
   // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Traineritem. Niederlage: Kämpfer −1 Level, kein Leben weg.
   function afterRival(run, res, won, rnd) {
@@ -620,11 +709,11 @@
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift()); // ohne Team holt der Pokéball eine Karte nach
-    const tr = run.rival.tr; run.rival = null;
+    const tr = run.rival.tr, zerr = won ? zerrOut(run) : null; run.rival = null;
     run.phase = run.team.length ? 'fight' : 'pick';
     let boost = null;
     if (won) { boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost'; }
-    return { tr, won, levelUps, boost };
+    return { tr, won, levelUps, boost, zerr };
   }
   // Team-Rocket-Überfall (Event): Rocket will ein Item oder einen Stein. Hergeben oder kämpfen.
   // Rocket setzt nur Pokémon ein, die Team Rocket mal besessen hat (Anime: Jessie, James, Mauzi; Spiele: Giovanni, Rüpel, Vorstände);
@@ -667,13 +756,13 @@
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
-    const loot = run.rocket.loot; run.rocket = null;
+    const loot = run.rocket.loot, zerr = won ? zerrOut(run) : null; run.rocket = null;
     const lost = !won && loseLoot(run, loot);
     let prize = null;
     if (won) { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); prize = ks.length ? pickItem(ks, rnd) : null; }
     if (prize && run.team.length) { run.event = { type: 'shop', items: [prize], pick: prize, rocket: true }; run.phase = 'event'; } // Beute aussuchen lassen: wer trägt das Item?
     else run.phase = run.team.length ? 'fight' : 'pick';
-    return { won, loot, lost, prize, levelUps };
+    return { won, loot, lost, prize, levelUps, zerr };
   }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
@@ -907,7 +996,7 @@
   }
 
   const api = {
-    RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, shareN, shareXp, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
