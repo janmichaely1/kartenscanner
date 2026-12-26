@@ -238,7 +238,7 @@
     ],
     fairy: [
       { n: 'Sanftkuss', cdFix: 2.2, arch: 'proj', mult: 0.3, confuse: 1, allyHeal: 0.1 },
-      { n: 'Glitzerblase', arch: 'proj', mult: 0.7, bubble: 8, bubbleAlly: 1, cdFix: 5.2 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
+      { n: 'Glitzerblase', arch: 'proj', mult: 0.55, bubble: 8, bubbleAlly: 1, cdFix: 5 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
       { n: 'Glücksduft', arch: 'zone', self: true, r: 68.2, dur: 4, tick: 1, mult: 0.35, luck: 0.1, charm: 0.5, delay: 0.4, from: 'self', vis: 'zScent', cdFix: 8 }, // v406 (ersetzt Feenfalle): duftender Glitzernebel, bleibt am Startpunkt liegen; luck: Volltrefferchance für eigene Pokémon darin, charm: Chance je Gegner (ein Wurf je Einsatz) auf verwirrt und gelähmt
       { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 60.9, dur: 4, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 7.5 }, // v295: Zone um dich, 4 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
       { n: 'Mondsegen', arch: 'aoe', range: 100, r: 22.7, delay: 0.5, mult: 1.0, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 6.5 }
