@@ -2698,6 +2698,7 @@ function clFightEnd(s, sm) {
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
+    halleTot(s, lost, stage);
     const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills, xp }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
     clMsg = { cls: won ? 'win' : 'lose', html: (won ? '<b>Sieg gegen Team Rocket!</b><br>„Das war ja wieder nichts!“ Team Rocket fliegt in hohem Bogen davon.' + tUp + (rr.prize ? '<br>🎁 Dabei fällt ein Item herunter!' : '')
@@ -2708,6 +2709,7 @@ function clFightEnd(s, sm) {
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.TRAINERS[r.rival.tr], tk = CL.RIVAL_TALK[r.rival.tr];
+    halleTot(s, lost, stage);
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random);
     CL.rollLearn(r, lv0, PM, Math.random);
     const neu = won && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
@@ -2721,6 +2723,7 @@ function clFightEnd(s, sm) {
     const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
+    halleTot(s, lost, stage);
     const lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, types: [...r.team, ...(r.bank || [])].map(m => PM[m.id]?.type).filter(Boolean), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
@@ -2992,6 +2995,13 @@ function halleKarte(s, m) {
   return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
     ...(f ? { n: c.name, img: c.img, k: f.k, typ: typTxt(c), hp: f.maxHp, dmg: Math.round(f.dmg / Battle.DMG_SCALE), mv: f.moves.map(x => ({ n: x.def.n, k: x.k, cd: +x.cd.toFixed(1) })) } : { n: m.id, mv: [] }) };
 }
+// Nuzlocke: im Kampf gestorbene Pokémon (nicht getauschte oder abgegebene). Das Team der letzten Niederlage steht schon als Team da.
+const TOT_MAX = 60; // die letzten 60, damit der Eintrag klein bleibt
+function halleTot(s, ids, stage) {
+  const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return;
+  const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => ({ id: m.id, n: P[m.id]?.name || m.id, img: P[m.id]?.img || '', lv: m.level, st: stage }));
+  r.toteN = (r.toteN || 0) + L.length; r.tote = [...(r.tote || []), ...L].slice(-TOT_MAX);
+}
 function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
   try {
     const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
@@ -3002,7 +3012,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() });
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
-      Object.assign(e, { s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
+      Object.assign(e, { tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
         tr: CL.trainerOf(r)?.n || '', orden: [...(r.badges || [])], boosts: clBoostGroups(r).filter(x => x.b.k !== 'tm').map(x => ({ b: x.b, n: x.n })) }); // TMs stehen schon als Attacke beim Pokémon
       // Nur die eigenen Karten nachschlagen: geht schnell und auch, wenn die Session noch nicht offen war
       const vor = clPoolIdCache.get(s), bank = r.bank || []; clPoolIdCache.set(s, [...r.team, ...bank].map(m => m.id));
@@ -3038,7 +3048,7 @@ function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
   const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
-  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte),
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999) })), toteN: z(o.toteN, 99999),
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
 }
@@ -3084,6 +3094,7 @@ function halleZeile(e, i) {
     (auf ? '<div class="hBody"><ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
       '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
       zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl>' +
+      (e.tote?.length ? '<details class="hTi"><summary>Gestorben (' + Math.max(e.toteN || 0, e.tote.length) + ')</summary><ul class="hTot">' + [...e.tote].reverse().map(k => '<li>' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span><span>Stufe ' + k.st + '</span></li>').join('') + '</ul></details>' : '') +
       (e.orden.length ? '<details class="hTi"><summary>Arenaorden (' + e.orden.length + ')</summary>' + [...new Set(e.orden)].map(t => { const n = e.orden.filter(x => x === t).length; return '<span class="hIt">' + esc((CL.GYMS[t]?.emoji || '🏅') + ' ' + (CL.GYMS[t]?.badge || t)) + (n > 1 ? ' ×' + n : '') + '</span>'; }).join('') + '</details>' : '') +
       (ti.length ? '<details class="hTi"><summary>Traineritems (' + tiN + ')</summary>' + ti.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('') + '</details>' : '') + '</div>'
       : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + (tk ? '<span class="hTr">' + clTrImg(tk, CL.TRAINERS[tk].img.replace('/high.', '/low.')) + '</span>' : '') + '</div>') + '</li>';

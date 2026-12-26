@@ -154,6 +154,7 @@
 .hTop[aria-expanded=true] svg{transform:rotate(180deg)}
 .hStrip{display:flex;gap:7px;padding:0 14px 14px;cursor:pointer}
 .hStrip .hTr{margin-left:auto}.hStrip .hTr>*{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:var(--kr);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--m)}
+.hTot{list-style:none;margin:0;padding:2px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 10px}.hTot li{font-size:13px;line-height:1.3;color:var(--mute)}.hTot img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:var(--kr);filter:grayscale(.85) brightness(.8);margin-bottom:5px}.hTot b{display:block;color:var(--ink);font-weight:700;overflow-wrap:anywhere;hyphens:auto}.hTot span{display:block}.hTot .back{margin-bottom:5px}
 .hTi{margin-top:12px;border-top:1px solid #2b3f82}.hTi summary{padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}
 .hStrip>span{position:relative;flex:0 1 48px}
 .hStrip b{position:absolute;right:-3px;bottom:-4px;min-width:21px;padding:0 4px;border-radius:9px;background:var(--well);font-size:12px;line-height:18px;font-weight:750;text-align:center}
