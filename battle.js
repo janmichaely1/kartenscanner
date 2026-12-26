@@ -167,8 +167,7 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
-      // v137: Zapfenpanzer ersetzt Eisschild (gleiche Karten: varP 22,5 %): Eiszapfen kreisen um dich (20 % je Tick an sehr nahen Gegnern), die nächsten 5 Treffer (v417) gegen dich −30 %, Temposchub; endet danach oder nach 5 s; feste Abklingzeit 6 s
-      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 18.2, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 5, boost: 1, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 5, bladeCut: 0, ward: 1.5, mult: 0.33, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 5.5, varP: 0.225 }, // v424: 5 Zapfen kreisen wie beim Klingenwirbel; jeder trifft einmal (33 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
@@ -453,7 +452,7 @@
     const looks = LOOK.get(key) || LOOK.get(base) || [], words = ((c.atkEn || '') + ' | ' + (c.atk || '')).toLowerCase().replace(/-/g, ' '), id0 = String(c.cid || c.id || key), out = [];
     (FIT.IDS[k] || []).forEach((id, i) => {
       const m = /^([svx])([1-5])$/.exec(id), ch = row ? row[i] : m ? (m[1] === 's' ? '4' : m[1] === 'v' ? '3' : '1') : looks.includes(id) ? '9' : '-';
-      if (ch === '-') return;
+      if (ch === '-' || (id === 'furySwipes' && /^hisui(an |-)zoroark[ -]v/i.test(c.en || c.name || ''))) return; // Hisui-Zoroark V und VSTAR: Überschallknall statt Kratzfurie
       const tier = m ? +m[2] : Math.max(own, o.lo || 1), v = m ? 'svx'.indexOf(m[1]) : id, d = atk(k, tier, v), diff = Math.abs(tier - own), top = ch === '9'; // Paradeattacke darf 2 Stufen abweichen
       if (!d || (o.lo ? tier < o.lo : diff > (top ? 2 : 1)) || (m && m[1] === 'x' && own < 5)) return;
       let h = 7; for (const q of id0 + id) h = (h * 31 + q.charCodeAt(0)) >>> 0;
@@ -512,7 +511,7 @@
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
       multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
-      zone: d.lane ? 'Schneesturm fegt geradlinig durch das Ziel, ' + pct(d.laneMax) + ' des Arenadurchmessers weit, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s jeden, dem du nahe kommst. Andere Attacken laufen weiter' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      zone: d.lane ? 'Schneesturm fegt geradlinig durch das Ziel, ' + pct(d.laneMax) + ' des Arenadurchmessers weit, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen nahe Gegner' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s jeden, dem du nahe kommst. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
@@ -541,7 +540,7 @@
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
     else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte (Radius ' + num(Math.round(d.r * d.core)) + '), ' + pct(m) + ' außenrum');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
+    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'rings') out.push('Setzt der Gegner eine Attacke ein, macht sie nur ' + pct(d.cut) + ' Schaden und der Ring löst sich auf', 'Sonst platzt der Ring am Ende: ' + pct(d.pop) + ' Schaden');
     if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
     if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
@@ -605,8 +604,8 @@
     if (d.healPer) out.push('Heilt dich je getroffenem Gegner um ' + pct(d.healPer) + ' deiner max. KP');
     if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.aura) out.push('Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo');
-    if (d.armor) out.push('Die nächsten ' + d.armor + ' Treffer gegen dich: −' + pct(d.armorCut || 0.3) + ' Schaden');
-    if (d.blades) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
+    if (d.ward) out.push('Getroffene frieren ' + num(d.ward) + ' s ein', 'Jeder Zapfen kann stattdessen einen Angriff auf dich ganz abwehren. Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal. Abklingzeit beginnt erst, wenn alle weg sind');
+    if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
     if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : '') + ': blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
@@ -631,12 +630,12 @@
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
       aoe: d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + '–' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
-      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.armor || d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
+      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       rings: 'bis zu ' + d.cnt + ' Gegner, ' + s(d.dur), magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
     const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? '' :
-      pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
+      pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP');
@@ -647,7 +646,7 @@
     // hält Gegner auf
     F(d.fear, 'Gegner fliehen ' + s(d.fear)); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? d.gifts + '-fach Gift' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.armor, 'weniger Schaden für dich'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
     F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
@@ -1512,21 +1511,34 @@
     // Klingenwirbel: eine Klinge trifft, wenn sie am Gegner vorbeikommt; macht sie Schaden, ist sie weg
     bladeHits(z, foes) {
       const t = this.t, d = z.def, a = z.a, n = d.blades;
-      if (t - z.t0 < 0.35) return; // erst alle Klingen zeigen, dann treffen sie
-      for (const f of foes) {
+      if (t - z.t0 >= 0.35) for (const f of foes) { // erst alle Klingen zeigen, dann treffen sie
         if (!(z.left > 0) || !a.alive) break;
-        if (!f.alive || ell(f.x, f.y, z.x, z.y) > z.r || t - (z.last.get(f) ?? -9) < 0.2) continue;
+        if (!f.alive || ell(f.x, f.y, z.x, z.y) > z.r || t - (z.last.get(f) ?? -9) < 0.2 || (d.ward && f.st.iced > t)) continue; // Zapfen: Eingefrorene erst wieder treffen, wenn sie auftauen
         const ang = Math.atan2((f.y - z.y) / 0.55, f.x - z.x);
         const i = z.on.findIndex((on, j) => { if (!on) return false; const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < 0.35; });
         if (i < 0) continue;
         z.last.set(f, t);
         if (!(this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
         z.on[i] = false; z.left--;
-        this.events.push({ e: 'blade', x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t });
+        this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward);
       }
       if (z.left > 0 || !a.alive) return;
       const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
       if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
+    }
+    // friert fest ein: keine Bewegung, kein Angriff
+    iceUp(f, s) {
+      if (!f.alive || f.sh || this.magOn(f)) return;
+      const t = this.t, u = t + fxDur(f, s), q = f.st; for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
+    }
+    // Zapfenpanzer: der Zapfen auf der Seite des Angreifers fängt den Angriff ganz ab und zerspringt; Nahkämpfer frieren ein
+    wardOff(a, b, def) {
+      const z = this.zones.find(z => z.a === b && z.def.ward && z.left > 0); if (!z) return false;
+      const t = this.t, n = z.def.blades, ang = Math.atan2((a.y - b.y) / 0.55, a.x - b.x), off = j => { const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); };
+      const i = z.on.map((on, j) => (on ? j : -1)).filter(j => j >= 0).sort((j, k) => off(j) - off(k))[0]; z.on[i] = false; z.left--;
+      this.events.push({ e: 'ward', f: b, x: b.x + Math.cos(ang) * z.r * 0.8, y: b.y + Math.sin(ang) * z.r * 0.5, t });
+      if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.iceUp(a, z.def.ward);
+      return true;
     }
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
@@ -1886,6 +1898,7 @@
       const ge = !o.self && a !== b && this.gloomAt(b); if (ge && rnd() < ge.def.gloomEvade) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // Finsternis
       if (b.item === 'cloak' && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); return 0; } // Düsterumhang
       if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
+      if (!o.self && a !== b && this.zones.length && this.wardOff(a, b, def)) return 0; // Zapfenpanzer
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
         if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
@@ -1908,8 +1921,6 @@
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (o.area && b.item === 'areaguard') d *= AREA_CUT; // Flächenschutz
       d *= shieldCut(b, t);
-      const ia = b.st.iceArmor; // Zapfenpanzer: die nächsten Treffer schwächer, dann zerbricht er
-      if (!o.self && a !== b && ia && ia.until > t && ia.n > 0) { d *= 1 - ia.cut; if (--ia.n <= 0) { ia.z.until = t; b.st.iceArmor = null; this.events.push({ e: 'armorBreak', f: b, t, x: b.x, y: b.y }); } }
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       this.hurt(b, d, crit ? 'crit' : 'hit', a);
@@ -2288,7 +2299,6 @@
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
           if (d.aura) { a.auraOn = { until: z.until, r: d.r }; a.st.swift = { until: z.until, mul: d.swift, fire: true }; }
           if (d.blades) { z.left = d.blades; z.on = Array(d.blades).fill(true); z.last = new Map(); z.cd = a.bladeCd || { cd: a.cd, m: a.cur }; } // Klingenwirbel
-          if (d.armor) { a.st.iceArmor = { n: d.armor, cut: d.armorCut || 0.3, until: z.until, z }; this.events.push({ e: 'armor', f: a, t, x: a.x, y: a.y }); } // Zapfenpanzer
           if (d.trees) for (let i = 0; i < d.trees; i++) { // Urwald: Bäume wachsen aus dem Boden und bleiben stehen (ein Treffer fällt sie)
             const ang = (i / d.trees) * Math.PI * 2 + this.rnd() * 1.2, [tx, ty] = clampShape(this.arena.feet, z.x + Math.cos(ang) * d.r * 0.7, z.y + Math.sin(ang) * d.r * 0.45, 0.9);
             this.rocks.push({ x: tx, y: ty, r: 8, kind: 'tree', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, grow: true });
@@ -2567,11 +2577,9 @@
           this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
         } else if (ev.e === 'blade') { // Klinge trifft und zerspringt
-          this.burst(ev.x, ev.y - 12, 9, ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
-        } else if (ev.e === 'armor') {
-          this.burst(ev.x, ev.y - 12, 14, ['#ffffff', '#d4f6ff', '#9fe7ff'], 30, 0.5, 0); this.num(ev.x, ev.y - 30, 'ZAPFENPANZER', '#9fe7ff');
-        } else if (ev.e === 'armorBreak') {
-          this.burst(ev.x, ev.y - 12, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.6, 100, 2); this.num(ev.x, ev.y - 30, 'ZERBROCHEN', '#d4f6ff');
+          this.burst(ev.x, ev.y - 12, ev.ice ? 14 : 9, ev.ice ? ['#ffffff', '#9fe7ff', '#3a8ab8'] : ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
+        } else if (ev.e === 'ward') { // Zapfen fängt einen Angriff ab
+          this.burst(ev.x, ev.y - 13, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.5, 90, 2); const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ABGEWEHRT', '#9fe7ff');
         } else if (ev.e === 'fear') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ANGST', '#c9a0ff');
         } else if (ev.e === 'rally') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ff9a3c', '#ffd27a', '#8a4dff'], 30, 0.5, -20); this.num(x, y - 34, 'DRACHENWUT', '#ffb030');
