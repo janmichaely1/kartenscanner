@@ -130,7 +130,7 @@
       s: 'Karpador auf Level 1, dazu wählst du 1 von 3 Karten.', d: 'Karpador steigt nach jeder gewonnenen Stufe ein Level und wird auf Level 10 zu Garados. Deine Garados haben 50 % mehr KP und Schaden.' },
     hiker: { n: 'Wanderer', img: TCG + 'de/sm/sm7/133/high.webp', start: { flt: 'heavy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Rückzug 2 oder mehr.', d: 'Deine Pokémon haben 5 KP mehr pro Rückzugspunkt.' },
     collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern 3-mal so oft.' },
-    oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Bei jeder dritten Kartenwahl darfst du einmal alle 3 Karten neu ziehen.' },
+    oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Neue Pokémon starten auf höheren Leveln: ab Stufe 10 auf Level 2, ab Stufe 20 auf Level 3 und so weiter.' },
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
   });
@@ -302,7 +302,6 @@
     if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
     if (st && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
-    if (run.trainer === 'oak' && !run.offer && !run.only) { run.pickN = (run.pickN || 0) + 1; run.freeRoll = run.pickN % 3 === 0; } // Prof. Eich: bei jeder dritten Kartenwahl einmal gratis neu ziehen
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
       if (st && st.flt === 'trap') { const i = B.hasTrap(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Koga: der Starter hat sicher seine Fallen-Attacke
@@ -313,10 +312,10 @@
   }
   // Event Booster (v252): resealed, alle Karten haben denselben Typ (run.only). Danach eine normale Kartenwahl
   function openBooster(run, ranked, rnd, boost) {
-    if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.freeRoll = false; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
+    if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
     const n = {}; for (const c of ranked) if (minStage(c) <= run.stage) n[c.type] = (n[c.type] || 0) + 1;
     const ts = Object.keys(n).filter(t => n[t] >= 3); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
-    run.event = null; run.offer = null; run.freeRoll = false; run.only = pickOne(ts, rnd); run.phase = 'pick';
+    run.event = null; run.offer = null; run.only = pickOne(ts, rnd); run.phase = 'pick';
     makeOffer(run, ranked, rnd, boost); return run.only;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
@@ -343,13 +342,13 @@
     const add = (tens - had) * Math.max(1, nSets | 0);
     run.rrTens = tens; run.rerolls = (run.rerolls || 0) + add; return add;
   }
-  const canReroll = run => (run.rerolls > 0 || !!run.freeRoll) && !(run.only === 'glow' && run.team.length <= 3); // leuchtendes Booster: bis 3 Karten im Team kämen nur dieselben
+  const canReroll = run => run.rerolls > 0 && !(run.only === 'glow' && run.team.length <= 3); // leuchtendes Booster: bis 3 Karten im Team kämen nur dieselben
   function reroll(run, ranked, rnd, boost) {
     if (run.phase !== 'pick' || !canReroll(run)) return false;
     const old = new Set((run.offer || []).map(o => o.id));
     let best = null;
     for (let i = 0; i < 6; i++) { const o = makeOffer(run, ranked, rnd, boost); if (!best || o.filter(x => !old.has(x.id)).length > best.filter(x => !old.has(x.id)).length) best = o; if (o.every(x => !old.has(x.id))) break; }
-    run.offer = best; if (run.freeRoll) run.freeRoll = false; else run.rerolls--; return true;
+    run.offer = best; run.rerolls--; return true;
   }
   // ani: Animatic (2 Attacken: eigene + mv; Mew ohne mv nur eine)
   const member = (id, level, shiny, ani, mv) => {
@@ -357,6 +356,8 @@
     if (ani) { m.animatic = true; if (mv) m.moves = [null, mv]; }
     return m;
   };
+  // Level, auf dem neue Pokémon beginnen: 1, bei Prof. Eich ab Stufe 10 Level 2, ab Stufe 20 Level 3 usw.
+  const newLevel = run => run && run.trainer === 'oak' ? 1 + Math.floor((run.stage || 1) / 10) : 1;
   const fromPick = (pick, level) => member(pick.id, level, pick.shiny, pick.ani, pick.mv);
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
   function makeAnimatic(m, mv) {
@@ -379,18 +380,18 @@
     }
     const have = run.team.find(m => m.id === pick.id) || run.bank.find(m => m.id === pick.id) || careMembers(run).find(m => m.id === pick.id); // auch Bank- und Pensions-Karten steigen auf
     if (have) { have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return 'levelup'; }
-    if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, pick.level || (run.team.length || run.wins ? 1 : START_LEVEL))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
-    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, pick.level || 1); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
-    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(fromPick(pick, pick.level || 1)); nextPhase(run); return 'bank'; }
+    if (run.team.length < MAX_TEAM) { run.team.push(fromPick(pick, pick.level || (run.team.length || run.wins ? newLevel(run) : START_LEVEL))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
+    if (releaseBankIdx != null && run.bank[releaseBankIdx]) { run.bank[releaseBankIdx] = fromPick(pick, pick.level || newLevel(run)); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
+    if (toBankNew && run.bank.length < MAX_BANK) { run.bank.push(fromPick(pick, pick.level || newLevel(run))); nextPhase(run); return 'bank'; }
     if (releaseIdx == null || !run.team[releaseIdx]) return 'needRelease';
-    const old = run.team[releaseIdx]; run.team[releaseIdx] = fromPick(pick, pick.level || 1);
+    const old = run.team[releaseIdx]; run.team[releaseIdx] = fromPick(pick, pick.level || newLevel(run));
     if (run.bank.length < MAX_BANK) { run.bank.push(old); nextPhase(run); return 'replacedToBank'; } // abgegebene Karte zuerst in den Pokéball
     nextPhase(run); return 'replaced';
   }
   // Vorschau einer angebotenen Karte: so käme sie ins Team (oder, wenn schon da, nach dem Level-Up). Ändert nichts am Run
   function previewPick(run, pick) {
     const all = [...run.team, ...(run.bank || []), ...careMembers(run)], have = run.start ? null : all.find(m => m.id === pick.id);
-    if (!have) return { m: fromPick(pick, pick.level ? pick.level : run.start ? run.start.level : run.team.length || run.wins ? 1 : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
+    if (!have) return { m: fromPick(pick, pick.level ? pick.level : run.start ? run.start.level : run.team.length || run.wins ? newLevel(run) : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
     const m = JSON.parse(JSON.stringify(have)); m.level++; if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv);
     return { m, up: true, slot: run.team.indexOf(have) };
   }
@@ -712,7 +713,7 @@
   function legendMeet(run, ranked, rnd) {
     const L = legendPool(run, ranked); if (!L.length) return null;
     let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
-    const o = { id: L[i].id, level: legendLevel(run.stage), shiny: rnd() < shinyRate(run) };
+    const o = { id: L[i].id, level: Math.max(legendLevel(run.stage), newLevel(run)), shiny: rnd() < shinyRate(run) };
     if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(L[i], rnd, run); }
     return o;
   }
@@ -902,7 +903,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, takeLegend, backLegend, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
