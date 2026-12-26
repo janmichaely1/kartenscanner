@@ -171,7 +171,7 @@
       { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 16, dur: 5, tick: 0.5, mult: 0.2, perTick: true, armor: 3, armorCut: 0.3, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 6, varP: 0.225 },
       { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
-      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 48, cnt: 10, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.88, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
+      { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 12, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
       // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
       { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 0.8, core: 13 / 35.2, coreMult: 2.5, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdFix: 6 } // Mitte: 13 im Spiel (core = Anteil des Radius, 32 × 1,1 = 35,2) 250 %, außenrum überall 80 %
     ],
@@ -285,7 +285,7 @@
     woodHammer: { k: 'grass', n: 'Holzhammer', arch: 'aoe', range: 50, front: 15, r: 39, delay: 1.0, mult: 1.5, knock: 26, from: 'wood', vis: 'woodSlam', shake: 0.45, cdFix: 6.5 }, // v373: schlägt 15 px vor sich auf den Boden (front), 50 % größer, 150 %
     magnet: { k: 'electric', n: 'Magnetfeld', arch: 'zone', range: 100, r: 26, dur: 2.08, tick: 0.416, mult: 1.1, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet', cdUp: 1.1, cdAdd: 0.3 }, // v94: Abklingzeit +10 %, Dauer −20 %, Schaden +10 %
     thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
-    psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1.15, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdMul: 2.3, shake: 0.35, flash: true },
+    psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdFix: 7.5, shake: 0.35, flash: true },
     dreamMist: { k: 'psychic', n: 'Traumnebel', cdFix: 3, arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.8, knock: 26, cdFix: 3, full: 0.2, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 28, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
@@ -509,7 +509,7 @@
       aoe: d.self ? 'Fläche um dich' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
-      multi: (d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
+      multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
       zone: d.lane ? 'Schneesturm fegt geradlinig durch das Ziel, ' + pct(d.laneMax) + ' des Arenadurchmessers weit, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + ' Klingen wirbeln um dich und treffen nahe Gegner' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s jeden, dem du nahe kommst. Andere Attacken laufen weiter' : d.armor ? 'Eiszapfen kreisen ' + num(d.dur || 0) + ' s um dich und treffen sehr nahe Gegner' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
@@ -627,7 +627,7 @@
     const s = x => num(Math.round((x || 0) * 10) / 10) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
-      aoe: d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
+      aoe: d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + '–' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
       zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.armor || d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       rings: 'bis zu ' + d.cnt + ' Gegner, ' + s(d.dur), magsalve: 'den stärksten Angreifer', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
@@ -1981,7 +1981,7 @@
         const fall = def.core ? (dd <= r * def.core ? def.coreMult / def.mult : 1) : def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
         const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true, area: true }); if (def.burnHit && hd > 0 && f.alive && !this.magOn(f)) f.st.burn = { until: this.t + 3.2, src: a }; if (def.poisonAll && hd > 0) this.addPoison(a, f); if (def.cdPlus && hd > 0 && f.alive) this.delayAll(f, def.cdPlus);
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knockHit(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a, def, hd);
-        if (def.stun && def.arch === 'aoe' && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, this.t + def.stun); f.st.root = Math.max(f.st.root || 0, this.t + def.stun); f.dash = null; } // Felsgrab: betäubt, der Rückstoß läuft noch aus
+        if (def.stun && (def.arch === 'aoe' || def.arch === 'multi') && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, this.t + def.stun); f.st.root = Math.max(f.st.root || 0, this.t + def.stun); f.dash = null; } // Felsgrab: betäubt, der Rückstoß läuft noch aus
         if (def.root) f.st.root = this.t + (typeof def.root === 'number' ? def.root : 0.6);
         if (def.paraFix && f.alive) this.paralyze(f, def.paraFix);
         if (def.slowFor && f.alive) this.slow(a, f, def.slowFor); // z. B. Erdbeben: kurz verlangsamt // Hammer-Attacken: lähmen sicher für kurze Zeit
@@ -2159,18 +2159,19 @@
           break;
         }
         case 'multi': {
-          if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken + d.cnt * d.gap });
-          if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
+          const cnt = d.cnt + (d.vary ? Math.floor(this.rnd() * (2 * d.vary + 1)) - d.vary : 0); // Hagelschauer: 12 bis 18
+          if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken + cnt * d.gap });
+          if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
           let vx = 0, vy = 0; // drift (v223): die Hagelwolke zieht langsam weiter, möglichst dorthin, wohin das Ziel läuft
           if (d.drift) { const l = b && b.alive ? Math.hypot(b.vx || 0, b.vy || 0) : 0, ang = l > 4 ? Math.atan2(b.vy, b.vx) : this.rnd() * Math.PI * 2; vx = Math.cos(ang) * d.drift; vy = Math.sin(ang) * d.drift * 0.75; }
-          if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, vx, vy, r: d.r, t0: t, t1: t + d.cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
+          if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, vx, vy, r: d.r, t0: t, t1: t + cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
           const vtc = {}; // Schwertregen: jedes Schwert würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
-          for (let i = 0; i < d.cnt; i++) {
+          for (let i = 0; i < cnt; i++) {
             const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, at = t + i * d.gap + d.fall, [mx, my] = d.drift ? this.clampXY(p.x + vx * (at - t), p.y + vy * (at - t)) : [p.x, p.y], x = mx + Math.cos(ang) * rr, y = my + Math.sin(ang) * rr * 0.75;
             this.events.push({ e: 'drop', def: d, k: a.k, drop: d.drop, x, y, t0: t + i * d.gap, t1: at });
             this.pending.push({ sub: true, at, a, def: d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc } : d, x, y });
           }
-          if (d.final) this.pending.push({ final: true, at: t + d.cnt * d.gap + d.fall + 0.12, a, def: d, x: p.x, y: p.y });
+          if (d.final) this.pending.push({ final: true, at: t + cnt * d.gap + d.fall + 0.12, a, def: d, x: p.x, y: p.y });
           if (d.heal && !d.final) this.heal(a, Math.round(a.maxHp * d.heal));
           if (d.allyHeal) this.allyHeal(a, d.allyHeal);
           return;
