@@ -280,7 +280,7 @@
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
       case 'narcisse': return { leech: 0.1 };
-      case 'melanie': return { focus: true };
+      case 'melanie': return { focus: true, walkUp: 1.25 };
       case 'poppy': return c.type === 'Metal' ? { parryP: 0.3 } : {};
       case 'levy': return c.type === 'Dragon' ? { cdTrain: 0.75, cdStart: true } : {};
       case 'tara': return { weaken: 2 };
