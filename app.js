@@ -1663,7 +1663,7 @@ $('mFfa').onclick = () => openFfaMode();
 $('mCl').onclick = () => openCardlocke();
 // Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
 PokestoryUI.init({
-  get cur() { return cur; }, esc, sichern: save, zeige: show, menue: openBattleMenu,
+  get cur() { return cur; }, esc, pwHash, sichern: save, zeige: show, menue: openBattleMenu,
   pool: s => clPool[s.lang], ids: s => clPoolIdCache.get(s),
   lade: (s, onProg) => { clActiveFor = s; return clLoad(s, onProg); }, stopp: () => { clActiveFor = null; },
   karte: id => getJSON(API + cur.lang + '/cards/' + encodeURIComponent(id))

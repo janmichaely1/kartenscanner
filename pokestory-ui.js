@@ -28,7 +28,23 @@
   }
 
   // ---------- Öffnen und schließen ----------
-  function oeffne() {
+  // Eigenes Passwort, zusätzlich zur Sperre der App (nur Sichtschutz); wird wie dort einmal je Gerät abgefragt
+  const PW_HASH = '49d180ecf56132819571bf39d9b7b342522a2ac6d23c1418d3338251bfe469c8', PW_KEY = 'kartenscanner.v1.unlockPs';
+  function offen() { try { return localStorage.getItem(PW_KEY) === PW_HASH; } catch (e) { return false; } }
+  function sperrseite() {
+    A.zeige('ps'); $('psLeiste').hidden = true; $('psTitel').textContent = ''; $('psSeite').classList.remove('alt');
+    $('psSeite').innerHTML = `<form id="psStart" autocomplete="off"><h2>Pokestory</h2><p>Dieser Modus hat ein eigenes Passwort.</p>
+      <label for="psPw">Passwort</label><input id="psPw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <p id="psPwErr" role="alert" style="min-height:1.45em;margin:10px 0 0"></p><button class="psKnopf haupt" type="submit">Öffnen</button></form>`;
+    $('psStart').onsubmit = async e => {
+      e.preventDefault(); const f = $('psPw'), ok = await A.pwHash(f.value) === PW_HASH; if (!f.isConnected) return;
+      if (!ok) { $('psPwErr').textContent = 'Falsches Passwort.'; f.select(); return; }
+      try { localStorage.setItem(PW_KEY, PW_HASH); } catch (e) { } oeffne(true);
+    };
+    $('psPw').focus();
+  }
+  function oeffne(frei) {
+    if (frei !== true && !offen()) return sperrseite();
     const s = A.cur; if (!s) return;
     blatt = null; sperre = false; vorratFuer = null; lad = { fertig: false, text: '' };
     A.zeige('ps'); $('psBlatt').hidden = true; zeichne(true);
