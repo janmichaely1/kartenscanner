@@ -62,7 +62,7 @@ xyp-XY168|xy|Knakrack|M Garchomp-EX|Dragon|210|180|Crimson Edge||1|Fairy|Promo|M
   // Cynthia (vom Nutzer): Knakrack ist immer dabei und Animatic. Dazu die 5 stärksten Karten dieser Pokémon aus den Sets, jedes Pokémon einmal, alle schillernd.
   // extra: nur wenn die Sets weniger als 5 davon hergeben
   const CHAMPS = {
-    cynthia: { name: 'Cynthia', title: 'Champion', card: 'de/swsh/swsh9/169', emoji: '👑', n: 6, ace: KNAKRACK,
+    cynthia: { name: 'Cynthia', title: 'Champion', sub: 'Die letzte Prüfung der Liga', card: 'de/swsh/swsh9/169', emoji: '👑', n: 6, ace: KNAKRACK,
       mons: /^(?!.*\bgarchomp\b).*\b(spiritomb|lucario|roserade|milotic|togekiss|gastrodon|kommo-o|glaceon|arcanine|giratina|gardevoir|hippowdon|froslass|kingdra|volcarona|baxcalibur|absol)\b/i,
       quote: 'Du hast alle bezwungen, um hier zu stehen. Zeig mir, wie sehr ihr einander vertraut!', win: 'Was für ein Kampf! Du und deine Pokémon, ihr seid jetzt der Champion.', lose: 'Ein schöner Kampf. Geh deinen Weg weiter, dann sehen wir uns wieder.',
       extra: karten(`
