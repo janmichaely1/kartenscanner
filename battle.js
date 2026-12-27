@@ -567,7 +567,7 @@
     if (d.knock < 0) out.push('Zieht Gegner heran');
     if (d.drag) out.push('Zieht getroffene Gegner mit sich');
     if (d.trFling) out.push('Trainer: ' + pct(d.trFling) + ' Chance auf Wegschleudern, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s betäubt');
-    if (d.trDmg) out.push('Trainer: +' + pct(d.trDmg - 1) + ' Schaden, Rückstoß doppelt so weit');
+    if (d.trPush) out.push('Trainer: Rückstoß doppelt so weit');
     if (d.trAqua) out.push('Marinus: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
     if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
     if (d.pull < 0) out.push('Drückt Gegner weg');
@@ -825,7 +825,7 @@
     }
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
-    if (c.knockUp && hasKnock(d)) d = { ...d, trDmg: c.knockUp.dmg };
+    if (c.knockUp && hasKnock(d)) d = { ...d, trPush: c.knockUp.push }; // nur für den Text, die Wirkung steckt in knock
     if (c.bubbleN && d.bubble) d = { ...d, bubbleN: c.bubbleN }; // Rocko: Projektilschild hält mehr Angriffe aus
     if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: d.stunFor && c.trapUp.stun }; // Koga
     return d;
@@ -880,12 +880,13 @@
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
-  const ELITE_FX = 0.25, fxDur = (f, s) => f.elite ? s * ELITE_FX : s, unmoved = f => !!f.elite || f.item === 'heavy';
+  const ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
+    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy';
   function eliteSt(f, sim) {
-    const st = {}, v = {}, cut = u => sim.t + (u - sim.t) * ELITE_FX;
+    const st = {}, v = {}, mul = fxOf(f), cut = u => sim.t + (u - sim.t) * mul;
     for (const k of ['slow', 'para', 'root', 'stun', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
     for (const k of ['burn', 'poison']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: o => { v[k] = o && { ...o, until: Math.max((v[k] && v[k].until) || 0, cut(o.until)) }; } });
-    Object.defineProperty(st, 'conf', { enumerable: true, get: () => v.conf > sim.t, set: x => { v.conf = x ? sim.t + f.cd * ELITE_FX : 0; } });
+    Object.defineProperty(st, 'conf', { enumerable: true, get: () => v.conf > sim.t, set: x => { v.conf = x ? sim.t + f.cd * mul : 0; } });
     return st;
   }
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
@@ -946,7 +947,7 @@
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
       [f.x, f.y] = this.spawnPos(ang, rr, f);
-      if (f.elite) f.st = eliteSt(f, this);
+      if (fxOf(f) < 1) f.st = eliteSt(f, this);
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = this.trigOf(f.def, f.k);
@@ -1130,7 +1131,7 @@
       }
       if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
-      if (f.st.root > t || f.liftUntil > t || (f.elite && f.splitUntil > t)) { f.moving = false; return; }
+      if (f.st.root > t || f.liftUntil > t || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
       if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
@@ -1552,7 +1553,7 @@
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + 0.6);
             if (d.charm && hd > 0 && f.alive && !this.magOn(f) && !(z.met = z.met || new Set()).has(f)) { z.met.add(f); if (this.rnd() < d.charm) { f.st.conf = true; this.paralyze(f); } } // Glücksduft
             if (d.iceFirst && hd > 0 && f.alive && !this.magOn(f) && !(z.iced = z.iced || new Set()).has(f)) { // Schneesturm: friert jeden Gegner einmal ein
-              z.iced.add(f); const u = t + fxDur(f, d.iceFirst), q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
+              z.iced.add(f); const u = t + d.iceFirst, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
             }
             if (d.slow) this.slow(a, f, 1);
           }
@@ -1581,7 +1582,8 @@
     // friert fest ein: keine Bewegung, kein Angriff
     iceUp(f, s) {
       if (!f.alive || f.sh || this.magOn(f)) return;
-      const t = this.t, u = t + fxDur(f, s), q = f.st; for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
+      const t = this.t, u = t + s, q = f.st; // st kürzt bei Elite und Siegfrieds Drachen selbst
+      for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
     }
     // Zapfenpanzer: der Zapfen auf der Seite des Angreifers fängt den Angriff ganz ab und zerspringt; Nahkämpfer frieren ein
     wardOff(a, b, def) {
@@ -1977,7 +1979,6 @@
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
-      if (!o.self && def.trDmg) d *= def.trDmg; // Arenaleiter Mastrich: Attacken mit Rückstoß
       if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
       if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
@@ -2454,7 +2455,7 @@
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
-        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = b.elite ? eliteSt(b, this) : {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
+        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
         this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
       }

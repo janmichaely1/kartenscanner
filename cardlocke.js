@@ -76,10 +76,10 @@
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
     Lightning: ['volkner', 'Treffer lösen zu 10\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
-    Fighting: ['mastrich', 'Attacken mit Rückstoß machen 10\u00a0% mehr Schaden und stoßen doppelt so weit.'],
+    Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
     Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
-    Dragon: ['siegfried', 'Drachen-Pokémon machen 20\u00a0% mehr Schaden.'],
+    Dragon: ['siegfried', 'Effekte halten bei Drachen-Pokémon nur halb so lang.'],
     Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
     Fairy: ['nurse', 'Das erste Pokémon unter 25\u00a0% KP wird einmal voll geheilt.']
   };
@@ -135,7 +135,7 @@
     grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Angriffe, die verlangsamen, frieren den Gegner zu 33 % stattdessen für 1,5 s ein.' },
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
-    siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Deine Drachen-Pokémon machen 20 % mehr Schaden.' },
+    siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Effekte wie Betäubung, Lähmung oder Gift halten bei deinen Drachen-Pokémon nur halb so lang.' },
     nurse: { n: 'Center-Dame', img: TCG + 'de/swsh/swsh1/176/high.webp', start: { flt: 'fairy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Fee-Pokémon.', d: 'Dein erstes Pokémon, das im Kampf unter 25 % KP fällt, wird einmal voll geheilt.' },
     norman: { n: 'Norman', img: TCG + 'de/sv/sv04/168/high.webp', ...typStart('Colorless', 'Farblos'), d: 'Deine Farblos-Pokémon machen 20 % mehr Schaden.' },
     nio: { n: 'Nio', img: TCG + 'de/swsh/swsh4/146/high.webp', start: { flt: 'ghost', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Geister-Pokémon.', d: 'Besiegte Geister-Pokémon stehen einmal pro Kampf mit 25 % KP wieder auf.' },
@@ -251,7 +251,7 @@
     switch (run && run.trainer) {
       case 'volkner': return c.type === 'Lightning' ? { chainP: 0.1 } : {};
       case 'lee': return { flingP: 0.05, ...(c.type === 'Fighting' ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
-      case 'mastrich': return { knockUp: { dmg: 1.1, push: 2 } }; // Arenaleiter
+      case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
@@ -263,7 +263,7 @@
       case 'grusha': return { freezeP: 0.33 };
       case 'janina': return { poisonMul: 2 };
       case 'jasmin': return c.type === 'Metal' ? { deflect: true } : {};
-      case 'siegfried': return c.type === 'Dragon' ? { dmgMul: 1.2 } : {};
+      case 'siegfried': return c.type === 'Dragon' ? { fxMul: 0.5 } : {};
       case 'nurse': return { rescue: 1 };
       case 'norman': return c.type === 'Colorless' ? { dmgMul: 1.2 } : {};
       case 'nio': return B.isGhost(c) ? { revive: 0.25 } : {};
@@ -293,7 +293,7 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: 'Effekte halten nur halb so lang', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
