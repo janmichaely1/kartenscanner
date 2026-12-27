@@ -25,7 +25,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 30;
-  const EVENT_PCT = { shop: [20, 25], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [5, 5], slot: [5, 5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5], plant: [7, 7] };
+  const EVENT_PCT = { shop: [15, 20], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [5, 5], slot: [7.5, 7.5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5], plant: [7, 7] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, radar) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · radar: Items am Wegesrand kommen genau RADAR_MUL-mal so oft
