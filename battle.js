@@ -791,11 +791,11 @@
     eject: { n: 'Fluchtknopf', d: 'Unter 30 % KP: springt einmal pro Kampf ans andere Ende der Arena' },
     souldew: { n: 'Seelentau', d: 'Jedes K.o. heilt den Träger um 15 % der max. KP' },
     glove: { n: 'Kampfhandschuh', d: 'Schlag-Attacken machen 20 % mehr Schaden (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
-    smoke: { n: 'Rauchball', d: 'Wird in den ersten 5 s nicht angegriffen. Flächen können trotzdem treffen' },
+    smoke: { n: 'Rauchball', d: 'Wird in den ersten 3,5 s nicht angegriffen. Flächen können trotzdem treffen' },
     bond: { n: 'Freundschaftsband', d: 'Das nächste eigene Pokémon erleidet 10 % weniger Schaden (nicht bei Gift und Verbrennung)' },
     bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3;
+  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3;
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
@@ -1014,7 +1014,7 @@
     // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
     liveList() { const on = x => +!!(x.f.alive || x.f.wait); return [...this.alive(), ...(this.king ? this.queue.filter(f => f.wait) : []), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: this.ringT(f) })).sort((a, b) => on(b) - on(a) || b.k - a.k || b.d - a.d || b.time - a.time); }
     foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.sides || x.team !== a.team)); }
-    // Ziel wählen. Rauchball: in den ersten 5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
+    // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
       const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
