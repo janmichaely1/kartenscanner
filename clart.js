@@ -1,4 +1,4 @@
-// Cardlocke-Grafiken: Event-Illustrationen, Glücksrad, Item-Symbole (inline SVG)
+// Cardlocke-Grafiken: Event-Illustrationen, Item-Symbole (inline SVG)
 (function (root) {
   'use strict';
   const svg = (vb, body, cls) => '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg"' + (cls ? ' class="' + cls + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
@@ -64,27 +64,6 @@
       spark(10, 58, 5) + spark(110, 60, 4) + spark(104, 12, 4)
   };
   const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
-
-  // Glücksrad: Feld i liegt zwischen i·W und (i+1)·W Grad (W = 360 / Felder, im Uhrzeigersinn ab oben); Reihenfolge wie Cardlocke.WHEEL
-  const WS = { up1: { label: '+1', c: '#3ddc84', t: '#08321a' }, up2: { label: '+2', c: '#ffd84a', t: '#4a3a00' }, up3: { label: '+3', c: '#4ad4ff', t: '#00304a' },
-    down1: { label: '−1', c: '#ff9a3c', t: '#4a2000' }, skull: { label: '💀', c: '#3a1a52', t: '#fff' }, item: { label: '🎁', c: '#ff7ad0', t: '#fff' } };
-  const WHEEL_SEG = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2'].map(k => ({ k, ...WS[k] }));
-  const SEG_W = 360 / WHEEL_SEG.length;
-  function wheel(rot, spinning) {
-    const R = 80, C = 90, pt = a => [C + R * Math.sin(a * Math.PI / 180), C - R * Math.cos(a * Math.PI / 180)];
-    let g = '';
-    WHEEL_SEG.forEach((sg, i) => {
-      const a0 = i * SEG_W, am = a0 + SEG_W / 2, [x1, y1] = pt(a0), [x2, y2] = pt(a0 + SEG_W), [lx, ly] = [C + 56 * Math.sin(am * Math.PI / 180), C - 56 * Math.cos(am * Math.PI / 180)];
-      g += '<path d="M' + C + ' ' + C + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + 'Z" fill="' + sg.c + '" stroke="#fff" stroke-width="3"/>' +
-        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 7).toFixed(1) + '" text-anchor="middle" font-size="19" font-weight="900" fill="' + sg.t + '" transform="rotate(' + am + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')">' + sg.label + '</text>';
-    });
-    for (let i = 0; i < 16; i++) { const [x, y] = [C + 86 * Math.sin(i * Math.PI / 8), C - 86 * Math.cos(i * Math.PI / 8)]; g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" fill="#fff6c0" class="wheelBulb" style="animation-delay:' + (i % 2) * 0.3 + 's"/>'; }
-    return '<div class="wheelBox"><svg viewBox="0 0 180 196" class="wheelSvg"><circle cx="90" cy="90" r="89" fill="#2a1a4a" stroke="#ffd84a" stroke-width="4"/>' +
-      '<g class="wheelSpin' + (spinning ? ' go' : '') + '" style="transform-origin:90px 90px;transform:rotate(' + rot + 'deg)">' + g + '</g>' +
-      '<circle cx="90" cy="90" r="13" fill="#ffd84a" stroke="#8a6a00" stroke-width="3"/><path d="M90 26 L78 2 H102Z" fill="#ff3a5a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>';
-  }
-  // Endwinkel, damit der Zeiger oben in der Mitte von Feld seg landet (5 volle Umdrehungen, leicht versetzt)
-  const wheelAngle = (seg, jitter) => 360 * 5 + 360 - (seg * SEG_W + SEG_W / 2) + (jitter || 0);
 
   // Glücksautomat: 8 Symbole, 48×48. item = Schlüssel des Items, das in dieser Runde zu gewinnen ist
   const slotCardHalf = '<path d="M0 0H24V34H0Z" fill="#f3d255" stroke="#3a2400" stroke-width="1.6"/><path d="M3 5H21V18H3Z" fill="#5fa8e8" stroke="#1b3b66" stroke-width="1"/><circle cx="12" cy="11.500" r="4.4" fill="#fff"/><path d="M7.600 11.500a4.400 4.400 0 0 1 8.800 0Z" fill="#e8343c"/><path d="M4 22H20M4 26H20M4 30H14" stroke="#8a6a14" stroke-width="1.8"/>';
@@ -257,5 +236,5 @@
   const packBody = tape => svg('0 0 120 150', '<defs><clipPath id="pkC"><path d="' + PACK_D + '"/></clipPath><linearGradient id="pkH" x1="0" y1="0" x2="1" y2=".35"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
     '<image href="' + SWIRL + '" width="120" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#pkC)"/><path d="' + PACK_D + '" fill="none" stroke="#06123a" stroke-width="1.5"/>' +
     '<rect x="10" y="6" width="100" height="129" rx="3" fill="none" stroke="#bfe0ff" stroke-opacity=".8" stroke-width="1.6"/>' + scanBall + word(125, 13) + '<path d="M4 0H116V142H4Z" fill="url(#pkH)"/>' + (tape ? TAPE : ''));
-  root.ClArt = { packTop, packBody, cardBack, slotSym, boostIcon, energy, energySym, tiSym, EN_COL, ball, eventArt, wheel, wheelAngle, WHEEL_SEG, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
+  root.ClArt = { packTop, packBody, cardBack, slotSym, boostIcon, energy, energySym, tiSym, EN_COL, ball, eventArt, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);

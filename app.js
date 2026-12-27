@@ -2407,7 +2407,7 @@ function clRender() {
     const q = clLoadProg && clLoadProg.n ? Math.round(clLoadProg.d / clLoadProg.n * 100) : 0;
     return clPopSet('<h3>Karten werden geladen</h3><span class="prog"><i style="width:' + q + '%"></i></span><p class="muted" style="text-align:center">' + esc(clLoadInfo || 'Lade Kartenwerte …') + '</p>');
   }
-  if (r.learnQ?.length && r.phase !== 'over' && !(r.phase === 'event' && r.event?.type === 'slot')) return clLearnPop(s, r, P); // neue Attacke zuerst
+  if (r.learnQ?.length && r.phase !== 'over' && !(r.phase === 'event' && ['slot', 'wheel'].includes(r.event?.type))) return clLearnPop(s, r, P); // neue Attacke zuerst
   if (r.phase === 'pick') {
     if (r.leg && !(r.offer || []).every(o => P[o.id])) { CL.backLegend(r); save(); return clRender(); }
     if (r.leg) clPick = 0; // legendäres Pokémon mitnehmen, Team voll: Entscheidung steht noch aus (auch nach Neuladen)
@@ -2453,7 +2453,7 @@ function clRender() {
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
     if (first && r.event) { e.seen = true; save(); }
-    clPopSet(p, first);
+    clPopSet(p, first); if (e.type === 'wheel') clRadGriff();
     if (e.type === 'rival' && CL.ELITE_RIVALS[e.tr] && !e.intro && !$('clPop').hidden) { e.intro = true; save(); clEliteIntro(e, P); } // erst, wenn die Szene wirklich zu sehen ist
     return;
   }
@@ -2560,7 +2560,7 @@ const TR_FULL = { volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3
 const clFullImg = k => clTrImg(k, TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : CL.rivalOf(k).img);
 const EL_COL = { zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: 'Strahlen: 10 % Volltreffer-Chance', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '7,5 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer' };
@@ -2572,7 +2572,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
   return clEvCard(e.card, type);
 }
 // Kleines Bild für die Auswahl der Urlauberin
-const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => ClArt.wheel(0, false), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
 const clEvPack = glow => '<span class="evPack' + (glow ? ' glow' : '') + '"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(!glow) + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
@@ -2715,6 +2715,45 @@ function clSlotScene(s, r, P, e) {
     : '<button class="pri" id="clSlotCard">Andere Karte einstecken</button>' + clEvBtns(info, quit);
   return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"');
 }
+// Glücksrad (v456): Karte wählen, sie kommt in die Nabe, dann drehen (Knopf oder Wisch). Zeichnung, Winkel und Bewegung: rad.js
+const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
+const clRadPic = (c, l) => clImg({ ...c, img: Bilder.gross(c?.img || '') }, l?.shiny, false, l?.animatic), clRadNabe = c => c?.img ? '<img alt="" style="' + picCss(c, 1) + '" src="' + esc(c.img) + '">' : ClArt.ball();
+function clRadScene(s, r, P, e) {
+  const col = '#ffd84a', no = '<button id="clNo">Nicht drehen</button>', sp = e.spin;
+  const sc = (html, ...a) => clEvScene('wheel', a[5] || col, html, a[0], a[1] && '<span>' + a[1] + '</span>', a[2], a[3], a[4]).replace('class="evx"', 'class="evx whx"');
+  if (!sp) {
+    const j = e.card ? CL.idxOf(r, e.card) : null, m = j != null && CL.at(r, j), c = m && P[m.id];
+    if (!c) return clEvScene('wheel', col, Rad.html({ nabe: ClArt.ball() }), 'Glücksrad', 'Wer kommt aufs Rad?', '6 von 9 Feldern geben Level. Beim Totenkopf ist die Karte für immer weg.', clEvTeam(s, 'data-wheel') + no);
+    return sc(Rad.html({ cls: 'bereit', nabe: clRadNabe(c) }), 'Glücksrad', 'Gib dem Rad Schwung!', 'Wisch darüber oder tippe auf „Drehen“.', '<button class="pri" data-dreh="1">Drehen</button>' + clEvBtns('<button id="clRadCard">Andere Karte</button>', no));
+  }
+  const c = P[sp.id], n = esc(c?.name || sp.name || ''), leer = '<div class="whLeer" aria-hidden="true"></div>', next = '<button class="pri" id="clNext">Weiter</button>';
+  if (Rad.laeuft(e)) return sc(Rad.html({ cls: 'run', nabe: clRadNabe(c) }), 'Glücksrad', 'Viel Glück, ' + n + '!', '\u00a0', leer + '<button class="pri whAus" disabled>Drehen</button>');
+  const hit = Rad.frisch(e), it = CL.ITEMS[sp.item], spM = [...r.team, ...(r.bank || [])].find(m => m.id === sp.id);
+  if (sp.ask && spM && !(hit && Date.now() < e.radBis)) return sc(clRadEnde(sp, c, false), 'Glücksrad', '', '', clSwapAskHtml(P, spM, sp.ask, sp.item), null, Rad.LICHT.item);
+  const lv = 'Jetzt <b>Level ' + sp.level + '</b>.', [t, key, sub] = { up1: ['+1 Level!', n + ' steigt auf.', lv], up2: ['+2 Level!', n + ' steigt auf.', lv], up3: ['+3 Level!', 'Hauptgewinn für ' + n + '!', lv],
+    down1: sp.from === sp.level ? ['Glück gehabt!', n + ' bleibt auf <b>Level ' + sp.level + '</b>.', 'Tiefer geht es nicht.'] : ['−1 Level', n + ' fällt zurück.', lv],
+    skull: ['Totenkopf!', n + ' ist für immer weg.', '\u00a0'], item: [it ? esc(it.n) + '!' : 'Item!', it ? clItShort(sp.item) : '', n + (it?.berry ? ' trägt sie jetzt.' : ' trägt es jetzt.')] }[sp.res];
+  return sc(clRadEnde(sp, c, hit), t, key, sp.ask ? '\u00a0' : sub, leer + (sp.ask ? '<button class="pri whAus" disabled>Weiter</button>' : next), sp.res === 'skull' ? 'wheelBad' : 'wheel', Rad.LICHT[sp.res]);
+}
+// Das Rad steht: Feld leuchtet, die Karte springt aus der Nabe und bekommt, was auf dem Feld stand. hit = mit Auftritt
+function clRadEnde(sp, c, hit) {
+  const gut = sp.res !== 'skull' && sp.res !== 'down1', num = { up1: '+1', up2: '+2', up3: '+3', down1: '−1' }[sp.res], viel = sp.res === 'up3' ? 34 : sp.res === 'up1' ? 16 : 24, z = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x); };
+  const marke = '<span class="whM">' + (sp.res === 'skull' ? '<svg viewBox="-16 -16 32 32">' + Rad.SCHAEDEL + '</svg>' : sp.item ? ClArt.itemIcon(sp.item) : num || '') + '</span>';
+  const konf = hit && gut ? '<div class="whF" aria-hidden="true">' + Array.from({ length: viel }, (_, i) => { const a = (i + z(i)) / viel * 6.283, w = 34 + 30 * z(i + 50); return '<i style="--x:' + (Math.sin(a) * w).toFixed(1) + ';--y:' + (-Math.cos(a) * w * 0.8 - 8).toFixed(1) + ';--r:' + Math.round(z(i + 9) * 900 - 450) + 'deg;--w:' + (z(i + 3) * 0.16).toFixed(2) + 's;--k:' + ['var(--ec)', '#fff3cf', '#ffd257', '#ff5fa8', '#4ad4ff'][i % 5] + '"></i>'; }).join('') + '</div>' : '';
+  return Rad.html({ cls: 'ende e-' + sp.res + (hit ? ' hit' : ''), rot: Rad.ziel(sp.seg, sp.jit), sieg: sp.seg, nabe: clRadNabe(c), vorn: '<b class="whBl"></b>' + konf + (c ? '<div class="whC"><div class="whCi">' + clRadPic(c, sp.look) + '</div>' + marke + '</div>' : '') });
+}
+let clRadV = 0; // Schwung aus dem Wisch
+function clRadStart(s, r) {
+  const e = r.event, j = CL.idxOf(r, e.card), m = j != null && CL.at(r, j); if (!m) { e.card = null; return; }
+  const alt = { from: m.level, look: { shiny: m.shiny, animatic: m.animatic }, name: clPoolMap(s)[m.id]?.name || '' }, res = CL.spinWheel(r, j, Math.random); if (!res) return;
+  e.spin = { ...res, ...alt, jit: Rad.streu(Math.random) }; e.spinShown = true; const v = clRadV; clRadV = 0; if (clRadRuhig()) return;
+  const T = Rad.dreh({ key: e, seg: res.seg, jit: e.spin.jit, v, such: () => $('clPop').querySelector('.whl.run'), tick: () => navigator.vibrate?.(6),
+    fertig: () => { if (!clOn() || cur !== s || r.event !== e) return; navigator.vibrate?.(res.res === 'skull' ? [60, 60, 60] : 40); clRender(); if (res.ask) setTimeout(() => clOn() && cur === s && r.event === e && clRender(), RAD_HIT + 30); } });
+  e.radBis = Date.now() + T * 1000 + RAD_HIT;
+}
+function clRadGriff() { // Rad mit dem Finger anschubsen
+  const el = $('clPop').querySelector('.whl.bereit'); if (el && !$('clPop').hidden) Rad.greifen(el, v => { const b = $('clPop').querySelector('[data-dreh]'); if (!b || KI.an) return; clRadV = v; b.click(); });
+}
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
   const art = () => clEvFig(clEvArt(e), '', '', 'foil'), nm = id => esc(P[id]?.name || '');
@@ -2743,14 +2782,7 @@ function clEventHtml(s, r, P) {
     return clEvScene('wonder', '#e879c6', obj(ClArt.cardBack(), 'evBack'), 'Wundertausch', 'Gib eine Karte, bekomm eine <b>zufällige</b>.', '', clEvTeam(s, 'data-wonder') + no('Ablehnen'));
   }
   if (e.type === 'slot') return clSlotScene(s, r, P, e);
-  if (e.type === 'wheel') {
-    if (!e.spin) return clEvScene('wheel', '#ffd84a', obj(ClArt.wheel(0, false), 'evWheel'), 'Glücksrad', 'Wer dreht? Bei <b>💀</b> ist die Karte weg.', '', clEvTeam(s, 'data-wheel') + no('Nicht drehen'));
-    const sp = e.spin, n = esc(sp.name || ''), now = !e.spinShown, up = x => ClArt.statIcon('lvl', 'msgIco') + ' +' + x + ' Level! ' + n + ' ist jetzt Level ' + sp.level + '.';
-    const txt = { up1: up(1), up2: up(2), up3: up(3), item: sp.item && CL.ITEMS[sp.item] ? ClArt.itemIcon(sp.item, 'msgIco') + ' Item gewonnen: <b>' + esc(CL.ITEMS[sp.item].n) + '</b>!' : 'Item gewonnen!', down1: '−1 Level. ' + n + ' ist jetzt Level ' + sp.level + '.', skull: '💀 Totenkopf! ' + n + ' verlässt deine Cardlocke.' }[sp.res];
-    if (now) { e.spinShown = true; save(); }
-    const spM = [...r.team, ...(r.bank || [])].find(m => m.id === sp.id);
-    return clEvScene('wheel', '#ffd84a', '<div class="evWheel">' + ClArt.wheel(ClArt.wheelAngle(sp.seg, sp.jit || 0), now) + '</div>', n + ' dreht das Rad', '', '', '<div class="wheelRes ' + sp.res + (now ? ' late' : '') + '"><p class="evKey">' + txt + '</p>' + (sp.ask && spM ? clSwapAskHtml(P, spM, sp.ask, sp.item) : next) + '</div>');
-  }
+  if (e.type === 'wheel') return clRadScene(s, r, P, e);
   if (e.type === 'shop' || e.type === 'find') {
     if (e.type === 'find' && !e.pick) { e.pick = CL.pickItem(CL.lootKeys(), Math.random); save(); }
     if (e.type === 'shop' && !e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
@@ -2971,9 +3003,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clBoosterOpen') { if (!CL.openBooster(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)))) { CL.endEvent(r); clMsg = { html: 'Das Booster ist leer.' }; } }
   else if (b.id === 'clSkip' && r.only) { CL.skipPick(r); clMsg = { html: 'Du lässt die Karten liegen.' }; }
   else if (b.id === 'clSkip') { const up = CL.skipPick(r); clMsg = { cls: 'win', html: '💪 Training: +1 Erfahrung für alle.' + (up.length ? '<br>' + ClArt.statIcon('lvl', 'msgIco') + ' ' + up.map(m => esc(P[m.id]?.name || '') + ' Level ' + m.level).join(', ') : '') }; }
-  else if (d.wheel != null && r.event?.type === 'wheel' && !r.event.spin) { // Glücksrad drehen
-    const nm = P[CL.at(r, +d.wheel)?.id]?.name || '', res = CL.spinWheel(r, +d.wheel, Math.random);
-    if (res) r.event.spin = { ...res, name: nm, jit: Math.round((Math.random() - 0.5) * 60) };
+  else if (r.event?.type === 'wheel' && !r.event.spin && (d.wheel != null || d.dreh || b.id === 'clRadCard')) { // Glücksrad: Karte wählen, dann drehen
+    if (d.dreh) clRadStart(s, r); else { r.event.card = d.wheel != null ? CL.at(r, +d.wheel)?.id || null : null; Rad.los(); }
   } else if (b.id === 'clSlotInfo') { clSheet = null; clSheetToggle('slot', 0); return; }
   else if (r.event?.type === 'slot' && (d.lever || d.slot != null || d.slotrepl != null || d.swap != null || b.id === 'clSlotCard')) { // Glücksautomat
     if (Date.now() < clSlotBis) return;

@@ -109,7 +109,7 @@
   async function entscheide(x) {
     const r = x.run, P = x.P, S = x.sicht, plan = x.merk, voll = r.team.length >= CL.MAX_TEAM, bk = r.bank || [], nuz = r.mode === 'nuzlocke';
     // neue Attacke nach einem Level-up
-    if (r.learnQ && r.learnQ.length) {
+    if (r.learnQ && r.learnQ.length && !(r.phase === 'event' && r.event && ['slot', 'wheel'].includes(r.event.type))) { // an Automat und Rad erst danach
       const q = r.learnQ[0], a = alle(r).find(l => l[0].id === q.id); if (!a) return { sel: '[data-lrn="-1"]', txt: 'Lehnt die Attacke ab', why: '' };
       const b = await lernen(x, q.move, [a[1]]), nm = name(x, q.id), mn = move(q.move);
       if (b.j == null) return { sel: '[data-lrn="-1"]', txt: nm + ' lernt ' + mn + ' nicht', why: 'Mit den alten Attacken schneidet das Team in den Probekämpfen besser ab.' };
@@ -252,12 +252,14 @@
       return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '7 von 8 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
+      const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×3 ohne Animation
       if (e.spin && e.spin.ask) { // gewonnenes Item gegen das alte?
-        const l = A.find(l => l[0].id === e.spin.id); if (!l) return { sel: '[data-swap="0"]', txt: 'Behält das alte Item', why: '', min: 4300 };
+        const l = A.find(l => l[0].id === e.spin.id); if (!l) return { sel: '[data-swap="0"]', txt: 'Behält das alte Item', why: '', min, eilig };
         const R = clone(r); CL.putItem(CL.at(R, l[1]), e.spin.item); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w;
-        return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.spin.ask].n : 'Behält ' + CL.ITEMS[e.spin.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min: 4300 };
+        return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.spin.ask].n : 'Behält ' + CL.ITEMS[e.spin.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig };
       }
-      if (e.spin) return { ...weiter, min: 4300 };
+      if (e.spin) return { ...weiter, min, eilig };
+      if (e.card) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
       if (A.length < 3) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
       const w = (await sortiert(x, A)).pop();
       return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 9 Feldern bringen Level, eins ist der Totenkopf. Deshalb die schwächste Karte.' };

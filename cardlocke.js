@@ -41,7 +41,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2']; // Glücksrad: 9 gleich große Felder (Reihenfolge wie ClArt.WHEEL_SEG)
+  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2']; // Glücksrad: 9 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
