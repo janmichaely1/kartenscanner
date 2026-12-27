@@ -217,7 +217,7 @@
       // v108: Klingenwurf ersetzt Krähenfüße: blitzschnelle Klinge (0,1 s), 50 %, danach 1 s doppelt so schnell; Abklingzeit 1 s bei Rückzug 2
       { n: 'Klingenwurf', cdFix: 1.5, arch: 'proj', range: 80, mult: 0.6, delay: 0.1, pspeed: 320, boost: 1 },
       { n: 'Magnetbombe', cdFix: 3, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
-      { n: 'Stahlstrahl', cdFix: 3.5, arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.7, knock: 12, vis: 'beamHyper' },
+      { n: 'Stahlstrahl', cdFix: 4.5, arch: 'beam', range: 121, w: 11, delay: 0.5, mult: 0.77, knock: 12, vis: 'beamHyper' },
       { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.4, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 10 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 140 % Schaden, 10 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
