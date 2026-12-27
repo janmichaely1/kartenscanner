@@ -130,7 +130,7 @@
       { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 32, gap: 0.14, fall: 0.45, delay: 0.5, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4, cdFix: 5, cdGrow: 1.5 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor; v162: +1 s Abklingzeit
     ],
     normal: [
-      { n: 'Sternschuss', arch: 'proj', twin: true, sure: true }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
+      { n: 'Sternschuss', arch: 'proj', twin: true, sure: true, mult: 0.8 }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
@@ -217,7 +217,7 @@
       // v108: Klingenwurf ersetzt Krähenfüße: blitzschnelle Klinge (0,1 s), 50 %, danach 1 s doppelt so schnell; Abklingzeit 1 s bei Rückzug 2
       { n: 'Klingenwurf', cdFix: 1.5, arch: 'proj', range: 80, mult: 0.6, delay: 0.1, pspeed: 320, boost: 1 },
       { n: 'Magnetbombe', cdFix: 3, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 16, from: 'proj', vis: 'boom' },
-      { n: 'Stahlstrahl', cdFix: 3.5, arch: 'beam', range: 110, w: 10, delay: 0.5, mult: 0.7, knock: 12, vis: 'beamHyper' },
+      { n: 'Stahlstrahl', cdFix: 4.5, arch: 'beam', range: 121, w: 11, delay: 0.5, mult: 0.77, knock: 12, vis: 'beamHyper' },
       { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.4, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 10 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 140 % Schaden, 10 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
@@ -262,7 +262,8 @@
     const bit = (h >>> 3) & 1; if (!k) return bit;
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
   // Bäume (Laubbaum, Tanne, Palme): wenn sie zerstört werden, kippen sie zur Seite um
-  const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5;
+  const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5, TOWER_FALL = 0.8, TOWER_LEN = 54; // Glockenturm (Ruinendorf): fällt langsamer und reicht weiter
+  const CURE_EVERY = 10; // Hyperheiler: Sekunden zwischen zwei Heilungen
   const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
   // Temposchub (`boost: 1` bei einer Attacke): danach 1 s lang 75 % mehr Lauftempo (bis v418: 2 s, 25 %); erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
   // Schild −30 % Schaden, Stahlpanzer (Typ-Effekt Metall) −15 %; beide zusammen: nur der stärkere zählt
@@ -760,7 +761,7 @@
     armor: { n: 'Panzerschutz', d: 'Startet mit einem Schild aus 10 % der max. KP' },
     leftovers: { n: 'Überreste', d: 'Heilt jede Sekunde 2 % der max. KP' },
     heart: { n: 'Herz', d: 'Ein zusätzliches Leben (nicht bei Nuzlocke)', life: true },
-    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 3 s keinen Schaden' },
+    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 2 s keinen Schaden' },
     quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
     // Beeren (berry: true): wirken von selbst, einmal, dann sind sie für immer weg. w = Gewicht beim Auslosen (sonst 1), min = KP-Schwelle
     berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 25 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
@@ -781,12 +782,20 @@
     cloak: { n: 'Düsterumhang', d: '10 % Chance, Angriffen auszuweichen' },
     metronome: { n: 'Metronom', d: '+5 % Schaden je eingesetzter Attacke, bis der Kampf endet' },
     lens: { n: 'Scope-Linse', d: 'Strahl-Attacken: 10 % Chance auf einen Volltreffer' },
-    areaguard: { n: 'Flächenschutz', d: '−50 % Schaden durch Flächen, Einschläge und Zonen' },
+    areaguard: { n: 'Flächenschutz', d: '−33 % Schaden durch Flächen, Einschläge und Zonen' },
     boots: { n: 'Turbotreter', d: '+100 % Lauftempo, kann nicht verlangsamt werden' },
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
-    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' }
+    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
+    hammer: { n: 'Schmetterhammer', d: 'Hammer-Attacken machen 20 % mehr Schaden (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
+    plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' },
+    eject: { n: 'Fluchtknopf', d: 'Unter 30 % KP: springt einmal pro Kampf ans andere Ende der Arena' },
+    souldew: { n: 'Seelentau', d: 'Jedes K.o. heilt den Träger um 15 % der max. KP' },
+    glove: { n: 'Kampfhandschuh', d: 'Schlag-Attacken machen 20 % mehr Schaden (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
+    smoke: { n: 'Rauchball', d: 'Wird in den ersten 3,5 s nicht angegriffen. Flächen können trotzdem treffen' },
+    bond: { n: 'Freundschaftsband', d: 'Das nächste eigene Pokémon erleidet 10 % weniger Schaden (nicht bei Gift und Verbrennung)' },
+    bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.5, ROOT_HEAL = 1.3, BOMB_P = 0.075;
+  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3;
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
@@ -829,6 +838,11 @@
     'dreepy drakloak dragapult spectrier shedinja basculegion annihilape greavard houndstone skeledirge gimmighoul gholdengo bramblin brambleghast ceruledge poltchageist sinistcha').split(' '));
   const isGhost = c => { const n = String((c && (c.en || c.name)) || '').toLowerCase(); return /flutter mane/.test(n) || n.split(/[^a-zé]+/).some(w => GHOSTS.has(w)); };
   const hasTrap = c => { const k = kindOf(c); return pairOf(c, k).findIndex(m => { const d = atk(k, m.tier, m.v); return !!d && d.arch === 'trap'; }); }; // Platz der Fallen-Attacke unter den zwei eigenen, sonst −1
+  // Stärkere Fassungen nur für zwei Elite-Rivalen (Wunsch des Nutzers): Feld up an der gelernten Attacke, die normale Attacke bleibt unverändert
+  const BOSS_UP = {
+    adrian: d => ({ ...d, w: d.w * 2 }), // Tsunami von Adrians Kyogre: doppelt so breit
+    marc: d => ({ ...d, r: d.r * 1.3, lr: d.lr * 1.3, big: 1.3, cnt: d.cnt + 5, spread: d.spread * 2, sr: d.sr * 2, bombBig: 2 }) // Vulkan von Marcs Groudon: 30 % größer (Ausbruch, Lavasee, Berg), 5 Lavabomben mehr, die doppelt so weit fliegen und doppelt so großen Radius haben
+  };
   // Attacke nach ihrem Namen (Trainerin Henri: Rechte Hand) als { k, tier, v }, null = gibt es nicht
   function moveNamed(n) {
     for (const v in SIG) if (SIG[v].n === n) return { k: SIG[v].k || 'normal', tier: SIG[v].tier || 3, v };
@@ -841,7 +855,7 @@
     // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), ex, V, VMAX und VSTAR −10 % (v206, vorher nur ex −20 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * exMul(c) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
-    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
+    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = 2.1 + 0.35 * Math.min(4, c.retreat || 0);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
     const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), big = speciesKey(c.en || c.name) === 'snorlax';
@@ -849,16 +863,16 @@
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: d.mult * 2, snorlax: true } : d; };
     const def = ownDef(duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick)), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1); // Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
     const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k, tier, v: 'judgment' }] : second ? [(c.moves && c.moves[0]) || null, second] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).map(m => {
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd: c.mew ? cd : cdFor(cdBase, scoped(def, k, c), c.retreat) * sh }; // Mew: Metronom
-      const d2 = scoped({ tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, m.k, c);
+      const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1)) + (c.hpAdd || 0); // Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -872,6 +886,7 @@
     Object.defineProperty(st, 'conf', { enumerable: true, get: () => v.conf > sim.t, set: x => { v.conf = x ? sim.t + f.cd * ELITE_FX : 0; } });
     return st;
   }
+  const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const DOT_KINDS = new Set(['tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -921,22 +936,23 @@
         });
       } else if (this.tag) for (let i = 0, m = Math.min(SLOTS / 2, this.pairs.length); i < m; i++) this.enterPair(-Math.PI / 2 + i * 2 * Math.PI / m);
       else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
-      this.done = false; this.ranking = null; this.winTeam = null;
+      this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = null; this.cureN = 0; this.cureAt = CURE_EVERY; // Supertrank, Hyperheiler (Cardlocke)
     }
     enter(i, k, ang0) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
       if (f.wait) { f.wait = false; f.alive = true; } // Kill-King: wieder da
       const ang = ang0 != null ? ang0 : k != null ? -Math.PI / 2 + k * 2 * Math.PI / SLOTS : this.rnd() * Math.PI * 2;
       const rr = ang0 != null ? 0.75 : 0.85;
-      [f.x, f.y] = this.spawnPos(ang, rr);
+      [f.x, f.y] = this.spawnPos(ang, rr, f);
       if (f.elite) f.st = eliteSt(f, this);
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = this.trigOf(f.def, f.k);
       const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || 2.8) * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && (d.trAqua || d.trCd) ? cd / (d.trAqua || d.trCd) : cd));
-      f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
+      f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); f.mspd *= f.cdTrain || 1; // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = this.trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft muss erst ganz aufladen
+      if (f.cdStart) { f.next = this.t + f.cd; if (f.moves.length > 1) for (const m of f.moves) m.next = this.t + m.cd; } // Top 4 Levy: alle Attacken müssen erst laden
       this.slots[i] = f; this.events.push({ e: 'enter', f, t: this.t });
     }
     // Tag-Team: das nächste Paar betritt nebeneinander den Ring (bei ungerader Zahl gibt es ein Dreierteam)
@@ -964,12 +980,16 @@
     // Zeit im Ring; beim Kill-King alle Auftritte zusammen
     ringT(f) { return (f.ringSum || 0) + (f.wait || f.enterT == null ? 0 : (f.alive ? this.t : f.koT) - f.enterT); }
     // Startplatz: auf einem Bogen der Fläche, nicht in Hindernissen oder Gefahrenzonen
-    spawnPos(ang, rr) {
+    spawnPos(ang, rr, f) {
       const sh = this.arena.feet, [cx, cy] = shapeCenter(sh);
       let rx = 88, ry = 74;
       if (sh.e) { rx = sh.e[2]; ry = sh.e[3]; } else { const xs = sh.p.map(q => q[0]), ys = sh.p.map(q => q[1]); rx = (Math.max(...xs) - Math.min(...xs)) / 2; ry = (Math.max(...ys) - Math.min(...ys)) / 2; }
       let [x, y] = clampShape(sh, cx + Math.cos(ang) * rx * rr, cy + Math.sin(ang) * ry * rr, 0.92);
-      if (this.arena.levels) { const ys = sh.p.map(q => q[1]), n = this.spawnN = (this.spawnN || 0) + 1; y = Math.sin(ang) > 0 ? Math.max(...ys) - 22 - (n % 2) * 20 : Math.min(...ys) + 12 + (n % 2) * 16; } // Ebenen: beide Teams starten unten auf dem Boden
+      if (this.arena.pit) { // Burghof: Fernkämpfer starten auf dem Wehrgang, Nahkämpfer im Hof
+        const p = this.arena.pit, n = this.spawnN = (this.spawnN || 0) + 1, s = Math.sin(ang) > 0, u = Math.cos(ang), mx = (p.x0 + p.x1) / 2; if (f && this.trigOf(f.def, f.k) > 60) { const w = Math.abs(u); x = u < 0 ? p.x0 - 18 - (n % 2) * 6 : p.x1 + 18 + (n % 2) * 6; y = (p.y0 + p.h + p.y1) / 2 + (s ? 1 : -1) * (46 + (1 - w) * 84); /* links und rechts oben, je Team auf seiner Hälfte: gleich weit zu den Seitentreppen (vorn gibt es keine) */ } else { x = mx + u * 92; y = s ? p.y1 - 32 - (n % 2) * 24 : p.y0 + p.h + 34 + (n % 2) * 24; if (Math.abs(x - mx) < 24) x = mx + (x < mx ? -24 : 24); }
+      } else if (this.arena.start) { // Schiffswrack: Fernkämpfer auf dem Deck ihrer Hälfte, Nahkämpfer davor auf dem Sand
+        const s = this.arena.start[Math.sin(ang) > 0 ? 1 : 0], n = this.spawnN = (this.spawnN || 0) + 1, u = Math.cos(ang); if (f && this.trigOf(f.def, f.k) > 60) { x = s.deck[0] + u * 46; y = s.deck[1] + (n % 2 ? 9 : -9); } else { x = s.sand[0] + u * 104; y = s.sand[1] + (n % 2) * s.sand[2]; }
+      } else if (this.arena.levels) { const ys = sh.p.map(q => q[1]), n = this.spawnN = (this.spawnN || 0) + 1; y = Math.sin(ang) > 0 ? Math.max(...ys) - 22 - (n % 2) * 20 : Math.min(...ys) + 12 + (n % 2) * 16; } // Ebenen: beide Teams starten unten auf dem Boden
       for (let k = 0; k < 40; k++) {
         const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = this.haz.find(h => Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) || (this.env && this.env.crumb.find(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
         if (!o && !h) break;
@@ -986,20 +1006,32 @@
       o.hp -= Math.max(1, Math.round(d)); o.hitT = this.t; this.events.push({ e: 'ohit', o, t: this.t });
       if (o.hp <= 0) {
         o.hp = 0; o.until = this.t;
-        if (TREES.has(o.kind) || o.topple) { // Baum (oder Säule von Pfeilerschlag) kippt um: trifft alle, auf die er fällt
-          const dir = o.dir = this.rnd() < 0.5 ? -1 : 1;
+        if ((TREES.has(o.kind) || o.topple) && !(o.kind === 'icepil' && k === 'fire')) { /* geschmolzene Eissäule kippt nicht */ // Baum (oder Säule von Pfeilerschlag) kippt um: trifft alle, auf die er fällt
+          const tower = o.kind === 'tower', dir = o.dir = tower && a && Math.abs(o.x - a.x) > 0.5 ? Math.sign(o.x - a.x) : this.rnd() < 0.5 ? -1 : 1; // Glockenturm: kippt vom Angreifer weg
           this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
-          this.pending.push({ treeHit: true, at: this.t + TREE_FALL, x: o.x, y: o.y, dir, stone: o.kind === 'pillar', shroom: o.kind === 'gshroom' });
+          this.pending.push({ treeHit: true, at: this.t + (tower ? TOWER_FALL : TREE_FALL), x: o.x, y: o.y, dir, tower, stone: tower || o.kind === 'pillar' || o.kind === 'knight', ice: o.kind === 'icepil', len: o.kind === 'mast' ? 50 : TREE_LEN, wood: o.kind === 'mast', shroom: o.kind === 'gshroom' });
         } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t });
-        if (this.env) this.env.broken(o, a);
+        if (this.env) this.env.broken(o, a, k);
       }
     }
     alive() { return this.slots.filter(f => f && f.alive); }
     // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
     liveList() { const on = x => +!!(x.f.alive || x.f.wait); return [...this.alive(), ...(this.king ? this.queue.filter(f => f.wait) : []), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: this.ringT(f) })).sort((a, b) => on(b) - on(a) || b.k - a.k || b.d - a.d || b.time - a.time); }
     foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.sides || x.team !== a.team)); }
+    // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
+    // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
-      const foes = this.foesOf(a); if (!foes.length) return null;
+      const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g; if (a.focus) return g;
+      if (k && k < n) {
+        if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
+        if (a.baitBy && foes.includes(a.baitBy)) return a.baitBy;
+      }
+      return g;
+    }
+    ownTgt(f) { return f.baitBy && f.tgt === f.baitBy ? f.nat : f.tgt; } // Ziel ohne Klebeköder: danach richten sich die Kampfstile, sonst liefe das ganze Rudel dauerhaft hinterher
+    chooseTarget(a, foes) {
+      if (!foes.length) return null;
+      if (a.focus) return foes.reduce((m, x) => x.hp + (x.barrier || 0) < m.hp + (m.barrier || 0) ? x : m); // Top 4 Melanie: alle zusammen auf den mit den wenigsten KP, vor Kampfstil und Klebeköder
       if (this.teams && a.style) { const g = this.styleTarget(a, foes); if (g) return g; }
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       return foes[Math.floor(this.rnd() * foes.length)];
@@ -1010,15 +1042,15 @@
       switch (a.style) {
         case 'aggro': case 'careful': return near();
         case 'finisher': return best(foes, x => -(x.hp + (x.barrier || 0)) - dist(x, a) * 0.02);
-        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === a.tgt ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
+        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === this.ownTgt(a) ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
         case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht; kommt es lange nicht zum Schlag, erst einmal den nächsten
           if (this.t - Math.max(a.enterT, a.lungeT || 0) > 8) return near();
           const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length;
-          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === a.tgt ? 25 : 0));
+          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === this.ownTgt(a) ? 25 : 0));
         }
         case 'guard': { const w = this.ward(a); if (!w) return null; const hunt = foes.filter(x => x.tgt === w); return hunt.length ? hunt.reduce((m, x) => dist(x, w) < dist(m, w) ? x : m) : best(foes, x => -dist(x, w)); }
         case 'pack': { // Ziel mit den meisten Teamkollegen; bei Gleichstand das bisherige, dann das nächste
-          const n = x => this.alive().filter(f => f !== a && f.team === a.team && f.tgt === x).length; return best(foes, x => n(x) * 1000 + (x === a.tgt ? 500 : 0) - dist(x, a));
+          const n = x => this.alive().filter(f => f !== a && f.team === a.team && this.ownTgt(f) === x).length; return best(foes, x => n(x) * 1000 + (x === this.ownTgt(a) ? 500 : 0) - dist(x, a));
         }
       }
       return null;
@@ -1098,7 +1130,7 @@
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.root > t || f.liftUntil > t || (f.elite && f.splitUntil > t)) { f.moving = false; return; }
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
-      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
+      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
       const trig = f.trig * (env ? env.rng(f) : 1), au = f.auraOn && f.auraOn.until > t ? f.auraOn : null, sm = this.teams && f.style && f.tgt && !au ? this.styleMove(f, f.tgt, trig) : null; // au: Flammenmähne brennt, er rennt dicht an die Gegner heran
       const b = sm && sm.to || f.tgt, stop = sm && sm.to ? sm.stop : au ? Math.min(trig * 0.85, au.r * 0.7) : trig * 0.85, way = env && b && !(sm && !sm.to) ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y);
@@ -1131,7 +1163,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1140,16 +1172,20 @@
     step(dt) {
       if (this.done) return;
       this.t += dt; const t = this.t;
+      if (this.teams && t >= this.cureAt) this.autoCure();
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
+        if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
+        if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
         if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
         if (f.tick <= t) {
           f.tick = t + 1;
-          if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * BURN_PCT)), 'burn', f.st.burn.src);
+          if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * ((f.st.burn.src && f.st.burn.src.burnPct) || BURN_PCT))), 'burn', f.st.burn.src);
           if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, (POISON_DMG + ((q && q.poisonAdd) || 0)) * f.st.poison.stacks * ((q && q.poisonMul) || 1), 'poison', q); } // Toxinrezept: +1 je Rezept und Giftstapel; Janina: doppelter Giftschaden
+          if (f.alive && f.regen) this.heal(f, Math.max(1, Math.round(f.maxHp * f.regen))); // Top 4 Herbaro
           if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
         }
         for (const h of this.haz) if (f.alive && !h.off && inHaz(h, f.x, f.y) && !(this.env && (f.hole || this.env.safe(f)))) { // Lava / Sumpf: Schaden alle 0,5 s
@@ -1230,10 +1266,19 @@
       }
     }
     // Schuss prallt ab: gehört jetzt m, macht weniger Schaden, höchstens 3-mal
-    bounced(s, m, dir) {
-      s.base = s.base != null ? s.base : s.a.dmg; s.mul = (s.mul || 1) * m.mir.d.bounce; if (s.free) s.dmg *= m.mir.d.bounce;
+    bounced(s, m, dir, part = m.mir.d.bounce) { // part: so viel Schaden bleibt übrig
+      s.base = s.base != null ? s.base : s.a.dmg; s.mul = (s.mul || 1) * part; if (s.free) s.dmg *= part;
       s.a = m; [s.ux, s.uy] = dir; s.ox = s.x; s.oy = s.y; s.n = (s.n || 0) + 1; s.hit = new Set(); s.on = new Map(); s.left = Math.max(s.left || 0, 60);
-      this.mirHit(m, s.x, s.y);
+      if (m.parryP && !(m.mir && m.mir.until > this.t)) this.parried(m); else this.mirHit(m, s.x, s.y);
+    }
+    // Top 4 Poppy: Projektile (Geschosse, Kugeln, Strahlen, Kettenblitz) prallen mit der Chance f.parryP ab und fliegen mit vollem Schaden zurück. Je Projektil und Ziel wird einmal gewürfelt
+    parry(f, p) { if (!f.parryP || !f.alive || f.sh) return false; const L = p.par = p.par || new Set(); if (L.has(f)) return false; L.add(f); return this.rnd() < f.parryP; }
+    backTo(x, y, a) { const dx = a.x - x, dy = a.y - y, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; } // zurück zum Absender
+    parried(f) { this.events.push({ e: 'deflect', f, t: this.t, x: f.x, y: f.y }); }
+    parryShot(s, d) {
+      if (s.n >= 3) return; const R = s.free ? 10 : d.spear || d.pierce ? d.r : d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5);
+      const f = this.foesOf(s.a).find(f => f.parryP && !(s.hit && s.hit.has(f)) && ell(f.x, f.y, s.x, s.y) <= R && this.parry(f, s)); if (!f) return;
+      this.bounced(s, f, this.backTo(s.x, s.y, s.a), 1);
     }
     bendShot(s, q) {
       const m = !(s.n >= 3) && this.fields(s.a, 'mir').find(f => ell(s.x, s.y, f.x, f.y) <= f.mir.r && this.outside(f, s.ox ?? s.x, s.oy ?? s.y));
@@ -1247,6 +1292,7 @@
       const entry = (f, r) => { const X = p.ax - f.x, Y = (p.ay - f.y) / 0.75, vx = p.ux, vy = p.uy / 0.75, A = vx * vx + vy * vy, B = X * vx + Y * vy, C = X * X + Y * Y - r * r, D = B * B - A * C; if (D < 0) return null; const q = (-B - Math.sqrt(D)) / A; return C <= 0 ? -1 : q > 0 ? q : null; };
       let best = null;
       for (const f of this.fields(p.a, 'mir')) { let q = entry(f, f.mir.r); if (q === -1 && f.mir.n && this.bounceDir(f, p.ax, p.ay, p.ux, p.uy)) q = Math.min(4, len * 0.5); if (q != null && q >= 0 && q < len && (!best || q < best.q)) best = { q, f, mir: true }; }
+      for (const f of this.foesOf(p.a)) if (f.parryP) { const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy, q = Math.max(0, al - 8); if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w && !(p.skip && p.skip.has(f)) && (!best || q < best.q) && this.parry(f, p)) best = { q, f, mir: true, par: true }; }
       if (!p.mag) for (const f of this.fields(p.a, 'mag')) {
         const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy; if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w) continue; // trifft ihn ohnehin
         let q = entry(f, f.mag.r); if (q === -1) q = Math.min(12, len * 0.3); if (q != null && q < len && (!best || q < best.q)) best = { q, f };
@@ -1274,16 +1320,16 @@
         const s = this.shots[i], d = s.def, sp = s.sp || d.speed, n = Math.max(1, Math.ceil(sp * dt / 5)), q = sp * dt / n; let hit = false, gone = false;
         if (s.ox == null) { s.ox = s.x; s.oy = s.y; }
         for (let j = 0; j < n && !hit; j++) {
-          s.x += s.ux * q; s.y += s.uy * q; this.bendShot(s, q);
+          s.x += s.ux * q; s.y += s.uy * q; this.bendShot(s, q); this.parryShot(s, d);
           if (s.free) { // umgelenktes oder abgepralltes Geschoss: trifft den ersten Gegner
-            const o = this.rocks.find(o => o.until > this.t && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
+            const o = this.rocks.find(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
             if (f) { const hd = this.hitUnit(s.a, f, s.dmg, d, { fx: 1 }), t = this.t; if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } }
             else if (o) this.hitObst(o, s.dmg, s.a, s.k);
             if (f || o || s.left <= 0) { gone = true; break; } continue;
           }
           if (d.spear) { this.spearMove(s, d, q); if (s.left <= 0) break; continue; }
           if (d.pierce) { this.pierceHits(s, d); continue; }
-          hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= (d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5))) || this.rocks.some(o => o.until > this.t && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
+          hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= (d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5))) || this.rocks.some(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
         }
         const R = s.boom || d.r, mul = (s.total != null ? s.total / s.a.dmg : d.mult * (s.base != null ? s.base / s.a.dmg : 1)) * (s.mul || 1); // abgeprallt: Schaden des ursprünglichen Schützen
         if (hit) {
@@ -1546,8 +1592,11 @@
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
-    guardOf(b) {
-      let g = b.guard || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+    // Freundschaftsband: schützt immer nur das eigene Pokémon, das dem Träger gerade am nächsten ist
+    bondOf(a) { return this.sides ? this.alive().filter(f => f !== a && f.team === a.team && !f.sh).reduce((m, f) => !m || dist(f, a) < dist(m, a) ? f : m, null) : null; }
+    bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
+    guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; der Steinbrustpanzer hilft nicht gegen Gift und Verbrennung
+      let g = (b.guard || 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -1594,6 +1643,7 @@
       if (d.multMax) d = { ...d, mult: d.mult + rnd() * (d.multMax - d.mult) }; // Erdbeben: ein Wurf je Einsatz, gilt für alle Getroffenen
       if (this.rings.length && d.arch !== 'taunt') { const c = this.breakRings(a); if (c) d = { ...d, ringCut: 1 - c }; } // Feenringe
       if (a.hand && d.arch !== 'taunt') { d = { ...d, hand: a.hand.mul }; a.hand = null; a.handOut = t; this.events.push({ e: 'handUse', f: a, t }); } // Rechte Hand: gilt für jeden Treffer dieses Einsatzes (Verhöhner macht keinen Schaden und verbraucht sie nicht)
+      if (a.cdHit && (d.k || a.k) === 'psychic') d = { ...d, late: new Set() }; // Top 4 Lucian: je Einsatz jedes Ziel nur einmal
       let b = a.tgt; a.lastD = a.def;
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
@@ -1615,6 +1665,7 @@
         this.events.push({ e: 'magStart', f: a, t }); this.pending.push({ magEnd: true, at: t + d.hold, a, b, def: d }); return;
       }
       if (d.wind) { // Konter: ausholen und verlorene KP zählen
+        if (a.fightUp && (d.k || a.k) === 'fighting') this.fightBoost(a, t + d.wind);
         a.ctr = { t0: t, until: t + d.wind, lost: 0, d }; a.busyUntil = t + d.wind + 0.1; this.events.push({ e: 'ctrStart', f: a, t });
         this.pending.push({ ctrEnd: true, at: t + d.wind, a, b, def: d, k: a.k }); return;
       }
@@ -1698,6 +1749,7 @@
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
+      if (a.fightUp && (d.k || a.k) === 'fighting') this.fightBoost(a, t + delay + (d.back || 0));
       if (d.boost) { const from = t + delay + (d.back || 0); a.st.boost = { from: boosted(a, t) ? a.st.boost.from : from, until: from + BOOST.dur }; } // Temposchub: zählt ab dem Ende der Attacke (Kehrtwende: ab der Landung)
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
@@ -1763,8 +1815,11 @@
       if (f.st.iced > t || f.item === 'boots') return; // gerade eingefroren statt verlangsamt; Turbotreter
       f.st.slow = Math.max(f.st.slow || 0, t + dur);
     }
+    // Top 4 Bruno: nach einer Kampf-Attacke Temposchub und so lange (1 s) weniger Schaden
+    fightBoost(a, from) { const t = this.t; a.st.boost = { from: boosted(a, t) ? a.st.boost.from : from, until: from + BOOST.dur }; a.st.brace = { from, until: from + BOOST.dur }; }
     // Trainer-Chancen: je Attacke und Ziel nur einmal würfeln (Zonen treffen sonst viel öfter als ein Geschoss)
     once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
+    lateHit(a, b, d) { if (a.cdHit && d.late && a !== b && b.alive && !d.late.has(b)) { d.late.add(b); this.delayAll(b, a.cdHit); } } // Top 4 Lucian
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
     delayAll(f, s) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
@@ -1783,6 +1838,7 @@
       const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.mr) {
         const f = g.mr, back = f.mir && f.mir.n; this.mirHit(f, g.x, g.y); if (back && f.alive && a.alive && !a.sh) { z.a = f; z.m *= a.dmg / f.dmg; z.done = [f]; z.x = g.x; z.y = g.y; this.zipTo(z, a); } return; } // Eisenfestung: springt zum Absender zurück
       z.done.push(g); z.x = g.x; z.y = g.y; this.events.push({ e: 'zipHit', k: z.k, x: g.x, y: g.y, t });
+      if (a.alive && !a.sh && this.isFoe(a, g) && this.parry(g, z)) { this.parried(g); z.a = g; z.m *= a.dmg / g.dmg; z.done = [g]; this.zipTo(z, a); return; } // Poppy: springt zum Absender zurück
       if (g.alive && !g.sh) { const k = a.k; a.k = z.k; this.hitUnit(a, g, a.dmg * z.m, d, { fx: 0.7, small: true }); a.k = k; } // a.k: Attacke des Abschusses
       if (this.env) this.env.touch(d.k || z.k, z.x, z.y, 8, a, d);
       z.m *= 0.75; if (++z.n >= d.cnt) return;
@@ -1916,18 +1972,26 @@
         if (a.st && a.st.power && a.st.power.until > t) d *= a.st.power.mul; // Lydzibeere
         if (a.boostK && a.boostK[def.k || a.k]) d *= 1 + a.boostK[def.k || a.k]; // Energie-Booster: +10 % je Energie auf Attacken ihres Typs
       }
-      if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k); // Wetter, Höhe
+      if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
       if (!o.self && def.trDmg) d *= def.trDmg; // Arenaleiter Mastrich: Attacken mit Rückstoß
+      if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
+      if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
       if (def.ringCut) d *= def.ringCut; // Feenringe um den Angreifer
+      if (!o.self && a.st && a.st.tired > t) d *= TIRED; // von Taras Fee-Attacke getroffen
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (o.area && b.item === 'areaguard') d *= AREA_CUT; // Flächenschutz
       d *= shieldCut(b, t);
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
-      this.hurt(b, d, crit ? 'crit' : 'hit', a);
+      const had = b.hp + (b.barrier || 0); this.hurt(b, d, crit ? 'crit' : 'hit', a);
+      if (!o.self && !o.pop && a !== b) { // Fähigkeiten der Top 4 bei Treffern
+        if (a.leech && a.alive && (def.k || a.k) === 'water') { const q = (a.leechQ || 0) + Math.max(0, had - b.hp - (b.barrier || 0)) * a.leech, h = Math.floor(q + 1e-9); a.leechQ = q - h; if (h) this.heal(a, h); } // Narcisse (Bruchteile sammeln sich an)
+        this.lateHit(a, b, def);
+        if (a.weaken && (def.k || a.k) === 'fairy' && b.alive && !this.magOn(b)) { if (!(b.st.tired > t)) this.events.push({ e: 'tired', f: b, t, x: b.x, y: b.y }); b.st.tired = Math.max(b.st.tired || 0, t + fxDur(b, a.weaken)); } // Tara
+      }
       if (!o.self && o.fx) this.typeEffect(a, b, d, o.fx, def.k || a.k, def.typeP);
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b);
       if (!o.self && def.confuse && b.alive && !this.magOn(b)) b.st.conf = true; // Sanftkuss: verwirrt immer
@@ -1940,17 +2004,36 @@
         if (g) { a.chainCast = a.castN; this.pending.push({ at: t + 0.15, a, b: g, def: BONUS_CHAIN, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: 1, uy: 0 }); }
       }
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
+      if (b.item === 'bait' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && !this.magOn(a)) this.slow(null, a, BAIT_SLOW); // Klebeköder
       return d;
     }
     // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
     cleanse(a, n, range) {
-      const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || (f.st.fear && f.st.fear.until > t) || f.st.conf;
+      const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || f.st.tired > t || (f.st.fear && f.st.fear.until > t) || f.st.conf;
       const own = this.alive().filter(f => (f === a || (this.sides && f.team === a.team)) && dist(f, a) <= range && bad(f));
       own.sort((f, g) => dist(f, a) - dist(g, a));
       for (const f of own.slice(0, n)) {
-        f.st.burn = null; f.st.poison = null; f.st.fear = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.conf = false;
+        f.st.burn = null; f.st.poison = null; f.st.fear = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.tired = 0; f.st.conf = false;
         this.events.push({ e: 'cleanse', f, t, x: f.x, y: f.y });
       }
+    }
+    // Fluchtknopf: von mehreren freien Stellen die, die am weitesten weg ist, von hier und von den Gegnern. Nicht im Boden, in der Luft oder schwebend
+    eject(f) {
+      const t = this.t; if (f.sh || f.hole || f.hop || f.liftUntil > t || f.flyUntil > t || f.busyUntil > t) return;
+      const foes = this.foesOf(f); let b = null, q = -1;
+      for (let i = 0; i < 24; i++) { const [x, y] = this.randomSpot(12), v = Math.hypot(x - f.x, y - f.y) + 0.5 * foes.reduce((m, o) => Math.min(m, Math.hypot(x - o.x, y - o.y)), 200); if (v > q) { q = v; b = [x, y]; } }
+      f.ejected = true; this.events.push({ e: 'eject', f, x0: f.x, y0: f.y, x1: b[0], y1: b[1], t });
+      [f.x, f.y] = b; f.kb = null; f.dash = null; f.cell = null; f.track = 0; f.flee = null; f.retgt = 0; for (const o of foes) if (o.tgt === f && !o.taunt) o.retgt = 0; // Gegner suchen sich neu ein Ziel
+    }
+    // Hyperheiler (Traineritem, f.cures = Aufladungen zu Kampfbeginn): alle 10 s das eigene Pokémon mit dem schlimmsten Zustand. Trifft es niemanden, wartet er
+    autoCure() {
+      const t = this.t, own = this.alive().filter(f => f.cures > this.cureN && !f.sh); let b = null, w = 9;
+      for (const f of own) {
+        const q = f.st, i = [q.stun > t, q.fear && q.fear.until > t, q.poison && q.poison.until > t, q.burn && q.burn.until > t, q.conf, q.para > t, q.root > t, q.slow > t + 1].findIndex(Boolean); // Sumpf (0,6 s, solange man darin steht) zählt nicht
+        if (i >= 0 && (i < w || (i === w && f.hp / f.maxHp < b.hp / b.maxHp))) { b = f; w = i; }
+      }
+      if (!b) return;
+      this.cureN++; this.cureAt = t + CURE_EVERY; this.events.push({ e: 'tonic', k: 'cure', f: b, t }); this.cleanse(b, 1, 1); b.st.frost = b.st.iced = 0;
     }
     // Lebenstau: sich selbst und das nächste andere eigene Pokémon mit einem Zustand von je einem Zustand befreien. Reihenfolge: der schlimmste zuerst
     cleanseOne(a, range) {
@@ -2039,11 +2122,12 @@
       if (p.treeHit) { // umgestürzter Baum: 20 % der max. KP Schaden und 0,5 s betäubt, egal welches Team
         const t = this.t;
         for (const f of this.alive()) {
-          const along = (f.x - p.x) * p.dir; if (along < -4 || along > TREE_LEN || Math.abs(f.y - p.y) > 11) continue;
+          const along = (f.x - p.x) * p.dir; if (along < -4 || along > (p.tower ? TOWER_LEN : p.len || TREE_LEN) || Math.abs(f.y - p.y) > (p.tower ? 13 : 11)) continue;
           const dmg = Math.max(1, Math.round(f.maxHp * TREE_DMG)); this.hurt(f, dmg, 'tree', null);
           if (f.alive) { f.st.stun = Math.max(f.st.stun || 0, t + TREE_STUN); f.st.root = Math.max(f.st.root || 0, t + TREE_STUN); f.kb = null; f.dash = null; }
         }
-        this.events.push({ e: 'treeland', x: p.x + p.dir * TREE_LEN * 0.6, y: p.y, t, stone: !!p.stone, shroom: !!p.shroom });
+        this.events.push({ e: 'treeland', x: p.x + p.dir * TREE_LEN * 0.6, y: p.y, t, stone: !!p.stone, ice: !!p.ice, wood: !!p.wood, shroom: !!p.shroom, tower: !!p.tower });
+        if (p.tower && this.env) this.env.towerDown(p);
         return;
       }
       const { a, b, def: d } = p, t = this.t;
@@ -2064,12 +2148,12 @@
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
         if (b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return; }
-        let dmg = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b);
+        let dmg = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b); if (a.st && a.st.tired > t) dmg *= TIRED;
         dmg = Math.max(1, Math.round(dmg));
         this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
         this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
         this.hurt(b, dmg, 'hit', a);
-        if (b.alive) this.typeEffect(a, b, dmg, 1, 'psychic');
+        if (b.alive) this.typeEffect(a, b, dmg, 1, 'psychic'); this.lateHit(a, b, d);
         return;
       }
       if (p.sub) { // einzelner Einschlag eines Regens
@@ -2096,10 +2180,14 @@
       let hits = 0;
       switch (d.arch) {
         case 'proj': {
-          const rock = this.rocks.find(o => { const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
+          const rock = this.rocks.find(o => { if (o.low) return false; /* niedrig (Brunnen): Geschosse fliegen darüber */ const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); if (this.env) { this.env.touch(d.k || a.k, rock.x, rock.y, 4, a, d); if (rock.mirror) this.env.mirror(rock, a, d, a.dmg * (d.mult ?? 1)); } this.hitObst(rock, a.dmg, a, d.k || a.k); return; }
           if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
+          if (this.parry(b, p)) { // Poppy
+            const l = Math.hypot(p.x - p.ax, p.y - p.ay) || 1, ux = (p.x - p.ax) / l, uy = (p.y - p.ay) / l, x = b.x - ux * 6, y = b.y - uy * 6, s = { free: true, a, def: d, k: d.k || p.k, x, y, ox: p.ax, oy: p.ay, ux, uy, t0: t, dmg: a.dmg * (d.mult ?? 1), sp: d.pspeed || PSPEED[d.k || p.k] || 150, left: 260 };
+            this.bounced(s, b, this.backTo(x, y, a), 1); this.shots.push(s); return;
+          }
           const shot = d.volley && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d; // Rasierblatt: jedes Blatt würfelt selbst, die Abklingzeit sinkt je Einsatz nur einmal
           const hd = this.hitUnit(a, b, a.dmg * (d.mult ?? 1), shot, { fx: 1 }); hits = 1;
           if (d.stun && hd > 0 && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); if (!this.flung(b)) b.kb = null; b.dash = null; } // betäubt (z. B. Steinwurf)
@@ -2132,8 +2220,8 @@
             this.hitUnit(a, f, base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (F && F.mir) { // abgeprallt: Reststrecke, gehört jetzt der Blase
-            const dir = this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.f.mir.d.bounce; this.mirHit(F.f, x2, y2);
-            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: Math.max(50, full - len), base: base * bn, bent: (p.bent || 0) + 1 });
+            const dir = F.par ? this.backTo(x2, y2, a) : this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.par ? 1 : F.f.mir.d.bounce; if (F.par) this.parried(F.f); else this.mirHit(F.f, x2, y2);
+            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: F.par ? full : Math.max(50, full - len), base: base * bn, bent: (p.bent || 0) + 1 });
           } else if (F) { const l = Math.hypot(F.f.x - x2, F.f.y - y2) || 1; this.pending.push({ at: t, a, b: F.f, def: d, k: pk, ax: x2, ay: y2, ux: (F.f.x - x2) / l, uy: (F.f.y - y2) / l, x: F.f.x, y: F.f.y, len: l + 6, base, bent: (p.bent || 0) + 1, mag: true, skip: F.hit }); }
           if (!hits && !F && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           if (d.cleanse && !p.bent) this.cleanse(a, d.cleanse, d.range || 90);
@@ -2200,7 +2288,7 @@
         }
         case 'volcano': {
           const x = p.x, y = p.y;
-          this.rocks.push({ x, y, r: 12, t0: t, until: t + d.dur, kind: 'volcano' });
+          this.rocks.push({ x, y, r: 12 * (d.big || 1), t0: t, until: t + d.dur, kind: 'volcano', big: d.big });
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
@@ -2215,7 +2303,7 @@
               if (f || Math.hypot(bx - wx, by - wy) < 1) break;
             }
             const t0 = t + 0.2 + i * gap, at = t0 + d.fall;
-            this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26, x: bx, y: by, t0, t1: at });
+            this.events.push({ e: 'drop', def: d, k: a.k, drop: 'lava', sx: x, sy: y - 26 * (d.big || 1), x: bx, y: by, t0, t1: at });
             this.pending.push({ sub: true, at, a, def: d, x: bx, y: by, mult: d.bomb, knock: 6, vis: 'boom' });
           }
           const lz = { ...d, arch: 'zone', dur: d.dur - 0.4, tick: 0.5, mult: d.lava, vis: 'zLava', under: true, knock: 0 };
@@ -2342,10 +2430,11 @@
     }
     hurt(b, d, kind, a) {
       if (!b.alive || b.sh) return;
-      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
+      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
+      else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
-      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 3; this.events.push({ e: 'focus', f: b, t: this.t }); }
+      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 2; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
@@ -2358,6 +2447,7 @@
       this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
+      if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
         b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = b.elite ? eliteSt(b, this) : {}; b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
@@ -2366,6 +2456,7 @@
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
@@ -2376,7 +2467,7 @@
         else if (!this.alive().some(f => f.team === b.team)) this.refill.push({ pair: true, at: this.t + 0.9 }); // erst wenn beide Partner besiegt sind
       }
     }
-    // Beeren: Itemplatz (item) und eigener Beerenplatz (berry, eingesammelt). Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
+    // Beeren: eigener Beerenplatz (berry); auf dem Itemplatz (item) nur noch in älteren Runs. Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
     nibble(f) {
       if (!f.item && !f.berry) return;
       for (const s of ['item', 'berry']) {
@@ -2582,6 +2673,10 @@
         } else if (ev.e === 'blink') { // Hinterhalt: Schattenrauch am Start und am Ziel
           this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
+        } else if (ev.e === 'eject') { // Fluchtknopf
+          for (const [x, y] of [[ev.x0, ev.y0], [ev.x1, ev.y1]]) this.burst(x, y - 12, 18, ['#ffffff', '#ff6a6a', '#ffd84a'], 55, 0.5, -20, 2); this.num(ev.x1, ev.y1 - 34, 'FLUCHT!', '#ff8a7a');
+        } else if (ev.e === 'smoke') { // Rauchball: Rauch, solange ihn niemand angreift
+          const A = this.center(ev.f); for (let i = 0; i < 7; i++) this.part(A.x + (Math.random() - 0.5) * 22, A.y + 6 - Math.random() * 16, (Math.random() - 0.5) * 12, -6 - Math.random() * 10, 0.7 + Math.random() * 0.4, ['#d8d4e0', '#a8a4b4', '#7c7888'][i % 3], 3);
         } else if (ev.e === 'blade') { // Klinge trifft und zerspringt
           this.burst(ev.x, ev.y - 12, ev.ice ? 14 : 9, ev.ice ? ['#ffffff', '#9fe7ff', '#3a8ab8'] : ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
         } else if (ev.e === 'ward') { // Zapfen fängt einen Angriff ab
@@ -2603,8 +2698,10 @@
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 14, ['#ffffff', '#c8ffb0', '#7ad84a', '#aef0ff'], 30, 0.6, -30); this.num(x, y - 30, 'GEREINIGT', '#a6f08a');
         } else if (ev.e === 'deflect') { this.burst(ev.x, ev.y - 14, 16, ['#ffffff', '#c8d0e0', '#8a95a8'], 60, 0.4, 60); this.num(ev.x, ev.y - 30, 'ABGEPRALLT', '#dfe6f4');
         } else if (ev.e === 'freeze') { this.burst(ev.x, ev.y - 14, 18, ['#ffffff', '#d4f6ff', '#7fdcff'], 32, 0.6, 30); this.num(ev.x, ev.y - 30, 'EINGEFROREN', '#9fe7ff');
+        } else if (ev.e === 'tired') { this.burst(ev.x, ev.y - 10, 12, ['#ffb3dc', '#f28bbd', '#8a5a78'], 26, 0.6, 40); this.num(ev.x, ev.y - 34, 'GESCHWÄCHT', '#ffb3dc');
         } else if (ev.e === 'lifted') { this.burst(ev.x, ev.y - 6, 14, ['#f5a3ff', '#d45bff', '#ffffff'], 26, 0.7, -40); this.num(ev.x, ev.y - 34, 'SCHWEBT', '#f5a3ff');
         } else if (ev.e === 'rescue') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 20, ['#ff9ac8', '#ffffff', '#6dff7a'], 34, 0.8, -40); this.num(A.x, A.y - 26, 'ERSTE HILFE!', '#ff9ac8');
+        } else if (ev.e === 'tonic') { const A = this.center(ev.f), po = ev.k === 'potion'; this.burst(A.x, A.y - 4, 20, po ? ['#ffb36a', '#ffffff', '#6dff7a'] : ['#ffe27a', '#ffffff', '#9af0d0'], 34, 0.8, -40); this.num(A.x, A.y - (po ? 26 : 44), po ? 'SUPERTRANK!' : 'HYPERHEILER!', po ? '#ffb36a' : '#ffe27a');
         } else if (ev.e === 'revive') { this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
         } else if (ev.e === 'burnJump') { // Funken fliegen vom besiegten zum nächsten Gegner
           for (let i = 0; i < 12; i++) { const T = 0.25 + Math.random() * 0.2, sx = ev.x0 + (Math.random() - 0.5) * 12, sy = ev.y0 - 12 + (Math.random() - 0.5) * 12; this.part(sx, sy, (ev.x - sx) / T, (ev.y - 12 - sy) / T, T, ['#ff9a3c', '#ffd04d', '#ff5a1a'][i % 3], i % 3 ? 2 : 1); }
@@ -2618,16 +2715,16 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'spore' || ev.kind === 'bite' ? '#ff9cf0' : ev.kind === 'stomp' || ev.kind === 'crash' ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'pitch', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'spore' || ev.kind === 'bite' ? '#ff9cf0' : ev.kind === 'stomp' || ev.kind === 'crash' ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
         } else if (ev.e === 'treefall') { // Baum kippt um
           this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
-          const stone = ev.o.kind === 'pillar', shr = ev.o.kind === 'gshroom';
-          this.burst(ev.o.x, ev.o.y - 4, 10, stone ? ['#b89a6a', '#d8c08a', '#8a7048'] : shr ? ['#ffe6ac', '#f6e0ff', '#a583cc'] : ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - 40, stone ? 'KRACH!' : 'TIMBER!', '#ffcc33');
+          const stone = ev.o.kind === 'pillar' || ev.o.kind === 'knight' || ev.o.kind === 'tower', shr = ev.o.kind === 'gshroom', eis = ev.o.kind === 'icepil', holz = ev.o.kind === 'mast';
+          this.burst(ev.o.x, ev.o.y - 4, 10, eis ? ['#ffffff', '#bfe6fa', '#6ab0dc'] : holz ? ['#c8a884', '#8a6a54', '#f0e4cc'] : stone ? ['#b89a6a', '#d8c08a', '#8a7048'] : shr ? ['#ffe6ac', '#f6e0ff', '#a583cc'] : ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - (ev.o.kind === 'tower' ? 62 : 40), stone || eis || holz ? 'KRACH!' : 'TIMBER!', '#ffcc33');
         } else if (ev.e === 'treeland') { // Baum schlägt auf
-          this.burst(ev.x, ev.y - 2, 22, ev.stone ? ['#b89a6a', '#d8c08a', '#8a7048', '#c8b890'] : ev.shroom ? ['#ffb0ec', '#ffe6ac', '#a8fff0', '#c89aff'] : ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
+          this.burst(ev.x, ev.y - 2, 22, ev.wood ? ['#c8a884', '#8a6a54', '#f0e4cc', '#d2a672'] : ev.ice ? ['#ffffff', '#d4f2ff', '#8cccf0', '#3a86bc'] : ev.stone ? ['#b89a6a', '#d8c08a', '#8a7048', '#c8b890'] : ev.shroom ? ['#ffb0ec', '#ffe6ac', '#a8fff0', '#c89aff'] : ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
         } else if (ev.e === 'break') { // Hindernis zerbricht
-          const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'], chest: ['#8a5a2a', '#ffd04d', '#5a3a1a'], barrel: ['#7a4e26', '#ff8a2a', '#3a2410'], bush: ['#2a7a2c', '#4aa03a', '#164a1a'], berrybush: ['#2a7a2c', '#ff4a5a', '#164a1a'], boulder: ['#6a5a4c', '#8a7864', '#2a221c'], rock: ['#6a6a76', '#a8a8b4', '#3a3a44'], sign: ['#c89858', '#5a3a1e', '#e0b878'], firecr: ['#ff6a1f', '#ffe36b', '#a8240f'], icecr: ['#9fe7ff', '#ffffff', '#3a8ab8'], boomcr: ['#ffe14d', '#ffffff', '#a87a10'], mirror: ['#8ad0f4', '#ffffff', '#ffd04d'], coil: ['#e8963a', '#7ad0ff', '#4a4a5a'], toxic: ['#a84ad8', '#4a9a44', '#c8f04a'], vine: ['#3a9a3a', '#7ad85a', '#5a3e22'], clam: ['#f0b0dc', '#b86aa8', '#ffffff'], stalag: ['#6a564c', '#8e7868', '#2a201c'], magnet: ['#32323e', '#c83a3a', '#3a6ae0'], rootgate: ['#7a5434', '#3a8a30', '#5e4c40'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], puff: ['#ffc4ec', '#fff4fc', '#d070c0'], snapper: ['#ff5a94', '#4cc084', '#ffe89a'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] }[ev.kind] || ['#888', '#aaa', '#555'];
-          this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); if (ev.kind !== 'puff') this.num(ev.x, ev.y - 30, 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
+          const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'], chest: ['#8a5a2a', '#ffd04d', '#5a3a1a'], barrel: ['#7a4e26', '#ff8a2a', '#3a2410'], bush: ['#2a7a2c', '#4aa03a', '#164a1a'], berrybush: ['#2a7a2c', '#ff4a5a', '#164a1a'], boulder: ['#6a5a4c', '#8a7864', '#2a221c'], rock: ['#6a6a76', '#a8a8b4', '#3a3a44'], sign: ['#c89858', '#5a3a1e', '#e0b878'], wall: ['#e8cfa4', '#b08a64', '#6c4e42', '#a8a860'], twall: ['#e8cfa4', '#b08a64', '#6c4e42'], cart: ['#c08a5c', '#8e5e3c', '#5c3a30'], hay: ['#ffe48a', '#e0b040', '#a87424'], dummy: ['#ffe48a', '#d09a4a', '#8e5e3c'], rack: ['#c08a5c', '#dfe6f4', '#8e5e3c'], crate: ['#d8a470', '#a06c44', '#5c3a34'], kettle: ['#2a2430', '#5a5468', '#ff9a3c'], stall: ['#3a6ad0', '#f4f0e4', '#d8a470'], barr: ['#d8a470', '#a06c44', '#5c3a34'], sacks: ['#e8d4a8', '#c8a878', '#f4e6c8'], pot: ['#d88a5a', '#a85a38', '#f0b88a'], armory: ['#8a94b4', '#d8a470', '#ffd95a'], firecr: ['#ff6a1f', '#ffe36b', '#a8240f'], icecr: ['#9fe7ff', '#ffffff', '#3a8ab8'], icepil: ['#ffffff', '#bfe6fa', '#6ab0dc'], cargo: ['#d8a470', '#a06c44', '#5c3a34'], ribs: ['#c8a884', '#8a6a54', '#4a3430'], mast: ['#c8a884', '#8a6a54', '#f0e4cc'], boat: ['#c87a54', '#e8d8b8', '#5c3a34'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], icespk: ['#ffffff', '#bfe6fa', '#4a90c4'], iceblk: ['#ffffff', '#d4f2ff', '#8cccf0'], frock: ['#ffffff', '#bfe6fa', '#7a8cac'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], boomcr: ['#ffe14d', '#ffffff', '#a87a10'], mirror: ['#8ad0f4', '#ffffff', '#ffd04d'], coil: ['#e8963a', '#7ad0ff', '#4a4a5a'], toxic: ['#a84ad8', '#4a9a44', '#c8f04a'], vine: ['#3a9a3a', '#7ad85a', '#5a3e22'], clam: ['#f0b0dc', '#b86aa8', '#ffffff'], stalag: ['#6a564c', '#8e7868', '#2a201c'], magnet: ['#32323e', '#c83a3a', '#3a6ae0'], rootgate: ['#7a5434', '#3a8a30', '#5e4c40'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], puff: ['#ffc4ec', '#fff4fc', '#d070c0'], snapper: ['#ff5a94', '#4cc084', '#ffe89a'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] }[ev.kind] || ['#888', '#aaa', '#555'];
+          this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); if (['hay', 'dummy', 'rack', 'crate', 'stall', 'barr', 'cargo', 'ribs', 'boat', 'cabin'].includes(ev.kind) && root.ArenaHD && root.ArenaHD.kit.truemmer) root.ArenaHD.kit.truemmer(this, ev.x, ev.y, 9, 0.9, 'holz'); if (ev.kind !== 'puff' && ev.kind !== 'icepil') this.num(ev.x, ev.y - 30, ['pot', 'icespk', 'iceblk', 'frock', 'icewin'].includes(ev.kind) ? 'KLIRR!' : 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
         } else if (ev.e === 'ohit') {
           if (Math.random() < 0.6) this.burst(ev.o.x, ev.o.y - 10, 4, ['#ffffff', '#bbbbbb'], 30, 0.3, 60);
         } else if (ev.e === 'focus') { // Items
@@ -2789,7 +2886,7 @@
       this.sinks = this.sinks.filter(f => !f.alive && t - f.koT < SWALLOW); { const sm = this.sm; this.sm = false; for (const f of this.sinks) this.drawSwallow(f, t); this.sm = sm; }
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
-        const q = Math.min(1, (t - f.t0) / TREE_FALL), ang = q * q * Math.PI / 2 * f.dir, fade = t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
+        const tw = f.o.kind === 'tower'; if (tw && t - f.t0 > TOWER_FALL) continue; /* liegt jetzt als Hindernis da */ const q = Math.min(1, (t - f.t0) / (tw ? TOWER_FALL : TREE_FALL)), ang = (tw ? q * q * q : q * q) * Math.PI / 2 * f.dir, fade = !tw && t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
         g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); { const sm = this.sm; this.sm = false; this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); this.sm = sm; } g.restore();
       }
       for (const c of this.flocks) { // Krähenschwarm: Vögel ziehen Kreise über dem Ziel, fliegen am Ende davon
@@ -3028,6 +3125,7 @@
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.item === 'bond' && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
       if (f.alive && f.st.fear && f.st.fear.until > t && FX()) PT().scared(this, x, y, FW, FH, t);
       if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren
@@ -3325,12 +3423,15 @@
       root.ArenaHD3.fels(this, o, t);
     }
     // Vulkankegel: h = Höhe (0…26), heat = Glut im Krater (0…1)
-    drawCone(x, y, h, t, heat) { PT().cone(this, x, y, h, t, heat); }
+    drawCone(x, y, h, t, heat, B = 1) { // B: Größe (Marcs Groudon 1,3)
+      if (B === 1) return PT().cone(this, x, y, h, t, heat);
+      const g = this.ctx; g.save(); g.translate(x, y); g.scale(B, B); g.translate(-x, -y); PT().cone(this, x, y, h, t, heat); g.restore();
+    }
     drawVolcano(o, t) {
-      const age = t - o.t0, left = o.until - t, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
+      const age = t - o.t0, left = o.until - t, B = o.big || 1, h = 26 * Math.min(1, left / 0.5), heat = Math.min(1, left / 1.2);
       const sx = left < 0.5 ? Math.round(Math.sin(t * 60)) : 0;
-      this.drawCone(o.x + sx, o.y, h, t, heat);
-      const top = o.y - h - 2;
+      this.drawCone(o.x + sx, o.y, h, t, heat, B);
+      const top = o.y - h * B - 2;
       if (heat > 0.2 && Math.random() < 0.5) this.part(o.x + (Math.random() - 0.5) * 6, top, (Math.random() - 0.5) * 30, -40 - Math.random() * 50, 0.6, ['#ffb02e', '#ff6a1f', '#fff36b'][Math.floor(Math.random() * 3)], 1, 120);
       if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.5 ? '#4a4048' : '#6a6070', 2, -4); // Rauch
       if (age < 0.25) { const g = this.ctx; g.globalAlpha = 0.6 * (1 - age / 0.25); this.disc(o.x, top, 10, '#fff36b', 6); g.globalAlpha = 1; }

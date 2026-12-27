@@ -81,7 +81,7 @@
   const shrub = (c, x, y, s, pal, i = 0) => { mist(c, x + 2.4 * s, y + 0.4 * s, 14 * s, 5 * s, '#0a302c', 0.6); set(c, bushStamp(pal, i % 3), x, y, s, i % 2 ? -1 : 1); };
 
   // Felsen: gerundet, drei Flächen, Lichtkante
-  const ROCK = { grey: ['#e6e8ee', '#b4b8c8', '#848aa2', '#54587a', '#33344e'], warm: ['#f2dcb8', '#c8a67e', '#9a785a', '#6c4e42', '#443030'], dark: ['#8a7a7c', '#5c4c52', '#3e3038', '#281e26', '#161018'], ice: ['#ffffff', '#dcecf8', '#a8c8e6', '#7898c8', '#5470a8'], violet: ['#c8bce0', '#8e80b4', '#625688', '#40365e', '#241e3a'], moss: ['#d8dcc0', '#a2a88c', '#747c68', '#4c5448', '#2c3430'] };
+  const ROCK = { grey: ['#e6e8ee', '#b4b8c8', '#848aa2', '#54587a', '#33344e'], warm: ['#f2dcb8', '#c8a67e', '#9a785a', '#6c4e42', '#443030'], dark: ['#8a7a7c', '#5c4c52', '#3e3038', '#281e26', '#161018'], ice: ['#ffffff', '#dcecf8', '#a8c8e6', '#7898c8', '#5470a8'], violet: ['#c8bce0', '#8e80b4', '#625688', '#40365e', '#241e3a'], moss: ['#d8dcc0', '#a2a88c', '#747c68', '#4c5448', '#2c3430'], kalt: ['#cfdff0', '#93a9c6', '#61779a', '#3d5074', '#22304e'] };
   function stoneArt(c, x, y, r, seed, P = ROCK.grey, o = {}) {
     const q = rng(seed), n = 10, hh = o.h || 0.78, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU - 0.3, k = r * (0.9 + q() * 0.2); return [x + cos(a) * k * (sin(a) > 0 ? 1.04 : 0.94), y - r * hh * 0.62 + sin(a) * k * hh * (sin(a) > 0 ? 0.72 : 1)]; }), S = round(p, 2);
     if (o.sh !== false) oval(c, x + r * 0.3, y + r * 0.08, r * 1.16, r * 0.4, o.shc || 'rgba(14,30,50,0.34)');
@@ -103,7 +103,7 @@
   const vignette = (c, V, col, a, k = 0.62) => { const x = V.x + V.w / 2, y = V.y + V.h / 2; c.save(); c.translate(x, y); c.scale(1, V.h / V.w); c.fillStyle = rad(c, 0, 0, V.w * k * 0.72, 0, 0, V.w * k * 1.24, [0, A(col, 0)], [1, A(col, a)]); c.fillRect(-V.w / 2, -V.w / 2, V.w, V.w); c.restore(); };
   const rays = (c, V, L, col = '#fff6c0') => { const h = V.h * 0.86, m = canvas(V.w + 120, h, 0.5), q = m.c; for (const [x, w, s, a] of L) for (let i = 0; i < 7; i++) { const e = i / 7 * w * 0.5, k = 1 + 1.3 * e / w; q.fillStyle = A(col, a / 4.6); q.beginPath(); q.moveTo(x - V.x + e, 0); q.lineTo(x - V.x + w - e, 0); q.lineTo(x - V.x + s + w * 2.3 - e * 2.3 * k, h); q.lineTo(x - V.x + s + e * 2.3 * k, h); q.closePath(); q.fill(); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = lin(q, 0, 0, 0, h, [0, '#000'], [0.5, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0)']); q.fillRect(0, 0, V.w + 120, h); c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.drawImage(m.cv, V.x, V.y, V.w + 120, h); c.restore(); };
   const begin = (V, W = V.w, Hh = V.h) => { const { cv, c } = canvas(W, Hh, BS); c.translate(-V.x, -V.y); return [cv, c]; };
-  const arena = (id, fn) => { PAINT[id] = (V, bk) => { BS = bk || 4; const [cv, c] = begin(V); fn(c, V, rng(id.length * 97 + id.charCodeAt(0))); return cv; }; };
+  const arena = (id, fn) => { PAINT[id] = (V, bk) => { BS = bk || 4; const [cv, c] = begin(V); fn(c, V, rng(id.length * 97 + id.charCodeAt(0)), BS); return cv; }; };
   const nah = (F, gs) => { const S = gs.map(g => growShape(F, g).p); return (x, y) => S.reduce((s, p) => s + (inP(p, x, y) ? 1 : 0), 0) / S.length; }; // 0–1: wie weit innen, für weiche Farbübergänge
   const inFeet = (id, x, y, g = 0) => { const f = ARENAS[id].feet; if (f.e) return Math.hypot((x - f.e[0]) / (f.e[2] + g), (y - f.e[1]) / (f.e[3] + g)) < 1; return inP(g ? growShape(f, g).p : f.p, x, y); };
 
@@ -489,5 +489,5 @@
   });
   const box2 = (c, x, y, w, h, P) => { c.fillStyle = lin(c, 0, y, 0, y + h, [0, P[0]], [0.4, P[1]], [1, P[2]]); c.beginPath(); c.roundRect(x, y, w, h, 1); c.fill(); };
   // Bausteine für arena-hd3.js
-  root.ArenaHD2 = { ROCK, CR, LEAF, TG, treeArt, bushArt, pineArt, palmArt, stoneArt, druse, cry, box, poly, column, grab, kahl, star5, clump, lf, trace, round, wob, ell, dens, fringe, field, ramp, hexes, fbm, cells, lowerEdge, lavaSea, sprig, banner, bowlArt, cloud, arenas: Object.keys(PAINT) };
+  root.ArenaHD2 = { arena, turf, patch, tiles, tree, shrub, flower, foliage, rays, vignette, hills, skyTo, road, inP, SPRIG, steps, ROCK, CR, LEAF, TG, treeArt, bushArt, pineArt, palmArt, stoneArt, druse, cry, box, poly, column, grab, kahl, star5, clump, lf, trace, round, wob, ell, dens, fringe, field, ramp, hexes, fbm, cells, lowerEdge, lavaSea, sprig, banner, bowlArt, cloud, arenas: Object.keys(PAINT) };
 })(typeof self !== 'undefined' ? self : this);

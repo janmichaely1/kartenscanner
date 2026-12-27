@@ -69,6 +69,9 @@ vec3 fx(vec2 p,vec2 uv){float n=fbm(p*2.+T*.07);vec3 c=mix(A*.34,B*.34,smoothste
     party: `vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
 vec3 fx(vec2 p,vec2 uv){vec3 c=mix(vec3(.16,.04,.24),vec3(.02,.01,.06),smoothstep(.1,1.2,length(p)));for(int i=0;i<4;i++){float k=float(i);vec2 o=vec2(-.75+k*.5,1.);vec2 d=p-o;float a=atan(d.x,-d.y)-.36*sin(T*(.5+k*.13)+k*1.9)+o.x*.45;float l=length(d);c+=(hue(k*.27+.02)*.7+.3)*smoothstep(.17,.0,abs(a))*exp(-l*.62)*(.55+.45*vn(vec2(a*14.,l*3.-T*.3)))*.95;}
 for(int i=0;i<3;i++){float k=float(i),sc=4.+k*2.6;vec2 g=p*sc;g.y+=T*(1.3+k*.6);g.x+=.25*sin(T*.9+g.y*.6+k);vec2 id=floor(g),f=fract(g)-.5;float h=h2(id+k*11.);f-=(vec2(h2(id+2.),h2(id+4.))-.5)*.4;f*=rot(T*(h*5.-3.5)+h*30.);f.y*=1.4+1.1*sin(T*4.+h*40.);float b=max(abs(f.x)-.13,abs(f.y)-.075);c+=step(.6,h)*smoothstep(.02,-.01,b)*(hue(h2(id+9.))*.75+.25)*(1.-k*.22);}return c;}`,
+    // Glücksautomat: Spielhalle bei Nacht, Neongitter am Boden, Lampen im Dunst
+    slot: `vec3 fx(vec2 p,vec2 uv){float hz=-.34;vec3 c=mix(vec3(.13,.02,.2),vec3(.018,.008,.055),smoothstep(-.3,.95,p.y));float d=hz-p.y;if(d>0.){float z=.16/(d+.015);vec2 g=vec2(p.x*z*3.2,z*2.4+T*.55);vec2 f=abs(fract(g)-.5);float w=.02+.012*z;float l=smoothstep(w,0.,.5-f.x)+smoothstep(w*1.6,0.,.5-f.y);c+=mix(A,B,.5+.5*sin(p.x*2.+T*.4))*l*smoothstep(3.6,.4,z)*.6;c+=A*.10*exp(-d*3.);}c+=mix(A,B,.5+.5*sin(p.x*1.6-T*.3))*exp(-abs(p.y-hz)*16.)*.55;
+c+=A*bokeh(p,2.6,.05,1.)*.34*step(hz,p.y)+B*bokeh(p+3.,4.2,.08,5.)*.26*step(hz,p.y);c+=mix(A,vec3(1),.3)*rays(p,3.,.14)*exp(-length(p)*1.5)*.75;return c+vec3(1.,.9,.7)*glint(p,6.,.1,3.)*.7;}`,
     // Fund: goldenes Licht bricht von oben ein, Staub steigt
     gold: `vec3 fx(vec2 p,vec2 uv){vec3 c=mix(A*.38,vec3(.03,.018,.01),smoothstep(0.,1.1,length(p)));vec2 q=p-vec2(.1,1.35);float a=atan(q.x,-q.y);float s=pow(vn(vec2(a*13.,T*.18))*.65+vn(vec2(a*31.,T*.26+4.))*.5,2.2);c+=vec3(1.,.86,.5)*s*smoothstep(.62,.0,abs(a+.05))*1.15;c+=vec3(1.,.8,.4)*rays(p,3.4,.2)*exp(-length(p)*2.4)*1.1;c+=A*fbm(p*3.-T*.1)*.12;return c+vec3(1.,.9,.6)*(dots(p,8.,.45,.06,1.)+dots(p,14.,.7,.07,5.)*.8+glint(p,5.,.15,2.)*1.1);}`,
     // Booster: buntes Licht dringt aus dem Pack
@@ -128,6 +131,11 @@ vec4 item(vec2 q){if(dot(q,q)>1.5)return vec4(0);vec3 ro=vec3(0,0,5.),rd=normali
 float px=1.6/I;if(d>.01)return vec4(mix(A,vec3(1),.3)*(.16*exp(-mn*5.)+.10*exp(-mn*22.))*smoothstep(1.22,.7,length(q)),0.);vec3 p=ro+rd*t;vec2 e=vec2(.0025,-.0025);vec3 n=normalize(e.xyy*iMap(p+e.xyy)+e.yyx*iMap(p+e.yyx)+e.yxy*iMap(p+e.yxy)+e.xxx*iMap(p+e.xxx));
 float me=0.,ro2=.0;vec3 al=iMat(p,n,me,ro2);vec3 L=normalize(vec3(-.5,.75,.6));float df=max(dot(n,L),0.),ao=clamp(iMap(p+n*.14)/.14,0.,1.)*.6+.4;float fr=pow(1.-max(dot(n,-rd),0.),4.);
 vec3 c=al*(1.-me)*(df*1.15+.30+.25*n.y)*ao+al*(1.-me)*A*.35*max(-n.y,0.)+al*me*(.16+.34*df)*ao;c+=iEnv(reflect(rd,n))*mix(vec3(.05+.75*fr)*(1.-ro2),al*(1.+fr),me)*mix(ao,1.,.3);c+=mix(A,vec3(1),.3)*fr*.8;return vec4(c,1);}`;
+  // Sprühflasche: bauchiger Körper mit Etikett, Hals, Kopf mit Düse und Abzug
+  const SPRAY = `vec3 iR(vec3 p){p.xy=rot(.10+.05*sin(T*.9))*p.xy;p.yz=rot(.14)*p.yz;p.xz=rot(-.35+.40*sin(T*.7))*p.xz;return p;}
+float iBx(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+float iMap(vec3 w){vec3 p=iR(w)+vec3(.04,.02,0);vec2 z=vec2(BODY);vec3 e=p-vec3(0,-.92+z.y,0);float r=z.x*(1.-.28*smoothstep(.0,z.y,e.y));vec2 d=vec2(length(e.xz*vec2(1.,1.25))-r+.12,abs(e.y)-z.y+.12);float b=length(max(d,0.))+min(max(d.x,d.y),0.)-.12;float tp=-.92+2.*z.y;float k=max(length(p.xz)-.17,abs(p.y-tp-.06)-.10);vec3 h=p-vec3(-.06,tp+.27,0);float c=iBx(h,vec3(.31,.13,.17),.07);c=min(c,iBx(h-vec3(-.36,.03,0),vec3(.10,.06,.07),.03));vec3 g=h-vec3(-.20,-.22,0);g.xy=rot(-.35)*g.xy;c=min(c,iBx(g,vec3(.04,.14,.07),.03));return min(min(b,k),c)*.8;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(.04,.02,0);vec2 z=vec2(BODY);me=0.;ro=.1;float tp=-.92+2.*z.y;if(p.y>tp+.13||(p.y>tp-.02&&p.x<-.17))return CAP;if(p.y>tp-.02)return vec3(.86,.88,.92);vec2 q=p.xy-vec2(0,-.92+z.y*.82);vec3 c=A*(.80+.25*smoothstep(-.9,.2,p.y));if(abs(q.y)<z.y*.52){ro=.6;c=vec3(.98,.97,.94);if(p.z>0.){float s=MARK;c=mix(c,A*.85,smoothstep(.014,-.014,s));}if(abs(q.y)>z.y*.46)c=CAP;}return c;}`+'MARCH';
   const ITEM = {
     // Glaskugel mit dem Typ-Symbol darin
     energy: `float iS(vec2 u){return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?0.:texture2D(Y,u).r;}
@@ -159,6 +167,38 @@ float iMap(vec3 w){vec3 p=iR(w)+vec3(0,.10,0);float b=iBx(p,vec3(.60,.74,.17),.1
 vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(0,.10,0);me=0.;ro=.15;if(p.y>.76&&length(p.xz-vec2(.36,0))<.12){me=.7;return p.y>.87?B:vec3(.72,.76,.82);}vec2 q=p.xy-vec2(0,.19);
 if(p.z>.12&&p.z<.152&&abs(q.x)<.44&&abs(q.y)<.37){ro=.6;vec3 c=vec3(.01,.07,.09)+A*.10*step(.86,fract(q.y*14.));float y=fract(q.y*1.35-T*.45+.5)-.5;float v=abs(y/1.35+abs(q.x)*.75-.06);float m=smoothstep(.062,.045,v)*step(abs(q.x),.24)*smoothstep(.36,.26,abs(q.y));return c+B*m*1.7;}
 if(p.z>.172&&p.y<-.34)return p.x<-.15?vec3(1.,.30,.24):vec3(.05,.24,.24);return A*(.85+.15*smoothstep(-.7,.7,p.y));}`+'MARCH',
+    // Supertrank: Sprühflasche mit Abzug
+    potion: SPRAY.replace(/BODY/g, '.52,.52').replace(/CAP/g, 'vec3(.62,.30,.86)').replace('MARK', 'length(vec2(q.x,(q.y+.02-abs(q.x)*.75)*1.1))-.17'),
+    // Hyperheiler: dieselbe Flasche, höher und mit gelbem Kopf
+    cure: SPRAY.replace(/BODY/g, '.44,.60').replace(/CAP/g, 'vec3(.20,.62,.42)').replace('MARK', 'min(max(abs(q.x)-.21,abs(q.y)-.065),max(abs(q.x)-.065,abs(q.y)-.21))'),
+    // Itemradar: Handgerät, auf dem runden Schirm kreist der Suchstrahl
+    radar: `vec3 iR(vec3 p){p.xz=rot(.45*sin(T*.7))*p.xz;p.yz=rot(-.16+.10*sin(T*.53+1.))*p.yz;return p;}
+float iBx(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+float iMap(vec3 w){vec3 p=iR(w)+vec3(0,.04,0);float c=length(p.xy-vec2(0,.20));float b=max(length(max(vec2(c-.60,abs(p.z)-.10),0.))-.06,-9.);b=min(b,iBx(p-vec3(0,-.58,0),vec3(.27,.36,.13),.10));b=max(b,-max(c-.50,.10-p.z));float s=max(c-.51,abs(p.z-.085)-.02);float k=length((p-vec3(0,-.62,.13))*vec3(1,1,1.4))-.115;float a=min(max(length(p.xz-vec2(.40,0))-.032,abs(p.y-.80)-.16),length(p-vec3(.40,.98,0))-.075);return min(min(b,s),min(k,a))*.85;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(0,.04,0);me=0.;ro=.2;vec2 q=p.xy-vec2(0,.20);float c=length(q);if(p.y>.70&&length(p.xz-vec2(.40,0))<.10){me=.6;return p.y>.89?vec3(1.,.35,.25):vec3(.75,.80,.85);}
+if(c<.505&&p.z>.06&&p.z<.13){ro=.7;float a=atan(q.y,q.x),s=fract((a+T*2.2)/6.2832);vec3 o=vec3(.005,.07,.08)+A*.10;o+=B*.55*smoothstep(.014,.0,abs(fract(c*6.)-.5)/6.);o+=B*.35*smoothstep(.010,.0,min(abs(q.x),abs(q.y)));o+=mix(A,B,.4)*pow(1.-s,5.)*1.1;for(int i=0;i<3;i++){float k=float(i),b=k*2.3+.6;vec2 z=vec2(cos(b),sin(b))*(.20+.09*k);float h=fract((atan(z.y,z.x)+T*2.2)/6.2832);o+=vec3(1.,.85,.30)*smoothstep(.045,.02,length(q-z))*pow(1.-h,1.6)*2.2;}return o;}
+if(length(p.xy-vec2(0,-.62))<.125&&p.z>.12)return vec3(1.,.42,.22);if(c<.56&&p.z>.10&&p.y>-.35)return vec3(.92,.96,1.);return A*(.70+.2*smoothstep(-.8,.8,p.y));}`+'MARCH',
+    // Premium Power Pro: Trinkflasche mit Blitz
+    power: `vec3 iR(vec3 p){p.xy=rot(-.16+.05*sin(T*.9))*p.xy;p.yz=rot(.16)*p.yz;p.xz=rot(.45*sin(T*.7))*p.xz;return p;}
+float iZ(vec2 q){float y=q.y+.05;return max(max(y*.55-.18-q.x,q.x-.05-y*.12),abs(q.y-.14)-.19);}
+float iCy(vec3 p,float r,float h,float k){vec2 d=vec2(length(p.xz)-r+k,abs(p.y)-h+k);return length(max(d,0.))+min(max(d.x,d.y),0.)-k;}
+float iMap(vec3 w){vec3 p=iR(w);float r=.42-.05*smoothstep(.16,.0,abs(p.y-.12));float b=iCy(p-vec3(0,-.20,0),r,.70,.09);float c=iCy(p-vec3(0,.60,0),.36-.006*step(.5,fract(atan(p.z,p.x)*6.4)),.13,.04);float t=iCy(p-vec3(0,.82,0),.14,.12,.05);return min(min(b,c),t)*.8;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.1;if(p.y>.725)return vec3(1.,.97,.92);if(p.y>.485)return vec3(.13,.13,.17);if(p.y>.22||p.y<-.72)return mix(A,vec3(1),.12);float a=atan(p.x,p.z);vec2 q=vec2(a*.42,p.y+.25);ro=.5;vec3 c=mix(vec3(.10,.10,.14),vec3(.20,.18,.24),smoothstep(-.4,.4,q.y));c=mix(c,A,smoothstep(.02,.0,abs(abs(q.y)-.43)-.025));float s=min(iZ(q),iZ(-q));return mix(c,mix(B,A,.25)*1.25,smoothstep(.014,-.014,s));}`+'MARCH',
+    // Glückshelm: goldener Helm mit Kamm und vierblättrigem Kleeblatt
+    helm: `vec3 iR(vec3 p){p.xz=rot(.50*sin(T*.7))*p.xz;p.yz=rot(.20+.06*sin(T*.53+1.))*p.yz;p.xy=rot(.07*sin(T*.9))*p.xy;return p;}
+float iK(vec2 q){q=abs(q);return length(q-vec2(.125))-.130;}
+float iMap(vec3 w){vec3 p=iR(w)+vec3(0,.22,0);float d=length(p*vec3(1,.92,1))-.72;d=max(abs(d+.03)-.035,-p.y);vec2 b=vec2(length(p.xz)-.80,p.y-.0);float r=length(max(abs(b)-vec2(.13,.045),0.))-.035;vec2 c=vec2(length(p.yz*vec2(.92,1.))-.76,p.x);float k=max(length(max(abs(c)-vec2(.10,.045),0.))-.03,-p.y+.05);float e=length(p*vec3(1,.92,1));float l=max(iK(p.xy-vec2(0,.36)),abs(e-.735)-.045);l=max(l,-p.z);k=max(k,min(p.z,.60-p.y));return min(min(d,r),min(k,l))*.7;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(0,.22,0);me=.75;ro=.1;float e=length(p*vec3(1,.92,1));if(p.z>0.&&iK(p.xy-vec2(0,.36))<.012&&e>.725){me=.1;ro=.2;return mix(vec3(.06,.42,.14),vec3(.25,.85,.32),smoothstep(0.,.17,length(abs(p.xy-vec2(0,.36))-vec2(0.))));}if(abs(p.x)<.085&&e>.735&&p.y>.10&&min(p.z,.60-p.y)<.01){me=.1;ro=.3;return vec3(.88,.20,.16);}if(p.y<.09&&length(p.xz)>.66)return vec3(.95,.58,.12);return mix(vec3(1.,.66,.16),vec3(1.,.86,.42),smoothstep(0.,.8,p.y));}`+'MARCH',
+    // Regenbogenorden: goldene Medaille mit sechs Farbfeldern und Perle
+    rainbow: `vec3 iR(vec3 p){p.xz=rot(.60*sin(T*.8))*p.xz;p.yz=rot(-.10+.14*sin(T*.57+1.))*p.yz;return p;}
+float iMap(vec3 w){vec3 p=iR(w);float r=length(p.xy),a=atan(p.y,p.x);float R=.88+.035*cos(a*12.);vec2 d=vec2(r-R,abs(p.z)-.10);float b=length(max(d+.04,0.))+min(max(d.x,d.y)+.04,0.)-.04;b=max(b,-max(abs(r-.52)-.235,.055-p.z));float g=max(abs(r-.52)-.22,abs(p.z-.05)-.035);float s=abs(sin(a*3.))*r;g=max(g,.022-s*.34);float c=length(p-vec3(0,0,.09))-.235;return min(min(b,g),c)*.75;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);float r=length(p.xy),a=atan(p.y,p.x);if(r<.25&&p.z>.0){me=.1;ro=0.;return vec3(1.,.96,.90);}if(r>.29&&r<.75&&p.z>.045&&p.z<.095&&abs(sin(a*3.))*r>.06){me=.25;ro=.05;float h=floor(a/1.0472+3.)/6.;return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.)*.92+.07;}me=.85;ro=.1;return vec3(1.,.76,.30);}`+'MARCH',
+    // Bonuskarte: Fächer aus vier Karten, die vorderste golden mit Plus
+    bonus: `vec3 iR(vec3 p){p.xz=rot(.40*sin(T*.7))*p.xz;p.yz=rot(-.12+.10*sin(T*.53+1.))*p.yz;return p;}
+float iBx(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+vec3 iC(vec3 p,float k){p.y+=.62;p.xy=rot((k-1.5)*(.27+.03*sin(T*1.1)))*p.xy;p.y-=.62;p.z-=(k-1.5)*.075;return p;}
+float iMap(vec3 w){vec3 p=iR(w)*1.06;p.y+=.02;float d=9.;for(int i=0;i<4;i++)d=min(d,iBx(iC(p,float(i)),vec3(.40,.57,.022),.02));return d*.8;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)*1.06;p.y+=.02;float m=9.,k=0.;vec3 q=p;for(int i=0;i<4;i++){vec3 c=iC(p,float(i));float d=iBx(c,vec3(.40,.57,.022),.02);if(d<m){m=d;k=float(i);q=c;}}me=.05;ro=.25;vec2 e=vec2(.40,.57)-abs(q.xy);float f=min(e.x,e.y);if(k>2.5){if(f<.05){me=.7;return vec3(1.,.74,.26);}float s=min(max(abs(q.x)-.21,abs(q.y)-.062),max(abs(q.x)-.062,abs(q.y)-.21));return mix(vec3(1.,.97,.86),vec3(.96,.58,.10),smoothstep(.01,-.01,s));}if(f<.045)return vec3(.93,.96,1.);vec3 c=mix(A*.45,A*1.05,smoothstep(-.6,.6,q.y+.25*k-.3));float r=length(q.xy);return mix(c,vec3(.95,.98,1.),smoothstep(.02,.0,abs(r-.17)-.02)*.8);}`+'MARCH',
     // Schillerpin: geschliffener Goldstern mit Edelstein
     pin: `vec3 iR(vec3 p){p.xz=rot(.65*sin(T*.8))*p.xz;p.yz=rot(.16*sin(T*.57+1.))*p.yz;return p;}
 float iSt(vec2 p,float r,float rf){const vec2 k1=vec2(.809016994375,-.587785252292),k2=vec2(-.809016994375,-.587785252292);p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
@@ -173,6 +213,7 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.75;if(
     pika: `float iB(vec2 q,float sd){float a=atan(q.y,q.x)/6.2832+.5,t=floor(T*9.+sd*3.),r=length(q);float n=(vn(vec2(a*9.+t*3.,sd*7.))-.5)*.30+(vn(vec2(a*31.+t*5.,sd*5.))-.5)*.13;n*=smoothstep(0.,.06,a)*smoothstep(1.,.94,a);float on=smoothstep(.45,.75,vn(vec2(a*4.+t*1.7,sd*11.)));return (.0085/(abs(r-.80-n)+.006))*on;}
 vec4 item(vec2 q){float r=.66,l=length(q),px=1.5/I;float arc=iB(q,1.)+iB(q*rot(2.1),2.)+iB(q*rot(4.),3.)*.8;vec3 gl=vec3(1.,.72,.12)*(.10/(max(l-r,0.)+.13))*smoothstep(1.3,.7,l)*.75+(vec3(1.,.95,.6)*arc*.8+vec3(1.,.8,.2)*arc*.4)*smoothstep(1.25,1.,l);if(l>r+px)return vec4(gl,0.);vec2 m=q/r;float z=sqrt(max(0.,1.-dot(m,m)));vec3 n=vec3(m,z);vec2 k=m/(.45+z)+vec2(T*.12,0);float f=fbm(k*2.+fbm(k*2.6-T*.5)*1.6);float ve=smoothstep(.10,0.,abs(f-.5));vec3 c=mix(vec3(.98,.42,.02),vec3(1.,.86,.18),smoothstep(-.8,.9,m.y+.7*(f-.5)));c+=vec3(1.,.95,.7)*ve*.55*z;c+=vec3(1.,.9,.5)*pow(z,3.)*.35;float fr=pow(1.-z,2.4);c+=iEnv(reflect(vec3(0,0,-1),n))*(.14+.5*fr);c+=vec3(1.,.85,.3)*fr*.8;c+=vec3(1.,.95,.7)*arc*.35;return vec4(c,smoothstep(px,-px,l-r));}`
   };
+  ITEM.ball = ITEM.rball = ITEM.energy; // Pokéball, Superball: dieselbe Glaskugel mit eigenem Symbol
   for (const k in ITEM) ITEM[k] = ITEM[k].replace('MARCH', MARCH);
   const MAIN2 = `
 void main(){vec2 g=gl_FragCoord.xy;float sd=0.,e=1e3;
@@ -227,7 +268,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
       gl.useProgram(G.P); gl.uniform2f(u.R, w, h); gl.uniform2f(u.F, x, 1 - y); gl.uniform1f(u.T, t % 600 + 7); gl.uniform1f(u.K, still() ? 9 : Math.max(0, t - i * 0.16)); gl.uniform1f(u.S, 1); gl.uniform3fv(u.A, hex(o.a)); gl.uniform3fv(u.B, hex(o.b || o.a));
       gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
       const c = cur.cut; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
-      if (o.item === 'energy') { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
+      if (ITEM[o.item] === ITEM.energy) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
       if (took && !me && T >= 1) continue; gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     cv.style.opacity = 1; return true;
@@ -264,6 +305,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     },
     // gewählte Hälfte nach vorn holen; gibt die Dauer in ms zurück (0 = ohne Animation)
     take(i) { if (!cur || !cur.duo || !raf || still() || took) return 0; took = { i, t: performance.now() }; return TAKE; },
+    warm(m) { if (gl && FX[m] && !gl.isContextLost()) get(m); }, // Szene vorab übersetzen, damit der Wechsel nicht hakt
     hide() { cur = null; took = null; cancelAnimationFrame(raf); raf = 0; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
