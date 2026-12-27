@@ -266,6 +266,12 @@
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const pickOne = (a, rnd) => a[Math.floor(rnd() * a.length)];
+  // Glückshelm: das schlechte Feld (Totenkopf, Zerreißen) kommt halb so oft, die übrigen teilen sich den Rest. Gibt den Platz in der Liste zurück. Steht absichtlich nicht im Spiel
+  function luckIdx(run, a, bad, rnd) {
+    const n = a.length, x = rnd(), i = a.indexOf(bad); if (i < 0 || n < 2 || !hasBoost(run, 'helm')) return Math.min(n - 1, Math.floor(x * n));
+    const p = 0.5 / n; if (x < p) return i;
+    const j = Math.min(n - 2, Math.floor((x - p) / (1 - p) * (n - 1))); return j >= i ? j + 1 : j;
+  }
 
   function newRun(mode, trainer) {
     const run = { mode: mode === 'nuzlocke' ? 'nuzlocke' : 'normal', stage: 1, losses: 0, phase: 'pick', team: [], bank: [], arena: 'classic', arenaSince: 0, bag: {}, offer: null, event: null, gym: null, gymNext: false, best: 0, wins: 0, badges: [] };
@@ -775,7 +781,7 @@
   }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
-    const seg = Math.min(WHEEL.length - 1, Math.floor(rnd() * WHEEL.length)), res = WHEEL[seg];
+    const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
     let item = null, ask = null;
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
     else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
@@ -794,7 +800,7 @@
   function spinSlot(run, ranked, poolMap, rnd) {
     const e = run.event; if (!e || e.type !== 'slot' || !e.card || e.tm || e.ask || (e.n || 0) >= SLOT_N) return null;
     const idx = idxOf(run, e.card), m = idx == null ? null : at(run, idx); if (!m) return null;
-    const win = rnd() < SLOT_WIN ? pickOne(slotSyms(run, idx, ranked, poolMap), rnd) : null, item = pickItem(lootKeys(), rnd); // item: Dieses Item zeigt das Item-Symbol in dieser Runde
+    const syms = slotSyms(run, idx, ranked, poolMap), win = rnd() < SLOT_WIN ? syms[luckIdx(run, syms, 'rip', rnd)] || null : null, item = pickItem(lootKeys(), rnd); // item: Dieses Item zeigt das Item-Symbol in dieser Runde
     let mid = [win, win, win]; if (!win) do mid = mid.map(() => pickOne(SLOT, rnd)); while (mid[0] === mid[1] && mid[1] === mid[2]);
     const g = mid.map(k => { const o = SLOT.filter(x => x !== k), a = pickOne(o, rnd); return [a, k, pickOne(o.filter(x => x !== a), rnd)]; });
     const sp = { g, win, item, from: e.spin ? e.spin.g : e.g || null, old: JSON.parse(JSON.stringify(m)) };
@@ -990,6 +996,7 @@
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     rball: { n: 'Team Rockets Superball', d: 'Nach jedem Sieg gegen einen Trainer darfst du eins seiner Pokémon mitnehmen. Welches, entscheidet der Zufall.', once: true },
+    helm: { n: 'Glückshelm', d: 'Beim Glücksautomaten und am Glücksrad hast du mehr Glück.', once: true },
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
   };
