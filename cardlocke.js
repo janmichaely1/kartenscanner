@@ -1121,7 +1121,7 @@
     toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
     share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
     potion: { n: 'Supertrank', d: 'Fällt eins deiner Pokémon unter 25 % KP, heilt der Trank es einmal um 50 % KP. Danach ist er leer, bis du im Pokémon-Center warst.', once: true },
-    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 10 Sekunden eins deiner Pokémon von allen Zuständen. Hat 10 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
+    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 Sekunden eins deiner Pokémon von allen Zuständen. Hat 5 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Mehrere addieren sich.' },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
@@ -1193,7 +1193,7 @@
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Supertrank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. cures = übrige Aufladungen
-  const CURE_N = 10, POTION_HEAL = 0.5;
+  const CURE_N = 5, POTION_HEAL = 0.5;
   const tonics = run => { const u = run.used || {}; return { potion: hasBoost(run, 'potion') && !u.potion, cures: hasBoost(run, 'cure') ? Math.max(0, CURE_N - (u.cure || 0)) : 0 }; };
   function tonicsUsed(run, sim) { // nach jedem Kampf
     if (sim.potUsed) (run.used = run.used || {}).potion = true;

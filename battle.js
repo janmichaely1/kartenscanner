@@ -263,7 +263,7 @@
     return pickV(k, tier, (bit ? 0 : 0.5) + ((h >>> 4) % 1000) / 2000); } // bit 1 ↔ r < 0.5: andere Karten behalten ihre Variante
   // Bäume (Laubbaum, Tanne, Palme): wenn sie zerstört werden, kippen sie zur Seite um
   const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5, TOWER_FALL = 0.8, TOWER_LEN = 54; // Glockenturm (Ruinendorf): fällt langsamer und reicht weiter
-  const CURE_EVERY = 10; // Hyperheiler: Sekunden zwischen zwei Heilungen
+  const CURE_EVERY = 3; // Hyperheiler: Sekunden zwischen zwei Heilungen
   const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
   // Temposchub (`boost: 1` bei einer Attacke): danach 1 s lang 75 % mehr Lauftempo (bis v418: 2 s, 25 %); erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
   // Schild −30 % Schaden, Stahlpanzer (Typ-Effekt Metall) −15 %; beide zusammen: nur der stärkere zählt
@@ -2031,7 +2031,7 @@
       f.ejected = true; this.events.push({ e: 'eject', f, x0: f.x, y0: f.y, x1: b[0], y1: b[1], t });
       [f.x, f.y] = b; f.kb = null; f.dash = null; f.cell = null; f.track = 0; f.flee = null; f.retgt = 0; for (const o of foes) if (o.tgt === f && !o.taunt) o.retgt = 0; // Gegner suchen sich neu ein Ziel
     }
-    // Hyperheiler (Traineritem, f.cures = Aufladungen zu Kampfbeginn): alle 10 s das eigene Pokémon mit dem schlimmsten Zustand. Trifft es niemanden, wartet er
+    // Hyperheiler (Traineritem, f.cures = Aufladungen zu Kampfbeginn): alle 3 s das eigene Pokémon mit dem schlimmsten Zustand. Trifft es niemanden, wartet er
     autoCure() {
       const t = this.t, own = this.alive().filter(f => f.cures > this.cureN && !f.sh); let b = null, w = 9;
       for (const f of own) {
