@@ -20,8 +20,8 @@
   const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff' };
-  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
+  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', kraken: '#e06a9a' };
+  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
     const EL = ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'];
@@ -69,6 +69,10 @@
       case 'prick': shake(0.14, 3); g.burst(x, y - 10, 16, ['#ffffff', '#bfe6fa', '#4a90c4'], 80, 0.4, 80, 2); g.num(x, y - 34, 'AUTSCH!', '#d4f2ff'); break;
       case 'chill': g.burst(x, y - 10, 16, ['#ffffff', '#d4f2ff', '#8cdcff'], 46, 0.6, 20, 2); g.num(x, y - 34, 'BRRR!', '#a8ecff'); break;
       case 'lee': g.num(x, y - 34, 'GESCHÜTZT', '#c8ffe0'); break;
+      // Schiffswrack
+      case 'net': g.burst(x, y - 4, 12, ['#f0e0b8', '#a88a64', '#ffffff'], 34, 0.4, 40); g.num(x, y - 34, 'GEFANGEN!', '#f0e0b8'); break;
+      case 'splash': g.burst(x, y - 6, 26, ['#ffffff', '#b4f0de', '#33a0be'], 74, 0.6, 110, 2); g.num(x, y - 34, 'PLATSCH!', '#8af0ff'); break;
+      case 'slam': shake(0.3, 5); for (let i = 0; i < 5; i++) g.burst(x - i * 34, y, 10, ['#f1d6a4', '#d2a672', '#ffffff'], 60, 0.5, 90, 2); smoke(g, x - 20, y, 10, ['#ecce9a', '#d2a672']); break;
       case 'bell': shake(0.6, 5); g.dong = { x, y, r: ev.r, t0: t }; glow(36, '#ffd060', '#ffffff', 0.6); g.burst(x, y - 8, 40, ['#ffe9a0', '#ffd060', '#ffffff', '#c8a884'], 90, 0.8, 40, 2); if (H.kit.truemmer) for (const u of [-34, -18, -4]) H.kit.truemmer(g, x + u * Math.sign(x - (ev.x0 || x - 1)), y, 12, 1.2); g.num(x, y - 34, 'DONG!', '#ffe08a'); break;
       case 'well': { const [s, k] = { full: ['BRUNNEN VOLL!', '#8af0ff'], toxic: ['VERSEUCHT!', '#c98aff'], charged: ['UNTER STROM!', '#ffe14d'] }[ev.st]; glow(28, k, '#ffffff', 0.5); g.burst(x, y - 8, 26, [k, '#ffffff', '#6ac8f0'], 60, 0.7, 60, 2); g.num(x, y - 46, s, k); break; }
       case 'steam': smoke(g, x, y - 4, 18, ['#ffffff', '#d8e4f0']); break;

@@ -15,6 +15,7 @@
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
   // pads: Sprungpilze · moon: Mondblumen
+  // nets: Fischernetze · start: Startplätze je Team · powder: Anteil der Frachtkisten mit Sprengladung
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
@@ -126,6 +127,22 @@
       ports: [{ a: [6, 298], b: [210, 130], c: 'frost' }],
       ev: ['icefall', 'coldwave', 'sunbeam'], wx: { p: 0.1, k: ['fog', 'dark'] }, tags: 'Eissäulen, gefrorene Felsen, Kältewelle, Eisportale',
       feat: ['Auf dem blanken Eis rutscht man beim Rückstoß weiter.', 'Die fünf Eissäulen stehen immer da. Sie halten Angriffe auf, kippen um und treffen alle darunter. Zurück bleiben Eissplitter, die bremsen.', 'Feuer schmilzt Eis schneller. Eine geschmolzene Säule wird zur Pfütze: Elektro setzt sie unter Strom, Eis friert sie zu.', 'Gefrorene Felsen: Platzt der Eispanzer, schadet er allen daneben und friert sie 1 Sekunde ein. Der Fels darunter bleibt als Deckung stehen.', 'Wer in die Eiszacken gestoßen wird, verletzt sich.', 'In den Eisblöcken steckt Beute. Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Kältewelle: Sie fegt quer durch die Höhle und trifft alle, die nicht hinter Eis oder Fels stehen. Eis-Pokémon macht sie nichts aus.', 'Schwere Schläge lösen Eiszapfen von der Decke.', 'Zwei Eisportale verbinden die Ecken.', 'Hinter dem rissigen Eisfenster fällt heilendes Licht herein (Feuer, Kampf oder Metall öffnet es).'] },
+    // Schiffswrack (v472): ein Schiff liegt in zwei Hälften am Strand, beide Decks sind begehbar (Ebene 1). Links das Meer. Grafik: arena-wrack.js
+    wreck: { n: 'Schiffswrack', em: '⚓', from: 100, fall: false, maze: true, view: HOF, feet: { p: [[-8, 84], [228, 84], [260, 116], [260, 420], [228, 452], [-8, 452], [-36, 424], [-36, 116]] },
+      levels: [{ x0: 84, y0: 124, x1: 204, y1: 172, z: 1, h: 24 }, { x0: 20, y0: 364, x1: 140, y1: 412, z: 1, h: 24 }, { x0: -4, y0: 372, x1: 20, y1: 404, z: 1, h: 24 }], // Heck, Bug, Bugspitze. Kanten im 8-px-Wegenetz (siehe Burghof)
+      stairs: [{ x0: 60, y0: 132, x1: 84, y1: 164, d: 'w', lo: 0, hi: 1 }, { x0: 156, y0: 172, x1: 180, y1: 204, d: 's', lo: 0, hi: 1 }, { x0: 140, y0: 372, x1: 164, y1: 404, d: 'e', lo: 0, hi: 1 }, { x0: 44, y0: 340, x1: 68, y1: 364, d: 'n', lo: 0, hi: 1 }],
+      start: [{ deck: [146, 148], sand: [112, 212, 12] }, { deck: [78, 388], sand: [112, 324, -12] }], // Fernkämpfer beginnen auf dem Deck ihrer Seite, Nahkämpfer auf dem Sand
+      // Aufbau: punktgespiegelt um (112, 268). cargo: Frachtkisten, powder = Anteil mit Sprengladung
+      powder: 0.4,
+      obst: [...[[240, 214], [222, 228], [242, 239], [-16, 322], [2, 308], [-18, 297], [-14, 192], [6, 204], [238, 344], [218, 332], [94, 238], [130, 298], [192, 131], [32, 405]].map(([x, y], i) => o(x, y, 7, 'cargo', 50, { v: i % 3 })),
+        o(56, 226, 8, 'ribs', 90, { v: 0 }), o(168, 310, 8, 'ribs', 90, { v: 1 }), o(176, 244, 8, 'ribs', 90, { v: 1 }), o(48, 292, 8, 'ribs', 90, { v: 0 }),
+        o(122, 146, 6, 'mast', 110, { topple: true, v: 0 }), o(102, 390, 6, 'mast', 110, { topple: true, v: 1 }), o(24, 252, 6, 'barrel', 60, { boom: 'fire' }), o(200, 284, 6, 'barrel', 60, { boom: 'fire' }),
+        o(241, 140, 10, 'boat', 70, { loot: 'heal' }), o(-22, 252, 9, 'rock', 180), o(246, 288, 9, 'rock', 180),
+        o(108, 201, 8, 'cabin', 100, { secret: 'loot', only: ['fighting', 'metal', 'fire', 'normal'] }), o(131, 351, 7, 'chest', 90, { loot: 'mix' })],
+      nets: [{ x: 36, y: 188, r: 14 }, { x: 188, y: 348, r: 14 }, { x: 146, y: 262, r: 14 }], crumb: [{ x: 101, y: 150, r: 10 }, { x: 123, y: 386, r: 10 }],
+      grass: [{ x: 236, y: 174, rx: 20, ry: 10 }, { x: 236, y: 388, rx: 21, ry: 12 }],
+      ev: ['surf', 'kraken', 'wind'], wx: { p: 0.1, k: ['rain', 'storm', 'sun', 'fog'] }, tags: 'begehbares Wrack, explosive Frachtkisten, Brandung, Krake',
+      feat: ['Das Schiff ist in zwei Hälften gebrochen. Auf beide Decks führen je zwei Rampen. Fernkämpfer starten oben, Nahkämpfer auf dem Sand.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer vom Deck gestoßen wird, nimmt Schaden und ist kurz betäubt.', 'Manche Frachtkisten sind mit Pulver geladen (rotes Flammenzeichen). Sie explodieren und bringen alle Kisten im Umkreis zum Platzen. In anderen Kisten steckt Beute.', 'Masten kippen um und treffen alle darunter. Das Segel bleibt liegen und bremst.', 'Morsche Planken auf den Decks brechen unter Gewicht ein.', 'Fischernetze halten kurz fest. Feuer verbrennt sie.', 'Brandung: Eine große Welle schiebt alle den Strand hinauf und spült Beute an. Auf den Decks und hinter Rumpf, Rippen, Fels oder Kisten ist man sicher. Wasser-Pokémon macht sie nichts aus.', 'Krakenarme schlagen aus dem Meer auf die markierten Streifen.', 'In der Kapitänskajüte liegt ein Schatz (Kampf, Metall, Feuer oder Farblos bricht sie auf).'] },
     // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burg.js
     castle: { n: 'Burghof', em: '🏰', from: 100, fall: false, maze: true, view: HOF, feet: { p: [[-48, 66], [264, 66], [264, 410], [-48, 410]] }, levels: [], pit: { x0: -16, y0: 106, x1: 232, y1: 378, h: 22 }, // Kanten liegen mittig zwischen den Zellen des Wegenetzes (8 px ab der Ecke der Fläche), sonst laufen Pokémon an den Treppen fest
       stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1, gate: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
@@ -144,7 +161,7 @@
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
@@ -153,12 +170,15 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
   const waveX = (w, t) => { const q = (t - w.t0 - WAVE_WARN) / WAVE_DUR; return w.dir > 0 ? -46 + q * 308 : 262 - q * 308; };
   const lee = (o, dir) => o.hp > 0 && o.kind !== 'icecr' && o.kind !== 'icewin' ? { x: o.x + dir * (o.r + 15), y: o.y } : null; // geschützte Stelle hinter einem Hindernis
+  // Schiffswrack: Reichweite der Sprengkisten; Brandung zieht sich erst zurück, läuft dann bis SURF_X auf und wieder ab; Krakenarm (Vorwarnung)
+  const CARGO_R = 25, SURF_WARN = 1.6, SURF_RUN = 1.5, SURF_HOLD = 0.3, SURF_BACK = 2.2, SURF_X = 186, SURF_0 = -44, ARM_WARN = 1.3;
+  const surfX = (w, t) => { const q = t - w.t0; if (q < SURF_WARN) return SURF_0 - 16 * Math.sin(Math.min(1, q / SURF_WARN) * Math.PI / 2); const a = (q - SURF_WARN) / SURF_RUN; if (a < 1) return SURF_0 - 16 + (SURF_X - SURF_0 + 16) * (1 - (1 - a) * (1 - a)); const b = (q - SURF_WARN - SURF_RUN - SURF_HOLD) / SURF_BACK; return b <= 0 ? SURF_X : SURF_X + (SURF_0 - SURF_X) * Math.min(1, b * b); };
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
@@ -255,7 +275,7 @@
   // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
   // off = Kennungen der fehlenden Elemente. Cardlocke merkt sie sich für den ganzen Aufenthalt (cardlocke.js: arenaOff).
   const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign']);
-  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports', 'pads', 'moon'], SINGLES = ['slab', 'bubble', 'sw'];
+  const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports', 'pads', 'moon', 'nets'], SINGLES = ['slab', 'bubble', 'sw'];
   const plain = o => COVER.has(o.kind) && !o.boom && !o.loot && !o.secret && !o.mirror && !o.topple;
   function rollOff(id, rnd) {
     const A = ARENAS[id], off = [], miss = k => { if (rnd() >= SPAWN_P) off.push(k); }; if (!A) return off;
@@ -293,6 +313,8 @@
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || null; this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
+      this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
+      if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
       this.maze = A.maze ? new Maze(sim) : null; this.rub = []; this.well = sim.rocks.find(o => o.kind === 'well') || null; if (this.well) this.well.st = 'still'; // Ruinendorf: Umwege, Schutt, Brunnen
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
       if (sim.teams && !sim.ffa && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
@@ -322,6 +344,7 @@
         else if ((k === 'water' || k === 'ice') && g.st === 'burn') { g.st = 'ash'; g.until = t + 9; this.ev('douse', { x: g.x, y: g.y }); }
         else if (k === 'grass' && g.st === 'ash') { g.st = 'norm'; g.until = 0; this.ev('grow', { x: g.x, y: g.y }); }
       }
+      if (k === 'fire') for (const n of this.nets) if (n.st !== 'ash' && ell(n.x, n.y, x, y) <= r + n.r) { n.st = 'ash'; n.t0 = t; this.ev('ignite', { x: n.x, y: n.y, small: true }); }
       for (const m of this.moon) if (ell(m.x, m.y, x, y) <= r + 12) { if ((k === 'water' || k === 'grass') && m.st !== 'open') this.bloom(m, 'open', 5); else if (k === 'fire' && m.st !== 'wilt') this.bloom(m, 'wilt', 9); }
       if (k === 'fire' || k === 'water') for (const o of this.sim.rocks) if (o.hp > 0 && FLAME.has(o.kind) && ell(o.x, o.y, x, y) <= r + o.r + 2) { if (k === 'fire') this.burnObst(o, a); else if (o.burn) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); } }
       for (const o of [...this.sim.rocks]) { const dd = ell(o.x, o.y, x, y); if (dd <= r + o.r + 6) this.device(o, k, a); else if (o.secret && o.hp > 0 && o.only.includes(k) && dd <= r + o.r + 46) this.sim.hitObst(o, 30, a, k); } // passende Attacken lassen versteckte Eingänge auch aus der Nähe bröckeln
@@ -415,15 +438,16 @@
     broken(o, a, k0) {
       const t = this.sim.t, rnd = this.sim.rnd;
       if (o.boom) {
-        const k = o.boom, sp = k === 'spore', r = o.small ? 20 : sp ? 28 : 32, pct = sp ? 0.05 : o.small ? 0.05 : 0.09; this.ev(sp ? 'puff' : 'boom', { x: o.x, y: o.y, r, k });
+        const k = o.boom, sp = k === 'spore', r = o.br || (o.small ? 20 : sp ? 28 : 32), pct = sp ? 0.05 : o.small ? 0.05 : 0.09; this.ev(sp ? 'puff' : 'boom', { x: o.x, y: o.y, r, k });
         for (const f of this.near(o.x, o.y, r)) { this.hurt(f, pct, sp ? 'spore' : 'blast', a); this.push(f, o.x, o.y, o.small ? 8 : 16, a); if (!f.alive) continue; if (sp) f.st.conf = true; else if (k === 'fire') f.st.burn = { until: t + 3.2, src: a || null }; else if (k === 'ice') f.st.root = Math.max(f.st.root || 0, t + 1); else this.sim.paralyze(f, 2); }
-        for (const p of this.sim.rocks) if (p !== o && p.hp > 0 && ell(p.x, p.y, o.x, o.y) <= r + p.r + 6) this.later(t + 0.18, () => { if (p.hp > 0) this.sim.hitObst(p, p.boom ? 999 : 60, a, k); });
+        for (const p of this.sim.rocks) if (p !== o && p.hp > 0 && ell(p.x, p.y, o.x, o.y) <= r + p.r + (o.br ? 0 : 6)) this.later(t + 0.18, () => { if (p.hp > 0) this.sim.hitObst(p, p.boom || p.kind === 'cargo' ? 999 : 60, a, k); }); // Frachtkisten platzen immer mit
         this.touch(k, o.x, o.y, r, a);
       }
       if (o.loot) this.drop(o.loot === 'berry' ? this.berry() : o.loot === 'mix' ? ['heal', 'power', 'shield', 'haste'][Math.floor(rnd() * 4)] : o.loot, o.x, o.y + 4);
       if (o.kind === 'gshroom') { const x = o.x + (o.dir || 1) * 30, y = o.y; this.later(t + 0.35, () => this.clouds.push({ kind: 'sleep', x, y, r: 24, t0: this.sim.t, until: this.sim.t + 3, next: this.sim.t + 0.2 })); } // Riesenpilz: Sporenwolke dort, wo der Hut aufschlägt
       if (this.A.pit && o.kind !== 'barrel') this.rest.push({ x: o.x, y: o.y, k: o.kind, t0: t }); if (o.kind === 'kettle') this.spill(o, k0);
       if (MAUER.has(o.kind)) this.rubble(o.x, o.y, o.kind === 'tower' ? 13 : RUB_R);
+      if (o.kind === 'mast') { const [x, y] = this.sim.clampXY(o.x + (o.dir || 1) * 32, o.y + 2); this.later(t + 0.4, () => this.rub.push({ x, y, r: 15, t0: this.sim.t, sail: true, dir: o.dir || 1 })); } // Segel bleibt liegen
       if (o.kind === 'icepil') { // Eissäule: geschmolzen wird sie zur Pfütze, sonst liegen dort, wo sie aufschlägt, Splitter
         if (k0 === 'fire') { this.haz.push({ k: 'shallow', x: o.x, y: o.y, rx: o.v === 2 ? 25 : 21, ry: o.v === 2 ? 14 : 12, dps: 0, slow: true, st: 'norm', base: 'norm', until: 0, cd: t + 0.4, t0: t, die: t + POOL_T, off: false }); this.ev('melt', { x: o.x, y: o.y }); }
         else { const [x, y] = this.sim.clampXY(o.x + (o.dir || 1) * 28, o.y); this.later(t + 0.4, () => { this.ev('shards', { x, y }); this.rub.push({ x, y, r: 13, t0: this.sim.t, die: this.sim.t + 14 }); }); }
@@ -452,6 +476,11 @@
       const spot = () => { const al = S.alive(); if (al.length && rnd() < 0.45) { const f = al[Math.floor(rnd() * al.length)]; return S.clampXY(f.x + (rnd() - 0.5) * 26, f.y + (rnd() - 0.5) * 20, 0.98); } return S.randomSpot(8); };
       if (k === 'meteor') for (let i = 0; i < 5; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.45, () => this.warn(x, y, 17, 1.1, 'meteor', L => { for (const f of L) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); if (f.alive) f.st.burn = { until: S.t + 2.2, src: null }; } this.smash(x, y, 17, 'fire'); })); }
       else if (k === 'icefall') for (let i = 0; i < 6; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.35, () => this.icicle(x, y, null)); }
+      else if (k === 'surf') this.surf = { t0: t, hit: new Set(), wet: false };
+      else if (k === 'kraken') { const al = S.alive(); for (let i = 0; i < 3; i++) this.later(t + 0.2 + i * 0.8, () => { // Arm schlägt vom Meer aus auf einen Streifen, gern dort, wo jemand steht
+        const L = S.alive().filter(f => f.x < 180), f = L.length && rnd() < 0.75 ? L[Math.floor(rnd() * L.length)] : null, y = Math.max(98, Math.min(440, f ? f.y + (rnd() - 0.5) * 10 : 110 + rnd() * 320)), x1 = Math.max(50, Math.min(196, f ? f.x + 22 : 60 + rnd() * 110)), at = S.t + ARM_WARN;
+        this.arms.push({ y, x1, t0: S.t, at, s: i }); this.danger.push({ row: true, x: x1 / 2, x1, y, r: 10, t0: S.t, t1: at, kind: 'arm' });
+        this.later(at, () => { this.ev('slam', { x: x1, y }); for (const f of S.alive()) if (!f.sh && Math.abs(f.y - y) < 11 && f.x < x1 + 4 && !(f.flyUntil > S.t) && !(f.floatUntil > S.t)) { this.hurt(f, 0.08, 'stomp'); if (f.alive) S.knock(f, 0.3, f.y < y ? -1 : 1, 14, null); } for (const o of [...S.rocks]) if (o.hp > 0 && Math.abs(o.y - y) < o.r + 6 && o.x < x1 + 4) S.hitObst(o, 40, null, null); }); }); }
       else if (k === 'coldwave') this.wave = { t0: t, dir: rnd() < 0.5 ? -1 : 1, hit: new Set() };
       else if (k === 'quake') {
         this.quakeT = t; for (const f of S.alive()) f.st.slow = Math.max(f.st.slow || 0, t + 1.6);
@@ -483,6 +512,19 @@
       for (const f of al) { if (!f.alive || w.hit.has(f) || (x - f.x) * w.dir < 0) continue; w.hit.add(f); if (f.ck === 'ice' || (f.flyUntil || 0) > t) continue; if (this.sheltered(f, w.dir)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
         this.ev('chill', { x: f.x, y: f.y }); f.st.burn = null; this.hurt(f, 0.05, 'icefall'); if (!f.alive) continue; if (!S.magOn(f)) f.st.root = Math.max(f.st.root || 0, t + 0.5); f.st.slow = Math.max(f.st.slow || 0, t + 2.5); }
     }
+    // Brandung: trifft jeden einmal, wenn die Front ihn erreicht. Sicher ist man auf Decks und Rampen und im Schutz des Rumpfs oder eines Hindernisses
+    drySpot(f) { const c = cellAt(this.A, f.x, f.y); return c.z > 0 || (this.A.levels || []).some(l => f.x > l.x1 - 2 && f.x < l.x1 + 58 && f.y > l.y0 - 3 && f.y < l.y1 + l.h + 5) || this.sheltered(f, 1); }
+    surfStep(t, al) {
+      const w = this.surf, S = this.sim, q = t - w.t0, x = surfX(w, t); if (q < SURF_WARN) return; if (q > SURF_WARN + SURF_RUN + SURF_HOLD + SURF_BACK) { this.surf = null; return; }
+      if (q < SURF_WARN + SURF_RUN) for (const f of al) { if (!f.alive || w.hit.has(f) || f.x > x) continue; w.hit.add(f); if (f.ck === 'water' || f.flyUntil > t || f.floatUntil > t) continue; if (this.drySpot(f)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
+        this.ev('splash', { x: f.x, y: f.y }); f.st.burn = null; this.hurt(f, 0.04, 'lake'); if (!f.alive) continue; f.st.slow = Math.max(f.st.slow || 0, t + 2); S.knock(f, 1, 0, 26, null); }
+      for (const o of S.rocks) if (o.burn && o.x < x && !cellAt(this.A, o.x, o.y).z) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); }
+      if (!w.wet && q >= SURF_WARN + SURF_RUN) { w.wet = true; // höchster Stand: Kisten bekommen etwas ab, zwei Fundstücke bleiben liegen
+        for (const o of [...S.rocks]) if (o.hp > 0 && (o.kind === 'cargo' || o.kind === 'boat') && o.x < SURF_X && !cellAt(this.A, o.x, o.y).z) S.hitObst(o, 25, null, null);
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 30; j++) { const [x, y] = S.randomSpot(16); if (x < 150 && !cellAt(this.A, x, y).z) { this.drop(['heal', 'power', 'shield', 'haste'][Math.floor(S.rnd() * 4)], x, y); break; } } }
+    }
+    // Fischernetz: hält den Ersten fest, der hineinläuft, danach 9 s Pause
+    netStep(t, al) { for (const n of this.nets) { if (n.st === 'used' && n.until <= t) { n.st = 'ok'; n.t0 = t; } if (n.st !== 'ok') continue; const f = al.find(f => f.alive && ell(f.x, f.y, n.x, n.y) < n.r - 2 && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.dash && f.dash.until > t) && !this.sim.magOn(f)); if (f && t - f.enterT > 1) { n.st = 'used'; n.t0 = t; n.until = t + 9; f.kb = null; f.st.root = Math.max(f.st.root || 0, t + 1.2); this.ev('net', { x: f.x, y: f.y }); } } }
     // Eiszacken: wer dagegen gestoßen wird, verletzt sich (höchstens einmal pro Sekunde)
     spikes(t, al) { for (const f of al) if (f.kb && f.kb.until > t && !(f.spkT > t) && Math.hypot(f.kb.vx, f.kb.vy) > 24) { const o = this.sim.rocks.find(o => o.kind === 'icespk' && o.hp > 0 && ell(f.x, f.y, o.x, o.y) < o.r + 11 && f.kb.vx * (o.x - f.x) + f.kb.vy * (o.y - f.y) > 0); if (o) { const src = f.kb.src; f.spkT = t + 1; f.kb = null; this.ev('prick', { x: f.x, y: f.y }); this.hurt(f, 0.06, 'spikes', src); this.sim.hitObst(o, 20, null, null); } } }
     smash(x, y, r, k) { for (const o of [...this.sim.rocks]) if (o.hp > 0 && ell(o.x, o.y, x, y) <= r + o.r) this.sim.hitObst(o, 60, null, k); if (k) this.touch(k, x, y, r, null); }
@@ -501,6 +543,7 @@
       if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
+      if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
       if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
       for (let i = this.haz.length - 1; i >= 0; i--) {
@@ -636,14 +679,15 @@
     // Gefahren ausweichen: Warnkreise, Löcher, brennendes Gras; Fundstücke und Heilung anlaufen
     steer(f, vx, vy) {
       const t = this.sim.t, out = (x, y, rx, ry, w) => { const hx = (f.x - x) / rx, hy = (f.y - y) / ry, d = Math.hypot(hx, hy) || 0.01; if (d < 1) { const nx = hx / d, ny = hy / d, p = vx * nx + vy * ny; if (p < 0) { vx -= p * nx; vy -= p * ny; } vx += nx * w * (1.2 - d); vy += ny * w * (1.2 - d); } };
-      for (const d of this.danger) if (d.row) { if (Math.abs(f.y - d.y) < 12) vy += (f.y < d.y ? -1 : 1) * 1.1; } else out(d.x, d.y, d.r + 6, (d.r + 6) * 0.8, 1.6);
+      for (const d of this.danger) if (d.row) { if (Math.abs(f.y - d.y) < 12 && !(d.x1 && f.x > d.x1 + 10)) vy += (f.y < d.y ? -1 : 1) * 1.1; } else out(d.x, d.y, d.r + 6, (d.r + 6) * 0.8, 1.6);
       for (const c of this.crumb) if (c.st !== 'ok') out(c.x, c.y, c.r + 8, c.r * 0.75 + 7, 1.6);
       for (const g of this.grass) if (g.st === 'burn') out(g.x, g.y, g.rx + 7, g.ry + 6, 1.4);
       for (const c of this.clouds) out(c.x, c.y, c.r + 5, c.r * 0.75 + 4, 0.9);
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
-      if (this.wave && f.ck !== 'ice' && !this.wave.hit.has(f) && !this.sheltered(f, this.wave.dir)) { // vor der Kältewelle hinter die nächste Deckung
-        let q = null, qd = 62; for (const o of this.sim.rocks) { const p = lee(o, this.wave.dir), d = p ? Math.hypot(p.x - f.x, p.y - f.y) : 99; if (d < qd && inShape(this.A.feet, p.x, p.y)) { qd = d; q = p; } }
+      const woge = this.surf || this.wave, wd = this.surf ? 1 : this.wave && this.wave.dir; // vor Kältewelle und Brandung hinter die nächste Deckung
+      if (woge && f.ck !== (this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
+        let q = null, qd = 62; for (const o of this.sim.rocks) { const p = lee(o, wd), d = p ? Math.hypot(p.x - f.x, p.y - f.y) : 99; if (d < qd && inShape(this.A.feet, p.x, p.y)) { qd = d; q = p; } }
         if (q) { const w = this.maze && this.maze.way(f, q.x, q.y) || [q.x, q.y], d = Math.hypot(w[0] - f.x, w[1] - f.y) || 1; return [vx * 0.2 + (w[0] - f.x) / d * 1.2, vy * 0.2 + (w[1] - f.y) / d * 1.2]; }
       }
       const low = f.hp < f.maxHp * 0.6;
@@ -693,6 +737,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

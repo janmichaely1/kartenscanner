@@ -41,6 +41,8 @@
   function wehe(c, V, P, w, seed) { const D0 = abstand(P, V), l = relief(seed), n = fbm(seed + 2), ys = P.map(q => q[1]), xs = P.map(q => q[0]), y0 = Math.min(...ys) - w * 2, x0 = Math.max(V.x, Math.min(...xs) - w * 2); field(c, x0, y0, Math.min(V.x + V.w, Math.max(...xs) + w * 2) - x0, Math.max(...ys) + w * 2 - y0, 0.45, (x, y) => { const b = w * (0.35 + 1.3 * n(x / 13, y / 9)), e = b - D0(x, y), a = cl(e / 0.8), z = ramp(SNOW, stuf(cl(0.82 + l(x, y) * 0.9 - cl(1 - e / 2.6) * 0.45))); return [z[0], z[1], z[2], a]; }); }
   const riss = (c, x, y, a, l, seed, w = 0.8) => { const r = rng(seed), L = [[x, y]]; for (let i = 0; i < l; i++) { a += (r() - 0.5) * 1.1; x += cos(a) * 4.4; y += sin(a) * 3; L.push([x, y]); } for (const [k, col, o] of [[w, 'rgba(50,108,166,0.55)', 0.5], [w * 0.55, 'rgba(255,255,255,0.95)', 0]]) { c.strokeStyle = col; c.lineWidth = k; c.beginPath(); L.forEach(([u, v], i) => i ? c.lineTo(u + o, v + o) : c.moveTo(u + o, v + o)); c.stroke(); } if (l > 5) { const [u, v] = L[fl(l / 2)]; riss(c, u, v, a + 1.1, fl(l / 2), seed + 7, w * 0.7); } };
 
+  K.MAL = { abstand, stuf, relief }; // Bausteine für arena-wrack.js
+
   // ======== Grundriss (Innenkante des Felsrands, Fuß der Rückwand) ========
   const RAND = [[-30, 122], [-30, 62], [6, 12], [90, 9], [108, 44], [126, 9], [210, 12], [246, 62], [246, 122], [247, 188], [229, 207], [247, 236], [246, 314], [206, 351], [152, 359], [133, 351], [131, 376], [86, 376], [83, 351], [64, 359], [10, 351], [-30, 314], [-31, 236], [-13, 207], [-31, 188]];
   const FUSS = [[-29, 124], [-19, 108], [18, 84], [86, 84], [108, 96], [130, 84], [198, 84], [235, 108], [245, 124]]; // Fuß der Rückwand, von links nach rechts
