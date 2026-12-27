@@ -311,15 +311,21 @@
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
   const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller) · // Gegner 40 % langsamer, Angebote halb so schnell
+  // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
+  // cardStage = „Kartenstufe“, nach der Stärke und Sperrstufen gehen, für Angebote und alle Gegner (Stufe 50 zählt wie 41, Stufe 100 wie 66). Level und Anzahl der Gegner hängen weiter an der echten Stufe
+  const SLOW = [[20, 0.7], [50, 0.5]]; // [ab Stufe, Tempo]
+  function cardStage(s) { let k = s; SLOW.forEach(([ab, v], i) => { const bis = SLOW[i + 1] ? SLOW[i + 1][0] : Infinity; if (s > ab) k -= (Math.min(s, bis) - ab) * (1 - v); }); return k; }
   function curve(s) {
-    const hi = clamp01(CFG.e0 + CFG.es * (s - 1));
+    const hi = clamp01(CFG.e0 + CFG.es * (cardStage(s) - 1));
     return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
-  // Ab welcher Stufe Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer
+  // Ab welcher Kartenstufe (cardStage) Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer.
+  // Echte Stufen seit v463: Angebote 16, 43, 68, 128, Gegner 13, 35, 52, 102
   const GATE = { stage1: 16, stage2: 36, ex: 50, mega: 80 }, GATE_FOE = { stage1: 13, stage2: 30, ex: 42, mega: 67 };
-  // Super Art Rares: halbe Sperrstufe (z. B. V/ex-Alternate-Art ab Stufe 25 statt 50)
+  // Super Art Rares: halbe Sperrstufe (z. B. V/ex-Alternate-Art ab Stufe 28 statt 68)
   function minStage(c, g = GATE) { const m = minStage0(c, g); return SAR_EARLY(c) ? Math.max(1, Math.round(m / 2)) : m; }
+  const cardOpen = (c, stage, g) => minStage(c, g) <= cardStage(stage) + 1e-9; // darf die Karte auf dieser Stufe schon vorkommen?
   function minStage0(c, g) {
     const en = String(c.en || c.name || '');
     if (/^mega\s/i.test(en)) return g.mega;
@@ -328,11 +334,11 @@
     if (/stage\s*1/i.test(c.stage || '')) return g.stage1;
     return 1;
   }
-  function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (s - 1)) }; }
+  function offerWindow(s) { return { lo: 0, hi: clamp01(CFG.o0 + CFG.os * (cardStage(s) - 1)) }; }
   // k Karten aus dem Rangfenster; zu wenige → Fenster erweitern; repeat: notfalls Wiederholungen
   function pickIn(list, lo, hi, k, rnd, exclude, repeat, boost, stage, gate, own, edel) {
     const ex = exclude || new Set(); let pool = [];
-    if (stage) { const al = list.filter(c => minStage(c, gate) <= stage); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
+    if (stage) { const al = list.filter(c => cardOpen(c, stage, gate)); if (al.length) list = al; } // noch nicht freigeschaltete Karten weglassen
     for (let w = 0; w <= 1.0001; w += 0.05) {
       pool = list.filter(c => !ex.has(c.id) && c.rank >= lo - w - 1e-9 && c.rank <= hi + w + 1e-9);
       if (pool.length >= k) break;
@@ -376,7 +382,7 @@
     return run.offer;
   }
   // Event Booster (v252): resealed, alle Karten haben denselben Typ (run.only). Danach eine normale Kartenwahl
-  function packTypes(run, ranked) { const n = {}; for (const c of ranked) if (minStage(c) <= run.stage) n[c.type] = (n[c.type] || 0) + 1; return Object.keys(n).filter(t => n[t] >= 3); }
+  function packTypes(run, ranked) { const n = {}; for (const c of ranked) if (cardOpen(c, run.stage)) n[c.type] = (n[c.type] || 0) + 1; return Object.keys(n).filter(t => n[t] >= 3); }
   function openBooster(run, ranked, rnd, boost) {
     if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
     const ts = packTypes(run, ranked); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
@@ -799,7 +805,7 @@
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= SLOT_N) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; return true; }
   function slotSyms(run, idx, ranked, poolMap) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => minStage(x) <= run.stage).length < 3 };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3 };
     return SLOT.filter(k => !no[k]);
   }
   function spinSlot(run, ranked, poolMap, rnd) {
@@ -871,7 +877,7 @@
   }
   // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
   const legendLevel = stage => Math.max(1, Math.ceil(stage / 10));
-  function legendPool(run, ranked) { const ids = teamIds(run); return ranked.filter(c => !ids.has(c.id) && minStage(c) <= run.stage && OR.legendOf(c.en || c.name)); }
+  function legendPool(run, ranked) { const ids = teamIds(run); return ranked.filter(c => !ids.has(c.id) && cardOpen(c, run.stage) && OR.legendOf(c.en || c.name)); }
   function legendMeet(run, ranked, rnd) {
     const L = legendPool(run, ranked); if (!L.length) return null;
     let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
@@ -1108,7 +1114,7 @@
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, shareN, shareXp, ATK_KEYS,
     eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, minStage, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    newRun, minStage, cardStage, cardOpen, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
