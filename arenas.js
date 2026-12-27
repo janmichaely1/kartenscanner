@@ -16,6 +16,7 @@
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
   // pads: Sprungpilze · moon: Mondblumen
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
+  // from: in Cardlocke erst ab dieser Stufe (Free for all: immer)
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
@@ -103,7 +104,7 @@
       ev: ['spores', 'wisps'], wx: { p: 0.1, k: ['rain', 'fog', 'dark'] }, tags: 'kippende Riesenpilze, Sprungpilze, Mondblumen',
       feat: ['Riesenpilze kippen um wie Bäume, treffen alle darunter und lassen eine Sporenwolke zurück, die langsamer macht.', 'Sprungpilze schleudern dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Boviste platzen und verwirren alle in der Nähe. Sie stecken sich gegenseitig an.', 'Schnappblumen beißen zu und schleudern weg. Zerstört lassen sie heilenden Nektar fallen.', 'Mondblumen heilen, solange sie blühen. Wasser und Pflanze öffnen sie sofort, Feuer lässt sie welken.', 'Leuchtfarn versteckt und brennt wie hohes Gras. Zwei Hexenringe verbinden zwei Stellen am Rand.', 'Im hohlen Baumstumpf liegt ein Schatz (Fee, Psycho, Pflanze oder Feuer öffnet ihn).', 'Sporenregen lässt neue Boviste wachsen. Irrlichter geben Tempo und etwas Heilung.'] },
     // Ruinendorf (v444): Mauern in drei Stufen (ganz, rissig, Schutt), Häuser ohne Dach, Glockenturm, Dorfbrunnen. Keine Ereignisse. Grafik: arena-dorf.js
-    ruins: { n: 'Ruinendorf', em: '🏚️', fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { p: [[6, 92], [210, 92], [238, 122], [238, 318], [210, 346], [6, 346], [-22, 318], [-22, 122]] },
+    ruins: { n: 'Ruinendorf', em: '🏚️', from: 100, fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { p: [[6, 92], [210, 92], [238, 122], [238, 318], [210, 346], [6, 346], [-22, 318], [-22, 122]] },
       houses: [{ x0: -12, y0: 100, x1: 62, y1: 160 }, { x0: 154, y0: 100, x1: 228, y1: 160 }, { x0: -16, y0: 237, x1: 54, y1: 298 }],
       grass: [{ x: 14, y: 184, rx: 26, ry: 12 }, { x: 212, y: 312, rx: 24, ry: 13 }, { x: 62, y: 327, rx: 27, ry: 12 }],
       obst: [...[[14, 102, 0, 'h', 1], [36, 102, 0, 'h', 2], [58, 102, 0, 'h', 0], [-12, 122, 0, 'v', 0], [64, 120, 0, 'v', 1], [158, 102, 1, 'h', 0], [180, 102, 1, 'h', 1], [202, 102, 1, 'h', 2], [228, 122, 1, 'v', 0], [152, 120, 1, 'v', 1], [-8, 239, 2, 'h', 2], [14, 239, 2, 'h', 1], [36, 239, 2, 'h', 0], [54, 256, 2, 'v', 0], [54, 273, 2, 'v', 1],

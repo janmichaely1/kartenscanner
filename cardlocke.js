@@ -572,7 +572,7 @@
   function rollArena(run, rnd) {
     const since = run.arenaSince || 0;
     if (rnd() < 0.03 + 0.01 * since) {
-      const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic'));
+      const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && (B.ARENAS[k].from || 1) <= run.stage); // from: manche Arenen gibt es erst ab einer Stufe (Ruinendorf: 100)
       run.arenaSince = 0;
       if (hasBoost(run, 'cross') && ids.length > 1) { // Wegekreuz: 2 Arenen zur Wahl
         const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
