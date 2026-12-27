@@ -16,7 +16,7 @@
   const fackelFeuer = (g, c, x, y, t, h = 11) => { flame(c, x, y, h, t + x); flame(c, x + 1.2, y + 0.4, h * 0.7, t * 1.1 + x + 3); if (rnd() < 0.04) g.part(x, y - h * 0.8, (rnd() - 0.5) * 6, -20, 0.8, '#ffc84a', 1); };
   const glimmer = (c, x, y, s, a) => { al(c, a, () => { glow(c, x, y, s * 1.6, '#ffffff', 0.7); line(c, '#ffffff', 0.5, x - s, y, x + s, y); line(c, '#ffffff', 0.5, x, y - s, x, y + s); }); };
   const wolke = i => spr('dw' + i, 60, 30, 30, 17, c => D.cloud(c, 0, 0, 15, { seed: i + 7 }));
-  const AMB = {
+  const AMB = K.AMB = {
     volcano(g, c, t, V) {
       if (rnd() < 0.35) g.part(V.x + rnd() * V.w, V.y + V.h, (rnd() - 0.5) * 8, -30 - rnd() * 24, 2.8, rnd() < 0.5 ? '#ff6a1f' : '#ffb02e', 1); if (rnd() < 0.5) g.part(132 + (rnd() - 0.5) * 8, -5, (rnd() - 0.5) * 34, -26 - rnd() * 34, 1.3, rnd() < 0.5 ? '#ffe36b' : '#ff6a1f', 1, 44);
       fall(g, c, 36, 10, 73, 96, t, '#fff4b0'); fall(g, c, 182, 12, 71, 96, t + 3, '#fff4b0'); for (let i = 0; i < 6; i++) { const q = fr(up(t) * 0.08 + i / 6); mist(c, 132 + q * 70 + sin(i * 2) * 5, -8 - q * 24, 10 + q * 22, 6 + q * 12, i % 2 ? '#7a3a44' : '#3a1c2c', 0.55 * sin(q * Math.PI)); }
@@ -182,7 +182,7 @@
   }
 
   // ======== Objekte: Fuß bei (0, 0); Rückgabe = Höhe ========
-  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss }, GR = { route: 1, forest: 1, pyramid: 1 };
+  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss, ruins: ROCK.warm }, GR = { route: 1, forest: 1, pyramid: 1 };
   const GOLD = ['#fff4b0', '#f0b83c', '#a06a18'], HOLZ = ['#d8a470', '#a06c44', '#5c3a34'], EISEN = ['#e4eaf8', '#8a94b4', '#444c70'];
   const still = (key, w, h, base, fn, H, sh = 10) => (g, c, o, x, y, t) => { const id = g.sim.arenaId; if (sh) shadow(c, x + sh * 0.24, y + 0.8, sh, sh * 0.34, 0.62); put(c, spr('o3' + key + (key === 'fels' || key === 'rock' || key === 'wand' ? id : ''), w, h, w / 2, h - base, k => fn(k, id, o)), x, y); return H; };
   const sway = (key, w, h, base, fn, H, sh, amp = 0.022) => (g, c, o, x, y, t) => { shadow(c, x + sh * 0.3, y + 0.8, sh, sh * 0.34, 0.66); put(c, spr('o3' + key(o, g), w, h, w / 2, h - base, k => fn(k, o, g)), x, y, 1, 1, sin(t * 1.3 + o.x) * amp * (g.windy ? 2.4 : 1)); return H; };
@@ -275,6 +275,7 @@
       if (W.bubble) { const b = AR.bubbleAt(W.bubble, t), y = b.y - 8, r = b.r; oval(c, b.x, y, r, r * 0.95, rad(c, b.x - r * 0.3, y - r * 0.35, 0, b.x, y, r, [0, 'rgba(255,255,255,0.04)'], [0.75, 'rgba(170,152,255,0.08)'], [1, 'rgba(190,176,255,0.4)'])); ring(c, b.x, y, r, r * 0.95, 'rgba(228,220,255,0.7)', 0.8); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(b.x, y, r * 0.8, r * 0.76, 0, Math.PI * 1.1, Math.PI * 1.36); c.stroke(); oval(c, b.x + r * 0.5, y + r * 0.5, 2, 1.4, 'rgba(255,255,255,0.5)', -0.7); }
       if (E.beam && t >= E.beam.t0 - 0.6) { const b = E.beam, k = cl(Math.min((t - b.t0 + 0.6) / 0.6, (b.until - t) / 0.8)); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const e = i / 5; c.fillStyle = lin(c, 0, V.y, 0, b.y, [0, A('#ffe88a', Math.round(k * 14) / 200)], [1, A('#ffe88a', Math.round(k * 7) / 200)]); c.beginPath(); c.moveTo(b.x - 30 + e * 13, V.y); c.lineTo(b.x - 4 - e * 13, V.y); c.lineTo(b.x + b.r * (1 - e), b.y); c.lineTo(b.x - b.r * (1 - e), b.y); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
       if (g.rows) for (const r of g.rows) { const q = (t - r.t0) / 0.45; if (q > 1) continue; for (let i = 0; i < 5; i++) { const x = r.dir > 0 ? V.x - 20 - i * 26 + q * (V.w + 150) : V.x + V.w + 20 + i * 26 - q * (V.w + 150), y = r.y - 10 + (i % 3) * 3; line(c, 'rgba(255,255,255,0.35)', 0.8, x - r.dir * 9, y, x - r.dir * 26, y); line(c, '#8e5e3c', 1.3, x - 8, y, x + 8, y); poly(c, [x + r.dir * 7, y - 2.2, x + r.dir * 13, y, x + r.dir * 7, y + 2.2], '#e8eefa'); for (const s of [-1, 1]) poly(c, [x - r.dir * 6, y, x - r.dir * 11, y + s * 2.6, x - r.dir * 8, y], '#ff5a4e'); } }
+      if (K.OBER[S.arenaId]) K.OBER[S.arenaId](g, c, t, V);
       if (g.beams) for (const b of g.beams) { const q = (t - b.t0) / b.dur; if (q > 1) continue; al(c, 1 - q, () => { if (b.bolt) for (let i = 0; i < 2; i++) bolt(c, b.x0, b.y0, b.x, b.y); else for (const [w, k] of [[5, A(b.P[2], 0.6)], [2.6, b.P[1]], [1, '#ffffff']]) line(c, k, w, b.x0, b.y0, b.x, b.y); }); }
     });
   }

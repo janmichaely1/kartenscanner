@@ -15,6 +15,7 @@
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
   // pads: Sprungpilze · moon: Mondblumen
+  // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }; // MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
@@ -100,13 +101,24 @@
       pads: [{ x: 146, y: 168, r: 10 }, { x: 62, y: 192, r: 10 }, { x: 88, y: 280, r: 10 }], moon: [{ x: 108, y: 200, r: 23 }, { x: 78, y: 236, r: 23 }],
       ports: [{ a: [156, 112], b: [22, 156], c: 'fairy' }],
       ev: ['spores', 'wisps'], wx: { p: 0.1, k: ['rain', 'fog', 'dark'] }, tags: 'kippende Riesenpilze, Sprungpilze, Mondblumen',
-      feat: ['Riesenpilze kippen um wie Bäume, treffen alle darunter und lassen eine Sporenwolke zurück, die langsamer macht.', 'Sprungpilze schleudern dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Boviste platzen und verwirren alle in der Nähe. Sie stecken sich gegenseitig an.', 'Schnappblumen beißen zu und schleudern weg. Zerstört lassen sie heilenden Nektar fallen.', 'Mondblumen heilen, solange sie blühen. Wasser und Pflanze öffnen sie sofort, Feuer lässt sie welken.', 'Leuchtfarn versteckt und brennt wie hohes Gras. Zwei Hexenringe verbinden zwei Stellen am Rand.', 'Im hohlen Baumstumpf liegt ein Schatz (Fee, Psycho, Pflanze oder Feuer öffnet ihn).', 'Sporenregen lässt neue Boviste wachsen. Irrlichter geben Tempo und etwas Heilung.'] }
+      feat: ['Riesenpilze kippen um wie Bäume, treffen alle darunter und lassen eine Sporenwolke zurück, die langsamer macht.', 'Sprungpilze schleudern dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Boviste platzen und verwirren alle in der Nähe. Sie stecken sich gegenseitig an.', 'Schnappblumen beißen zu und schleudern weg. Zerstört lassen sie heilenden Nektar fallen.', 'Mondblumen heilen, solange sie blühen. Wasser und Pflanze öffnen sie sofort, Feuer lässt sie welken.', 'Leuchtfarn versteckt und brennt wie hohes Gras. Zwei Hexenringe verbinden zwei Stellen am Rand.', 'Im hohlen Baumstumpf liegt ein Schatz (Fee, Psycho, Pflanze oder Feuer öffnet ihn).', 'Sporenregen lässt neue Boviste wachsen. Irrlichter geben Tempo und etwas Heilung.'] },
+    // Ruinendorf (v444): Mauern in drei Stufen (ganz, rissig, Schutt), Häuser ohne Dach, Glockenturm, Dorfbrunnen. Keine Ereignisse. Grafik: arena-dorf.js
+    ruins: { n: 'Ruinendorf', em: '🏚️', fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { p: [[6, 92], [210, 92], [238, 122], [238, 318], [210, 346], [6, 346], [-22, 318], [-22, 122]] },
+      houses: [{ x0: -12, y0: 100, x1: 62, y1: 160 }, { x0: 154, y0: 100, x1: 228, y1: 160 }, { x0: -16, y0: 237, x1: 54, y1: 298 }],
+      grass: [{ x: 14, y: 184, rx: 26, ry: 12 }, { x: 212, y: 312, rx: 24, ry: 13 }, { x: 62, y: 327, rx: 27, ry: 12 }],
+      obst: [...[[14, 102, 0, 'h', 1], [36, 102, 0, 'h', 2], [58, 102, 0, 'h', 0], [-12, 122, 0, 'v', 0], [64, 120, 0, 'v', 1], [158, 102, 1, 'h', 0], [180, 102, 1, 'h', 1], [202, 102, 1, 'h', 2], [228, 122, 1, 'v', 0], [152, 120, 1, 'v', 1], [-8, 239, 2, 'h', 2], [14, 239, 2, 'h', 1], [36, 239, 2, 'h', 0], [54, 256, 2, 'v', 0], [54, 273, 2, 'v', 1],
+        [172, 262, -1, 'h', 0], [194, 262, -1, 'h', 3], [212, 277, -1, 'v', 0], [66, 192, -1, 'h', 3], [108, 168, -1, 'h', 3], [112, 292, -1, 'h', 0]].map(([x, y, h, d, v]) => o(x, y, 10, 'wall', 60, { h, d, v })),
+        o(178, 206, 11, 'tower', 110, { topple: true }), o(108, 218, 10, 'well', 0, { low: true }), o(150, 316, 8, 'cart', 60), o(214, 184, 8, 'cart', 60)],
+      ev: [], wx: { p: 0.1, k: ['rain', 'fog', 'sun'] }, tags: 'zerstörbare Mauern, Häuser, Glockenturm, Brunnen',
+      feat: ['Mauern halten Laufende, Geschosse und Strahlen auf. Erst werden sie rissig, dann zerfallen sie zu Schutt. Über Schutt geht es nur langsam.', 'Schwere Schläge brechen Mauern schneller.', 'In den Häusern ohne Dach gehen Geschosse öfter daneben, je mehr Mauern noch stehen. Flächenangriffe treffen dort 20 % stärker.', 'Der Glockenturm kippt vom Angreifer weg und trifft alle darunter. Die Glocke betäubt alle in der Nähe, der Turm bleibt als Mauer liegen.', 'Der Dorfbrunnen: Wasser füllt ihn, dann heilt er. Finsternis verseucht ihn mit Gift, Elektro setzt ihn unter Strom.', 'Trockenes Gras und Holzkarren brennen.'] }
   };
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart']);
+  const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
+  const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
     // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
     sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
@@ -176,6 +188,30 @@
     return best;
   }
 
+  // ---- Umwege um Mauern (Ruinendorf) ----
+  // Kreise wie in Sim.collide: senkrecht gestaucht. pad: Abstand, den die Linie von jedem Hindernis hält
+  const clearLine = (R, x0, y0, x1, y1, pad) => { const Y0 = y0 / 0.75, dx = x1 - x0, dy = y1 / 0.75 - Y0, L = dx * dx + dy * dy || 1; for (const o of R) { const m = o.r + pad; if (m <= 0) continue; const ox = o.x - x0, oy = o.y / 0.75 - Y0, q = Math.max(0, Math.min(1, (ox * dx + oy * dy) / L)), a = ox - dx * q, b = oy - dy * q; if (a * a + b * b < m * m) return false; } return true; };
+  const GRID = new Map(); // je Arena: Raster aus 8-px-Zellen innerhalb der Fläche
+  function gridOf(id, sh) { let N = GRID.get(id); if (N) return N; const xs = sh.p.map(q => q[0]), ys = sh.p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.ceil((Math.max(...xs) - x0) / G), h = Math.ceil((Math.max(...ys) - y0) / G), ctr = i => [x0 + (i % w + 0.5) * G, y0 + (Math.floor(i / w) + 0.5) * G], inn = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) inn[i] = inShape(sh, ...ctr(i)) ? 1 : 0; GRID.set(id, N = { x0, y0, w, h, ctr, inn }); return N; }
+  class Maze {
+    constructor(sim) { this.sim = sim; this.N = gridOf(sim.arenaId, sim.arena.feet); this.sig = null; this.at = -1; }
+    // Hindernisse haben sich geändert (zerbrochen, umgekippt, neuer Brocken): Raster neu
+    fresh() {
+      const S = this.sim; if (this.at === S.t && this.sig != null) return; this.at = S.t; let q = S.rocks.length; for (const o of S.rocks) q = (q * 31 + Math.round(o.x * 7 + o.y * 131 + o.r * 1009)) | 0; if (q === this.sig) return; this.sig = q; this.F = new Map();
+      const { w, h, ctr, inn } = this.N, ok = this.ok = Uint8Array.from(inn); for (let i = 0; i < w * h; i++) if (ok[i]) { const [x, y] = ctr(i); for (const o of S.rocks) if (Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 9) { ok[i] = 0; break; } }
+    }
+    idx(x, y) { const { x0, y0, w, h, ctr } = this.N, cx = Math.max(0, Math.min(w - 1, Math.floor((x - x0) / G))), cy = Math.max(0, Math.min(h - 1, Math.floor((y - y0) / G))); let best = -1, bd = 1e9; for (let r = 0; r <= 5 && best < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const nx = cx + i, ny = cy + j; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const q = ny * w + nx; if (!this.ok[q]) continue; const [a, b] = ctr(q), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = q; } } return best; }
+    nb(i) { const { w, h } = this.N, ok = this.ok, x = i % w, y = (i / w) | 0, L = [], a = x > 0 && ok[i - 1], b = x < w - 1 && ok[i + 1], c = y > 0 && ok[i - w], d = y < h - 1 && ok[i + w]; if (a) L.push(i - 1); if (b) L.push(i + 1); if (c) L.push(i - w); if (d) L.push(i + w); if (a && c && ok[i - w - 1]) L.push(i - w - 1); if (b && c && ok[i - w + 1]) L.push(i - w + 1); if (a && d && ok[i + w - 1]) L.push(i + w - 1); if (b && d && ok[i + w + 1]) L.push(i + w + 1); return L; }
+    field(to) { let D = this.F.get(to); if (D) return D; D = new Int16Array(this.ok.length).fill(-1); D[to] = 0; const Q = [to]; for (let q = 0; q < Q.length; q++) for (const j of this.nb(Q[q])) if (D[j] < 0) { D[j] = D[Q[q]] + 1; Q.push(j); } this.F.set(to, D); return D; }
+    // nächster Wegpunkt von f nach (x, y); null = kein Weg (ringsum zu)
+    way(f, x, y) {
+      const R = this.sim.rocks; if (clearLine(R, f.x, f.y, x, y, 7)) return [x, y];
+      this.fresh(); const to = this.idx(x, y); let cur = this.idx(f.x, f.y); if (to < 0 || cur < 0) return null; const D = this.field(to); if (D[cur] < 0) return null;
+      let best = this.N.ctr(cur); for (let k = 0; k < 9 && D[cur] > 0; k++) { let nx = -1; for (const j of this.nb(cur)) if (D[j] >= 0 && D[j] < (nx < 0 ? D[cur] : D[nx])) nx = j; if (nx < 0) break; cur = nx; const c = this.N.ctr(cur); if (clearLine(R, f.x, f.y, c[0], c[1], 8)) best = c; }
+      return best;
+    }
+  }
+
   // ---- Besuch einer Arena (v180) ----
   // Beim Betreten ist jedes Element nur mit SPAWN_P da: Geräte, Fallen, Fässer, Pflanzen, Flächen, Geysire, Tore, Schalter und Ereignisse.
   // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
@@ -219,6 +255,7 @@
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
       if (A.levels) navOf(A);
+      this.maze = A.maze ? new Maze(sim) : null; this.rub = []; this.well = sim.rocks.find(o => o.kind === 'well') || null; if (this.well) this.well.st = 'still'; // Ruinendorf: Umwege, Schutt, Brunnen
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
       if (sim.teams && !sim.ffa && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
         const B = (A.obst || []).filter(o => o.loot === 'berry'), o = B[Math.floor(sim.rnd() * B.length)], [x, y] = o ? [o.x + (o.x < 108 ? 16 : -16), o.y + 8] : sim.randomSpot(30);
@@ -250,6 +287,7 @@
       for (const m of this.moon) if (ell(m.x, m.y, x, y) <= r + 12) { if ((k === 'water' || k === 'grass') && m.st !== 'open') this.bloom(m, 'open', 5); else if (k === 'fire' && m.st !== 'wilt') this.bloom(m, 'wilt', 9); }
       if (k === 'fire' || k === 'water') for (const o of this.sim.rocks) if (o.hp > 0 && FLAME.has(o.kind) && ell(o.x, o.y, x, y) <= r + o.r + 2) { if (k === 'fire') this.burnObst(o, a); else if (o.burn) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); } }
       for (const o of [...this.sim.rocks]) { const dd = ell(o.x, o.y, x, y); if (dd <= r + o.r + 6) this.device(o, k, a); else if (o.secret && o.hp > 0 && o.only.includes(k) && dd <= r + o.r + 46) this.sim.hitObst(o, 30, a, k); } // passende Attacken lassen versteckte Eingänge auch aus der Nähe bröckeln
+      if (heavy && this.A.maze) for (const o of [...this.sim.rocks]) if (MAUER.has(o.kind) && o.hp > 0 && !(o.hvT > t) && ell(o.x, o.y, x, y) <= r + o.r + 2) { o.hvT = t + 0.25; this.sim.hitObst(o, o.maxHp * 0.2, a, null); } // schwere Schläge brechen Mauern schneller
       if (heavy) for (const c of this.crumb) if (c.st === 'ok' && ell(c.x, c.y, x, y) <= r + c.r) c.load += 0.7;
       if (this.tide && t < this.tide.until && k === 'electric' && this.inTide(x, y) && !(this.tide.ch > t)) { this.tide.ch = t + 2; this.tide.a = a; this.ev('charge', { x, y }); }
     }
@@ -288,7 +326,25 @@
         for (const f of foes) { this.ev('zap', { x0: o.x, y0: o.y - 34, x: f.x, y: f.y - 12 }); this.hurt(f, 0.06, 'shock', a); if (f.alive) this.sim.paralyze(f, 2); }
       } else if (o.kind === 'magnet' && (k === 'electric' || k === 'metal')) { o.devT = t + 7; o.actT = t; o.act = t + 2.5; this.ev('magnet', { x: o.x, y: o.y }); }
       else if (o.kind === 'wmachine' && !this.wxFix) { const w = { fire: 'sun', water: 'rain', ice: 'hail', electric: 'storm' }[k]; if (w && !(this.wx && this.wx.k === w && this.wx.until > t + 4)) { o.devT = t + 1.5; o.actT = t; this.weather(w, MACHINE_DUR); } }
+      else if (o.kind === 'well') { const st = { water: 'full', dark: 'toxic', electric: 'charged' }[k]; if (st && !(st === 'full' && o.dryT > t)) { o.devT = t + 1; if (st === 'full') o.dryT = t + 16; this.wellTo(o, st, a); } /* höchstens alle 16 s voll, sonst heilt sich ein Wasser-Pokémon dort endlos */ }
     }
+    // Dorfbrunnen: Wasser füllt ihn (heilt), Finsternis verseucht ihn, Elektro setzt ihn unter Strom
+    wellTo(o, st, a) { const t = this.sim.t; o.st = st; o.t0 = t; o.stA = a || null; o.until2 = t + (st === 'charged' ? 2.5 : 8); o.tk = t + (st === 'full' ? 0.5 : 0.3); this.ev('well', { x: o.x, y: o.y, st }); }
+    wellStep(o, t) {
+      if (o.st === 'still') return; if (o.until2 <= t) { o.st = 'still'; o.t0 = t; return; } if (o.tk > t) return;
+      const L = this.near(o.x, o.y, WELL_R); if (o.st === 'full') { o.tk = t + 1; for (const f of L) this.sim.heal(f, Math.round(f.maxHp * 0.03)); }
+      else if (o.st === 'charged') { o.tk = t + 0.6; for (const f of L) { this.hurt(f, 0.03, 'shock', o.stA); if (f.alive) this.sim.paralyze(f, 1.2); } }
+      else { o.tk = t + 1.2; for (const f of L) if (!this.sim.magOn(f)) { const p = f.st.poison && f.st.poison.until > t ? f.st.poison : null, src = this.foe(o.stA, f) ? o.stA : null; f.st.poison = { until: t + 4.2, stacks: Math.min(6, (p ? p.stacks : 0) + 1), src: p ? p.src : src }; } }
+    }
+    // Schutt: bleibt liegen und bremst
+    rubble(x, y, r = RUB_R) { this.ev('rubble', { x, y, r }); this.rub.push({ x, y, r, t0: this.sim.t }); }
+    // Glockenturm ist aufgeschlagen: Glocke betäubt alle in der Nähe, Schaft und Glockenstuhl bleiben als Mauer liegen
+    towerDown(p) {
+      const S = this.sim, t = S.t, bx = p.x + p.dir * 46; this.ev('bell', { x: bx, y: p.y, x0: p.x, r: BELL_R }); for (const f of this.near(bx, p.y, BELL_R)) if (!S.magOn(f)) this.stun(f, BELL_STUN);
+      for (const [d, v] of [[22, 0], [43, 1]]) S.rocks.push({ x: p.x + p.dir * d, y: p.y, r: 10, kind: 'twall', hp: 60, maxHp: 60, t0: t, until: Infinity, obst: true, v, dir: p.dir, h: -1 });
+    }
+    houseAt(x, y) { const H = this.A.houses; return H ? H.findIndex(h => x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1) : -1; }
+    cover(i) { let n = 0; if (i >= 0) for (const o of this.sim.rocks) if (o.h === i && o.hp > 0) n++; return n; } // stehende Mauern dieses Hauses
     weather(k, dur, quiet) { const t = this.sim.t; this.wx = { k, t0: t, until: t + dur, next: t + 1, dir: this.sim.rnd() < 0.5 ? -1 : 1 }; if (!quiet) this.ev('weather', { k, n: WEATHER[k].n }); }
 
     // ---- Hindernis getroffen / zerbrochen ----
@@ -304,6 +360,7 @@
       }
       if (o.loot) this.drop(o.loot === 'berry' ? this.berry() : o.loot, o.x, o.y + 4);
       if (o.kind === 'gshroom') { const x = o.x + (o.dir || 1) * 30, y = o.y; this.later(t + 0.35, () => this.clouds.push({ kind: 'sleep', x, y, r: 24, t0: this.sim.t, until: this.sim.t + 3, next: this.sim.t + 0.2 })); } // Riesenpilz: Sporenwolke dort, wo der Hut aufschlägt
+      if (MAUER.has(o.kind)) this.rubble(o.x, o.y, o.kind === 'tower' ? 13 : RUB_R);
       if (o.ghost) this.ghost(o.x, o.y, a);
       if (o.secret) { // versteckter Bereich
         const [sx, sy] = this.sim.clampXY(o.x, o.y + 6, 0.93); this.ev('reveal', { x: o.x, y: o.y, s: o.secret, kind: o.kind });
@@ -417,10 +474,13 @@
         else if (c.until <= t) { c.st = 'ok'; c.load = 0; this.ev('mend', { x: c.x, y: c.y }); }
         if (c.st === 'hole') for (const f of al) if (f.alive && !f.hole && !(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && ell(f.x, f.y, c.x, c.y) <= c.r - 1) this.fallIn(f);
       }
+      if (this.well) this.wellStep(this.well, t);
+      if (this.rub.length) for (const f of al) if (f.alive && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.liftUntil > t) && this.rub.some(q => ell(f.x, f.y, q.x, q.y) < q.r)) f.st.slow = Math.max(f.st.slow || 0, t + 0.2);
       // je Pokémon: Plattform, Zeitblase, Tore, Schalter, Fundstücke, Ebene
       const sl = A.slab && slabAt(A.slab, t), bb = A.bubble && bubbleAt(A.bubble, t);
       for (const f of al) {
         if (!f.alive) continue;
+        if (f.slip) { const q = Math.min(1, (t - f.slip.t0) / 0.4); f.x = f.slip.x0 + (f.slip.x - f.slip.x0) * q; f.y = f.slip.y0 + (f.slip.y - f.slip.y0) * q; if (q >= 1) f.slip = null; }
         if (f.hole) { if (t >= f.hole.t1) { f.x = f.hole.x; f.y = f.hole.y; f.hole = null; f.landT = t; this.ev('land', { x: f.x, y: f.y }); this.hurt(f, 0.1, 'fallen'); if (!f.alive) continue; } else continue; }
         if (sl && inHaz(sl, f.x, f.y) && !(f.kb && f.kb.until > t)) f.x += sl.vx * dt;
         f.tslow = !!(bb && ell(f.x, f.y, bb.x, bb.y) <= bb.r); if (f.tslow) { f.next += dt * 0.5; if (f.moves.length > 1) for (const m of f.moves) m.next += dt * 0.5; }
@@ -461,17 +521,23 @@
         }
         return waypoint(A, f.x, f.y, b.x, b.y);
       }
+      if (this.maze) {
+        const w = this.maze.way(f, b.x, b.y); f.shut = !w; if (!w || w[0] !== b.x || w[1] !== b.y) { // klemmt er 1,5 s in einer Nische zwischen Mauer und Rand, steigt er auf die nächste freie Stelle
+          if (!f.spot || Math.hypot(f.x - f.spot[0], f.y - f.spot[1]) > 5) f.spot = [f.x, f.y, t]; else if (t - f.spot[2] > 1.5) { f.spot = null; const i = (this.maze.fresh(), this.maze.idx(f.x, f.y)); if (i >= 0) { const [x, y] = this.maze.N.ctr(i); if (Math.hypot(x - f.x, y - f.y) > 4) f.slip = { x0: f.x, y0: f.y, x, y, t0: t }; } }
+        } else f.spot = null;
+        return w || [b.x, b.y];
+      } // shut: ringsum eingemauert, dann schlägt er durch die Mauer
       if (A.ports && !(f.portT > t)) { const d = Math.hypot(b.x - f.x, b.y - f.y); for (const p of A.ports) for (const [u, v] of [[p.a, p.b], [p.b, p.a]]) if (Math.hypot(u[0] - f.x, u[1] - f.y) + Math.hypot(v[0] - b.x, v[1] - b.y) + 24 < d * 0.7) return u; }
       if (this.pads.length && f.trig <= 60 && !(f.padT > t) && !f.elite && f.item !== 'heavy' && Math.hypot(b.x - f.x, b.y - f.y) > 80) for (const p of this.pads) if (t - p.t0 > PAD_CD && Math.hypot(p.x - f.x, p.y - f.y) < 40) return [p.x, p.y]; // Nahkämpfer nehmen gern den Sprungpilz
       return [b.x, b.y];
     }
     // Nahkampf reicht nicht durch Mauern
-    reach(f, b) { return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
+    reach(f, b) { if (this.maze) return f.trig > 60 || f.shut || clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
     night(f) { return this.wx && this.wx.k === 'dark' && f.ck === 'dark' ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
     rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
     speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && f.ck !== 'ice' ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
-    free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4); }
+    free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4) && !(this.maze && this.sim.rocks.some(o => ell(x, y, o.x, o.y) < o.r + 9)); }
     // Vorsichtig (Kampfstil): kann f geradeaus dorthin zurückweichen?
     open(f, x, y) { return this.free(x, y) && (!this.A.levels || lineWalk(this.A, f.x, f.y, x, y)) && !this.sim.rocks.some(o => ell(o.x, o.y, x, y) < o.r + 9); }
     // Gefahren ausweichen: Warnkreise, Löcher, brennendes Gras; Fundstücke und Heilung anlaufen
@@ -489,6 +555,8 @@
       for (const w of this.wisps) { const p = wispAt(w, t), d = Math.hypot(p.x - f.x, p.y - f.y); if (d < Math.min(gd, 40)) { gd = d; g = p; } }
       if (!g && low) for (const m of this.moon) if (m.st === 'open' && m.until > t + 1) { const d = Math.hypot(m.x - f.x, m.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = m; }
       if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = h; }
+      const W = this.well; if (W && W.st === 'full' && !g && low) { const d = Math.hypot(W.x - f.x, W.y - f.y); if (d < (wide1 ? 400 : 90) && d > 26) g = W; }
+      if (W && (W.st === 'toxic' || W.st === 'charged')) out(W.x, W.y, WELL_R + 4, WELL_R * 0.75 + 4, 0.9);
       if (wide1 && !g) { // nichts liegt herum: am nächsten Beerenbusch, an der Palme oder am Schnapper rütteln, bis etwas herausfällt
         let od = 400; for (const o of S.rocks) { if (!(o.hp > 0) || !(o.loot === 'heal' || (o.loot === 'berry' && !f.berry))) continue; const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < od) { od = d; g = o; } }
         if (g && ell(f.x, f.y, g.x, g.y) < g.r + 13 && !(f.shakeT > t)) {
@@ -499,6 +567,7 @@
         if (!f.gatherT || t - f.gatherL > 1) f.gatherT = t; f.gatherL = t; if (t - f.gatherT > 7) { f.gatherNo = t + 8; f.gatherT = 0; }
         if (this.A.levels) { const w = waypoint(this.A, f.x, f.y, g.x, g.y); g = { x: w[0], y: w[1] }; }
       }
+      if (g && this.maze) { const w = this.maze.way(f, g.x, g.y); if (w) g = { x: w[0], y: w[1] }; }
       if (g) { const d = Math.hypot(g.x - f.x, g.y - f.y) || 1; vx = vx * 0.35 + (g.x - f.x) / d; vy = vy * 0.35 + (g.y - f.y) / d; }
       return [vx, vy];
     }
@@ -514,18 +583,18 @@
       else { f.x = ox; f.y = oy; f.kb = null; }
     }
     // ---- Kampf ----
-    dmg(a, b, k) { // Wetter und Höhe
-      let m = 1; const W = this.wx && WEATHER[this.wx.k]; if (W) { if (W.up === k) m *= WX_UP; if (W.down === k) m *= WX_DOWN; }
+    dmg(a, b, k, area) { // Wetter, Höhe, Haus (Flächen hallen zwischen den Mauern)
+      let m = area && a !== b && this.A.houses && this.cover(this.houseAt(b.x, b.y)) ? HOUSE_AREA : 1; const W = this.wx && WEATHER[this.wx.k]; if (W) { if (W.up === k) m *= WX_UP; if (W.down === k) m *= WX_DOWN; }
       if (this.A.levels && a !== b) { const d = (a.z || 0) - (b.z || 0); if (d >= 0.5) m *= HIGH; else if (d <= -0.5) m *= LOW; }
       return m;
     }
     kb(f) { for (const h of this.haz) if (h.slick && inHaz(h, f.x, f.y)) return 1.3; return 1; }
-    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; return 0; }
+    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return 0; }
     // Spiegel: Angriff springt auf den nächsten anderen Gegner
     mirror(o, a, d, dmg) { const S = this.sim, f = S.foesOf(a).filter(f => dist(f, o) < 130).sort((p, q) => dist(p, o) - dist(q, o))[0]; o.actT = S.t; if (!f) return; this.ev('mirror', { x0: o.x, y0: o.y - 14, x: f.x, y: f.y - 12, k: d.k || a.k }); S.hitUnit(a, f, dmg * 0.7, d, { fx: 0.4 }); }
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -103,7 +103,7 @@
   const vignette = (c, V, col, a, k = 0.62) => { const x = V.x + V.w / 2, y = V.y + V.h / 2; c.save(); c.translate(x, y); c.scale(1, V.h / V.w); c.fillStyle = rad(c, 0, 0, V.w * k * 0.72, 0, 0, V.w * k * 1.24, [0, A(col, 0)], [1, A(col, a)]); c.fillRect(-V.w / 2, -V.w / 2, V.w, V.w); c.restore(); };
   const rays = (c, V, L, col = '#fff6c0') => { const h = V.h * 0.86, m = canvas(V.w + 120, h, 0.5), q = m.c; for (const [x, w, s, a] of L) for (let i = 0; i < 7; i++) { const e = i / 7 * w * 0.5, k = 1 + 1.3 * e / w; q.fillStyle = A(col, a / 4.6); q.beginPath(); q.moveTo(x - V.x + e, 0); q.lineTo(x - V.x + w - e, 0); q.lineTo(x - V.x + s + w * 2.3 - e * 2.3 * k, h); q.lineTo(x - V.x + s + e * 2.3 * k, h); q.closePath(); q.fill(); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = lin(q, 0, 0, 0, h, [0, '#000'], [0.5, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0)']); q.fillRect(0, 0, V.w + 120, h); c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.drawImage(m.cv, V.x, V.y, V.w + 120, h); c.restore(); };
   const begin = (V, W = V.w, Hh = V.h) => { const { cv, c } = canvas(W, Hh, BS); c.translate(-V.x, -V.y); return [cv, c]; };
-  const arena = (id, fn) => { PAINT[id] = (V, bk) => { BS = bk || 4; const [cv, c] = begin(V); fn(c, V, rng(id.length * 97 + id.charCodeAt(0))); return cv; }; };
+  const arena = (id, fn) => { PAINT[id] = (V, bk) => { BS = bk || 4; const [cv, c] = begin(V); fn(c, V, rng(id.length * 97 + id.charCodeAt(0)), BS); return cv; }; };
   const nah = (F, gs) => { const S = gs.map(g => growShape(F, g).p); return (x, y) => S.reduce((s, p) => s + (inP(p, x, y) ? 1 : 0), 0) / S.length; }; // 0–1: wie weit innen, für weiche Farbübergänge
   const inFeet = (id, x, y, g = 0) => { const f = ARENAS[id].feet; if (f.e) return Math.hypot((x - f.e[0]) / (f.e[2] + g), (y - f.e[1]) / (f.e[3] + g)) < 1; return inP(g ? growShape(f, g).p : f.p, x, y); };
 
@@ -489,5 +489,5 @@
   });
   const box2 = (c, x, y, w, h, P) => { c.fillStyle = lin(c, 0, y, 0, y + h, [0, P[0]], [0.4, P[1]], [1, P[2]]); c.beginPath(); c.roundRect(x, y, w, h, 1); c.fill(); };
   // Bausteine für arena-hd3.js
-  root.ArenaHD2 = { ROCK, CR, LEAF, TG, treeArt, bushArt, pineArt, palmArt, stoneArt, druse, cry, box, poly, column, grab, kahl, star5, clump, lf, trace, round, wob, ell, dens, fringe, field, ramp, hexes, fbm, cells, lowerEdge, lavaSea, sprig, banner, bowlArt, cloud, arenas: Object.keys(PAINT) };
+  root.ArenaHD2 = { arena, turf, patch, tiles, tree, shrub, flower, foliage, rays, vignette, hills, skyTo, road, inP, SPRIG, steps, ROCK, CR, LEAF, TG, treeArt, bushArt, pineArt, palmArt, stoneArt, druse, cry, box, poly, column, grab, kahl, star5, clump, lf, trace, round, wob, ell, dens, fringe, field, ramp, hexes, fbm, cells, lowerEdge, lavaSea, sprig, banner, bowlArt, cloud, arenas: Object.keys(PAINT) };
 })(typeof self !== 'undefined' ? self : this);

@@ -53,6 +53,9 @@
       case 'freeze': g.burst(x, y - 4, 24, ['#ffffff', '#d4f6ff', '#9fe7ff'], 40, 0.6, 0); g.num(x, y - 20, 'GEFROREN', '#d4f6ff'); break;
       case 'charge': glow(26, '#ffe14d', '#ffffff'); g.num(x, y - 20, 'UNTER STROM!', '#ffe14d'); break;
       case 'gas': shake(0.3, 3); glow(34, '#a8e04a', '#fff36b', 0.5); g.burst(x, y - 6, 46, ['#c8f04a', '#ffb02e', '#ff6a1f', '#4a6a2a'], 90, 0.8, 20, 2); g.num(x, y - 26, 'GASEXPLOSION!', '#c8f04a'); break;
+      case 'rubble': shake(0.22, 3); if (H.kit.truemmer) H.kit.truemmer(g, x, y, ev.r > 11 ? 24 : 15, ev.r > 11 ? 1.3 : 1); smoke(g, x, y - 4, 16, ['#f0dcb8', '#c8a884', '#a08070']); break;
+      case 'bell': shake(0.6, 5); g.dong = { x, y, r: ev.r, t0: t }; glow(36, '#ffd060', '#ffffff', 0.6); g.burst(x, y - 8, 40, ['#ffe9a0', '#ffd060', '#ffffff', '#c8a884'], 90, 0.8, 40, 2); if (H.kit.truemmer) for (const u of [-34, -18, -4]) H.kit.truemmer(g, x + u * Math.sign(x - (ev.x0 || x - 1)), y, 12, 1.2); g.num(x, y - 34, 'DONG!', '#ffe08a'); break;
+      case 'well': { const [s, k] = { full: ['BRUNNEN VOLL!', '#8af0ff'], toxic: ['VERSEUCHT!', '#c98aff'], charged: ['UNTER STROM!', '#ffe14d'] }[ev.st]; glow(28, k, '#ffffff', 0.5); g.burst(x, y - 8, 26, [k, '#ffffff', '#6ac8f0'], 60, 0.7, 60, 2); g.num(x, y - 46, s, k); break; }
       case 'steam': smoke(g, x, y - 4, 18, ['#ffffff', '#d8e4f0']); break;
       case 'coil': glow(20, '#7ad0ff', '#ffffff'); break;
       case 'zap': B(ev.c === 'totem' ? ['#ffffff', '#8affe0', '#2ab8a0', '#0a4a40'] : ['#ffffff', '#c8f0ff', '#7ad0ff', '#2a5a8a'], 0.3, ev.c !== 'totem'); g.burst(x, y, 10, ev.c === 'totem' ? ['#8affe0', '#ffffff'] : ['#c8f0ff', '#ffffff'], 40, 0.35); break;

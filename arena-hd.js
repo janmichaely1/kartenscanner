@@ -282,7 +282,7 @@
     const fn = (g.sim.arenaId !== 'mycel' && OBJ2[o.kind]) || OBJ[o.kind] || OBJ2[o.kind]; if (!fn) return false;
     const hit = o.hitT != null && t - o.hitT < 0.15, x = o.x + (hit ? Math.sin(t * 80) * 1.4 : 0), y = o.y;
     return smooth(g, c => {
-      const h = fn(g, c, o, x, y, t); if (o.hp > 0 && o.hp < o.maxHp * 0.55 && o.kind !== 'puff' && o.kind !== 'snapper') crack(c, x, y);
+      const h = fn(g, c, o, x, y, t); if (o.hp > 0 && o.hp < o.maxHp * 0.55 && o.kind !== 'puff' && o.kind !== 'snapper' && !kit.GANZ.has(o.kind)) crack(c, x, y);
       if (o.burn && t - o.burn < 6) { for (const [a, b, s, p] of [[-6, -1, 13, 0], [6, -2, 14, 2], [0, 1, 17, 4], [-3, -h * 0.4, 13, 6], [4, -h * 0.55, 12, 8]]) flame(c, x + a, y + b, s, t + p); }
       if (hit) glow(c, x, y - h * 0.45, h * 0.7, '#ffffff', 0.5); return true;
     });
@@ -350,7 +350,7 @@
 
   // Bausteine für arena-hd2.js (alle übrigen Arenen). PAINT, OBJ2 usw. füllt diese Datei
   const PAINT = {}, OBJ2 = {};
-  const kit = { TAU, rng, up, h1, hex, A, mix, cl, ease, canvas, lin, rad, oval, glow, glowCv, mist, leaf, blades, fern, spr, put, al, shadow, smooth, flame, bolt, crack, PAINT, OBJ2, OBJ, lightLayer, tick, LI: {} };
+  const kit = { TAU, rng, up, h1, hex, A, mix, cl, ease, canvas, lin, rad, oval, glow, glowCv, mist, leaf, blades, fern, spr, put, al, shadow, smooth, flame, bolt, crack, PAINT, OBJ2, OBJ, lightLayer, tick, LI: {}, AMB: {}, OBER: {}, GANZ: new Set() }; // AMB, OBER: belebte Kulisse unter und über den Karten je Arena; GANZ: Objekte, die ihre Risse selbst malen
   // small: kleine Vorschau (Arenawahl), in geringerer Auflösung gemalt
   const bg = (id, small) => { const o = BK; BK = small ? 1.6 : 4; try { return PAINT[id] ? PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }, BK) : paintMycel(ARENAS[id].view); } finally { BK = o; } };
   root.ArenaHD = { bg, fit, under, over, object, weather, grassOver, glow, kit };
