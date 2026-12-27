@@ -1773,7 +1773,7 @@ const clBoostDesc = b => b.k === 'energy' ? 'Attacken vom Typ ' + (TYPE_DE[b.t] 
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
 // Traineritem-Wahl (v307): zwei gleich große Hälften, im Hochformat oben und unten, im Querformat links und rechts. Jede Hälfte ist der Knopf,
 // hat ihr eigenes Licht und zeigt das Item als 3D-Körper (evfx.js). Dazu Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
-const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', pin: '#c48cff', cross: '#c98a4a' };
+const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', potion: '#f08a3c', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', pin: '#c48cff', cross: '#c98a4a' };
 const clBoostCol = b => b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
 function clTmFacts(mv) {
@@ -1790,13 +1790,16 @@ function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
   if (b.k === 'toxin') { const n = CL.poisonBoost(r); return ['Toxinrezept', '+1', 'Schaden pro Gift\u00adstapel' + (n ? '<em>Zusammen +' + (n + 1) + '</em>' : ''), 'Ganzer Run']; }
   return { candy: ['Sonder\u00adbonbons', '+3', 'Level, frei verteilbar', 'Sofort'], pika: ['Kugelblitz', '−25 %', 'Abklingzeit für alle Pikachu', 'Ganzer Run'],
     share: ['EP-Teiler', '+' + CL.shareN(r.stage) + ' EP', 'nach jedem Kampf für dein niedrigstes Level<em>Alle 100 Stufen +1</em>', 'Ganzer Run'],
+    potion: ['Supertrank', '+50 %', 'KP, wenn ein Pokémon unter 25 % fällt<em>1-mal, das Center füllt auf</em>', 'Ganzer Run'], cure: ['Hyperheiler', '10×', 'Zustände heilen, alle 10 Sekunden<em>Das Center füllt auf</em>', 'Ganzer Run'],
+    ball: ['Pokéball', '+1', 'Platz im Pokéball<em>Dann ' + (CL.maxBank(r) + 1) + ' Plätze</em>', 'Ganzer Run'], radar: ['Itemradar', 'Mehr', 'Items am Wegesrand', 'Ganzer Run'], power: ['Premium Power Pro', '+10 %', 'Lauftempo für alle deine Pokémon', 'Ganzer Run'],
+    rball: ['Team Rockets Superball', '1', 'zufälliges Pokémon nach jedem Sieg gegen einen Trainer', 'Ganzer Run'],
     pin: ['Schillerpin', '4×', 'so oft schillernde Karten', 'Ganzer Run'], cross: ['Wegekreuz', '2', 'Arenen zur Wahl bei jedem Wechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
 }
 // Licht und Körper je Traineritem: [Effekt, Farbe, zweite Farbe]
 const TI_TYPE = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Fairy: 'fairy', Colorless: 'normal' };
-const TI_FX = { candy: ['level', '#3f9bf0', '#bfe6ff'], pika: ['bolt', '#ffc81e', '#ffffff'], toxin: ['dark', '#a45cf0', '#8df06a'], share: ['level', '#2fc4b2', '#ffe27a'], pin: ['pack', '#b06aff', '#ff9ae0'], cross: ['sky', '#e0a050', '#ffffff'] };
+const TI_FX = { candy: ['level', '#3f9bf0', '#bfe6ff'], pika: ['bolt', '#ffc81e', '#ffffff'], toxin: ['dark', '#a45cf0', '#8df06a'], share: ['level', '#2fc4b2', '#ffe27a'], potion: ['heal', '#f08a3c', '#ffe0b8'], cure: ['heal', '#d8b82e', '#fff6c0'], ball: ['light', '#ff4a4a', '#ffffff'], radar: ['light', '#3fc8e8', '#baf6ff'], power: ['bolt', '#ff9a2e', '#fff0c0'], rball: ['rocket', '#d0406a', '#ffd0a0'], pin: ['pack', '#b06aff', '#ff9ae0'], cross: ['sky', '#e0a050', '#ffffff'] };
 const clTiLook = b => { const k = b.k === 'energy' ? TI_TYPE[b.t] || 'normal' : b.k === 'tm' ? b.move.k : null, f = k ? EV_FX[k] || EV_FX.normal : TI_FX[b.k] || TI_FX.pin;
-  return { mode: f[0], item: b.k, a: k ? (b.k === 'energy' && !['Darkness', 'Colorless'].includes(b.t) ? ClArt.EN_COL[b.t] : f[2] || Battle.COL[k]) : f[1], b: k ? f[1] : f[2], sym: b.k === 'energy' ? ClArt.energySym(b.t) : '' }; };
+  return { mode: f[0], item: b.k, a: k ? (b.k === 'energy' && !['Darkness', 'Colorless'].includes(b.t) ? ClArt.EN_COL[b.t] : f[2] || Battle.COL[k]) : f[1], b: k ? f[1] : f[2], sym: b.k === 'energy' ? ClArt.energySym(b.t) : ClArt.tiSym(b.k) }; };
 const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '</figure>';
 const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '"><div class="evBody tiBody"><div class="tiHead"><h3>Traineritem</h3><p>' + (r.boost?.more ? 'Wähle das erste.' : r.boost?.zwei ? 'Wähle das zweite.' : 'Wähle eins.') + '</p></div><div class="tiHalf' + (offer.length < 2 ? ' one' : '') + '">' +
   offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="tiI">' + clBoostIcon(b) + '</span><span class="tiT' + (b.k === 'tm' ? ' tiTm' : '') + '"><b>' + n + '</b><strong>' + k + '</strong><span class="tiD">' + d + '</span><span class="tiG">' + g + '</span></span></button>'; }).join('') + (offer.some(b => b.k === 'tm') ? '<div class="tiInfo">' + offer.map((b, i) => '<span>' + (b.k === 'tm' ? clTmInfoBtn(i) : '') + '</span>').join('') + '</div>' : '') + '</div></div></div>';
@@ -1964,7 +1967,7 @@ function clStilWahl(m, idx) { // idx: Teamplatz oder −1, −2 … für den Pok
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.MAX_BANK : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''],
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''],
     ['foe', clDmgFoe ? 'Schaden der Gegner wird gezeigt, antippen für dein Team' : 'Schaden deines Teams wird gezeigt, antippen für die Gegner', clDmgFoe ? CL_ICO.dmgE : CL_ICO.dmgP, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'foe' && clDmgFoe ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'foe' ? clDmgFoe : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
@@ -2013,8 +2016,8 @@ function clSheetBody() {
   if (k === 'bank') {
     const bank = r.bank || [], sa = clBankSwap != null && clSwapAsk != null && !clFightOn && r.team[clSwapAsk], sb = sa && bank[clBankSwap];
     if (sb && P[sa.id] && P[sb.id]) return '<h3>Wirklich ersetzen?</h3>' + clAskPics(P[sa.id], sa, P[sb.id], sb) + '<p style="text-align:center"><b>' + esc(P[sa.id].name) + '</b> ruht dann im Pokéball, <b>' + esc(P[sb.id].name) + '</b> kämpft im Team.</p><div class="clBtns"><button data-swapback="1">Anderes wählen</button><button class="pri" data-swapok="1">Ja, ersetzen</button></div>';
-    let h = '<h3>' + ClArt.ball('ballHead') + ' Pokéball ' + bank.length + '/' + CL.MAX_BANK + '</h3><p class="muted" style="text-align:center">Karten hier ruhen und kämpfen nicht.</p><div class="bankGrid">';
-    for (let bi = 0; bi < CL.MAX_BANK; bi++) {
+    let h = '<h3>' + ClArt.ball('ballHead') + ' Pokéball ' + bank.length + '/' + CL.maxBank(r) + '</h3><p class="muted" style="text-align:center">Karten hier ruhen und kämpfen nicht.</p><div class="bankGrid">';
+    for (let bi = 0; bi < CL.maxBank(r); bi++) {
       const m = bank[bi]; if (!m) { h += '<div class="bankTile empty">frei</div>'; continue; }
       const c = P[m.id] || { name: m.id };
       h += '<div class="bankTile"><button class="bankPic" data-bankinfo="' + bi + '" aria-label="' + esc(c.name + ', Infos') + '">' + clImgItem(c, m) + '</button><b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + clMark(m) + '</span>' +
@@ -2027,7 +2030,7 @@ function clSheetBody() {
   }
   if (k === 'boost') {
     const g = clBoostGroups(r);
-    return '<h3>Traineritems</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span></div></div>').join('') : '<p class="muted">Noch keine. Traineritems gibt es für besondere Siege, die meisten gelten für den ganzen Run.</p>');
+    return '<h3>Traineritems</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + esc(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Noch keine. Traineritems gibt es für besondere Siege, die meisten gelten für den ganzen Run.</p>');
   }
   if (k === 'dmg') {
     if (clFightOn) return clDmgLiveHtml(P); // im Kampf nur der Live-Schaden, nicht mehr der letzte Kampf
@@ -2080,7 +2083,7 @@ function clShCard(s, r, P, j, bank) {
   if (!clFightOn) {
     if (r.trainer === 'duo' && r.team.length > 1) h += '<div class="clBtns">' + [[0, 'Larry'], [1, 'Jarry']].filter(([p]) => p !== j).map(([p, n]) => '<button data-slot="' + j + ':' + p + '">Auf Platz ' + (p + 1) + ' (' + n + ')</button>').join('') + '</div>';
     for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, j, P).length) h += '<button class="pri" data-stone="' + t + ':' + j + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
-    if ((r.bank || []).length < CL.MAX_BANK && r.team.length > 1) h += '<button data-tobank="' + j + '">' + ClArt.ball('msgIco') + ' In den Pokéball legen</button>';
+    if ((r.bank || []).length < CL.maxBank(r) && r.team.length > 1) h += '<button data-tobank="' + j + '">' + ClArt.ball('msgIco') + ' In den Pokéball legen</button>';
   }
   return h;
 }
@@ -2240,8 +2243,8 @@ function clFoeTeam(r) {
   return r.gym.team || [];
 }
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
-  const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika');
-  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
+  const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r);
+  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
 function clIdle() {
@@ -2411,14 +2414,14 @@ function clRender() {
     if (clPick != null) {
       const o = r.offer[clPick], bk = r.bank || [], ro = clRel && (clRel.bank ? bk : r.team)[clRel.j];
       if (ro && P[ro.id]) { // erst nachfragen
-        const c = P[ro.id], n = P[o.id], weg = clRel.bank || bk.length >= CL.MAX_BANK;
+        const c = P[ro.id], n = P[o.id], weg = clRel.bank || bk.length >= CL.maxBank(r);
         return clPopSet('<h3>Wirklich ersetzen?</h3>' + clAskPics(c, ro, n, CL.previewPick(r, o).m) + '<p style="text-align:center">' + (clRel.bank ? '<b>' + esc(c.name) + '</b> geht für immer, <b>' + esc(n.name) + '</b> kommt in den Pokéball.' : '<b>' + esc(c.name) + '</b> ' + (weg ? 'geht für immer' : 'kommt in den Pokéball') + ', <b>' + esc(n.name) + '</b> kommt ins Team.') + '</p>', false,
           '<div class="clBtns"><button id="clRelBack">Anderes wählen</button><button class="pri" data-' + (clRel.bank ? 'relbank' : 'rel') + '="' + clRel.j + '" data-now="1">Ja, ersetzen</button></div>');
       }
-      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.MAX_BANK ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel', null, true) +
+      p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.maxBank(r) ? ' Sie kommt in den Pokéball (' + bk.length + '/' + CL.maxBank(r) + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel', null, true) +
         (bk.length ? '<p class="muted" style="margin:8px 0 2px">' + ClArt.ball('msgIco') + ' Im Pokéball – abgeben, dann kommt ' + esc(P[o.id].name) + ' hinein:</p><div class="clList tl">' +
           bk.map((m, bi) => { const c = P[m.id] || { name: m.id }; return '<button data-relbank="' + bi + '">' + clImg(c, m.shiny, true, m.animatic) + '<span><b>' + esc(c.name) + '</b><span class="muted">Lv ' + m.level + clMark(m) + '</span>' + clItemNames(m) + '</span></button>'; }).join('') + '</div>' : '') +
-        (bk.length < CL.MAX_BANK ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + bk.length + '/' + CL.MAX_BANK + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
+        (bk.length < CL.maxBank(r) ? '<button class="pri" id="clToBank">' + ClArt.ball('msgIco') + ' ' + esc(P[o.id].name) + ' in den Pokéball (' + bk.length + '/' + CL.maxBank(r) + ')</button>' : '') + '<button id="clCancel">Abbrechen</button>';
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all, op = clPackOpen(s, r), sp = op ? clPackSp(r, P) : [];
@@ -2556,7 +2559,7 @@ const TR_FULL = { volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3
 const clFullImg = k => clTrImg(k, TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : CL.rivalOf(k).img);
 const EL_COL = { zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], wheel: ['party', '#ff6ac0'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: 'Strahlen: 10 % Volltreffer-Chance', areaguard: '−50 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '7,5 % Chance auf Explosion bei Treffern' };
@@ -2736,7 +2739,7 @@ function clEventHtml(s, r, P) {
     const sw = it && e.swap != null && CL.heldFor(r, e.swap, e.pick);
     if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
       clItShort(e.pick), e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy') + (loot ? no('Liegen lassen') : no('Anderes Item', 'clItemBack')));
-    return clEvScene('shop', '#ff7a90', art(), 'Pokémon-Center', 'Such dir <b>ein Geschenk</b> aus.', '', '<div class="evShelf">' +
+    return clEvScene('shop', '#ff7a90', art(), 'Pokémon-Center', 'Such dir <b>ein Geschenk</b> aus.', e.refill ? [['potion', 'Supertrank'], ['cure', 'Hyperheiler']].filter(x => CL.hasBoost(r, x[0])).map(x => x[1]).join(' und ') + ' wieder aufgefüllt.' : '', '<div class="evShelf">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItShort(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
   if (e.type === 'daycare') {
@@ -2752,6 +2755,11 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'booster') { const neu = e.glow == null, gl = CL.boosterGlow(r, clRanked, Math.random); if (neu) save();
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
+  if (e.type === 'snatch') { // Team Rockets Superball
+    const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">' + (clLoadDone ? 'Das Pokémon ist entwischt.' : 'Kartenwerte werden geladen …') + '</p>' + (clLoadDone ? next : '');
+    return clEvScene('snatch', '#d0406a', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Beute von ' + esc(e.from) + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+      '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
+  }
   if (e.type === 'legend') {
     if (!e.leg || !P[e.leg.id]) {
       e.leg = CL.legendMeet(r, clRanked, Math.random);
@@ -2812,10 +2820,17 @@ function clStartFight() {
 function clShare(r, stage, P) { // EP-Teiler nach jedem Kampf: Zeile für die Meldung
   const g = CL.shareXp(r, stage); return g ? '<br>▲ EP-Teiler: ' + esc(P[g.id]?.name || '') + ' +' + g.n + '\u00a0EP' + (g.up ? ', jetzt Lv\u00a0' + g.level : '') + '.' : '';
 }
+function clTonicNow(r) { const t = CL.tonics(r), sm = clFightOn && arena?.sim; return { potion: t.potion && !sm?.potUsed, cures: Math.max(0, t.cures - (sm?.cureN || 0)) }; } // im Kampf zählt mit, was schon verbraucht ist
+const clTonicTxt = (r, k) => { if (k !== 'potion' && k !== 'cure') return ''; const t = clTonicNow(r); return '<br><b class="boLeft">' + (k === 'potion' ? t.potion ? 'Voll' : 'Leer bis zum nächsten Pokémon-Center' : 'Noch ' + t.cures + ' von ' + CL.CURE_N + ' Aufladungen') + '</b>'; };
+function clTonicEnd(r, sm, P) { // nach dem Kampf: Verbrauch merken und melden
+  CL.tonicsUsed(r, sm); const n = CL.tonics(r).cures;
+  return (sm.potUsed ? '<br>' + clBoostIcon({ k: 'potion' }, 'msgIco') + ' Supertrank für ' + esc(P[sm.potUsed]?.name || '') + '. Er ist jetzt leer.' : '') + (sm.cureN ? '<br>' + clBoostIcon({ k: 'cure' }, 'msgIco') + ' Hyperheiler: ' + (n ? 'noch ' + n + (n === 1 ? ' Aufladung.' : ' Aufladungen.') : 'jetzt leer.') : '');
+}
 const clZerrTxt = (z, P) => z ? '<br>🌀 ' + esc(P[z.id]?.name || '') + ' ist aus der Zerrwelt zurück' + (z.bank ? ' und wartet im Pokéball.' : '.') : '';
 function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); // Zeichenschleife beenden
-  const T = sm.timeUp, tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
+  const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
+  tUp += clTonicEnd(r, sm, clPoolMap(s)); if (sm.winTeam === 'p') CL.snatch(r, clRanked, Math.random); // Superball: solange das Team des Trainers noch feststeht
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.GYMS[r.gym.type];
   CL.keepBerries(r, mine); // gegessene Beeren weg, eingesammelte behalten
