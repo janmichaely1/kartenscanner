@@ -6,8 +6,8 @@
   const TY = typeof module !== 'undefined' && module.exports ? require('./typen.js') : root.Typen; // echte Typen (die in Klammern stehen)
   const LI = typeof module !== 'undefined' && module.exports ? require('./liga.js') : root.Liga; // Top 4 und Champions
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
-  const STAR_CHANCE = [1, 0.3, 0.06]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener
-  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.35]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
+  const STAR_CHANCE = [1, 0.3, 1 / 6]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2,5 %)
+  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
   // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
