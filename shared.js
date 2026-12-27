@@ -106,5 +106,8 @@
   async function halleSetzen(e) { await halleInit(); await S.setDoc(ref(HALLE, 'scans', e.id), clean({ ...e, uid })); }
   async function halleTop(n) { await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('stufe', '<=', 99999), S.orderBy('stufe', 'desc'), S.limit(n)))).docs.map(d => ({ ...d.data(), id: d.id })); }
 
-  root.Shared = { init, halleSetzen, halleTop, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
+  // Zuletzt gespielte Runs. Nur nach Zeit gefragt, damit kein eigener Index nötig ist; beendete sortiert die App aus
+  async function halleNeueste(ab, n) { await halleInit(); return (await S.getDocs(S.query(col(HALLE, 'scans'), S.where('t', '>=', ab), S.orderBy('t', 'desc'), S.limit(n)))).docs.map(d => ({ ...d.data(), id: d.id })); }
+
+  root.Shared = { init, halleSetzen, halleTop, halleNeueste, create, info, join, watch, addScan, addScans, patchScan, delScan, delScans, delSession, setOrden, pkey, get uid() { return uid; } };
 })(self);
