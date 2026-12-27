@@ -278,7 +278,7 @@
       case 'poppy': return c.type === 'Metal' ? { parryP: 0.3 } : {};
       case 'levy': return c.type === 'Dragon' ? { cdTrain: 0.75, cdStart: true } : {};
       case 'tara': return { weaken: 2 };
-      case 'kahili': return { plainCd: 0.85 };
+      case 'kahili': return { plainCd: 0.85, hpMul: 1.5, dmgMul: 1.25 };
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};
