@@ -45,14 +45,14 @@
     return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
-    const R = { ...r, stage: stufe }, da = art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
+    const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
     if (da && da.team && da.team.length) l = da.team; // steht schon fest und ist für den Spieler sichtbar
     else if (art === 'rival') l = CL.rivalTeam(R, x.ranked, (r.rival || r.event).tr, Math.random);
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
-    else l = CL.enemies({ ...R, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
-    const rv = art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
+    else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
+    const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const off = (r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : CL.curWx(r), out = [];
@@ -130,7 +130,7 @@
     if (!voll && bk.length) return { sel: '[data-frombank="0"]', open: { k: 'bank' }, txt: 'Holt ' + name(x, bk[0].id) + ' aus dem Pokéball ins Team', why: 'Im Team ist noch Platz.' };
     for (const [m, j] of alle(r)) for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && P[m.id] && P[m.id].type === t && CL.stoneTargets(r, j, P).length) // Stein einsetzen
       return { sel: '[data-stone="' + t + ':' + j + '"]', open: { k: 'bag' }, txt: 'Entwickelt ' + name(x, m.id) + ' mit dem ' + CL.STONES[t], why: 'Die nächste Entwicklungsstufe hat fast immer mehr KP und Schaden.' };
-    const du = CL.duel(r), art = r.rival ? 'rival' : r.rocket ? 'rocket' : r.gym ? 'gym' : r.elite ? 'elite' : null, st = r.stage + ':' + r.wins + ':' + r.losses;
+    const du = CL.duel(r), art = r.geist ? 'geist' : r.rival ? 'rival' : r.rocket ? 'rocket' : r.gym ? 'gym' : r.elite ? 'elite' : null, st = r.stage + ':' + r.wins + ':' + r.losses;
     if (!du && voll && bk.length && plan.tausch !== st) { // stärkere Karte im Pokéball?
       plan.tausch = st; const T = await sortiert(x, alle(r)), b = T.find(t => t.j < 0), w = [...T].reverse().find(t => t.j >= 0);
       if (b.s > w.s + 0.02) {
@@ -345,7 +345,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch

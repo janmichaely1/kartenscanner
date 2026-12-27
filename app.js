@@ -1629,6 +1629,7 @@ function clPoolMap(s) {
   for (const c of CL.trainerCards(s.cardlocke?.trainer)) if (!out[c.id] || CL.trainerOf(s.cardlocke).fixed) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
   const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr); // Rivale Christoph bringt sein Flemmli ★ mit
   for (const c of CL.champCards(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Champion: seine Karten, die nicht in den Sets sind
+  for (const c of [...Object.values(s.cardlocke?.gast || {}), ...Object.values(s.cardlocke?.geist?.cards || {})]) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Geist aus der Ruhmeshalle und was man von ihm mitgenommen hat, auch aus fremden Sets
   if (rv) for (const c of CL.trainerCards(rv)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
   return out;
 }
@@ -1698,7 +1699,7 @@ function openCardlocke() {
   if (arena) arena.stop(); arena = null;
   clActiveFor = s; clFightOn = false; clMsg = null; clMsgDone = null; clPick = null; clLearn = null; clTmRepl = null; clLoadDone = false; clMvOpen = null; clBankSwap = clRel = clMvAsk = null; clNew = null;
   clSheet = null; clIdleKey = ''; clPopHtml = null; clTrackInit = false; clLoadProg = null; $('clBack').dataset.id = '';
-  show('clx'); if (matchMedia('(pointer: coarse)').matches) clFs(true); // Handy: echtes Vollbild, wo der Browser es kann
+  halleStill(s); show('clx'); if (matchMedia('(pointer: coarse)').matches) clFs(true); // Handy: echtes Vollbild, wo der Browser es kann
   clLayout(); clRanked = clRank(s); clRender();
   let last = 0;
   clLoad(s, (d, n, what) => {
@@ -2133,22 +2134,23 @@ function clShOffer(s, r, P, j) {
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd>' + clWeak(f) + clAlter(c) + '</dl></div></div>' +
-    (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
+    (v.up ? '' : clItemNames(m)) + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
     '<div class="clBtns"><button data-shx="1">Zurück</button>' + (all ? '' : '<button class="pri" data-take="' + j + '">' + nimm + '</button>') + '</div>';
 }
 // Vor Arena-, Rivalen- und Rocket-Kämpfen: Team und Pokéball durchblättern, Werte und Attacken ansehen, Kämpfer wählen
 // Oben umschalten: Team des Gegners oder das eigene
-const clDuSeg = (r, own) => '<div class="duSeg">' + [[0, r.rocket ? 'Team Rocket' : r.rival ? CL.rivalOf(r.rival.tr).n : CL.gymOf(r.gym).name], [1, 'Dein Team']].map(([o, n]) => '<button data-duside="' + o + '" class="' + (own === !!o ? 'on' : '') + '" aria-pressed="' + (own === !!o) + '">' + esc(n) + '</button>').join('') + '</div>';
+const clDuSeg = (r, own) => '<div class="duSeg">' + [[0, r.geist ? r.geist.name : r.rocket ? 'Team Rocket' : r.rival ? CL.rivalOf(r.rival.tr).n : CL.gymOf(r.gym).name], [1, 'Dein Team']].map(([o, n]) => '<button data-duside="' + o + '" class="' + (own === !!o ? 'on' : '') + '" aria-pressed="' + (own === !!o) + '">' + esc(n) + '</button>').join('') + '</div>';
 // Pokémon des Gegners: erst alle als Karten, nach Tipp Werte und Attacken wie im Kampf
 function clShFoe(r, P, j) {
-  const g = !r.rival && !r.rocket && r.gym && CL.gymOf(r.gym), gt = g ? g.fx : CL.eliteOf(r)?.d, gfx = gt ? '<p class="trNote"><b>Fähigkeit:</b> ' + esc(gt).replace(/(\d) %/g, '$1\u00a0%') + '</p>' : ''; // Fähigkeit des Arenaleiters oder Elite-Rivalen
+  const g = !r.geist && !r.rival && !r.rocket && r.gym && CL.gymOf(r.gym), gt = g ? g.fx : r.geist ? CL.TRAINERS[r.geist.tr]?.d : CL.eliteOf(r)?.d, gfx = gt ? '<p class="trNote"><b>Fähigkeit:</b> ' + esc(gt).replace(/(\d) %/g, '$1\u00a0%') + '</p>' : ''; // Fähigkeit des Arenaleiters oder Elite-Rivalen
   const T = clFoeTeam(r), F = clFoeMk(r, P, T); if (!T.length || F.length < T.length) return '<p class="muted">Kartenwerte werden geladen …</p>';
   if (j == null) return '<div class="evTeam duFoes" style="--n:' + (T.length > 4 ? 3 : 2) + '">' + T.map((e, i) => '<button data-duel="' + i + '">' + clEvTile(e, P[e.id]) + '</button>').join('') + '</div>' + gfx + '<div class="clBtns"><button data-shx="1">Zurück</button></div>';
-  const e = T[j], c = P[e.id], f = Battle.makeFighter(F[j]), note = r.rival && CL.trainerNote({ trainer: r.rival.tr, team: [], boosts: [] }, c, j);
+  const e = T[j], c = P[e.id], f = Battle.makeFighter(F[j]), tr = r.geist ? r.geist.tr : r.rival?.tr, note = tr && CL.trainerNote({ trainer: tr, team: [], boosts: [] }, c, j),
+    it = (k, x) => k && CL.ITEMS[k] ? '<div class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + x + '<br><span class="muted">' + esc(CL.ITEMS[k].d) + '</span></span></div>' : '';
   return '<div class="ofTabs many">' + T.map((x, i) => '<button data-duel="' + i + '" class="' + (i === j ? 'on' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id].name) + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, e.shiny, true, e.animatic) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + e.level + (e.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (e.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
     '<span class="tchip"><i style="background:' + Battle.COL[f.k] + '"></i>' + esc(typTxt(c)) + '</span>' +
-    '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd>' + clWeak(f) + clAlter(c) + '</dl></div></div>' + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + '<h4>Kampfstil</h4>' + clStilLine(clStil(e.style)) +
+    '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd>' + clWeak(f) + clAlter(c) + '</dl></div></div>' + it(e.berry, ' <span class="muted">(einmalig)</span>') + it(e.item, '') + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + '<h4>Kampfstil</h4>' + clStilLine(clStil(e.style)) +
     '<div class="clBtns"><button data-duside="0">Alle Pokémon</button></div>';
 }
 // Gegner im laufenden Kampf (im Ring angetippt)
@@ -2259,10 +2261,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
 const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
 // Gegner als Kämpfer. Rivale und Arenaleiter: Ihre Fähigkeit gilt für ihr Team
-const clFoeMk = (r, P, list) => { const tr = CL.foeTrainer(r), t = tr && { trainer: tr }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1) }); }).filter(Boolean); };
+const clFoeMk = (r, P, list) => { const tr = CL.foeTrainer(r), t = tr && { trainer: tr }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), ...(r.geist ? CL.geistExtra(e) : {}) }); }).filter(Boolean); };
 // Team von Arenaleiter, Rivale oder Team Rocket, so wie es gleich antritt
 function clFoeTeam(r) {
-  if (r.rival || r.rocket) return (r.rival || r.rocket).team;
+  if (r.geist || r.rival || r.rocket) return (r.geist || r.rival || r.rocket).team;
   if (!r.gym.team && clRanked.length) { CL.gymTeam(r, clRanked, Math.random); save(); }
   return r.gym.team || [];
 }
@@ -2433,6 +2435,7 @@ function clRender() {
   }
   if (r.live) { clAbbruch(s); return clRender(); } // erst hier: Namen und Kartenwerte sind jetzt da
   if (r.learnQ?.length && r.phase !== 'over' && !(['event', 'pick'].includes(r.phase) && ['slot', 'wheel'].includes(r.event?.type))) return clLearnPop(s, r, P); // neue Attacke zuerst
+  geistVor(s, r);
   if (r.phase === 'pick') {
     if (r.leg && !(r.offer || []).every(o => P[o.id])) { CL.backLegend(r); save(); return clRender(); }
     if (r.leg) clPick = 0; // legendäres Pokémon mitnehmen, Team voll: Entscheidung steht noch aus (auch nach Neuladen)
@@ -2489,11 +2492,17 @@ function clRender() {
     return clPopSet(p, true);
   }
   if (r.phase === 'fight') { // nächster Kampf
-    if (r.gymNext && !r.rival) { CL.chooseGym(r, clRanked, Math.random); save(); }
+    if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
+    if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); }
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
     const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(c.lvl) : c.lvl;
     const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
     if (first) { du.seen = true; save(); }
+    if (r.geist) {
+      const g = r.geist; clPopSet('<div class="ev">' + clVersus(s, { ev: 'geist', col: GEIST_COL, kick: 'Ruhmeshalle, Stufe ' + g.stufe, img: clGeistBild(g), name: g.name, quote: 'Hier endete mein Weg. Endet hier auch deiner?', n: g.team.length, tag: lvs(g.team) }) + '</div>', first);
+      if (!g.intro && !$('clPop').hidden) { g.intro = true; save(); clGeistIntro(g); }
+      return;
+    }
     if (r.rival) {
       const t = CL.rivalOf(r.rival.tr), z = r.rival.zerr && P[r.rival.zerr];
       clPopSet('<div class="ev">' + clVersus(s, { ev: 'rival', fx: CL.eliteOf(r) && r.rival.tr, col: EL_COL[r.rival.tr] || '#ff5a3d', img: clFullImg(r.rival.tr), name: t.n, quote: CL.RIVAL_TALK[r.rival.tr].q, note: z && '<b>' + esc(z.name) + '</b> ist in der Zerrwelt.', n: r.rival.team.length, tag: lvs(r.rival.team) }) + '</div>', first);
@@ -2586,9 +2595,10 @@ const EV_CARDS = {
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
 const TR_FULL = { bromley: 'sm/sm3/143', rocko: 'sv/sv09/179', volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
 const clFullImg = k => clTrImg(k, TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/high.webp' : CL.rivalOf(k).img);
+const GEIST_COL = '#54cfc0';
 const EL_COL = { zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
@@ -2684,6 +2694,45 @@ function clChampIntro(g, P) { // Champion: drei Klauenhiebe, sein erstes Pokémo
 function clEliteZerr(c, m) {
   const arm = [[-22, 126, -92, 74], [24, 132, 104, 70], [-20, 160, -138, 128], [22, 166, 146, 122], [-12, 188, -112, 206], [14, 190, 120, 210]]; // Ende x, y und Bogen x, y, von der Rissmitte aus
   clElite('i-zerr', '<i class="elV"></i><div class="elP"><svg viewBox="-160 -20 320 200" aria-hidden="true">' + arm.map(([x, y, a, b], i) => '<path pathLength="1" style="--i:' + i + '" d="M0 0C' + a * 0.5 + ' ' + b * 0.2 + ' ' + a + ' ' + b + ' ' + x + ' ' + y + '"/><path pathLength="1" class="rot" style="--i:' + i + '" d="M0 0C' + a * 0.5 + ' ' + b * 0.2 + ' ' + a + ' ' + b + ' ' + x + ' ' + y + '"/>').join('') + '</svg><div class="elO">' + clImg({ ...c, img: Bilder.gross(c.img) }, m?.shiny) + '</div></div><i class="elB"></i><div class="elT"><small>Giratina zerrt</small><b class="lang">' + esc(c.name) + '</b><span>in die Zerrwelt!</span></div>', 3500);
+}
+// Geist aus der Ruhmeshalle: seine Trainerkarte, ohne Trainer sein stärkstes Pokémon
+const clGeistBild = g => { const m = g.team[0], c = g.cards[m.id]; return CL.TRAINERS[g.tr] ? clFullImg(g.tr) : clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic); };
+function clGeistIntro(g) { // seine Pokémon steigen als Schemen aus dem Nebel, dann nimmt die Trainerkarte Gestalt an
+  clElite('i-geist', '<i class="elV"></i><div class="elC">' + g.team.map((m, i, L) => '<span class="elGs" style="--i:' + i + ';--o:' + (i - (L.length - 1) / 2) + '"><img alt="" src="' + esc(g.cards[m.id].img) + '"></span>').join('') + '<div class="elF">' + clGeistBild(g) + '<b class="elS"></b></div></div><i class="elB"></i><div class="elT"><small>Ruhmeshalle</small><b class="lang">' + esc(g.name) + '</b><span>Auf Stufe ' + g.stufe + ' endete dieser Run.</span></div>', 3800);
+}
+// Kommt auf dieser Stufe ein Geist? Es zählen beendete Runs aus dem Gesamtranking (alle Geräte). Je Run der Ruhmeshalle wird einmal gewürfelt (r.gst), r.gstJa = Treffer, dessen Karten noch laden.
+// true = Karten laden gerade, so lange warten. Ohne Netz kommt der normale Kampf
+const geistKarten = new Map(), geistAus = new Set(); let clGeistLaedt = false;
+const geistRuns = (r, bis = 0) => halleNetz.L.filter(e => e.ende && e.stufe >= r.stage && e.stufe <= r.stage + bis && e.id !== r.halle && e.team.length && !(r.gst || []).includes(e.id));
+function clGeistKommt(s, r) {
+  clGeistLaedt = false; if (CL.duel(r) || r.foes?.length || r.arenaChoice) return false;
+  for (const e of geistRuns(r)) {
+    if (geistAus.has(e.id)) continue;
+    const weiter = () => { (r.gst = r.gst || []).push(e.id); delete r.gstJa; save(); };
+    if (r.gstJa !== e.id) { if (Math.random() >= CL.GEIST_RATE) { weiter(); continue; } r.gstJa = e.id; save(); }
+    const K = geistLade(s, e);
+    if (K.cards) { const ok = CL.startGeist(r, e, K.cards); weiter(); if (ok) { clLog(r.geist.name + ' steigt aus dem Nebel.', 'lose'); return false; } continue; }
+    K.p.finally(() => { if (cur === s && s.cardlocke === r && clOn() && !clFightOn && r.phase === 'fight') clRender(); });
+    return clGeistLaedt = true;
+  }
+  return false;
+}
+function geistVor(s, r) { for (const e of geistRuns(r, 1)) if (!geistAus.has(e.id)) geistLade(s, e); } // Karten schon eine Stufe vorher holen, damit man nicht wartet
+function geistLade(s, e) {
+  const key = s.lang + ':' + e.id; let K = geistKarten.get(key);
+  if (!K) { geistKarten.set(key, K = {}); K.p = Promise.race([geistHole(s, e), new Promise((_, no) => setTimeout(() => no(new Error('Zeit')), 12000))]).then(c => { K.cards = c; }).catch(err => { console.warn('Geist', err); geistKarten.delete(key); geistAus.add(e.id); setTimeout(() => geistAus.delete(e.id), 6e4); }); }
+  return K;
+}
+async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für Karten, die nicht in den Sets der Session sind
+  const P = clPool[s.lang] || {}, fest = CL.trainerCards(CL.geistTr(e)), out = {}, L = CL.geistWahl(e), all = L.every(k => P[k.id]?.ik === 1) ? null : await getAllCards(s.lang).catch(() => null);
+  await Promise.all(L.map(async k => {
+    const da = P[k.id], fx = fest.find(c => c.id === k.id); if (da && !da.skip && da.ik === 1) return void (out[k.id] = Battle.sarFix({ ...da, id: k.id })); if (fx) return void (out[k.id] = { ...fx });
+    const a = await fetch(API + 'en/cards/' + encodeURIComponent(k.id)); if (a.status === 404) return; if (!a.ok) throw new Error('Karte ' + a.status);
+    const E = await a.json(), b = all?.list.find(c => c.id === k.id), c = poolRec(k.id, { name: b?.name || k.n, image: b?.image || E.image || 'https://' }, E); if (c.skip) return;
+    const { ok, url } = b?.image || E.image ? await Promise.race([Bilder.finden(c.img), new Promise(f => setTimeout(() => f({}), 6000))]) : {}; c.img = ok === 1 ? url : k.img || c.img;
+    out[k.id] = Battle.sarFix(c);
+  }));
+  if (!Object.keys(out).length) throw new Error('keine Karten'); return out;
 }
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
@@ -2845,6 +2894,9 @@ function clEventHtml(s, r, P) {
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
   if (e.type === 'snatch') { // Team Rockets Superball
     const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">' + (clLoadDone ? 'Das Pokémon ist entwischt.' : 'Kartenwerte werden geladen …') + '</p>' + (clLoadDone ? next : '');
+    if (e.geist) return clEvScene('geist', GEIST_COL, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' folgt dir!', 'Vom ' + esc(e.from) + ', <b>Level ' + o.level + '</b>',
+      esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + [o.berry, o.item].filter(k => k && CL.ITEMS[k]).map(k => '<br>' + ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n)).join(''),
+      '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
     return clEvScene('snatch', '#d0406a', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Beute von ' + esc(e.from) + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
   }
@@ -2887,7 +2939,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', r.gym || r.elite || r.rival || r.rocket ? 'lose' : 'gain');
+  clLog(r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.elite ? 'lose' : 'gain');
   const wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: r.arena || 'classic', off: CL.arenaOff(r), wx: wxF || CL.arenaWx(r), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
@@ -2932,7 +2984,7 @@ function clLigaTxt(l, g, t, r) { // Sieg gegen Arenaleiter, Top 4 oder Champion:
 function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); CL.fightDone(r); // Zeichenschleife beenden, Kampf ist regulär zu Ende
   const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
-  tUp += clTonicEnd(r, sm, clPoolMap(s)); if (sm.winTeam === 'p') CL.snatch(r, clRanked, Math.random); // Superball: solange das Team des Trainers noch feststeht
+  tUp += clTonicEnd(r, sm, clPoolMap(s)); const ge = r.geist, geB = sm.winTeam === 'p' && (ge ? CL.geistBeute(r, Math.random) : CL.snatch(r, clRanked, Math.random)); // Beute vom Geist oder Superball: solange das Team des Trainers noch feststeht
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
   CL.keepBerries(r, mine); // gegessene Beeren weg, eingesammelte behalten
@@ -2973,7 +3025,7 @@ function clFightEnd(s, sm) {
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = CL.grantRerolls(r, (s.sets || []).length); // je Zehnerstufe 1 pro Set der Session
     s.clBest = Math.max(s.clBest || 0, r.best);
-    clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + tUp + (gym ? '<br>' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>' + clLigaTxt(wr.liga, gym, gymT, r) + ' Deine ' + mine.length + ' Kämpfer steigen ein Level.' : '') +
+    clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + tUp + (ge ? '<br>' + esc(ge.name) + ': „Endlich Ruhe.“ ' + (geB ? 'Eins seiner Pokémon folgt dir.' : 'Seine Pokémon hast du alle schon.') : '') + (gym ? '<br>' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>' + clLigaTxt(wr.liga, gym, gymT, r) + ' Deine ' + mine.length + ' Kämpfer steigen ein Level.' : '') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
       Object.entries(ups).map(([id, n]) => '<br>▲ ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.o.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + ([...r.team, ...(r.bank || [])].find(m => m.id === id)?.level || '') + ').').join('') +
       (wr.grow && PM[wr.grow.id] ? '<br>▲ ' + esc(PM[wr.grow.id].name) + ' wächst auf Level ' + wr.grow.level + '.' : '') + ep +
@@ -2981,16 +3033,16 @@ function clFightEnd(s, sm) {
       (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' : '') + (r.arenaChoice ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich die nächste Arena.' : '') +
       (wr.careBack || []).map(b => '<br>🏡 ' + esc(PM[b.id]?.name || '') + ' ist aus der Pension zurück: +' + b.n + ' Level (jetzt Lv ' + b.level + ')' + (b.bank ? ', wartet im Pokéball.' : '.')).join('') +
       clZerrTxt(wr.zerr, PM) + (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
-    clBanner('Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : 'Stufe ' + stage + ' geschafft', 'win');
+    clBanner('Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : ge ? ge.name + ' besiegt' : 'Stufe ' + stage + ' geschafft', 'win');
   } else {
     const arOld = r.arena, lv0 = CL.levelsOf(r), PM = clPoolMap(s), out = CL.afterLoss(r, Math.random), ep = clShare(r, stage, PM), arNew = r.arena !== arOld && Battle.ARENAS[r.arena], cross = !!r.arenaChoice && out !== 'over';
     if (ep) CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: 'lose', html: '<b>Niederlage auf Stufe ' + stage + '.</b>' + tUp + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.lose) + '“' : '') +
+    clMsg = { cls: 'lose', html: '<b>Niederlage auf Stufe ' + stage + '.</b>' + tUp + (ge ? '<br>' + esc(ge.name) + ': „Bleib bei uns …“' : '') + (gym ? '<br>' + esc(gym.emoji) + ' ' + esc(gym.name) + ': „' + esc(gym.lose) + '“' : '') +
       (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: ' + esc(arNew.n) + '.' : '') + (cross ? '<br>Arenawechsel! Am Wegekreuz wählst du die nächste Arena.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') + ep };
     clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
   if (r.phase === 'over') r.ende = Date.now();
-  halleMerken(s); save();
+  halleMerken(s); save(); halleStill(s);
   clRender();
 }
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
@@ -3195,7 +3247,7 @@ KI.init({
   get da() { return clOn() && !!cur; }, get run() { return cur?.cardlocke || null; }, get P() { return clPoolMap(cur); }, get ranked() { return clRanked; },
   get sicht() { const r = cur?.cardlocke; if (r?.phase === 'fight' && !clFightOn && CL.duel(r)) clFoeTeam(r); // Team des Arenaleiters steht fest, wie beim Team-Knopf
     return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, frage: !!clRel && clPick != null, vgl: !!clMvAsk, neu: clNew && !clNameFehlt() ? { ...clNew, zu: clLockedTr() } : null }; },
-  get kampf() { return clFightOn; }, get tempo() { return btSpeed; }, get bereit() { return clReady(); }, get sheet() { return !!clSheet; },
+  get kampf() { return clFightOn; }, get tempo() { return btSpeed; }, get bereit() { return clReady() && !clGeistLaedt; }, get sheet() { return !!clSheet; },
   get packt() { return !!clPackT && Date.now() - clPackT < clPackMs || !$('clEl').hidden; }, // Booster geht gerade auf oder ein Elite-Rivale tritt auf
   fenster(o) { if (!o) return clSheetClose(); clSheet = { ...o }; clMvOpen = null; clSheetDraw(); clParty(); clBar(); },
   melde(t, w) { clLog(t, 'ki', w); save(); }
@@ -3268,7 +3320,7 @@ const halleKurz = L => L.sort(halleSort).filter((e, i) => i < HALLE_MAX || !e.en
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
 function halleKarte(s, m) {
   const c = clPoolMap(s)[m.id], f = c && clFighter(s, m), set = setIdOf(m.id);
-  return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
+  return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', stil: m.style || '', hpUp: m.hpUp || 0, dmgUp: m.dmgUp || 0, kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
     ...(f ? { n: c.name, img: c.img, k: f.k, typ: typTxt(c), hp: f.maxHp, dmg: Math.round(f.dmg / Battle.DMG_SCALE), mv: f.moves.map(x => ({ n: x.def.n, k: x.k, cd: +x.cd.toFixed(1) })) } : { n: m.id, mv: [] }) };
 }
 // Nuzlocke: im Kampf gestorbene Pokémon (nicht getauschte oder abgegebene). Das Team der letzten Niederlage steht schon als Team da.
@@ -3298,6 +3350,7 @@ function halleTot(s, ids, stage) {
   const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return;
   const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => ({ id: m.id, n: P[m.id]?.name || m.id, img: P[m.id]?.img || '', lv: m.level, st: stage }));
   for (const x of L) if (r.st?.[x.id]) r.st[x.id].st = stage;
+  try { r.stark = [...(r.stark || []), ...[...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => halleKarte(s, m))].sort((a, b) => CL.geistWert(b) - CL.geistWert(a)).slice(0, 5); } catch (err) { console.warn('Ruhmeshalle', err); } // die 5 stärksten Gestorbenen mit allen Werten, für den Geist dieses Runs
   r.toteN = (r.toteN || 0) + L.length; r.tote = [...(r.tote || []), ...L].slice(-TOT_MAX);
 }
 function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
@@ -3311,7 +3364,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {});
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
-      Object.assign(e, { tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
+      Object.assign(e, { stark: [...(r.stark || [])], tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
         tr: CL.trainerOf(r)?.n || '', orden: CL.badgesOf(r), tops: (r.tops || []).slice(-99), champs: (r.champs || []).slice(-99), boosts: clBoostGroups(r).filter(x => x.b.k !== 'tm').map(x => ({ b: x.b, n: x.n })) }); // TMs stehen schon als Attacke beim Pokémon
       // Nur die eigenen Karten nachschlagen: geht schnell und auch, wenn die Session noch nicht offen war
       const vor = clPoolIdCache.get(s), bank = r.bank || []; clPoolIdCache.set(s, [...r.team, ...bank].map(m => m.id));
@@ -3345,9 +3398,9 @@ async function halleSenden() {
 // Einträge anderer Geräte sind fremde Daten: nur bekannte Felder, richtige Arten, begrenzte Längen
 function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
-  const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
+  const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
-  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999) })), toteN: z(o.toteN, 99999),
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999) })), toteN: z(o.toteN, 99999),
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
@@ -3362,12 +3415,21 @@ function halleListe() {
 }
 const halleOffen = () => $('halle').classList.contains('on');
 function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
+async function halleHolen(lauf) {
+  const L = (await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))).sort(halleSort).slice(0, HALLE_MAX);
+  (lauf ? halleLive : halleNetz).L = L; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
+}
+// Cardlocke braucht das Gesamtranking für die Geister: beim Öffnen und danach höchstens alle 10 Minuten neu, still im Hintergrund
+let halleStillT = 0;
+function halleStill(s) {
+  if (Date.now() - halleStillT < 6e5) return; halleStillT = Date.now();
+  halleHolen().then(() => { if (cur === s && clOn() && !clFightOn && s.cardlocke?.phase === 'fight') clRender(); }).catch(err => { halleStillT = Date.now() - 54e4; console.warn('Geister: Gesamtranking lädt nicht', err); }); // Fehler: in 1 Minute wieder
+}
 async function halleLaden() {
   const lauf = halleTab === 'lauf', N = lauf ? halleLive : halleNetz; if (N.st === 'lädt') return;
   N.st = 'lädt'; renderHalle();
   try {
-    const L = (await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))).sort(halleSort).slice(0, HALLE_MAX);
-    N.L = L; N.st = 'ok'; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
+    await halleHolen(lauf); N.st = 'ok';
   } catch (err) { console.warn('Ruhmeshalle: Laden ging nicht', err); N.st = err?.code || 'fehler'; }
   if (halleOffen()) { renderHalle(); halleNamen(); }
 }

@@ -289,7 +289,7 @@
     }
     return {};
   }
-  const foeTrainer = run => run.rival ? run.rival.tr : run.rocket || !run.gym ? null : gymOf(run.gym).tr || null; // wessen Fähigkeit für das Gegnerteam gilt
+  const foeTrainer = run => run.geist ? run.geist.tr || null : run.rival ? run.rival.tr : run.rocket || !run.gym ? null : gymOf(run.gym).tr || null; // wessen Fähigkeit für das Gegnerteam gilt
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
@@ -488,7 +488,7 @@
   };
   // Level, auf dem neue Pokémon beginnen: 1, bei Prof. Eich ab Stufe 10 Level 2, ab Stufe 20 Level 3 usw.
   const newLevel = run => run && run.trainer === 'oak' ? 1 + Math.floor((run.stage || 1) / 10) : 1;
-  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); return m; }; // moves: Beute des Superballs kann schon zwei Attacken
+  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'hpUp', 'dmgUp']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
   function makeAnimatic(m, mv) {
     m.animatic = true; m.moves = m.moves && m.moves.length ? m.moves : [null];
@@ -553,7 +553,7 @@
     return run.gym = { type: pickOne(types.length ? types : neu, rnd), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
   // Arenakampf: so viele eigene Karten (Team oder Pokéball) wählen, wie der Arenaleiter Pokémon hat
-  const duel = run => run.rival || run.rocket || run.gym; // Kampf mit Kämpferwahl: Rivale oder Team Rocket (Events) zuerst, sonst Arenaleiter
+  const duel = run => run.geist || run.rival || run.rocket || run.gym; // Kampf mit Kämpferwahl: Geist, Rivale oder Team Rocket zuerst, sonst Arenaleiter
   const gymNeed = run => duel(run) ? Math.min(duel(run).n || GYM_MAX, run.team.length + (run.bank || []).length) : 0;
   function toggleGymPick(run, id) {
     const g = duel(run); if (!g) return false;
@@ -618,7 +618,7 @@
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
-    if (run.rival || run.rocket) return (run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
+    if (run.geist || run.rival || run.rocket) return (run.geist || run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
@@ -639,7 +639,7 @@
   }
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}, xp: {id: zusätzliche Erfahrung für Gegner ab Level 10}}
   function afterWin(run, res, rnd) {
-    const won = run.stage, wasGym = !!run.gym, wasElite = !!run.elite;
+    const won = run.stage, geist = run.geist, wasGym = !!run.gym, wasElite = !!run.elite && !geist; // Geist: Arenaleiter oder Elite dieser Stufe kommen danach
     const levelUps = [];
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
@@ -654,19 +654,20 @@
     const fx = trainerOf(run) && trainerOf(run).fixed;
     if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }
     if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
-    const rival = run.stage >= RIVAL_FROM && !resting(run, 'duel') && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
-    const event = rival ? { type: 'rival' } : won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd, !res || res.legend !== false) : null;
+    const rival = !geist && run.stage >= RIVAL_FROM && !resting(run, 'duel') && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
+    const event = rival ? { type: 'rival' } : !geist && won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd, !res || res.legend !== false) : null;
     if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
     if (rival) markSeen(run, 'duel');
-    const gymNext = run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run);
+    const gymNext = !!(geist && run.gymNext) || (run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run));
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,7 %
     if (gymNext) markSeen(run, 'duel');
-    run.elite = !gymNext && run.stage >= ELITE_FROM && !resting(run, 'elite') && rnd() < ELITE_RATE; // Elite-Pokémon ab Stufe 20: 2 %
+    run.elite = !gymNext && (!!(geist && run.elite) || (run.stage >= ELITE_FROM && !resting(run, 'elite') && rnd() < ELITE_RATE)); // Elite-Pokémon ab Stufe 20: 2 %
     if (run.elite) markSeen(run, 'elite');
     run.event = event; run.gymNext = gymNext;
     const arenaChanged = rollArena(run, rnd);
-    if (wasGym) popFind(run);
-    run.phase = wasGym ? (run.event ? 'event' : 'fight') : 'pick';
+    run.geist = null;
+    if (wasGym || (geist && run.snatch)) popFind(run); // Geist: sein Pokémon kommt statt der Kartenwahl
+    run.phase = wasGym || (geist && run.event) ? (run.event ? 'event' : 'fight') : 'pick';
     let boost = null;
     if (wasGym || wasElite) { // Traineritem: 2 zur Wahl, danach geht es normal weiter
       boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
@@ -706,7 +707,7 @@
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,7 % plus 1,7 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 105 (simuliert, 85 bis 125)
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
-    run.gym = null; run.gymNext = false; run.event = null; run.elite = false;
+    run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
@@ -827,6 +828,49 @@
     run.rival = { tr: e.tr, team: e.team, n: e.team.length, pick: [] }; run.event = null; run.phase = 'fight';
     if (ELITE_RIVALS[e.tr] && ELITE_RIVALS[e.tr].drag) { const m = zerrIn(run, rnd || Math.random); if (m) run.rival.zerr = m.id; }
     return true;
+  }
+  // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt zu 50 % sein Team an, statt des normalen Kampfs der Stufe.
+  // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
+  const GEIST_RATE = 0.5, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
+  const geistTr = e => Object.keys(TRAINERS).find(k => TRAINERS[k].n === e.tr) || null;
+  const geistWert = k => (k.hp || 0) * (k.dmg || 0);
+  // Einträge, deren Karten man für die Auswahl braucht. Jede Karte nur einmal, mit dem höchsten Level
+  function geistWahl(e) {
+    const m = new Map(); for (const k of [...e.team, ...e.bank, ...(e.stark || []), ...(e.tote || [])]) { const a = m.get(k.id); if (k.id && (!a || k.lv > a.lv || (k.lv === a.lv && !geistWert(a) && geistWert(k)))) m.set(k.id, k); }
+    const L = [...m.values()], mit = L.filter(k => geistWert(k)).sort((a, b) => geistWert(b) - geistWert(a)), ohne = L.filter(k => !geistWert(k)).sort((a, b) => b.lv - a.lv);
+    return [...mit.slice(0, GEIST_N), ...ohne.slice(0, GEIST_ALT)];
+  }
+  // Attacke aus der Ruhmeshalle (Name, Typ) wieder als { k, tier, v }
+  function moveOf(q) {
+    for (const v in B.SIG) if (B.SIG[v].n === q.n && B.SIG[v].k === q.k) return { k: q.k, tier: B.SIG[v].tier || 3, v };
+    const m = B.moveNamed(q.n); if (!m) return null; const d = B.atk(q.k, m.tier, m.v); return d && d.n === q.n ? { ...m, k: q.k } : m;
+  }
+  const GEIST_FEST = ['Rechte Hand', 'Urteilskraft', 'Metronom']; // kommen von selbst dazu (Trainerin Henri, Arceus, Mew)
+  function geistMon(k, c) {
+    const own = p => B.makeFighter({ ...c, level: 1, mew: isMew(c), pick: p }).def.n, N = (k.mv || []).filter(q => !GEIST_FEST.includes(q.n));
+    const p = [0, 1].find(i => N.some(q => q.n === own(i))), on = p == null ? null : own(p), out = [];
+    for (const q of N.slice(0, 2)) { const x = q.n === on ? null : moveOf(q); if (x || !out.includes(null)) out.push(x); } // null = eigene Attacke
+    return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(p == null ? {} : { pick: p }), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
+  }
+  // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
+  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...(e.pick == null ? {} : { pick: e.pick }) });
+  function geistTeam(e, cards) { // cards: { Karten-ID: Kartenwerte }
+    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, c, -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
+    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map(x => x.m);
+  }
+  function startGeist(run, e, cards) {
+    const team = geistTeam(e, cards); if (!team.length) return false;
+    run.geist = { id: e.id, name: 'Geist von ' + e.name, tr: geistTr(e), stufe: e.stufe, team, cards: Object.fromEntries(team.map(m => [m.id, cards[m.id]])), n: team.length, pick: [] }; return true;
+  }
+  // Sieg: eins seiner Pokémon, zufällig, so wie es gekämpft hat. Was man schon hat, zählt nicht. Vor der Auswertung aufrufen. run.gast: Kartenwerte eigener Karten, die nicht in den Sets sind
+  function geistBeute(run, rnd) {
+    const g = run.geist, own = teamIds(run), L = g ? g.team.filter(e => !own.has(e.id)) : []; if (!L.length) return null;
+    const e = pickOne(L, rnd), c = g.cards[e.id], sec = trainerMods({ trainer: g.tr }, c, 0).second, mv = sec && B.moveNamed(sec);
+    const leg = { id: e.id, level: e.level, shiny: e.shiny, moves: mv ? [e.moves[0], mv] : e.moves.map(m => m && { ...m }) }; if (e.animatic) leg.ani = true;
+    for (const k of ['item', 'berry', 'hpUp', 'dmgUp']) if (e[k]) leg[k] = e[k];
+    if (e.pick != null) (run.atk = run.atk || {})[e.id] = e.pick;
+    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [e.id, c]]);
+    return run.snatch = { leg, from: g.name, geist: true };
   }
   // Ende des Rivalenkampfs: zählt nicht als Stufe. Sieg: Kämpfer +1 Level und Traineritem. Niederlage: Kämpfer −1 Level, kein Leben weg.
   function afterRival(run, res, won, rnd) {
@@ -1207,7 +1251,7 @@
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
   // Vor der Auswertung aufrufen, solange das Team noch feststeht. Karten, die man schon hat oder die es nicht in den Sets gibt, zählen nicht
   function snatch(run, ranked, rnd) {
-    const g = duel(run); if (!g || !g.team || !hasBoost(run, 'rball')) return null;
+    const g = duel(run); if (!g || !g.team || run.geist || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
     const ids = new Set(ranked.map(c => c.id)), own = teamIds(run), L = g.team.filter(e => ids.has(e.id) && !own.has(e.id)); if (!L.length) return null;
     const e = pickOne(L, rnd), leg = { id: e.id, level: e.level, shiny: !!e.shiny }; if (e.animatic) leg.ani = true;
     if (e.moves) leg.moves = e.moves.map(m => { if (!m) return null; const { up, ...x } = m; return x; }); // up: Verstärkung der Elite-Rivalen, die bleibt beim Trainer
@@ -1224,7 +1268,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
