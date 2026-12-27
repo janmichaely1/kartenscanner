@@ -988,7 +988,7 @@
     cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 10 Sekunden eins deiner Pokémon von allen Zuständen. Hat 10 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Mehrere addieren sich.' },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
-    power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Mehrere Drinks addieren sich.' },
+    power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     rball: { n: 'Team Rockets Superball', d: 'Nach jedem Sieg gegen einen Trainer darfst du eins seiner Pokémon mitnehmen. Welches, entscheidet der Zufall.', once: true },
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
@@ -1001,7 +1001,7 @@
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
   function boostOffer(run, rnd, isPika, types) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · types: Kartentypen im Team (Energie passt dazu)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
-    const kinds = Object.keys(BOOSTS).filter(k => !(BOOSTS[k].once && hasBoost(run, k)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const kinds = Object.keys(BOOSTS).filter(k => (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
     const out = [];
     while (out.length < 2 && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
