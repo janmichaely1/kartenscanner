@@ -59,6 +59,111 @@ xy9-70|xy|Knakrack|Garchomp|Fighting|130|80|Abbeißen|Bite Off|0|Grass|Rare|Stag
 xyp-XY09|xy|Knakrack|Garchomp EX|Dragon|170|120|Power Blast||2|Fairy|Promo||
 xyp-XY167|xy|Knakrack|Garchomp-EX|Dragon|180|100|Hyper Beam||2|Fairy|Promo||
 xyp-XY168|xy|Knakrack|M Garchomp-EX|Dragon|210|180|Crimson Edge||1|Fairy|Promo|MEGA|Garchomp-EX`);
+  // Alle Glurak-Karten (Stand Dezember 2026, ohne Tag-Teams) für Delion
+  const GLURAK = karten(`
+base1-4|base|Glurak|Charizard|Fire|120|100|Feuerwirbel|Fire Spin|3|Water|Rare|Stage2|Charmeleon
+base4-4|base|Charizard|Charizard|Fire|120|100|Fire Spin||3|Water|Rare|Stage2|Charmeleon
+base5-21|base|Dunkles Glurak|Dark Charizard|Fire|80|50|Dauerfeuerball|Continuous Fireball|3|Water|Rare|Stage2|Charmeleon
+base5-4|base|Dunkles Glurak|Dark Charizard|Fire|80|50|Dauerfeuerball|Continuous Fireball|3|Water|Rare|Stage2|Charmeleon
+bw7-20|bw|Glurak|Charizard|Fire|160|150|Versengendes Feuer|Scorching Fire|3|Water|Rare|Stage2|Charmeleon
+bw11-19|bw|Glurak|Charizard|Fire|160|150|Scorching Fire||3|Water|Rare|Stage2|Charmeleon
+bw8-136|bw|Glurak|Charizard|Fire|160|150|Versengendes Feuer|Scorching Fire|3|Water|Secret Rare|Stage2|Charmeleon
+dpp-DP45|dp|Glurak G|Charizard G|Fire|120|150|Bösartiges Feuer|Malevolent Fire|3|Water|Common|LEVEL-UP|
+dp3-3|dp|Glurak|Charizard|Fire|130|120|Lohekanonade|Blast Burn|3|Water|Rare Holo|Stage2|Charmeleon
+dp7-103|dp|Glurak|Charizard|Fire|120|100|Feuerwirbel|Fire Spin|3|Water|Rare|Stage2|Charmeleon
+ecard1-39|ecard|Glurak|Charizard|Fire|100|60|Flammenwurf|Flamethrower|2|Water|Rare|Stage2|Charmeleon
+ecard1-40|ecard|Glurak|Charizard|Fire|120|120|Sengender Wirbelwind|Scorching Whirlwind|3|Water|Rare|Stage2|Charmeleon
+ecard1-6|ecard|Glurak|Charizard|Fire|120|120|Sengender Wirbelwind|Scorching Whirlwind|3|Water|Holo Rare|Stage2|Charmeleon
+ecard3-146|ecard|Glurak|Charizard|Colorless|110|50|Drachenschwanz|Dragon Tail|4|Water|Rare|Stage2|Charmeleon
+ex14-4|ex|Glurak δ|Charizard δ|Lightning|120|120|Metallbrand|Metal Burn|2|Water|Rare|Stage2|Charmeleon
+ex3-100|ex|Glurak|Charizard|Fire|120|60|Flammensäule|Flame Pillar|2|Water|Rare|Stage2|Charmeleon
+ex15-100|ex|Glurak ☆ δ|Charizard ☆ δ|Darkness|90|150|Dunkler Wirbel|Dark Swirl|3|Water|Rare|Basic|
+ex6-105|ex|Glurak-ex|Charizard ex|Fire|160|200|Burn Down||2|Water,Lightning|Rare||Charmeleon
+ex16-6|ex|Glurak|Charizard|Fire|120|50|Flammendes Inferno|Bursting Inferno|2|Water|Rare|Stage2|Charmeleon
+gym2-2|gym|Blaine's Charizard|Blaine's Charizard|Fire|100|20|Roaring Flames||3|Water|Holo Rare|Stage2|Charmeleon
+lc-3|lc|Charizard|Charizard|Fire|120|100|Fire Spin||3|Water|Holo Rare|Stage2|Charmeleon
+2024sv-1|mc|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3|Water|None|Stage2|Charmeleon
+30th-c-001|me|Glurak|Charizard|Fire|120|100|Feuerwirbel|Fire Spin|3|Water|None|Stage2|
+me02.5-022|me|Mega-Glurak Y-ex|Mega Charizard Y ex|Fire|360|0|Explosion Y||1|Water|Double rare|MEGA|Charmeleon
+me02.5-294|me|Mega-Glurak Y-ex|Mega Charizard Y ex|Fire|360|0|Explosion Y||1|Water|Mega Hyper Rare|MEGA|Charmeleon
+mep-023|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Promo|Stage2|Charmeleon
+mep-029|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Promo|Stage2|Charmeleon
+mep-030|me|Mega-Glurak Y-ex|Mega Charizard Y ex|Fire|360|0|Explosion Y||1|Water|Promo|Stage2|Charmeleon
+me02-013|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Double rare|Stage2|Charmeleon
+me02-109|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Ultra Rare|Stage2|Charmeleon
+me02-125|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Special illustration rare|Stage2|Charmeleon
+me02-130|me|Mega-Glurak X-ex|Mega Charizard X ex|Fire|360|90|Inferno X||2|Water|Mega Hyper Rare|Stage2|Charmeleon
+neo4-107|neo|Schimmerndes Glurak|Shining Charizard|Fire|100|100|Heiße weiße Flamme|White-Hot Flame|3|Water|Rare|Basic|
+pl4-1|pl|Glurak|Charizard|Fire|140|80|Brennender Schweif|Burning Tail|3|Water|Holo Rare|Stage2|Charmeleon
+pl3-143|pl|Glurak G|Charizard G LV.X|Fire|120|150|Bösartiges Feuer|Malevolent Fire|3|Water|Rare Holo LV.X|LEVEL-UP|
+pl3-20|pl|Glurak G|Charizard G|Fire|100|50|Hitzestoß|Heat Blast|3|Water|Rare|Basic|
+sv03.5-006|sv|Glurak-ex|Charizard ex|Fire|330|330|Explosiver Wirbel|Explosive Vortex|2|Water|Double rare|Stage2|Charmeleon
+sv03.5-183|sv|Glurak-ex|Charizard ex|Fire|330|330|Explosiver Wirbel|Explosive Vortex|2|Water|Ultra Rare|Stage2|Charmeleon
+sv03.5-199|sv|Glurak-ex|Charizard ex|Fire|330|330|Explosiver Wirbel|Explosive Vortex|2|Water|Special illustration rare|Stage2|Charmeleon
+sv03-125|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Double rare|Stage2|Charmeleon
+sv03-215|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Ultra Rare|Stage2|Charmeleon
+sv03-223|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Special illustration rare|Stage2|Charmeleon
+sv03-228|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Hyper rare|Stage2|Charmeleon
+sv04.5-054|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Double rare|Stage2|Charmeleon
+sv04.5-234|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Special illustration rare|Stage2|Charmeleon
+svp-056|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Promo|Stage2|Charmeleon
+svp-074|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Promo|Stage2|Charmeleon
+svp-161|sv|Glurak-ex|Charizard ex|Fire|330|330|Explosiver Wirbel|Explosive Vortex|2|Water|Promo|Stage2|Charmeleon
+svp-196|sv|Glurak-ex|Charizard ex|Darkness|330|180|Brennende Finsternis|Burning Darkness|2|Grass|Promo|Stage2|Charmeleon
+sm3-150|sm|Glurak GX|Charizard GX|Fire|250|300|Feuerroter Sturm|Crimson Storm|2|Water|Secret Rare||
+sm3-20|sm|Glurak GX|Charizard GX|Fire|250|300|Feuerroter Sturm|Crimson Storm|2|Water|Ultra Rare||Charmeleon
+det1-5|sm|Glurak|Charizard|Fire|180|180|Wilder Tackle|Wild Tackle|3|Water|Ultra Rare|Stage2|Charmeleon
+sm7.5-3|sm|Glurak|Charizard|Fire|160|130|Feuerstoß|Fiery Blast|2|Water|Rare|Stage2|Charmeleon
+sm115-9|sm|Glurak-GX|Charizard GX|Fire|250|300|Flammenblitz-GX|Flare Blitz GX|3|Water|Ultra Rare||Charmeleon
+sma-SV49|sm|Glurak-GX|Charizard-GX|Fire|250|300|Feuerroter Sturm|Crimson Storm|2|Water|Shiny rare||Charmeleon
+smp-SM158|sm|Glurak|Charizard|Fire|150|30|Dauerbrandball|Continuous Blaze Ball|2|Water|Promo|Stage2|Charmeleon
+smp-SM195|sm|Glurak GX|Charizard GX|Fire|250|250|Furchtbare Flammen-GX|Dreadful Flames GX|4|Water|Promo||Charmeleon
+smp-SM211|sm|Glurak GX|Charizard GX|Fire|250|300|Flammenblitz-GX|Flare Blitz GX|3|Water|Promo|Stage2|Charmeleon
+smp-SM226|sm|Glurak|Charizard|Fire|150|30|Dauerbrandball|Continuous Blaze Ball|2|Water|Promo||
+smp-SM60|sm|Glurak GX|Charizard GX|Fire|250|300|Feuerroter Sturm|Crimson Storm|2|Water|Promo||Charmeleon
+sm9-14|sm|Glurak|Charizard|Fire|150|30|Dauerbrandball|Continuous Blaze Ball|2|Water|Rare|Stage2|Charmeleon
+swsh9-017|swsh|Glurak V|Charizard V|Fire|220|180|Hitzestoß|Heat Blast|2|Water|Holo Rare V|Basic|
+swsh9-018|swsh|Glurak VSTAR|Charizard VSTAR|Fire|280|320|Sternengroßbrand|Star Blaze|2|Water|Holo Rare VSTAR|VSTAR|Charizard V
+swsh9-153|swsh|Glurak V|Charizard V|Fire|220|180|Hitzestoß|Heat Blast|2|Water|Ultra Rare|Basic|
+swsh9-154|swsh|Glurak V|Charizard V|Fire|220|180|Hitzestoß|Heat Blast|2|Water|Ultra Rare|Basic|
+swsh9-174|swsh|Glurak VSTAR|Charizard VSTAR|Fire|280|320|Sternengroßbrand|Star Blaze|2|Water|Secret Rare|VSTAR|Charizard V
+cel25cc-CC002|swsh|Charizard|Charizard|Fire|120|100|Fire Spin||3|Water|Classic Collection|Stage2|
+swsh3.5-74|swsh|Glurak VMAX|Charizard VMAX|Fire|330|300|Giga-Feuerflug|G-Max Wildfire|3|Water|Secret Rare|VMAX|Charizard V
+swsh3.5-79|swsh|Glurak V|Charizard V|Fire|220|220|Feuerwirbel|Fire Spin|3|Water|Secret Rare|Basic|
+swsh12.5-018|swsh|Glurak V|Charizard V|Fire|220|180|Hitzestoß|Heat Blast|2|Water|Holo Rare V|Basic|
+swsh12.5-019|swsh|Glurak VSTAR|Charizard VSTAR|Fire|280|320|Sternengroßbrand|Star Blaze|2|Water|Holo Rare VSTAR|VSTAR|Charizard V
+swsh12.5-020|swsh|Strahlendes Glurak|Radiant Charizard|Fire|160|250|Brandbombe|Combustion Blast|3|Water|Radiant Rare|Basic|
+swsh3-19|swsh|Glurak V|Charizard V|Fire|220|220|Feuerwirbel|Fire Spin|3|Water|Holo Rare V|Basic|
+swsh3-20|swsh|Glurak VMAX|Charizard VMAX|Fire|330|300|Giga-Feuerflug|G-Max Wildfire|3|Water|Holo Rare VMAX|VMAX|Charizard V
+swsh11tg-TG03|swsh|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3||Rare|Stage2|Charmeleon
+swsh10.5-010|swsh|Glurak|Charizard|Fire|170|170|Flammenblitz|Flare Blitz|3|Water|Holo Rare|Stage2|Charmeleon
+swsh10.5-011|swsh|Strahlendes Glurak|Radiant Charizard|Fire|160|250|Brandbombe|Combustion Blast|3|Water|Radiant Rare|Basic|
+swshp-SWSH050|swsh|Glurak V|Charizard V|Fire|220|220|Feuerwirbel|Fire Spin|3|Water|Promo|Basic|
+swshp-SWSH066|swsh|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3|Water|Promo|Stage2|Charmeleon
+swshp-SWSH075|swsh|Special Delivery Charizard|Special Delivery Charizard|Fire|160|160|Flamethrower||3|Water|Promo|Stage2|Charmeleon
+swshp-SWSH133|swsh|Siegfrieds Glurak V|Lance's Charizard V|Fire|220|200|Flammenwurf|Flamethrower|3|Water|Promo|Basic|
+swshp-SWSH260|swsh|Glurak V|Charizard V|Fire|220|180|Hitzestoß|Heat Blast|2|Water|Promo|Basic|
+swshp-SWSH261|swsh|Glurak VMAX|Charizard VMAX|Fire|330|300|Giga-Feuerflug|G-Max Wildfire|3|Water|Promo|VMAX|Charizard V
+swshp-SWSH262|swsh|Glurak VSTAR|Charizard VSTAR|Fire|280|320|Sternengroßbrand|Star Blaze|2|Water|Promo|VSTAR|Charizard V
+swsh4.5sv-SV107|swsh|Glurak VMAX|Charizard VMAX|Fire|330|300|Giga-Feuerflug|G-Max Wildfire|3|Water|Shiny rare VMAX|VMAX|Charizard V
+swsh4-25|swsh|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3|Water|Rare|Stage2|Charmeleon
+xy12-101|xy|M-Glurak EX|M Charizard EX|Fire|220|300|Feuerroter Sturzflug|Crimson Dive|1|Water|Ultra Rare|MEGA|Charizard-EX
+xy12-11|xy|Glurak|Charizard|Fire|150|200|Feuerwirbel|Fire Spin|3|Water|Rare|Stage2|Charmeleon
+xy12-12|xy|Glurak EX|Charizard EX|Fire|180|150|Brandbombe|Combustion Blast|2|Water|Ultra Rare|Basic|
+xy12-13|xy|M-Glurak EX|M Charizard EX|Fire|220|300|Feuerroter Sturzflug|Crimson Dive|1|Water|Ultra Rare|MEGA|Charizard-EX
+xy2-100|xy|Glurak EX|Charizard EX|Fire|180|120|Feuersturm|Fire Blast|2|Water|Ultra Rare|Basic|
+xy2-107|xy|M-Glurak EX|M Charizard EX|Fire|220|300|Feuerroter Sturzflug|Crimson Dive|1|Water|Secret Rare|MEGA|Charizard-EX
+xy2-108|xy|M-Glurak EX|M Charizard EX|Dragon|230|300|Wilder Flächenbrand|Wild Blaze|3|Fairy|Secret Rare|MEGA|Charizard-EX
+xy2-11|xy|Glurak EX|Charizard EX|Fire|180|120|Feuersturm|Fire Blast|2|Water|Ultra Rare|Basic|
+xy2-12|xy|Glurak EX|Charizard EX|Fire|180|150|Brandbombe|Combustion Blast|2|Water|Ultra Rare|Basic|
+xy2-13|xy|M-Glurak EX|M Charizard EX|Fire|220|300|Feuerroter Sturzflug|Crimson Dive|1|Water|Ultra Rare|MEGA|Charizard-EX
+xy2-69|xy|M-Glurak EX|M Charizard EX|Dragon|230|300|Wilder Flächenbrand|Wild Blaze|3|Fairy|Ultra Rare|MEGA|Charizard-EX
+g1-11|xy|Glurak-EX|Charizard EX|Fire|180|80|Heißer Hauch|Burning Breath|2|Water|Ultra Rare||
+g1-12|xy|M-Glurak-EX|M Charizard EX|Fire|220|100|Feuertaifun|Heat Typhoon|3|Water|Ultra Rare|MEGA|Charizard-EX
+g1-RC5|xy|Glurak|Charizard|Fire|160|130|Brandbombe|Combustion Blast|3|Water|Uncommon|Stage2|Charmeleon
+xyp-XY121|xy|Glurak-EX|Charizard EX|Fire|180|0|Stoke||2|Water|Promo||
+xyp-XY17|xy|Glurak-EX|Charizard EX|Fire|180|120|Brave Fire||3|Water|Promo||
+xyp-XY29|xy|Glurak-EX|Charizard EX|Fire|180|120|Fire Blast||2|Water|Promo||`);
   // Cynthia (vom Nutzer): Knakrack ist immer dabei und Animatic. Dazu die 5 stärksten Karten dieser Pokémon aus den Sets, jedes Pokémon einmal, alle schillernd.
   // extra: nur wenn die Sets weniger als 5 davon hergeben
   const CHAMPS = {
@@ -70,7 +175,17 @@ sv10-008|sv|Cynthias Roserade|Cynthia's Roserade|Grass|130|80|Blattschritt|Leaf 
 sv10-053|sv|Cynthias Milotic|Cynthia's Milotic|Water|130|60|Wasserteiler|Aqua Split|2|Lightning|Uncommon|Stage1|Cynthia's Feebas
 sv10-129|sv|Cynthias Kryppuk|Cynthia's Spiritomb|Darkness|70|10|Wütender Fluch|Raging Curse|1|Grass|Uncommon|Basic|
 sv01-114|sv|Lucario|Lucario|Fighting|130|120|Beschleunigter Stich|Accelerating Stab|2|Psychic|Uncommon|Stage1|Riolu
-sv08-072|sv|Togekiss|Togekiss|Psychic|140|140|Turboschwinge|Speed Wing|1|Metal|Rare|Stage2|Togetic`) }
+sv08-072|sv|Togekiss|Togekiss|Psychic|140|140|Turboschwinge|Speed Wing|1|Metal|Rare|Stage2|Togetic`) },
+    // Delion (vom Nutzer bestätigt, 27.12.2026): wie Cynthia, mit Glurak. Welcher Champion kommt, entscheidet der Zufall
+    delion: { name: 'Delion', title: 'Champion', sub: 'Der Unbesiegte aus Galar', card: 'de/swsh/swsh4/182', emoji: '👑', n: 6, ace: GLURAK,
+      mons: /^(?!.*\bcharizard\b).*\b(aegislash|dragapult|haxorus|rhyperior|seismitoad|mr\. rime|rillaboom|cinderace|inteleon|eternatus|corviknight|duraludon|toxtricity|hatterene|grimmsnarl|urshifu|orbeetle|coalossal)\b/i,
+      quote: 'Das Stadion bebt, hörst du das? Gib alles, denn ich halte nichts zurück!', win: 'Meine Serie ist gerissen, und ich habe jede Sekunde geliebt. Verbeugt euch vor dem neuen Champion!', lose: 'Unbesiegt bleibt unbesiegt. Trainier weiter, ich warte auf dich!',
+      extra: karten(`
+swsh5-107|swsh|Durengard|Aegislash|Metal|150|210|Vollmetallklinge|Full Metal Blade|3|Fire|Holo Rare|Stage2|Doublade
+swsh1-15|swsh|Gortrom|Rillaboom|Grass|190|180|Trommelschläge|Drum Beating|4|Fire|Rare|Stage2|Thwackey
+swsh8-130|swsh|Katapuldra|Dragapult|Psychic|150|120|Tempoangriff|Speed Attack|0|Darkness|Holo Rare|Stage2|Drakloak
+swsh4.5sv-SV017|swsh|Liberlo|Cinderace|Fire|170|190|Feuerstürmer|Flare Striker|1|Water|Shiny rare|Stage2|Raboot
+swsh4.5sv-SV027|swsh|Intelleon|Inteleon|Water|160|120|Aquageschoss|Aqua Bullet|1|Lightning|Shiny rare|Stage2|Drizzile`) }
   };
   for (const L of [TOP4, CHAMPS]) for (const k in L) { L[k].key = k; L[k].img = TCG + L[k].card + '/high.webp'; } // fehlt das Bild, sucht bilder.js Ersatz
   const api = { TOP4, CHAMPS };
