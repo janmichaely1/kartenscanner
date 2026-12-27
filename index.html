@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 503</p>
+  <p class="ver">Version 507</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -893,6 +893,7 @@ button.mv.on{border-color:var(--acc)}
 /* VS-Bühne vor Arena-, Rivalen- und Rocket-Kämpfen */
 #clx .vsBar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin:1px -14px 3px;padding:7px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ec) 62%,#120d18) 0 50%,#263a66 50%);clip-path:polygon(0 9px,100% 0,100% calc(100% - 9px),0 100%)}
 #clx .vsBar>div{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 13px/1.2 Archivo,system-ui,sans-serif;color:#fff}#clx .vsBar>div>span:last-child{display:flex;align-items:center;gap:4px}#clx .vsBar>b{font:900 34px/1 Cinzel,Georgia,serif;color:#ffe9a8;text-shadow:0 3px 0 #000,0 0 16px #000;transform:skewX(-8deg)}
+#clx .gyB{display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:left}#clx .gyB svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 0 9px var(--ec)) drop-shadow(0 2px 2px #0009)}#clx .gyB b{color:#ffe08a;white-space:nowrap}@media (max-height:700px){#clx .gyB svg{width:34px;height:34px}}
 #clx .vsBalls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:34px;align-items:center}#clx .vsBall{width:24px;height:24px;filter:drop-shadow(0 2px 2px #0008)}#clx .vsE{width:18px;height:18px}
 #clx .vsS{display:block;width:24px;height:33px;border-radius:3px;border:1.5px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.25)}#clx .vsS.on{border:1.5px solid #ffe9a8;overflow:hidden}#clx .vsS img{display:block;width:100%;height:100%;object-fit:cover}
 #clx #clPop .vsTeam button{position:relative}#clx #clPop .vsTeam button.on{background:color-mix(in srgb,var(--ec) 44%,#17120e);border-color:#ffe9a8;box-shadow:0 0 0 1px #ffe9a8,0 0 16px color-mix(in srgb,var(--ec) 70%,transparent)}#clx #clPop .vsTeam button:disabled{opacity:.42;filter:grayscale(.6)}
@@ -923,6 +924,31 @@ button.mv.on{border-color:var(--acc)}
 #clx .late.slRes{animation:wheelRes .45s calc(var(--D) + .15s) cubic-bezier(.2,1.6,.4,1) both}#clx .slBtn{display:flex;flex-direction:column;gap:7px}#clx .slBtn.late{animation:slShow .25s var(--D) both}@keyframes slShow{from{visibility:hidden;opacity:0}}#clx #clPop .slBtn .evBtns button{font-size:14px;line-height:1.15}
 #clx .slx .evBody h3{display:none}
 #clx .slC .hl{clip-path:polygon(0 0,58% 0,44% 16%,60% 32%,40% 50%,58% 68%,42% 84%,52% 100%,0 100%);transform:translate(-5%,2%) rotate(-5deg)}#clx .slC .hr{clip-path:polygon(58% 0,100% 0,100% 100%,52% 100%,42% 84%,58% 68%,40% 50%,60% 32%,44% 16%);transform:translate(5%,3%) rotate(5deg)}#clx .slC.rip>.hl,#clx .slC.rip>.hr{filter:grayscale(.7) brightness(.72)}
+/* Skilltree: Vollbild über allem, der Baum selbst ist ein Canvas (skilltree-ui.js) */
+#clSkt{position:absolute;inset:0;z-index:30;overflow:hidden;background:#05060d;color:#eef1ff;font:500 15px/1.35 'Archivo HUD',Archivo,system-ui,sans-serif;font-stretch:108%;animation:stAuf .3s ease-out}#clSkt[hidden]{display:none}@keyframes stAuf{from{opacity:0}}
+#clx.sktOn #clMid,#clx.sktOn #clTop,#clx.sktOn #clBot,#clx.sktOn #clStage{visibility:hidden}
+#clSkt>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#clx #clSkt button{border-radius:14px;color:#eef1ff;font:inherit;touch-action:manipulation}#clx #clSkt button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#clSkt svg{display:block}#clSkt:focus{outline:none}
+.stT{position:absolute;left:0;right:0;top:0;padding:calc(var(--safe-t,0px) + 12px) 14px 26px 16px;display:flex;align-items:flex-start;gap:10px;background:linear-gradient(#05060dfa 45%,#05060d00);pointer-events:none}.stT>div{flex:1;min-width:0}.stT b{display:block;font-size:20px;line-height:1.2;font-weight:850}.stT small{display:block;font-size:13.5px;color:#b9c1e2}
+#clx #clSkt .stX,#clx #clSkt .stZ button{pointer-events:auto;width:46px;height:46px;flex:none;display:grid;place-items:center;background:#171b30e6;border:1px solid #333a5e}#clx #clSkt .stX:active,#clx #clSkt .stZ button:active{background:#2a3154}
+.stX svg,.stZ svg{width:20px;height:20px;stroke:#eef1ff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.stU{position:absolute;left:0;right:0;bottom:0;padding:26px 10px calc(var(--safe-b,0px) + 10px);background:linear-gradient(#05060d00,#05060df2 34px);pointer-events:none}.stU>*{pointer-events:auto}
+.stZ{position:absolute;right:14px;top:calc(var(--safe-t,0px) + 74px);display:grid;gap:8px}
+.stL{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));max-width:520px;margin:0 auto}
+#clx #clSkt .stL button{position:relative;height:48px;display:grid;place-items:center;border-radius:10px}.stL svg{width:min(30px,8.2vw);height:auto;filter:none}#clSkt .stL .aus svg{opacity:.45;filter:saturate(.55)}
+.stL i{position:absolute;right:0;top:1px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:#eef1ff;color:#0b0d1c;font:800 11px/17px 'Archivo HUD',Archivo,system-ui,sans-serif;text-align:center}
+.stL .an::after{content:"";position:absolute;bottom:0;width:22px;height:3px;border-radius:2px;background:#fff}
+.stL .frei::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 14px 3px #ffffffaa;animation:stFrei 1.1s ease-in-out infinite alternate}@keyframes stFrei{from{opacity:.35}}
+.stK{max-width:520px;margin:0 auto 10px;padding:13px 14px;background:#12162af7;border:1px solid var(--c);border-radius:20px;animation:stKa .22s ease-out}.stK[hidden]{display:none}@keyframes stKa{from{transform:translateY(14px);opacity:0}}
+.stI{display:flex;gap:12px;align-items:center}.stI canvas{width:66px;height:66px;flex:none}.stI>div{min-width:0}#clSkt .stI p{margin:0;font-size:16.5px;font-weight:700;line-height:1.28;color:#fff}.stI small{display:block;margin-top:3px;font-size:13.5px;line-height:1.3;color:#b9c1e2}.stI small.ja{color:#d9f7c8}
+#clx #clSkt .stGo{width:100%;height:50px;margin-top:11px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--h);color:#0b0d1c;font-weight:850;font-size:17px}.stGo svg{width:25px;height:25px}#clx #clSkt .stGo:active{filter:brightness(1.15)}
+#clSkt .stNo{margin:10px 0 0;text-align:center;font-size:14px;color:#b9c1e2}
+.stS{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#clSkt.quer .stK{position:absolute;right:72px;bottom:calc(var(--safe-b,0px) + 62px);width:min(330px,42vw);margin:0}#clSkt.quer .stZ{top:calc(var(--safe-t,0px) + 64px)}#clSkt.quer .stT{padding-top:calc(var(--safe-t,0px) + 6px)}
+#clx .slot.frei{border-image:var(--goldF) 1;animation:skFrei 1s ease-in-out infinite alternate}@keyframes skFrei{to{box-shadow:0 0 0 1px #050506,0 0 18px 4px #8fa4ff}}
+#clx .skL{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.4;color:#ddd3bd}#clx .skL li{padding-left:15px;position:relative}#clx .skL li::before{content:"";position:absolute;left:1px;top:.42em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+@media (prefers-reduced-motion:reduce){#clSkt,.stK,.stL .frei::before,#clx .slot.frei{animation:none!important}}
 /* Gewinn-Auftritt (v454, jackpot.js): Karte groß in der Mitte, Text darunter (Querformat: rechts daneben), Teilchen darüber */
 #clJp{position:absolute;inset:0;z-index:8;overflow:hidden;cursor:pointer}#clJp[hidden]{display:none}#clJp i,#clJp b,#clJp p{font-style:normal;margin:0}
 #clJp .jpF{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none}#clJp .jpC{position:absolute;inset:0;z-index:3;width:100%;height:100%;pointer-events:none}
@@ -931,7 +957,7 @@ button.mv.on{border-color:var(--acc)}
 #clJp .jpK img,#clJp .jpK .aniWrap,#clJp .jpK .shineWrap{display:block;width:100%;height:100%;border-radius:4.6%/3.3%}#clJp .jpK img{object-fit:contain}#clJp .jpA,#clJp .jpN{border-radius:4.6%/3.3%;box-shadow:0 0 0 3px #fff8,0 0 60px var(--jc)}
 #clJp .jpH.l{clip-path:polygon(0 0,58% 0,44% 16%,60% 32%,40% 50%,58% 68%,42% 84%,52% 100%,0 100%)}#clJp .jpH.r{clip-path:polygon(58% 0,100% 0,100% 100%,52% 100%,42% 84%,58% 68%,40% 50%,60% 32%,44% 16%)}
 #clJp .jpG{position:absolute;inset:-35%;opacity:0;pointer-events:none;background:radial-gradient(circle,#fff,var(--jc) 34%,transparent 68%)}
-#clJp .jpK>.jpI{inset:16% 8%;opacity:0;display:grid;place-items:center}#clJp .jpI svg{display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 8px 12px #000a)}#clJp.k-item .jpK>.jpI{inset:auto -20% -9% auto;width:62%;height:auto;aspect-ratio:1}
+#clJp .jpK>.jpI{inset:16% 8%;opacity:0;display:grid;place-items:center}#clJp .jpI svg{display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 8px 12px #000a)}#clJp.k-item .jpK>.jpI,#clJp.k-energy .jpK>.jpI{inset:auto -20% -9% auto;width:62%;height:auto;aspect-ratio:1}
 #clJp .jpP{position:absolute;left:50%;top:0;height:100%;aspect-ratio:120/176;margin-left:calc(var(--h)*-.341)}#clJp .jpP>span{display:block}#clJp .jpP>span+span{margin-top:-1px}#clJp .jpP svg{display:block;width:100%;height:auto;margin:0}#clJp.k-pack .jpA,#clJp.k-gold .jpA{box-shadow:none}#clJp.k-pack .jpA::before,#clJp.k-gold .jpA::before{content:"";position:absolute;inset:-22% -34%;background:radial-gradient(closest-side,#fffbe6cc,color-mix(in srgb,var(--jc) 70%,transparent) 55%,transparent)}
 #clJp .jpT{position:relative;z-index:2;flex:none;max-width:100%;min-height:104px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;visibility:hidden}#clJp .vorn{z-index:5;pointer-events:none}#clJp.txt .vorn .jpT{visibility:visible}
 #clJp .jpT b{display:block;max-width:100%;font:900 clamp(42px,14.5vw,96px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance}#clJp .jpT.lang b{font-size:clamp(30px,9.6vw,64px);line-height:1.05}#clJp .jpT b span{display:inline-block;white-space:nowrap}
@@ -966,13 +992,22 @@ button.mv.on{border-color:var(--acc)}
 #clx .hit .whC{animation:whRaus .7s .42s cubic-bezier(.2,1.35,.4,1) backwards}@keyframes whRaus{0%{opacity:0;transform:translateY(-12%) scale(.3) rotateY(180deg)}25%{opacity:1}}
 #clx .hit .whM{animation:whFlug .62s .98s cubic-bezier(.5,0,.3,1.25) backwards}@keyframes whFlug{0%{opacity:0;transform:translate(calc(-22*var(--u)),calc(-20*var(--u))) scale(1.5)}20%{opacity:1}}
 #clx .hit .whBl{animation:whBlitz .9s 1.4s ease-out}@keyframes whBlitz{0%{opacity:0;transform:scale(.45)}16%{opacity:.9}100%{opacity:0;transform:scale(1.5)}}
-#clx .hit.e-up1 .whCi,#clx .hit.e-up2 .whCi,#clx .hit.e-up3 .whCi,#clx .hit.e-item .whCi{animation:whHopp .55s 1.42s ease-out}@keyframes whHopp{35%{transform:translateY(-6%) scale(1.09)}70%{transform:translateY(1%) scale(.985)}}
+#clx .hit.e-up1 .whCi,#clx .hit.e-up2 .whCi,#clx .hit.e-up3 .whCi,#clx .hit.e-item .whCi,#clx .hit.e-energy .whCi{animation:whHopp .55s 1.42s ease-out}@keyframes whHopp{35%{transform:translateY(-6%) scale(1.09)}70%{transform:translateY(1%) scale(.985)}}
 #clx .hit.e-down1 .whCi{animation:whSack .7s 1.42s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes whSack{0%{transform:none}45%{transform:translateY(8%) rotate(8deg)}}#clx .hit.e-down1 .whBl{animation:none}
 #clx .hit.e-skull .whM{animation:whStempel .5s 1.15s cubic-bezier(.5,0,.6,1) backwards}@keyframes whStempel{0%{opacity:0;transform:scale(4)}55%{opacity:1;transform:scale(.9)}75%{transform:scale(1.08)}}#clx .hit.e-skull .whCi{animation:whTot .5s 1.42s ease-out backwards}@keyframes whTot{0%{filter:none;transform:none}30%{filter:grayscale(1) brightness(1.7);transform:translate(-4%,3%) rotate(5deg)}60%{transform:translate(4%,0) rotate(-12deg)}}#clx .hit.e-skull{animation:whBeb .45s 1.42s}@keyframes whBeb{20%{transform:translate(-7px,5px) rotate(-1.5deg)}45%{transform:translate(7px,-4px) rotate(1.5deg)}70%{transform:translate(-4px,-3px)}}
 #clx .whF{position:absolute;left:50%;top:calc(62*var(--u));width:0;height:0;pointer-events:none;z-index:2}#clx .whF i{position:absolute;width:calc(2.6*var(--u));height:calc(4.2*var(--u));background:var(--k);opacity:0;animation:whKonf 1.5s calc(1.42s + var(--w)) cubic-bezier(.12,.75,.35,1)}@keyframes whKonf{0%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*1.15*var(--u)),calc((var(--y) + 26)*var(--u))) rotate(var(--r))}}
 #clx .whx:has(.hit) .evBody>:not(.whLeer){animation:evUp .35s 1.4s ease-out backwards}#clx .whx .evBody .evSub{min-height:1.35em}#clx .whx .whLeer{order:-1;height:26px}#clx .whx:has(.whLeer) .evKey{min-height:2.7em;display:grid;align-content:end}#clx .whAus{visibility:hidden}
 #clx.wide .evx.whx.whx{grid-template-columns:minmax(0,54%) minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){#clx .whL,#clx .bereit::after{animation:none!important}}
+/* Kraftwerk: Strom einschalten (clPlantStart) */
+#clx #clPop.reveal .evHero .tiFig{animation:none} /* 3D-Körper: Größe wird beim Auftritt gemessen */
+#clx .plF{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}#clx .plF>*{grid-area:1/1}
+#clx .plF i{width:min(80cqw,80cqh);aspect-ratio:1;border-radius:50%;border:3px solid #ffe88a;opacity:0;animation:plRing .75s .5s ease-out}#clx .plF i+i{animation-delay:.95s}
+#clx .plF span{width:38px;height:38px;opacity:0;animation:plIn .62s calc(var(--i)*52ms) cubic-bezier(.5,0,.9,.6) both}#clx .plF svg{display:block;width:100%;height:100%;margin:0}
+#clx .plx.an .evFig{animation:plZit .15s linear infinite!important}#clx .plx.an .evBody{opacity:.35;transition:opacity .2s}
+@keyframes plIn{0%{opacity:0;transform:rotate(var(--a)) translateX(min(62vw,430px)) rotate(calc(var(--a)*-1)) scale(1.25)}25%{opacity:1}85%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 80deg)) translateX(0) rotate(calc(var(--a)*-1 - 80deg)) scale(.35)}}
+@keyframes plRing{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(1.5)}}@keyframes plZit{0%,100%{transform:translate(-2px,1px) rotate(-.6deg)}50%{transform:translate(2px,-1px) rotate(.6deg)}}
+#evBg.plBlitz::after{content:"";position:absolute;inset:0;z-index:3;background:#fff6cf;opacity:0;animation:plHell 1.35s linear both}@keyframes plHell{0%,30%{opacity:0}34%{opacity:.28}48%,82%{opacity:0}100%{opacity:.75}}
 /* Auftritt der Karte, einmal je Event */
 #clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .whl,#clx #clPop.reveal .slM,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
@@ -1023,6 +1058,21 @@ button.mv.on{border-color:var(--acc)}
 #clEl.i-geist{--ec:#54cfc0;--ec2:#dffff8;--tb:2.1s;--te:3.5s}#clEl.i-geist .elF{animation:elGe 1.5s .6s linear both}@keyframes elGe{0%{opacity:0;transform:translateY(9%)}22%{opacity:.4}30%{opacity:.08}48%{opacity:.6}56%{opacity:.2}80%,100%{opacity:1;transform:none}}
 #clEl .elGs{position:absolute;left:0;top:0;height:calc(var(--h)*.5);aspect-ratio:63/88;translate:-50% -50%;opacity:0;animation:elGs 1.9s calc(.25s + var(--i)*.13s) ease-out both}#clEl .elGs img{display:block;width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%;filter:grayscale(1) brightness(.8) sepia(1) hue-rotate(120deg) saturate(1.7)}
 @keyframes elGs{0%{opacity:0;transform:translate(calc(var(--o)*24%),75%) rotate(calc(var(--o)*4deg)) scale(.8)}35%{opacity:.7}100%{opacity:0;transform:translate(calc(var(--o)*52%),-55%) rotate(calc(var(--o)*11deg))}}
+/* LEGENDE: zwei Hälften verschmelzen */
+#clEl.i-fusion .elT b.lang{animation-delay:var(--tb)}
+#clEl.i-fusion{--tb:2.35s;--te:4.3s}#clEl.i-fusion .elF{animation:fuF .01s var(--tb) both}@keyframes fuF{from{opacity:0}to{opacity:1}}#clEl.i-fusion .elC{animation:elQ .55s 2.35s linear both}
+#clEl .fuW{position:absolute;left:0;top:0;height:var(--h);aspect-ratio:63/88;translate:-50% -50%;animation:fuW 2.35s cubic-bezier(.5,0,.6,1) both,fuX .01s var(--tb) forwards}@keyframes fuW{0%{transform:scale(.86) rotate(-26deg)}78%{transform:scale(.92) rotate(7deg)}100%{transform:none}}@keyframes fuX{to{opacity:0}}
+#clEl .fuH{position:absolute;left:0;width:100%;height:50%;filter:drop-shadow(0 0 14px var(--hc))}#clEl .fuH span{position:absolute;inset:0;overflow:hidden;container-type:size}#clEl .fuH.h0{top:0;animation:fuO 2.35s both}#clEl .fuH.h1{top:50%;animation:fuU 2.35s both}#clEl .fuH.h0 span{border-radius:4.6% 4.6% 0 0/6.6% 6.6% 0 0}#clEl .fuH.h1 span{border-radius:0 0 4.6% 4.6%/0 0 6.6% 6.6%}
+#clEl .fuH img{position:absolute;left:100%;top:0;width:100cqh;height:100cqw;max-width:none;transform-origin:0 0;transform:rotate(90deg);object-fit:fill}
+@keyframes fuO{0%{opacity:0;transform:translate(-120%,-90%) rotate(-50deg)}22%{opacity:1}42%{transform:translate(-3%,-34%) rotate(4deg);animation-timing-function:ease-in-out}62%{transform:translate(4%,-24%) rotate(-4deg);animation-timing-function:ease-in-out}84%{transform:translate(0,-46%);animation-timing-function:cubic-bezier(.8,0,1,.6)}100%{transform:none}}
+@keyframes fuU{0%{opacity:0;transform:translate(120%,90%) rotate(50deg)}22%{opacity:1}42%{transform:translate(3%,34%) rotate(-4deg);animation-timing-function:ease-in-out}62%{transform:translate(-4%,24%) rotate(4deg);animation-timing-function:ease-in-out}84%{transform:translate(0,46%);animation-timing-function:cubic-bezier(.8,0,1,.6)}100%{transform:none}}
+#clEl .fuW svg{position:absolute;left:-6%;top:26%;width:112%;height:48%;overflow:visible}#clEl .fuW path{fill:none;stroke:#fff;stroke-width:3.4;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--ec2)) drop-shadow(0 0 9px var(--ec));stroke-dasharray:1 1.1;stroke-dashoffset:1.05;opacity:0;animation:fuB .5s calc(.8s + var(--i)*.19s) ease-out both}@keyframes fuB{0%{opacity:0;stroke-dashoffset:1.05}25%{opacity:1}60%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+#clEl .fuR{position:absolute;left:0;top:0;height:calc(var(--h)*1.1);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px solid #fff;box-shadow:0 0 22px var(--ec),inset 0 0 22px var(--ec2);opacity:0;animation:fuR .8s var(--tb) cubic-bezier(.1,.7,.3,1) forwards}#clEl .fuR.z{animation-delay:2.5s;border-width:2px}@keyframes fuR{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.3)}}
+#clEl .fuG{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;background:linear-gradient(115deg,#fff0 36%,#ffffffd0 48%,var(--ec2) 53%,#fff0 64%) no-repeat 160% 0/260% 100%;mix-blend-mode:screen;animation:fuG .9s 2.75s ease-in-out both}@keyframes fuG{from{background-position:130% 0}to{background-position:-60% 0}}
+#clEl .fuE{position:absolute;left:0;top:0;z-index:4;width:calc(var(--h)*.17);translate:-50% -50%;opacity:0;animation:fuE 1.1s 2.45s cubic-bezier(.15,1.2,.35,1) both}#clEl .fuE svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 10px #fff)}#clEl .fuE.e0{--ex:-46%;--ey:-34%}#clEl .fuE.e1{--ex:46%;--ey:-34%}@keyframes fuE{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:1;transform:translate(calc(var(--h)*.63*var(--sx,0)),0)}}
+#clEl .fuE.e0{--sx:-.62}#clEl .fuE.e1{--sx:.62}
+#clEl .fuP{position:absolute;left:0;top:0;width:9px;height:9px;margin:-4.5px;border-radius:2px;background:var(--hc);box-shadow:0 0 10px var(--hc);opacity:0;animation:fuP calc(var(--d)*1s) var(--tb) cubic-bezier(.1,.8,.4,1) forwards}@keyframes fuP{0%{opacity:1;transform:rotate(var(--a)) translateX(0) rotate(45deg)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(calc(var(--h)*.95*var(--d))) rotate(225deg) scale(.3)}}
+.fuTyp,.fuMv{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center}#clx .fuTyp .tchip{font-size:14px;color:#fff;background:#0009}
 #clEl.i-geist .elT b.lang{animation-delay:var(--tb)}#clEl.i-geist .elB{background:#8ff0e0;animation-name:elGb}@keyframes elGb{0%{opacity:0}15%{opacity:.4}100%{opacity:0}}
 #clx .evx[data-ev="geist"] .evHero .evCard{box-shadow:0 0 0 1px #9ff5e766,0 0 34px #54cfc088}
 /* Zerrwelt: Schattenarme holen deine Karte */
@@ -1281,6 +1331,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clSheet" class="hf" hidden role="dialog"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
+  <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
   <div id="clBot">
     <div id="clBar" role="toolbar" aria-label="Aktionen"></div>
     <div id="clParty" aria-label="Dein Team"></div>
@@ -1362,8 +1413,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=16"></script>
 <script src="typen.js?v=1"></script>
-<script src="arenas.js?v=27"></script>
+<script src="arenas.js?v=28"></script>
 <script src="alter.js?v=1"></script>
+<script src="skills.js?v=1"></script>
 <script src="arena-hd.js?v=8"></script>
 <script src="arena-hd2.js?v=5"></script>
 <script src="arena-hd3.js?v=8"></script>
@@ -1373,25 +1425,28 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-wrack.js?v=3"></script>
 <script src="arena-art.js?v=14"></script>
 <script src="bilder.js?v=3"></script>
-<script src="fokus.js?v=2"></script>
+<script src="fokus.js?v=3"></script>
+<script src="legende.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=28"></script>
-<script src="battle.js?v=494"></script>
+<script src="battle.js?v=505"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=481"></script>
-<script src="rad.js?v=456"></script>
-<script src="evfx.js?v=503"></script>
-<script src="jackpot.js?v=460"></script>
-<script src="liga.js?v=503"></script>
-<script src="cardlocke.js?v=499"></script>
+<script src="clart.js?v=505"></script>
+<script src="rad.js?v=505"></script>
+<script src="evfx.js?v=507"></script>
+<script src="jackpot.js?v=505"></script>
+<script src="liga.js?v=507"></script>
+<script src="skilltree.js?v=1"></script>
+<script src="skilltree-ui.js?v=1"></script>
+<script src="cardlocke.js?v=505"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=497"></script>
+<script src="ki.js?v=505"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=503"></script>
+<script src="app.js?v=507"></script>
 </body>
 </html>

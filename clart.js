@@ -7,6 +7,7 @@
 
   // Event-Illustrationen 120×90
   const EVENT_ART = {
+    plant: rays('#ffd23a') + '<ellipse cx="60" cy="82" rx="36" ry="5" fill="#000" opacity=".3"/><path d="M24 80V56a22 22 0 0 1 44 0V80Z" fill="#7fc4b4" stroke="#17403a" stroke-width="2"/><rect x="62" y="38" width="32" height="42" rx="3" fill="#4a5560" stroke="#1a2028" stroke-width="2"/><path d="M67 44H77V52H67ZM80 44H89V52H80Z" fill="#8fe8ff"/><path d="M67 58H89M67 64H89M67 70H89" stroke="#1a2028" stroke-width="2.4"/><path d="M50 40L36 62H45L40 77L57 54H47Z" fill="#ffe14d" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/>',
     trader: rays('#ffcf5a') +
       '<ellipse cx="60" cy="82" rx="34" ry="5" fill="#000" opacity=".3"/>' +
       '<rect x="34" y="48" width="52" height="32" rx="5" fill="#8a4b2a" stroke="#3a1d10" stroke-width="2"/><rect x="34" y="58" width="52" height="5" fill="#c8843f"/>' +
@@ -79,7 +80,7 @@
   };
   SLOT_ART.pack = '<path d="M10 5l2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.370 2.500V43l-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.370-2.500Z" fill="#2458bd" stroke="#06123a" stroke-width="2" stroke-linejoin="round"/><path d="M11 31Q26 28 37 12V20Q28 34 11 38Z" fill="#6fb0f7" opacity=".7"/><path d="M11 9.500H37M11 39.500H37" stroke="#bfe0ff" stroke-width="1.500"/><circle cx="24" cy="25" r="7.500" fill="#fff" stroke="#1a1a24" stroke-width="1.600"/><path d="M16.500 25a7.500 7.500 0 0 1 15 0Z" fill="#ff3a3a" stroke="#1a1a24" stroke-width="1.600"/><circle cx="24" cy="25" r="2.500" fill="#fff" stroke="#1a1a24" stroke-width="1.500"/>';
   SLOT_ART.gold = '<circle cx="24" cy="24" r="23" fill="#ffd23a" opacity=".45"/><path d="M24 24L47.8 27.1L46.2 33.1ZM24 24L43.1 38.6L38.7 43.0ZM24 24L33.2 46.2L27.2 47.8ZM24 24L20.9 47.8L14.9 46.2ZM24 24L9.4 43.1L5.0 38.7ZM24 24L1.8 33.2L0.2 27.2ZM24 24L0.2 20.9L1.8 14.9ZM24 24L4.9 9.4L9.3 5.0ZM24 24L14.8 1.8L20.8 0.2ZM24 24L27.1 0.2L33.1 1.8ZM24 24L38.6 4.9L43.0 9.3ZM24 24L46.2 14.8L47.8 20.8Z" fill="#ffb400"/><g transform="translate(3.600 3.600) scale(.85)"><path d="M10 5l2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.330 2.500 2.330-2.500 2.370 2.500V43l-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.330-2.500-2.330 2.500-2.370-2.500Z" fill="#ffbe1e" stroke="#7a4300" stroke-width="2" stroke-linejoin="round"/><path d="M11 31Q26 28 37 12V20Q28 34 11 38Z" fill="#fff3b0" opacity=".7"/><path d="M11 9.500H37M11 39.500H37" stroke="#fff8d8" stroke-width="1.500"/><circle cx="24" cy="25" r="7.500" fill="#fff" stroke="#1a1a24" stroke-width="1.600"/><path d="M16.500 25a7.500 7.500 0 0 1 15 0Z" fill="#ff3a3a" stroke="#1a1a24" stroke-width="1.600"/><circle cx="24" cy="25" r="2.500" fill="#fff" stroke="#1a1a24" stroke-width="1.500"/></g><path d="M39 3.5l1.95 4.55 4.55 1.95-4.55 1.95-1.95 4.55-1.95-4.55-4.55-1.95 4.55-1.95Z" fill="#fff" stroke="#b06a00" stroke-width=".9"/><path d="M9 32l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5Z" fill="#fff" stroke="#b06a00" stroke-width=".9"/>'; // Premium-Booster: golden mit Strahlen
-  const slotSym = (k, item) => k === 'item' ? itemIcon(item) : svg('0 0 48 48', (k === 'dmg' ? '<g transform="scale(2)">' + STAT_ICON.dmg + '</g>' : '') + (SLOT_ART[k] || ''), 'slI');
+  const slotSym = (k, item, en) => k === 'item' ? itemIcon(item) : k === 'energy' ? energy(en, 'slI') : svg('0 0 48 48', (k === 'dmg' ? '<g transform="scale(2)">' + STAT_ICON.dmg + '</g>' : '') + (SLOT_ART[k] || ''), 'slI');
 
   // Item-Symbole 24×24
   const ITEM_ICON = {
@@ -190,6 +191,7 @@
   };
   const energy = (t, cls) => { const c = EN_COL[t] || EN_COL.Colorless, dark = t === 'Darkness';
     return svg('0 0 24 24', '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="12" cy="12" r="8.6" fill="' + c + '"/><circle cx="9" cy="8.6" r="3" fill="#fff" opacity=".22"/><g fill="' + (dark ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>', cls || 'boostIco'); };
+  const energyIn = t => '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#1b0a10" stroke-width="1.4"/><circle cx="12" cy="12" r="8.6" fill="' + (EN_COL[t] || EN_COL.Colorless) + '"/><g fill="' + (t === 'Darkness' ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>'; // Inhalt 24×24 für das Glücksrad
   // Typ-Symbol weiß auf schwarz, als Bild für die 3D-Glaskugel (evfx.js)
   const energySym = t => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.5 3.5 17 17" width="256" height="256"><rect width="24" height="24"/><g fill="#fff">' + (EN_SYM[t] || EN_SYM.Colorless).replace(/#[0-9a-f]{6}/g, '#000') + '</g></svg>';
   // Symbole für die 3D-Glaskugel (evfx.js), weiß auf schwarz: Pokéball wie auf der Pokéball-Taste, Superball mit Rakete
@@ -267,5 +269,5 @@
   // Ordenschatulle: aufgeklapptes Etui mit drei Ansteckern (Symbol in der Aktionsleiste)
   const caseIcon = () => svg('0 0 32 32', '<path d="M5 14 7.500 4.500H24.500L27 14Z" fill="#7d2234" stroke="#1d0a10" stroke-width="1.300" stroke-linejoin="round"/><path d="M8.300 12.500 9.800 6.700H22.200L23.700 12.500Z" fill="#4c101e"/><rect x="3.500" y="14" width="25" height="14" rx="2.200" fill="#a3324a" stroke="#1d0a10" stroke-width="1.300"/><rect x="6" y="16.300" width="20" height="9.400" rx="1.200" fill="#2a0a12"/>' +
     '<path d="M10.500 18.200 12 20 10.500 23.800 9 20Z" fill="#ffc83a"/><circle cx="16" cy="21" r="2.500" fill="#6fc3ff"/><path d="M21.500 18.300 22.300 20.200 24.200 21 22.300 21.800 21.500 23.700 20.700 21.800 18.800 21 20.700 20.200Z" fill="#ff9ccb"/><rect x="14" y="13" width="4" height="2.800" rx=".8" fill="#ecc665" stroke="#3a2608" stroke-width=".7"/>');
-  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energySym, tiSym, EN_COL, ball, eventArt, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
+  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, EN_COL, ball, eventArt, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);

@@ -1,11 +1,13 @@
 // Netz zuerst, Cache als Rückfall: Updates kommen sofort, offline startet die App trotzdem.
-const C = 'kartenscanner-v503';
-const SHELL = ['./', 'index.html', 'hud.css', 'archivo-hud.woff2', 'app.js', 'recog.js', 'shared.js', 'orden.js', 'fit.js', 'typen.js', 'arenas.js', 'alter.js', 'arena-hd.js', 'arena-hd2.js', 'arena-hd3.js', 'arena-dorf.js', 'arena-burg.js', 'arena-eis.js', 'arena-wrack.js', 'arena-art.js', 'bilder.js', 'fokus.js', 'attack-fx.js', 'attack-fx2.js', 'battle.js', 'turnier.js', 'clart.js', 'rad.js', 'evfx.js', 'jackpot.js', 'liga.js', 'cardlocke.js', 'ki.js', 'ki-worker.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'christoph.webp', 'henri.webp', 'pokestory.css', 'ps-wesen.js', 'ps-daten.js', 'ps-kapitel1.js', 'ps-kapitel2.js', 'ps-szenen.js', 'pokestory.js', 'pokestory-ui.js'];
+importScripts('bilder.js', 'legende.js'); // malt die Bilder verschmolzener LEGENDE-Karten
+const C = 'kartenscanner-v507';
+const SHELL = ['./', 'index.html', 'hud.css', 'archivo-hud.woff2', 'app.js', 'recog.js', 'shared.js', 'orden.js', 'fit.js', 'typen.js', 'arenas.js', 'alter.js', 'skills.js', 'skilltree.js', 'skilltree-ui.js', 'arena-hd.js', 'arena-hd2.js', 'arena-hd3.js', 'arena-dorf.js', 'arena-burg.js', 'arena-eis.js', 'arena-wrack.js', 'arena-art.js', 'bilder.js', 'fokus.js', 'legende.js', 'attack-fx.js', 'attack-fx2.js', 'battle.js', 'turnier.js', 'clart.js', 'rad.js', 'evfx.js', 'jackpot.js', 'liga.js', 'cardlocke.js', 'ki.js', 'ki-worker.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'christoph.webp', 'henri.webp', 'pokestory.css', 'ps-wesen.js', 'ps-daten.js', 'ps-kapitel1.js', 'ps-kapitel2.js', 'ps-szenen.js', 'pokestory.js', 'pokestory-ui.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (self.Legende && Legende.lesen(u.href)) return e.respondWith(Legende.antwort(e.request, C));
   // cache: 'no-cache' = immer beim Server nachfragen (GitHub Pages lässt sonst bis 10 Min. alte Dateien zu)
   e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; })
     .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));

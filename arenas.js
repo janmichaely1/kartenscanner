@@ -2,6 +2,7 @@
 // Grundregel wie eine kleine „Chemie“: Elemente verändern Gegenstände und andere Elemente, Gegenstände verändern sich nicht gegenseitig.
 // Alles, was zufällig ist, nutzt sim.rnd (mit fester Saat immer gleich). Der Steinring (classic) hat keine Umgebung.
 (function (root) {
+  const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
   const inHaz = (h, x, y) => Math.hypot((x - h.x) / h.rx, (y - h.y) / h.ry) < 1;
@@ -498,7 +499,7 @@
       else if (k === 'tide') this.tide = { t0: t, until: t + 7.5, ch: 0 };
       else if (k === 'sunbeam') { const [x, y] = S.randomSpot(30), [x2, y2] = S.randomSpot(30); this.beam = { x, y, x0: x, y0: y, x2, y2, r: 26, t0: t + 0.8, until: t + 7.5 }; }
       else if (k === 'spores') for (let i = 0; i < 6; i++) { const [x, y] = spot(); this.later(t + 0.3 + i * 0.4, () => this.warn(x, y, 14, 1.2, 'spore', L => { // Sporenregen: trifft, bremst, jede zweite Spore wird ein kleiner Bovist
-        for (const f of L) if (f.ck !== 'grass') { this.hurt(f, 0.04, 'spore'); if (f.alive) f.st.slow = Math.max(f.st.slow || 0, S.t + 2); }
+        for (const f of L) if (!typ(f, 'grass')) { this.hurt(f, 0.04, 'spore'); if (f.alive) f.st.slow = Math.max(f.st.slow || 0, S.t + 2); }
         if (i % 2 === 0 && S.rocks.filter(o => o.kind === 'puff').length < 7 && this.free(x, y) && !S.rocks.some(o => ell(o.x, o.y, x, y) < o.r + 14)) S.rocks.push({ x, y, r: 5, kind: 'puff', hp: 40, maxHp: 40, t0: S.t, until: Infinity, obst: true, grow: true, boom: 'spore', small: true });
       })); }
       else if (k === 'wisps') for (let i = 0; i < 4; i++) { const [x, y] = S.randomSpot(40); this.wisps.push({ x, y, rx: 24 + rnd() * 16, ry: 18 + rnd() * 12, v: (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 0.5), ph: rnd() * 6.283, t0: t, until: t + WISP_DUR }); }
@@ -509,14 +510,14 @@
     waveStep(t, al) {
       const w = this.wave, S = this.sim, x = waveX(w, t); if (t < w.t0 + WAVE_WARN) return; if (t > w.t0 + WAVE_WARN + WAVE_DUR) { this.wave = null; return; }
       for (const h of this.haz) if (h.k === 'shallow' && h.st !== 'ice' && (x - h.x) * w.dir > 0) { this.set(h, 'ice', 9); this.ev('freeze', { x: h.x, y: h.y }); }
-      for (const f of al) { if (!f.alive || w.hit.has(f) || (x - f.x) * w.dir < 0) continue; w.hit.add(f); if (f.ck === 'ice' || (f.flyUntil || 0) > t) continue; if (this.sheltered(f, w.dir)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
+      for (const f of al) { if (!f.alive || w.hit.has(f) || (x - f.x) * w.dir < 0) continue; w.hit.add(f); if (typ(f, 'ice') || (f.flyUntil || 0) > t) continue; if (this.sheltered(f, w.dir)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
         this.ev('chill', { x: f.x, y: f.y }); f.st.burn = null; this.hurt(f, 0.05, 'icefall'); if (!f.alive) continue; if (!S.magOn(f)) f.st.root = Math.max(f.st.root || 0, t + 0.5); f.st.slow = Math.max(f.st.slow || 0, t + 2.5); }
     }
     // Brandung: trifft jeden einmal, wenn die Front ihn erreicht. Sicher ist man auf Decks und Rampen und im Schutz des Rumpfs oder eines Hindernisses
     drySpot(f) { const c = cellAt(this.A, f.x, f.y); return c.z > 0 || (this.A.levels || []).some(l => f.x > l.x1 - 2 && f.x < l.x1 + 58 && f.y > l.y0 - 3 && f.y < l.y1 + l.h + 5) || this.sheltered(f, 1); }
     surfStep(t, al) {
       const w = this.surf, S = this.sim, q = t - w.t0, x = surfX(w, t); if (q < SURF_WARN) return; if (q > SURF_WARN + SURF_RUN + SURF_HOLD + SURF_BACK) { this.surf = null; return; }
-      if (q < SURF_WARN + SURF_RUN) for (const f of al) { if (!f.alive || w.hit.has(f) || f.x > x) continue; w.hit.add(f); if (f.ck === 'water' || f.flyUntil > t || f.floatUntil > t) continue; if (this.drySpot(f)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
+      if (q < SURF_WARN + SURF_RUN) for (const f of al) { if (!f.alive || w.hit.has(f) || f.x > x) continue; w.hit.add(f); if (typ(f, 'water') || f.flyUntil > t || f.floatUntil > t) continue; if (this.drySpot(f)) { this.ev('lee', { x: f.x, y: f.y }); continue; }
         this.ev('splash', { x: f.x, y: f.y }); f.st.burn = null; this.hurt(f, 0.04, 'lake'); if (!f.alive) continue; f.st.slow = Math.max(f.st.slow || 0, t + 2); S.knock(f, 1, 0, 26, null); }
       for (const o of S.rocks) if (o.burn && o.x < x && !cellAt(this.A, o.x, o.y).z) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); }
       if (!w.wet && q >= SURF_WARN + SURF_RUN) { w.wet = true; // höchster Stand: Kisten bekommen etwas ab, zwei Fundstücke bleiben liegen
@@ -567,9 +568,9 @@
         if (o.kind === 'toxic') { if (o.nx == null) o.nx = t + 3 + S.rnd() * 3; if (o.nx <= t) { if (this.near(o.x, o.y, 40).length) { o.nx = t + 6; o.actT = t; this.clouds.push({ x: o.x, y: o.y, r: 24, t0: t, until: t + 2.6, next: t + 0.5 }); this.ev('toxic', { x: o.x, y: o.y }); } else o.nx = t + 0.6; } }
         else if (o.kind === 'vine') { if (o.nx == null) o.nx = t + 2 + S.rnd() * 3; if (o.nx <= t) { const f = this.near(o.x, o.y, 42).filter(f => f.k !== 'grass')[0]; if (f) { o.nx = t + 5; o.actT = t; o.tg = f; this.later(t + 0.45, () => { if (!f.alive || !(o.hp > 0) || ell(f.x, f.y, o.x, o.y) > 52) return; this.ev('vine', { x: f.x, y: f.y }); this.hurt(f, 0.04, 'vine'); if (f.alive) f.st.root = Math.max(f.st.root || 0, t + 1.5); }); } else o.nx = t + 0.5; } }
         else if (o.kind === 'snapper') { if (o.nx == null) o.nx = t + 2 + S.rnd() * 3; if (o.nx <= t) { const f = this.near(o.x, o.y, 40).filter(f => f.k !== 'grass' && !(f.flyUntil > t))[0]; if (f) { o.nx = t + 5.5; o.actT = t; o.tg = f; this.later(t + 0.5, () => { if (!f.alive || !(o.hp > 0) || ell(f.x, f.y, o.x, o.y) > 50) return; this.ev('bite', { x: f.x, y: f.y }); this.hurt(f, 0.06, 'bite'); if (f.alive) this.push(f, o.x, o.y, 24, null); }); } else o.nx = t + 0.5; } } // Schnappblume
-        else if (o.kind === 'magnet' && o.act > t) for (const f of al) { const d = ell(f.x, f.y, o.x, o.y); if (d > 78 || d < 20 || (f.kb && f.kb.until > t)) continue; const v = (f.ck === 'metal' ? 34 : 17) * dt / d; this.shift(f, (o.x - f.x) * v, (o.y - f.y) * v); }
+        else if (o.kind === 'magnet' && o.act > t) for (const f of al) { const d = ell(f.x, f.y, o.x, o.y); if (d > 78 || d < 20 || (f.kb && f.kb.until > t)) continue; const v = (typ(f, 'metal') ? 34 : 17) * dt / d; this.shift(f, (o.x - f.x) * v, (o.y - f.y) * v); }
       }
-      for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + (c.kind ? 0.5 : 1); for (const f of this.near(c.x, c.y, c.r)) if (f.ck !== 'grass') { if (c.kind === 'sleep') { f.st.slow = Math.max(f.st.slow || 0, t + 1.5); continue; } const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
+      for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + (c.kind ? 0.5 : 1); for (const f of this.near(c.x, c.y, c.r)) if (!typ(f, 'grass')) { if (c.kind === 'sleep') { f.st.slow = Math.max(f.st.slow || 0, t + 1.5); continue; } const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
       // Geysire
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
       if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy' || f.elite)) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
@@ -579,7 +580,7 @@
         else {
           if (w.next <= t) {
             w.next = t + 1;
-            if (W.dps) for (const f of al) if (f.alive && !W.imm.includes(f.ck)) this.hurt(f, W.dps, 'weather');
+            if (W.dps) for (const f of al) if (f.alive && !W.imm.includes(f.ck) && !W.imm.includes(f.ck2)) this.hurt(f, W.dps, 'weather');
             if (w.k === 'rain') { for (const g of this.grass) if (g.st === 'burn') { g.st = 'ash'; g.until = t + 9; this.ev('douse', { x: g.x, y: g.y }); } for (const o of S.rocks) o.burn = 0; for (const f of al) if (f.st.burn) f.st.burn = null; }
             if (w.k === 'storm' && al.length) { const f = al[Math.floor(S.rnd() * al.length)], rod = S.rocks.find(o => o.kind === 'coil' && o.hp > 0 && S.rnd() < 0.5), x = rod ? rod.x : f.x + (S.rnd() - 0.5) * 20, y = rod ? rod.y : f.y + (S.rnd() - 0.5) * 14; w.next = t + 1.5; this.warn(x, y, 12, 0.7, 'bolt', L => { for (const g of L) { this.hurt(g, 0.06, 'shock'); if (g.alive) S.paralyze(g, 1.5); } this.touch('electric', x, y, 12, f.alive ? f : null); }); }
           }
@@ -606,7 +607,7 @@
         else if (c.until <= t) { c.st = 'ok'; c.load = 0; this.ev('mend', { x: c.x, y: c.y }); }
         if (c.st === 'hole') for (const f of al) if (f.alive && !f.hole && !(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && ell(f.x, f.y, c.x, c.y) <= c.r - 1) this.fallIn(f);
       }
-      if (this.well) this.wellStep(this.well, t); if (this.flag1) this.flagStep(this.flag1, dt); if (this.anvil && !(this.anvil.devT > t)) { const f = this.near(this.anvil.x, this.anvil.y, 22).find(f => f.ck === 'fire' || f.ck === 'metal'); if (f) this.device(this.anvil, f.ck, f); }
+      if (this.well) this.wellStep(this.well, t); if (this.flag1) this.flagStep(this.flag1, dt); if (this.anvil && !(this.anvil.devT > t)) { const f = this.near(this.anvil.x, this.anvil.y, 22).find(f => typ(f, 'fire') || typ(f, 'metal')); if (f) this.device(this.anvil, typ(f, 'fire') ? 'fire' : 'metal', f); }
       if (this.anvil && this.anvil.hot > t) for (const f of this.near(this.anvil.x, this.anvil.y, ANVIL_R)) if (!(f.st.rally && f.st.rally.mul > 1.2 && f.st.rally.until > t)) f.st.rally = { until: t + 1.5, mul: 1.2 }; if (this.ram && t > this.ram.t0 + 5) this.ram = null; if (this.gateT && this.gateT <= t) this.gate(false);
       for (const h of this.haz) if (h.k === 'pitch' && h.st === 'burn') for (const f of al) if (f.alive && inHaz(h, f.x, f.y) && !(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 1.6, src: this.foe(h.a, f) ? h.a : null };
       if (A.roof && this.rub.length) this.rub = this.rub.filter(q => q.die > t); // Eissplitter schmelzen weg
@@ -669,9 +670,9 @@
     }
     // Nahkampf reicht nicht durch Mauern
     reach(f, b) { if (this.maze) return f.trig > 60 || (this.A.levels && !lineWalk(this.A, f.x, f.y, b.x, b.y) ? false : f.shut) || (!this.A.levels || lineWalk(this.A, f.x, f.y, b.x, b.y)) && clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
-    night(f) { return this.wx && this.wx.k === 'dark' && f.ck === 'dark' ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
+    night(f) { return this.wx && this.wx.k === 'dark' && typ(f, 'dark') ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
     rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
-    speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && f.ck !== 'ice' ? W.spd : 1); }
+    speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4) && !(this.maze && this.sim.rocks.some(o => ell(x, y, o.x, o.y) < o.r + 9)); }
     // Vorsichtig (Kampfstil): kann f geradeaus dorthin zurückweichen?
@@ -686,7 +687,7 @@
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const woge = this.surf || this.wave, wd = this.surf ? 1 : this.wave && this.wave.dir; // vor Kältewelle und Brandung hinter die nächste Deckung
-      if (woge && f.ck !== (this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
+      if (woge && !typ(f, this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
         let q = null, qd = 62; for (const o of this.sim.rocks) { const p = lee(o, wd), d = p ? Math.hypot(p.x - f.x, p.y - f.y) : 99; if (d < qd && inShape(this.A.feet, p.x, p.y)) { qd = d; q = p; } }
         if (q) { const w = this.maze && this.maze.way(f, q.x, q.y) || [q.x, q.y], d = Math.hypot(w[0] - f.x, w[1] - f.y) || 1; return [vx * 0.2 + (w[0] - f.x) / d * 1.2, vy * 0.2 + (w[1] - f.y) / d * 1.2]; }
       }
