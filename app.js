@@ -56,7 +56,7 @@ $('dock').onclick = e => {
   if (at === 'scan') { br.scroll = $('brScroll').scrollTop; scanDetails(); if (go === 'rank') return afterScan(); }
   if (go === 'scan') openScan(cur, true); else if (go === 'rank') { renderRank(); show('rank'); } else if (go === 'case') openCase(); else openBattleMenu();
 };
-const goHome = () => { renderHome(); show('home'); };
+const goHome = () => { renderHome(); show('home'); homeHits(); };
 document.querySelectorAll('.goHome').forEach(b => b.onclick = goHome);
 // Blätter von unten: Tippen daneben, ✕ oder Escape schließt
 const sheet = (id, on) => { $(id).classList.toggle('on', on); if (on) sheetVon = document.activeElement; else sheetVon?.focus?.({ preventScroll: true }); };
@@ -3381,7 +3381,7 @@ function ask(text, yes) {
 }
 function forgetCur() {
   if (watching === cur && unwatch) { unwatch(); unwatch = null; watching = null; }
-  halleMerken(cur, true); db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; renderHome(); show('home');
+  halleMerken(cur, true); db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; goHome();
 }
 $('btnDel').onclick = () => {
   sheet('actDlg', false);
@@ -3581,17 +3581,60 @@ $('btnHalle').onclick = openHalle;
 const lastUse = s => Math.max(s.created || 0, s.scans.at(-1)?.t || 0);
 // die zuletzt gezogenen verschiedenen Karten mit Bild, neueste zuerst
 function lastPics(s, n) { const out = [], ids = new Set(); for (let i = s.scans.length - 1; i >= 0 && out.length < n; i--) { const id = s.scans[i].cardId, img = id && s.cards[id]?.img; if (img && !ids.has(id)) { ids.add(id); out.push(img); } } return out; }
+// Top Hits: die wertvollsten Karten aus den Sets einer Session (Cardmarket-Trend), Vorschau solange noch keine Karte gescannt ist.
+// Den Preis gibt es nur je Karte, darum fragt die App höchstens HIT_MAX aussichtsreiche ab: Secret Rares und Gallery-Karten zuerst, dann ex, V & Co. Gemerkt in s.hits = {t, img}.
+const HIT_MAX = 60, HIT_N = 5, HIT_TAGE = 30, hitLauf = new Set();
+const hitRang = (c, official, sub) => { const n = parseInt(c.localId, 10); return sub || !(n <= official) ? 2 : /[\s-](ex|gx|v|vmax|vstar|break)$|LV\.X|[☆★◇]/i.test(c.name) ? 1 : 0; };
+async function topHits(s) { // Bildadressen, wertvollste zuerst; Fehler = kein Netz, später erneut
+  const sets = await getSets(s.lang), order = Object.keys(sets); // neueste zuletzt
+  let ids = setsOf(s).map(x => x.id).filter(id => sets[id]);
+  if (!ids.length) ids = order.filter(id => !isPocket(id) && sets[id].official >= 60).slice(-1); // alle Sets: das neueste nehmen
+  const wahl = new Set(ids);
+  ids = expandSets(ids, sets).sort((a, b) => order.indexOf(b) - order.indexOf(a)).slice(0, 12);
+  const je = Math.floor(HIT_MAX / ids.length), todo = [];
+  for (const id of ids) {
+    const d = await getJSON(API + s.lang + '/sets/' + encodeURIComponent(id)), sub = !wahl.has(id), off = d.cardCount?.official || 0;
+    const list = (d.cards || []).map(c => ({ id: c.id, img: c.image || Bilder.basis(c.id, s.lang), r: hitRang(c, off, sub), n: parseInt(String(c.localId).replace(/^\D+/, ''), 10) || 0 })).filter(c => c.img);
+    todo.push(...list.sort((a, b) => b.r - a.r || (a.r ? b.n - a.n : a.n - b.n)).slice(0, je)); // hinten im Set stehen die seltensten, in alten Sets vorne die Holos
+  }
+  let i = 0, fehler = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (i < todo.length) {
+      const c = todo[i++];
+      try { const cm = (await getJSON(API + s.lang + '/cards/' + encodeURIComponent(c.id))).pricing?.cardmarket || {}; c.eur = cm.trend ?? cm.avg ?? cm['trend-holo'] ?? cm['avg-holo'] ?? 0; } catch (e) { fehler++; }
+    }
+  }));
+  if (fehler > todo.length / 2) throw new Error('Preise nicht erreichbar');
+  const out = [];
+  for (const c of todo.sort((a, b) => (b.eur || 0) - (a.eur || 0) || b.r - a.r)) {
+    if (out.length === HIT_N) break;
+    const { ok, url } = await Bilder.finden(c.img + '/low.webp');
+    if (ok === 0) throw new Error('Bild nicht erreichbar');
+    if (ok === 1) out.push(url);
+  }
+  return out;
+}
+async function ladeHits(list) { // eine Session nach der anderen, die Vorschau füllt sich nach und nach
+  for (const s of list) {
+    if (s.scans.length || hitLauf.has(s.id) || Date.now() - (s.hits?.t || 0) < HIT_TAGE * 864e5) continue;
+    hitLauf.add(s.id);
+    try { const img = await topHits(s); s.hits = { t: Date.now(), img }; save(); if ($('home').classList.contains('on')) renderHome(); }
+    catch (e) { console.warn(e); } finally { hitLauf.delete(s.id); }
+  }
+}
+const homeHits = () => ladeHits([...db.sessions].sort((a, b) => lastUse(b) - lastUse(a)));
+const vorschau = (s, n) => s.scans.length ? lastPics(s, n) : (s.hits?.img || []).slice(0, n);
 const nCards = s => s.scans.length + (s.scans.length === 1 ? ' Karte' : ' Karten');
 function renderHome() {
   const list = [...db.sessions].sort((a, b) => b.created - a.created), top = [...list].sort((a, b) => lastUse(b) - lastUse(a))[0];
-  const pics = top ? lastPics(top, 5) : [], fan = [...pics, ...Array(Math.max(0, 3 - pics.length)).fill('')];
+  const pics = top ? vorschau(top, 5) : [], fan = [...pics, ...Array(Math.max(0, 3 - pics.length)).fill('')];
   // Fächer: neueste Karte in der Mitte, ältere abwechselnd rechts und links
   const spot = i => { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); return k + (fan.length % 2 ? 0 : -0.5); };
   setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
     (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><button class="pri" data-open="' + esc(top.id) + '">Öffnen</button></div>'
       : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
   $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
-  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button></div>'; }).join(''));
+  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button></div>'; }).join(''));
 }
 $('btnNew').onclick = () => sheet('newDlg', true);
 $('sessList').onclick = $('homeTop').onclick = e => {
@@ -3620,7 +3663,7 @@ $('newForm').onsubmit = async e => {
       return;
     } finally { $('sGo').disabled = false; $('sGo').textContent = 'Session starten'; }
   }
-  db.sessions.push(s); save(); $('sName').value = ''; sheet('newDlg', false);
+  db.sessions.push(s); save(); ladeHits([s]); $('sName').value = ''; sheet('newDlg', false);
   getSets(s.lang).catch(() => { });
   cur = s; who = ''; ensureWatch(s);
   renderRank(); show('rank'); toastMsg('');
@@ -3651,7 +3694,7 @@ function joinHint() {
 }
 $('jName').oninput = joinHint;
 $('jPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { $('jName').value = b.dataset.p; joinHint(); } };
-$('jCancel').onclick = () => { renderHome(); show('home'); };
+$('jCancel').onclick = goHome;
 $('jForm').onsubmit = async e => {
   e.preventDefault();
   let me = $('jName').value.trim();
@@ -3740,7 +3783,7 @@ try { for (const x of JSON.parse(localStorage.getItem(KEY + '.sets') || '[]')) p
 setBtnText();
 fillSets();
 delete db.orden; // alte geräteweite Orden (vor Version 20) verwerfen
-renderHome();
+renderHome(); homeHits();
 { const code = new URLSearchParams(location.search).get('s'); if (code) { history.replaceState(null, '', location.pathname); startJoin(code.trim()); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
