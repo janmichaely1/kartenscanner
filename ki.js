@@ -109,7 +109,7 @@
   async function entscheide(x) {
     const r = x.run, P = x.P, S = x.sicht, plan = x.merk, voll = r.team.length >= CL.MAX_TEAM, bk = r.bank || [], nuz = r.mode === 'nuzlocke';
     // neue Attacke nach einem Level-up
-    if (r.learnQ && r.learnQ.length && !(r.phase === 'event' && r.event && ['slot', 'wheel'].includes(r.event.type))) { // an Automat und Rad erst danach
+    if (r.learnQ && r.learnQ.length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel'].includes(r.event.type))) { // an Automat und Rad erst danach
       const q = r.learnQ[0], a = alle(r).find(l => l[0].id === q.id); if (!a) return { sel: '[data-lrn="-1"]', txt: 'Lehnt die Attacke ab', why: '' };
       const b = await lernen(x, q.move, [a[1]]), nm = name(x, q.id), mn = move(q.move);
       if (b.j == null) return { sel: '[data-lrn="-1"]', txt: nm + ' lernt ' + mn + ' nicht', why: 'Mit den alten Attacken schneidet das Team in den Probekämpfen besser ab.' };
@@ -244,12 +244,13 @@
       const n = CL.SLOT_N - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×3 ohne Animation
       if (e.ask) { const R = clone(r); CL.slotSwap(R, true); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w; return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.ask].n : 'Behält ' + CL.ITEMS[e.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig }; }
       if (e.tm) { const j = CL.idxOf(r, e.card), b = await lernen(x, e.tm, [j]); return { sel: '[data-slotrepl="' + (b && b.j != null && b.i != null ? b.i : -1) + '"]', txt: b && b.j != null ? name(x, e.card) + ' lernt ' + move(e.tm) : 'Lehnt ' + move(e.tm) + ' ab', why: '', min, eilig }; }
+      if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };
       if (n <= 0) return { ...weiter, min, eilig };
       if (A.length < 3) return { sel: '#clNo', txt: 'Lässt den Glücksautomaten stehen', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' wäre eine zerrissene Karte zu schlimm.', min, eilig };
-      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '7 von 8 Symbolen helfen der Karte.', quick: true, min, eilig };
+      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '9 von 10 Symbolen helfen.', quick: true, min, eilig };
       if (e.spin && !e.wahl) return { sel: '#clSlotCard', txt: 'Steckt eine andere Karte ein', why: '', quick: true, min, eilig };
       const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); if (!w) return { sel: '#clNo', txt: 'Hört auf', why: '' };
-      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '7 von 8 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
+      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '9 von 10 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
       const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×3 ohne Animation
@@ -343,7 +344,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = [0, 2000, 1200, 600]; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×2/×3
   const wartezeit = p => Math.max(p.eilig && A.tempo === 3 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
