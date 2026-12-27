@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 498</p>
+  <p class="ver">Version 504</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -973,6 +973,15 @@ button.mv.on{border-color:var(--acc)}
 #clx .whx:has(.hit) .evBody>:not(.whLeer){animation:evUp .35s 1.4s ease-out backwards}#clx .whx .evBody .evSub{min-height:1.35em}#clx .whx .whLeer{order:-1;height:26px}#clx .whx:has(.whLeer) .evKey{min-height:2.7em;display:grid;align-content:end}#clx .whAus{visibility:hidden}
 #clx.wide .evx.whx.whx{grid-template-columns:minmax(0,54%) minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){#clx .whL,#clx .bereit::after{animation:none!important}}
+/* Kraftwerk: Strom einschalten (clPlantStart) */
+#clx #clPop.reveal .evHero .tiFig{animation:none} /* 3D-Körper: Größe wird beim Auftritt gemessen */
+#clx .plF{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}#clx .plF>*{grid-area:1/1}
+#clx .plF i{width:min(80cqw,80cqh);aspect-ratio:1;border-radius:50%;border:3px solid #ffe88a;opacity:0;animation:plRing .75s .5s ease-out}#clx .plF i+i{animation-delay:.95s}
+#clx .plF span{width:38px;height:38px;opacity:0;animation:plIn .62s calc(var(--i)*52ms) cubic-bezier(.5,0,.9,.6) both}#clx .plF svg{display:block;width:100%;height:100%;margin:0}
+#clx .plx.an .evFig{animation:plZit .15s linear infinite!important}#clx .plx.an .evBody{opacity:.35;transition:opacity .2s}
+@keyframes plIn{0%{opacity:0;transform:rotate(var(--a)) translateX(min(62vw,430px)) rotate(calc(var(--a)*-1)) scale(1.25)}25%{opacity:1}85%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 80deg)) translateX(0) rotate(calc(var(--a)*-1 - 80deg)) scale(.35)}}
+@keyframes plRing{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(1.5)}}@keyframes plZit{0%,100%{transform:translate(-2px,1px) rotate(-.6deg)}50%{transform:translate(2px,-1px) rotate(.6deg)}}
+#evBg.plBlitz::after{content:"";position:absolute;inset:0;z-index:3;background:#fff6cf;opacity:0;animation:plHell 1.35s linear both}@keyframes plHell{0%,30%{opacity:0}34%{opacity:.28}48%,82%{opacity:0}100%{opacity:.75}}
 /* Auftritt der Karte, einmal je Event */
 #clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .whl,#clx #clPop.reveal .slM,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
@@ -1392,20 +1401,20 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=28"></script>
 <script src="battle.js?v=495"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=481"></script>
+<script src="clart.js?v=504"></script>
 <script src="rad.js?v=456"></script>
-<script src="evfx.js?v=497"></script>
+<script src="evfx.js?v=504"></script>
 <script src="jackpot.js?v=460"></script>
 <script src="liga.js?v=494"></script>
-<script src="cardlocke.js?v=500"></script>
+<script src="cardlocke.js?v=504"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=498"></script>
+<script src="ki.js?v=504"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=499"></script>
+<script src="app.js?v=504"></script>
 </body>
 </html>
