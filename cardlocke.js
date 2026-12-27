@@ -21,7 +21,7 @@
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.05, GYM_STEP = 0.017, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.1, GYM_STEP = 0.017, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 30;
@@ -662,7 +662,7 @@
     if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
     const rival = !geist && run.stage >= RIVAL_FROM && !resting(run, 'duel') && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
     const event = rival ? { type: 'rival' } : !geist && won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd, !res || res.legend !== false) : null;
-    if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +5 %
+    if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +10 %
     if (rival) markSeen(run, 'duel');
     const gymNext = !!(geist && run.gymNext) || (run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run));
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,7 %
@@ -708,7 +708,7 @@
     }
     run.arenaSince = since + 1; return null;
   }
-  const eventChance = run => EVENT_RATE + EVENT_STEP * (run.evSince || 0); // v209: 10 % plus 5 % pro Stufe ohne Event (vorher 7,5 % und 3 %), ergibt rund 30 % mehr Events; nach Event zurück auf 10 %
+  const eventChance = run => EVENT_RATE + EVENT_STEP * (run.evSince || 0); // v510: 10 % plus 10 % pro Stufe ohne Event (Wunsch des Nutzers, vorher plus 5 %); nach Event zurück auf 10 %
   const eliteLevel = lvl => Math.round((lvl + ELITE_LV) * ELITE_LV_MUL); // Elite: +7 Level, dann nochmal 50 % mehr
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,7 % plus 1,7 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 105 (simuliert, 85 bis 125)
   function afterLoss(run, rnd) {
