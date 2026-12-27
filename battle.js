@@ -1598,8 +1598,8 @@
     // Freundschaftsband: schützt immer nur das eigene Pokémon, das dem Träger gerade am nächsten ist
     bondOf(a) { return this.sides ? this.alive().filter(f => f !== a && f.team === a.team && !f.sh).reduce((m, f) => !m || dist(f, a) < dist(m, a) ? f : m, null) : null; }
     bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
-    guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; der Steinbrustpanzer hilft nicht gegen Gift und Verbrennung
-      let g = (b.guard || 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+    guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; Steinbrustpanzer und Teresa (guardHit) helfen nicht gegen Gift und Verbrennung
+      let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;

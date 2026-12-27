@@ -274,14 +274,14 @@
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
       case 'herbaro': return { regen: 0.05 };
-      case 'teresa': return { guard: 0.75 };
+      case 'teresa': return { guardHit: 0.75 };
       case 'bruno': return { fightUp: 0.8 };
-      case 'ignaz': return { burnPct: 0.1 };
+      case 'ignaz': return { burnPct: 0.075 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
       case 'narcisse': return { leech: 0.1 };
       case 'melanie': return { focus: true, walkUp: 1.25 };
-      case 'poppy': return c.type === 'Metal' ? { parryP: 0.3 } : {};
+      case 'poppy': return c.type === 'Metal' ? { parryP: 0.5 } : {};
       case 'levy': return c.type === 'Dragon' ? { cdTrain: 0.75, cdStart: true } : {};
       case 'tara': return { weaken: 2 };
       case 'kahili': return { plainCd: 0.85, hpMul: 1.5, dmgMul: 1.25 };
