@@ -627,7 +627,7 @@
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
   const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', metal: 'Stahlpanzer', fairy: 'heilt dich' };
-  function brief(d) {
+  function brief(d, n = 3) { // n: höchstens so viele Effekte (Vergleich vor dem Ersetzen: alle)
     const s = x => num(Math.round((x || 0) * 10) / 10) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
@@ -653,7 +653,7 @@
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
-    return { hit, dmg, fx: [...new Set(fx)].slice(0, 3) };
+    return { hit, dmg, fx: [...new Set(fx)].slice(0, n) };
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold

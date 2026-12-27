@@ -108,6 +108,7 @@
 
   async function entscheide(x) {
     const r = x.run, P = x.P, S = x.sicht, plan = x.merk, voll = r.team.length >= CL.MAX_TEAM, bk = r.bank || [], nuz = r.mode === 'nuzlocke';
+    if (S.vgl) return { sel: '#clMvBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offener Attacken-Vergleich: neu wählen
     // neue Attacke nach einem Level-up
     if (r.learnQ && r.learnQ.length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel'].includes(r.event.type))) { // an Automat und Rad erst danach
       const q = r.learnQ[0], a = alle(r).find(l => l[0].id === q.id); if (!a) return { sel: '[data-lrn="-1"]', txt: 'Lehnt die Attacke ab', why: '' };
