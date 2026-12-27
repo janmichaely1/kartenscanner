@@ -1,4 +1,4 @@
-// Prüft, wie schnell stärkere Karten in Cardlocke vorkommen (v463): node tools/kartentempo-pruefen.js [andere cardlocke.js zum Vergleich]
+// Prüft, wie schnell stärkere Karten in Cardlocke vorkommen (v463) und wie oft Karten früher kommen (v465): node tools/kartentempo-pruefen.js [andere cardlocke.js zum Vergleich]
 const path = require('path'), CL = require(process.argv[2] ? path.resolve(process.argv[2]) : '../cardlocke.js'), alt = !CL.cardStage;
 let fehler = 0; const f = m => { if (++fehler < 20) console.log('FEHLER ' + m); };
 // Erfundene Karten: Basis, Phase 1, Phase 2, ex, Mega in allen Typen
@@ -13,8 +13,8 @@ if (!alt) {
 }
 const run = (stage, x) => ({ ...CL.newRun('normal'), stage, wins: stage, phase: 'fight', ...x }), M = 400, zeilen = [];
 for (const s of [1, 10, 20, 30, 40, 50, 60, 80, 100, 130, 200]) {
-  const r = { Stufe: s }, sum = { a: 0, g: 0 }, z = { a: [0, 0, 0, 0, 0], g: [0, 0, 0, 0, 0] }, c = { a: 0, g: 0 };
-  const nimm = (k, id, gate) => { const x = by.get(id); if (!x) return; sum[k] += x.rank; z[k][x.art]++; c[k]++; if (!alt && !CL.cardOpen(x, s, gate)) f('Stufe ' + s + ': ' + x.en + ' zu früh'); };
+  const r = { Stufe: s }, sum = { a: 0, g: 0 }, z = { a: [0, 0, 0, 0, 0], g: [0, 0, 0, 0, 0], f: 0 }, c = { a: 0, g: 0 };
+  const nimm = (k, id, gate) => { const x = by.get(id); if (!x) return; sum[k] += x.rank; z[k][x.art]++; c[k]++; if (!alt && !CL.cardOpen(x, s, gate)) z.f++; if (!alt && !CL.cardOpen(x, s / (1 - (CL.EARLY_MAX || 0)), gate)) f('Stufe ' + s + ': ' + x.en + ' zu früh'); };
   const G = { stage1: 13, stage2: 30, ex: 42, mega: 67 };
   for (let i = 0; i < M; i++) {
     CL.makeOffer(run(s), ranked, Math.random).forEach(o => nimm('a', o.id));
@@ -27,4 +27,17 @@ for (const s of [1, 10, 20, 30, 40, 50, 60, 80, 100, 130, 200]) {
 console.table(zeilen);
 const ab = (g, k) => { for (let s = 1; s < 999; s++) if (alt ? g[k] <= s : CL.cardStage(s) + 1e-9 >= g[k]) return s; };
 console.log('Angebote ab Stufe', Object.fromEntries(Object.keys(CL.GATE).map(k => [k, ab(CL.GATE, k)])), 'Gegner ab Stufe', Object.fromEntries(['stage1', 'stage2', 'ex', 'mega'].map((k, i) => [k, ab({ stage1: 13, stage2: 30, ex: 42, mega: 67 }, k)])));
+// Früher Fund: Anteil der Karten über dem normalen Rang oder noch gesperrt, in großen Mengen gegen die Vorgabe
+if (CL.earlyRate) {
+  const t = [];
+  for (const s of [12, 20, 35, 50, 60, 90, 120]) for (const g of [0, 1]) {
+    const hi = g ? CL.curve(s).hi : CL.offerWindow(s).hi, G = g ? { stage1: 13, stage2: 30, ex: 42, mega: 67 } : undefined; let n = 0, z = 0, paar = 0;
+    for (let i = 0; i < 2500; i++) { const ids = g ? CL.enemies(run(s), ranked, Math.random) : CL.makeOffer(run(s), ranked, Math.random); if (!g && new Set(ids.map(o => o.id)).size < ids.length) paar++; for (const o of ids) { const x = by.get(o.id); n++; if (x.rank > hi + 1e-6 || !CL.cardOpen(x, s, G)) z++; } }
+    const ist = z / n, soll = CL.earlyRate(s); t.push({ Stufe: s, wer: g ? 'Gegner' : 'Angebot', 'früh %': +(100 * ist).toFixed(2), 'Vorgabe %': +(100 * soll).toFixed(2) });
+    if (ist > soll * 1.25 + 0.004) f('Stufe ' + s + ': zu viele frühe Karten'); if (paar) f('Stufe ' + s + ': Karte doppelt im Angebot');
+  }
+  console.table(t);
+  const fr = (g, k) => { for (let s = 1; s < 999; s++) if (CL.cardStage(s / (1 - CL.EARLY_MAX)) > g[k] + 1e-9) return s; };
+  console.log('Frühestens: Angebote', Object.fromEntries(Object.keys(CL.GATE).map(k => [k, fr(CL.GATE, k)])), 'Gegner', Object.fromEntries(['stage1', 'stage2', 'ex', 'mega'].map(k => [k, fr({ stage1: 13, stage2: 30, ex: 42, mega: 67 }, k)])));
+}
 console.log(fehler ? fehler + ' Fehler' : 'Alles richtig'); process.exit(fehler ? 1 : 0);
