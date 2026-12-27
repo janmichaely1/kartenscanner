@@ -1826,6 +1826,13 @@ const clTiLook = b => { const k = b.k === 'energy' ? TI_TYPE[b.t] || 'normal' : 
 const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '</figure>';
 const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '"><div class="evBody tiBody"><div class="tiHead"><h3>Traineritem</h3><p>' + (r.boost?.more ? 'Wähle das erste.' : r.boost?.zwei ? 'Wähle das zweite.' : 'Wähle eins.') + '</p></div><div class="tiHalf' + (offer.length < 2 ? ' one' : '') + '">' +
   offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="tiI">' + clBoostIcon(b) + '</span><span class="tiT' + (b.k === 'tm' ? ' tiTm' : '') + '"><b>' + n + '</b><strong>' + k + '</strong><span class="tiD">' + d + '</span><span class="tiG">' + g + '</span></span></button>'; }).join('') + '</div></div></div>';
+let clPlT = 0; // läuft, solange das Kraftwerk hochfährt
+function clPlantStart() { // Generator fährt hoch: Karte zittert, Licht flackert, Energien aller Typen fliegen hinein. Gibt die Dauer in ms zurück (0 = ohne Animation)
+  const x = $('clPop').querySelector('.plx'), h = x?.querySelector('.evHero'); if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return 0;
+  const T = Object.keys(ClArt.EN_COL), f = document.createElement('div'); f.className = 'plF'; f.setAttribute('aria-hidden', 'true');
+  f.innerHTML = '<i></i><i></i>' + T.map((t, i) => '<span style="--a:' + Math.round(i * 360 / T.length + Math.random() * 20) + 'deg;--i:' + i + '">' + ClArt.energy(t) + '</span>').join('');
+  h.append(f); x.classList.add('an'); $('evBg').classList.add('plBlitz'); EvFx.warm('plantOn'); return 1350;
+}
 let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
 function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
@@ -2438,9 +2445,9 @@ function clSkt(an) {
     zu() { X.classList.remove('sktOn'); clSktKi = false; clSktBis = 0; if (!clOn()) return; clRender(); const x = $('clPop').querySelector('.evx'); if (x && !$('clPop').hidden) clEvFx(x); }
   });
 }
-// Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad und Automat erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
+// Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
-  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot'].includes(r.event?.type) || !$('clEl').hidden) return;
+  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant'].includes(r.event?.type) || !$('clEl').hidden) return;
   const z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); if (r.skill.z === z) return; r.skill.z = z; save(); setTimeout(() => clOn() && !clFightOn && !SkilltreeUI.an && clSkt(), Math.max(0, clPopHold - Date.now()));
 }
 for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => { if (clSktKi && e.isTrusted) { KI.ende(); clSktKi = false; clearTimeout(clSktT); } }, true); // Mensch tippt in den Baum, den die KI geöffnet hat: Er übernimmt
@@ -2627,6 +2634,7 @@ const EV_CARDS = {
   shop: ['xy/xy2/105', 'swsh/swsh4/185'], // Pokémon-Center-Dame
   daycare: ['sm/sm3.5/73', 'swsh/swsh3/188'], // Pokémon-Züchterin, Fürsorgliche Pokémon-Züchter
   rocket: ['sm/sm115/68'], // Jessie & James
+  plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   trader: ['base/base1/77'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
@@ -2635,7 +2643,7 @@ const clFullImg = k => clTrImg(k, TR_FULL[k] ? 'https://assets.tcgdex.net/de/' +
 const GEIST_COL = '#54cfc0';
 const EL_COL = { zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_SHORT = { armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: 'Doppelte Erfahrung', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
@@ -2695,7 +2703,7 @@ function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   const b = $('evBg').getBoundingClientRect(); if (x.dataset.ev === 'boost' && b.width) return clTiFx(x, b);
   const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   if (!f || !h || !b.width) return EvFx.hide();
-  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.ev), i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
+  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
   $('clx').classList.toggle('noFx', !ok);
 }
 // Auftritt der Elite-Rivalen: läuft einmal über den ganzen Bildschirm, der Lichteffekt der Szene (evfx.js) liegt dahinter. Tippen überspringt.
@@ -2795,7 +2803,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItShort(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -2958,6 +2966,12 @@ function clEventHtml(s, r, P) {
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
     return clEvScene('snatch', '#d0406a', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Beute von ' + esc(e.from) + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
+  }
+  if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
+    if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
+    const o = { k: 'energy', t: e.t }, L = clTiLook(o), frei = CL.skillFree(r).includes(e.t);
+    return clEvScene('plant', L.a, '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', '<b>1 Skill</b> im Skilltree, für ' + esc(TYP_W[e.t] || e.t) + '-Pokémon',
+      'Gilt den ganzen Run.', frei ? '<button class="pri" data-skt="' + esc(e.t) + '">Skill wählen</button><button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-item="energy" data-t="' + e.t + '" data-col2="' + L.b + '"');
   }
   if (e.type === 'legend') {
     if (!e.leg || !P[e.leg.id]) {
@@ -3215,6 +3229,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     const j = clTmRepl, mv = r.boost.tm; if (CL.useTm(r, j, +d.tmrepl, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; clTmRepl = null;
   } else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
+  else if (b.id === 'clPlant' && r.event?.type === 'plant') {
+    if (clPlT) return; const ms = clPlantStart();
+    if (!CL.plantOn(r, [...r.team, ...(r.bank || [])].flatMap(m => Battle.typesOf(P[m.id])).filter(Boolean), Math.random)) return;
+    if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz'); if (clOn()) clRender(); }, ms); return; }
+  }
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' }; CL.endEvent(r); }

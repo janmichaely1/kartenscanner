@@ -134,6 +134,20 @@ float fy=.13-uv.y,fl=smoothstep(-.002,.002,fy);vec2 g=vec2(p.x/(.10+fy*2.6),1./(
 vec2 q=p*rot(-.52);float cl=0.,gl=0.;for(int i=0;i<3;i++){float k=float(i)-1.,z=smoothstep(.45+.10*float(i),.80+.10*float(i),K)*2.8-1.4,e=1.25-.18*abs(k),y=q.y+.06*k,wd=.034*max(0.,1.-y*y/(e*e))*smoothstep(-z-.02,-z+.30,y)*(1.-smoothstep(1.15,2.4,K)*.95),d=abs(q.x-k*.21-.05*y*y+(vn(vec2(y*9.,k))-.5)*.006);cl+=smoothstep(wd,wd*.35,d)*step(.0015,wd);gl+=wd*.45/(d+.035);}float ex=exp(-max(0.,K-.95)*2.1);c=mix(c,vec3(1.,.97,.84),clamp(cl,0.,1.)*ex);c+=A*gl*ex*1.5;
 return c+mix(A,vec3(1),.35)*(dots(p,8.,.45,.07,2.)+dots(p,14.,.8,.07,6.)*.7)*op;}`;
   // Sonderbonbons: Winkel steigen auf wie ein Level-Aufstieg
+  // Kraftwerk: Halle mit Rohren, dahinter ein Generatorring, Funken schlagen aus der Mitte. plant = Notstrom (flackert), plantOn = volle Leistung in der Farbe der Energie
+  const PLANT = `float kwB(vec2 p,float s,float per){float t=T/per+s*7.31,id=floor(t),f=fract(t),an=h1(id*13.+s*31.)*6.2832;vec2 d=vec2(cos(an),sin(an)),q=vec2(dot(p,d),dot(p,vec2(-d.y,d.x)));float w=min(1.,max(0.,q.x)*3.);float j=(vn(vec2(q.x*7.+id*9.,s*5.+floor(f*9.)))-.5)*.24*w+(vn(vec2(q.x*26.+id,s+floor(f*15.)))-.5)*.07*w;float e=exp(-f*3.6)*(.7+.3*sin(f*70.)),v=abs(q.y-j);return min(2.4,.0042/(v+.002)+.013/(v+.06))*e*smoothstep(.08,.24,q.x)*smoothstep(1.25,.45,q.x);}
+float kwP(float d,float r){float u=clamp(d/r,-1.,1.);return step(abs(d),r)*(sqrt(1.-u*u)*.8+.5*pow(max(0.,1.-abs(u-.42)*3.2),2.));}
+vec3 fx(vec2 p,vec2 uv){const float ON=ONV;float fl=ON>.5?1.:.55+.45*step(.16,vn(vec2(T*5.,3.)))*(.86+.14*sin(T*23.));float r=length(p),a=atan(p.y,p.x);
+vec2 g=p*vec2(2.3,1.7)+vec2(.5,.2),gi=floor(g),gf=abs(fract(g)-.5);float se=smoothstep(.47,.5,max(gf.x,gf.y)),n=fbm(p*3.2+gi*3.);vec3 st=ON>.5?mix(vec3(.07,.10,.115),A*.20+vec3(.03),.35):vec3(.062,.105,.125);vec3 c=st*(.45+.75*n+.25*h2(gi))*(1.-.7*se);c*=.35+.95*exp(-r*1.25);
+float ni=smoothstep(.022,.014,length(vec2(.5)-gf-vec2(.07)));c+=st*ni*.7;
+c=mix(c,st*2.2*kwP(p.y-.83,.055),step(abs(p.y-.83),.055));c=mix(c,st*1.9*kwP(p.y-.69,.032),step(abs(p.y-.69),.032));float px=abs(p.x+.05)-.62;c=mix(c,st*2.*kwP(px,.045),step(abs(px),.045)*step(-.6,p.y));
+float sp=T*(ON>.5?1.5:.22),bl=.5+.5*sin(a*14.+sp*6.+r*16.);float in1=smoothstep(.50,.47,r);c=mix(c,st*(.35+1.1*bl*bl),in1*.8);
+float rg=smoothstep(.012,0.,abs(r-.535)-.045);float me=.55+.45*sin(a*2.+1.2)+.35*pow(max(0.,cos(a*3.-.8)),8.);c=mix(c,vec3(.24,.30,.34)*me+A*.05,rg);
+float k=a*18./6.2832,ki=floor(k),kf=fract(k)-.5;float la=smoothstep(.028,.014,length(vec2(kf*.187,r-.535)));float on=ON>.5?.65+.35*sin(ki*1.047-T*9.):step(.62,h1(ki+floor(T*1.6)*7.));c=mix(c,mix(vec3(.05),mix(A,vec3(1),.55),on*fl),la);c+=A*on*fl*exp(-pow((r-.535)*13.,2.))*exp(-kf*kf*14.)*.5;
+float b=kwB(p,1.,1.3)+kwB(p,2.,1.9);if(ON>.5)b+=kwB(p,3.,.9)+kwB(p,4.,1.1)+kwB(p,5.,.7);c+=((ON>.5?mix(A,vec3(1),.35):vec3(.45,.85,1.))*.95+vec3(.08))*min(b,2.6)*(ON>.5?1.:.85);
+c+=A*fl*(ON>.5?.75:.20)*exp(-r*2.3)+mix(A,vec3(1),.4)*rays(p,2.8,.16)*exp(-r*1.5)*(ON>.5?.80:.08);
+c+=mix(A,vec3(1),.6)*(dots(p,9.,.8,.07,2.)+dots(p,16.,1.5,.08,6.)*.7)*(ON>.5?1.:.55);return c*(ON>.5?1.:.55+.45*fl);}`;
+  FX.plant = PLANT.replace('ONV', '0.'); FX.plantOn = PLANT.replace('ONV', '1.');
   FX.level = `vec3 fx(vec2 p,vec2 uv){vec3 c=mix(A*.55,A*.07+vec3(.004,.008,.03),smoothstep(0.,1.5,length(p)));c+=mix(A,vec3(1),.35)*rays(p,2.4,.12)*exp(-length(p)*1.5)*.6;for(int i=0;i<3;i++){float k=float(i),sc=1.5+k*1.1;vec2 g=p*sc;float cx=floor(g.x+.5);float h=h1(cx+k*13.);g.y-=T*(.55+h*.5)*(1.+k*.3)+h*9.;vec2 f=vec2(g.x-cx,fract(g.y)-.5);float id=h2(vec2(cx,floor(g.y))+k*5.);float v=abs(f.y+abs(f.x)*.75-.1);float m=smoothstep(.075,.045,v)*smoothstep(.33,.30,abs(f.x))*step(.45,id);c+=mix(A,vec3(1),.45)*m*(.5-.12*k)*(.5+.5*smoothstep(-.5,.5,f.y+.2));}return c+vec3(.9,.97,1.)*(dots(p,7.,1.1,.06,2.)*.8+glint(p,4.,.4,3.));}`;
   // Items als kleine 3D-Körper, im Schein ihrer Hälfte
   const LIT = `
@@ -280,7 +294,8 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
       const o = L[i], G = get(o.mode, o.item); if (!G) { cv.style.opacity = 0; return false; }
       const me = took && took.i === i, u = G.u, x = me ? o.x + (0.5 - o.x) * e : o.x, y = me ? o.y + (0.44 - o.y) * e : o.y;
       gl.useProgram(G.P); gl.uniform2f(u.R, w, h); gl.uniform2f(u.F, x, 1 - y); gl.uniform1f(u.T, t % 600 + 7); gl.uniform1f(u.K, still() ? 9 : Math.max(0, t - i * 0.16)); gl.uniform1f(u.S, 1); gl.uniform3fv(u.A, hex(o.a)); gl.uniform3fv(u.B, hex(o.b || o.a));
-      gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
+      const z = o.pop && !still() ? Math.min(1, t / 0.6) - 1 : 0; // pop: Item springt beim Auftritt heraus
+      gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1) * Math.max(0.05, 1 + 2.7 * z * z * z + 1.7 * z * z)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
       const c = cur.cut; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
       if (ITEM[o.item] === ITEM.energy) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
       if (took && !me && T >= 1) continue; gl.drawArrays(gl.TRIANGLES, 0, 3);

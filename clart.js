@@ -7,6 +7,7 @@
 
   // Event-Illustrationen 120×90
   const EVENT_ART = {
+    plant: rays('#ffd23a') + '<ellipse cx="60" cy="82" rx="36" ry="5" fill="#000" opacity=".3"/><path d="M24 80V56a22 22 0 0 1 44 0V80Z" fill="#7fc4b4" stroke="#17403a" stroke-width="2"/><rect x="62" y="38" width="32" height="42" rx="3" fill="#4a5560" stroke="#1a2028" stroke-width="2"/><path d="M67 44H77V52H67ZM80 44H89V52H80Z" fill="#8fe8ff"/><path d="M67 58H89M67 64H89M67 70H89" stroke="#1a2028" stroke-width="2.4"/><path d="M50 40L36 62H45L40 77L57 54H47Z" fill="#ffe14d" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/>',
     trader: rays('#ffcf5a') +
       '<ellipse cx="60" cy="82" rx="34" ry="5" fill="#000" opacity=".3"/>' +
       '<rect x="34" y="48" width="52" height="32" rx="5" fill="#8a4b2a" stroke="#3a1d10" stroke-width="2"/><rect x="34" y="58" width="52" height="5" fill="#c8843f"/>' +
