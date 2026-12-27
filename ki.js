@@ -109,6 +109,7 @@
   async function entscheide(x) {
     const r = x.run, P = x.P, S = x.sicht, plan = x.merk, voll = r.team.length >= CL.MAX_TEAM, bk = r.bank || [], nuz = r.mode === 'nuzlocke';
     if (S.vgl) return { sel: '#clMvBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offener Attacken-Vergleich: neu wählen
+    if (r.fusion) return { sel: '#clFusOk', txt: name(x, r.fusion.id) + ' ist jetzt eine Karte', why: 'Beide Hälften der LEGENDE sind verschmolzen.' };
     // neue Attacke nach einem Level-up
     if (r.learnQ && r.learnQ.length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel'].includes(r.event.type))) { // an Automat und Rad erst danach
       const q = r.learnQ[0], a = alle(r).find(l => l[0].id === q.id); if (!a) return { sel: '[data-lrn="-1"]', txt: 'Lehnt die Attacke ab', why: '' };
@@ -336,7 +337,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=1'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'battle', 'liga', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'battle', 'liga', 'legende', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
@@ -345,7 +346,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch

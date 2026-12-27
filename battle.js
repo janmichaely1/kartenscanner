@@ -469,6 +469,9 @@
   }
   // Die eine Attacke in Cardlocke (pick: Los 0/1). Spiegelblase allein könnte nicht angreifen: dann die andere, die Blase lernt man dazu
   const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift)/.test(m.v)); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss
+  // Verschmolzene LEGENDE-Karten (legende.js) haben zwei feste Typen: type und type2, art = das Pokémon zu jedem Typ
+  const kind2 = c => c.type2 ? kindOf({ ...c, type: c.type2, type2: null, en: (c.art || [])[1] || c.en }) : null, typesOf = c => !c ? [] : c.type2 ? [c.type, c.type2] : [c.type], hasType = (c, t) => !!c && (c.type === t || c.type2 === t);
+  const halb = (c, i) => c.type2 ? { ...c, type: i ? c.type2 : c.type, type2: null, en: (c.art || [])[i] || c.en, name: (c.art || [])[i] || c.name } : c; // dieselben Werte, aber nur eins der beiden Pokémon (für die Wahl der Attacken)
   const kindOf = c => { const k = TYPE_KEY[c.type] || 'normal'; return k === 'water' && isIce(c.en || c.name) ? 'ice' : k; }; // Attackentyp einer Karte
   const tierOf = dmg => dmg >= 180 ? 5 : dmg >= 120 ? 4 : dmg >= 70 ? 3 : dmg >= 30 ? 2 : 1;
   // Stärkere Angriffe brauchen etwas länger, schnelle Pokémon (wenig Rückzug) weniger
@@ -810,9 +813,10 @@
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
   // v375: Typ-Effekte (verbrennen, lähmen, 30 % mehr Rückstoß bei Kampf …) wirken nur, wenn das Pokémon den Typ der Attacke hat.
   // Eis und Wasser zählen gleich (auf den Karten beides Wasser). typeP 1 gehört fest zur Attacke und wirkt immer (Feuerfeger)
+  const weakTo = (b, a) => typesOf(a).some(t => b.weak.includes(t)), resists = (b, a) => typesOf(a).every(t => b.resist.includes(t)); // zwei Typen: Schwäche zählt bei einem, Resistenz nur bei beiden
   const sameType = (a, b) => (a === 'ice' ? 'water' : a) === (b === 'ice' ? 'water' : b);
   function typed(d, k, c) {
-    k = d.k || k; if (sameType(k, c.ck || kindOf(c))) return d;
+    k = d.k || k; const k2 = c.ck2 || kind2(c); if (sameType(k, c.ck || kindOf(c)) || (k2 && sameType(k, k2))) return d;
     if (k === 'fighting') return d.knock > 0 ? { ...d, typeP: 0, knock: Math.round(d.knock / 0.13) / 10 } : d;
     return d.typeP === 1 ? d : { ...d, typeP: 0 };
   }
@@ -878,7 +882,7 @@
     });
     const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
-    return { ...c, duo, level: lv, k, ck: k, tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, duo, level: lv, k, ck: k, ck2: kind2(c), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
@@ -1047,7 +1051,7 @@
       switch (a.style) {
         case 'aggro': case 'careful': return near();
         case 'finisher': return best(foes, x => -(x.hp + (x.barrier || 0)) - dist(x, a) * 0.02);
-        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === this.ownTgt(a) ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
+        case 'effect': return best(foes, x => (weakTo(x, a) ? 1.5 : 1) * (resists(x, a) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === this.ownTgt(a) ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
         case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht; kommt es lange nicht zum Schlag, erst einmal den nächsten
           if (this.t - Math.max(a.enterT, a.lungeT || 0) > 8) return near();
           const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length;
@@ -1460,7 +1464,7 @@
       }
     }
     // Finsternis: liegt dieses Pokémon in der dunklen Fläche? (nicht stapelbar)
-    gloomAt(f) { return f.ck === 'dark' ? this.zones.find(z => z.def.gloom && z.until >= this.t && ell(f.x, f.y, z.x, z.y) <= z.r) : null; }
+    gloomAt(f) { return f.ck === 'dark' || f.ck2 === 'dark' ? this.zones.find(z => z.def.gloom && z.until >= this.t && ell(f.x, f.y, z.x, z.y) <= z.r) : null; }
     // Glücksduft: steht dieses Pokémon in einer Duftwolke des eigenen Teams? (nicht stapelbar)
     luckAt(f) { let q = 0; for (const z of this.zones) if (z.def.luck > q && z.until >= this.t && (z.a === f || (this.sides && z.a.team === f.team)) && ell(f.x, f.y, z.x, z.y) <= z.r) q = z.def.luck; return q; }
     // Blizzard: Bahn von Rand zu Rand durch (x, y). Richtung: die meisten Gegner, bei Gleichstand möglichst die Blickrichtung des Anwenders
@@ -1969,10 +1973,10 @@
       if (!o.self && a !== b && this.zones.length && !o.area && !WARD_OPEN.has(def.arch) && (def.arch !== 'rings' || o.land) && this.wardOff(a, b, def)) return 0; // Zapfenpanzer
       let d = base * (0.9 + rnd() * 0.2), crit = false, weak = false;
       if (!o.self) {
-        if (a.ck === 'normal' && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
+        if ((a.ck === 'normal' || a.ck2 === 'normal') && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
         const gz = this.gloomAt(a); if (gz) d *= 1 + gz.def.gloom; // Finsternis: Finsternis-Pokémon in der Fläche
-        if (b.weak.includes(a.type)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
-        if (b.resist.includes(a.type)) d *= 0.8;
+        if (weakTo(b, a)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
+        if (resists(b, a)) d *= 0.8;
         if (def.vt) { d *= VT.dmg; crit = true; const o = def.vtc || def; if (!o.vtDone) { o.vtDone = true; this.fullHit(a, b, def); } }
         if (def.hand) { d *= def.hand; crit = true; } // Rechte Hand
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
@@ -2067,7 +2071,7 @@
     // Typ-Effekte: Chance je Treffer siehe typeChance, dann in voller Stärke (Einfrieren bei Eis: 60 % davon)
     typeEffect(a, b, d, ch, k = a.k, p) {
       const t = this.t, rnd = this.rnd;
-      if (p !== 1 && !sameType(a.ck, k)) return; // nur beim eigenen Typ
+      if (p !== 1 && !sameType(a.ck, k) && !(a.ck2 && sameType(a.ck2, k))) return; // nur beim eigenen Typ
       if (!(ch > 0) || rnd() >= typeChance(k, p)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
@@ -2580,7 +2584,7 @@
     }
     img(f) {
       if (this.imgs.has(f.id)) return this.imgs.get(f.id);
-      const im = new Image(); im.decoding = 'async'; const B = root.Bilder; im.onerror = () => { const u = B && B.weiter(im.src); if (u) im.src = u; }; im.src = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
+      const im = new Image(); im.decoding = 'async'; const B = root.Bilder; im.onerror = () => { const u = B && B.weiter(im.src), L = root.Legende; if (u) im.src = u; else if (L && L.lesen(im.src)) L.ersatz(im.src).then(n => { if (n) im.src = n; }); }; im.src = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
     }
     start() {
       this.running = true; let last = performance.now();
@@ -3119,7 +3123,7 @@
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
-      ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); // Elite: roter Rahmen
+      ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
       if (im.complete && im.naturalWidth) {
@@ -3636,7 +3640,7 @@
     }
   }
 
-  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

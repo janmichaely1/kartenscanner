@@ -58,9 +58,11 @@
     g.imageSmoothingQuality = 'high';
     im.forEach((b, n) => {
       const y = n ? H - h : 0, quer = b.width > b.height, l = quer ? b.height : b.width, naht = Math.max(1, Math.round(l * 0.006)); // naht: Schnittkante des Scans
-      g.save(); g.beginPath(); g.rect(0, y, W, h); g.clip();
-      if (quer) g.drawImage(b, 0, n ? naht : 0, b.width, b.height - naht, 0, y, W, h);
-      else { g.translate(W, y); g.rotate(Math.PI / 2); g.drawImage(b, n ? naht : 0, 0, b.width - naht, b.height, 0, 0, h, W); }
+      g.save(); g.beginPath(); g.rect(0, y, W, h); g.clip(); if (!quer) { g.translate(W, y); g.rotate(Math.PI / 2); }
+      for (const s of [Math.round(l * 0.07), naht]) { // erst etwas weiter innen: füllt die runden Ecken an der Naht, sonst blieben dort Kerben
+        if (quer) g.drawImage(b, 0, n ? s : 0, b.width, b.height - s, 0, y, W, h);
+        else g.drawImage(b, n ? s : 0, 0, b.width - s, b.height, 0, 0, h, W);
+      }
       g.restore(); if (b.close) b.close();
     });
     return cv.convertToBlob ? cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : new Promise(ok => cv.toBlob(ok, 'image/webp', 0.9));
