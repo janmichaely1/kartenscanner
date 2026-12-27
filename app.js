@@ -3434,7 +3434,6 @@ if (db.halle?.some(e => e.neu && e.name)) halleHoch(4000); // vom letzten Mal ü
 $('btnHalle').onclick = openHalle;
 
 // ---------- Start ----------
-const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7.500" width="7" height="9" rx="1.200"/></svg>';
 const lastUse = s => Math.max(s.created || 0, s.scans.at(-1)?.t || 0);
 // die zuletzt gezogenen verschiedenen Karten mit Bild, neueste zuerst
 function lastPics(s, n) { const out = [], ids = new Set(); for (let i = s.scans.length - 1; i >= 0 && out.length < n; i--) { const id = s.scans[i].cardId, img = id && s.cards[id]?.img; if (img && !ids.has(id)) { ids.add(id); out.push(img); } } return out; }
@@ -3445,19 +3444,18 @@ function renderHome() {
   // Fächer: neueste Karte in der Mitte, ältere abwechselnd rechts und links
   const spot = i => { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); return k + (fan.length % 2 ? 0 : -0.5); };
   setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
-    (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><div class="two"><button class="pri" data-scan="' + esc(top.id) + '">Scannen</button><button data-open="' + esc(top.id) + '">Rangliste</button></div></div>'
+    (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><button class="pri" data-open="' + esc(top.id) + '">Öffnen</button></div>'
       : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
   $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
-  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button>' +
-    '<button class="ic" data-scan="' + esc(s.id) + '" aria-label="In ' + esc(s.name) + ' scannen">' + CAM + '</button></div>'; }).join(''));
+  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = lastPics(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button></div>'; }).join(''));
 }
 $('btnNew').onclick = () => sheet('newDlg', true);
 $('sessList').onclick = $('homeTop').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if ('neu' in b.dataset) return sheet('newDlg', true);
-  const s = db.sessions.find(x => x.id === (b.dataset.open || b.dataset.scan)); if (!s) return;
+  const s = db.sessions.find(x => x.id === b.dataset.open); if (!s) return;
   cur = s; who = ''; ensureWatch(s);
-  if (b.dataset.scan) openScan(s); else { renderRank(); show('rank'); loadCards(Object.keys(s.cards), s).then(() => { if (cur === s) renderRank(); }); }
+  renderRank(); show('rank'); loadCards(Object.keys(s.cards), s).then(() => { if (cur === s) renderRank(); });
 };
 $('sShared').onchange = () => { $('sMeWrap').hidden = !$('sShared').checked; if ($('sShared').checked && !$('sMe').value) try { $('sMe').value = localStorage.getItem(KEY + '.me') || ''; } catch (e) { } };
 $('newForm').onsubmit = async e => {
