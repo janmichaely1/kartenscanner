@@ -41,8 +41,8 @@
   const isMew = c => CL.isMew(c);
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
-    const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r);
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -174,10 +174,10 @@
     const q = await werte(x, L, { max: 12, min: 4, ms: 2400 });
     O.forEach((o, i) => { o.n = i; o.v = q.res[i].w + (o.extra || 0); });
     const b = best(O);
-    if (CL.canReroll(r) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der drei Karten macht das Team in den Probekämpfen spürbar stärker.' };
-    if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der drei Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
+    if (CL.canReroll(r) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der Karten macht das Team in den Probekämpfen spürbar stärker.' };
+    if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
-    return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen drei: ' : '') + vergleich(q, b.n, erste ? null : 0) };
+    return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen: ' : '') + vergleich(q, b.n, erste ? null : 0) };
   }
 
   async function booster(x) {
@@ -193,10 +193,10 @@
       const R = clone(r); R.boosts = [...(R.boosts || []), o]; let e = { i, o, extra: 0 };
       if (o.k === 'candy' && R.team[stark]) R.team[stark].level += 3;
       if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
-      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
+      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 

@@ -787,9 +787,15 @@
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
     bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
     hammer: { n: 'Schmetterhammer', d: 'Hammer-Attacken machen 20 % mehr Schaden (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
-    plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' }
+    plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' },
+    eject: { n: 'Fluchtknopf', d: 'Unter 30 % KP: springt einmal pro Kampf ans andere Ende der Arena' },
+    souldew: { n: 'Seelentau', d: 'Jedes K.o. heilt den Träger um 15 % der max. KP' },
+    glove: { n: 'Kampfhandschuh', d: 'Schlag-Attacken machen 20 % mehr Schaden (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
+    smoke: { n: 'Rauchball', d: 'Wird in den ersten 5 s nicht angegriffen. Flächen können trotzdem treffen' },
+    bond: { n: 'Freundschaftsband', d: 'Das nächste eigene Pokémon erleidet 10 % weniger Schaden (nicht bei Gift und Verbrennung)' },
+    bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9;
+  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3;
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
@@ -857,7 +863,7 @@
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: d.mult * 2, snorlax: true } : d; };
     const def = ownDef(duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick)), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1); // Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1); // cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
@@ -1008,8 +1014,19 @@
     // Live-Liste (Free for all): Lebende zuerst, dann nach K.o.s, bei Gleichstand nach Schaden; time = Zeit im Ring, bleibt beim K.o. stehen
     liveList() { const on = x => +!!(x.f.alive || x.f.wait); return [...this.alive(), ...(this.king ? this.queue.filter(f => f.wait) : []), ...this.ko].map(f => ({ f, k: f.kills || 0, d: Math.round(f.dealt || 0), time: this.ringT(f) })).sort((a, b) => on(b) - on(a) || b.k - a.k || b.d - a.d || b.time - a.time); }
     foesOf(a) { return this.alive().filter(x => x !== a && !x.sh && (!this.sides || x.team !== a.team)); }
+    // Ziel wählen. Rauchball: in den ersten 5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
+    // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
-      const foes = this.foesOf(a); if (!foes.length) return null;
+      const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
+      if (k && k < n) {
+        if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
+        if (a.baitBy && foes.includes(a.baitBy)) return a.baitBy;
+      }
+      return g;
+    }
+    ownTgt(f) { return f.baitBy && f.tgt === f.baitBy ? f.nat : f.tgt; } // Ziel ohne Klebeköder: danach richten sich die Kampfstile, sonst liefe das ganze Rudel dauerhaft hinterher
+    chooseTarget(a, foes) {
+      if (!foes.length) return null;
       if (this.teams && a.style) { const g = this.styleTarget(a, foes); if (g) return g; }
       if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       return foes[Math.floor(this.rnd() * foes.length)];
@@ -1020,15 +1037,15 @@
       switch (a.style) {
         case 'aggro': case 'careful': return near();
         case 'finisher': return best(foes, x => -(x.hp + (x.barrier || 0)) - dist(x, a) * 0.02);
-        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === a.tgt ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
+        case 'effect': return best(foes, x => (x.weak.includes(a.type) ? 1.5 : 1) * (x.resist.includes(a.type) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === this.ownTgt(a) ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
         case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht; kommt es lange nicht zum Schlag, erst einmal den nächsten
           if (this.t - Math.max(a.enterT, a.lungeT || 0) > 8) return near();
           const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length;
-          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === a.tgt ? 25 : 0));
+          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === this.ownTgt(a) ? 25 : 0));
         }
         case 'guard': { const w = this.ward(a); if (!w) return null; const hunt = foes.filter(x => x.tgt === w); return hunt.length ? hunt.reduce((m, x) => dist(x, w) < dist(m, w) ? x : m) : best(foes, x => -dist(x, w)); }
         case 'pack': { // Ziel mit den meisten Teamkollegen; bei Gleichstand das bisherige, dann das nächste
-          const n = x => this.alive().filter(f => f !== a && f.team === a.team && f.tgt === x).length; return best(foes, x => n(x) * 1000 + (x === a.tgt ? 500 : 0) - dist(x, a));
+          const n = x => this.alive().filter(f => f !== a && f.team === a.team && this.ownTgt(f) === x).length; return best(foes, x => n(x) * 1000 + (x === this.ownTgt(a) ? 500 : 0) - dist(x, a));
         }
       }
       return null;
@@ -1154,6 +1171,8 @@
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
+        if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
+        if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
         if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
@@ -1557,8 +1576,11 @@
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
+    // Freundschaftsband: schützt immer nur das eigene Pokémon, das dem Träger gerade am nächsten ist
+    bondOf(a) { return this.sides ? this.alive().filter(f => f !== a && f.team === a.team && !f.sh).reduce((m, f) => !m || dist(f, a) < dist(m, a) ? f : m, null) : null; }
+    bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
     guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; der Steinbrustpanzer hilft nicht gegen Gift und Verbrennung
-      let g = (b.guard || 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1); const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+      let g = (b.guard || 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -1930,6 +1952,7 @@
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
       if (!o.self && def.trDmg) d *= def.trDmg; // Arenaleiter Mastrich: Attacken mit Rückstoß
       if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
+      if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
@@ -1952,6 +1975,7 @@
         if (g) { a.chainCast = a.castN; this.pending.push({ at: t + 0.15, a, b: g, def: BONUS_CHAIN, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: 1, uy: 0 }); }
       }
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
+      if (b.item === 'bait' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && !this.magOn(a)) this.slow(null, a, BAIT_SLOW); // Klebeköder
       return d;
     }
     // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
@@ -1963,6 +1987,14 @@
         f.st.burn = null; f.st.poison = null; f.st.fear = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.conf = false;
         this.events.push({ e: 'cleanse', f, t, x: f.x, y: f.y });
       }
+    }
+    // Fluchtknopf: von mehreren freien Stellen die, die am weitesten weg ist, von hier und von den Gegnern. Nicht im Boden, in der Luft oder schwebend
+    eject(f) {
+      const t = this.t; if (f.sh || f.hole || f.hop || f.liftUntil > t || f.flyUntil > t || f.busyUntil > t) return;
+      const foes = this.foesOf(f); let b = null, q = -1;
+      for (let i = 0; i < 24; i++) { const [x, y] = this.randomSpot(12), v = Math.hypot(x - f.x, y - f.y) + 0.5 * foes.reduce((m, o) => Math.min(m, Math.hypot(x - o.x, y - o.y)), 200); if (v > q) { q = v; b = [x, y]; } }
+      f.ejected = true; this.events.push({ e: 'eject', f, x0: f.x, y0: f.y, x1: b[0], y1: b[1], t });
+      [f.x, f.y] = b; f.kb = null; f.dash = null; f.cell = null; f.track = 0; f.flee = null; f.retgt = 0; for (const o of foes) if (o.tgt === f && !o.taunt) o.retgt = 0; // Gegner suchen sich neu ein Ziel
     }
     // Hyperheiler (Traineritem, f.cures = Aufladungen zu Kampfbeginn): alle 10 s das eigene Pokémon mit dem schlimmsten Zustand. Trifft es niemanden, wartet er
     autoCure() {
@@ -2391,6 +2423,7 @@
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
@@ -2607,6 +2640,10 @@
         } else if (ev.e === 'blink') { // Hinterhalt: Schattenrauch am Start und am Ziel
           this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
+        } else if (ev.e === 'eject') { // Fluchtknopf
+          for (const [x, y] of [[ev.x0, ev.y0], [ev.x1, ev.y1]]) this.burst(x, y - 12, 18, ['#ffffff', '#ff6a6a', '#ffd84a'], 55, 0.5, -20, 2); this.num(ev.x1, ev.y1 - 34, 'FLUCHT!', '#ff8a7a');
+        } else if (ev.e === 'smoke') { // Rauchball: Rauch, solange ihn niemand angreift
+          const A = this.center(ev.f); for (let i = 0; i < 7; i++) this.part(A.x + (Math.random() - 0.5) * 22, A.y + 6 - Math.random() * 16, (Math.random() - 0.5) * 12, -6 - Math.random() * 10, 0.7 + Math.random() * 0.4, ['#d8d4e0', '#a8a4b4', '#7c7888'][i % 3], 3);
         } else if (ev.e === 'blade') { // Klinge trifft und zerspringt
           this.burst(ev.x, ev.y - 12, ev.ice ? 14 : 9, ev.ice ? ['#ffffff', '#9fe7ff', '#3a8ab8'] : ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
         } else if (ev.e === 'ward') { // Zapfen fängt einen Angriff ab
@@ -3054,6 +3091,7 @@
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && f.item === 'bond' && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
       if (f.alive && f.st.fear && f.st.fear.until > t && FX()) PT().scared(this, x, y, FW, FH, t);
       if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren

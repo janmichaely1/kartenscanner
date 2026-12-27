@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 458</p>
+  <p class="ver">Version 459</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -769,7 +769,7 @@ button.mv.on{border-color:var(--acc)}
   box-shadow:inset 0 1px 0 #fff8d8,inset 0 -2px 0 rgba(0,0,0,.25),0 3px 10px rgba(0,0,0,.5)}
 #clx #clSheet .danger{color:#ffe2dc;background:linear-gradient(#8a2a22,#4a120e);border-color:#b8564a}
 #clx .clBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-#clx .clCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}#clx .clCards.wenig{grid-template-columns:repeat(var(--n),calc((100% - 16px)/3));justify-content:center}
+#clx .clCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}#clx .clCards.wenig{grid-template-columns:repeat(var(--n),calc((100% - 16px)/3));justify-content:center}#clx .clCards.vier{grid-template-columns:repeat(2,minmax(0,1fr));max-width:330px;margin-left:auto;margin-right:auto}#clx:not(.wide) .pk .clCards.vier{margin:0 auto}#clx:not(.wide) .clCards.vier .pkC{--x:var(--x2)!important;--y:var(--y2)}#clx.wide .clCards.vier{grid-template-columns:repeat(4,minmax(0,1fr))}
 #clx .clCard{display:flex;flex-direction:column;align-items:stretch;gap:3px;height:auto;min-height:0;padding:6px;font-size:11px;text-align:left;border-radius:4px;color:var(--parch);background:linear-gradient(#211b16,#0f0c0a);border:2px solid #5a5e64}
 #clx .clCard[class*="rar"]{border:2px solid var(--rc);box-shadow:0 0 6px var(--rc),0 0 14px color-mix(in srgb,var(--rc) 50%,transparent)}
 #clx .clCard.rar5{border:3px solid transparent;background:linear-gradient(#1d1813,#1d1813) padding-box,linear-gradient(135deg,#fff4b8,#ffb300 30%,#a8640a 55%,#ffd65c 80%,#fff4b8) border-box}
@@ -1022,7 +1022,7 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
 #clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}
 #clx .pkC{position:relative;display:grid;min-width:0;animation:pkCard .85s calc(.85s + var(--i)*.13s) both}
-@keyframes pkCard{0%{opacity:0;transform:perspective(700px) translateX(var(--x)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}25%{opacity:1}50%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:linear}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
+@keyframes pkCard{0%{opacity:0;transform:perspective(700px) translate(var(--x),var(--y,0%)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}25%{opacity:1}50%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:linear}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
 #clx .pkBk{position:absolute;inset:0;z-index:3;margin:0;padding:5px;border-radius:7px;background:linear-gradient(135deg,#5aa2f2,#1c3f9c 35%,#0d2468 70%,#3f82dc);box-shadow:0 0 0 1px #050d2b;animation:pkBack .85s calc(.85s + var(--i)*.13s) linear both}
 #clx .pkBk>i{display:grid;place-items:center;height:100%;border-radius:4px;background:#0d2468 center/cover;box-shadow:inset 0 0 0 1px #bfe0ff88;overflow:hidden}#clx .pkBk svg{width:86%;height:auto;transform:scaleX(-1)}
 @keyframes pkBack{0%,74.9%{opacity:1}75%,100%{opacity:0;visibility:hidden}}
@@ -1038,7 +1038,7 @@ button.mv.on{border-color:var(--acc)}
 @keyframes pkOut{to{opacity:0;transform:scale(.8);visibility:hidden}}
 /* Eigene Auftritte: legendär (Lichtsäule, langsame Drehung, Aufschlag) und Animatic (Herzschlag, Wirbel, Sternenregen). --t = Beginn, --c = Farbe */
 #clx .pkC.sp{z-index:5;animation:pkFly .55s calc(.85s + var(--i)*.13s) cubic-bezier(.2,.8,.3,1) both,pkZ 1.45s var(--t) linear}@keyframes pkZ{0%,99%{z-index:9}}
-@keyframes pkFly{0%{opacity:0;transform:translateX(var(--x)) scale(.35)}45%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes pkFly{0%{opacity:0;transform:translate(var(--x),var(--y,0%)) scale(.35)}45%{opacity:1}100%{opacity:1;transform:none}}
 #clx .pkF{position:relative;z-index:2;display:grid;min-width:0;animation:pkFlipL 1.3s var(--t) linear both}#clx .sp .pkBk{animation:pkBackL 1.3s var(--t) linear both}
 @keyframes pkFlipL{0%{transform:perspective(700px) scale(1) rotateY(180deg)}8%{transform:perspective(700px) translateX(-2px) scale(1.03) rotateY(180deg)}14%{transform:perspective(700px) translateX(2px) scale(1.05) rotateY(180deg)}20%{transform:perspective(700px) translateX(-2px) scale(1.08) rotateY(180deg)}26%{transform:perspective(700px) translateX(2px) scale(1.11) rotateY(180deg)}34%{transform:perspective(700px) translateY(-7px) scale(1.17) rotateY(180deg)}52%{transform:perspective(700px) translateY(-12px) scale(1.24) rotateY(270deg)}70%{transform:perspective(700px) translateY(-9px) scale(1.24) rotateY(360deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}80%{transform:perspective(700px) scale(.95) rotateY(360deg);animation-timing-function:ease-out}89%{transform:perspective(700px) scale(1.03) rotateY(360deg)}100%{transform:perspective(700px) scale(1) rotateY(360deg)}}
 @keyframes pkBackL{0%,51.9%{opacity:1}52%,100%{opacity:0;visibility:hidden}}
@@ -1214,7 +1214,7 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide #clBar{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,auto);gap:12px}
 #clx.wide #clMid{left:var(--stL);right:auto;width:var(--stW);padding:0 6px}
 #clx.wide #clMid[data-lv="2"]{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 28px),820px)}#clx.wide #clMid[data-lv="2"] #clPop{width:100%}
-#clx.wide .clCards{max-width:105vh}
+#clx.wide .clCards{max-width:105vh}#clx.wide .clCards.vier{max-width:140vh}
 /* wenig Höhe (Handy quer): Inhalt zweispaltig, z. B. links Bild und Text, rechts die Karten */
 #clx.wide.low:not(.trPick) #clMid[data-lv="2"] .ci,#clx.wide #clSheet[data-lv="1"] .ci{columns:2;column-gap:18px}
 /* Kartenwahl im Querformat: Spalten würden die Effekte zerschneiden, daher Raster (Karten rechts) */
@@ -1343,21 +1343,21 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=27"></script>
-<script src="battle.js?v=458"></script>
+<script src="battle.js?v=459"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=456"></script>
+<script src="clart.js?v=459"></script>
 <script src="rad.js?v=456"></script>
-<script src="evfx.js?v=454"></script>
+<script src="evfx.js?v=459"></script>
 <script src="jackpot.js?v=454"></script>
-<script src="cardlocke.js?v=456"></script>
+<script src="cardlocke.js?v=459"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=456"></script>
+<script src="ki.js?v=459"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=456"></script>
+<script src="app.js?v=459"></script>
 </body>
 </html>
