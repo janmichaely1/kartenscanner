@@ -790,7 +790,7 @@
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt. Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
-  const SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
+  const SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item'], SLOT_N = 5, SLOT_WIN = 0.225, SLOT_HP = 10, SLOT_DMG = 5;
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || (e.n || 0) >= SLOT_N) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; return true; }
   function slotSyms(run, idx, ranked, poolMap) {

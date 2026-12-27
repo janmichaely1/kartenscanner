@@ -295,6 +295,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     },
     // gewählte Hälfte nach vorn holen; gibt die Dauer in ms zurück (0 = ohne Animation)
     take(i) { if (!cur || !cur.duo || !raf || still() || took) return 0; took = { i, t: performance.now() }; return TAKE; },
+    warm(m) { if (gl && FX[m] && !gl.isContextLost()) get(m); }, // Szene vorab übersetzen, damit der Wechsel nicht hakt
     hide() { cur = null; took = null; cancelAnimationFrame(raf); raf = 0; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

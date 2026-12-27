@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 453</p>
+  <p class="ver">Version 454</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -933,18 +933,22 @@ button.mv.on{border-color:var(--acc)}
 #clx .slLamps{display:inline-flex;gap:calc(1.8*var(--u,3px));vertical-align:middle}#clx .slLamps i{width:calc(3.8*var(--u,3px));height:calc(3.8*var(--u,3px));border-radius:50%;background:#3a2446;box-shadow:inset 0 0 0 1px #6d4a80}#clx .slLamps i.an{background:radial-gradient(circle at 35% 30%,#fff,#ffd84a 45%,#d89000);box-shadow:0 0 calc(2*var(--u,3px)) #ffd84a}
 #clx .late.slRes{animation:wheelRes .45s calc(var(--D) + .15s) cubic-bezier(.2,1.6,.4,1) both}#clx .slBtn{display:flex;flex-direction:column;gap:7px}#clx .slBtn.late{animation:slShow .25s var(--D) both}@keyframes slShow{from{visibility:hidden;opacity:0}}#clx #clPop .slBtn .evBtns button{font-size:14px;line-height:1.15}
 #clx .slx .evBody h3{display:none}#clx .slBtn .tmI{position:static}
-/* Wirkung auf die Karte, beginnt mit --D, wenn die letzte Walze steht */
 #clx .slC .hl{clip-path:polygon(0 0,58% 0,44% 16%,60% 32%,40% 50%,58% 68%,42% 84%,52% 100%,0 100%);transform:translate(-5%,2%) rotate(-5deg)}#clx .slC .hr{clip-path:polygon(58% 0,100% 0,100% 100%,52% 100%,42% 84%,58% 68%,40% 50%,60% 32%,44% 16%);transform:translate(5%,3%) rotate(5deg)}#clx .slC.rip>.hl,#clx .slC.rip>.hr{filter:grayscale(.7) brightness(.72)}
-#clx .run .slC .alt.weg{z-index:1;animation:slWeg .01s calc(var(--D) + .12s) both}@keyframes slWeg{to{visibility:hidden}}#clx .run .slC .hl{animation:slHl .9s calc(var(--D) + .1s) cubic-bezier(.3,0,.3,1) backwards}#clx .run .slC .hr{animation:slHr .9s calc(var(--D) + .1s) cubic-bezier(.3,0,.3,1) backwards}@keyframes slHl{from{transform:none;filter:none}45%{transform:translate(-13%,-3%) rotate(-13deg)}}@keyframes slHr{from{transform:none;filter:none}45%{transform:translate(13%,-3%) rotate(13deg)}}
-#clx .run .slC.turn{animation:slTurn 1s var(--D) cubic-bezier(.45,0,.3,1) both}#clx .run .slC.turn .alt.weg{animation-delay:calc(var(--D) + .5s)}@keyframes slTurn{0%{transform:perspective(600px)}50%{transform:perspective(600px) rotateY(810deg) scale(.55)}100%{transform:perspective(600px) rotateY(1440deg)}}
-#clx .run.h-dmg .slSlot{animation:slShake .4s calc(var(--D) + .42s) both}@keyframes slShake{0%,100%{transform:none}20%{transform:translate(-5px,3px) rotate(-3deg)}45%{transform:translate(5px,-3px) rotate(3deg)}70%{transform:translate(-3px,-2px)}}
-#clx .run.h-up2 .slC,#clx .run.h-hp .slC{animation:slPop .7s calc(var(--D) + .2s) both}@keyframes slPop{40%{transform:scale(1.09)}}
-#clx .slFx{position:absolute;inset:0;z-index:3;pointer-events:none}#clx .slFx b{position:absolute;inset:-12%;border-radius:12%;opacity:0;background:radial-gradient(circle,#fff,var(--fc,#ffd84a) 38%,transparent 72%);animation:slFl .9s calc(var(--D) + var(--w,0s)) ease-out both}@keyframes slFl{0%{opacity:0;transform:scale(.5)}18%{opacity:.95}100%{opacity:0;transform:scale(1.35)}}
-#clx .f-rip{--fc:#ff2f4a}#clx .f-swap{--fc:#e85fd8;--w:.38s}#clx .f-tm{--fc:#9d7bff;--w:.5s}#clx .f-up2{--fc:#5dff6a}#clx .f-hp{--fc:#ff7f9a}#clx .f-dmg{--fc:#ff8a2a;--w:.38s}#clx .f-item{--fc:#ffd84a;--w:.5s}
-#clx .slFx i{position:absolute;opacity:0}#clx .slFx svg{display:block;width:100%;height:100%;margin:0}
-#clx .f-up2 i,#clx .f-hp i{width:20%;aspect-ratio:1;bottom:0;left:calc(4% + var(--i)*37%);animation:slRise 1s calc(var(--D) + var(--i)*.08s) ease-out both}#clx .slFx i:nth-of-type(3n+1){left:4%}#clx .slFx i:nth-of-type(3n+2){left:41%}#clx .slFx i:nth-of-type(3n){left:76%}@keyframes slRise{0%{opacity:0;transform:translateY(20%)}25%{opacity:1}100%{opacity:0;transform:translateY(-480%)}}
-#clx .f-shiny i{width:26%;aspect-ratio:1;animation:slStar .8s calc(var(--D) + var(--i)*.09s) ease-in-out both}#clx .f-shiny i:nth-of-type(-n+3){top:2%}#clx .f-shiny i:nth-of-type(n+4){top:38%}#clx .f-shiny i:nth-of-type(n+7){top:72%}@keyframes slStar{0%,100%{opacity:0;transform:scale(0) rotate(-60deg)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
-#clx .slFx.f-tm i,#clx .slFx.f-item i,#clx .slFx.f-dmg i{left:14%;top:24%;width:72%;aspect-ratio:1}#clx .f-tm i,#clx .f-item i{animation:slIn 1s var(--D) cubic-bezier(.5,0,.4,1) both}@keyframes slIn{0%{opacity:0;transform:translateY(-150%) scale(1.3) rotate(-160deg)}30%,55%{opacity:1;transform:none}100%{opacity:0;transform:scale(.15)}}#clx .f-dmg i{animation:slHit .9s calc(var(--D) + .3s) cubic-bezier(.2,1.4,.4,1) both}@keyframes slHit{0%{opacity:0;transform:scale(3)}25%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+/* Gewinn-Auftritt (v454, jackpot.js): Karte groß in der Mitte, Text darunter (Querformat: rechts daneben), Teilchen darüber */
+#clJp{position:absolute;inset:0;z-index:8;overflow:hidden;cursor:pointer}#clJp[hidden]{display:none}#clJp i,#clJp b,#clJp p{font-style:normal;margin:0}
+#clJp .jpF{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none}#clJp .jpC{position:absolute;inset:0;z-index:3;width:100%;height:100%;pointer-events:none}
+#clJp .jpS{position:absolute;inset:calc(var(--safe-t) + 14px) 12px calc(var(--safe-b) + 14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;opacity:0}#clJp.go .jpS{opacity:1}#clJp.aus .jpT{opacity:0;transition:opacity .15s}#clJp.aus .jpC{opacity:0;transition:opacity .35s}#clJp.aus.k-rip .jpS{opacity:0;transition:opacity .3s}
+#clJp .jpK{--h:min(48vh,92vw,520px);position:relative;flex:none;height:var(--h);aspect-ratio:63/88}#clJp .jpK>div{position:absolute;inset:0}#clJp .jpN,#clJp .jpH{visibility:hidden}
+#clJp .jpK img,#clJp .jpK .aniWrap,#clJp .jpK .shineWrap{display:block;width:100%;height:100%;border-radius:4.6%/3.3%}#clJp .jpK img{object-fit:contain}#clJp .jpA,#clJp .jpN{border-radius:4.6%/3.3%;box-shadow:0 0 0 3px #fff8,0 0 60px var(--jc)}
+#clJp .jpH.l{clip-path:polygon(0 0,58% 0,44% 16%,60% 32%,40% 50%,58% 68%,42% 84%,52% 100%,0 100%)}#clJp .jpH.r{clip-path:polygon(58% 0,100% 0,100% 100%,52% 100%,42% 84%,58% 68%,40% 50%,60% 32%,44% 16%)}
+#clJp .jpG{position:absolute;inset:-35%;opacity:0;pointer-events:none;background:radial-gradient(circle,#fff,var(--jc) 34%,transparent 68%)}
+#clJp .jpK>.jpI{inset:16% 8%;opacity:0;display:grid;place-items:center}#clJp .jpI svg{display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 8px 12px #000a)}#clJp.k-item .jpK>.jpI{inset:auto -20% -9% auto;width:62%;height:auto;aspect-ratio:1}
+#clJp .jpT{position:relative;z-index:2;flex:none;max-width:100%;min-height:104px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;visibility:hidden}#clJp .vorn{z-index:5;pointer-events:none}#clJp.txt .vorn .jpT{visibility:visible}
+#clJp .jpT b{display:block;max-width:100%;font:900 clamp(42px,14.5vw,96px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance}#clJp .jpT.lang b{font-size:clamp(30px,9.6vw,64px);line-height:1.05}#clJp .jpT b span{display:inline-block;white-space:nowrap}
+#clJp .jpT b i{display:inline-block;color:#fff;text-shadow:0 3px 0 color-mix(in srgb,var(--jc) 60%,#000),0 6px 0 #0009,0 0 26px var(--jc);opacity:0}#clJp.txt .jpT b i{animation:jpL .4s calc(var(--i)*.035s) cubic-bezier(.2,1.3,.4,1) both,jpW .9s calc(.5s + var(--i)*.05s) ease-in-out 3}
+@keyframes jpL{from{opacity:0;transform:translateY(-30px) scale(3.4)}to{opacity:1;transform:none}}@keyframes jpW{40%{transform:translateY(-7px) scale(1.07)}}
+#clJp .jpT p{max-width:100%;padding:6px 16px;font:700 clamp(16px,4.6vw,24px)/1.25 Archivo,system-ui,sans-serif;color:#fff;background:rgba(8,5,14,.72);border-radius:99px;overflow-wrap:break-word;text-wrap:balance}#clJp.txt .jpT p{animation:elU .4s .4s ease-out both}
+#clx.wide #clJp .jpS{flex-direction:row;gap:44px;inset:calc(var(--safe-t) + 10px) 20px calc(var(--safe-b) + 10px)}#clx.wide #clJp .jpK{--h:min(80vh,520px)}#clx.wide #clJp .jpT{flex:0 1 46%;min-width:0}#clx.wide #clJp .jpT b{font-size:clamp(40px,7.4vw,96px)}#clx.wide #clJp .jpT.lang b{font-size:clamp(28px,5vw,64px)}#clx.wide #clJp .jpT p{font-size:clamp(15px,2.1vw,24px)}
 /* Querformat: Karte und Anzeige rechts neben den Walzen */
 #clx.wide .slx .slBtn{margin-top:auto}#clx.wide .slx .evBtns{grid-auto-flow:row}#clx.wide #clPop .slx .evBtns button{min-height:42px}#clx.wide .evx.slx.slx{grid-template-columns:minmax(0,66%) minmax(0,1fr)}#clx.wide .slM:not(.slim){--u:min(100cqw/152,100cqh/76,5px);width:calc(150*var(--u));display:block}#clx.wide .slM:not(.slim) .slBox{padding-right:calc(50*var(--u))}#clx.wide #clPop .slM:not(.slim) .slLev{right:calc(51*var(--u))}#clx.wide .slPan{position:absolute;right:calc(3*var(--u));top:calc(3*var(--u));bottom:calc(3*var(--u));width:calc(45*var(--u));height:auto;margin:0;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:calc(2*var(--u))}#clx.wide .slSlot{height:calc(36*var(--u));justify-self:center}#clx.wide .slDis{padding:calc(1.2*var(--u)) calc(2*var(--u))}#clx.wide #clPop .slWho{display:none}#clx.wide .slRes b{font-size:calc(5.2*var(--u))}#clx.wide .slRes span{font-size:calc(3.5*var(--u))}#clx.wide .slLamps i{width:calc(3*var(--u));height:calc(3*var(--u))}
 #clx .slLeft{display:block}#clx .slTh{display:flex;gap:3px;padding:8px 5px;background:#d81f5c;border:2px solid #ffd257;border-radius:6px}#clx .slTh i{background:#fffdf3;border-radius:3px;padding:3px}#clx .slTh svg{display:block;width:26px;height:26px}
@@ -1228,6 +1232,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
+  <div id="clJp" hidden role="status"></div>
   <div id="clBot">
     <div id="clBar" role="toolbar" aria-label="Aktionen"></div>
     <div id="clParty" aria-label="Dein Team"></div>
@@ -1323,16 +1328,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="battle.js?v=453"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=452"></script>
-<script src="evfx.js?v=450"></script>
-<script src="cardlocke.js?v=450"></script>
+<script src="evfx.js?v=454"></script>
+<script src="jackpot.js?v=454"></script>
+<script src="cardlocke.js?v=454"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=450"></script>
+<script src="ki.js?v=454"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=453"></script>
+<script src="app.js?v=454"></script>
 </body>
 </html>
