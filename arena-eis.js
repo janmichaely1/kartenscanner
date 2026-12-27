@@ -9,6 +9,7 @@
   const FELS = ['#131c34', '#223250', '#38507a', '#5a7ba4', '#93b4d2'], EIS = ['#3d6c9e', '#6496c4', '#92c2e2', '#bfe2f4', '#eaf8fe'], SCH = 'rgba(18,44,88,', TINTE = '#1d3a62', KALT = ROCK.kalt;
   const KANTE = 1.05; // Stärke der Umrisslinie an Eis und Fels
 
+  let FEIN = 1; // Vorschaubilder rechnen die Farbfelder gröber (schneller)
   // ======== Bausteine ========
   // Eiszapfen (h > 0 hängt, h < 0 steht): Lichtseite links, Schatten rechts, dünner Umriss
   function zapfen(c, x, y, h, w, seed = 0, lean = 0) {
@@ -23,7 +24,7 @@
   // Felswand aus senkrechten Schichten, unten heller (der Eisboden wirft Licht zurück)
   function wand(c, P, seed, o = {}) {
     const xs = P.map(q => q[0]), ys = P.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, q = cells(seed), n = fbm(seed), R = hexes(FELS), sx = o.sx || 10, sy = o.sy || 30;
-    c.save(); trace(c, P); c.clip(); field(c, x0, y0, w, h, 0.7, (x, y) => { const a = (n(x / 11, y / 16) - 0.5) * 0.8, [d, k, u, v] = q(x / sx + a, y / sy + a * 0.4), z = ramp(R, (o.b || 0.3) + (k - 0.5) * 0.34 - u * 0.5 - v * 0.16 + (n(x / 5, y / 9) - 0.5) * 0.34 + (y - y0) / h * 0.2), f = cl((d - 0.03) / 0.07); return [16 + (z[0] - 16) * f, 26 + (z[1] - 26) * f, 50 + (z[2] - 50) * f]; });
+    c.save(); trace(c, P); c.clip(); field(c, x0, y0, w, h, 0.7 * FEIN, (x, y) => { const a = (n(x / 11, y / 16) - 0.5) * 0.8, [d, k, u, v] = q(x / sx + a, y / sy + a * 0.4), z = ramp(R, (o.b || 0.3) + (k - 0.5) * 0.34 - u * 0.5 - v * 0.16 + (n(x / 5, y / 9) - 0.5) * 0.34 + (y - y0) / h * 0.2), f = cl((d - 0.03) / 0.07); return [16 + (z[0] - 16) * f, 26 + (z[1] - 26) * f, 50 + (z[2] - 50) * f]; });
     const r = rng(seed + 1); for (let i = 0; i < w * h / 90; i++) { const x = x0 + r() * w, y = y0 + r() * h, l = 2 + r() * 7; c.strokeStyle = 'rgba(206,232,248,' + (0.12 + r() * 0.3).toFixed(2) + ')'; c.lineWidth = 0.4 + r() * 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 1.6, y + l); c.stroke(); } c.restore(); // Reif in den Ritzen
   }
   // Schneewulst entlang einer Linie: wechselnde Breite, unten blauer Schatten, oben weiß
@@ -38,7 +39,7 @@
   const stuf = v => { const q = v * 5, i = fl(q), f = q - i; return (i + cl((f - 0.36) / 0.28)) / 5; }; // weiche Farbstufen wie mit dem Pinsel gesetzt
   const SNOW = hexes(['#5f8ab6', '#8fb6d8', '#bcd9ee', '#e2f1fb', '#ffffff']), relief = s => { const n = fbm(s), h = (x, y) => n(x / 13, y / 9) + 0.22 * n(x / 5 + 40, y / 4), f = (x, y) => (h(x - 1.4, y - 1.4) - h(x + 1.4, y + 1.4)) * 1.9; f.h = h; return f; };
   // Schneewehe an einer Linie: ungleich breit, läuft weich aus
-  function wehe(c, V, P, w, seed) { const D0 = abstand(P, V), l = relief(seed), n = fbm(seed + 2), ys = P.map(q => q[1]), xs = P.map(q => q[0]), y0 = Math.min(...ys) - w * 2, x0 = Math.max(V.x, Math.min(...xs) - w * 2); field(c, x0, y0, Math.min(V.x + V.w, Math.max(...xs) + w * 2) - x0, Math.max(...ys) + w * 2 - y0, 0.45, (x, y) => { const b = w * (0.35 + 1.3 * n(x / 13, y / 9)), e = b - D0(x, y), a = cl(e / 0.8), z = ramp(SNOW, stuf(cl(0.82 + l(x, y) * 0.9 - cl(1 - e / 2.6) * 0.45))); return [z[0], z[1], z[2], a]; }); }
+  function wehe(c, V, P, w, seed) { const D0 = abstand(P, V), l = relief(seed), n = fbm(seed + 2), ys = P.map(q => q[1]), xs = P.map(q => q[0]), y0 = Math.min(...ys) - w * 2, x0 = Math.max(V.x, Math.min(...xs) - w * 2); field(c, x0, y0, Math.min(V.x + V.w, Math.max(...xs) + w * 2) - x0, Math.max(...ys) + w * 2 - y0, 0.45 * FEIN, (x, y) => { const b = w * (0.35 + 1.3 * n(x / 13, y / 9)), e = b - D0(x, y), a = cl(e / 0.8), z = ramp(SNOW, stuf(cl(0.82 + l(x, y) * 0.9 - cl(1 - e / 2.6) * 0.45))); return [z[0], z[1], z[2], a]; }); }
   const riss = (c, x, y, a, l, seed, w = 0.8) => { const r = rng(seed), L = [[x, y]]; for (let i = 0; i < l; i++) { a += (r() - 0.5) * 1.1; x += cos(a) * 4.4; y += sin(a) * 3; L.push([x, y]); } for (const [k, col, o] of [[w, 'rgba(50,108,166,0.55)', 0.5], [w * 0.55, 'rgba(255,255,255,0.95)', 0]]) { c.strokeStyle = col; c.lineWidth = k; c.beginPath(); L.forEach(([u, v], i) => i ? c.lineTo(u + o, v + o) : c.moveTo(u + o, v + o)); c.stroke(); } if (l > 5) { const [u, v] = L[fl(l / 2)]; riss(c, u, v, a + 1.1, fl(l / 2), seed + 7, w * 0.7); } };
 
   K.MAL = { abstand, stuf, relief }; // Bausteine für arena-wrack.js
@@ -49,7 +50,7 @@
   const NISCHE = [[[-38, 212], [-13, 206], [-9, 214], [-19, 234], [-26, 246], [-38, 256]], [[254, 212], [229, 206], [225, 214], [235, 234], [242, 246], [254, 256]]]; // Rückwand der vorderen Kammern
   const FENSTER = [60, 88], SCHACHT = [162, 8]; // Eisfenster (Fuß), Loch in der Decke
 
-  arena(ID, (c, V, r, BS) => {
+  arena(ID, (c, V, r, BS) => { FEIN = BS < 3 ? 2.2 : 1;
     const X0 = V.x, X1 = V.x + V.w, Y0 = V.y, Y1 = V.y + V.h, rand = wob(wob(dens(RAND, 2.6, true), 1.7, 11, 5), 1.3, 3.4, 9), n = fbm(3), m = fbm(8), DR = abstand(RAND, V, true);
     const alles = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]]; wand(c, alles, 71, { sx: 17, sy: 15, b: 0.12 }); c.fillStyle = 'rgba(8,14,34,0.55)'; c.fillRect(X0, Y0, V.w, V.h);
     // ---- Boden: blankes Eis ----
@@ -82,14 +83,14 @@
     c.restore();
     // ---- Felsrand von oben: Fels, darauf dicker Schnee ----
     c.save(); c.beginPath(); c.rect(X0, Y0, V.w, V.h); rand.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip('evenodd');
-    { const l = relief(61), l2 = relief(67), q = cells(19), b = fbm(29), F = hexes(['#0b142e', '#1b2a4c', '#324a74', '#54759e', '#8db0d0']); field(c, X0, Y0, V.w, V.h, 0.45, (x, y) => { const e = DR(x, y), w = 13 + (b(x / 19, y / 19) - 0.5) * 24 + (b(x / 6 + 9, y / 6) - 0.5) * 6; if (e < w - 1.4) { const s = ramp(SNOW, stuf(cl(0.88 + l(x, y) * 0.8 - cl(1 - (w - e) / 5) * 0.5 - cl(1 - e / 1.8) * 0.34))); return s; } const [d, k, u, v] = q(x / 15 + b(x / 9, y / 9) * 0.5, y / 11), f = d < 0.06 ? F[0] : ramp(F, stuf(cl(0.52 + (k - 0.5) * 0.24 - (u + v) * 0.5 + l2(x, y) * 0.3 - e / 54))), a = cl((w - e) / 1.4 + 0.5), s = SNOW[0]; return [f[0] + (s[0] - f[0]) * a, f[1] + (s[1] - f[1]) * a, f[2] + (s[2] - f[2]) * a]; }); }
+    { const l = relief(61), l2 = relief(67), q = cells(19), b = fbm(29), F = hexes(['#0b142e', '#1b2a4c', '#324a74', '#54759e', '#8db0d0']); field(c, X0, Y0, V.w, V.h, 0.45 * FEIN, (x, y) => { const e = DR(x, y), w = 13 + (b(x / 19, y / 19) - 0.5) * 24 + (b(x / 6 + 9, y / 6) - 0.5) * 6; if (e < w - 1.4) { const s = ramp(SNOW, stuf(cl(0.88 + l(x, y) * 0.8 - cl(1 - (w - e) / 5) * 0.5 - cl(1 - e / 1.8) * 0.34))); return s; } const [d, k, u, v] = q(x / 15 + b(x / 9, y / 9) * 0.5, y / 11), f = d < 0.06 ? F[0] : ramp(F, stuf(cl(0.52 + (k - 0.5) * 0.24 - (u + v) * 0.5 + l2(x, y) * 0.3 - e / 54))), a = cl((w - e) / 1.4 + 0.5), s = SNOW[0]; return [f[0] + (s[0] - f[0]) * a, f[1] + (s[1] - f[1]) * a, f[2] + (s[2] - f[2]) * a]; }); }
     { const q = rng(15); for (let i = 3; i < rand.length; i += 7) { const [x, y] = rand[i], [a, b] = rand[(i + 1) % rand.length], h = Math.hypot(a - x, b - y) || 1, k = 17 + q() * 13; if (q() < 0.5) stoneArt(c, x + (b - y) / h * k, y - (a - x) / h * k + 3, 2.6 + q() * 4.4, i, KALT, { shc: 'rgba(6,12,34,0.5)', top: q() < 0.6 ? '#e6f3fc' : null }); } }
     c.restore(); trace(c, rand); c.strokeStyle = 'rgba(20,44,84,0.9)'; c.lineWidth = 1.2; c.stroke(); c.save(); trace(c, rand); c.clip(); mist(c, 108, 380, 60, 46, '#f4fcff', 1); mist(c, 108, 384, 40, 30, '#ffffff', 1); c.restore(); // Ausgang vorn: Tageslicht
     // kleine Zacken und Brocken am Rand, außerhalb der Lauffläche
     for (const [x, y, s, q] of [[-20, 134, 3.6, 1], [238, 142, 3.4, 2], [-22, 270, 3.6, 3], [238, 262, 3.2, 4], [-4, 336, 3.4, 5], [222, 334, 3.6, 6], [76, 353, 2.6, 7], [142, 352, 2.8, 8], [100, 100, 3, 9], [30, 88, 2.8, 10]]) stoneArt(c, x, y, s, q, KALT, { shc: SCH + '0.4)', top: '#ffffff' });
     for (const [x, y, s] of [[-14, 118, 1], [232, 116, 1], [-22, 296, 0.9], [240, 298, 0.9], [166, 352, 0.8]]) { oval(c, x + 1.6, y + 0.6, 7 * s, 2.2 * s, SCH + '0.35)'); for (const [u, h, w] of [[-4, 8, 1.5], [3.6, 7, 1.4], [0, 14, 2.1]]) zapfen(c, x + u * s, y, -h * s, w * s, u + x); }
     if (BS < 3) for (const o of [...C.obst].filter(o => ['icepil', 'frock', 'icespk', 'icewin'].includes(o.kind)).sort((p, q) => p.y - q.y)) { c.save(); c.translate(o.x, o.kind === 'icewin' ? FENSTER[1] : o.y); FIG[o.kind][0](c, 0, o); c.restore(); } // kleines Vorschaubild: Säulen und Felsen gleich mitmalen
-    c.save(); c.globalCompositeOperation = 'lighter'; glow(c, 160, 130, 60, '#d8f4ff', 0.4, 34); c.restore(); vignette(c, V, '#0a1638', 0.42);
+    c.save(); c.globalCompositeOperation = 'lighter'; glow(c, 160, 130, 60, '#d8f4ff', 0.4, 34); c.restore(); vignette(c, V, '#0a1638', 0.42); FEIN = 1;
   });
 
   // ======== Objekte ========
