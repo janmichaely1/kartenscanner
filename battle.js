@@ -1578,7 +1578,7 @@
         this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward);
       }
       if (z.left > 0 || !a.alive) return;
-      const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
+      const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
     }
     // friert fest ein: keine Bewegung, kein Angriff
@@ -1626,7 +1626,7 @@
       const free = f => !f.hand && !f.handIn && !f.sh, L = this.alive().filter(f => f !== a && f.team === a.team), near = L.filter(f => dist(f, a) <= d.range * (this.env ? this.env.rng(a) : 1));
       const val = f => f.dmg * (f.def.mult || 1) + Math.min(f.maxHp - f.hp, f.maxHp * d.handHeal), b = near.length ? near.filter(free).sort((f, g) => val(g) - val(f))[0] : free(a) ? a : null;
       if (!b) return;
-      m.next = t + m.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + this.rnd() * 0.3);
+      m.next = t + m.cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       a.castN = (a.castN || 0) + 1; a.lungeT = t; a.lungeX = Math.sign(b.x - a.x); a.lungeY = 0; a.busyUntil = t + 0.45; // danach erst die nächste Attacke
       b.handIn = { t0: t, t1: t + 0.45 + dist(a, b) / 160, x: a.x, y: a.y }; this.pending.push({ hand: true, at: b.handIn.t1, a, b, def: d });
       this.events.push({ e: 'hand', a, f: b, t });
@@ -1654,7 +1654,7 @@
       let b = a.tgt; a.lastD = a.def;
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
-      a.next = t + (a.cd + more) * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.85 + rnd() * 0.3); // Lähmung: 30 % längere Abklingzeit
+      a.next = t + (a.cd + more) * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
       a.keepMove = false;
       if (d.charges && !(a.mew && (!a.cur || a.cur.own))) { // Aufladungen: gespeicherte Einsätze, jede lädt für sich nach (tat = Zeitpunkt, an dem alle wieder voll sind)
         const cd = a.next - t, T = a.tat = a.tat || {}; T[d.n] = Math.max(t, T[d.n] || 0) + cd; a.next = Math.max(t + CHARGE_GAP, T[d.n] - cd * (d.charges - 1)); a.keepMove = a.next < t + CHARGE_GAP + 0.01; // Free for all: die zweite Aufladung folgt direkt
