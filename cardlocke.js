@@ -6,6 +6,7 @@
   const TY = typeof module !== 'undefined' && module.exports ? require('./typen.js') : root.Typen; // echte Typen (die in Klammern stehen)
   const LI = typeof module !== 'undefined' && module.exports ? require('./liga.js') : root.Liga; // Top 4 und Champions
   const LG = typeof module !== 'undefined' && module.exports ? require('./legende.js') : root.Legende; // LEGENDE-Karten aus zwei Hälften
+  const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 1 / 6]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2,5 %)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -43,7 +44,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2']; // Glücksrad: 9 gleich große Felder (Reihenfolge wie SEG in rad.js)
+  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2', 'energy']; // Glücksrad: 10 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
@@ -542,10 +543,10 @@
   }
   function swapSlots(run, i, j) { if (i === j || !run.team[i] || !run.team[j]) return false; [run.team[i], run.team[j]] = [run.team[j], run.team[i]]; return true; } // Teamplätze tauschen (Larry & Jarry)
   // Trainieren statt Karte nehmen: Team und Pokéball bekommen Erfahrung wie für einen besiegten Gegner. Gibt die aufgestiegenen Karten zurück
-  function skipPick(run) {
+  function skipPick(run, xpUp) {
     if (run.start || run.phase !== 'pick') return [];
     if (run.only) { nextPhase(run); return []; } // gefundener Booster: keine Karte nehmen, kein Training
-    const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1)); nextPhase(run); return up;
+    const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1, xpUp && xpUp(m.id))); nextPhase(run); return up;
   }
   function chooseGym(run, ranked, rnd) {
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance fängt wieder klein an
@@ -637,8 +638,8 @@
   const kosNeeded = (level, shiny) => 1 + Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: doppelt; Animatic: 2 pro Gegner. Gibt die Zahl der neuen Level zurück
   const xpFor = (m, n) => n * (m.item === 'luckyegg' ? 2 : 1) * (m.animatic ? ANIMATIC_XP : 1);
-  function gainXp(m, n) {
-    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n);
+  function gainXp(m, n, up) { // up: Faktor durch den Skilltree (+50 % Erfahrung), dadurch sind halbe EP möglich
+    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n) * (up || 1);
     while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
     return m.level - lv;
   }
@@ -649,7 +650,7 @@
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
@@ -882,7 +883,7 @@
     const pick = new Set(run.rival.pick || []), levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
       if (pick.has(m.id)) m.level = won ? m.level + 1 : Math.max(1, m.level - 1);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
@@ -933,7 +934,7 @@
     const levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -950,14 +951,15 @@
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
     let item = null, ask = null;
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
+    else if (res === 'energy') giveEnergy(run, evEnergy(run, rnd));
     else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
     else dropAt(run, idx);
-    return { res, seg, id: m.id, level: m.level, item, ...(ask ? { ask } : {}) };
+    return { res, seg, id: m.id, level: m.level, item, ...(res === 'energy' ? { en: evEnergy(run, rnd) } : {}), ...(ask ? { ask } : {}) };
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
-  // pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
-  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item', 'pack', 'gold'], SLOT_N = 5, SLOT_WIN = 0.225, SLOT_HP = 10, SLOT_DMG = 5;
+  // energy gibt eine Energie für den Skilltree (Typ steht vorher fest: evEnergy). pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
+  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item', 'pack', 'energy', 'gold'], SLOT_N = 5, SLOT_WIN = 0.225, SLOT_HP = 10, SLOT_DMG = 5;
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= SLOT_N) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; return true; }
   function slotSyms(run, idx, ranked, poolMap) {
@@ -983,6 +985,7 @@
     else if (win === 'hp') m.hpUp = (m.hpUp || 0) + SLOT_HP;
     else if (win === 'dmg') m.dmgUp = (m.dmgUp || 0) + SLOT_DMG;
     else if (win === 'item') { const o = heldFor(run, idx, item); if (o && o !== item) { sp.prev = o; e.ask = o; } else putItem(m, item); } // Platz belegt: erst fragen
+    else if (win === 'energy') { sp.en = evEnergy(run, rnd); giveEnergy(run, sp.en); }
     else if (win === 'pack' || win === 'gold') e.pack = win; // wartet, bis man es öffnet
     e.n = (e.n || 0) + 1; e.spin = sp; e.spinShown = false; return sp;
   }
@@ -1195,7 +1198,7 @@
 
   // Traineritems, intern boost (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
   const BOOSTS = {
-    energy: { n: 'Energie', d: 'Attacken dieses Typs machen 10 % mehr Schaden (stapelbar).' },
+    energy: { n: 'Energie', d: 'Schaltet einen Skill im Skilltree frei.' },
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
@@ -1213,7 +1216,7 @@
     pin: { n: 'Schillerpin', d: 'Karten schillern 4-mal so oft.', once: true },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen.', once: true }
   };
-  const ENERGY_PCT = 0.1, PIN_MUL = 4;
+  const ENERGY_P = 0.5, PIN_MUL = 4; // Bei jeder zweiten Traineritem-Wahl ist eine Energie dabei, nie zwei (Wunsch des Nutzers, 4-mal so oft wie vorher)
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
   const shinyRate = run => SHINY_RATE * (hasBoost(run, 'pin') ? PIN_MUL : 1) * (run.trainer === 'collector' ? 3 : 1); // Sammler: 3-mal so oft
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie; unabhängig vom Schillern
@@ -1221,14 +1224,14 @@
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
   function boostOffer(run, rnd, isPika, types) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · types: Kartentypen im Team (Energie passt dazu)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
-    const kinds = Object.keys(BOOSTS).filter(k => (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
-    const out = [];
-    while (out.length < 2 && kinds.length) {
+    const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd, types) : null;
+    while (out.length < (en ? 1 : 2) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
-      if (k === 'energy') { const ts = [...new Set(types || [])].filter(t => STONES[t]); out.push({ k, t: pickOne(ts.length ? ts : Object.keys(STONES), rnd) }); }
-      else if (k === 'tm') { const mk = pickOne(ATK_KEYS, rnd), mt = 3 + Math.floor(rnd() * 3); out.push({ k, move: { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) } }); } // mindestens 3 Sterne
+      if (k === 'tm') { const mk = pickOne(ATK_KEYS, rnd), mt = 3 + Math.floor(rnd() * 3); out.push({ k, move: { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) } }); } // mindestens 3 Sterne
       else out.push({ k });
     }
+    if (en) out.splice(rnd() < 0.5 ? 0 : 1, 0, { k: 'energy', t: en });
     return out;
   }
   function endBoost(run) {
@@ -1238,7 +1241,7 @@
   }
   function chooseBoost(run, i) {
     const o = run.boost && run.boost.offer[i]; if (!o) return false;
-    run.boosts = run.boosts || []; run.boosts.push(o);
+    run.boosts = run.boosts || []; if (o.k === 'energy') giveEnergy(run, o.t); else run.boosts.push(o);
     if (o.k === 'candy') { run.boost.candy = 3; run.boost.offer = []; return true; }
     if (o.k === 'tm') { run.boost.tm = o.move; run.boost.offer = []; return true; }
     endBoost(run); return true;
@@ -1265,12 +1268,33 @@
   function wxAfter(run, rnd) { const k = curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes bleibt weg, bis man die Arena neu betritt
   function arenaLost(run, sim) { if (run.arenaUp && run.arenaUp.id === sim.arenaId) run.arenaUp.off = [...new Set([...run.arenaUp.off, ...B.AR.lostKeys(sim)])]; }
-  // Energie-Bonus je Attackentyp: {fire: 0.2, …}; Wasser-Energie gilt auch für Eis-Attacken
-  function energyBoost(run) {
-    const out = {};
-    for (const b of run.boosts || []) if (b.k === 'energy') { const k = B.TYPE_KEY[b.t]; if (!k) continue; out[k] = (out[k] || 0) + ENERGY_PCT; if (k === 'water') out.ice = (out.ice || 0) + ENERGY_PCT; }
-    return out;
+  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
+  let baumS = null, baum = null; const skillTree = run => { const s = skillOf(run).s; if (s !== baumS) { baum = ST.build(s); baumS = s; } return baum; };
+  function skillOf(run) {
+    const S = run.skill = run.skill || { s: Math.floor(Math.random() * 1e9), h: {}, f: {} };
+    if ((run.boosts || []).some(b => b.k === 'energy')) { for (const b of run.boosts) if (b.k === 'energy' && ST.TYPES.includes(b.t)) S.f[b.t] = (S.f[b.t] || 0) + 1; run.boosts = run.boosts.filter(b => b.k !== 'energy'); } // Runs von früher: Jede gesammelte Energie wird zu einer freien Wahl
+    return S;
   }
+  const skillOpen = (run, t) => ST.open(skillTree(run)[t], skillOf(run).h[t] || []); // aufgedeckt, noch nicht freigeschaltet
+  const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpen(run, t).length); // Zweige, in denen gerade eine Wahl offen ist
+  const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
+  const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
+  function energyType(run, rnd, types) { // zufälliger Typ, möglichst aus types; fertige Zweige kommen nicht mehr
+    const da = ST.TYPES.filter(t => energyLeft(run, t) > 0), ts = da.filter(t => (types || []).includes(t)); return da.length ? pickOne(ts.length ? ts : da, rnd) : null;
+  }
+  function giveEnergy(run, t) { if (!t) return; const f = skillOf(run).f; f[t] = (f[t] || 0) + 1; }
+  function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksrad und Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest
+  function unlockSkill(run, t, i) {
+    const S = skillOf(run); if (!(S.f[t] > 0) || !skillOpen(run, t).includes(i)) return false;
+    (S.h[t] = S.h[t] || []).push(i); if (!--S.f[t]) delete S.f[t]; return true;
+  }
+  // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige
+  function skillsFor(run, c, P) {
+    if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
+    const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n) sk[n.s] = (sk[n.s] || 0) + 1; }
+    return Object.keys(sk).length ? { sk, skv: { farblos: run.team.filter(m => P && B.hasType(P[m.id], 'Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : {};
+  }
+  const xpUpOf = (run, P) => id => { const q = P[id] && skillsFor(run, P[id], P).sk; return q && q.C2 ? 1.5 : 1; };
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Supertrank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. cures = übrige Aufladungen
@@ -1296,16 +1320,16 @@
   }
   // EP-Teiler: nach jedem Kampf EP für das Teammitglied mit dem niedrigsten Level (Gleichstand: vorderer Platz). 1 EP, je 100 Stufen 1 mehr
   const shareN = stage => 1 + Math.floor(Math.max(0, stage || 0) / 100);
-  function shareXp(run, stage) { // stage = Stufe des Kampfs. Rückgabe: {id, n: EP, up: neue Level, level} oder null
+  function shareXp(run, stage, xpUp) { // stage = Stufe des Kampfs. Rückgabe: {id, n: EP, up: neue Level, level} oder null
     if (!hasBoost(run, 'share') || run.phase === 'over' || !run.team.length) return null;
-    const m = run.team.reduce((a, b) => b.level < a.level ? b : a), n = shareN(stage), up = gainXp(m, n);
-    return { id: m.id, n: xpFor(m, n), up, level: m.level };
+    const m = run.team.reduce((a, b) => b.level < a.level ? b : a), n = shareN(stage), q = (xpUp && xpUp(m.id)) || 1, up = gainXp(m, n, q);
+    return { id: m.id, n: xpFor(m, n) * q, up, level: m.level };
   }
 
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, skillOpen, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

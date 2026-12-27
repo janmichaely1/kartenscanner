@@ -41,8 +41,8 @@
   const isMew = c => CL.isMew(c);
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
-    const boostK = CL.energyBoost(r), poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, boostK, poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -117,6 +117,7 @@
       if (b.j == null) return { sel: '[data-lrn="-1"]', txt: nm + ' lernt ' + mn + ' nicht', why: 'Mit den alten Attacken schneidet das Team in den Probekämpfen besser ab.' };
       return { sel: '[data-lrn="' + (b.i == null ? 'add' : b.i) + '"]', txt: nm + ' lernt ' + mn + (b.i == null ? '' : ' statt ' + (CL.at(r, b.j).moves[b.i] ? move(CL.at(r, b.j).moves[b.i]) : 'der eigenen Attacke')), why: vergleich(b.q, b.n, 0) };
     }
+    if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
     if (r.phase === 'pick') return kartenwahl(x);
     if (r.phase === 'boost' && r.boost) return booster(x);
@@ -153,6 +154,16 @@
     if (!r.team.length) return null;
     const q = await werte(x, [{ own: own(r, P, kaempfer) }], { art: art || 'stufe', max: 16, min: 6, ms: 1200 });
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
+  }
+
+  // Skilltree: alle offenen Skills in den Zweigen mit freier Energie ausprobieren (gleiche Skills nur einmal, und zwar dort, wo es dahinter am meisten weitergeht)
+  async function skillwahl(x) {
+    const r = x.run, P = x.P, O = [], L = [{ own: own(r, P) }], tree = CL.skillTree(r); if (!r.team.length) return null;
+    for (const t of CL.skillFree(r)) { const g = {}; for (const i of CL.skillOpen(r, t)) { const n = tree[t][i]; if (!g[n.s] || tree[t][g[n.s]].k.length < n.k.length) g[n.s] = i; } for (const s in g) O.push({ t, i: g[s], s, extra: tree[t][g[s]].k.length * 0.003 + (s === 'C2' ? 0.02 : 0) }); }
+    if (!O.length) return null; if (O.length > 14) { O.sort(() => Math.random() - 0.5); O.length = 14; }
+    for (const o of O) { const R = clone(r); CL.unlockSkill(R, o.t, o.i); L.push({ own: own(R, P) }); }
+    const q = await werte(x, L, { max: 12, min: 4, ms: 2600 }); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; o.n = i + 1; }); const b = best(O);
+    return { sel: '#sktGo', skt: { t: b.t, i: b.i }, txt: 'Schaltet einen Skill frei: ' + CL.skillInfo(b.s).d, why: vergleich(q, b.n, 0) };
   }
 
   async function kartenwahl(x) {
@@ -192,7 +203,7 @@
     }
     const stark = r.team.length ? (await sortiert(x, r.team.map((m, j) => [m, j])))[0].j : 0, L = [{ own: own(r, P) }], O = [];
     for (const [i, o] of bs.offer.entries()) {
-      const R = clone(r); R.boosts = [...(R.boosts || []), o]; let e = { i, o, extra: 0 };
+      const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpen(R, o.t); if (CL.skillFree(R).includes(o.t)) CL.unlockSkill(R, o.t, L[Math.floor(Math.random() * L.length)]); e.extra = 0.015; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter
       if (o.k === 'candy' && R.team[stark]) R.team[stark].level += 3;
       if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
@@ -249,10 +260,10 @@
       if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };
       if (n <= 0) return { ...weiter, min, eilig };
       if (A.length < 3) return { sel: '#clNo', txt: 'Lässt den Glücksautomaten stehen', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' wäre eine zerrissene Karte zu schlimm.', min, eilig };
-      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '9 von 10 Symbolen helfen.', quick: true, min, eilig };
+      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '10 von 11 Symbolen helfen.', quick: true, min, eilig };
       if (e.spin && !e.wahl) return { sel: '#clSlotCard', txt: 'Steckt eine andere Karte ein', why: '', quick: true, min, eilig };
       const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); if (!w) return { sel: '#clNo', txt: 'Hört auf', why: '' };
-      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '9 von 10 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
+      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '10 von 11 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
       const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×2 ohne Animation
@@ -265,7 +276,7 @@
       if (e.card) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
       if (A.length < 3) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
       const w = (await sortiert(x, A)).pop();
-      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 9 Feldern bringen Level, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
+      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 10 Feldern bringen Level, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
       const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !t.m[CL.slotOf(k)]); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
@@ -336,8 +347,8 @@
   function worker() { // Hintergrund-Rechner; geht das nicht, rechnet die Seite selbst
     if (W !== null) return W;
     try {
-      W = new Worker('ki-worker.js?v=1'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'battle', 'liga', 'legende', 'cardlocke', 'ki'].map(src) });
+      W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'skills', 'battle', 'liga', 'legende', 'skilltree', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
@@ -346,13 +357,13 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
 
   function marke(el) { document.querySelectorAll('.kiPick').forEach(x => x !== el && x.classList.remove('kiPick')); if (el && !el.classList.contains('kiPick')) { el.classList.add('kiPick'); el.scrollIntoView({ block: 'nearest' }); } }
-  const knopf = p => { for (const id of p.open ? ['clSheet', 'clParty'] : ['clPop', 'clParty', 'clSheet']) { const el = $(id).querySelector(p.sel); if (el) return el; } return null; };
+  const knopf = p => { for (const id of p.open ? ['clSheet', 'clParty'] : p.skt ? ['clSkt'] : ['clPop', 'clParty', 'clSheet']) { const el = $(id).querySelector(p.sel); if (el) return el; } return null; };
   const licht = () => { const b = $('kiBtn'); b.classList.toggle('on', K.an); b.classList.toggle('denkt', K.an && K.denkt); b.setAttribute('aria-pressed', String(K.an)); b.setAttribute('aria-label', K.an ? 'KI spielt, antippen und selbst weiterspielen' : 'KI spielen lassen'); };
 
   async function denke(tok) {
@@ -366,7 +377,7 @@
     } catch (e) { console.error('KI', e); }
     if (tok !== K.tok || !K.an) return; // Lage hat sich inzwischen geändert
     K.denkt = false; if (!p) return haenger();
-    K.plan = p; K.rest = wartezeit(p); K.letzt = performance.now(); if (p.open) { K.eigen = true; A.fenster(p.open); }
+    K.plan = p; K.rest = wartezeit(p); K.letzt = performance.now(); if (p.open) { K.eigen = true; A.fenster(p.open); } if (p.skt) A.skt(p.skt);
   }
   function haenger() { ende(); A.melde('Hier kommt die KI nicht weiter. Du bist dran.', ''); }
   async function wach(an) { try { if (an && !K.wake) K.wake = await navigator.wakeLock?.request('screen') || null; else if (!an && K.wake) { const w = K.wake; K.wake = null; await w.release(); } } catch (e) { K.wake = null; } } // Bildschirm bleibt beim Zuschauen an

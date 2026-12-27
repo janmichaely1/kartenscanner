@@ -1,0 +1,33 @@
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 40 Skills auf 5 Ebenen, in jedem Run neu ausgelost.
+(function (root) {
+  const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
+  const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
+  // Besondere Skills, die erst ab Ebene 4 kommen (gemessen am 27.12.2026); alle anderen ab Ebene 3
+  const AB4 = new Set('Fc Fa Fd Fb F8 F7 F2 F3 Wd W9 Wc Wb W7 W3 Wa W5 P9 Pd P3 Pb Pa P6 Pc P1 Ea Ed E6 Ec Eb E8 E4 E9 Yb Yd Ya Yc Y8 Y6 Y5 Y9 Kd Ka K8 Kb Kc K9 K5 K7 Da Dd Db D5 D2 D8 Dc D9 Ma Md M9 Mc M7 Mb M1 M5 Rd Rc Rb R9 R8 R7 Ra R2 Cd Ca C7 Cb C9 C8 C6 C4 Aa A3 A9 A8 Ad A7 A1 Ac'.split(' '));
+  const PLATZ = { 3: 3, 4: 4, 5: 6 }, EXTRA = 9, OHNE_SCHILD = new Set(['Darkness', 'Dragon']);
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // Ein Zweig: Liste von { p: Vorgänger (−1 = Startkugel), l: Ebene, s: Skill }
+  function branch(type, seed) {
+    const R = rng(seed + TYPES.indexOf(type) * 7919 + 1), sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const N = [{ p: -1, l: 1, k: [] }], add = p => { const i = N.length; N.push({ p, l: N[p].l + 1, k: [] }); N[p].k.push(i); return i; };
+    let L = [0]; for (let l = 2; l <= 5; l++) { const M = []; for (const p of L) M.push(add(p), add(p)); L = M; }
+    let left = EXTRA; for (const p of sh(N.map((n, i) => i).filter(i => N[i].l >= 2 && N[i].l <= 4))) { if (!left) break; const t = add(p); left--; if (left && N[t].l < 5 && R() < 0.5) { add(t); left--; } }
+    for (const n of N) sh(n.k); // der dritte Nachfolger liegt nicht immer am Rand
+    const own = Object.keys(SK.LIST).filter(k => SK.LIST[k].t === type), std = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(type));
+    for (let v = 0; v < 200; v++) {
+      for (const n of N) n.s = null; N[0].s = 'S1'; const K = sh([...own]); let ok = true;
+      for (let l = 3; l <= 5; l++) for (const n of sh(N.filter(n => n.l === l)).slice(0, PLATZ[l])) { const i = K.findIndex(k => l >= 4 || !AB4.has(k)); if (i < 0) { ok = false; break; } n.s = K.splice(i, 1)[0]; }
+      if (!ok || K.length) continue;
+      const D = []; for (const k of std) for (let i = k === 'S1' ? 1 : 0; i < 3; i++) D.push(k); while (D.length < 26) D.push(std[Math.floor(R() * std.length)]); sh(D);
+      for (const n of N) if (!n.s) { const i = D.findIndex(k => !N[n.p].k.some(j => N[j].s === k)); if (i < 0) { ok = false; break; } n.s = D.splice(i, 1)[0]; }
+      if (ok) return N;
+    }
+    return N;
+  }
+  const build = seed => Object.fromEntries(TYPES.map(t => [t, branch(t, seed)]));
+  // have = { Typ: [Nummern der freigeschalteten Skills] }
+  const open = (N, L) => N.map((n, i) => i).filter(i => !L.includes(i) && (N[i].p < 0 || L.includes(N[i].p))); // aufgedeckt, noch grau
+  const info = k => SK.STD[k] || SK.LIST[k];
+  const api = { TYPES, AB4, branch, build, open, info, rng };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
+})(typeof self !== 'undefined' ? self : this);
