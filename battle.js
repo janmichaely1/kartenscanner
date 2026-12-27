@@ -785,9 +785,10 @@
     areaguard: { n: 'Flächenschutz', d: '−50 % Schaden durch Flächen, Einschläge und Zonen' },
     boots: { n: 'Turbotreter', d: '+100 % Lauftempo, kann nicht verlangsamt werden' },
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
-    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' }
+    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
+    hammer: { n: 'Schmetterhammer', d: 'Hammer-Attacken machen 20 % mehr Schaden (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.5, ROOT_HEAL = 1.3, BOMB_P = 0.075;
+  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.5, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2;
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
@@ -1925,6 +1926,7 @@
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
       if (!o.self && def.trDmg) d *= def.trDmg; // Arenaleiter Mastrich: Attacken mit Rückstoß
+      if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
