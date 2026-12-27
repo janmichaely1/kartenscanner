@@ -125,6 +125,7 @@
     });
   }
   function drawHaz(g, c, h, t, id) {
+    if (K.HAZ[h.k]) return K.HAZ[h.k](g, c, h, t);
     const x = h.x, y = h.y;
     if (h.k === 'spikes') {
       put(c, spr('spk' + h.rx, 46, 32, 23, 16, c => { box(c, -h.rx - 1, -h.ry - 1, h.rx * 2 + 2, h.ry * 2 + 2, ['#aab4e0', '#767eb4', '#454c7a'], 2); c.fillStyle = '#2a2c50'; c.beginPath(); c.roundRect(-h.rx + 0.8, -h.ry + 0.8, h.rx * 2 - 1.6, h.ry * 2 - 1.6, 1.4); c.fill(); for (let j = -h.ry + 5; j < h.ry; j += 5) for (let i = -h.rx + 4; i < h.rx - 1; i += 5) oval(c, i, j, 1.8, 1.1, '#0a0820'); }), x, y);
@@ -169,7 +170,7 @@
     c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.64); c.rotate(t * 2); put(c, spr('ptw' + k, 32, 32, 16, 16, c => { for (let q = 0; q < 3; q++) for (let i = 0; i < 40; i++) { const u = i / 40, a = q * TAU / 3 + u * 4.4, d = 1 + u * 10.6; glow(c, cos(a) * d, sin(a) * d, 2.5 - u * 0.9, q === 1 ? P[0] : P[1], 0.6 * (1 - u * 0.7)); } }), 0, 0); c.restore();
     for (let i = 0; i < 4; i++) { const q = fr(up(t) * 0.5 + i / 4); glow(c, x + sin(i * 2 + t) * 9, y - q * 18, 2.6, i % 2 ? P[0] : P[1], sin(q * Math.PI)); }
   }
-  function drawSwitch(g, c, s, t, on) { put(c, spr('sw' + on, 34, 28, 17, 14, c => { oval(c, 1, 2, 14, 8.6, 'rgba(6,4,34,0.45)'); oval(c, 0, 0.8, 13, 8.2, '#4c5480'); oval(c, 0, -0.4, 12.4, 7.6, lin(c, -12, -6, 12, 6, [0, '#d8e0ff'], [0.5, '#8a94c0'], [1, '#5c6694'])); oval(c, 0, -0.4, 8.8, 5.3, '#2e3358'); if (on) { oval(c, 0, 0.2, 7.6, 4.4, rad(c, -2, -1.6, 0, 0, 0, 8, [0, '#f0fff0'], [0.4, '#7affb0'], [1, '#1c9a5c'])); glow(c, 0, 0, 13, '#6affa0', 0.7); } else { oval(c, 0, -0.4, 7.8, 4.6, '#8e1c34'); oval(c, 0, -2.6, 7.6, 4.4, rad(c, -2.6, -4.6, 0, 0, -2.4, 8, [0, '#ffd0c4'], [0.35, '#ff6a5a'], [1, '#c42e42'])); } }), s.x, s.y); if (!on) ring(c, s.x, s.y, 14 + sin(t * 4), 8.8 + sin(t * 4) * 0.6, A('#ff9a8a', 0.5), 0.7); }
+  function drawSwitch(g, c, s, t, on) { if (K.SCHALTER[g.sim.arenaId]) return K.SCHALTER[g.sim.arenaId](g, c, s, t, on || g.sim.env.gateT > t); put(c, spr('sw' + on, 34, 28, 17, 14, c => { oval(c, 1, 2, 14, 8.6, 'rgba(6,4,34,0.45)'); oval(c, 0, 0.8, 13, 8.2, '#4c5480'); oval(c, 0, -0.4, 12.4, 7.6, lin(c, -12, -6, 12, 6, [0, '#d8e0ff'], [0.5, '#8a94c0'], [1, '#5c6694'])); oval(c, 0, -0.4, 8.8, 5.3, '#2e3358'); if (on) { oval(c, 0, 0.2, 7.6, 4.4, rad(c, -2, -1.6, 0, 0, 0, 8, [0, '#f0fff0'], [0.4, '#7affb0'], [1, '#1c9a5c'])); glow(c, 0, 0, 13, '#6affa0', 0.7); } else { oval(c, 0, -0.4, 7.8, 4.6, '#8e1c34'); oval(c, 0, -2.6, 7.6, 4.4, rad(c, -2.6, -4.6, 0, 0, -2.4, 8, [0, '#ffd0c4'], [0.35, '#ff6a5a'], [1, '#c42e42'])); } }), s.x, s.y); if (!on) ring(c, s.x, s.y, 14 + sin(t * 4), 8.8 + sin(t * 4) * 0.6, A('#ff9a8a', 0.5), 0.7); }
   const scholle = (c, s, t) => put(c, spr('slab', 40, 30, 20, 15, c => { oval(c, 0, 2.4, 15, 8.6, 'rgba(255,220,110,0.75)'); stoneArt(c, 0, 9, 14, 5, ROCK.dark, { h: 0.7, sh: false }); }), s.x, s.y + sin(t * 2) * 0.6);
   function geyser(g, c, q, t, id) {
     const s = AR.geyAt(q, t), lava = q.kind === 'lava', P = lava ? ROCK.dark : ROCK.warm; put(c, spr('gey' + q.kind, 40, 30, 20, 15, c => { oval(c, 1.4, 2, 15, 8.6, 'rgba(20,10,30,0.35)'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - 1.5; stoneArt(c, cos(a) * 11, sin(a) * 6.4 + 2, 3.8, i + 4, P, { sh: false }); } oval(c, 0, 0, 8.6, 4.8, lava ? '#5a120c' : '#1c5a8c'); oval(c, 0, 0.4, 7.4, 3.9, lava ? rad(c, 0, 0, 0, 0, 0, 7.4, [0, '#fff4b0'], [0.4, '#ff9a2c'], [1, '#c8300c']) : rad(c, 0, 0, 0, 0, 0, 7.4, [0, '#f4ffff'], [0.4, '#7ee0f0'], [1, '#2a90c0'])); }), q.x, q.y);
@@ -183,7 +184,7 @@
   }
 
   // ======== Objekte: Fuß bei (0, 0); Rückgabe = Höhe ========
-  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss, ruins: ROCK.warm }, GR = { route: 1, forest: 1, pyramid: 1 };
+  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss, ruins: ROCK.warm, castle: ROCK.grey }, GR = { route: 1, forest: 1, pyramid: 1 };
   const GOLD = ['#fff4b0', '#f0b83c', '#a06a18'], HOLZ = ['#d8a470', '#a06c44', '#5c3a34'], EISEN = ['#e4eaf8', '#8a94b4', '#444c70'];
   const still = (key, w, h, base, fn, H, sh = 10) => (g, c, o, x, y, t) => { const id = g.sim.arenaId; if (sh) shadow(c, x + sh * 0.24, y + 0.8, sh, sh * 0.34, 0.62); put(c, spr('o3' + key + (key === 'fels' || key === 'rock' || key === 'wand' ? id : ''), w, h, w / 2, h - base, k => fn(k, id, o)), x, y); return H; };
   const sway = (key, w, h, base, fn, H, sh, amp = 0.022) => (g, c, o, x, y, t) => { shadow(c, x + sh * 0.3, y + 0.8, sh, sh * 0.34, 0.66); put(c, spr('o3' + key(o, g), w, h, w / 2, h - base, k => fn(k, o, g)), x, y, 1, 1, sin(t * 1.3 + o.x) * amp * (g.windy ? 2.4 : 1)); return H; };
