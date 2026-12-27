@@ -130,7 +130,7 @@
       { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 6, sr: 32, gap: 0.14, fall: 0.45, delay: 0.5, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4, cdFix: 5, cdGrow: 1.5 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor; v162: +1 s Abklingzeit
     ],
     normal: [
-      { n: 'Sternschuss', arch: 'proj', twin: true, sure: true }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
+      { n: 'Sternschuss', arch: 'proj', twin: true, sure: true, mult: 0.8 }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 24, dur: 2.6, tick: 0.45, mult: 0.8, pull: -30, move: 25, from: 'self', delay: 0.3, vis: 'zWind' },
