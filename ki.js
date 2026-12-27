@@ -242,7 +242,7 @@
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
     }
     if (e.type === 'slot') { // Glücksautomat: schwächste Karte im Team hinein, dann alle Drehungen nutzen
-      const n = CL.SLOT_N - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×3 ohne Animation
+      const n = CL.SLOT_N - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
       if (e.ask) { const R = clone(r); CL.slotSwap(R, true); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w; return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.ask].n : 'Behält ' + CL.ITEMS[e.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig }; }
       if (e.tm) { const j = CL.idxOf(r, e.card), b = await lernen(x, e.tm, [j]); return { sel: '[data-slotrepl="' + (b && b.j != null && b.i != null ? b.i : -1) + '"]', txt: b && b.j != null ? name(x, e.card) + ' lernt ' + move(e.tm) : 'Lehnt ' + move(e.tm) + ' ab', why: '', min, eilig }; }
       if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };
@@ -254,7 +254,7 @@
       return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '9 von 10 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
-      const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×3 ohne Animation
+      const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×2 ohne Animation
       if (e.spin && e.spin.ask) { // gewonnenes Item gegen das alte?
         const l = A.find(l => l[0].id === e.spin.id); if (!l) return { sel: '[data-swap="0"]', txt: 'Behält das alte Item', why: '', min, eilig };
         const R = clone(r); CL.putItem(CL.at(R, l[1]), e.spin.item); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w;
@@ -346,8 +346,8 @@
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
     return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team], r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, [r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
-  const PAUSE = [0, 2000, 1200, 600]; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×2/×3
-  const wartezeit = p => Math.max(p.eilig && A.tempo === 3 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
+  const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
+  const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch
 
   function marke(el) { document.querySelectorAll('.kiPick').forEach(x => x !== el && x.classList.remove('kiPick')); if (el && !el.classList.contains('kiPick')) { el.classList.add('kiPick'); el.scrollIntoView({ block: 'nearest' }); } }

@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 483</p>
+  <p class="ver">Version 484</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -78,7 +78,7 @@ a{color:var(--acc)}
 .bthead b{font-size:15px}
 .bthead #btInfo{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bthead button{min-height:34px;padding:0 12px;flex:none}
-#btSpeed[aria-pressed=true],#btSpeed3[aria-pressed=true]{background:var(--acc);color:#1b1400}
+#btSpeed[aria-pressed=true],#btSpeed2[aria-pressed=true]{background:var(--acc);color:#1b1400}
 #btCanvas{display:block;width:min(100%,calc(80vh * 0.75));margin:0 auto;aspect-ratio:3/4;border-radius:10px;background:#0a0a22;border:2px solid #3a3452}
 #btCanvas[hidden]{display:none}
 #btPick h2{font-size:18px;margin:4px 0 10px}
@@ -556,7 +556,7 @@ button.mv.on{border-color:var(--acc)}
 </div></section>
 
 <section id="battle" class="screen"><div class="wrap">
-  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×2</button><button id="btSpeed3" aria-pressed="false">×3</button></div>
+  <div class="head bthead"><button id="btBack" class="ghost">Zurück</button><div class="grow"><b id="btTitle">⚔️ Kampf · Free for all</b><div id="btInfo" class="muted"></div></div><button id="btSpeed" aria-pressed="false">×1,5</button><button id="btSpeed2" aria-pressed="false">×2</button></div>
   <div id="btMode" hidden>
     <header class="top"><button type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2>Kampf</h2><div id="mdName"></div></div></header>
     <button id="mFfa" class="md"><canvas width="216" height="150" aria-hidden="true"></canvas><span><b>Free for all</b><span>Alle Karten der Session kämpfen gegeneinander, klassisch oder als Tournament.</span></span></button>
@@ -1362,7 +1362,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=27"></script>
-<script src="battle.js?v=483"></script>
+<script src="battle.js?v=484"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=481"></script>
 <script src="rad.js?v=456"></script>
@@ -1376,8 +1376,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=483"></script>
+<script src="ki.js?v=484"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=483"></script>
+<script src="app.js?v=484"></script>
 </body>
 </html>

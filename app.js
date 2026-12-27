@@ -1151,7 +1151,7 @@ $('btnActs').onclick = () => { $('actH').textContent = cur.name; $('copyBox').st
 // ---------- Kampfmodus (Free for all) ----------
 // Jede verschiedene Pokémon-Karte der Session kämpft (in gemeinsamen Sessions die aller Spieler).
 // Doppelte Karten = Level (+5 % pro Level). Besitzer = wer die Karte am häufigsten gezogen hat.
-let arena = null, btSpeed = (() => { try { return Math.min(3, Math.max(1, parseInt(localStorage.getItem(KEY + '.speed'), 10) || 1)); } catch (e) { return 1; } })();
+let arena = null, btSpeed = (() => { try { const v = parseFloat(localStorage.getItem(KEY + '.speed')) || 1; return v >= 2 ? 2 : v === 1.5 ? 1.5 : 1; } catch (e) { return 1; } })(); // Tempo 1, 1,5 oder 2 (früher bis 3, wird zu 2)
 function battleCards(s) {
   const by = new Map();
   for (const x of s.scans) {
@@ -1178,9 +1178,9 @@ function artStars(r) {
   if (/illustration|illustrazione|ilustraci/.test(r)) return 1;
   return 0;
 }
-function setSpeedBtn() { $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 2)); $('btSpeed3').setAttribute('aria-pressed', String(btSpeed === 3)); if (arena) arena.speed = btSpeed; }
-const setSpeed = v => { btSpeed = btSpeed === v ? 1 : v; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); }; // ×2 / ×3 an, nochmal tippen = normal
-$('btSpeed').onclick = () => setSpeed(2); $('btSpeed3').onclick = () => setSpeed(3);
+function setSpeedBtn() { $('btSpeed').setAttribute('aria-pressed', String(btSpeed === 1.5)); $('btSpeed2').setAttribute('aria-pressed', String(btSpeed === 2)); if (arena) arena.speed = btSpeed; }
+const setSpeed = v => { btSpeed = btSpeed === v ? 1 : v; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (e) { } setSpeedBtn(); }; // ×1,5 / ×2 an, nochmal tippen = normal
+$('btSpeed').onclick = () => setSpeed(1.5); $('btSpeed2').onclick = () => setSpeed(2);
 $('btBack').onclick = () => { if (!$('btPick').hidden) return pickStep === 'arena' ? openFfaMode() : openBattleMenu(); if (tb) return openFfaPick(); if (arena) arena.stop(); arena = null; tour = null; clActiveFor = null; clFightOn = false; renderRank(); show('rank'); };
 // Free for all: erst den Modus wählen (Klassisch oder eines der Turniere, turnier.js), dann das Stadion (Zufall zuerst)
 const lsGet = (k, d) => { try { return localStorage.getItem(KEY + k) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(KEY + k, v); } catch (e) { } };
@@ -1320,7 +1320,7 @@ const ffaPl = f => f.owner || (cur.shared ? cur.shared.me : '');
 function ffaFight(cards, opts, arenaId = ffaArenaId()) {
   const T = tour, s = T.s; T.spec = [cards, opts, arenaId]; ffaMenu(false);
   if (arena) arena.stop();
-  $('btEnd').hidden = true; $('btEnd').innerHTML = ''; $('btCanvas').hidden = false; $('btLog').hidden = $('btSpeed').hidden = $('btSpeed3').hidden = false;
+  $('btEnd').hidden = true; $('btEnd').innerHTML = ''; $('btCanvas').hidden = false; $('btLog').hidden = $('btSpeed').hidden = $('btSpeed2').hidden = false;
   const sim = new Battle.Sim(cards, Math.random, { ...opts, arena: arenaId });
   $('btTitle').textContent = sim.arena.em + ' ' + sim.arena.n;
   const no = T.cards.noImg;
@@ -1356,7 +1356,7 @@ function ffaDone(T, sm) {
   }
   battleEnd(T.s, sm);
 }
-const ffaClear = () => { ffaSel = null; if (arena) { arena.sel = null; arena.stop(); } arena = null; $('btLive').hidden = $('btSel').hidden = $('btCanvas').hidden = $('btOpt').hidden = $('btLog').hidden = $('btSpeed').hidden = $('btSpeed3').hidden = true; $('btEnd').hidden = false; window.scrollTo(0, 0); };
+const ffaClear = () => { ffaSel = null; if (arena) { arena.sel = null; arena.stop(); } arena = null; $('btLive').hidden = $('btSel').hidden = $('btCanvas').hidden = $('btOpt').hidden = $('btLog').hidden = $('btSpeed').hidden = $('btSpeed2').hidden = true; $('btEnd').hidden = false; window.scrollTo(0, 0); };
 const ffaMini = (c, w = 1) => '<span class="lvI">' + (c.img ? '<img alt="" loading="lazy" style="' + picCss(c, w) + '" src="' + esc(c.img) + '">' : '') + '</span>';
 // 50 %: Tabelle nach der Runde, darüber die Linie bis wohin es weitergeht
 function ffaCut(sm, L, n) {
@@ -1639,7 +1639,7 @@ window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() 
 function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
   $('btMode').hidden = mode !== 'menu'; $('btPick').hidden = mode !== 'pick';
   $('btTitle').textContent = mode === 'cl' ? '🃏 Cardlocke' : mode === 'ffa' || mode === 'pick' ? '⚔️ Free for all' : '⚔️ Kampf';
-  $('btSpeed').hidden = $('btSpeed3').hidden = mode === 'menu' || mode === 'pick';
+  $('btSpeed').hidden = $('btSpeed2').hidden = mode === 'menu' || mode === 'pick';
   $('battle').classList.toggle('ffa', mode === 'ffa'); $('btLive').hidden = $('btSel').hidden = $('btOpt').hidden = $('btMenu').hidden = true; ffaSel = null;
   $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btLog').hidden = false; $('btInfo').textContent = ''; hudSync();
 }
@@ -2001,7 +2001,7 @@ function clShOrden(r) {
 }
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
-  const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + btSpeed + ', antippen zum Ändern', CL_ICO.speed, '×' + btSpeed], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
+  const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
     ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
     ['foe', clDmgFoe ? 'Schaden der Gegner wird gezeigt, antippen für dein Team' : 'Schaden deines Teams wird gezeigt, antippen für die Gegner', clDmgFoe ? CL_ICO.dmgE : CL_ICO.dmgP, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'foe' && clDmgFoe ? ' on' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'foe' ? clDmgFoe : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
@@ -2330,7 +2330,7 @@ function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem n
   if (r.pack !== key) {
     if (clPopHold > Date.now()) return false;
     const n = clPackSp(r, clPoolMap(s)).length, ms = clPackMs = n ? (PACK_SP0 + n * PACK_SP + .15) * 1000 : PACK_MS;
-    r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3 ? 0 : Date.now(); clPackNo = false; save();
+    r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2 ? 0 : Date.now(); clPackNo = false; save();
     if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= ms) { k.querySelectorAll('.pkP,.pkBk,.pkD,.fx').forEach(x => x.remove()); k.querySelectorAll('.pkC,.pkF').forEach(x => { x.style.animation = 'none'; }); k.className = ''; k.parentElement.classList.remove('op'); } }, ms + 40); // fertig: Tüte, Rückseiten und Effekte weg
   }
   return !!clPackT && Date.now() - clPackT < clPackMs;
@@ -2650,11 +2650,11 @@ function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   $('clx').classList.toggle('noFx', !ok);
 }
 // Auftritt der Elite-Rivalen: läuft einmal über den ganzen Bildschirm, der Lichteffekt der Szene (evfx.js) liegt dahinter. Tippen überspringt.
-// Die Karte steht dort, wo danach die Trainerkarte liegt (--x, --y, --h). Ohne Animation: „Bewegung reduzieren“ und KI auf Tempo ×3
+// Die Karte steht dort, wo danach die Trainerkarte liegt (--x, --y, --h). Ohne Animation: „Bewegung reduzieren“ und KI auf Tempo ×2
 let clElT = 0, clElN = 0;
 function clElite(cls, html, ms) {
   const el = $('clEl'), pop = $('clPop'), evx = pop.querySelector('.evx'), hero = pop.querySelector('.evHero'), X = $('clx').getBoundingClientRect();
-  if (!evx || !hero || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3) return;
+  if (!evx || !hero || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return;
   const h = hero.getBoundingClientRect(), c = hero.querySelector('.evCard')?.offsetHeight || h.height * 0.9, n = ++clElN, set = (k, v) => el.style.setProperty(k, Math.round(v) + 'px');
   set('--x', h.left + h.width / 2 - X.left); set('--y', h.top + h.height / 2 - X.top); set('--h', c); set('--b', h.bottom - X.top); set('--r', h.right - X.left);
   el.className = cls; el.innerHTML = html; el.hidden = false; $('clx').classList.add('elOn'); clearTimeout(clElT);
@@ -2720,7 +2720,7 @@ function clJackpot(s, r, P, e, pic) {
 $('clJp').onclick = () => { if (Date.now() < clSlotBis - Jackpot.ms + 900) return; Jackpot.stop(); }; // Tippen überspringt, aber nicht versehentlich sofort
 function clSlotScene(s, r, P, e) {
   const N = CL.SLOT_N, left = N - (e.n || 0), idx = e.card ? CL.idxOf(r, e.card) : null; if (e.card && idx == null) { e.card = null; }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3, sp = e.spin, now = !!sp && !e.spinShown && !still, info = '<button id="clSlotInfo">Symbole</button>', quit = '<button id="clNo">Aufhören</button>';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2, sp = e.spin, now = !!sp && !e.spinShown && !still, info = '<button id="clSlotInfo">Symbole</button>', quit = '<button id="clNo">Aufhören</button>';
   const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + '</span>';
   if (e.wahl || !e.card && !sp) { // Karte wählen
     const M = clSlotMachine(s, r, P, { ...e, spin: null, g: e.spin?.g || e.g }, false);
@@ -2746,7 +2746,7 @@ function clSlotScene(s, r, P, e) {
   return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"');
 }
 // Glücksrad (v456): Karte wählen, sie kommt in die Nabe, dann drehen (Knopf oder Wisch). Zeichnung, Winkel und Bewegung: rad.js
-const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 3; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
+const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
 const clRadPic = (c, l) => clImg({ ...c, img: Bilder.gross(c?.img || '') }, l?.shiny, false, l?.animatic), clRadNabe = c => c?.img ? '<img alt="" style="' + picCss(c, 1) + '" src="' + esc(c.img) + '">' : ClArt.ball();
 function clRadScene(s, r, P, e) {
   const col = '#ffd84a', no = '<button id="clNo">Nicht drehen</button>', sp = e.spin;
@@ -3166,7 +3166,7 @@ $('clx').addEventListener('click', e => {
   }
   if (bar) {
     const k = bar.dataset.bar;
-    if (k === 'speed') { btSpeed = btSpeed % 3 + 1; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (er) { } if (arena && !arena.opts.idle) arena.speed = btSpeed; return clBar(); }
+    if (k === 'speed') { btSpeed = btSpeed === 1 ? 1.5 : btSpeed === 1.5 ? 2 : 1; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (er) { } if (arena && !arena.opts.idle) arena.speed = btSpeed; return clBar(); }
     if (k === 'foe') { clDmgFoe = !clDmgFoe; try { localStorage.setItem(KEY + '.dmgFoe', clDmgFoe ? '1' : '0'); } catch (er) { } clBar(); clDmgDraw(); if (clSheet?.k === 'dmg') clSheetDraw(); return; }
     return clSheetToggle(k);
   }
