@@ -277,7 +277,7 @@
   // leap: Angreifer springt aufs Ziel · Optik angelehnt an Pixel-Effektpakete (Slashes, Impacts, Staub) von itch.io
   const SIG = {
     fireMane: { k: 'fire', n: 'Flammenmähne', arch: 'zone', attach: true, aura: true, range: 60, r: 25, dur: 5, tick: 0.5, perTick: true, mult: 0.3, burnAlways: true, typeP: 0, swift: 1.6, delay: 0.25, from: 'self', vis: 'zMane', cdFix: 9.6 }, // v383: Flammen hängen 5 s am Körper (r im Spiel 27,5 = halbe Kartenbreite + 10), alle 0,5 s 30 % und Verbrennung für alle Berührten; die andere Attacke läuft weiter
-    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 2.0, from: 'self', r: 22, vis: 'blazeBig', cdMul: 2.72, cdAdd: 0.5, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
+    blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 1.5, from: 'self', r: 22, vis: 'blazeBig', cdFix: 7.2, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
     phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
     // v304: 3 Wasserbälle nacheinander, vor jedem 0,5 s aufladen; jeder platzt am ersten Gegner oder Gegenstand (touch: Größe des Balls = 66 % vom Spukball)
     hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'sphere', salvo: 3, water: true, touch: 10, range: 200, r: 10.9, delay: 0.5, speed: 170, mult: 0.75, flat: true, knock: 12, vis: 'waterPop', shake: 0.12, cdFix: 6 },
@@ -498,7 +498,7 @@
   const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
   // v390: Zufalls-Effekte treten zu 33 % ein; Pflanze, Metall und Fee wirken bei jedem Treffer (dafür schwächer)
-  const TYPE_P = 0.33, TYPE_ALWAYS = { grass: 1, metal: 1, fairy: 1 }, GRASS_HEAL = 0.1, GRASS_P1 = 0.15, FAIRY_HEAL = 0.05, STEEL_CUT = 0.3, STEEL_M1 = 0.45, STEEL_ADD = true, STEEL_START = true, BURN_T = 3.05; // seit dem Skilltree: Metall startet mit Stahlpanzer (−30 %), Schild und Stahlpanzer addieren sich, Verbrennung 3 s
+  const TYPE_P = 0.33, TYPE_ALWAYS = { grass: 1, metal: 1, fairy: 1 }, GRASS_HEAL = 0.1, GRASS_P1 = 0.15, FAIRY_HEAL = 0.05, STEEL_CUT = 0.3, STEEL_M1 = 0.45, STEEL_ADD = true, STEEL_START = true, BURN_T = 3.05, BLAZE_GAP = 1.5; // seit dem Skilltree: Metall startet mit Stahlpanzer (−30 %), Schild und Stahlpanzer addieren sich, Verbrennung 3 s
   const typeChance = (k, p) => p === 0 ? 0 : TYPE_ALWAYS[k] ? 1 : p ?? TYPE_P; // p: eigene Chance einer Attacke (z. B. Glut 50 %, 0 = kein Typ-Effekt)
   // Wow-Ebene: welche Attacken die große Inszenierung bekommen (Stufe 5, Seelenketten, Lodern, Psychohammer)
   const CALM = new Set(['Drachenzorn']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
@@ -2343,18 +2343,19 @@
           if (!hits) this.events.push({ e: 'miss', a, b, k: a.k, x, y, t, quiet: true });
           break;
         }
-        case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (220 %, Verbrennung endet)
-          const lit = new Set(this.foesOf(a).filter(f => f.st.burn && f.st.burn.until > t)); // vorher festhalten: überspringendes Feuer (Feuerspucker) zählt erst beim nächsten Lodern
+        case 'blaze': { // Lodern: alle Gegner im Spiel brennen; wer schon brennt, lodert aus (burst, Verbrennung endet)
+          const lit = new Set(this.foesOf(a).filter(f => f.st.burn && f.st.burn.until > t && !(t - f.st.burn.lodern < BLAZE_GAP))); // vorher festhalten: überspringendes Feuer (Feuerspucker) zählt erst beim nächsten Lodern
           for (const f of this.foesOf(a)) {
             if (lit.has(f)) {
               this.events.push({ e: 'strike', def: d, vis: 'blazeBig', f, k: a.k, x: f.x, y: f.y, r: 14, t, big: true, shake: d.shake, flash: d.flash });
               this.hitUnit(a, f, a.dmg * d.burst, d, { fx: 0 }); f.st.burn = null; // erst danach löschen, damit das Feuer bei einem K.o. überspringen kann
             } else {
-              this.burnUp(f, a);
+              const seit = f.st.burn && t - f.st.burn.lodern < BLAZE_GAP ? f.st.burn.lodern : t; this.burnUp(f, a); if (f.st.burn) f.st.burn.lodern = seit; // frisch von Lodern entzündet: ein zweites Lodern kurz danach lässt nicht sofort auslodern
               this.events.push({ e: 'strike', def: d, vis: 'blazeSmall', f, k: a.k, x: f.x, y: f.y, r: 8, t, small: true });
             }
             hits++;
           }
+          for (const f of lit) f.st.burn = null; // auch wenn in diesem Moment Feuer von einem anderen übergesprungen ist
           break;
         }
         case 'sphere': { // Aurasphäre losschicken: Richtung zum Ziel (oder nächsten Gegner) in diesem Moment
