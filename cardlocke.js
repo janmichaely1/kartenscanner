@@ -673,6 +673,20 @@
     }
     return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr, liga };
   }
+  // Kampf abgebrochen (App geschlossen oder Cardlocke verlassen, v482): run.live steht vom Kampfstart bis zum Ergebnis im Spielstand. Bleibt es stehen, verlieren Team und Pokéball
+  // je 1 Level (nie unter 1), jedes Mal. Danach kommt derselbe Kampf mit denselben Gegnern (run.foes). Nuzlocke: Wer schon gefallen war, bleibt tot
+  const fightLive = (run, foes, n) => { run.foes = foes.map(e => ({ ...e })); run.live = { n, ko: [] }; };
+  const fightDone = run => { delete run.live; delete run.foes; };
+  function abortFight(run) {
+    const L = run.live; if (!L) return null; delete run.live;
+    const ko = new Set(run.mode === 'nuzlocke' ? L.ko : []);
+    if (ko.size && ko.size >= L.n && !run.rival && !run.rocket) { fightDone(run); run.phase = 'over'; return { over: true, dead: [], down: 0 }; } // alle Kämpfer waren schon gefallen: Der Kampf war verloren
+    run.team = run.team.filter(m => !ko.has(m.id)); if (run.bank) run.bank = run.bank.filter(m => !ko.has(m.id));
+    if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
+    let down = 0; for (const m of [...run.team, ...(run.bank || [])]) if (m.level > 1) { m.level--; down++; }
+    if (!run.team.length) { run.rival = run.rocket = null; delete run.foes; run.phase = 'pick'; } // Rivale oder Team Rocket hat alle besiegt: erst neue Karte wählen
+    return { over: false, dead: [...ko], down };
+  }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
     const since = run.arenaSince || 0;
@@ -1212,7 +1226,7 @@
     LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, chooseBoost, useCandy, useTm, chooseArena, energyBoost, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
-    newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, afterWin, afterLoss, endEvent,
+    newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

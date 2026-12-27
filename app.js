@@ -2431,6 +2431,7 @@ function clRender() {
     const q = clLoadProg && clLoadProg.n ? Math.round(clLoadProg.d / clLoadProg.n * 100) : 0;
     return clPopSet('<h3>Karten werden geladen</h3><span class="prog"><i style="width:' + q + '%"></i></span><p class="muted" style="text-align:center">' + esc(clLoadInfo || 'Lade Kartenwerte …') + '</p>');
   }
+  if (r.live) { clAbbruch(s); return clRender(); } // erst hier: Namen und Kartenwerte sind jetzt da
   if (r.learnQ?.length && r.phase !== 'over' && !(['event', 'pick'].includes(r.phase) && ['slot', 'wheel'].includes(r.event?.type))) return clLearnPop(s, r, P); // neue Attacke zuerst
   if (r.phase === 'pick') {
     if (r.leg && !(r.offer || []).every(o => P[o.id])) { CL.backLegend(r); save(); return clRender(); }
@@ -2874,7 +2875,7 @@ function clStartFight() {
   const du = CL.duel(r);
   if (du && !CL.gymReady(r)) return clRender();
   const own = clOwnCards(r, P, du ? du.pick.map(id => [...r.team, ...(r.bank || [])].find(m => m.id === id)).filter(Boolean) : null);
-  const foes = clFoeMk(r, P, CL.enemies(r, clRanked, Math.random));
+  const list = r.foes?.length && r.foes.every(e => P[e.id]) ? r.foes : CL.enemies(r, clRanked, Math.random), foes = clFoeMk(r, P, list); // nach einem Abbruch dieselben Gegner
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
@@ -2889,12 +2890,21 @@ function clStartFight() {
     onFrame: clFrame,
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
-      if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') clDead.add(ev.b.cid); clLog('💔 ' + txt, 'hurt'); } else clLog(txt, 'ko');
+      if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); } else clLog(txt, 'ko');
     },
     ghosts: r.mode === 'nuzlocke',
-    onEnd(sm) { if (cur === s && clActiveFor === s) clFightEnd(s, sm); }
+    onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
   });
   arena.speed = btSpeed; window.__lastSpeed = btSpeed; arena.start(); clBackdrop();
+  CL.fightLive(r, list, own.length); save(); // läuft: Wer jetzt schließt, zahlt beim nächsten Öffnen (clAbbruch)
+}
+function clAbbruch(s) { // der letzte Kampf wurde nicht zu Ende gespielt
+  const r = s.cardlocke, P = clPoolMap(s), stage = r.stage, L = r.live, tot = r.mode === 'nuzlocke' ? [...new Set(L.ko)] : [], names = tot.map(id => P[id]?.name).filter(Boolean);
+  if (tot.length < L.n || r.rival || r.rocket) halleTot(s, tot, stage); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
+  const a = CL.abortFight(r); if (r.phase === 'over') r.ende = Date.now();
+  const t = a.over ? 'Der Run ist vorbei' : a.down ? 'Alle verlieren 1 Level' : 'Level 1 geht nicht tiefer';
+  clMsg = { cls: 'lose', html: '<b>Kampf abgebrochen.</b><br>' + (a.over ? 'Alle deine Kämpfer waren schon besiegt. Der Run ist vorbei.' : t + (a.down ? ', auch im Pokéball.' : '.')) + (!a.over && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
+  clBanner('Abgebrochen', t, 'lose'); halleMerken(s); save();
 }
 function clShare(r, stage, P) { // EP-Teiler nach jedem Kampf: Zeile für die Meldung
   const g = CL.shareXp(r, stage); return g ? '<br>▲ EP-Teiler: ' + esc(P[g.id]?.name || '') + ' +' + g.n + '\u00a0EP' + (g.up ? ', jetzt Lv\u00a0' + g.level : '') + '.' : '';
@@ -2912,7 +2922,7 @@ function clLigaTxt(l, g, t, r) { // Sieg gegen Arenaleiter, Top 4 oder Champion:
   return '👑 Du hast den Champion besiegt!' + (CL.trainerOf(r) ? ' ' + esc(CL.trainerOf(r).n) + ' hat jetzt <b>Expertenlevel ' + clExpert(r.trainer) + '</b>.' : '') + ' Deine Schatulle ist wieder leer, neue Arenaleiter warten.';
 }
 function clFightEnd(s, sm) {
-  const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); // Zeichenschleife beenden
+  const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); CL.fightDone(r); // Zeichenschleife beenden, Kampf ist regulär zu Ende
   const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
   tUp += clTonicEnd(r, sm, clPoolMap(s)); if (sm.winTeam === 'p') CL.snatch(r, clRanked, Math.random); // Superball: solange das Team des Trainers noch feststeht
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
@@ -3121,7 +3131,7 @@ $('clSheet').onclick = e => {
   if (d.bankinfo != null) { clSheet = { k: 'bcard', j: +d.bankinfo }; clMvOpen = null; clSheetDraw(); return clBar(); } // Pokéball-Karte: alle Infos
   if (d.bar === 'bank') { clSheet = { k: 'bank' }; clMvOpen = null; clSheetDraw(); return clBar(); }
   if (d.fs) { clFs(!clFsEl()); return; }
-  if (d.exit) return clExit();
+  if (d.exit) { if (clFightOn && !confirm('Den Kampf abbrechen? Alle deine Pokémon verlieren 1 Level' + (r?.mode === 'nuzlocke' ? ', und wer schon besiegt ist, bleibt tot.' : '.') + ' Danach kommt derselbe Kampf noch einmal.')) return; return clExit(); }
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
     halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = clSwapAsk = clRel = null; clNew = null; clTrackInit = false; save(); return clRender();
