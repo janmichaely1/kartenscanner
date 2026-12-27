@@ -1773,7 +1773,7 @@ const clMvBtn = (m, key) => '<button class="mv' + (clMvOpen === key ? ' on' : ''
 const clMvInfo = (m, mew) => '<ul class="mvInfo"><li><b>' + esc(m.def.n) + '</b> · ' + esc(KEY_DE[m.k] || m.k) + ' · Abklingzeit ' + m.cd.toFixed(1) + ' s</li>' +
 Battle.describe(m.def).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 // Abklingzeit einer Attacke ohne bestimmte Karte (Rückzug 2), schon mit allen Aufschlägen
-const clCdTxt = (k, def) => 'Abklingzeit ca. ' + Battle.cdFor(2.8 * (k === 'normal' ? 0.85 : 1), def, 2).toFixed(1).replace('.', ',') + ' s';
+const clCdTxt = (k, def) => 'Abklingzeit ca. ' + Battle.cdFor(Battle.CD_GRUND * (k === 'normal' ? 0.85 : 1), def, 2).toFixed(1).replace('.', ',') + ' s';
 const clMvName = mv => { const d = Battle.atk(mv.k, mv.tier, mv.v); return d ? d.n : '?'; };
 // Traineritems (bis v301 „Teambooster“): Name, Erklärung, Symbol
 const clIsPika = c => /\bpikachu\b/i.test(String(c?.en || c?.name || '')); // jede Fassung: Pikachu, Pikachu-ex, V, VMAX, Ashs Pikachu, Pikachu & Zekrom …
