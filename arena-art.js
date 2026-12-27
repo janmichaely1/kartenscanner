@@ -20,7 +20,7 @@
   const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a' };
+  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a' };
   const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
@@ -31,6 +31,8 @@
         const k = ev.kind; if (k === 'meteor') { shake(0.3, 4); glow(24, '#ff6a1f', '#fff36b', 0.45); g.decal('fire', x, y + 2, 16, 6); g.burst(x, y - 4, 34, ['#ffb02e', '#ff6a1f', '#3a1a10', '#fff36b'], 90, 0.8, 120, 2); }
         else if (k === 'icicle') { glow(15, '#9fe7ff', '#ffffff'); g.burst(x, y - 6, 26, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 70, 0.6, 130, 2); shake(0.12, 2); }
         else if (k === 'rock') { g.burst(x, y - 4, 24, ['#8a7868', '#5a4a40', '#2a211c', '#c8b8a0'], 60, 0.7, 140, 2); shake(0.18, 2); g.decal('fighting', x, y + 2, 10, 5); }
+        else if (k === 'volley' || k === 'farrow') { g.pfeile = (g.pfeile || []).filter(p => t - p.t0 < 1.6); for (let i = 0; i < (k === 'volley' ? 4 : 2); i++) g.pfeile.push({ x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 9, t0: t }); g.burst(x, y - 3, 10, k === 'farrow' ? ['#ffb02e', '#ff6a1f', '#fff36b'] : ['#d8c4a0', '#ffffff'], 40, 0.4, 60); }
+        else if (k === 'splitter') { shake(0.3, 4); smoke(g, x, y + 16, 18, ['#d8ccb8', '#a49a90']); if (H.kit.truemmer) H.kit.truemmer(g, x, y, 26, 1.5, 'holz'); }
         else if (k === 'siege') { shake(0.28, 4); glow(18, '#ffd8a0', '#ffffff', 0.3); if (H.kit.truemmer) H.kit.truemmer(g, x, y, 13, 1.2); smoke(g, x, y - 4, 16, ['#d8ccb8', '#a49a90', '#7c7684']); g.decal('fighting', x, y + 2, 12, 6); }
         else if (k === 'spore') { glow(17, '#ff7ae0', '#ffffff', 0.45); g.burst(x, y - 4, 24, ['#ffffff', '#ffc4f0', '#ff7ae0', '#a8fff0'], 55, 0.8, -10, 2); }
         else if (k === 'bolt') { g.beams = g.beams || []; g.beams.push({ x0: x + (Math.random() - 0.5) * 40, y0: g.view.y, x, y, P: EL, t0: t, dur: 0.28, bolt: true, seed: Math.random() * 99 }); glow(18, '#ffe14d', '#ffffff'); g.flashUntil = t + 0.06; g.flashCol = '#fffbe0'; g.burst(x, y - 4, 16, ['#ffe14d', '#ffffff'], 70, 0.4, 40); g.decal('electric', x, y + 2, 10, 4); }
@@ -54,7 +56,10 @@
       case 'freeze': g.burst(x, y - 4, 24, ['#ffffff', '#d4f6ff', '#9fe7ff'], 40, 0.6, 0); g.num(x, y - 20, 'GEFROREN', '#d4f6ff'); break;
       case 'charge': glow(26, '#ffe14d', '#ffffff'); g.num(x, y - 20, 'UNTER STROM!', '#ffe14d'); break;
       case 'gas': shake(0.3, 3); glow(34, '#a8e04a', '#fff36b', 0.5); g.burst(x, y - 6, 46, ['#c8f04a', '#ffb02e', '#ff6a1f', '#4a6a2a'], 90, 0.8, 20, 2); g.num(x, y - 26, 'GASEXPLOSION!', '#c8f04a'); break;
-      case 'gate': shake(0.3, ev.on ? 4 : 2); if (ev.on) { g.num(108, 206, 'FALLGITTER!', '#ffb04a'); for (const v of [156, 285]) g.burst(108, v, 18, ['#ffe9a0', '#aab2c8', '#d8c4a0'], 60, 0.5, 60, 2); } break;
+      case 'gate': shake(0.3, ev.on ? 4 : 2); if (ev.on) { g.num(108, 206, 'FALLGITTER!', '#ffb04a'); for (const v of [131]) g.burst(108, v, 18, ['#ffe9a0', '#aab2c8', '#d8c4a0'], 60, 0.5, 60, 2); } break;
+      case 'anvil': glow(24, '#ff9a3c', '#fff36b', 0.5); g.burst(x, y - 12, 30, ['#fff36b', '#ffb02e', '#ffffff'], 80, 0.5, 90, 2); g.num(x, y - 30, 'GLÜHT!', '#ffb04a'); break;
+      case 'alarm': shake(0.14, 2); glow(26, '#ffe89a', '#ffffff', 0.45); g.num(x, y - 34, 'ALARM!', '#ffd95a'); break;
+      case 'ramhit': shake(0.5, 6); g.ramT = t; smoke(g, 92, y - 6, 14, ['#d8ccb8', '#a49a90']); smoke(g, 124, y - 6, 14, ['#d8ccb8', '#a49a90']); g.burst(108, y - 14, 30, ['#d8a470', '#ffe9a0', '#a49a90'], 80, 0.6, 90, 2); g.num(108, y - 34, 'RUMMS!', '#ffcc33'); break;
       case 'pitch': shake(0.2, 3); g.burst(x, y - 4, 26, ['#1c1420', '#4a3a44', '#ff9a3c'], 60, 0.6, 90, 2); g.num(x, y - 22, 'PECH!', '#ffb04a'); break;
       case 'flag': glow(30, '#ffe89a', '#ffffff', 0.6); g.burst(x, y - 30, 30, ['#ffe89a', '#ffffff', '#8ab0ff'], 56, 0.8, 20, 2); g.num(x, y - 62, 'SCHILD!', '#cfe0ff'); break;
       case 'rubble': shake(0.22, 3); if (H.kit.truemmer) H.kit.truemmer(g, x, y, ev.r > 11 ? 24 : 15, ev.r > 11 ? 1.3 : 1); smoke(g, x, y - 4, 16, ['#f0dcb8', '#c8a884', '#a08070']); break;
