@@ -200,7 +200,10 @@
       const { x, y, r, s } = e, h = sin(cl(q / 0.75) * PI), a = cl((1 - q) / 0.3); al(c, a, () => { for (const k of [1, 0.6]) ring(c, x, y + 1, r * (0.5 + q * 1.1) * k, r * 0.42 * (0.5 + q * 1.1) * k, 'rgba(255,255,255,0.8)', 1.2); for (const [w, hk, col] of [[1, 1, '#1674b4'], [0.78, 0.86, '#38bcd6'], [0.46, 0.62, '#d8fff6']]) for (let i = 0; i < 9; i++) { const u = i / 8 * 2 - 1, H1 = r * (1.75 - abs(u) * 0.85) * (0.7 + h1(i, s) * 0.5) * h * hk, bx = x + u * r * 0.72, tx = bx + u * r * 0.55; c.fillStyle = col; c.beginPath(); c.moveTo(bx - r * 0.2 * w, y + 1.4); c.quadraticCurveTo(bx - r * 0.1 * w + u * 2, y - H1 * 0.5, tx, y - H1); c.quadraticCurveTo(bx + r * 0.16 * w + u * 2, y - H1 * 0.45, bx + r * 0.2 * w, y + 1.4); c.fill(); } oval(c, x, y + 1.4, r * 0.95, r * 0.3, 'rgba(216,255,246,0.9)'); });
       if (q > 0.06) for (let i = 0; i < 9; i++) { const u = h1(i, s + 5) * 2 - 1, p = cl((q - 0.06) * 1.2), z = r * (2.2 + h1(i, s) * 1.6) * p * (1 - p) * 2.2, w = (0.9 + h1(i, s + 2)) * (1 - p); if (w > 0.2) { oval(c, x + u * r * (0.4 + p * 1.7), y - z, w + 0.5, w * 1.25 + 0.5, '#1f8fc4'); oval(c, x + u * r * (0.4 + p * 1.7), y - z, w, w * 1.25, '#e4fffa'); } }
     },
-    staub(c, e, q) { const { x, y, r, s } = e, L = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + s, d = r * (0.3 + 0.95 * ease(q)); L.push([x + cos(a) * d, y - 2 + sin(a) * d * 0.5 - q * 6 * h1(i, s), r * 0.4 * (1 - q) * (0.7 + h1(i, s + 2) * 0.6)]); } al(c, cl(1.6 - q * 1.5), () => ballen(c, L, STAUB)); },
+    staub(c, e, q) { // flache Staubwolke: Ballen verschmelzen, werden breiter und durchsichtig
+      const { x, y, r, s } = e, L = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s, d = r * (0.25 + 0.8 * ease(q)), bx = x + cos(a) * d, by = y - 2 + sin(a) * d * 0.42 - q * 8 * h1(i, s), R1 = r * (0.46 + 0.16 * q) * (0.75 + h1(i, s + 2) * 0.5) * (1 - q * q * 0.5); L.push([bx, by, R1], [bx + cos(a + 1.4) * R1 * 0.8, by - R1 * 0.34, R1 * 0.62], [bx - cos(a) * R1 * 0.7, by + R1 * 0.2, R1 * 0.56]); }
+      al(c, 0.86 * cl(1.15 - q * 1.2), () => { for (const [k, dx, dy, col] of [[1.08, 0, 0.1, '#c8955c'], [1, 0, 0, '#ecc88e'], [0.66, -0.12, -0.2, '#fbe6ba']]) for (const [u, v, w] of L) oval(c, u + dx * w, v + dy * w, w * k, w * k * 0.72, col); });
+    },
     sand(c, e, q) { const { x, y, r, s } = e, h = sin(cl(q / 0.8) * PI); al(c, cl((1 - q) / 0.3), () => { for (const [w, hk, col] of [[1, 1, STAUB[0]], [0.7, 0.8, STAUB[1]], [0.38, 0.56, STAUB[3]]]) for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1, H1 = r * (1.4 - abs(u) * 0.6) * (0.6 + h1(i, s) * 0.6) * h * hk, bx = x + u * r * 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(bx - r * 0.18 * w, y + 1); c.quadraticCurveTo(bx + u * 2, y - H1 * 0.5, bx + u * r * 0.5, y - H1); c.quadraticCurveTo(bx + r * 0.16 * w + u * 2, y - H1 * 0.4, bx + r * 0.18 * w, y + 1); c.fill(); } }); }
   };
   const fx = (g, k, x, y, r, vor = 0) => { const L = g.wfx = (g.wfx || []).filter(e => g.sim.t - e.t0 < FXD[e.k] && g.sim.t >= e.t0 - 1); if (L.length < 44) L.push({ k, x, y, r, s: rnd() * 6, t0: g.sim.t + vor }); };
@@ -213,7 +216,7 @@
       case 'slam': wackel(g, 0.3, 5); for (let i = 0; i < 6; i++) { const u = x - 6 - i * (x + 40) / 6; fx(g, 'sand', u, y + (i % 2 ? 4 : -3), 10 - i * 0.5, i * 0.02); } fx(g, 'staub', x - 6, y + 2, 17); fx(g, 'krone', -50, y + 6, 17); return true;
       case 'land': case 'drop': fx(g, 'staub', x, y + 2, 12); wackel(g, 0.12, 2); return true;
       case 'douse': fx(g, 'krone', x, y, 8); return true;
-      case 'break': if (ev.kind === 'rock') return false; fx(g, 'staub', x, y + 2, ev.kind === 'boat' ? 18 : 13); return true;
+      case 'break': if (ev.boom) return true; /* die Explosion übernimmt */ if (ev.kind === 'rock') return false; fx(g, 'staub', x, y + 2, ev.kind === 'boat' ? 18 : 13); return true;
       case 'treeland': wackel(g, 0.25, 4); for (const u of [-17, 0, 17]) fx(g, 'staub', x + u, y + 3, 11); return true;
     } return false;
   };

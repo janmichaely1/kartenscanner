@@ -610,7 +610,7 @@
     if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
     if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
-    if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : '') + ': blockt den nächsten Angriff ganz, platzt dann (50 % Schaden in der Nähe)');
+    if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : '') + ': blockt ' + (d.bubbleN > 1 ? 'die nächsten ' + d.bubbleN + ' Angriffe' : 'den nächsten Angriff') + ' ganz, platzt dann (50 % Schaden in der Nähe)');
     if (d.charm) out.push(pct(d.charm) + ' Chance je Gegner: verwirrt und lähmt');
     if (d.luck) out.push('Eigene Pokémon darin (auch du): +' + pct(d.luck) + ' Chance auf Volltreffer');
     if (d.gloom) out.push('Breitet sich in ' + num(d.grow) + ' s bis zum Rand aus', 'Alle Finsternis-Pokémon darin: +' + pct(d.gloom) + ' Schaden und ' + pct(d.gloomEvade) + ' Chance, Treffern auszuweichen');
@@ -826,6 +826,7 @@
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
     if (c.knockUp && hasKnock(d)) d = { ...d, trDmg: c.knockUp.dmg };
+    if (c.bubbleN && d.bubble) d = { ...d, bubbleN: c.bubbleN }; // Rocko: Projektilschild hält mehr Angriffe aus
     if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: d.stunFor && c.trapUp.stun }; // Koga
     return d;
   }
@@ -837,6 +838,7 @@
     'litwick lampent chandelure golett golurk phantump trevenant pumpkaboo gourgeist honedge doublade aegislash hoopa sandygast palossand mimikyu dhelmise lunala marshadow decidueye blacephalon sinistea polteageist cursola ' +
     'dreepy drakloak dragapult spectrier shedinja basculegion annihilape greavard houndstone skeledirge gimmighoul gholdengo bramblin brambleghast ceruledge poltchageist sinistcha').split(' '));
   const isGhost = c => { const n = String((c && (c.en || c.name)) || '').toLowerCase(); return /flutter mane/.test(n) || n.split(/[^a-zé]+/).some(w => GHOSTS.has(w)); };
+  const hasBubble = c => { const k = kindOf(c); return pairOf(c, k).findIndex(m => { const d = atk(k, m.tier, m.v); return !!d && !!d.bubble; }); }; // Rocko: Platz der Attacke mit Projektilschild, sonst −1
   const hasTrap = c => { const k = kindOf(c); return pairOf(c, k).findIndex(m => { const d = atk(k, m.tier, m.v); return !!d && d.arch === 'trap'; }); }; // Platz der Fallen-Attacke unter den zwei eigenen, sonst −1
   // Stärkere Fassungen nur für zwei Elite-Rivalen (Wunsch des Nutzers): Feld up an der gelernten Attacke, die normale Attacke bleibt unverändert
   const BOSS_UP = {
@@ -1010,7 +1012,7 @@
           const tower = o.kind === 'tower', dir = o.dir = tower && a && Math.abs(o.x - a.x) > 0.5 ? Math.sign(o.x - a.x) : this.rnd() < 0.5 ? -1 : 1; // Glockenturm: kippt vom Angreifer weg
           this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
           this.pending.push({ treeHit: true, at: this.t + (tower ? TOWER_FALL : TREE_FALL), x: o.x, y: o.y, dir, tower, stone: tower || o.kind === 'pillar' || o.kind === 'knight', ice: o.kind === 'icepil', len: o.kind === 'mast' ? 50 : TREE_LEN, wood: o.kind === 'mast', shroom: o.kind === 'gshroom' });
-        } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t });
+        } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t, boom: !!o.boom });
         if (this.env) this.env.broken(o, a, k);
       }
     }
@@ -1163,7 +1165,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1176,6 +1178,7 @@
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
+        if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
         if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
@@ -1754,8 +1757,8 @@
       if (d.rage) a.rageN = (a.rageN || 0) + 1; // Drachenzorn: zählt Einsätze in diesem Kampf
       if (d.evade) a.st.evade = { until: t + delay + d.evade, p: d.evadeP || 0.5 }; // Trugbild: weicht während und kurz nach dem Einsatz oft aus // Klingenwurf: kurz doppelt so schnell
       if (d.fort) { a.mir = { t0: t, until: t + d.fort.dur, r: d.fort.rad, d: d.fort, n: d.fort.n }; this.events.push({ e: 'fortStart', f: a, t }); } // Eisenfestung: wie die Spiegelblase, aber ohne Platzen
-      if (d.bubble) { a.st.bubble = t + d.bubble; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild
-      if (d.bubbleAlly && this.sides) { const al = this.alive().filter(f => f !== a && f.team === a.team); if (al.length) { const f = al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m); f.st.bubble = Math.max(f.st.bubble || 0, t + d.bubble); this.events.push({ e: 'bubble', f, t }); } } // Glitzerblase
+      if (d.bubble) { a.st.bubble = t + d.bubble; a.st.bubN = d.bubbleN || 1; this.events.push({ e: 'bubble', f: a, t }); } // Projektilschild · bubN: so viele Angriffe hält er noch (Rocko: 2)
+      if (d.bubbleAlly && this.sides) { const al = this.alive().filter(f => f !== a && f.team === a.team); if (al.length) { const f = al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m); f.st.bubN = Math.max(f.st.bubble > t ? f.st.bubN || 1 : 1, d.bubbleN || 1); f.st.bubble = Math.max(f.st.bubble || 0, t + d.bubble); this.events.push({ e: 'bubble', f, t }); } } // Glitzerblase
       if (d.wash) { a.st.burn = null; this.heal(a, Math.round(a.maxHp * d.wash)); } // Blasenschild
       let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * Math.PI + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
@@ -1950,6 +1953,7 @@
       if (!b.alive || b.sh) return 0;
       const t = this.t, rnd = this.rnd;
       if (!o.self && !o.pop && a !== b && b.st.bubble > t) { // Projektilschild blockt den Angriff ganz und platzt
+        if (b.st.bubN > 1) { b.st.bubN--; this.events.push({ e: 'bubHit', f: b, t }); return 0; } // Rocko: hält noch
         b.st.bubble = 0; this.events.push({ e: 'pop', f: b, t, x: b.x, y: b.y });
         for (const f of this.foesOf(b)) if (ell(f.x, f.y, b.x, b.y) <= POP_R) this.hitUnit(b, f, b.dmg * POP_MUL, { k: b.k, tier: 1 }, { pop: true, small: true, area: true });
         return 0;
@@ -1977,6 +1981,7 @@
       if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
       if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
+      if (!o.self && a.lastOn) d *= 1 + a.lastUp; // Bromley: letztes stehendes Pokémon
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (o.fix > d) { d = o.fix; crit = true; } // Bärenfalle: fester Anteil der max. KP
       if (def.ringCut) d *= def.ringCut; // Feenringe um den Angreifer
@@ -2724,7 +2729,7 @@
           const FX = root.ArenaHD.kit.FX[this.sim.arenaId]; if (!(FX && FX(this, { v: 'treeland', x: ev.x, y: ev.y }))) this.burst(ev.x, ev.y - 2, 22, ev.wood ? ['#c8a884', '#8a6a54', '#f0e4cc', '#d2a672'] : ev.ice ? ['#ffffff', '#d4f2ff', '#8cccf0', '#3a86bc'] : ev.stone ? ['#b89a6a', '#d8c08a', '#8a7048', '#c8b890'] : ev.shroom ? ['#ffb0ec', '#ffe6ac', '#a8fff0', '#c89aff'] : ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;
         } else if (ev.e === 'break') { // Hindernis zerbricht
           const cols = { tree: ['#2a6e24', '#5a3a1c', '#5aaa3a'], basalt: ['#3a3436', '#c8401a', '#1e1a1c'], statue: ['#9a92a0', '#6a6270', '#b8b0c0'], pillar: ['#b89a6a', '#d8c08a', '#8a7048'], crystal: ['#9fe7ff', '#e6f8ff', '#3a8ab8'], pine: ['#1f4a3e', '#f4f8ff', '#4a2e1e'], snowman: ['#ffffff', '#dfe8f4', '#ff8a2a'], lantern: ['#ffd04d', '#3a2a1a', '#ff9a3c'], grave: ['#4a4a56', '#6a6a78', '#2a2a34'], chest: ['#8a5a2a', '#ffd04d', '#5a3a1a'], barrel: ['#7a4e26', '#ff8a2a', '#3a2410'], bush: ['#2a7a2c', '#4aa03a', '#164a1a'], berrybush: ['#2a7a2c', '#ff4a5a', '#164a1a'], boulder: ['#6a5a4c', '#8a7864', '#2a221c'], rock: ['#6a6a76', '#a8a8b4', '#3a3a44'], sign: ['#c89858', '#5a3a1e', '#e0b878'], wall: ['#e8cfa4', '#b08a64', '#6c4e42', '#a8a860'], twall: ['#e8cfa4', '#b08a64', '#6c4e42'], cart: ['#c08a5c', '#8e5e3c', '#5c3a30'], hay: ['#ffe48a', '#e0b040', '#a87424'], dummy: ['#ffe48a', '#d09a4a', '#8e5e3c'], rack: ['#c08a5c', '#dfe6f4', '#8e5e3c'], crate: ['#d8a470', '#a06c44', '#5c3a34'], kettle: ['#2a2430', '#5a5468', '#ff9a3c'], stall: ['#3a6ad0', '#f4f0e4', '#d8a470'], barr: ['#d8a470', '#a06c44', '#5c3a34'], sacks: ['#e8d4a8', '#c8a878', '#f4e6c8'], pot: ['#d88a5a', '#a85a38', '#f0b88a'], armory: ['#8a94b4', '#d8a470', '#ffd95a'], firecr: ['#ff6a1f', '#ffe36b', '#a8240f'], icecr: ['#9fe7ff', '#ffffff', '#3a8ab8'], icepil: ['#ffffff', '#bfe6fa', '#6ab0dc'], cargo: ['#d8a470', '#a06c44', '#5c3a34'], ribs: ['#c8a884', '#8a6a54', '#4a3430'], mast: ['#c8a884', '#8a6a54', '#f0e4cc'], boat: ['#c87a54', '#e8d8b8', '#5c3a34'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], icespk: ['#ffffff', '#bfe6fa', '#4a90c4'], iceblk: ['#ffffff', '#d4f2ff', '#8cccf0'], frock: ['#ffffff', '#bfe6fa', '#7a8cac'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], boomcr: ['#ffe14d', '#ffffff', '#a87a10'], mirror: ['#8ad0f4', '#ffffff', '#ffd04d'], coil: ['#e8963a', '#7ad0ff', '#4a4a5a'], toxic: ['#a84ad8', '#4a9a44', '#c8f04a'], vine: ['#3a9a3a', '#7ad85a', '#5a3e22'], clam: ['#f0b0dc', '#b86aa8', '#ffffff'], stalag: ['#6a564c', '#8e7868', '#2a201c'], magnet: ['#32323e', '#c83a3a', '#3a6ae0'], rootgate: ['#7a5434', '#3a8a30', '#5e4c40'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], puff: ['#ffc4ec', '#fff4fc', '#d070c0'], snapper: ['#ff5a94', '#4cc084', '#ffe89a'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] }[ev.kind] || ['#888', '#aaa', '#555'];
-          const FX = root.ArenaHD.kit.FX[this.sim.arenaId]; if (!(FX && FX(this, { v: 'break', x: ev.x, y: ev.y, kind: ev.kind }))) this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); if (['hay', 'dummy', 'rack', 'crate', 'stall', 'barr', 'cargo', 'ribs', 'boat', 'cabin'].includes(ev.kind) && root.ArenaHD && root.ArenaHD.kit.truemmer) root.ArenaHD.kit.truemmer(this, ev.x, ev.y, 9, 0.9, 'holz'); if (ev.kind !== 'puff' && ev.kind !== 'icepil') this.num(ev.x, ev.y - 30, ['pot', 'icespk', 'iceblk', 'frock', 'icewin'].includes(ev.kind) ? 'KLIRR!' : 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
+          const FX = root.ArenaHD.kit.FX[this.sim.arenaId]; if (!(FX && FX(this, { v: 'break', x: ev.x, y: ev.y, kind: ev.kind, boom: ev.boom }))) this.burst(ev.x, ev.y - 10, 26, cols, 60, 0.8, 90, 2); if (['hay', 'dummy', 'rack', 'crate', 'stall', 'barr', 'cargo', 'ribs', 'boat', 'cabin'].includes(ev.kind) && root.ArenaHD && root.ArenaHD.kit.truemmer) root.ArenaHD.kit.truemmer(this, ev.x, ev.y, 9, 0.9, 'holz'); if (ev.kind !== 'puff' && ev.kind !== 'icepil' && !(FX && ev.boom)) this.num(ev.x, ev.y - 30, ['pot', 'icespk', 'iceblk', 'frock', 'icewin'].includes(ev.kind) ? 'KLIRR!' : 'KRACH!', '#ffcc33'); this.shakeUntil = this.quakeUntil = this.sim.t + 0.2;
         } else if (ev.e === 'ohit') {
           if (Math.random() < 0.6) this.burst(ev.o.x, ev.o.y - 10, 4, ['#ffffff', '#bbbbbb'], 30, 0.3, 60);
         } else if (ev.e === 'focus') { // Items
@@ -2735,6 +2740,9 @@
           const A = this.center(ev.a); this.num(A.x + 6, A.y - 8, String(ev.d), '#c8b48a'); this.burst(A.x, A.y, 6, ['#c8b48a', '#8a7a5a'], 24, 0.35, 0);
         } else if (ev.e === 'barrier') {
           const A = this.center(ev.f); this.num(A.x - 4, A.y - 8, '◇' + ev.d, '#9fe7ff');
+        } else if (ev.e === 'bubHit') { // Rocko: die äußere Blase ist weg, die innere hält noch
+          const A = this.center(ev.f); this.num(A.x, A.y - 22, 'HÄLT!', '#ffd27a'); this.burst(A.x, A.y - 4, 10, ['#ffd27a', '#e8fbff', '#9fe7ff'], 40, 0.35, 0);
+        } else if (ev.e === 'last') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 22, ['#ffd84a', '#c22cff', '#ffffff'], 40, 0.7, -40); this.num(A.x, A.y - 26, 'JETZT ERST RECHT!', '#ffd84a');
         } else if (ev.e === 'pop') { // Projektilschild platzt
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'PLOPP!', '#bfefff'); this.burst(A.x, A.y - 4, 18, ['#e8fbff', '#9fe7ff', '#ffffff'], 55, 0.45, 0);
           this.strikes.push({ vis: 'shieldUp', k: ev.f.k, x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
@@ -3138,10 +3146,11 @@
       if (f.alive && f.st.swift && f.st.swift.until > t && !f.st.swift.fire) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.55 + 0.35 * Math.sin(t * 12)); this.ringPx(x + FW / 2, y + FH / 2, FW / 2 + 4, FH / 2 + 4, Math.floor(t * 10) % 2 ? '#ff3a5a' : '#c22cff', 0.7); ctx.globalAlpha = a0; if (Math.random() < 0.7) this.part(f.x + (Math.random() - 0.5) * 24, f.y - 4 - Math.random() * 18, -(f.vx || 0) * 0.4, -(f.vy || 0) * 0.4, 0.35, Math.random() < 0.5 ? '#ff3a5a' : '#8a4dff', 2); } // Verhöhner: schnell und schwer zu treffen
       hoops.forEach((q, i) => PT().hoopOn(this, q, x + FW / 2, y + FH / 2, FW, FH, t, i, false)); // vordere Hälfte
       if (dive > 0 && FX()) PT().dive(this, x + FW / 2, y + FH / 2, FW, FH, dive, f.diveX || 0, t, false);
+      if (f.alive && f.lastOn && Math.random() < 0.35) this.part(f.x + (Math.random() - 0.5) * 26, f.y - 2, 0, -22, 0.5, Math.random() < 0.6 ? '#ffd84a' : '#c22cff', 1); // Bromley: goldene Funken
       if (f.alive && f.st.bubble > t) { // Projektilschild: schillernde Blase um die Karte
         const cx = x + FW / 2, cy = y + FH / 2, rx = FW / 2 + 5 + Math.sin(t * 5) * 0.6, ry = FH / 2 + 5; const a0 = ctx.globalAlpha;
         ctx.globalAlpha = a0 * 0.16; ctx.fillStyle = '#9fe7ff'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = a0 * 0.85; this.ringPx(cx, cy, rx, ry, '#d8f6ff', 0.6); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx - rx * 0.55), Math.round(cy - ry * 0.7), 3, 1); ctx.fillRect(Math.round(cx - rx * 0.65), Math.round(cy - ry * 0.55), 1, 2); ctx.globalAlpha = a0;
+        ctx.globalAlpha = a0 * 0.85; this.ringPx(cx, cy, rx, ry, '#d8f6ff', 0.6); if (f.st.bubN > 1) this.ringPx(cx, cy, rx + 3, ry + 3, '#ffd27a', 0.6); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx - rx * 0.55), Math.round(cy - ry * 0.7), 3, 1); ctx.fillRect(Math.round(cx - rx * 0.65), Math.round(cy - ry * 0.55), 1, 2); ctx.globalAlpha = a0;
       }
       if (f.alive && f.barrier > 0) { // Panzerschutz: blaue Hülle, dünner je weniger übrig
         ctx.fillStyle = '#9fe7ff'; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.35 + 0.5 * f.barrier / (f.barrierMax || 1));
@@ -3623,7 +3632,7 @@
     }
   }
 
-  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

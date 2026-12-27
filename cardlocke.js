@@ -23,7 +23,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 30;
-  const EVENT_PCT = { shop: [25, 30], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [5, 5], slot: [5, 5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [3, 3], legend: [2, 7], berries: [5, 5], find: [5, 5] };
+  const EVENT_PCT = { shop: [27, 32], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [5, 5], slot: [5, 5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, radar) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · radar: Items am Wegesrand kommen genau RADAR_MUL-mal so oft
@@ -148,6 +148,8 @@
     collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern 3-mal so oft.' },
     oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Neue Pokémon starten auf höheren Leveln: ab Stufe 10 auf Level 2, ab Stufe 20 auf Level 3 und so weiter.' },
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
+    bromley: { n: 'Bromley', img: TCG + 'de/sm/sm3/115/high.webp', ...normStart, d: 'Dein letztes stehendes Pokémon macht 30 % mehr Schaden und ist 30 % schneller.' },
+    rocko: { n: 'Rocko', img: TCG + 'de/sv/sv09/146/high.webp', start: { flt: 'bubble', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Projektilschild.', d: 'Deine Projektilschilde blocken 2 Angriffe statt 1.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
   });
   // Freischalten pro Session (free = Liste der freigeschalteten): Christoph und Henri sind immer frei, alle anderen besiegt man als Rivalen
@@ -156,7 +158,7 @@
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
   const isHenriMon = c => /\b(jigglypuff|maushold|pummeluff|famieps)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
-  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, heavy: c => (c.retreat || 0) >= 2, henri: c => isHenriMon(c) && !c.ex, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
+  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, bubble: c => B.hasBubble(c) >= 0, heavy: c => (c.retreat || 0) >= 2, henri: c => isHenriMon(c) && !c.ex, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
   const startFits = (st, c) => (!st.type || c.type === st.type) && (!st.flt || !START_FLT[st.flt] || START_FLT[st.flt](c));
   const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) || TRAINERS[tr].extra ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
   // Rivalenkampf (Event): Sprüche der Trainer als Gegner
@@ -184,6 +186,8 @@
     collector: { q: 'Oh, das glitzert! Zeig mal deine Sammlung!', win: 'Deine Karten funkeln ja noch mehr als meine!', lose: 'Diese Karten sind mein ganzer Stolz!' },
     oak: { q: 'Ein Feldversuch! Hast du kurz Zeit für die Wissenschaft?', win: 'Faszinierend! Das muss in den Pokédex.', lose: 'Sehr aufschlussreich. Gleich notieren!' },
     giovanni: { q: 'Du stehst meinen Geschäften im Weg.', win: 'Hm. Du wärst eine Bereicherung für mein Team.', lose: 'Macht setzt sich durch. Immer.' },
+    bromley: { q: 'Yo! Hier steht der große böse Bromley. Zerstörung ist sein Ding!', win: 'Bromley! Was ist bloß los mit dir?!', lose: 'Ha! Wer zuletzt steht, hat gewonnen. Merk dir das!' },
+    rocko: { q: 'Mein Wille ist hart wie Fels. Komm da erst mal durch!', win: 'Du hast meine Verteidigung geknackt. Stark!', lose: 'Eine gute Abwehr ist die halbe Miete!' },
     tourist: { q: 'Moment, erst ein Foto! So, jetzt kämpfen wir!', win: 'Das wird das beste Urlaubsfoto überhaupt!', lose: 'Juhu! Das schicke ich nach Hause!' }
   };
   // Elite-Rivalen (Wunsch des Nutzers): Kommt ab Stufe 100 ein Rivale, ist es zu 20 % einer von ihnen. Man kann sie (vorerst) nicht freischalten, deshalb stehen sie nicht in TRAINERS.
@@ -266,6 +270,8 @@
       case 'koga': return { trapUp: { dur: 1.5, stun: 3 } };
       case 'angler': return isGyarados(c) ? { hpMul: 1.5, dmgMul: 1.5 } : {};
       case 'hiker': return c.retreat > 0 ? { hpAdd: 5 * c.retreat } : {};
+      case 'bromley': return { lastUp: 0.3 };
+      case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
       case 'herbaro': return { regen: 0.05 };
       case 'teresa': return { guard: 0.75 };
@@ -428,6 +434,7 @@
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
       if (st && st.flt === 'trap') { const i = B.hasTrap(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Koga: der Starter hat sicher seine Fallen-Attacke
+      if (st && st.flt === 'bubble') { const i = B.hasBubble(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Rocko: ebenso seine Schild-Attacke
       if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } // Animatic: unabhängig vom Schillern
       return o;
     });
@@ -788,6 +795,10 @@
     // übrige Trainer: passende Pokémon wie bei ihrer Startwahl
     if (tr === 'angler') { const g = pick(ranked.filter(isGyarados), 1, 0.3, false)[0], ev = T.fixed.evo.card; return [{ id: g ? g.id : ev.id, level: lv + 1 }, ...pick(typed('Water'), n - 1, 0.1, true).map(x => ({ id: x.id, level: lv }))]; }
     if (tr === 'henri') { const l = henriPool(ranked), a = []; while (a.length < n) a.push(...mix(l, rnd)); return a.slice(0, n).map(x => ({ id: x.id, level: lv + 1 })); }
+    if (tr === 'rocko') { // jedes passende Pokémon tritt sicher mit seiner Schild-Attacke an
+      const l = ranked.filter(x => startFits(T.start, x));
+      return pick(l.length ? l : ranked, n, 0.1, true).map(x => { const i = B.hasBubble(x), k = B.kindOf(x), m = i >= 0 && B.pairOf(x, k)[i]; return { id: x.id, level: lv, ...(m ? { moves: [{ k, tier: m.tier, v: m.v }] } : {}) }; });
+    }
     const own = tr === 'giovanni' ? ranked.filter(isRocketMon) : T && T.start ? ranked.filter(x => startFits(T.start, x)) : ranked;
     return pick(own.length ? own : ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, shiny: tr === 'collector' }));
   }
