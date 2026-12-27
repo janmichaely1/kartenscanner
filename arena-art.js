@@ -23,6 +23,7 @@
   const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', kraken: '#e06a9a' };
   const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
+    const FX = H.kit.FX[g.sim.arenaId]; if (FX && FX(g, ev)) return; // Arena mit eigenen Effekten
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
     const EL = ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'];
     switch (ev.v) {

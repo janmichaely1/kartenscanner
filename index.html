@@ -37,7 +37,7 @@ a{color:var(--acc)}
 .card{background:var(--panel);border-radius:16px;padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="hud.css?v=473">
+<link rel="stylesheet" href="hud.css?v=475">
 </head>
 <body class="hud">
 <!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große). Nicht animieren: das zeichnet jedes Bild neu und lässt Handys hängen, bewegt wird per .aniWog -->
@@ -68,7 +68,7 @@ a{color:var(--acc)}
   <h2 id="sessHead">Weitere Sessions</h2>
   <div id="sessList"></div>
   <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-  <p class="ver">Version 473</p>
+  <p class="ver">Version 475</p>
 </div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -542,7 +542,7 @@ button.mv.on{border-color:var(--acc)}
 <!-- Ruhmeshalle: beste Nuzlocke-Runs aus allen Sessions -->
 <section id="halle" class="screen"><div class="wrap">
   <header class="top"><button type="button" class="ic goHome" aria-label="Alle Sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt"><h2>Ruhmeshalle</h2><div id="halleSub"></div></div></header>
-  <div id="halleTabs" class="tabs zwei" role="tablist"><button role="tab" data-h="alle" aria-selected="true">Gesamt</button><button role="tab" data-h="hier" aria-selected="false">Dieses Handy</button></div>
+  <div id="halleTabs" class="tabs drei" role="tablist"><button role="tab" data-h="alle" aria-selected="true">Gesamt</button><button role="tab" data-h="hier" aria-selected="false">Dieses Handy</button><button role="tab" data-h="lauf" aria-selected="false">Laufende Runs</button></div>
   <div id="halleInfo" aria-live="polite"></div>
   <div id="halleList"></div>
 </div></section>
@@ -1344,40 +1344,40 @@ button.mv.on{border-color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
-<script src="shared.js?v=4"></script>
+<script src="shared.js?v=5"></script>
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=16"></script>
 <script src="typen.js?v=1"></script>
 <script src="arenas.js?v=27"></script>
 <script src="alter.js?v=1"></script>
-<script src="arena-hd.js?v=7"></script>
+<script src="arena-hd.js?v=8"></script>
 <script src="arena-hd2.js?v=5"></script>
 <script src="arena-hd3.js?v=8"></script>
-<script src="arena-dorf.js?v=5"></script>
+<script src="arena-dorf.js?v=6"></script>
 <script src="arena-burg.js?v=2"></script>
-<script src="arena-eis.js?v=2"></script>
-<script src="arena-wrack.js?v=1"></script>
-<script src="arena-art.js?v=13"></script>
+<script src="arena-eis.js?v=3"></script>
+<script src="arena-wrack.js?v=2"></script>
+<script src="arena-art.js?v=14"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=27"></script>
-<script src="battle.js?v=473"></script>
+<script src="battle.js?v=475"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=473"></script>
+<script src="clart.js?v=475"></script>
 <script src="rad.js?v=456"></script>
 <script src="evfx.js?v=459"></script>
 <script src="jackpot.js?v=460"></script>
-<script src="liga.js?v=473"></script>
-<script src="cardlocke.js?v=473"></script>
+<script src="liga.js?v=475"></script>
+<script src="cardlocke.js?v=475"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=473"></script>
+<script src="ki.js?v=475"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=473"></script>
+<script src="app.js?v=475"></script>
 </body>
 </html>

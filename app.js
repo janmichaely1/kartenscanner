@@ -3247,7 +3247,9 @@ $('btnDel').onclick = () => {
 // ---------- Ruhmeshalle: die 10 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
 // Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
-const HALLE_MAX = 10;
+const HALLE_MAX = 10, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
+// Aufheben: die besten 10, dazu alle laufenden und alles, was noch hochgeladen werden muss
+const halleKurz = L => L.sort(halleSort).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
 function halleKarte(s, m) {
   const c = clPoolMap(s)[m.id], f = c && clFighter(s, m), set = setIdOf(m.id);
@@ -3288,7 +3290,8 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
     r.halle = r.halle || uid();
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
-    if (alt?.ende) return;
+    if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 10 ist
+    if (over) r.halleZu = true;
     const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
     Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {});
     if (!alt || !over) {
@@ -3302,7 +3305,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     }
     if (!alt) L.push(e);
     if (alt && stand() === vorher) e.t = t0; else e.neu = uid(); // neu: noch nicht im gemeinsamen Ranking
-    db.halle = L.sort(halleSort).slice(0, HALLE_MAX);
+    db.halle = halleKurz(L);
     if (e.neu && e.name) halleHoch(e.ende ? 0 : 15000);
   } catch (err) { console.warn('Ruhmeshalle', err); } // darf nie einen Kampf aufhalten
 }
@@ -3320,7 +3323,7 @@ async function halleSenden() {
       const { neu, s, ...rest } = e; // der Name der Session bleibt auf dem Gerät
       await Shared.halleSetzen(rest); if (e.neu === neu) delete e.neu;
     }
-    save();
+    db.halle = halleKurz(db.halle || []); save();
   } catch (err) { console.warn('Ruhmeshalle: Hochladen ging nicht', err); halleNoch = false; }
   halleLauf = false; if (halleNoch) halleHoch(1000);
 }
@@ -3334,22 +3337,23 @@ function halleRein(o) {
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
 }
-let halleAuf = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy
-let halleNetz = { L: [], st: '' }; // zuletzt geladenes gemeinsames Ranking, st: 'lädt' | 'ok' | Fehlercode
+let halleAuf = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten
+let halleNetz = { L: [], st: '' }, halleLive = { L: [], st: '' }; // halleLive: laufende Runs. halleNetz: zuletzt geladenes gemeinsames Ranking, st: 'lädt' | 'ok' | Fehlercode
 try { halleNetz.L = JSON.parse(localStorage.getItem(KEY + '.halleAlle') || '[]').map(halleRein).filter(Boolean); } catch (e) { }
 function halleListe() {
-  if (halleTab === 'hier') return db.halle || [];
-  const m = new Map(halleNetz.L.map(e => [e.id, e])); for (const e of db.halle || []) if (e.name) m.set(e.id, e); // eigene Runs sind hier am neuesten
-  return [...m.values()].sort(halleSort).slice(0, HALLE_MAX);
+  if (halleTab === 'hier') return (db.halle || []).filter((e, i) => i < HALLE_MAX || !e.name); // ohne Namen immer zeigen, sonst könnte man keinen eintragen
+  const lauf = halleTab === 'lauf', m = new Map((lauf ? halleLive : halleNetz).L.map(e => [e.id, e])); for (const e of db.halle || []) if (e.name) m.set(e.id, e); // eigene Runs sind hier am neuesten
+  return [...m.values()].filter(e => !lauf || halleLaeuft(e)).sort(halleSort).slice(0, lauf ? LAUF_MAX : HALLE_MAX);
 }
 const halleOffen = () => $('halle').classList.contains('on');
 function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
 async function halleLaden() {
-  halleNetz.st = 'lädt'; renderHalle();
+  const lauf = halleTab === 'lauf', N = lauf ? halleLive : halleNetz; if (N.st === 'lädt') return;
+  N.st = 'lädt'; renderHalle();
   try {
-    const L = (await Promise.race([Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(Boolean).sort(halleSort).slice(0, HALLE_MAX);
-    halleNetz = { L, st: 'ok' }; try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
-  } catch (err) { console.warn('Ruhmeshalle: Laden ging nicht', err); halleNetz.st = err?.code || 'fehler'; }
+    const L = (await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))).sort(halleSort).slice(0, HALLE_MAX);
+    N.L = L; N.st = 'ok'; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
+  } catch (err) { console.warn('Ruhmeshalle: Laden ging nicht', err); N.st = err?.code || 'fehler'; }
   if (halleOffen()) { renderHalle(); halleNamen(); }
 }
 function openHalle() {
@@ -3371,7 +3375,7 @@ function halleMvpBox(e) {
   const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? 'Gestorben auf Stufe ' + m.st + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
   return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
 }
-const halleLaeuft = e => !e.ende && Date.now() - e.t < 7 * 864e5; // seit einer Woche nichts passiert: Datum statt „läuft noch“
+const halleLaeuft = e => !e.ende && Date.now() - e.t < LAUF_ZEIT;
 const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
   const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
@@ -3390,15 +3394,15 @@ function halleZeile(e, i) {
       : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + (tk ? '<span class="hTr">' + clTrImg(tk, CL.TRAINERS[tk].img.replace('/high.', '/low.')) + '</span>' : '') + '</div>') + '</li>';
 }
 function renderHalle() {
-  const L = halleListe(), alle = halleTab === 'alle', st = halleNetz.st, ohne = (db.halle || []).filter(e => !e.name).length;
-  $('halleTabs').style.setProperty('--i', alle ? 0 : 1); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
-  $('halleSub').textContent = alle ? 'Die 10 besten Nuzlocke-Runs von allen Geräten' : 'Die 10 besten Nuzlocke-Runs auf diesem Handy';
-  setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>Lade das gemeinsame Ranking …</p>' : st && st !== 'ok' ? '<p>Das gemeinsame Ranking lädt gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
+  const L = halleListe(), alle = halleTab !== 'hier', lauf = halleTab === 'lauf', st = (lauf ? halleLive : halleNetz).st, ohne = (db.halle || []).filter(e => !e.name && (!lauf || halleLaeuft(e))).length;
+  $('halleTabs').style.setProperty('--i', ['alle', 'hier', 'lauf'].indexOf(halleTab)); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
+  $('halleSub').textContent = lauf ? 'Die 5 besten laufenden Nuzlocke-Runs von allen Geräten' : alle ? 'Die 10 besten Nuzlocke-Runs von allen Geräten' : 'Die 10 besten Nuzlocke-Runs auf diesem Handy';
+  setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>' + (lauf ? 'Lade die laufenden Runs …' : 'Lade das gemeinsame Ranking …') + '</p>' : st && st !== 'ok' ? '<p>' + (lauf ? 'Die laufenden Runs laden' : 'Das gemeinsame Ranking lädt') + ' gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
     (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
-  setHtml($('halleList'), L.length ? '<ol class="hList">' + L.map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
+  setHtml($('halleList'), L.length ? '<ol class="hList">' + L.map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
 }
-const halleZeige = t => { halleTab = t; halleAuf = null; renderHalle(); halleNamen(); };
+const halleZeige = t => { halleTab = t; halleAuf = null; renderHalle(); halleNamen(); if (t !== 'hier') halleLaden(); };
 $('halleTabs').onclick = e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h) halleZeige(h); };
 $('halleInfo').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('neu' in b.dataset) halleLaden(); else halleZeige('hier'); };
 $('halleList').onsubmit = ev => {

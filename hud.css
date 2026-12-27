@@ -103,7 +103,7 @@
 .tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:13px;background:var(--raise);transform:translateX(calc(var(--i)*100%));transition:transform .32s var(--ease)}
 .tabs button{position:relative;min-height:42px;padding:0 2px;background:none;font-size:14.5px;color:var(--mute)}
 .tabs button[aria-selected=true]{color:var(--ink)}
-.tabs.zwei{grid-template-columns:1fr 1fr}.tabs.zwei::before{width:calc((100% - 8px)/2)}
+.tabs.drei{grid-template-columns:repeat(3,1fr)}.tabs.drei::before{width:calc((100% - 8px)/3)}.tabs.drei button{line-height:1.15;font-size:14px;padding:4px 3px}
 /* Podium */
 .pod{list-style:none;display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:4px 0 14px;padding:0}
 .pod li{flex:1 1 0;max-width:190px;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3}
