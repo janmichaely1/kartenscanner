@@ -140,19 +140,6 @@
 
   // ======== Hintergrund ========
   const RASEN = ['#5a5c2a', '#86842f', '#b8a83e', '#dcc656', '#f4e487'], PFLASTER = { fill: ['#9c7e66', '#b8987a', '#d2b490', '#ead0a6'], gap: '#66503c', hi: '#fff2d0', lo: '#5c4038' };
-  // Hausruine der Kulisse: Bruchsteinsockel, Fachwerk mit abgeplatztem Putz, Dach zur Hälfte eingestürzt (f = -1 gespiegelt)
-  function haus(c, x, y, f, seed) {
-    c.save(); c.translate(x, y); c.scale(f, 1); const W = 34; oval(c, f * 8, 2, W + 12, 8, 'rgba(60,24,40,0.4)');
-    klotz(c, -W, 4, [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 20, 20, 16, 12, 12], 4, 3, seed);
-    c.save(); c.beginPath(); c.moveTo(-W + 1, -11); c.lineTo(-W + 1, -32); c.lineTo(8, -32); c.lineTo(11, -27); c.lineTo(9, -22); c.lineTo(15, -18); c.lineTo(14, -11); c.closePath(); c.clip(); werk(c, -W, -34, W * 2, 24, seed + 5, ['#8a6450', '#a87e60', '#c49a74', '#d8b48c', '#e8cca4'], 3); const n = fbm(seed); field(c, -W, -33, W * 2, 24, 0.6, (u, v) => { const k = n(u / 9, v / 7), z = ramp(hexes(['#d8c0a0', '#f0dcb8', '#fff2d4']), n(u / 5 + 9, v / 5)); return [...z, cl((k - 0.4) * 9)]; }); c.fillStyle = lin(c, 0, -32, 0, -11, [0, 'rgba(70,24,50,0.5)'], [0.3, 'rgba(70,24,50,0)']); c.fillRect(-W, -33, W * 2, 24); c.restore();
-    for (const u of [-W + 1, -W + 14, -W + 27, 5]) box(c, u, -32, 2.6, 21, ALTHOLZ, 0.4); for (const v of [-32, -22, -12.4]) box(c, -W + 1, v, v === -32 ? 42 : v === -22 ? 41 : 48, 2.2, ALTHOLZ, 0.4); line(c, '#8a6a54', 2, -W + 4, -13, -W + 13, -31); line(c, '#8a6a54', 2, -W + 40, -13, -W + 30, -31);
-    for (const u of [-W + 6, -W + 18.6]) { c.fillStyle = '#3a2030'; c.beginPath(); c.roundRect(u, -20.4, 6.4, 7.4, 0.6); c.fill(); glow(c, u + 3, -16, 7, '#ffb45a', 0.6); line(c, '#8a6a54', 0.8, u + 3.2, -20, u + 3.2, -13); } c.fillStyle = '#2c1822'; c.beginPath(); c.moveTo(-1, 4); c.lineTo(-1, -7); c.quadraticCurveTo(4, -12, 9, -7); c.lineTo(9, 4); c.fill(); box(c, -0.6, -8, 5, 12, HOLZ, 0.6);
-    // Dach
-    poly(c, [-W - 5, -31, -W + 8, -56, 14, -56, 24, -33], '#40242c'); for (let i = 0; i < 6; i++) line(c, i % 2 ? '#a07458' : '#7a5444', 1.5, 0 + i * 3.4, -55, 6 + i * 3.8, -32); line(c, '#b88a66', 2, -W + 8, -56, 15, -56);
-    c.save(); c.beginPath(); c.moveTo(-W - 6, -30); c.lineTo(-W + 7, -57); c.lineTo(3, -57); c.lineTo(-1, -51); c.lineTo(5, -47); c.lineTo(1, -41); c.lineTo(7, -37); c.lineTo(3, -30); c.closePath(); c.clip(); const r = rng(seed + 8); for (let j = 0; j < 9; j++) for (let i = 0; i < 17; i++) { const u = -W - 7 + i * 3.5 + (j % 2) * 1.75, v = -58 + j * 3.4; if (r() < 0.03) continue; c.fillStyle = 'rgb(' + ramp(hexes(['#7a3038', '#b04a3c', '#d8764c', '#f6b07a', '#ffe0a8']), cl(0.62 - j * 0.035 - i * 0.012 + (r() - 0.5) * 0.44)).map(Math.round) + ')'; c.beginPath(); c.roundRect(u, v, 3.3, 4.6, [0.4, 0.4, 1.7, 1.7]); c.fill(); c.strokeStyle = 'rgba(70,24,40,0.45)'; c.lineWidth = 0.35; c.stroke(); } for (let i = 0; i < 16; i++) oval(c, -W + r() * 36, -34 - r() * 20, 2 + r() * 2.6, 1 + r(), A(['#8ea844', '#c8b850'][i % 2], 0.6)); c.restore();
-    box(c, -W + 10, -68, 8, 15, ['#e8cc98', '#a88064', '#5c4040'], 0.6); box(c, -W + 9, -69.6, 10, 2.6, ['#fff0c8', '#c8a47c', '#6c4e42'], 0.6);
-    laub(c, -W - 1, -30, 9, 32, 60, seed + 11, EFEU, 3.4); laub(c, 12, -16, 14, 17, 26, seed + 12, EFEU, 3.2); for (const [u, s, k] of [[20, 4, 1], [27, 3.2, 2], [33, 4.4, 3], [24, 2.4, 4]]) stoneArt(c, u, 5, s, k + seed, WARM); line(c, '#7a5444', 2.2, 14, 5, 36, -4); line(c, '#d8a878', 0.8, 14, 4.2, 36, -4.8); c.restore();
-  }
   // Torbogen am Ende der Dorfstraße, links gebrochen
   function torbogen(c, x, y) {
     oval(c, x + 6, y + 2, 34, 6, 'rgba(60,24,40,0.35)'); klotz(c, x - 27, 3, [27, 31, 31, 27], y + 3, 5, 411); klotz(c, x + 15, 3, [38, 38, 42, 38], y + 3, 5, 413);
@@ -170,9 +157,8 @@
     for (const [x, y, s] of [[92, 4, 12], [166, -2, 15], [226, 14, 11], [-14, 2, 10]]) cloud(c, x, y, s, { P: ['#fff8ea', '#ffd9b8', '#d49ab0'], seed: x + 70 });
     hills(c, V, 52, 30, 34, '#dcb4b0', 3, 84); abtei(c, 158, 46, 0.62, '#c08c8c'); hills(c, V, 60, 26, 22, '#cc9078', 5, 84); hills(c, V, 70, 22, 15, '#b06a48', 8, 90); mist(c, 108, 62, 190, 17, '#ffe6b8', 0.7);
     turf(c, V, RASEN, 71, { y0: 70, f: (x, y) => (inP(FEET, x, y) ? 0.05 : -0.2) - (y > 340 ? 0.1 : 0) });
-    // Waldrand und Kulissenhäuser
+    // Waldrand (die beiden Häuser mit Dach sind seit v445 weg, Wunsch des Nutzers)
     const PAL = ['gold', 'rot', 'kupfer', 'olive']; for (let i = 0; i < 19; i++) { const x = X0 - 4 + i * 16.4 + (r() - 0.5) * 7, y = 74 + r() * 7; if (abs(x - 108) < 20) continue; tree(c, x, y, 0.56 + r() * 0.18, PAL[fl(r() * 3.4)], i); } mist(c, 108, 78, 170, 11, '#ffe2b0', 0.5);
-    haus(c, 26, 88, 1, 501); haus(c, 192, 88, -1, 531);
     // Dorfstraße, Platz und Seitenwege: ausgetretenes Pflaster auf Erde
     WEG.length = 0; const ERDE = { fill: ['#94683e', '#b08452', '#caa06a', '#e2c08a'], fr: ['#8a8232', '#b8a83e', '#e4d060'], edge: '#6a4428' }, weg = (p, s) => { const q = wob(dens(p, 3, true), 2, 11, s); WEG.push(q); patch(c, q, ERDE, 80 + s); };
     weg(road([[108, 80], [106, 120], [109, 160], [108, 218], [106, 270], [110, 320], [108, 380]], 17, 3), 1); weg(road([[-34, 216], [20, 212], [66, 220], [108, 218], [150, 224], [200, 230], [250, 222]], 11, 5), 2); weg(road([[34, 156], [44, 178], [84, 206]], 8, 6), 3); weg(road([[190, 156], [172, 176], [134, 206]], 8, 7), 4); weg(road([[30, 300], [62, 304], [100, 300]], 8, 8), 5); weg(ell(108, 218, 50, 35), 6);
@@ -190,8 +176,8 @@
     for (const o of O) if (o.kind === 'wall') fundament(c, o);
     // Pfützen spiegeln den Himmel: nasser Erdrand, dunkler Uferschatten oben, helle Himmelsfarbe unten
     PFUETZE.forEach(([x, y, a, b], q) => { const p = wob(dens(ell(x, y, a, b), 1.4, true), 2.2, 7, q + 1), n = wob(dens(ell(x, y, a + 2, b + 1.3), 1.4, true), 2.2, 7, q + 1); trace(c, n); c.fillStyle = 'rgba(74,44,40,0.4)'; c.fill(); c.save(); trace(c, p); c.fillStyle = lin(c, 0, y - b, 0, y + b, [0, '#4a4668'], [0.3, '#7484b4'], [0.7, '#b4b0d0'], [1, '#f2cdb4']); c.fill(); c.clip(); for (const [u, v, l] of [[-0.5, 0.1, 5], [0.1, 0.45, 6], [0.3, -0.2, 3]]) line(c, 'rgba(255,255,255,0.6)', 0.45, x + u * a, y + v * b, x + u * a + l, y + v * b - 0.2); lf(c, x + a * 0.3, y + 0.4, 2.8, 0.6, 1.1, '#e8683a'); lf(c, x - a * 0.4, y - 0.6, 2.4, 2.4, 1, '#ffd05a'); c.restore(); });
-    // lange Schatten der Kulisse, Sonnenflecken
-    for (const [x, y, a, b] of [[56, 96, 34, 12], [222, 96, 32, 12]]) mist(c, x, y, a, b, '#4a2440', 0.5); for (const [x, y, s] of [[84, 176, 30], [150, 180, 24], [26, 226, 30], [196, 246, 26], [128, 330, 30], [20, 330, 22]]) mist(c, x, y, s * 1.5, s * 0.7, '#fff0a0', 0.34);
+    // Sonnenflecken
+    for (const [x, y, s] of [[84, 176, 30], [150, 180, 24], [26, 226, 30], [196, 246, 26], [128, 330, 30], [20, 330, 22]]) mist(c, x, y, s * 1.5, s * 0.7, '#fff0a0', 0.34);
     // Halme, Blumen, Laubteppich, kleine Trümmer
     const frei = (x, y) => !WEG.some(w => inP(w, x, y)); for (let i = 0; i < 150; i++) { const x = X0 + 8 + r() * (V.w - 16), y = 96 + r() * 262; if (frei(x, y)) sprig(c, x, y, 3.8 + r() * 3.4, r, i % 3 ? SPRIG.dry : { 0: '#6c7a34', 1: '#98a044', 2: '#ccc864' }); }
     for (const [x, y, k] of [[82, 104, '#ffffff'], [140, 150, '#c89af0'], [-12, 206, '#ff9a7a'], [230, 262, '#c89af0'], [150, 336, '#ffffff'], [96, 340, '#ff9a7a'], [24, 222, '#c89af0'], [232, 160, '#ffffff'], [144, 280, '#ff9a7a']]) for (let j = 0; j < 5; j++) { const a = x + (r() - 0.5) * 15, b = y + (r() - 0.5) * 8; if (frei(a, b)) flower(c, a, b, 1.8, k, r); }
@@ -218,11 +204,10 @@
     const P = c.beginPath() || c; for (const o of L) { const [a, b0, b1, h] = o.kind === 'tower' ? [14, -5, 7, 62] : o.kind === 'twall' ? [13, -6, 7, 17] : o.kind === 'well' ? [12, -6, 6, 11] : o.kind !== 'wall' ? [0, 0, 0, 0] : o.d === 'h' ? [12, -4, 5, HOCH('h', o.v) * (o.hp != null && stufe(o) && o.maxHp ? 0.7 : 1)] : [7, -9, 9, 17]; if (!a) continue; const dx = h * LX, dy = h * LY, x = o.x, y = o.y; c.moveTo(x - a, y + b1); c.lineTo(x - a, y + b0); c.lineTo(x + a, y + b0); c.lineTo(x + a + dx, y + b0 + dy); c.lineTo(x + a + dx, y + b1 + dy); c.lineTo(x - a + dx, y + b1 + dy); c.closePath(); }
     c.fillStyle = 'rgba(66,26,62,0.34)'; c.fill('nonzero');
   }
-  const LI = K.LI; LI[ID] = [[26, 34, 60, '#ffd070', 0.13], [116, 67, 22, '#ffc860', 0.42, 1], [0, 72, 16, '#ffb45a', 0.34, 1], [13, 72, 16, '#ffb45a', 0.34, 1], [218, 72, 16, '#ffb45a', 0.34, 1], [205, 72, 16, '#ffb45a', 0.34, 1]];
+  const LI = K.LI; LI[ID] = [[26, 34, 60, '#ffd070', 0.13], [116, 67, 22, '#ffc860', 0.42, 1]];
   K.AMB[ID] = (g, c, t, V) => {
     const S = g.sim, E = S.env, R = S.rocks;
-    // Rauch aus den Schornsteinen, Krähen
-    for (const [x, y] of [[6, 18], [212, 18]]) for (let i = 0; i < 5; i++) { const q = fr(up(t) * 0.09 + i / 5 + x * 0.01); mist(c, x + q * 22 + sin(q * 6 + i) * 3, y - q * 30, 4 + q * 10, 3 + q * 8, '#fff0e4', 0.42 * sin(q * Math.PI)); }
+    // Krähen
     for (let i = 0; i < 4; i++) { const x = V.x - 20 + (up(t) * (13 + i * 3) + i * 80) % (V.w + 40), y = 12 + i * 8 + sin(t * 1.7 + i) * 4, f = sin(t * 8 + i * 2) * 2.4; c.strokeStyle = '#5a3048'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - 4.4, y - f); c.quadraticCurveTo(x - 1.8, y - f * 0.8 - 0.8, x, y); c.quadraticCurveTo(x + 1.8, y - f * 0.8 - 0.8, x + 4.4, y - f); c.stroke(); }
     PFUETZE.forEach(([x, y], i) => { const b = sin(t * 1.3 + i * 2); if (b > 0) { line(c, A('#fffbe8', Math.round(b * 16) / 20), 0.7, x - 4 + b * 3, y - 0.6, x + b * 4, y - 0.8); glow(c, x + b * 2, y - 0.6, 5, '#fff0c0', b * 0.5); } }); { const q = fr(up(t) * 0.35), p = PFUETZE[fl(up(t) * 0.35) % 4]; ring(c, p[0] + 1, p[1], 1 + q * 5, 0.5 + q * 2, A('#ffffff', Math.round((1 - q) * 12) / 20), 0.5); }
     // Häuser: Boden leuchtet warm, solange jemand im Schutz der Mauern steht
