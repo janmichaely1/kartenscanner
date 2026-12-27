@@ -1122,7 +1122,7 @@
     share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
     potion: { n: 'Supertrank', d: 'Fällt eins deiner Pokémon unter 25 % KP, heilt der Trank es einmal um 50 % KP. Danach ist er leer, bis du im Pokémon-Center warst.', once: true },
     cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 Sekunden eins deiner Pokémon von allen Zuständen. Hat 5 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
-    ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Mehrere addieren sich.' },
+    ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     rball: { n: 'Team Rockets Superball', d: 'Nach jedem Sieg gegen einen Trainer darfst du eins seiner Pokémon mitnehmen. Welches, entscheidet der Zufall.', once: true },
