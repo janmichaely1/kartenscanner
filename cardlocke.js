@@ -73,8 +73,8 @@
     Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
     Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
-    Lightning: ['volkner', 'Treffer lösen zu 5\u00a0% zusätzlich Kettenblitz aus.'],
-    Psychic: ['sabrina', 'Attacken lassen Getroffene zu 5\u00a0% für 1,5 s schweben.'],
+    Lightning: ['volkner', 'Treffer lösen zu 10\u00a0% zusätzlich Kettenblitz aus.'],
+    Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
     Fighting: ['mastrich', 'Attacken mit Rückstoß machen 10\u00a0% mehr Schaden und stoßen doppelt so weit.'],
     Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
@@ -86,7 +86,7 @@
   for (const g of Object.values(GYMS)) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 5 % Chance, zusätzlich Kettenblitz einzusetzen.' },
+      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 10 % Chance, zusätzlich Kettenblitz einzusetzen.' },
     lee: { n: 'Schwarzgurt-Lee', img: TCG + 'de/hgss/hgss4/85/high.webp', start: { type: 'Fighting', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Kampf-Attacken haben 5 % Chance, Gegner wegzuschleudern. Kampf-Pokémon haben 10 % mehr maximale KP.' },
     marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL },
@@ -116,7 +116,7 @@
   Object.assign(TRAINERS, {
     fire: { n: 'Feuerspucker', img: TCG + 'de/me/me02/089/high.webp', ...typStart('Fire', 'Feuer'), d: 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten Gegner über.' },
     erika: { n: 'Erika', img: TCG + 'de/sm/sm12/191/high.webp', ...typStart('Grass', 'Pflanzen'), d: 'Deine Pflanzen-Pokémon haben 30 % mehr KP.' },
-    sabrina: { n: 'Sabrina', img: TCG + 'de/sm/sm9/154/high.webp', ...typStart('Psychic', 'Psycho'), d: 'Attacken deiner Psycho-Pokémon lassen getroffene Gegner zu 5 % für 1,5 s schweben.' },
+    sabrina: { n: 'Sabrina', img: TCG + 'de/sm/sm9/154/high.webp', ...typStart('Psychic', 'Psycho'), d: 'Attacken deiner Psycho-Pokémon lassen getroffene Gegner zu 10 % für 1,5 s schweben.' },
     grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Angriffe, die verlangsamen, frieren den Gegner zu 33 % stattdessen für 1,5 s ein.' },
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
@@ -230,7 +230,7 @@
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
   function trainerMods(run, c, slot) {
     switch (run && run.trainer) {
-      case 'volkner': return c.type === 'Lightning' ? { chainP: 0.05 } : {};
+      case 'volkner': return c.type === 'Lightning' ? { chainP: 0.1 } : {};
       case 'lee': return { flingP: 0.05, ...(c.type === 'Fighting' ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { dmg: 1.1, push: 2 } }; // Arenaleiter
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
@@ -240,7 +240,7 @@
       case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
       case 'fire': return { burnJump: 2 };
       case 'erika': return c.type === 'Grass' ? { hpMul: 1.3 } : {};
-      case 'sabrina': return c.type === 'Psychic' ? { floatP: 0.05 } : {};
+      case 'sabrina': return c.type === 'Psychic' ? { floatP: 0.1 } : {};
       case 'grusha': return { freezeP: 0.33 };
       case 'janina': return { poisonMul: 2 };
       case 'jasmin': return c.type === 'Metal' ? { deflect: true } : {};
@@ -259,9 +259,9 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 5 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
-    return m.chainP ? 'Volkner: 5 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
+    return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
