@@ -112,7 +112,7 @@
       s: 'Du beginnst mit 2 Pokémon auf Level 2.', d: 'Larry (Teamplatz 1) macht 20 % mehr Schaden. Jarry (Teamplatz 2) nimmt 20 % weniger Schaden.' },
     christoph: { n: 'Christoph', img: 'christoph.webp',
       fixed: { level: 5, shiny: true, noEvolve: true, card: { id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
-      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und Schaden.' }
+      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und 50 % mehr Schaden.' }
   };
   // Henri: Famieps und Pummeluff. extra: mitgelieferte Karten, falls die Sets der Session weniger als 3 passende haben. Die Famieps-Karte in ihrer Hand legt das Stylesheet hinter das Loch im Bild (index.html)
   const henriCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stage, evolveFrom) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Psychic' ? 'Metal' : 'Fighting'], resist: [], rarEn, stage, evolveFrom, stars: 0, ex: false });
@@ -255,7 +255,7 @@
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
-      case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 2 } : {};
+      case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 1.5 } : {};
       case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
       case 'fire': return { burnJump: 2 };
       case 'erika': return c.type === 'Grass' ? { hpMul: 1.3 } : {};
@@ -295,7 +295,7 @@
     const m = trainerMods(run, c, slot), T = trainerOf(run);
     const neu = { lee: c.type === 'Fighting' ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: '20 % mehr Schaden', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
-    return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: doppelte KP und doppelter Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
+    return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
