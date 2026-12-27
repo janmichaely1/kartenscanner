@@ -3535,16 +3535,36 @@ function setBtnText() {
   $('sSetBtn').textContent = !list.length ? 'Alle Sets' : list.length === 1 ? list[0].name : list.length + ' Sets: ' + list.map(x => x.name).join(', ');
 }
 function savePicked() { try { localStorage.setItem(KEY + '.sets', JSON.stringify([...pickedSets.values()])); } catch (e) { } setBtnText(); }
+// Erscheinungsjahr: Die Set-Liste von TCGdex enthält es nicht, deshalb steht es hier (aus der TCGdex-Datenbank, 27.12.2026).
+// Neuere Sets fragt jahreLaden() einzeln ab und merkt sie sich.
+const SET_JAHR = {};
+for (const [j, ids] of Object.entries({ 1996: 'miscp', 1999: 'base1 base2 base3 basep wp', 2000: 'base4 base5 gym1 gym2 jumbo neo1', 2001: 'neo2 neo3 si1', 2002: 'bog ecard1 lc neo4 sp', 2003: 'ecard2 ecard3 ex1 ex2 ex3 np', 2004: 'ex4 ex5 ex5.5 ex6 ex7 pop1 tk-ex-latia tk-ex-latio', 2005: 'ex10 ex11 ex8 ex9 exu pop2', 2006: 'ex12 ex13 ex14 ex15 pop3 pop4 tk-ex-m tk-ex-p', 2007: 'dp1 dp2 dp3 dpp ex16 pop5 pop6 tk-dp-l tk-dp-m', 2008: 'dp4 dp5 dp6 dp7 pop7 pop8', 2009: 'pl1 pl2 pl3 pl4 pop9 ru1', 2010: 'hgss1 hgss2 hgss3 hgss4 hgssp tk-hs-g tk-hs-r', 2011: '2011bw bw1 bw2 bw3 bwp col1 tk-bw-e tk-bw-z', 2012: '2012bw bw4 bw5 bw6 bw7 dv1', 2013: '2013bw bw10 bw11 bw8 bw9 rc xy0 xyp', 2014: '2014xy tk-xy-b tk-xy-n tk-xy-sy tk-xy-w xy1 xy2 xy3 xy4 xya', 2015: '2015xy dc1 tk-xy-latia tk-xy-latio xy5 xy6 xy7 xy8', 2016: '2016xy g1 tk-xy-p tk-xy-su xy10 xy11 xy12 xy9', 2017: '2017sm sm1 sm2 sm3 sm3.5 sm4 smp tk-sm-l tk-sm-r', 2018: '2018sm 2018sm-fr sm5 sm6 sm7 sm7.5 sm8', 2019: '2019sm 2019sm-fr det1 sm10 sm11 sm115 sm12 sm9 sma swshp', 2020: 'fut2020 swsh1 swsh2 swsh3 swsh3.5 swsh4', 2021: '2021swsh cel25 cel25cc swsh4.5 swsh4.5sv swsh5 swsh6 swsh7 swsh8', 2022: '2022swsh swsh10 swsh10.5 swsh10tg swsh11 swsh11tg swsh12 swsh12tg swsh9 swsh9tg', 2023: '2023sv mfb sv01 sv02 sv03 sv03.5 sv04 sve svp swsh12.5 swsh12.5gg', 2024: '2024sv A1 A1a P-A sv04.5 sv05 sv06 sv06.5 sv07 sv08', 2025: 'A2 A2a A2b A3 A3a A3b A4 A4a B1 B1a me01 me02 mee mep sv08.5 sv09 sv10 sv10.5b sv10.5w', 2026: '30th 30th-c B2 B2a me02.5 me03 me04 me05 me06' })) for (const id of ids.split(' ')) SET_JAHR[id] = j;
+try { for (const [id, j] of Object.entries(JSON.parse(localStorage.getItem(KEY + '.jahre') || '{}'))) SET_JAHR[id] ||= j; } catch (e) { }
+async function jahreLaden(lang, map) {
+  const neu = {};
+  await Promise.all(Object.keys(map).filter(id => !SET_JAHR[id]).map(async id => {
+    try { const j = /^\d{4}/.exec((await getJSON(API + lang + '/sets/' + encodeURIComponent(id))).releaseDate || '')?.[0]; if (j) neu[id] = SET_JAHR[id] = j; } catch (e) { }
+  }));
+  if (!Object.keys(neu).length) return;
+  try { localStorage.setItem(KEY + '.jahre', JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY + '.jahre') || '{}'), ...neu })); } catch (e) { }
+  if (setMapUI === map) renderSetList();
+}
 function setCountText(x) {
   const n = x.total || x.official;
   if (!n) return '';
   return x.total > x.official ? x.official + ' + ' + (x.total - x.official) + ' Secret' : n + ' Karten';
 }
+// Sets aus Pokémon Pocket (A1, A2a, B1, P-A …) stehen ganz unten hinter einem Reiter. Nur sie haben bei TCGdex Kürzel mit großem Anfangsbuchstaben.
+const isPocket = id => /^([A-Z]\d+[a-z]?|P-[A-Z])$/.test(id);
+let pocketOpen = false;
 function renderSetList() {
   const q = Recog.norm($('setQ').value || '');
   const rows = Object.entries(setMapUI).reverse().filter(([id, x]) => !q || Recog.norm(x.name + ' ' + id).includes(q));
-  $('setList').innerHTML = rows.length ? rows.map(([id, x]) =>
-    '<label class="setRow"><input type="checkbox" value="' + esc(id) + '"' + (pickedSets.has(id) ? ' checked' : '') + '><span>' + esc(x.name) + '</span><small>' + setCountText(x) + '</small></label>').join('')
+  const row = ([id, x]) => '<label class="setRow"><input type="checkbox" value="' + esc(id) + '"' + (pickedSets.has(id) ? ' checked' : '') + '><span>' + esc(x.name) + '</span><small>' + (SET_JAHR[id] ? '<b>' + SET_JAHR[id] + '</b>' : '') + setCountText(x) + '</small></label>';
+  const pocket = rows.filter(([id]) => isPocket(id)), n = [...pickedSets.keys()].filter(isPocket).length;
+  $('setList').innerHTML = rows.length ? rows.filter(([id]) => !isPocket(id)).map(row).join('') +
+    (pocket.length ? '<button type="button" id="setPocket" aria-expanded="' + pocketOpen + '"><span>Pokémon Pocket</span><small>' + (q ? pocket.length + ' Treffer' : pocket.length + ' Sets') + (n ? ', ' + n + ' gewählt' : '') + '</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button>' +
+      (pocketOpen ? pocket.map(row).join('') : '') : '')
     : '<p class="muted">Kein Set gefunden.</p>';
   $('setCount').textContent = pickedSets.size ? pickedSets.size + ' gewählt' : 'Keins gewählt = alle Sets';
 }
@@ -3553,8 +3573,14 @@ $('setList').onchange = e => {
   if (cb.checked) pickedSets.set(cb.value, { id: cb.value, name: setMapUI[cb.value]?.name || cb.value }); else pickedSets.delete(cb.value);
   savePicked(); renderSetList();
 };
+$('setList').onclick = e => {
+  if (!e.target.closest('#setPocket')) return;
+  pocketOpen = !pocketOpen; renderSetList();
+  $('setPocket').focus({ preventScroll: true });
+  if (pocketOpen) $('setPocket').scrollIntoView({ block: 'start' });
+};
 $('setQ').oninput = renderSetList;
-$('sSetBtn').onclick = () => { $('setQ').value = ''; renderSetList(); $('setDlg').classList.add('on'); $('setList').scrollTop = 0; };
+$('sSetBtn').onclick = () => { $('setQ').value = ''; pocketOpen = false; renderSetList(); $('setDlg').classList.add('on'); $('setList').scrollTop = 0; };
 $('setDone').onclick = () => $('setDlg').classList.remove('on');
 $('setClear').onclick = () => { pickedSets.clear(); savePicked(); renderSetList(); };
 async function fillSets() {
@@ -3563,7 +3589,7 @@ async function fillSets() {
   try {
     setMapUI = await getSets(lang);
     for (const id of [...pickedSets.keys()]) if (!setMapUI[id]) pickedSets.delete(id); // andere Sprache
-    savePicked(); renderSetList();
+    savePicked(); renderSetList(); jahreLaden(lang, setMapUI);
   } catch (e) { setMapUI = {}; $('setList').innerHTML = '<p class="muted">Set-Liste nicht ladbar. Ohne Auswahl wird in allen Sets gesucht.</p>'; }
 }
 try { const last = localStorage.getItem(KEY + '.lang'); if (last) $('sLang').value = last; } catch (e) { }
