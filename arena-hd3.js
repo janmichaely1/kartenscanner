@@ -125,7 +125,7 @@
     });
   }
   function drawHaz(g, c, h, t, id) {
-    if (K.HAZ[h.k]) return K.HAZ[h.k](g, c, h, t);
+    const eig = K.HAZ[id + ':' + h.k] || K.HAZ[h.k]; if (eig) return eig(g, c, h, t); // eigene Flächen einer Arena
     const x = h.x, y = h.y;
     if (h.k === 'spikes') {
       put(c, spr('spk' + h.rx, 46, 32, 23, 16, c => { box(c, -h.rx - 1, -h.ry - 1, h.rx * 2 + 2, h.ry * 2 + 2, ['#aab4e0', '#767eb4', '#454c7a'], 2); c.fillStyle = '#2a2c50'; c.beginPath(); c.roundRect(-h.rx + 0.8, -h.ry + 0.8, h.rx * 2 - 1.6, h.ry * 2 - 1.6, 1.4); c.fill(); for (let j = -h.ry + 5; j < h.ry; j += 5) for (let i = -h.rx + 4; i < h.rx - 1; i += 5) oval(c, i, j, 1.8, 1.1, '#0a0820'); }), x, y);
@@ -164,9 +164,9 @@
   }
 
   // ======== Teleporter, Schalter, Scholle, Geysir ========
-  const PORT = { sun: ['#fff8d0', '#ffd04d', '#f0922a', '#8a4414', '#f0d8a0', '#a87848'], ghost: ['#f0e4ff', '#b07aff', '#6a34c8', '#1c0c40', '#8a84b8', '#3a3468'], leaf: ['#f0ffd0', '#8af06a', '#2ab85a', '#0c4426', '#c4bc94', '#6a6240'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44', '#c8b0f0', '#6a4aa0'] };
+  const PORT = { sun: ['#fff8d0', '#ffd04d', '#f0922a', '#8a4414', '#f0d8a0', '#a87848'], ghost: ['#f0e4ff', '#b07aff', '#6a34c8', '#1c0c40', '#8a84b8', '#3a3468'], leaf: ['#f0ffd0', '#8af06a', '#2ab85a', '#0c4426', '#c4bc94', '#6a6240'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44', '#c8b0f0', '#6a4aa0'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468', '#d4f2ff', '#6aa4d0'] };
   function drawPort(g, c, [x, y], k, t) {
-    const P = PORT[k]; put(c, spr('pt' + k, 40, 32, 20, 16, c => { oval(c, 1, 1.4, 16, 10.6, 'rgba(10,10,40,0.35)'); oval(c, 0, 0, 13, 8.4, rad(c, 0, 0, 0, 0, 0, 13, [0, P[1]], [0.5, P[2]], [1, P[3]])); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; stoneArt(c, cos(a) * 14, sin(a) * 9 + 1.6, 2.9, i + 2, [P[0], P[4], mix(P[4], P[5], 0.5), P[5], P[5]], { sh: false }); } }), x, y);
+    if (K.TORE[k]) return K.TORE[k](g, c, x, y, t); const P = PORT[k]; put(c, spr('pt' + k, 40, 32, 20, 16, c => { oval(c, 1, 1.4, 16, 10.6, 'rgba(10,10,40,0.35)'); oval(c, 0, 0, 13, 8.4, rad(c, 0, 0, 0, 0, 0, 13, [0, P[1]], [0.5, P[2]], [1, P[3]])); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; stoneArt(c, cos(a) * 14, sin(a) * 9 + 1.6, 2.9, i + 2, [P[0], P[4], mix(P[4], P[5], 0.5), P[5], P[5]], { sh: false }); } }), x, y);
     c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.64); c.rotate(t * 2); put(c, spr('ptw' + k, 32, 32, 16, 16, c => { for (let q = 0; q < 3; q++) for (let i = 0; i < 40; i++) { const u = i / 40, a = q * TAU / 3 + u * 4.4, d = 1 + u * 10.6; glow(c, cos(a) * d, sin(a) * d, 2.5 - u * 0.9, q === 1 ? P[0] : P[1], 0.6 * (1 - u * 0.7)); } }), 0, 0); c.restore();
     for (let i = 0; i < 4; i++) { const q = fr(up(t) * 0.5 + i / 4); glow(c, x + sin(i * 2 + t) * 9, y - q * 18, 2.6, i % 2 ? P[0] : P[1], sin(q * Math.PI)); }
   }
@@ -184,7 +184,7 @@
   }
 
   // ======== Objekte: Fuß bei (0, 0); Rückgabe = Höhe ========
-  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss, ruins: ROCK.warm, castle: ROCK.grey }, GR = { route: 1, forest: 1, pyramid: 1 };
+  const FELS = { volcano: ROCK.dark, cave: ROCK.warm, dungeon: ROCK.violet, graveyard: ROCK.violet, classic: ROCK.violet, glacier: ROCK.ice, temple: ROCK.warm, island: ROCK.grey, route: ROCK.warm, pyramid: ROCK.moss, forest: ROCK.moss, ruins: ROCK.warm, castle: ROCK.grey, icecave: ROCK.kalt }, GR = { route: 1, forest: 1, pyramid: 1 };
   const GOLD = ['#fff4b0', '#f0b83c', '#a06a18'], HOLZ = ['#d8a470', '#a06c44', '#5c3a34'], EISEN = ['#e4eaf8', '#8a94b4', '#444c70'];
   const still = (key, w, h, base, fn, H, sh = 10) => (g, c, o, x, y, t) => { const id = g.sim.arenaId; if (sh) shadow(c, x + sh * 0.24, y + 0.8, sh, sh * 0.34, 0.62); put(c, spr('o3' + key + (key === 'fels' || key === 'rock' || key === 'wand' ? id : ''), w, h, w / 2, h - base, k => fn(k, id, o)), x, y); return H; };
   const sway = (key, w, h, base, fn, H, sh, amp = 0.022) => (g, c, o, x, y, t) => { shadow(c, x + sh * 0.3, y + 0.8, sh, sh * 0.34, 0.66); put(c, spr('o3' + key(o, g), w, h, w / 2, h - base, k => fn(k, o, g)), x, y, 1, 1, sin(t * 1.3 + o.x) * amp * (g.windy ? 2.4 : 1)); return H; };

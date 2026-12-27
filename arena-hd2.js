@@ -81,7 +81,7 @@
   const shrub = (c, x, y, s, pal, i = 0) => { mist(c, x + 2.4 * s, y + 0.4 * s, 14 * s, 5 * s, '#0a302c', 0.6); set(c, bushStamp(pal, i % 3), x, y, s, i % 2 ? -1 : 1); };
 
   // Felsen: gerundet, drei Flächen, Lichtkante
-  const ROCK = { grey: ['#e6e8ee', '#b4b8c8', '#848aa2', '#54587a', '#33344e'], warm: ['#f2dcb8', '#c8a67e', '#9a785a', '#6c4e42', '#443030'], dark: ['#8a7a7c', '#5c4c52', '#3e3038', '#281e26', '#161018'], ice: ['#ffffff', '#dcecf8', '#a8c8e6', '#7898c8', '#5470a8'], violet: ['#c8bce0', '#8e80b4', '#625688', '#40365e', '#241e3a'], moss: ['#d8dcc0', '#a2a88c', '#747c68', '#4c5448', '#2c3430'] };
+  const ROCK = { grey: ['#e6e8ee', '#b4b8c8', '#848aa2', '#54587a', '#33344e'], warm: ['#f2dcb8', '#c8a67e', '#9a785a', '#6c4e42', '#443030'], dark: ['#8a7a7c', '#5c4c52', '#3e3038', '#281e26', '#161018'], ice: ['#ffffff', '#dcecf8', '#a8c8e6', '#7898c8', '#5470a8'], violet: ['#c8bce0', '#8e80b4', '#625688', '#40365e', '#241e3a'], moss: ['#d8dcc0', '#a2a88c', '#747c68', '#4c5448', '#2c3430'], kalt: ['#cfdff0', '#93a9c6', '#61779a', '#3d5074', '#22304e'] };
   function stoneArt(c, x, y, r, seed, P = ROCK.grey, o = {}) {
     const q = rng(seed), n = 10, hh = o.h || 0.78, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU - 0.3, k = r * (0.9 + q() * 0.2); return [x + cos(a) * k * (sin(a) > 0 ? 1.04 : 0.94), y - r * hh * 0.62 + sin(a) * k * hh * (sin(a) > 0 ? 0.72 : 1)]; }), S = round(p, 2);
     if (o.sh !== false) oval(c, x + r * 0.3, y + r * 0.08, r * 1.16, r * 0.4, o.shc || 'rgba(14,30,50,0.34)');

@@ -17,11 +17,11 @@
   const al = (g, v, fn) => { const o = g.ctx.globalAlpha; g.ctx.globalAlpha = o * v; fn(); g.ctx.globalAlpha = o; };
   const smoke = (g, x, y, n, c = ['#d8d4e0', '#a8a4b4']) => { for (let i = 0; i < n; i++) g.part(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, -8 - Math.random() * 22, 0.7 + Math.random() * 0.5, c[i % c.length], 2); };
   const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#5ad8ff', '#e0f8ff'], shield: ['#8aa8d8', '#ffffff'], power: ['#ffb02e', '#fff4b0'] };
-  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'] };
+  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a' };
-  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
+  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff' };
+  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
     const EL = ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'];
@@ -45,7 +45,7 @@
       case 'thump': shake(0.16, 3); glow(20, '#ffe28a', '#ffffff', 0.35); g.burst(x, y, 24, ['#6cd0a0', '#2f8a7a', '#ffe28a', '#ffffff'], 62, 0.6, 90, 2); g.decal('fighting', x, y + 2, 10, 4); g.num(x, y - 34, 'RUMMS!', '#ffcc33'); break;
       case 'bite': shake(0.12, 2); g.burst(x, y - 12, 20, ['#ff5a94', '#ffffff', '#9affb8'], 64, 0.5, 60, 2); g.num(x, y - 34, 'HAPPS!', '#ff8ab4'); break;
       case 'wisp': glow(18, '#8affe0', '#ffffff', 0.5); g.burst(x, y - 12, 20, ['#ffffff', '#8affe0', '#9ad8ff'], 46, 0.7, -24); g.num(x, y - 34, 'IRRLICHT!', '#a8fff0'); break;
-      case 'reveal': shake(0.4, 3); g.burst(x, y - 12, 44, RUB[ev.kind] || ['#8a8a8a', '#5a5a5a', '#bababa'], 80, 0.9, 130, 2); glow(26, '#ffe88a', '#ffffff', 0.9); g.title = { s: ev.s === 'spring' ? 'HEILQUELLE ENTDECKT!' : 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; break;
+      case 'reveal': shake(0.4, 3); g.burst(x, y - 12, 44, RUB[ev.kind] || ['#8a8a8a', '#5a5a5a', '#bababa'], 80, 0.9, 130, 2); glow(26, '#ffe88a', '#ffffff', 0.9); g.title = { s: ev.kind === 'icewin' ? 'LICHT BRICHT HEREIN!' : ev.s === 'spring' ? 'HEILQUELLE ENTDECKT!' : 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; break;
       case 'ignite': g.burst(x, y - 6, ev.small ? 10 : 20, ['#fff36b', '#ffb02e', '#ff6a1f'], 40, 0.6, -30); if (!ev.small) g.num(x, y - 22, 'ES BRENNT!', '#ff9a3c'); break;
       case 'douse': smoke(g, x, y - 6, 14); g.burst(x, y - 6, 10, ['#8fd3ff', '#e6f7ff'], 40, 0.4, 80); break;
       case 'grow': g.burst(x, y - 4, 16, ['#7ad84a', '#c8ffb0', '#3a9a34'], 30, 0.6, -20); break;
@@ -63,6 +63,12 @@
       case 'pitch': shake(0.2, 3); g.burst(x, y - 4, 26, ['#1c1420', '#4a3a44', '#ff9a3c'], 60, 0.6, 90, 2); g.num(x, y - 22, 'PECH!', '#ffb04a'); break;
       case 'flag': glow(30, '#ffe89a', '#ffffff', 0.6); g.burst(x, y - 30, 30, ['#ffe89a', '#ffffff', '#8ab0ff'], 56, 0.8, 20, 2); g.num(x, y - 62, 'SCHILD!', '#cfe0ff'); break;
       case 'rubble': shake(0.22, 3); if (H.kit.truemmer) H.kit.truemmer(g, x, y, ev.r > 11 ? 24 : 15, ev.r > 11 ? 1.3 : 1); smoke(g, x, y - 4, 16, ['#f0dcb8', '#c8a884', '#a08070']); break;
+      // Eishöhle
+      case 'shards': shake(0.24, 4); if (H.kit.truemmer) H.kit.truemmer(g, x, y, 18, 1.1, 'eis'); g.burst(x, y - 4, 24, ['#ffffff', '#d4f2ff', '#8cccf0'], 70, 0.6, 120, 2); break;
+      case 'burst': shake(0.16, 2); glow(26, '#a8ecff', '#ffffff', 0.35); if (H.kit.truemmer) H.kit.truemmer(g, x, y - 6, 16, 1.2, 'eis'); break;
+      case 'prick': shake(0.14, 3); g.burst(x, y - 10, 16, ['#ffffff', '#bfe6fa', '#4a90c4'], 80, 0.4, 80, 2); g.num(x, y - 34, 'AUTSCH!', '#d4f2ff'); break;
+      case 'chill': g.burst(x, y - 10, 16, ['#ffffff', '#d4f2ff', '#8cdcff'], 46, 0.6, 20, 2); g.num(x, y - 34, 'BRRR!', '#a8ecff'); break;
+      case 'lee': g.num(x, y - 34, 'GESCHÜTZT', '#c8ffe0'); break;
       case 'bell': shake(0.6, 5); g.dong = { x, y, r: ev.r, t0: t }; glow(36, '#ffd060', '#ffffff', 0.6); g.burst(x, y - 8, 40, ['#ffe9a0', '#ffd060', '#ffffff', '#c8a884'], 90, 0.8, 40, 2); if (H.kit.truemmer) for (const u of [-34, -18, -4]) H.kit.truemmer(g, x + u * Math.sign(x - (ev.x0 || x - 1)), y, 12, 1.2); g.num(x, y - 34, 'DONG!', '#ffe08a'); break;
       case 'well': { const [s, k] = { full: ['BRUNNEN VOLL!', '#8af0ff'], toxic: ['VERSEUCHT!', '#c98aff'], charged: ['UNTER STROM!', '#ffe14d'] }[ev.st]; glow(28, k, '#ffffff', 0.5); g.burst(x, y - 8, 26, [k, '#ffffff', '#6ac8f0'], 60, 0.7, 60, 2); g.num(x, y - 46, s, k); break; }
       case 'steam': smoke(g, x, y - 4, 18, ['#ffffff', '#d8e4f0']); break;
