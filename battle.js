@@ -787,7 +787,7 @@
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
     bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 7,5 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
     hammer: { n: 'Schmetterhammer', d: 'Hammer-Attacken machen 20 % mehr Schaden (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
-    plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden, −10 % Lauftempo' }
+    plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' }
   };
   const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.075, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9;
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
@@ -1557,8 +1557,8 @@
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
-    guardOf(b) {
-      let g = (b.guard || 1) * (b.item === 'plate' ? PLATE_CUT : 1); const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+    guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; der Steinbrustpanzer hilft nicht gegen Gift und Verbrennung
+      let g = (b.guard || 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' ? PLATE_CUT : 1); const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -2365,7 +2365,7 @@
     }
     hurt(b, d, kind, a) {
       if (!b.alive || b.sh) return;
-      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
+      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
       else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
