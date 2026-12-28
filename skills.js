@@ -9,6 +9,16 @@
   };
   // Besondere Skills je Typ. at = Attacke, die er stärkt
   const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}) }]));
+  // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal
+  const NEUT = {
+    Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
+    Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Karten mit goldenem Rahmen doppelt so oft' },
+    Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
+    New: { d: 'Fällt ein Pokémon, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 2 Items mitnehmen statt 1' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
+    Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 }
+  };
+  // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
+  for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { d: '−10 % Schaden durch ' + w + '-Attacken', res: t, g: 2 };
   const LIST = {
     ...L('Fire', {
       F1: ['Verbrennt öfter (40 statt 33 %)'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
@@ -271,6 +281,6 @@
       }
     });
   }
-  const api = { STD, LIST, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);

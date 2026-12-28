@@ -295,8 +295,12 @@
     if (A.ev) V.ev = A.ev.filter(e => !gone.has('ev:' + e));
     return V;
   }
-  // zerstörte Hindernisse (Kennungen): kommen erst beim nächsten Betreten wieder
-  const lostKeys = sim => (sim.arena.obst || []).filter(o => o.key && o.hp > 0 && !sim.rocks.some(r => r.key === o.key && r.hp > 0)).map(o => o.key);
+  // Nachwachsen zwischen den Kämpfen (Wunsch des Nutzers): Was immer da ist (fix, schlichte Deckung), steht wieder. Vom übrigen Zerstörten kommt
+  // eine zufällige Hälfte zurück (aufgerundet). Rückgabe: Kennungen, die noch fehlen
+  const always = (id, k) => { const m = /^obst(\d+)$/.exec(k), o = m && (ARENAS[id].obst || [])[+m[1]]; return !!o && (!!o.fix || plain(o)); };
+  function regrow(id, lost, rnd) { const L = [...new Set(lost)].filter(k => !always(id, k)); for (let n = Math.ceil(L.length / 2); n > 0; n--) L.splice(Math.floor(rnd() * L.length), 1); return L; }
+  // zerstörte Hindernisse (Kennungen) nach dem Kampf
+  const lostKeys = sim => sim.lost || (sim.arena.obst || []).filter(o => o.key && o.hp > 0 && !sim.rocks.some(r => r.key === o.key && r.hp > 0)).map(o => o.key);
 
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75);
   // Beeren: Farben [dunkel, hell] und Mischung je Fundort (Tsitrubeere immer 1 : 10 zur Sinelbeere)
@@ -738,6 +742,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
