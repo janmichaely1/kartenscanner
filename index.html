@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kartenscanner</title>
-<meta name="description" content="Pokémon-Karten per Kamera scannen und eine Rangliste der Session sehen.">
+<title>Cardlocke</title>
+<meta name="description" content="Pokémon-Karten scannen, sammeln und Stufe für Stufe in Cardlocke antreten lassen.">
 <meta name="theme-color" content="#111d47">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg?v=582" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=582">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kartenscanner">
+<meta name="apple-mobile-web-app-title" content="Cardlocke">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Cinzel:wght@600;700;800&family=Alegreya:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
@@ -52,7 +52,7 @@ a{color:var(--acc)}
   </filter>
 </svg>
 <div id="lock" class="ov"><form id="lockForm" autocomplete="off">
-  <h1>Kartenscanner</h1>
+  <h1>Cardlocke</h1>
   <label for="lockPw" class="muted">Passwort</label>
   <input id="lockPw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
   <p id="lockErr" role="alert"></p>
@@ -63,7 +63,7 @@ a{color:var(--acc)}
 <style>[hidden]{display:none!important}</style>
 <section id="home" class="screen on">
   <div id="hmStage"><canvas id="hmSky" aria-hidden="true"></canvas><canvas id="hmDyn" aria-hidden="true"></canvas>
-    <div id="hmFront"><h1>Kartenscanner</h1><div id="hmFan" aria-hidden="true"></div><div id="hmWho" aria-live="polite"></div>
+    <div id="hmFront"><h1>Cardlocke</h1><div id="hmFan" aria-hidden="true"></div><div id="hmWho" aria-live="polite"></div>
       <div id="hmGates"><button class="hmTor" id="hmS" type="button"><canvas aria-hidden="true"></canvas><span class="hmSch"><b>Sammeln</b><small></small></span></button><button class="hmTor" id="hmC" type="button"><canvas aria-hidden="true"></canvas><span class="hmSch"><b>Cardlocke</b><small></small></span></button></div>
     </div></div>
   <div id="hmLow"><div class="hmCol">
@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 581</p>
+    <p class="ver">Version 582</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1457,6 +1457,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="ki.js?v=573"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=581"></script>
+<script src="app.js?v=582"></script>
 </body>
 </html>

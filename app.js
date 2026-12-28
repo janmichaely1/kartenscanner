@@ -1112,7 +1112,7 @@ function renderWho() {
 $('rkWho').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { who = b.dataset.who; renderRank(); } };
 const inviteLink = s => location.origin + location.pathname + '?s=' + encodeURIComponent(s.shared.code);
 $('btnInvite').onclick = async () => {
-  const url = inviteLink(cur), text = 'Mach mit bei „' + cur.name + '“ im Kartenscanner: ' + url;
+  const url = inviteLink(cur), text = 'Mach mit bei „' + cur.name + '“ in Cardlocke: ' + url;
   try { if (navigator.share) { await navigator.share({ title: cur.name, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); showCopy(url, 'Link kopiert. Schick ihn an die anderen:'); } catch (e) { showCopy(url, 'Link markieren und kopieren:'); }
 };
