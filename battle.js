@@ -151,7 +151,7 @@
   // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (5 s: 30 % langsamer, 30 % längere Abklingzeit)
   const VAR = {
     fire: [
-      { n: 'Glutfalle', arch: 'trap', range: 80, r: 14, dur: 7, mult: 0.56, from: 'proj' },
+      { n: 'Glutfalle', arch: 'trap', cdFix: 5.49, range: 80, r: 14, dur: 7, mult: 0.56, from: 'proj' },
       { n: 'Hitzewelle', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 1.04, knock: 14, from: 'self', vis: 'nova' },
       { n: 'Glutschild', arch: 'aoe', self: true, r: 34, delay: 0.3, mult: 0.625, knock: 10, from: 'self', vis: 'boom', bubble: 8, cdFix: 3 },
       // v350: Loderklinge ersetzt Flammensäule: lädt chargeT auf, rast dann höchstens len weit bis vor das Ziel (delay, Breite w, mult, verbrennt), am Ende Hieb im Halbkreis nach vorn (r, slash)
@@ -162,21 +162,21 @@
     water: [
       { n: 'Blasenschild', arch: 'proj', mult: 0.625, bubble: 8, cdFix: 4.2, wash: 0.05 }, // v387: wash = löscht beim Einsatz die eigene Verbrennung und heilt so viel der eigenen max. KP
       { n: 'Heilwasser', arch: 'beam', range: 85, w: 8, delay: 0.3, mult: 0.5, allyHeal: 0.05, cleanse: 2, vis: 'beamBubble', cdMul: 0.98 }, // v136: heilt nur noch 5 %, befreit wie Lebenstau bis zu 2 eigene Pokémon von allen Zuständen
-      { n: 'Wasserfalle', arch: 'trap', range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
+      { n: 'Wasserfalle', arch: 'trap', cdFix: 5.71, range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
       { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.5, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
       { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 130, w: 13, delay: 0.7, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
     ],
     ice: [
-      { n: 'Eisspitzen', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
+      { n: 'Eisspitzen', arch: 'trap', cdFix: 5.49, range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
       { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, full: 0.05, fullEach: true, bladeCut: 0, ward: 1.5, mult: 0.42, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 4.8, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
-      { n: 'Frostdornen', arch: 'trap', range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj', cdMul: 1.2 },
+      { n: 'Frostdornen', arch: 'trap', cdFix: 6.62, range: 95, r: 22, dur: 8, mult: 1.17, root: 0.8, from: 'proj' },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 16.55, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
       // v97: riesiger Eiszapfen wächst langsam aus dem Boden und schiebt alles zur Seite; Abklingzeit 5 s bei Rückzug 2 (Stufe 5)
       { n: 'Gletscherspeer', quake: true, arch: 'aoe', range: 100, r: 32, delay: 1.3, mult: 0.8, core: 13 / 35.2, coreMult: 2.5, knock: 34, from: 'ground', vis: 'glacier', shake: 0.6, flash: true, cdFix: 7.2 } // Mitte: 13 im Spiel (core = Anteil des Radius, 32 × 1,1 = 35,2) 250 %, außenrum überall 80 %
     ],
     grass: [
-      { n: 'Dornensaat', arch: 'trap', trapRange: 52, r: 14, dur: 7, mult: 0.58, root: 0.9, rootAfter: true, cdFix: 7.2, from: 'proj' },
+      { n: 'Dornensaat', arch: 'trap', trapRange: 52, r: 14, dur: 7, mult: 0.58, root: 0.9, rootAfter: true, cdFix: 5.2, from: 'proj' },
       { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, cleanseOne: 1, typeP: 0, vis: 'beamSolar', cdMul: 0.55 }, // v407: befreit sich selbst und ein anderes eigenes Pokémon in Reichweite von je einem Effekt (dem schlimmsten)
       { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.625, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdFix: 4.56 },
       { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain', stun: 1, cdAdd: 0.6 },
@@ -184,7 +184,7 @@
     ],
     electric: [
       { n: 'Donnerwelle', cdFix: 4.2, arch: 'proj', mult: 0.8 / 1.15, para: 1, stun: 0.5, stunToo: true }, // 80 % im Spiel („Welle“ × 1,15); stunToo: betäubt und lähmt
-      { n: 'Spannungsfalle', arch: 'trap', range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
+      { n: 'Spannungsfalle', arch: 'trap', cdFix: 6.24, range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.75, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 4.2 },
       // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfPara Sekunden selbst gelähmt
       { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 12, leg: 0.165, delay: 0.3, mult: 1.15, knock: 10, stun: 0.75, recoil: 0.1, selfPara: 5, vis: 'voltLeg', shake: 0.12, cdFix: 5.9 },
@@ -193,19 +193,19 @@
     psychic: [
       { n: 'Barriere', arch: 'proj', mult: 0.6, bubble: 8, cdMul: 1.38 },
       { n: 'Heilwunsch', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdFix: 2.28 },
-      { n: 'Psychofalle', arch: 'trap', range: 100, r: 18, dur: 7, mult: 1.1, from: 'proj' },
+      { n: 'Psychofalle', arch: 'trap', cdFix: 5.71, range: 100, r: 18, dur: 7, mult: 1.1, from: 'proj' },
       { n: 'Gedankenheilung', arch: 'aoe', range: 110, r: 26, delay: 0.6, mult: 0.6, allyHeal: 0.14, from: 'rune', vis: 'mindRing', cdMul: 1.11 },
       { n: 'Psychosturm', quake: true, arch: 'multi', range: 110, r: 36, cnt: 7, sr: 13, gap: 0.1, fall: 0.25, delay: 0.4, mult: 0.52, knock: 10, drop: 'star', vis: 'mindRing', final: { r: 34, mult: 0.62, knock: 18, vis: 'pillar' }, flash: true, shake: 0.3 }
     ],
     fighting: [
-      { n: 'Spitzsteine', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.5, from: 'proj' },
+      { n: 'Spitzsteine', arch: 'trap', cdFix: 5.49, range: 80, r: 14, dur: 8, mult: 0.5, from: 'proj' },
       { n: 'Abwehrhaltung', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.7, knock: 18, from: 'self', vis: 'spinKick', bubble: 8, cdMul: 1.3 },
       { n: 'Sprungkick', cdFix: 4.2, full: 0.15, arch: 'aoe', range: 70, r: 22, delay: 0.7, mult: 1.1, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.25 },
       { n: 'Kreuzhieb', arch: 'melee', range: 36, mult: 0.72, dbl: 0.5, knock: 22, vis: 'punch', shake: 0.2 },
       { n: 'Bergsturz', quake: true, arch: 'aoe', range: 100, r: 34, delay: 1.0, mult: 1.7, fallT: 0.5625, knock: 26, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.45, boulder: 3, flash: true, cdFix: 7.2 },
     ],
     dark: [
-      { n: 'Giftspitzen', arch: 'trap', range: 80, r: 14, dur: 8, mult: 0.6, gifts: 5, typeP: 0, from: 'proj' }, // gifts: Stapel Gift beim Auslösen (statt des zufälligen Typ-Effekts)
+      { n: 'Giftspitzen', arch: 'trap', cdFix: 5.49, range: 80, r: 14, dur: 8, mult: 0.6, gifts: 5, typeP: 0, from: 'proj' }, // gifts: Stapel Gift beim Auslösen (statt des zufälligen Typ-Effekts)
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1.1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
       { n: 'Finsterkralle', cdFix: 3.6, arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
@@ -224,7 +224,7 @@
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
       { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 50, delay: 0.5, mult: 0.7, knock: 8, from: 'roar', vis: 'dragonRoar', shake: 0.5, fear: 1.5, rally: 0.25, rallyDur: 3, cdFix: 5.4, varP: 0.225 }, // v418: Drachengeist brüllt; fear: Getroffene fliehen und greifen so lange nicht an
-      { n: 'Schuppenfalle', arch: 'trap', range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
+      { n: 'Schuppenfalle', arch: 'trap', cdFix: 5.49, range: 85, r: 15, dur: 7, mult: 0.79, from: 'proj' },
       { n: 'Drachenstoß', cdFix: 3.6, arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
       { n: 'Drachenodem', cdFix: 4.2, arch: 'beam', range: 110, w: 7, delay: 0.5, mult: 1.5, knock: 14, vis: 'beamFlame' },
       { n: 'Drachenzorn', arch: 'melee', range: 25, mult: 1.0, knock: 10, vis: 'bigSlash', cdFix: 3, full: 0.3, rage: 0.3, haste: 1, walkCd: true } // v130: Nahkampf, wird mit jedem Einsatz im Kampf um 30 % stärker, danach 1 s doppelt so schnell; Abklingzeit 2,5 s, 30 % Volltreffer (v411)
@@ -282,7 +282,7 @@
     // v304: 3 Wasserbälle nacheinander, vor jedem 0,5 s aufladen; jeder platzt am ersten Gegner oder Gegenstand (touch: Größe des Balls = 66 % vom Spukball)
     hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'sphere', salvo: 3, water: true, touch: 10, range: 200, r: 10.9, delay: 1, reload: 0.5, speed: 170, mult: 0.75, flat: true, knock: 12, vis: 'waterPop', shake: 0.12, cdFix: 6.5 },
     tentacle: { k: 'water', n: 'Tentakelgriff', cdFix: 3.6, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 1.2, from: 'ground', vis: 'tentacles' },
-    bloom: { k: 'grass', n: 'Riesenblüte', arch: 'aoe', self: true, r: 34, delay: 0.5, mult: 0.85, knock: 0, healPer: 0.03, from: 'self', vis: 'bloom', cdFix: 3.6 },
+    bloom: { k: 'grass', n: 'Riesenblüte', arch: 'aoe', self: true, r: 34, delay: 0.5, mult: 0.85, knock: 0, healPer: 0.04, from: 'self', vis: 'bloom', cdFix: 4 },
     woodHammer: { k: 'grass', n: 'Holzhammer', arch: 'aoe', range: 50, front: 15, r: 39, delay: 1.0, mult: 1.5, knock: 26, from: 'wood', vis: 'woodSlam', shake: 0.45, cdFix: 7.8 }, // v373: schlägt 15 px vor sich auf den Boden (front), 50 % größer, 150 %
     magnet: { k: 'electric', n: 'Magnetfeld', arch: 'zone', range: 100, r: 26, dur: 2.08, tick: 0.416, mult: 1.1, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet', cdUp: 1.1, cdAdd: 0.36 }, // v94: Abklingzeit +10 %, Dauer −20 %, Schaden +10 %
     thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
@@ -298,11 +298,11 @@
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
     mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 50, bounce: 0.75, bounceMax: 5, mult: 0.6, knock: 8, cdFix: 9.6 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
-    counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 40, len: 48, ang: 0.75, wind: 3, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6.3 },
+    counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 32, len: 40, ang: 0.8, wind: 3, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6.3 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
     taunt: { k: 'dark', n: 'Verhöhner', arch: 'taunt', self: true, r: 59.1, dur: 3, swift: 2.5, evadeP: 0.33, poison: 2, typeP: 0, cdFix: 6 },
     // v283: Bärenfalle, nur Flunschlik (alle Kartentypen): Falle, 10 % Chance auf 50 % der max. KP (bigP, big); mawP: ganz selten verschlingt ein riesiges Maul das Ziel (steht auf Wunsch in keiner Beschreibung)
-    bearTrap: { k: 'electric', n: 'Bärenfalle', arch: 'trap', range: 40, r: 14, dur: 12, mult: 0.8, stunFor: 2, trapCdBack: 0.5, bigP: 0.1, big: 0.5, mawP: 0.01, from: 'proj', vis: 'zBear', cdFix: 7.44 },
+    bearTrap: { k: 'electric', n: 'Bärenfalle', arch: 'trap', range: 40, r: 14, dur: 12, mult: 0.8, stunFor: 2, trapCdBack: 0.5, bigP: 0.1, big: 0.5, mawP: 0.01, from: 'proj', vis: 'zBear', cdFix: 5.44 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', cdFix: 3.6, arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
@@ -361,7 +361,7 @@
   for (const k in ATTACKS) ATTACKS[k].forEach(areaUp);
   for (const k in VAR) VAR[k].forEach(areaUp);
   // v128: alle Fallen betäuben 2 s, +2 s Abklingzeit, jede ausgelöste Falle verkürzt die Abklingzeit um 0,5 s; Glutfalle verbrennt immer
-  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.stunFor = 2; d.cdAdd = (d.cdAdd || 0) + 2.4; d.trapCdBack = 0.5; if (d.n === 'Glutfalle') d.burnAlways = true; }
+  for (const list of Object.values(VAR)) for (const d of list) if (d && d.arch === 'trap') { d.stunFor = 2; d.trapCdBack = 0.5; if (d.n === 'Glutfalle') d.burnAlways = true; }
   // v146: starke Signatur-Attacken bekommen die große Inszenierung wie Stufe-5-Attacken
   for (const id of ['blaze', 'psyHammer']) if (SIG[id]) SIG[id].ult = true; // v152: nur noch die zwei mit rund 8 s Abklingzeit bekommen die große Inszenierung
   // v114: Hammer-Attacken lähmen 2 s, dafür +1 s Abklingzeit; v373: betäuben 2 s statt zu lähmen
