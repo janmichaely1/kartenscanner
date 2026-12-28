@@ -79,7 +79,7 @@
       { n: 'Blizzard', quake: true, arch: 'zone', range: 100, r: 15.5, lane: 0.9, laneMax: 0.85, w: 22.1, dur: 5.4546, tick: 0.5, mult: 1.1, slow: true, from: 'lane', delay: 0.6, vis: 'zBlizzard', cdMul: 1.8, cdAdd: 2.4 } // v357: fegt in lane Sekunden geradlinig durch das Ziel (w = halbe Breite wie bei Strahlen) und weht dort weiter; v370: höchstens laneMax des Arenadurchmessers lang
     ],
     grass: [
-      { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.7, full: 0.1, fullEach: true, volley: 3, vgap: 0.2, pspeed: 180, cdFix: 3.6 }, // v517: kein doppelter Schaden mehr; v127: 3 Blätter zu je 70 %; v415: fliegen 1,5-mal so schnell, alle 0,2 s eins
+      { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.65, full: 0.1, fullEach: true, volley: 3, vgap: 0.3, pspeed: 216, cdFix: 3.6 }, // 3 Blätter nacheinander, jedes würfelt den Volltreffer selbst
       { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.64 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
       { n: 'Dornenfeld', cdFix: 5.4, arch: 'zone', range: 85, r: 28.6, dur: 3.75, tick: 0.5, mult: 1.1, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
@@ -142,7 +142,7 @@
       { n: 'Feenstaub', cdFix: 3.96, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.85, from: 'proj', vis: 'glitter' },
       { n: 'Mondglanz', cdFix: 3.6, arch: 'aoe', range: 100, r: 18, delay: 0.7, mult: 1.05, heal: 0.08, from: 'sky', fall: 'moon', vis: 'moonbeam' },
       { n: 'Feenringe', arch: 'rings', range: 90, cnt: 2, delay: 0.35, fly: 150, dur: 3.5, ticks: 7, mult: 0.3, pop: 1.2, cut: 0.5, from: 'rings', vis: 'ringPop', cdFix: 6.6 }, // v414 (ersetzt Feenring): je ein Ring legt sich um bis zu 2 Gegner; greift der Gegner an, halbiert der Ring diesen Schaden und löst sich auf (cut), sonst platzt er nach dur (pop)
-      { n: 'Sternenregen', arch: 'multi', range: 100, r: 36, cnt: 8, sr: 12, gap: 0.09, fall: 0.35, delay: 0.35, mult: 0.45, knock: 8, heal: 0.15, drop: 'star', vis: 'glitter', shake: 0.2 }
+      { n: 'Sternenregen', arch: 'multi', range: 100, r: 54.55, cnt: 8, sr: 13.64, gap: 0.09, fall: 0.35, delay: 0.35, mult: 0.45, knock: 8, heal: 0.15, drop: 'star', vis: 'glitter', shake: 0.2 }
     ]
   };
 
@@ -296,7 +296,7 @@
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 12 },
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
-    mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 50, bounce: 0.75, bounceMax: 5, mult: 0.6, knock: 8, cdFix: 9.6 },
+    mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 50, bounce: 1.5, bounceMax: 5, mult: 0.6, knock: 8, cdFix: 9.6 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
     counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 32, len: 40, ang: 0.8, wind: 3, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6.3 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
@@ -556,7 +556,7 @@
     if (d.arch === 'mirror') out.push('Schaden, wenn die Blase am Ende platzt', 'Abgeprallte Angriffe: ' + pct(d.bounce) + ' ihres Schadens');
     if (d.chargeT) out.push('Lädt ' + num(Math.round((d.chargeT + (d.arch === 'proj' || d.arch === 'runblade' ? 0 : d.delay || 0.3)) * 100) / 100) + ' s auf');
     if (d.hover) out.push('Du schwebst solange in der Luft (kein Rückstoß)');
-    if (d.charge) out.push('Muss zu Beginn des Kampfes erst ganz aufladen');
+    if (d.charge) out.push('Startet mit halber Abklingzeit');
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
@@ -1319,7 +1319,8 @@
     spared(f) { return f.dollT === this.t; } // eben hat die Puppe den Treffer übernommen: auch Rückstoß und Zustände kommen nicht an
     // Schuss prallt ab: gehört jetzt m, macht weniger Schaden, höchstens 3-mal (Spiegelblase: bounceMax)
     canBounce(f, n) { return (n || 0) < (f.mir.d.bounceMax || 3); }
-    bounced(s, m, dir, part = m.mir.d.bounce) { // part: so viel Schaden bleibt übrig
+    bounced(s, m, dir, part = m.mir.d.bounce) { // part: so viel Schaden trägt der Schuss danach, ein Aufschlag über 100 % gilt je Schuss nur einmal
+      if (part > 1) { if (s.up) part = 1; s.up = true; }
       s.base = s.base != null ? s.base : s.a.dmg; s.mul = (s.mul || 1) * part; if (s.free) s.dmg *= part;
       s.a = m; [s.ux, s.uy] = dir; s.ox = s.x; s.oy = s.y; s.n = (s.n || 0) + 1; s.hit = new Set(); s.on = new Map(); s.left = Math.max(s.left || 0, 60);
       if (m.parryP && !(m.mir && m.mir.until > this.t)) this.parried(m); else this.mirHit(m, s.x, s.y);
@@ -2294,9 +2295,9 @@
             this.hitUnit(a, f, base * d.mult * (d.pileUp ? 1 + d.pileUp * hits : 1), d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
           }
           if (F && F.mir) { // abgeprallt: Reststrecke, gehört jetzt der Blase
-            const dir = F.par ? this.backTo(x2, y2, a) : this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.par ? 1 : F.f.mir.d.bounce; if (F.par) this.parried(F.f); else this.mirHit(F.f, x2, y2);
-            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: F.par ? full : Math.max(50, full - len), base: base * bn, bent: (p.bent || 0) + 1 });
-          } else if (F) { const l = Math.hypot(F.f.x - x2, F.f.y - y2) || 1; this.pending.push({ at: t, a, b: F.f, def: d, k: pk, ax: x2, ay: y2, ux: (F.f.x - x2) / l, uy: (F.f.y - y2) / l, x: F.f.x, y: F.f.y, len: l + 6, base, bent: (p.bent || 0) + 1, mag: true, skip: F.hit }); }
+            const dir = F.par ? this.backTo(x2, y2, a) : this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.par || p.up && F.f.mir.d.bounce > 1 ? 1 : F.f.mir.d.bounce; if (F.par) this.parried(F.f); else this.mirHit(F.f, x2, y2);
+            this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: F.par ? full : Math.max(50, full - len), base: base * bn, up: p.up || bn > 1, bent: (p.bent || 0) + 1 });
+          } else if (F) { const l = Math.hypot(F.f.x - x2, F.f.y - y2) || 1; this.pending.push({ at: t, a, b: F.f, def: d, k: pk, ax: x2, ay: y2, ux: (F.f.x - x2) / l, uy: (F.f.y - y2) / l, x: F.f.x, y: F.f.y, len: l + 6, base, up: p.up, bent: (p.bent || 0) + 1, mag: true, skip: F.hit }); }
           if (!hits && !F && !dl && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           if (d.cleanse && !p.bent) this.cleanse(a, d.cleanse, d.range || 90);
           if (d.cleanseOne && !p.bent) this.cleanseOne(a, d.range || 90);
