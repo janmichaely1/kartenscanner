@@ -225,7 +225,7 @@
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
       { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 50, delay: 0.5, mult: 0.7, knock: 8, from: 'roar', vis: 'dragonRoar', shake: 0.5, fear: 1.5, rally: 0.25, rallyDur: 3, cdFix: 5.4, varP: 0.225 }, // v418: Drachengeist brüllt; fear: Getroffene fliehen und greifen so lange nicht an
-      { n: 'Schuppenfalle', arch: 'trap', cdFix: 5.49, range: 85, r: 18.18, dur: 7, mult: 0.79, from: 'proj' },
+      { n: 'Schuppenfalle', arch: 'trap', cdFix: 6, range: 85, r: 18.18, dur: 7, mult: 1, from: 'proj' },
       { n: 'Drachenstoß', cdFix: 3.6, arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.5, knock: 18, vis: 'dashLine' },
       { n: 'Drachenodem', cdFix: 4.2, arch: 'beam', range: 110, w: 7, delay: 0.5, mult: 1.5, knock: 14, vis: 'beamFlame' },
       { n: 'Drachenzorn', arch: 'melee', range: 25, mult: 1.0, knock: 10, vis: 'bigSlash', cdFix: 3, full: 0.3, rage: 0.3, haste: 1, walkCd: true } // v130: Nahkampf, wird mit jedem Einsatz im Kampf um 30 % stärker, danach 1 s doppelt so schnell; Abklingzeit 2,5 s, 30 % Volltreffer (v411)
