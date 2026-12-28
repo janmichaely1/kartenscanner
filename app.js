@@ -46,7 +46,7 @@ const hudAt = () => { const id = document.querySelector('.screen.on')?.id; retur
 function hudSync() {
   const at = hudAt(), hud = !['ffa', 'clx', 'ps'].includes(at), dock = ['scan', 'rank', 'case', 'battle'].includes(at) && !(at === 'scan' && camMode);
   document.body.classList.toggle('hud', hud);
-  document.querySelector('meta[name=theme-color]').content = hud ? '#111d47' : '#101828';
+  document.querySelector('meta[name=theme-color]').content = at === 'home' ? '#0a0826' : hud ? '#111d47' : '#101828';
   $('dock').hidden = !dock;
   $('dock').querySelectorAll('button').forEach(b => b.dataset.go === at ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
@@ -1662,7 +1662,7 @@ function modePic(id, ar) {
   setTimeout(() => { const b = ArenaArt.bg(ar, true), h = b.width * cv.height / cv.width, g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, (b.height - h) * 0.24, b.width, h, 0, 0, cv.width, cv.height); }, 0);
 }
 $('mFfa').onclick = () => openFfaMode();
-$('mCl').onclick = () => openCardlocke();
+$('mCl').onclick = () => { clHeim = false; openCardlocke(); };
 // Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
 PokestoryUI.init({
   get cur() { return cur; }, esc, pwHash, sichern: save, zeige: show, menue: openBattleMenu,
@@ -2343,11 +2343,12 @@ function clBanner(text, sub, cls) {
   const b = $('clBanner'); b.innerHTML = '<div class="' + (cls || '') + '"><b>' + esc(text) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'; clPopHold = Date.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
   clearTimeout(clBanner.to); clBanner.to = setTimeout(() => { b.innerHTML = ''; }, 2500);
 }
+let clHeim = false; // Cardlocke über das Tor auf der Startseite geöffnet
 function clExit() {
   if (SkilltreeUI.an) SkilltreeUI.close(true); $('clx').classList.remove('sktOn');
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; clSheet = null; clBankSwap = null; clIdleKey = ''; clPopHtml = null; clEliteOff();
   KI.ende();
-  clFs(false); renderRank(); show('rank');
+  clFs(false); if (clHeim) return goHome(); renderRank(); show('rank'); // zurück dorthin, wo man herkam
 }
 // f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht
 function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
@@ -3417,7 +3418,7 @@ function ask(text, yes) {
 }
 function forgetCur() {
   if (watching === cur && unwatch) { unwatch(); unwatch = null; watching = null; }
-  halleMerken(cur, true); db.sessions = db.sessions.filter(s => s !== cur); save(); cur = null; goHome();
+  halleMerken(cur, true); db.sessions = db.sessions.filter(s => s !== cur); save(); cur = homeSel = null; goHome();
 }
 $('btnDel').onclick = () => {
   sheet('actDlg', false);
@@ -3687,25 +3688,45 @@ async function ladeHits(list) { // eine Session nach der anderen, die Vorschau f
 const homeHits = () => ladeHits([...db.sessions].sort((a, b) => lastUse(b) - lastUse(a)));
 const vorschau = (s, n) => s.scans.length ? lastPics(s, n) : (s.hits?.img || []).slice(0, n);
 const nCards = s => s.scans.length + (s.scans.length === 1 ? ' Karte' : ' Karten');
+// Startseite: Burg mit zwei Toren (menu.js). homeSel = gewählte Session, sonst die zuletzt benutzte
+let homeSel = null;
+const homeTop = () => db.sessions.find(s => s.id === homeSel) || [...db.sessions].sort((a, b) => lastUse(b) - lastUse(a))[0];
+const homeRun = s => s?.cardlocke && s.cardlocke.phase !== 'over' ? s.cardlocke : null;
 function renderHome() {
-  const list = [...db.sessions].sort((a, b) => b.created - a.created), top = [...list].sort((a, b) => lastUse(b) - lastUse(a))[0];
-  const pics = top ? vorschau(top, 5) : [], fan = [...pics, ...Array(Math.max(0, 3 - pics.length)).fill('')];
-  // Fächer: neueste Karte in der Mitte, ältere abwechselnd rechts und links
-  const spot = i => { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); return k + (fan.length % 2 ? 0 : -0.5); };
-  setHtml($('homeTop'), '<div class="hand"><div class="fan" aria-hidden="true">' + fan.map((src, i) => '<span style="--r:' + spot(i) + ';z-index:' + (9 - i) + '">' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="back"></span>') + '</span>').join('') + '</div>' +
-    (top ? '<div class="hb"><h2>' + esc(top.name) + '</h2><p>' + nCards(top) + ', ' + fmtDate(top.created) + (isShared(top) ? ', gemeinsam' : '') + '</p><button class="pri" data-open="' + esc(top.id) + '">Öffnen</button></div>'
-      : '<div class="hb"><h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht. Daraus entstehen Rangliste, Orden und Kämpfe.</p><button class="pri" data-neu>Erste Session starten</button></div>') + '</div>');
-  $('btnNew').hidden = !top; $('sessHead').hidden = list.length < 2;
-  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0]; return '<div class="sess"><button data-open="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><span>' + nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '') + '</span></span></button></div>'; }).join(''));
+  const list = [...db.sessions].sort((a, b) => b.created - a.created), top = homeTop(), r = homeRun(top);
+  const pics = top ? vorschau(top, 5) : [], fan = [...pics, ...Array(Math.max(0, 5 - pics.length)).fill('')], F = $('hmFan'), neu = top?.id || '-';
+  // Fächer: neueste Karte in der Mitte, ältere abwechselnd rechts und links. Neu ausgeteilt wird nur beim Wechsel der Session
+  if (F.dataset.id !== neu) { F.dataset.id = neu; F.className = ''; void F.offsetWidth; F.className = 'deal'; }
+  setHtml(F, fan.map((src, i) => '<span class="hmK" style="--r:' + Math.ceil(i / 2) * (i % 2 ? 1 : -1) + ';--i:' + i + ';z-index:' + (9 - i) + '"><span>' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="hmBk"></span>') + '</span></span>').join(''));
+  setHtml($('hmWho'), top ? '<h2>' + esc(top.name) + '</h2><p>' + homeInfo(top) + '</p>' : '<h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht.</p>');
+  $('hmS').querySelector('small').textContent = !top ? 'Session starten' : top.scans.length ? 'Zur Übersicht' : 'Karten scannen';
+  $('hmC').querySelector('small').textContent = !top ? 'Session starten' : r ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Neuer Run';
+  Menu.daten({ id: neu, stufe: r ? r.stage : 1, regal: top ? vorschau(top, 11) : [] });
+  $('sessHead').hidden = list.length < 2;
+  setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0], q = homeRun(s); return '<button type="button" class="hmSlot" data-wahl="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><small>' + homeInfo(s) + '</small></span>' + (q ? '<em>Stufe ' + q.stage + '</em>' : '') + '</button>'; }).join(''));
+}
+const homeInfo = s => nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '');
+// Karten neben der Treppe: alle Rivalen und Arenaleiter, dazu Cynthia. Ohne Christoph, Henri und Flo (Wunsch des Nutzers), jedes Mal neu gemischt
+{
+  const ohne = ['christoph', 'henri', 'flo'], riv = Object.keys(CL.RIVAL_TALK).filter(k => !ohne.includes(k) && CL.rivalOf(k) && CL.rivalOf(k).rival !== false);
+  const L = [...Object.values(CL.GYMS).map(g => g.img), ...riv.map(k => TR_FULL[k] ? 'https://assets.tcgdex.net/de/' + TR_FULL[k] + '/low.webp' : CL.rivalOf(k).img), CL.CHAMPS.cynthia.img].filter(Boolean).map(u => u.replace('/high.webp', '/low.webp'));
+  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  Menu.trainer(L);
 }
 $('btnNew').onclick = () => sheet('newDlg', true);
-$('sessList').onclick = $('homeTop').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if ('neu' in b.dataset) return sheet('newDlg', true);
-  const s = db.sessions.find(x => x.id === b.dataset.open); if (!s) return;
-  cur = s; who = ''; ensureWatch(s);
-  renderRank(); show('rank'); loadCards(Object.keys(s.cards), s).then(() => { if (cur === s) renderRank(); });
+$('sessList').onclick = e => {
+  const b = e.target.closest('[data-wahl]'); if (!b) return;
+  homeSel = b.dataset.wahl; renderHome(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('hmS').focus({ preventScroll: true });
 };
+function homeRein(i) { // 0 = Sammeln: Übersicht der Session, 1 = Cardlocke
+  const s = homeTop(); if (!s) return sheet('newDlg', true);
+  Menu.rein(i, () => {
+    cur = s; homeSel = s.id; who = ''; ensureWatch(s);
+    if (i) { clHeim = true; return openCardlocke(); }
+    renderRank(); show('rank'); loadCards(Object.keys(s.cards), s).then(() => { if (cur === s) renderRank(); });
+  });
+}
+$('hmS').onclick = () => homeRein(0); $('hmC').onclick = () => homeRein(1);
 $('sShared').onchange = () => { $('sMeWrap').hidden = !$('sShared').checked; if ($('sShared').checked && !$('sMe').value) try { $('sMe').value = localStorage.getItem(KEY + '.me') || ''; } catch (e) { } };
 $('newForm').onsubmit = async e => {
   e.preventDefault(); unlockAudio(); $('sErr').textContent = '';
@@ -3725,7 +3746,7 @@ $('newForm').onsubmit = async e => {
       return;
     } finally { $('sGo').disabled = false; $('sGo').textContent = 'Session starten'; }
   }
-  db.sessions.push(s); save(); ladeHits([s]); $('sName').value = ''; sheet('newDlg', false);
+  db.sessions.push(s); homeSel = s.id; save(); ladeHits([s]); $('sName').value = ''; sheet('newDlg', false);
   getSets(s.lang).catch(() => { });
   cur = s; who = ''; ensureWatch(s);
   renderRank(); show('rank'); toastMsg('');
