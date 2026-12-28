@@ -769,7 +769,7 @@
     armor: { n: 'Panzerschutz', d: 'Startet mit einem Schild aus 10 % der max. KP' },
     leftovers: { n: 'Überreste', d: 'Heilt jede Sekunde 2 % der max. KP' },
     heart: { n: 'Herz', d: 'Ein zusätzliches Leben (nicht bei Nuzlocke)', life: true },
-    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 2 s keinen Schaden' },
+    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 1,5 s keinen Schaden' },
     quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
     // Beeren (berry: true): wirken von selbst, einmal, dann sind sie für immer weg. w = Gewicht beim Auslosen (sonst 1), min = KP-Schwelle
     berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 25 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
@@ -2521,7 +2521,7 @@
       else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
-      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 2; this.events.push({ e: 'focus', f: b, t: this.t }); }
+      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 1.5; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       b.hp -= d; b.hitT = this.t;
