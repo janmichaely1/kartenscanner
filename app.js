@@ -3054,8 +3054,9 @@ function clStartFight() {
 }
 function clAbbruch(s) { // der letzte Kampf wurde nicht zu Ende gespielt
   const r = s.cardlocke, P = clPoolMap(s), stage = r.stage, L = r.live, tot = r.mode === 'nuzlocke' ? [...new Set(L.ko)] : [], names = tot.map(id => P[id]?.name).filter(Boolean);
-  if (tot.length < L.n || r.rival || r.rocket) halleTot(s, tot, stage); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
-  const a = CL.abortFight(r); if (r.phase === 'over') r.ende = Date.now();
+  const geg = halleGegner(s, r, r.foes?.find(e => e.elite)?.id);
+  if (tot.length < L.n || r.rival || r.rocket) halleTot(s, tot, stage, geg); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
+  const a = CL.abortFight(r); if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg }; }
   const t = a.over ? 'Der Run ist vorbei' : a.down ? 'Alle verlieren 1 Level' : 'Level 1 geht nicht tiefer';
   clMsg = { cls: 'lose', html: '<b>Kampf abgebrochen.</b><br>' + (a.over ? 'Alle deine Kämpfer waren schon besiegt. Der Run ist vorbei.' : t + (a.down ? ', auch im Pokéball.' : '.')) + (!a.over && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
   clBanner('Abgebrochen', t, 'lose'); halleMerken(s); save();
@@ -3081,6 +3082,7 @@ function clFightEnd(s, sm) {
   tUp += clTonicEnd(r, sm, clPoolMap(s)); const ge = r.geist, geB = sm.winTeam === 'p' && (ge ? CL.geistBeute(r, Math.random) : CL.snatch(r, clRanked, Math.random)); // Beute vom Geist oder Superball: solange das Team des Trainers noch feststeht
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
+  const geg = halleGegner(s, r, all.find(f => f.team === 'e' && f.elite)?.cid); // für „Gestorben auf Stufe … (gegen …)“
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten
   if (r.trainer === 'flo') for (const f of mine) if (f.ate && CL.isMunchlax(f)) { const n = [...r.team, ...(r.bank || [])].find(m => m.id === f.cid)?.fed || 0; if (n < CL.FLO_FED) clLog('🫐 ' + f.name + ' hat ' + n + ' von ' + CL.FLO_FED + ' Beeren gegessen.', 'gain'); }
@@ -3090,7 +3092,7 @@ function clFightEnd(s, sm) {
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
-    halleTot(s, lost, stage);
+    halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
     clMsg = { cls: won ? 'win' : 'lose', html: (won ? '<b>Sieg gegen Team Rocket!</b><br>„Das war ja wieder nichts!“ Team Rocket fliegt in hohem Bogen davon.' + tUp + (rr.prize ? '<br>🎁 Dabei fällt ein Item herunter!' : '') + clZerrTxt(rr.zerr, PM)
@@ -3101,7 +3103,7 @@ function clFightEnd(s, sm) {
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
-    halleTot(s, lost, stage);
+    halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
     const neu = won && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
@@ -3115,7 +3117,7 @@ function clFightEnd(s, sm) {
     const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
-    halleTot(s, lost, stage);
+    halleTot(s, lost, stage, geg);
     const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     if (wr.liga?.k === 'champ' && CL.trainerOf(r)) (db.expert = db.expert || {})[r.trainer] = clExpert(r.trainer) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
@@ -3137,7 +3139,7 @@ function clFightEnd(s, sm) {
       (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: ' + esc(arNew.n) + '.' : '') + (cross ? '<br>Arenawechsel! Am Wegekreuz wählst du die nächste Arena.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') + ep };
     clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
-  if (r.phase === 'over') r.ende = Date.now();
+  if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg }; }
   halleMerken(s); save(); halleStill(s);
   clRender();
 }
@@ -3422,11 +3424,11 @@ $('btnDel').onclick = () => {
   ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
 };
 
-// ---------- Ruhmeshalle: die 10 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
+// ---------- Ruhmeshalle: die 12 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
 // Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
-const HALLE_MAX = 10, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
-// Aufheben: die besten 10, dazu alle laufenden und alles, was noch hochgeladen werden muss
+const HALLE_MAX = 12, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
+// Aufheben: die besten 12, dazu alle laufenden und alles, was noch hochgeladen werden muss
 const halleKurz = L => L.sort(halleSort).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
 function halleKarte(s, m) {
@@ -3453,26 +3455,38 @@ function halleBester(L) {
 }
 function halleMvp(r) {
   if (!r.st) return null; const da = new Map([...r.team, ...(r.bank || [])].map(m => [m.id, m]));
-  const b = halleBester(Object.entries(r.st).map(([id, q]) => ({ id, n: q.n, img: q.img, d: q.d, b: q.b || 0, k: q.k, lv: Math.max(q.lv, da.get(id)?.level || 0), st: da.has(id) ? 0 : q.st || 0 })));
+  const b = halleBester(Object.entries(r.st).map(([id, q]) => ({ id, n: q.n, img: q.img, d: q.d, b: q.b || 0, k: q.k, lv: Math.max(q.lv, da.get(id)?.level || 0), st: da.has(id) ? 0 : q.st || 0, g: da.has(id) ? '' : q.g || '' })));
   return b && { ...b, ab: r.stAb > 1 ? r.stAb : 0 };
 }
+// Gegen wen man gerade kämpft: nur Trainer (auch Team Rocket), Elite-Pokémon und Geister, sonst ''. elite: Karten-ID des Elite-Pokémon im Kampf. Vor der Auswertung aufrufen
+function halleGegner(s, r, elite) {
+  if (r.geist) return r.geist.name;
+  if (r.rival) return CL.rivalOf(r.rival.tr)?.n || '';
+  if (r.rocket) return 'Team Rocket';
+  if (r.gym) return (r.gym.champ ? 'Champion ' : '') + (CL.gymOf(r.gym)?.name || '');
+  return elite ? 'Elite-' + (clPoolMap(s)[elite]?.name || 'Pokémon') : '';
+}
+const halleTod = (st, g) => 'Gestorben auf Stufe ' + st + (g ? ' (gegen ' + esc(g) + ')' : '');
 const TOT_MAX = 60; // die letzten 60, damit der Eintrag klein bleibt
-function halleTot(s, ids, stage) {
+function halleTot(s, ids, stage, g) { // g: Gegner (halleGegner)
   const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return;
-  const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => ({ id: m.id, n: P[m.id]?.name || m.id, img: P[m.id]?.img || '', lv: m.level, st: stage }));
-  for (const x of L) if (r.st?.[x.id]) r.st[x.id].st = stage;
-  try { r.stark = [...(r.stark || []), ...[...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => halleKarte(s, m))].sort((a, b) => CL.geistWert(b) - CL.geistWert(a)).slice(0, 5); } catch (err) { console.warn('Ruhmeshalle', err); } // die 5 stärksten Gestorbenen mit allen Werten, für den Geist dieses Runs
-  r.toteN = (r.toteN || 0) + L.length; r.tote = [...(r.tote || []), ...L].slice(-TOT_MAX);
+  const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => {
+    let k = {}; try { k = halleKarte(s, m); } catch (err) { console.warn('Ruhmeshalle', err); }
+    const q = r.st?.[m.id]; if (q) { q.st = stage; q.g = g || ''; }
+    return { ...k, id: m.id, n: P[m.id]?.name || m.id, img: P[m.id]?.img || '', lv: m.level, st: stage, g: g || '', ...(q ? { kos: q.k, sd: q.d, sb: q.b || 0 } : {}) }; // sd, sb: Schaden im ganzen Run und im besten Kampf
+  });
+  try { r.stark = [...(r.stark || []), ...L.filter(k => k.hp)].sort((a, b) => CL.geistWert(b) - CL.geistWert(a)).slice(0, 5); } catch (err) { console.warn('Ruhmeshalle', err); } // die 5 stärksten Gestorbenen mit allen Werten, für den Geist dieses Runs
+  r.toteN = (r.toteN || 0) + L.length; r.tote = [...(r.tote || []), ...L.map(k => Object.fromEntries(Object.entries(k).filter(([, v]) => v)))].slice(-TOT_MAX); // Leeres weglassen: bis zu 60 Stück je Run
 }
 function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
   try {
     const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
     r.halle = r.halle || uid();
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
-    if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 10 ist
+    if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 12 ist
     if (over) r.halleZu = true;
     const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
-    Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {});
+    Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {}, over && r.tod ? { tod: { ...r.tod } } : {});
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
       Object.assign(e, { stark: [...(r.stark || [])], tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
@@ -3511,8 +3525,8 @@ function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
   const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
-  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999) })), toteN: z(o.toteN, 99999),
-    mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), ab: z(o.mvp.ab, 99999) } : null,
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g) } : null,
+    mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
 }
@@ -3553,14 +3567,22 @@ function openHalle() {
 const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
 const halleItem = (k, zusatz) => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + (zusatz || '') + '</span>' : '';
 const hallePic = k => k.img ? '<img alt="" loading="lazy" src="' + esc(k.img) + '">' : '<span class="back"></span>';
-const halleMon = (e, k) => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' +
-  (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + k.kos + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
-  (k.mv.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
-  halleItem(k.beere, ' (einmalig)') + halleItem(k.item) + '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p></div></li>';
+const halleMon = (e, k, tot = '', mehr = '') => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' + tot +
+  (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + (k.kos || 0) + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
+  mehr + (k.mv?.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
+  halleItem(k.beere, ' (einmalig)') + halleItem(k.item) + (k.set ? '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p>' : '') + '</div></li>';
+// Gestorbene: kleine Karten, Antippen klappt darunter alle Werte auf. Für Tode von vor v578 gibt es sie nur bei den 5 stärksten (stark)
+const halleTotL = e => [...(e.tote || [])].reverse(), zahl = n => n.toLocaleString('de-DE');
+const halleTotKachel = (k, i) => '<li><button type="button" data-tot="' + i + '" aria-expanded="false">' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span><span>Stufe ' + k.st + '</span>' + (k.g ? '<span>gegen ' + esc(k.g) + '</span>' : '') + '</button></li>';
+function halleTotInfo(e, k) {
+  const v = k.hp ? k : { ...(e.stark || []).find(x => x.id === k.id && x.lv === k.lv), ...k }, stil = Battle.STYLES[v.stil];
+  return '<ul class="hMons">' + halleMon(e, v, '<p>' + halleTod(k.st, k.g) + '</p>', (v.sd ? '<p>' + zahl(v.sd) + '\u00a0Schaden im ganzen Run' + (v.sb ? ', bester Kampf ' + zahl(v.sb) : '') + '</p>' : '') + (stil ? '<p>Kampfstil: ' + esc(stil.n) + '</p>' : '') +
+    (v.hp ? v.item || v.beere ? '' : '<p>Kein Item</p>' : '<p>Items, Attacken und Werte wurden damals noch nicht gespeichert.</p>')) + '</ul>';
+}
 // Ältere Runs haben keinen gezählten Schaden: Dann entscheiden K.o.s und Level der noch bekannten Pokémon
 function halleMvpBox(e) {
   const alt = !e.mvp, m = e.mvp || halleBester([...e.team, ...e.bank].map(k => ({ n: k.n, img: k.img, d: 0, k: k.kos, lv: k.lv }))); if (!m) return '';
-  const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? 'Gestorben auf Stufe ' + m.st + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
+  const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? halleTod(m.st, m.g) + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
   return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
 }
 const halleLaeuft = e => !e.ende && Date.now() - e.t < LAUF_ZEIT;
@@ -3569,12 +3591,12 @@ function halleZeile(e, i) {
   const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
   const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
   const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
-  return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span></span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+  return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span>' + '</span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (e.ende ? '<p class="hTd' + (e.tod ? '' : ' alt') + '">' + (e.tod ? halleTod(e.tod.st, e.tod.g) : 'Zu Ende auf Stufe ' + e.stufe) + '</p>' : '') +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
     (auf ? '<div class="hBody">' + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
       '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
       zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl>' +
-      (e.tote?.length ? '<details class="hTi"><summary>Gestorben (' + Math.max(e.toteN || 0, e.tote.length) + ')</summary><ul class="hTot">' + [...e.tote].reverse().map(k => '<li>' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span><span>Stufe ' + k.st + '</span></li>').join('') + '</ul></details>' : '') +
+      (e.tote?.length ? '<details class="hTi"><summary>Gestorben (' + Math.max(e.toteN || 0, e.tote.length) + ')</summary><ul class="hTot">' + halleTotL(e).map(halleTotKachel).join('') + '</ul></details>' : '') +
       (e.orden.length ? '<details class="hTi"><summary>Arenaorden (' + e.orden.length + ')</summary><div class="bdgR">' + zaehle(e.orden).map(([k, n]) => CL.GYMS[k] ? badgeBtn(k, n) : '').join('') + '</div></details>' : '') +
       (e.tops?.length ? '<details class="hTi"><summary>Top 4 besiegt (' + e.tops.length + ')</summary><div class="hLg">' + zaehle(e.tops).map(([k, n]) => CL.TOP4[k] ? ligaCard(CL.TOP4[k], n) : '').join('') + '</div></details>' : '') +
       (e.champs?.length ? '<details class="hTi"><summary>Champion besiegt (' + e.champs.length + ')</summary><div class="hLg">' + zaehle(e.champs).map(([k, n]) => CL.CHAMPS[k] ? ligaCard(CL.CHAMPS[k], n) : '').join('') + '</div></details>' : '') +
@@ -3584,7 +3606,7 @@ function halleZeile(e, i) {
 function renderHalle() {
   const L = halleListe(), alle = halleTab !== 'hier', lauf = halleTab === 'lauf', st = (lauf ? halleLive : halleNetz).st, ohne = (db.halle || []).filter(e => !e.name && (!lauf || halleLaeuft(e))).length;
   $('halleTabs').style.setProperty('--i', ['alle', 'hier', 'lauf'].indexOf(halleTab)); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
-  $('halleSub').textContent = lauf ? 'Die 5 besten laufenden Nuzlocke-Runs von allen Geräten' : alle ? 'Die 10 besten Nuzlocke-Runs von allen Geräten' : 'Die 10 besten Nuzlocke-Runs auf diesem Handy';
+  $('halleSub').textContent = lauf ? 'Die 5 besten laufenden Nuzlocke-Runs von allen Geräten' : 'Die ' + HALLE_MAX + ' besten Nuzlocke-Runs ' + (alle ? 'von allen Geräten' : 'auf diesem Handy');
   setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>' + (lauf ? 'Lade die laufenden Runs …' : 'Lade das gemeinsame Ranking …') + '</p>' : st && st !== 'ok' ? '<p>' + (lauf ? 'Die laufenden Runs laden' : 'Das gemeinsame Ranking lädt') + ' gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
     (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
@@ -3599,6 +3621,12 @@ $('halleList').onsubmit = ev => {
   nameMerken(n); save(); halleHoch(0); document.activeElement?.blur?.(); renderHalle();
 };
 $('halleList').onclick = e => {
+  const t = e.target.closest('[data-tot]'); if (t) { // Werte eines Gestorbenen unter seiner Reihe, immer nur eins offen
+    const ul = t.closest('.hTot'), auf = t.getAttribute('aria-expanded') === 'true', run = halleListe().find(x => x.id === halleAuf), k = run && halleTotL(run)[+t.dataset.tot];
+    ul.querySelector('.hTotI')?.remove(); for (const b of ul.querySelectorAll('[aria-expanded=true]')) b.setAttribute('aria-expanded', 'false');
+    if (auf || !k) return;
+    t.setAttribute('aria-expanded', 'true'); const li = document.createElement('li'); li.className = 'hTotI'; li.innerHTML = halleTotInfo(run, k); t.closest('li').after(li); li.scrollIntoView({ block: 'nearest' }); return;
+  }
   const id = e.target.closest('[data-run]')?.dataset.run || (e.target.closest('.hStrip') && e.target.closest('.hRun').querySelector('[data-run]').dataset.run); if (!id) return;
   halleAuf = halleAuf === id ? null : id; renderHalle();
   const b = [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
