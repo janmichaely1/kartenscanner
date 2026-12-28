@@ -839,9 +839,10 @@ button.mv.on{border-color:var(--acc)}
 #clx .tiD .tmF{text-wrap:wrap;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}#clx .tiD .tmF>*{margin:0;font-size:13.5px;line-height:1.3}#clx .tiD .tmF i{font-weight:600}
 #clx #clPop .tiHalf button:active .tiT,#clx #clPop .tiHalf .kiPick .tiT{transform:scale(1.03)}#clx .tiT{transition:transform .12s}
 #clx .took .tiT,#clx .took .tiHead{opacity:0;transition:opacity .18s}
+#clx #clPop .tiHalf.drei button:nth-child(3){grid-template-columns:minmax(0,43fr) minmax(0,57fr)}#clx .tiHalf.drei button:nth-child(3) .tiI{order:0}#clx .drei .tiI{width:min(100%,168px)}#clx .drei .tiT b{font-size:20px}#clx .drei .tiT strong{font-size:38px}#clx #clPop .tiHalf.drei button{padding-top:8px;padding-bottom:8px}#clx .drei .tiG{display:none}
 #clx .evHero .tiFig{--h:auto;width:min(100cqh,72cqw,300px);margin:auto}
 #clx.wide .tiHead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px;padding-left:24px}#clx.wide #clPop .tiHead h3{text-align:right}#clx.wide #clPop .tiHead p{text-align:left}
-#clx.wide .tiHalf{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}#clx.wide .tiHalf.one{grid-template-columns:minmax(0,1fr)}#clx.wide #clPop .tiHalf button{padding:8px 26px 8px 6px}#clx.wide #clPop .tiHalf button+button{padding:8px 6px 8px 34px}
+#clx.wide .tiHalf{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}#clx.wide .tiHalf.one{grid-template-columns:minmax(0,1fr)}#clx.wide .tiHalf.drei{grid-template-columns:repeat(3,minmax(0,1fr))}#clx.wide #clPop .tiHalf.drei button.dr,#clx.wide #clPop .tiHalf.drei button:nth-child(n){grid-template:minmax(0,1fr) auto/minmax(0,1fr);padding:6px 16px 10px;text-align:center;justify-items:center}#clx.wide .tiHalf.drei .tiI{order:0!important;width:auto;height:100%;max-width:100%;min-height:0}#clx.wide .drei .tiT{align-items:center}#clx.wide #clPop .tiHalf button{padding:8px 26px 8px 6px}#clx.wide #clPop .tiHalf button+button{padding:8px 6px 8px 34px}
 @media (max-height:700px){#clx .tiT b{font-size:19px}#clx .tiT strong{font-size:38px}#clx #clPop .tiHead h3{font-size:21px}#clx #clPop .tiHalf button{padding-top:8px;padding-bottom:8px;gap:9px}#clx .tiT{gap:2px}#clx .tiD .tmF>*{font-size:12.5px}#clx .tiG{margin-top:3px;font-size:12px;padding:3px 9px}}
 @media (min-width:1000px){#clx .tiT b{font-size:30px}#clx .tiT strong{font-size:72px}#clx .tiT{font-size:18px}#clx .tiD .tmF>*{font-size:16px}}
 #clx .arWays .arenaEm{font-size:44px}
@@ -884,7 +885,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .evBeer button::before{content:"";position:absolute;top:0;left:50%;width:3px;height:42px;margin-left:-1.5px;background:linear-gradient(#5a3a1e,#6fae3c)}
 #clx .evBeer svg{position:relative;width:min(21cqw,26cqh,96px);height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 8px #0009);transition:transform .2s}#clx .evBeer b{max-width:100%;padding:4px 9px;border-radius:99px;font:700 13px/1.15 Archivo,system-ui,sans-serif;background:rgba(6,18,8,.72);color:#eaf5d8;overflow-wrap:break-word}
 @media (max-width:359px){#clx .evBeer b{padding:4px 5px;font-size:11.5px}#clx .evWays b{font-size:14px!important}}
-#clx .evBeer .on svg{transform:scale(1.22);filter:drop-shadow(0 0 14px #e8ffa0) drop-shadow(0 8px 8px #0009)}#clx .evBeer .on b{background:#e6f7a8;color:#14240c}#clx #clPop .evBeer button:disabled{opacity:1;filter:none}#clx .evBeer button:disabled svg,#clx .evBeer button:disabled b{visibility:hidden}
+#clx .evBeer.viel{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}#clx .evBeer.viel svg{width:min(15cqw,24cqh,84px)}#clx .evBeer.viel b{padding:3px 6px;overflow-wrap:normal;hyphens:manual;font-size:clamp(9.5px,2.75cqw,13px);letter-spacing:-.01em}#clx .evBeer .on svg{transform:scale(1.22);filter:drop-shadow(0 0 14px #e8ffa0) drop-shadow(0 8px 8px #0009)}#clx .evBeer .on b{background:#e6f7a8;color:#14240c}#clx #clPop .evBeer button:disabled{opacity:1;filter:none}#clx .evBeer button:disabled svg,#clx .evBeer button:disabled b{visibility:hidden}
 #clx .evObj{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#4b4470,#15111f 80%)}#clx .evObj>svg{width:74%;height:auto;margin:0}#clx .evObj>.whMini{width:88%}#clx .evObj .evPack{height:82%;animation:none}#clx .evObj .pkBk{inset:14% 22%}
 /* Fenster hinter dem Team-Knopf: Umschalter und Karten des Gegners */
 #clx .duSeg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px;break-inside:avoid}#clx #clSheet .duSeg button{width:auto;min-width:0;min-height:42px;height:auto;margin:0;padding:4px 6px;font:700 14px/1.15 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto;color:#c9bfa8;background:#17120e;border:1px solid #4b463f;border-image:none;box-shadow:none}#clx #clSheet .duSeg button.on{color:#fff3cf;background:linear-gradient(#4a3c1c,#241c10);border-color:var(--gold)}
@@ -1013,7 +1014,7 @@ button.mv.on{border-color:var(--acc)}
 /* Hintergrund je Event */
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
 #evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}
-#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#clx #evBg[data-ev="boost"]::after{content:none}
+#evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
@@ -1412,7 +1413,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="arenas.js?v=29"></script>
 <script src="alter.js?v=1"></script>
-<script src="skills.js?v=1"></script>
+<script src="skills.js?v=526"></script>
 <script src="arena-hd.js?v=8"></script>
 <script src="arena-hd2.js?v=5"></script>
 <script src="arena-hd3.js?v=8"></script>
@@ -1426,24 +1427,24 @@ button.mv.on{border-color:var(--acc)}
 <script src="legende.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=29"></script>
-<script src="battle.js?v=522"></script>
+<script src="battle.js?v=526"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=505"></script>
 <script src="rad.js?v=506"></script>
-<script src="evfx.js?v=504"></script>
+<script src="evfx.js?v=526"></script>
 <script src="jackpot.js?v=505"></script>
 <script src="liga.js?v=494"></script>
-<script src="skilltree.js?v=2"></script>
-<script src="skilltree-ui.js?v=2"></script>
-<script src="cardlocke.js?v=517"></script>
+<script src="skilltree.js?v=526"></script>
+<script src="skilltree-ui.js?v=526"></script>
+<script src="cardlocke.js?v=526"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=517"></script>
+<script src="ki.js?v=526"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="app.js?v=517"></script>
+<script src="app.js?v=526"></script>
 </body>
 </html>

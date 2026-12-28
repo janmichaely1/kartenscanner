@@ -156,10 +156,11 @@
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
+  const NEUT_V = { Nlv: 0.06, Nal: 0.045, New: 0.045, Nat: 0.04, Nxp: 0.04, Nri: 0.035, Nsh: 0.035, Nev: 0.035, N3l: 0.01, Nnz: 0.02, Nsc: 0.012, Nan: 0.008, Nbe: 0.02, Nbb: 0.015 }; // neutrale Skills: was Probekämpfe nicht zeigen (geschätzt)
   // Skilltree: alle offenen Skills in den Zweigen mit freier Energie ausprobieren (gleiche Skills nur einmal, und zwar dort, wo es dahinter am meisten weitergeht)
   async function skillwahl(x) {
     const r = x.run, P = x.P, O = [], L = [{ own: own(r, P) }], tree = CL.skillTree(r); if (!r.team.length) return null;
-    const g = {}; for (const [t, i] of CL.skillFree(r).flatMap(e => CL.skillOpts(r, e))) { const n = tree[t][i], k = t + n.s; if (!g[k] || g[k].k < n.k.length) g[k] = { t, i, s: n.s, k: n.k.length, extra: n.k.length * 0.003 + (n.s === 'C2' ? 0.02 : 0) }; } O.push(...Object.values(g));
+    const g = {}; for (const [t, i] of CL.skillFree(r).flatMap(e => CL.skillOpts(r, e))) { const n = tree[t][i], k = t + n.s; if (!g[k] || g[k].k < n.k.length) g[k] = { t, i, s: n.s, k: n.k.length, extra: n.k.length * 0.003 + (n.n ? NEUT_V[n.s] || 0.025 : n.s === 'C2' ? 0.02 : 0) }; } O.push(...Object.values(g));
     if (!O.length) return null; if (O.length > 14) { O.sort(() => Math.random() - 0.5); O.length = 14; }
     for (const o of O) { const R = clone(r); CL.unlockSkill(R, o.t, o.i); L.push({ own: own(R, P) }); }
     const q = await werte(x, L, { max: 12, min: 4, ms: 2600 }); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; o.n = i + 1; }); const b = best(O);
@@ -204,12 +205,12 @@
     const stark = r.team.length ? (await sortiert(x, r.team.map((m, j) => [m, j])))[0].j : 0, L = [{ own: own(r, P) }], O = [];
     for (const [i, o] of bs.offer.entries()) {
       const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
-      if (o.k === 'candy' && R.team[stark]) R.team[stark].level += 3;
+      if (o.k === 'candy' && R.team[stark]) R.team[stark].level += CL.candyN(r);
       if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die 3 Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 
@@ -255,7 +256,7 @@
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
     }
     if (e.type === 'slot') { // Glücksautomat: schwächste Karte im Team hinein, dann alle Drehungen nutzen
-      const n = CL.SLOT_N - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
+      const n = CL.slotN(r) - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
       if (e.ask) { const R = clone(r); CL.slotSwap(R, true); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w; return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.ask].n : 'Behält ' + CL.ITEMS[e.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig }; }
       if (e.tm) { const j = CL.idxOf(r, e.card), b = await lernen(x, e.tm, [j]); return { sel: '[data-slotrepl="' + (b && b.j != null && b.i != null ? b.i : -1) + '"]', txt: b && b.j != null ? name(x, e.card) + ' lernt ' + move(e.tm) : 'Lehnt ' + move(e.tm) + ' ab', why: '', min, eilig }; }
       if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };

@@ -2,7 +2,7 @@
    EvFx.show(canvas, { mode, a, b, x, y, key }): a/b = Farben (#rrggbb), x/y = Mitte der Karte (0..1, y von oben), key = Szene (neuer key startet den Auftritt neu).
    Traineritems (v307): { duo: [{ mode, item, a, b, x, y, i, sym, tx, ty }, …], cut: [x, y, nx, ny], key } = zwei Hälften mit je eigenem Licht und einem 3D-Item, dazwischen eine Blitznaht.
    item allein geht auch mit einer Szene: { mode, item, a, b, x, y, i, key }. i = halbe Größe des Items in CSS-Pixeln, sym = Typ-Symbol (SVG, weiß auf schwarz), tx/ty = Richtung zum Text (wird dunkler).
-   EvFx.take(0 | 1): Die gewählte Hälfte füllt den Bildschirm, ihr Item kommt nach vorn.
+   EvFx.take(0 | 1 | 2): Die gewählte Hälfte füllt den Bildschirm, ihr Item kommt nach vorn.
    EvFx.hide() hält alles an. Ohne WebGL bleibt der Farbverlauf aus index.html stehen. */
 (function (root) {
   'use strict';
@@ -285,7 +285,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     const u = {}; for (const n of ['R', 'F', 'T', 'K', 'S', 'A', 'B', 'I', 'Q', 'U', 'P', 'D', 'C', 'V', 'Y']) u[n] = gl.getUniformLocation(P, n);
     return prog[mode] = { P, u };
   }
-  function drawItems(now) { // eine oder zwei Hälften, jede mit eigenem Licht und 3D-Item
+  function drawItems(now) { // eine bis drei Flächen, jede mit eigenem Licht und 3D-Item. cut: Nähte dazwischen; die dritte Fläche liegt über der zweiten
     const s = Math.min(root.devicePixelRatio || 1, 1.5) * q, W = cv.clientWidth, H = cv.clientHeight, w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s)), L = cur.duo || [cur];
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
@@ -295,8 +295,8 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
       const me = took && took.i === i, u = G.u, x = me ? o.x + (0.5 - o.x) * e : o.x, y = me ? o.y + (0.44 - o.y) * e : o.y;
       gl.useProgram(G.P); gl.uniform2f(u.R, w, h); gl.uniform2f(u.F, x, 1 - y); gl.uniform1f(u.T, t % 600 + 7); gl.uniform1f(u.K, still() ? 9 : Math.max(0, t - i * 0.16)); gl.uniform1f(u.S, 1); gl.uniform3fv(u.A, hex(o.a)); gl.uniform3fv(u.B, hex(o.b || o.a));
       const z = o.pop && !still() ? Math.min(1, t / 0.6) - 1 : 0; // pop: Item springt beim Auftritt heraus
-      gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1) * Math.max(0.05, 1 + 2.7 * z * z * z + 1.7 * z * z)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
-      const c = cur.cut; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
+      gl.uniform1f(u.I, o.i * s * (me ? 1 + 0.55 * e : 1) * Math.max(0.05, 1 + 2.7 * z * z * z + 1.7 * z * z)); gl.uniform1f(u.U, (cur.duo ? 0.62 : 1) * Math.min(w, h)); gl.uniform1f(u.P, s); gl.uniform1f(u.Q, me ? e : 0); gl.uniform1f(u.V, took ? (took.i > Math.max(0, i - 1) ? 1 : -1) * e * (W + H) * 0.75 : 0); gl.uniform2f(u.D, me ? o.tx * (1 - e) : o.tx || 0, me ? -o.ty * (1 - e) : -(o.ty || 0));
+      const c = cur.cut && cur.cut[Math.max(0, i - 1)]; gl.uniform4f(u.C, c ? c[0] : 0, c ? 1 - c[1] : 0, c ? Math.atan2(-c[3], c[2]) : 0, c ? (i ? 1 : -1) : 0);
       if (ITEM[o.item] === ITEM.energy) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, symbol(o.sym || '')); gl.uniform1i(u.Y, 0); }
       if (took && !me && T >= 1) continue; gl.drawArrays(gl.TRIANGLES, 0, 3);
     }

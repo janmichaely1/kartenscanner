@@ -38,14 +38,23 @@
     });
     return tree;
   }
-  const build = seed => mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed);
+  // Neutrale Skills: jeder genau einmal, an einem zufälligen Skill der Ebenen 2 bis 5 (jede Ebene gleich oft). Sackgasse, zählt nicht als eigene Ebene (l ist nur der Ring in der Zeichnung). n: neutral
+  function neutral(tree, seed) {
+    const R = rng(seed + 777767), L = Object.keys(SK.NEUT); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+    for (const s of L) {
+      const l = 2 + Math.floor(R() * 4), da = TYPES.flatMap(t => tree[t].map((n, i) => [t, i])).filter(([t, i]) => { const n = tree[t][i]; return !n.n && n.l === l && !n.m && !n.k.some(j => tree[t][j].n); }), [t, i] = da[Math.floor(R() * da.length)], N = tree[t], k = N[i].k;
+      N.push({ p: i, l: l + 1, k: [], s, n: 1 }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1);
+    }
+    return tree;
+  }
+  const build = seed => neutral(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed);
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
-  const info = k => SK.STD[k] || SK.LIST[k];
+  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k];
   const api = { TYPES, AB4, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
