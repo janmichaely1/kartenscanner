@@ -58,7 +58,7 @@
       { n: 'Glut', arch: 'proj', typeP: 0.5 }, // v132: 50 % Verbrennungschance
       { n: 'Flammenwurf', arch: 'beam', range: 105, w: 13, delay: 0.5, mult: 0.95, vis: 'beamFlame' },
       { n: 'Feuerwirbel', arch: 'zone', range: 90, r: 27.27, cdFix: 5.3, dur: 2, tick: 0.4, mult: 0.9, pull: 12, from: 'proj', vis: 'zFire' },
-      { n: 'Inferno', arch: 'multi', range: 75, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 1.2, knock: 22, vis: 'nova' }, flash: true, shake: 0.4, cdFix: 4.8 },
+      { n: 'Inferno', arch: 'multi', range: 75, r: 30, cnt: 6, sr: 13, gap: 0.12, fall: 0.4, delay: 0.4, mult: 0.5, knock: 10, drop: 'meteor', vis: 'boom', final: { r: 32, mult: 1.2, knock: 22, vis: 'nova' }, flash: true, shake: 0.4, cdFix: 5 },
       { n: 'Vulkan', quake: true, arch: 'volcano', range: 100, r: 31.8, delay: 1.5, mult: 1.15, knock: 26, from: 'volcano', vis: 'erupt', dur: 4.4, cnt: 16, vary: 4, fall: 0.75, sr: 11, bomb: 0.5, aim: 0.35, spread: 80, lava: 1.06, lr: 22.7, cdFix: 12, shake: 0.5, flash: true }
     ],
     water: [
@@ -80,7 +80,7 @@
     ],
     grass: [
       { n: 'Rasierblatt', arch: 'proj', range: 90, mult: 0.65, full: 0.1, fullEach: true, volley: 3, vgap: 0.3, pspeed: 216, cdFix: 3.6 }, // 3 Blätter nacheinander, jedes würfelt den Volltreffer selbst
-      { n: 'Rankenhieb', arch: 'melee', range: 42, mult: 1.0, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.64 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
+      { n: 'Rankenhieb', arch: 'melee', range: 50, mult: 0.95, knock: -16, vis: 'vineWhip', stun: 1, cdFix: 2.64 }, // v138: betäubt 1 s; v298: 2,2 s Abklingzeit
       { n: 'Dornenfeld', cdFix: 5.4, arch: 'zone', range: 85, r: 28.6, dur: 3.75, tick: 0.5, mult: 1.1, root: true, from: 'ground', delay: 0.35, vis: 'zThorn' },
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
       { n: 'Blättersturm', arch: 'zone', range: 85, r: 54.55, delay: 0.4, dur: 4, tick: 0.4, mult: 1.05, pull: 12, wander: 20, from: 'proj', vis: 'zLeafStorm', cdFix: 9 },
@@ -138,7 +138,7 @@
       { n: 'Hyperstrahl', arch: 'beam', range: 168, w: 21, delay: 1.0, mult: 1.5, knock: 36, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8, cdAdd: 3.6 }, // v189: 50 % breiter, 20 % weiter, 1 s Aufladen · v101: Schaden +10 %, Rückstoß +50 %, Abklingzeit +3 s
     ],
     fairy: [
-      { n: 'Herzschuss', arch: 'proj' },
+      { n: 'Herzschuss', arch: 'proj', mult: 0.75, full: 0.15, drain: 0.2, cdFix: 2.8 },
       { n: 'Feenstaub', cdFix: 3.96, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.85, from: 'proj', vis: 'glitter' },
       { n: 'Mondglanz', cdFix: 3.6, arch: 'aoe', range: 100, r: 18, delay: 0.7, mult: 1.05, heal: 0.08, from: 'sky', fall: 'moon', vis: 'moonbeam' },
       { n: 'Feenringe', arch: 'rings', range: 90, cnt: 2, delay: 0.35, fly: 150, dur: 3.5, ticks: 7, mult: 0.3, pop: 1.2, cut: 0.5, from: 'rings', vis: 'ringPop', cdFix: 6.6 }, // v414 (ersetzt Feenring): je ein Ring legt sich um bis zu 2 Gegner; greift der Gegner an, halbiert der Ring diesen Schaden und löst sich auf (cut), sonst platzt er nach dur (pop)
@@ -2062,6 +2062,7 @@
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       const had = b.hp + (b.barrier || 0), cut = this.hitDef; this.hitDef = def; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut;
+      if (def.drain && def.arch === 'proj' && !o.self && !o.pop && a !== b && a.alive) this.heal(a, Math.max(1, Math.round(Math.min(d, had) * def.drain))); // Herzschuss: heilt sich um einen Teil des Schadens
       if (def.soulUp && !b.alive && a.alive && !a.soulUp && a !== b) { a.soulUp = true; a.rage = (a.rage || 0) + def.soulUp; this.events.push({ e: 'soulUp', f: a, b, x: a.x, y: a.y, bx: b.x, by: b.y, p: def.soulUp, t }); } // Seelenraub: K.o. damit macht bis zum Kampfende stärker, höchstens einmal
       if (!o.self && !o.pop && a !== b) { // Fähigkeiten der Top 4 bei Treffern
         if (a.leech && a.alive && (def.k || a.k) === 'water') { const q = (a.leechQ || 0) + Math.max(0, had - b.hp - (b.barrier || 0)) * a.leech, h = Math.floor(q + 1e-9); a.leechQ = q - h; if (h) this.heal(a, h); } // Narcisse (Bruchteile sammeln sich an)
