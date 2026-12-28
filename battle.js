@@ -1246,7 +1246,7 @@
           const end = L => L[0].team === w.team ? Infinity : Math.max(...L.map(f => f.koT)); this.pairRank = this.pairs.slice().sort((a, b) => end(b) - end(a));
           this.ranking = this.pairRank.flatMap(L => L.slice().sort((a, b) => b.alive - a.alive || b.koT - a.koT));
         }
-        this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0;
+        this.lost = AR.lostKeys(this); /* vor dem Aufräumen merken, sonst gälte alles als zerstört */ this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0;
         this.done = true; this.events.push({ e: 'end', winner: w, t });
       }
     }
