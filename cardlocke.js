@@ -474,15 +474,15 @@
     return a[id];
   }
   // Reroll: beim Erreichen jeder Zehnerstufe 1 pro Session-Set mit mindestens 50 Karten (Wunsch des Nutzers); ungenutzte bleiben, jede Zehnerstufe nur einmal
-  const REROLL_MIN = 50;
+  const REROLL_MIN = 50, REROLL_TEN = 10, REROLL_CAP = 100; // höchstens 10 je Zehnerstufe, höchstens 100 aufgespart (Wunsch des Nutzers). Wer schon mehr hat, behält sie
   // ids: gewählte Sets, sets: Set-Liste mit Kartenzahl. Ohne gewählte Sets gibt es 1, unbekannte Größe zählt mit
   const rerollSets = (ids, sets) => !ids.length ? 1 : ids.filter(id => { const x = (sets || {})[id], n = x && (x.total || x.official); return !n || n >= REROLL_MIN; }).length;
   function grantRerolls(run, nSets) {
     const tens = Math.floor(run.stage / 10), had = run.rrTens || 0;
     if (tens <= had) return 0;
-    const add = (tens - had) * Math.max(0, nSets | 0);
-    if (neutral(run, 'Nnz')) return run.rrTens = tens, run.rerolls = (run.rerolls || 0) + add + tens - had, add + tens - had;
-    run.rrTens = tens; run.rerolls = (run.rerolls || 0) + add; return add;
+    const plus = neutral(run, 'Nnz') ? 1 : 0, have = run.rerolls || 0; // Skill: 1 mehr je Zehnerstufe, zusätzlich zu den höchstens 10 aus Sets
+    const add = Math.min((tens - had) * (Math.min(REROLL_TEN, Math.max(0, nSets | 0)) + plus), Math.max(0, REROLL_CAP - have));
+    run.rrTens = tens; run.rerolls = have + add; return add;
   }
   const canReroll = run => run.rerolls > 0 && !(run.only === 'glow' && run.team.length <= offerN(run)); // leuchtendes Booster: bis 3 (Bonuskarte: 4) Karten im Team kämen nur dieselben
   function reroll(run, ranked, rnd, boost) {
