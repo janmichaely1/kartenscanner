@@ -44,7 +44,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'down1', 'up1', 'skull', 'up3', 'up1', 'item', 'up2', 'energy']; // Glücksrad: 10 gleich große Felder (Reihenfolge wie SEG in rad.js)
+  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up3', 'energy', 'item', 'up2', 'energy']; // Glücksrad: 10 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
@@ -949,12 +949,12 @@
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
-    let item = null, ask = null;
-    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'down1') m.level = Math.max(1, m.level - 1);
-    else if (res === 'energy') giveEnergy(run, evEnergy(run, rnd));
+    const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null;
+    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3;
+    else if (res === 'energy') giveEnergy(run, en);
     else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
     else dropAt(run, idx);
-    return { res, seg, id: m.id, level: m.level, item, ...(res === 'energy' ? { en: evEnergy(run, rnd) } : {}), ...(ask ? { ask } : {}) };
+    return { res, seg, id: m.id, level: m.level, item, ...(en ? { en } : {}), ...(ask ? { ask } : {}) };
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
@@ -1288,7 +1288,15 @@
     const da = ST.TYPES.filter(t => energyLeft(run, t) > 0), ts = da.filter(t => (types || []).includes(t)); return da.length ? pickOne(ts.length ? ts : da, rnd) : null;
   }
   function giveEnergy(run, t) { if (!t) return; const f = skillOf(run).f; f[t] = (f[t] || 0) + 1; }
-  function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksrad und Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest
+  function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest
+  // Glücksrad: 3 Energie-Felder (Reihenfolge wie auf dem Rad), verschiedene Typen, solange genug Zweige offen sind. Stehen vor dem Dreh fest. Räder von früher (e.en): Ihre eine Energie bleibt auf dem letzten Feld
+  function wheelEnergies(run, rnd) {
+    const e = run.event || {}; if (e.ens) return e.ens;
+    const da = ST.TYPES.filter(t => t !== e.en && energyLeft(run, t) > 0), out = e.en ? [e.en] : [];
+    while (out.length < 3 && da.length) out.unshift(da.splice(Math.floor(rnd() * da.length), 1)[0]);
+    while (out.length < 3) out.unshift(energyType(run, rnd) || 'Colorless');
+    return e.ens = out;
+  }
   function unlockSkill(run, t, i) {
     const S = skillOf(run); if (!(S.f[t] > 0) || !skillOpen(run, t).includes(i)) return false;
     (S.h[t] = S.h[t] || []).push(i); if (!--S.f[t]) delete S.f[t]; return true;
@@ -1335,7 +1343,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, skillOpen, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
-    TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn
   };
