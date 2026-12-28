@@ -126,6 +126,21 @@
       henriCard('sv03.5-039', 'sv/sv03.5/039', 'Pummeluff', 'Jigglypuff', 'Colorless', 70, 20, 'Hopphopphurra', 'Stompy Stomp', 'Common', 'Basic', ''),
       henriCard('sv02-083', 'sv/sv02/083', 'Pummeluff', 'Jigglypuff', 'Psychic', 70, 20, 'Gesang', 'Sing', 'Common', 'Basic', '')
     ] };
+  // Flo (28.12.2026, vom Nutzer): Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat (m.fed). Karten aus den Sets gehen vor, extra springt nur ein, wenn sie fehlen
+  // Keine Wahl: Das Mampfaxo ist zufällig (start.auto). Als Rivale kommt Flo vorerst nicht (rival: false)
+  const FLO_FED = 3, FLO_EAT = 0.6, nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
+  const floCard = (id, path, name, en, hp, dmg, atk, atkEn, retreat, rarEn) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: ['Fighting'], resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  TRAINERS.flo = { n: 'Flo', img: TCG + 'de/sv/sv03.5/143/high.webp', rival: false, start: { flt: 'flo', picks: 1, auto: true, level: START_LEVEL, berry: 'berry' }, // Bild: Platzhalter, eigene Illustration folgt
+    s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
+    extra: [
+      floCard('dp1-33', 'dp/dp1/33', 'Mampfaxo', 'Munchlax', 60, 30, 'Hochheben', 'Heave', 2, 'Rare'),
+      floCard('dp5-68', 'dp/dp5/68', 'Mampfaxo', 'Munchlax', 60, 20, 'Schlecker', 'Lick', 2, 'Common'),
+      floCard('pl2-69', 'pl/pl2/69', 'Mampfaxo', 'Munchlax', 70, 0, 'Ruhe', 'Rest', 2, 'Common'),
+      floCard('pl2-70', 'pl/pl2/70', 'Mampfaxo', 'Munchlax', 70, 0, 'Botengang', 'Errand-Running', 2, 'Common'),
+      floCard('sv03.5-143', 'sv/sv03.5/143', 'Relaxo', 'Snorlax', 150, 130, 'Prallpresse', 'Thudding Press', 4, 'Uncommon'),
+      floCard('sv06-136', 'sv/sv06/136', 'Relaxo', 'Snorlax', 160, 160, 'Schwerer Einschlag', 'Heavy Impact', 4, 'Uncommon'),
+      floCard('me03-063', 'me/me03/063', 'Relaxo', 'Snorlax', 160, 160, 'Kollaps', 'Collapse', 4, 'Common')
+    ] };
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
   const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
@@ -154,13 +169,13 @@
     rocko: { n: 'Rocko', img: TCG + 'de/sv/sv09/146/high.webp', start: { flt: 'bubble', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Projektilschild.', d: 'Deine Projektilschilde blocken 2 Angriffe statt 1.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' }
   });
-  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph und Henri sind immer frei, alle anderen besiegt man als Rivalen
-  const FREE_TRAINERS = ['christoph', 'henri'];
+  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph, Henri und Flo sind immer frei, alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph', 'henri', 'flo'];
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
   const isHenriMon = c => /\b(jigglypuff|maushold|pummeluff|famieps)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
-  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, bubble: c => B.hasBubble(c) >= 0, heavy: c => (c.retreat || 0) >= 2, henri: c => isHenriMon(c) && !c.ex, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
+  const START_FLT = { ice: c => B.kindOf(c) === 'ice', ghost: c => B.isGhost(c), trap: c => B.hasTrap(c) >= 0, bubble: c => B.hasBubble(c) >= 0, heavy: c => (c.retreat || 0) >= 2, henri: c => isHenriMon(c) && !c.ex, flo: isMunchlax, fairy: c => c.type === 'Fairy' || TY.von(c.en || c.name, B.fitKey).includes('fairy') };
   const startFits = (st, c) => (!st.type || c.type === st.type) && (!st.flt || !START_FLT[st.flt] || START_FLT[st.flt](c));
   const startCount = (tr, ranked) => { const st = TRAINERS[tr] && TRAINERS[tr].start; return !st || (!st.type && !st.flt) || TRAINERS[tr].extra ? Infinity : ranked.filter(c => startFits(st, c)).length; }; // passende Karten in den Sets
   // Rivalenkampf (Event): Sprüche der Trainer als Gegner
@@ -259,6 +274,7 @@
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
       case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 1.5 } : {};
       case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
+      case 'flo': return isMunchlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT, canEvo: true } : isSnorlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT } : {}; // item2: fester zweiter Itemplatz; eatAt: isst jede Beere schon unter diesem KP-Anteil; canEvo: Evolith wirkt
       case 'fire': return { burnJump: 2 };
       case 'erika': return B.hasType(c, 'Grass') ? { hpMul: 1.3 } : {};
       case 'sabrina': return B.hasType(c, 'Psychic') ? { floatP: 0.1 } : {};
@@ -296,6 +312,7 @@
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
     const neu = { lee: B.hasType(c, 'Fighting') ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: 'Effekte halten nur halb so lang', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0) }[run && run.trainer];
+    if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 100 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? '' : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
@@ -327,6 +344,8 @@
   const mix = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // 3 Karten, möglichst beide Pokémon dabei. Stufe und Stärke zählen hier nicht, sonst käme Famieps (Entwicklung) am Anfang nie vor
   function henriOffer(run, ranked, rnd) { const own = teamIds(run), l = mix(henriPool(ranked).filter(c => !own.has(c.id)), rnd), one = l.find(c => B.speciesKey(c.en || c.name) !== B.speciesKey(l[0].en || l[0].name)); return mix(one ? [l[0], one, ...l.filter(c => c !== l[0] && c !== one)].slice(0, 3) : l.slice(0, 3), rnd); }
+  // Flo: ein zufälliges Mampfaxo aus den Sets, gibt es dort keins, ein mitgeliefertes
+  function floOffer(run, ranked, rnd) { const l = ranked.filter(isMunchlax); return [pickOne(l.length ? l : TRAINERS.flo.extra.filter(isMunchlax), rnd)]; }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
   const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
   // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
@@ -435,8 +454,9 @@
     const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
     let cards = run.only === 'gold' ? premiumCards(run, ranked, rnd, boost, own) : pickIn(list, w.lo, w.hi, offerN(run), rnd, null, false, boost, run.stage, undefined, own, !st && neutral(run, 'Nlg'));
     if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
+    if (st && st.flt === 'flo') cards = floOffer(run, ranked, rnd);
     if (st && st.all) for (let i = 0; i < 30 && new Set(cards.map(c => B.speciesKey(c.en || c.name))).size < cards.length; i++) cards = pickIn(list, w.lo, w.hi, 3, rnd, null, false, boost, run.stage); // 3 verschiedene Pokémon
-    if (st && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
+    if (st && !st.auto && cards.length < 3) { const da = new Set([...cards.map(c => c.id), ...teamIds(run)]); cards = cards.concat(pickIn(ranked.filter(c => !da.has(c.id)), w.lo, w.hi, 3 - cards.length, rnd, null, false, boost, run.stage)); } // zu wenig passende Karten in den Sets: mit anderen auffüllen
     run.offer = cards.map(c => {
       const o = { id: c.id, shiny: rnd() < shinyRate(run) || !!(st && st.shiny) };
       if (st && st.flt === 'trap') { const i = B.hasTrap(c); if (i >= 0) (run.atk = run.atk || {})[c.id] = i; } // Koga: der Starter hat sicher seine Fallen-Attacke
@@ -523,6 +543,7 @@
       if (run.start.all) return takeStart(run) ? 'add' : 'needRelease';
       const neu = fromPick(pick, run.start.level); run.team.push(neu); run.offer = null;
       if (run.start.item) putItem(neu, pickItem(lootKeys(), Math.random)); // Giovanni
+      if (run.start.berry) putItem(neu, run.start.berry); // Flo
       if (--run.start.left <= 0) { run.start = null; nextPhase(run); }
       return 'add';
     }
@@ -746,7 +767,18 @@
   }
   function chooseEvent(run, i) { const e = run.event; if (!e || e.type !== 'choice' || !e.opts[i]) return false; run.event = { type: e.opts[i] }; return true; }
   // Angler: Karpador wird auf Level 10 zu Garados (nicht, wenn man genau diese Garados-Karte schon hat)
-  function trainerEvolve(run) {
+  // Flo: Mampfaxo wird nach 3 gegessenen Beeren zu Relaxo. Zuerst eines aus den Sets, das auf dieser Stufe schon vorkommen darf (Seltenheit zählt wie bei der Kartenwahl), sonst ein mitgeliefertes
+  function floEvolve(run, ranked, rnd) {
+    const all = [...run.team, ...(run.bank || [])], ids = teamIds(run), da = id => [...(ranked || []), ...TRAINERS.flo.extra].find(c => c.id === id);
+    const m = all.find(m => (m.fed || 0) >= FLO_FED && isMunchlax(da(m.id))); if (!m || !ranked) return null; // ranked fehlt: Sets laden noch
+    const L = ranked.filter(c => isSnorlax(c) && !/&/.test(nameOf(c)) && !ids.has(c.id) && cardOpen(c, run.stage)), E = TRAINERS.flo.extra.filter(c => isSnorlax(c) && !ids.has(c.id));
+    let c; if (L.length) { let x = rnd() * L.reduce((a, q) => a + cardChance(q), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++; c = L[i]; } else c = E.length && pickOne(E, rnd);
+    if (!c) return null;
+    const alt = m.id; m.id = c.id; delete m.fed; for (const q of run.learnQ || []) if (q.id === alt) q.id = m.id;
+    return m;
+  }
+  function trainerEvolve(run, ranked, rnd = Math.random) {
+    if (run.trainer === 'flo') return floEvolve(run, ranked, rnd);
     const t = trainerOf(run), ev = t && t.fixed && t.fixed.evo; if (!ev) return null;
     const m = [...run.team, ...(run.bank || [])].find(m => m.id === t.fixed.card.id && m.level >= ev.level);
     if (!m || teamIds(run).has(ev.card.id)) return null;
@@ -840,7 +872,7 @@
   // locked: noch gesperrte Trainer. Solange es welche gibt, kommt einer von ihnen (ein Sieg schaltet ihn frei), danach irgendeiner
   function rivalEvent(run, ranked, rnd, locked) {
     if (run.stage >= ELITE_RIVAL_FROM && rnd() < ELITE_RIVAL_RATE) { const tr = pickOne(pickOne(ELITE_SLOTS, rnd), rnd); return { tr, team: rivalTeam(run, ranked, tr, rnd) }; } // Elite-Rivale statt eines Trainers
-    const keys = locked && locked.length ? locked : Object.keys(TRAINERS), tr = pickOne(keys, rnd);
+    const keys = locked && locked.length ? locked : Object.keys(TRAINERS).filter(k => TRAINERS[k].rival !== false), tr = pickOne(keys, rnd);
     return { tr, team: rivalTeam(run, ranked, tr, rnd) };
   }
   function acceptRival(run, rnd) {
@@ -1036,6 +1068,7 @@
     const neu = [];
     for (const f of list) {
       const m = [...run.team, ...(run.bank || [])].find(x => x.id === f.cid); if (!m) continue;
+      if (run.trainer === 'flo' && f.ate && isMunchlax(f)) m.fed = (m.fed || 0) + f.ate; // zählt auch bei Niederlagen und eingesammelten Beeren
       if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
       if (f.berry) m.berry = f.berry; else if (m.berry && neutral(run, 'Nbe') && rnd() < 0.5) neu.push(m.id); else delete m.berry;
     }
@@ -1125,7 +1158,7 @@
   function stoneType(ranked, rnd) { const ts = [...new Set(ranked.map(c => c.type))].filter(t => STONES[t]); return ts.length ? pickOne(ts, rnd) : pickOne(Object.keys(STONES), rnd); }
   // Nächste Entwicklungsstufe im Pool: evolveFrom = englischer Name, nur normale Seltenheiten
   function stoneTargets(run, idx, poolMap) {
-    const m = at(run, idx), c = m && poolMap[m.id]; if (!c || m.noEvolve || !NORMAL_RAR.has(c.rarEn) || !c.en) return [];
+    const m = at(run, idx), c = m && poolMap[m.id]; if (!c || m.noEvolve || (run.trainer === 'flo' && isMunchlax(c)) || !NORMAL_RAR.has(c.rarEn) || !c.en) return []; // Flos Mampfaxo entwickelt sich nur durch Beeren
     const ids = teamIds(run), en = c.en.toLowerCase();
     return Object.values(poolMap).filter(t => t && !t.skip && t.evolveFrom && t.evolveFrom.toLowerCase() === en && NORMAL_RAR.has(t.rarEn) && !ids.has(t.id)).map(t => t.id);
   }
@@ -1377,7 +1410,7 @@
   }
 
   const api = {
-    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,

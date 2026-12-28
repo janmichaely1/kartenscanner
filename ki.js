@@ -316,7 +316,7 @@
   }
   // Trainerwahl: mit jedem freien Trainer mehrere Starts durchspielen und die Teams kämpfen lassen, die 4 besten noch einmal genauer.
   // Fähigkeiten, die nicht im Kampf wirken, bekommen einen festen Bonus
-  const TR_PLUS = { angler: 0.05, breeder: 0.03, giovanni: 0.03, tourist: 0.03, oak: 0.03, collector: 0.02 };
+  const TR_PLUS = { angler: 0.05, flo: 0.03, breeder: 0.03, giovanni: 0.03, tourist: 0.03, oak: 0.03, collector: 0.02 };
   function startTeam(x, k, mode) {
     const R = CL.newRun(mode, k), rang = new Map(x.ranked.map(c => [c.id, c.rank]));
     for (let i = 0; i < 9 && R.team.length < 4; i++) {

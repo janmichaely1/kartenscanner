@@ -1228,7 +1228,7 @@
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * ((f.st.burn.src && f.st.burn.src.burnPct) || BURN_PCT))), 'burn', f.st.burn.src);
           if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, (POISON_DMG + ((q && q.poisonAdd) || 0)) * f.st.poison.stacks * ((q && q.poisonMul) || 1), 'poison', q); } // Toxinrezept: +1 je Rezept und Giftstapel; Janina: doppelter Giftschaden
           if (f.alive && f.regen) this.heal(f, Math.max(1, Math.round(f.maxHp * f.regen))); // Top 4 Herbaro
-          if (f.alive && f.item === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste
+          for (const s of ['item', 'item2']) if (f.alive && f[s] === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste (item2: Trainer Flo)
         }
         for (const h of this.haz) if (f.alive && !h.off && inHaz(h, f.x, f.y) && !(this.env && (f.hole || this.env.safe(f)))) { // Lava / Sumpf: Schaden alle 0,5 s
           if (h.slow && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.6);
@@ -2609,8 +2609,8 @@
       for (const s of ['item', 'berry']) {
         const k = f[s], I = k && ITEMS[k]; if (!I || !I.berry || !f.alive || !(f.hp > 0)) continue;
         const t = this.t, st = f.st;
-        if (I.min ? f.hp >= f.maxHp * I.min : !((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t)) continue;
-        f[s] = null; this.events.push({ e: 'berry', f, k, t });
+        if (!(f.eatAt && f.hp < f.maxHp * f.eatAt) && (I.min ? f.hp >= f.maxHp * I.min : !((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t))) continue; // eatAt: Trainer Flo
+        f[s] = null; f.ate = (f.ate || 0) + 1; this.events.push({ e: 'berry', f, k, t });
         if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.25));
         else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.4));
         else if (k === 'lum') this.cleanse(f, 1, 1);
