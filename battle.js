@@ -94,7 +94,7 @@
       { n: 'Lähmfeld', arch: 'zone', range: 100, r: 30, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb, zu Kampfbeginn sofort bereit (ready, bis v572 stattdessen 2 Aufladungen); betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
       { n: 'Blitzfäuste', arch: 'melee', range: 36, dash: true, ready: true, mult: 0.75, knock: 28, stun: 1, typeP: 0.4, vis: 'thunderSlash', shake: 0.22, cdFix: 2.88 },
-      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, wide: 1.2, dur: 5, tick: 1 / 3, bolts: 1, sr: 9, bolt: 0.6, boltStun: 0.1, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1.2 }
+      { n: 'Gewittersturm', quake: true, arch: 'zone', storm: true, range: 120, r: 64.5, wide: 1.2, dur: 5, tick: 5 / 18, bolts: 1, sr: 9, bolt: 0.6, boltStun: 0.1, aim: 0.3, mult: 0, move: 8, from: 'cloud', delay: 0.8, vis: 'zThunder', cdMul: 2.304, cdAdd: 1.2 }
     ],
     psychic: [
       { n: 'Psystrahl', cdFix: 3.6, arch: 'beam', range: 85, w: 7, chargeT: 0.3, delay: 0.2, mult: 1.0, vis: 'beamPsy' },
@@ -121,7 +121,7 @@
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
       { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: Infinity, tick: 0.4, blades: 4, bladeCut: 0.1, bladeSpd: 0.1, mult: 0.6, delay: 0.1, vis: 'zBlades', cdFix: 3.1 }, // v163: Klingen kreisen, jeder Treffer (60 %, bis v331 70 %) verbraucht eine; solange welche kreisen −10 % erlittener Schaden (vorher 15 %) und 10 % schneller; Abklingzeit (fest 2 s) startet erst nach der letzten Klinge
-      { n: 'Schwertregen', cdFix: 3.92, full: 0.25, fullEach: true, arch: 'multi', range: 90, r: 31.8, cnt: 9, sr: 11.82, gap: 0.125, fall: 0.3, delay: 0.3, mult: 0.6, knock: 6, drop: 'sword', vis: 'sparks' },
+      { n: 'Schwertregen', cdFix: 3.92, full: 0.25, fullEach: true, arch: 'multi', range: 90, r: 31.8, cnt: 9, sr: 14.55, gap: 0.125, fall: 0.3, delay: 0.3, mult: 0.6, knock: 6, drop: 'sword', vis: 'sparks' },
       { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.75, mult: 1.5, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true, boulder: 2.5, rest: 'hammer' }
     ],
     dragon: [
@@ -242,7 +242,7 @@
       { n: 'Glitzerblase', arch: 'proj', mult: 0.55, bubble: 8, bubbleAlly: 1, cdFix: 6 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
       { n: 'Glücksduft', arch: 'zone', self: true, r: 68.2, dur: 4, tick: 1, mult: 0.35, luck: 0.1, charm: 0.5, delay: 0.4, from: 'self', vis: 'zScent', cdFix: 9.6 }, // v406 (ersetzt Feenfalle): duftender Glitzernebel, bleibt am Startpunkt liegen; luck: Volltrefferchance für eigene Pokémon darin, charm: Chance je Gegner (ein Wurf je Einsatz) auf verwirrt und gelähmt
       { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 74.55, dur: 3, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 9 }, // v295: Zone um dich, 3 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
-      { n: 'Mondsegen', arch: 'aoe', range: 100, r: 30, delay: 0.5, mult: 1.2, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 7 }
+      { n: 'Mondsegen', arch: 'aoe', range: 100, r: 30, delay: 0.5, mult: 1.2, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 6.5 }
     ]
   };
   for (const k in VAR) for (const d of VAR[k]) { if (d.arch === 'trap') d.vis = 'zSpikes'; if (d.bubble && !d.cdMul) d.cdMul = 1.5; } // Schild-Attacken laden länger
@@ -294,8 +294,8 @@
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
     auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 27.27, delay: 1.0, speed: 150, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.4 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück.
-    // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
-    magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 170, hold: 3.5, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.96, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
+    // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP an Schaden in der Zeit, vor der Abschwächung durch cut gerechnet (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
+    magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 170, hold: 3.5, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [30, 50], speed: 150, mult: 0.96, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
     mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 60, bounce: 1.5, bounceMax: 5, mult: 0.75, knock: 8, cdFix: 8 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
@@ -551,7 +551,7 @@
     else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte (Radius ' + num(Math.round(d.r * d.core)) + '), ' + pct(m) + ' außenrum');
     else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
     if (d.arch === 'rings') out.push('Setzt der Gegner eine Attacke ein, macht sie nur ' + pct(d.cut) + ' Schaden und der Ring löst sich auf', 'Sonst platzt der Ring am Ende: ' + pct(d.pop) + ' Schaden');
-    if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, den du dabei erleidest. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
+    if (d.arch === 'magsalve') out.push('Dazu der ganze Schaden, der dich dabei trifft, auch der abgeschwächte Teil. Je mehr, desto größer Kugel und Explosion (größte Stufe ab 90 % deiner max. KP)', 'Explodiert um das getroffene Pokémon: voller Schaden für alle im Radius ' + d.boom[0] + ' bis ' + d.boom[1], 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
     if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
     if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
     if (d.arch === 'mirror') out.push('Schaden, wenn die Blase am Ende platzt', 'Abgeprallte Angriffe: ' + pct(d.bounce) + ' ihres Schadens');
@@ -1418,6 +1418,7 @@
         if (doll) { this.dollHit(doll); this.shots.splice(i, 1); continue; }
         const R = s.boom || d.r, mul = (s.total != null ? s.total / s.a.dmg : d.mult * (s.base != null ? s.base / s.a.dmg : 1)) * (s.mul || 1); // abgeprallt: Schaden des ursprünglichen Schützen
         if (hit) {
+          if (s.ball) { const f = this.foesOf(s.a).filter(f => ell(f.x, f.y, s.x, s.y) <= Math.max(12, s.ball * 0.8 + 5)).sort((f, g) => ell(f.x, f.y, s.x, s.y) - ell(g.x, g.y, s.x, s.y))[0]; if (f) { s.x = f.x; s.y = f.y; } } // Magnetsalve: explodiert um das getroffene Pokémon herum
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: s.x, y: s.y, r: R, t: this.t, shake: d.shake, big: true });
           this.area(s.a, s.x, s.y, R, mul, d.knock, d);
         } else if (d.spear) { if (s.left > 0) continue; this.spearPop(s, d); }
@@ -2584,7 +2585,7 @@
         else if (a.item === 'bomb' && !this.bombing && this.rnd() < BOMB_P) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
       }
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d); // Konter
-      if (this.magOn(b)) { b.mag.dmg += d; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + d); } // Magnetsalve speichert den Schaden
+      if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
       this.nibble(b);
       if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
