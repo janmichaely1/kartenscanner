@@ -1263,16 +1263,21 @@
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
     const id = run.arena || 'classic';
-    if (!run.arenaUp || run.arenaUp.id !== id) run.arenaUp = { id, off: B.AR.rollOff(id, rnd || Math.random) };
-    return run.arenaUp.off;
+    if (!run.arenaUp || run.arenaUp.id !== id) run.arenaUp = { id, off: B.AR.rollOff(id, rnd || Math.random), lost: [] };
+    const U = run.arenaUp; if (!U.lost) { U.off = B.AR.rollOff(id, rnd || Math.random); U.lost = []; } // ohne lost: Spielstand von vor v516, dort galt nach jedem Kampf alles als zerstört. Einmal neu auslosen
+    return U.off;
   }
   // Wetter (v198): ohne Wetter wird zu Beginn jedes Kampfes neu gewürfelt (Chance je Arena), sonst hält es an. Nach jedem Kampf hört es zu 20 % auf, beim Arenawechsel immer
   const WX_END = 0.2;
   function arenaWx(run, rnd) { arenaOff(run, rnd); const U = run.arenaUp; if (!U.wx) U.wx = B.AR.rollWx(U.id, rnd || Math.random); return U.wx; }
   const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
   function wxAfter(run, rnd) { const k = curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
-  // nach dem Kampf: Zerstörtes bleibt weg, bis man die Arena neu betritt
-  function arenaLost(run, sim) { if (run.arenaUp && run.arenaUp.id === sim.arenaId) run.arenaUp.off = [...new Set([...run.arenaUp.off, ...B.AR.lostKeys(sim)])]; }
+  // nach dem Kampf: Zerstörtes wächst zum Teil nach (arenas.js: regrow). lost = Zerstörtes, das noch fehlt; was schon beim Betreten nicht ausgelost war, bleibt weg
+  function arenaLost(run, sim, rnd) {
+    const U = run.arenaUp; if (!U || U.id !== sim.arenaId) return;
+    const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
+    U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
+  }
   // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
   let baumS = null, baum = null; const skillTree = run => { const s = skillOf(run).s; if (s !== baumS) { baum = ST.build(s); baumS = s; } return baum; };
   function skillOf(run) {
