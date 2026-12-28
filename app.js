@@ -1838,6 +1838,7 @@ function clPlantStart() { // Generator fährt hoch: Karte zittert, Licht flacker
   h.append(f); x.classList.add('an'); $('evBg').classList.add('plBlitz'); EvFx.warm('plantOn'); return 1350;
 }
 let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
+const clTmAlle = r => [...r.team.map((m, j) => j), ...(r.bank || []).map((m, i) => -1 - i)];
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
 function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
 // gleiche Traineritems zusammenfassen (z. B. 3× Feuer-Energie)
@@ -2463,6 +2464,7 @@ function clRender() {
   if (clMsg && clMsg !== clMsgDone) { clMsgDone = clMsg; clLogHtml(clMsg.html, clMsg.cls); } // Meldungen landen im Log oben links
   const evo = r && r.phase !== 'over' && !clFightOn && CL.trainerEvolve(r, clLoadDone ? clRanked : null); // Angler: Karpador wird zu Garados, Flo: Mampfaxo zu Relaxo
   if (evo) { const c = P[evo.id]; const von = r.trainer === 'flo' ? 'Mampfaxo' : 'Karpador', zu = c?.name || (r.trainer === 'flo' ? 'Relaxo' : 'Garados'); clLog(von + ' entwickelt sich zu ' + zu + '!', 'gain'); clBanner('Entwicklung', von + ' wird zu ' + zu + '!', 'win'); save(); }
+  if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   clHud();
   if (clFightOn) return clPopSet('');
@@ -2520,7 +2522,7 @@ function clRender() {
     if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', clTiFig('candy'), 'Sonderbonbons', 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', '', clEvTeam(s, 'data-candy')) + '</div>';
     else if (bs.tm) {
       const m = clTmRepl != null && CL.at(r, clTmRepl);
-      p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P), true))) + '</div>';
+      p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P, bs.tm), true) + (clTmAlle(r).some(j => CL.canLearn(r, j, P, bs.tm)) ? '' : '<button id="clTmNo">Niemand kann sie lernen: weiter</button>'))) + '</div>';
     } else {
       p = '<div class="ev">' + clBoostHalves(r, bs.offer) + '</div>';
     }
@@ -2937,7 +2939,7 @@ function clEventHtml(s, r, P) {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const m = clLearn != null && CL.at(r, clLearn);
     if (clMvVglOn('repl', m)) return clMvVglScene(s, m, e.move);
-    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P), true) + no('Ablehnen'));
+    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', e.result.animatic ? clAniNote({ ani: true, id: e.result.id }).slice(4) : '', next); }
@@ -3236,10 +3238,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     const m = CL.at(r, +d.candy); if (m && CL.useCandy(r, +d.candy)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' };
   } else if (d.tmlearn != null && r.boost?.tm) {
     const j = +d.tmlearn, mv = r.boost.tm;
-    if (CL.useTm(r, j, null, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; else if (CL.canLearn(r, j, P)) clTmRepl = j;
+    if (CL.useTm(r, j, null, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; else if (CL.canLearn(r, j, P, mv)) clTmRepl = j;
   } else if (d.tmrepl != null && clTmRepl != null && r.boost?.tm) {
     const j = clTmRepl, mv = r.boost.tm; if (CL.useTm(r, j, +d.tmrepl, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; clTmRepl = null;
-  } else if (b.id === 'clTmBack') clTmRepl = null;
+  } else if (b.id === 'clTmNo') CL.skipTm(r);
+  else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (b.id === 'clPlant' && r.event?.type === 'plant') {
     if (clPlT) return; const ms = clPlantStart();
@@ -3256,7 +3259,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clNo' || b.id === 'clNext') { CL.endEvent(r); clLearn = null; }
   else if (d.learn != null && r.event?.move) {
     const j = +d.learn;
-    if (!CL.canLearn(r, j, clPoolMap(s))) { /* Mew lernt nichts */ }
+    if (!CL.canLearn(r, j, clPoolMap(s), r.event.move)) { /* Mew lernt nichts, andere kennen die Attacke schon */ }
     else if (CL.learn(r, j, r.event.move, null, clPoolMap(s))) { clMsg = { html: esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; CL.endEvent(r); } else clLearn = j;
   } else if (d.repl != null && clLearn != null && r.event?.move) {
     CL.learn(r, clLearn, r.event.move, +d.repl, clPoolMap(s)); clMsg = { html: esc(P[CL.at(r, clLearn).id]?.name || '') + ' lernt ' + esc(clMvName(r.event.move)) + '.' }; clLearn = null; CL.endEvent(r);

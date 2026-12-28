@@ -199,14 +199,14 @@
     if (bs.candy) { const t = (await sortiert(x, alle(r).slice(0, r.team.length || undefined)))[0]; if (plan.bonbon == null || !CL.at(r, plan.bonbon)) plan.bonbon = t.j; const j = plan.bonbon; if (bs.candy <= 1) plan.bonbon = null; return { sel: '[data-candy="' + j + '"]', quick: bs.candy < 3, txt: 'Gibt ' + name(x, CL.at(r, j).id) + ' ein Sonderbonbon', why: 'Level bringen der stärksten Karte am meisten.' }; }
     if (bs.tm) {
       if (S.tmRepl != null) { const m = CL.at(r, S.tmRepl), i = plan.tmI === 0 || plan.tmI === 1 ? plan.tmI : 1; return { sel: '[data-tmrepl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
-      const z = alle(r).map(l => l[1]).filter(j => CL.canLearn(r, j, P)), b = z.length ? await lernen(x, bs.tm, z.filter(j => j >= 0).length ? z.filter(j => j >= 0) : z, true) : null; if (!b) return null;
+      const z = alle(r).map(l => l[1]).filter(j => CL.canLearn(r, j, P, bs.tm)), b = z.length ? await lernen(x, bs.tm, z.filter(j => j >= 0).length ? z.filter(j => j >= 0) : z, true) : null; if (!b) return z.length ? null : { sel: '#clTmNo', txt: 'Niemand kann die Attacke lernen', why: '' };
       plan.tmI = b.i; return { sel: '[data-tmlearn="' + b.j + '"]', txt: name(x, CL.at(r, b.j).id) + ' lernt ' + move(bs.tm), why: vergleich(b.q, b.n, 0) };
     }
     const stark = r.team.length ? (await sortiert(x, r.team.map((m, j) => [m, j])))[0].j : 0, L = [{ own: own(r, P) }], O = [];
     for (const [i, o] of bs.offer.entries()) {
       const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
       if (o.k === 'candy' && R.team[stark]) R.team[stark].level += CL.candyN(r);
-      if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
+      if (o.k === 'tm' && CL.canLearn(R, stark, P, o.move)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
       O.push(e); L.push({ own: own(R, P) });
     }
@@ -243,7 +243,7 @@
     }
     if (e.type === 'attack') {
       if (S.learn != null) { const i = plan.lernI === 0 || plan.lernI === 1 ? plan.lernI : 1, m = CL.at(r, S.learn); return { sel: '[data-repl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
-      const b = await lernen(x, e.move, r.team.map((m, j) => j).filter(j => CL.canLearn(r, j, P)));
+      const b = await lernen(x, e.move, r.team.map((m, j) => j).filter(j => CL.canLearn(r, j, P, e.move)));
       if (b.j == null) return { sel: '#clNo', txt: 'Lehnt ' + move(e.move) + ' ab', why: 'Bei keiner Karte macht die Attacke das Team stärker.' };
       plan.lernI = b.i; return { sel: '[data-learn="' + b.j + '"]', txt: name(x, r.team[b.j].id) + ' lernt ' + move(e.move), why: vergleich(b.q, b.n, 0) };
     }

@@ -1027,7 +1027,7 @@
     const sp = { g, win, item, from: e.spin ? e.spin.g : e.g || null, old: JSON.parse(JSON.stringify(m)) };
     if (win === 'rip') { dropAt(run, idx); if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift()); e.card = null; }
     else if (win === 'swap') { const w = wonder(run, idx, ranked, rnd); if (w) e.card = w.id; }
-    else if (win === 'tm') { sp.move = randomMove(rnd); if (!learn(run, idx, sp.move, null, poolMap)) e.tm = sp.move; }
+    else if (win === 'tm') { do sp.move = randomMove(rnd); while (!canLearn(run, idx, poolMap, sp.move)); /* tm steht nur zur Wahl, wenn die Karte lernen kann */ if (!learn(run, idx, sp.move, null, poolMap)) e.tm = sp.move; }
     else if (win === 'shiny') m.shiny = true;
     else if (win === 'up2') m.level += 2;
     else if (win === 'hp') m.hpUp = (m.hpUp || 0) + SLOT_HP;
@@ -1182,9 +1182,32 @@
   // Zweite Attacke vom Trainer festgelegt (Henri: Rechte Hand)? Erst, wenn es die Attacke gibt
   function hasSecond(run, c) { const n = run && c && trainerMods(run, c, 0).second; return !!(n && B.moveNamed(n)); }
   // lernen nichts: Mew nutzt immer zufällige Attacken, Arceus hat als zweite immer Urteilskraft
-  function canLearn(run, idx, poolMap) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id], run)); }
+  // move: Wer die Attacke schon hat, kann sie nicht noch einmal lernen (Vorgabe des Nutzers: nie zweimal dieselbe Attacke)
+  function canLearn(run, idx, poolMap, move) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id], run)) && !(move && poolMap && knows(run, m, poolMap[m.id], move)); }
+  const mvName = x => { const d = x && B.atk(x.k, x.tier, x.v); return d ? d.n : ''; };
+  const ownMove = (run, c, flip) => { const p = atkPick(run, c.id); return B.onlyMove(B.pairOf(c, B.kindOf(c)), flip ? 1 - p : p); };
+  // Namen der Attacken einer Karte. null im Spielstand = eigene Attacke, sie hängt nur an der Karte und dem Los in run.atk
+  const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return (s ? [L[0] || null, B.moveNamed(s)] : L).map(x => mvName(x || ownMove(run, c))); };
+  const knows = (run, m, c, move) => !!c && moveNames(run, m, c).includes(mvName(move));
+  // Nach einer Entwicklung ist die eigene Attacke die der neuen Karte und kann eine sein, die das Pokémon schon gelernt hat. Dann nimmt es seine andere passende eigene Attacke,
+  // hilft das nicht, wird die gelernte durch eine neue passende ersetzt. Gibt [{ id, alt, neu }] zurück. Läuft bei jedem Zeichnen zwischen den Kämpfen und heilt so auch alte Spielstände
+  function uniqMoves(run, poolMap, rnd = Math.random) {
+    const out = [];
+    for (const m of [...(run.team || []), ...(run.bank || [])]) {
+      const c = poolMap[m.id]; if (!c || isMew(c) || B.isArceus(c)) continue;
+      const q = (run.learnQ || []).findIndex(x => x.id === m.id); if (q >= 0 && knows(run, m, c, run.learnQ[q].move)) run.learnQ.splice(q, 1); // wollte lernen, was sie jetzt schon kann
+      const second = !!trainerMods(run, c, 0).second; if (!second && (m.moves || []).length < 2) continue;
+      const N = moveNames(run, m, c); if (N[0] !== N[1]) continue;
+      const i = m.moves[0] ? 1 : 0; let neu = '';
+      if (!m.moves[i] && !c.type2 && mvName(ownMove(run, c, true)) !== N[0]) { run.atk[c.id] = 1 - run.atk[c.id]; neu = mvName(ownMove(run, c)); }
+      else if (!second) { const mv = animaticMove(c, rnd, run, [m.moves[1] || m.moves[0]]); if (mv) m.moves[1] = mv; else m.moves.pop(); neu = mvName(mv); }
+      else continue;
+      out.push({ id: m.id, alt: N[0], neu });
+    }
+    return out;
+  }
   function learn(run, idx, move, replaceIdx, poolMap) {
-    const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap)) return false;
+    const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap, move)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (m.moves.length < 2) { m.moves.push(move); return true; }
     if (replaceIdx !== 0 && replaceIdx !== 1) return false;
@@ -1313,6 +1336,7 @@
     const m = at(run, idx); if (!run.boost || !run.boost.candy || !m) return false;
     m.level++; if (--run.boost.candy <= 0) endBoost(run); return true;
   }
+  function skipTm(run) { if (!run.boost || !run.boost.tm) return false; endBoost(run); return true; } // niemand kann sie lernen
   function useTm(run, idx, replaceIdx, poolMap) {
     if (!run.boost || !run.boost.tm || !learn(run, idx, run.boost.tm, replaceIdx, poolMap)) return false;
     endBoost(run); return true;
@@ -1414,7 +1438,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
-    TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
   };
