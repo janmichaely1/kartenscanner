@@ -207,6 +207,7 @@
     sand(c, e, q) { const { x, y, r, s } = e, h = sin(cl(q / 0.8) * PI); al(c, cl((1 - q) / 0.3), () => { for (const [w, hk, col] of [[1, 1, STAUB[0]], [0.7, 0.8, STAUB[1]], [0.38, 0.56, STAUB[3]]]) for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1, H1 = r * (1.4 - abs(u) * 0.6) * (0.6 + h1(i, s) * 0.6) * h * hk, bx = x + u * r * 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(bx - r * 0.18 * w, y + 1); c.quadraticCurveTo(bx + u * 2, y - H1 * 0.5, bx + u * r * 0.5, y - H1); c.quadraticCurveTo(bx + r * 0.16 * w + u * 2, y - H1 * 0.4, bx + r * 0.18 * w, y + 1); c.fill(); } }); }
   };
   const fx = (g, k, x, y, r, vor = 0, P) => { const L = g.wfx = (g.wfx || []).filter(e => g.sim.t - e.t0 < FXD[e.k] && g.sim.t >= e.t0 - 1); if (L.length < 44) L.push({ k, x, y, r, P, s: rnd() * 6, t0: g.sim.t + vor }); };
+  K.KNALL = FXM.knall; // Explosion, auch für arena-drache.js
   const wackel = (g, d, a) => { const t = g.sim.t; g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a); };
   const malen = (g, c, t) => { if (g.wfx) { const L = g.wfx.filter(e => t >= e.t0 && t - e.t0 < FXD[e.k]).sort((a, b) => a.y - b.y); for (const e of L) FXM[e.k](c, e, (t - e.t0) / FXD[e.k]); } };
   K.WFX = { fx, wackel, malen }; // Bausteine für arena-rose.js

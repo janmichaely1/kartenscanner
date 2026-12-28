@@ -155,6 +155,17 @@
         o(66, 121, 4, 'urne', 14, { loot: 'heal', low: true, v: 0 }), o(150, 351, 4, 'urne', 14, { loot: 'heal', low: true, v: 1 }), o(-9, 187, 4, 'urne', 14, { loot: 'haste', low: true, v: 1 }), o(225, 285, 4, 'urne', 14, { loot: 'haste', low: true, v: 0 }), o(148, 201, 4, 'urne', 14, { loot: 'power', low: true, v: 2 }), o(68, 271, 4, 'urne', 14, { loot: 'shield', low: true, v: 2 })],
       ev: ['twister', 'wind', 'sunbeam'], wx: { p: 0.15, k: ['storm', 'rain', 'fog'] }, tags: 'feste Ringmauer mit vier Durchgängen, Kompass, Windhose',
       feat: ['Um den Kompass steht eine feste Mauer. Sie hält Pokémon und Geschosse auf und geht nie kaputt. Hinein kommt man nur durch die vier Durchgänge.', 'Kompass: Wer 3 Sekunden allein (oder nur mit dem eigenen Team) darauf steht, bekommt Rückenwind: 4 Sekunden Tempo, Gegner in der Nähe werden weggeblasen.', 'Windhose: Sie läuft einmal außen um die Ringmauer und schleudert alle hoch, die sie erwischt. Drinnen am Kompass ist man sicher.', 'Blitzableiter schlagen bei Elektro auf Gegner in der Nähe zurück.', 'Wegsteine kippen um und treffen alle darunter. Feuerschalen explodieren.', 'In Urnen und Truhen steckt Beute.'] },
+    // Drachenhain (v566): bemooste Felskuppe im Nebel, Kirschbäume, in der Mitte ein steinerner Drache, der Feuerbälle spuckt. Grafik: arena-drache.js
+    grove: { n: 'Drachenhain', em: '🐉', from: 100, fall: true, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { p: [[40, 92], [176, 92], [222, 126], [238, 180], [238, 250], [222, 304], [176, 338], [40, 338], [-6, 304], [-22, 250], [-22, 180], [-6, 126]] },
+      // Aufbau: punktgespiegelt um den Drachen (108, 215), Felsen im Achteck wie auf der Vorlage des Nutzers. Am Rand entweder kein Platz oder genug zum Durchlaufen
+      obst: [o(108, 215, 13, 'dragon', 0, { fix: true, low: true }),
+        ...[[72, 134, 0], [144, 134, 1], [36, 174, 2], [180, 174, 0], [36, 256, 1], [180, 256, 2], [72, 296, 0], [144, 296, 1]].map(([x, y, v]) => o(x, y, 8, 'hstone', 200, { fix: true, v })),
+        ...[[166, 107, 0], [50, 323, 1], [-6, 204, 1, 'heal'], [222, 226, 0, 'heal'], [12, 130, 0], [204, 300, 1]].map(([x, y, v, loot]) => o(x, y, 7, 'cherry', 90, { topple: true, fix: true, v, ...(loot ? { loot } : {}) })),
+        o(108, 110, 6, 'slamp', 80, { boom: 'fire', small: true }), o(108, 320, 6, 'slamp', 80, { boom: 'fire', small: true }), o(16, 230, 6, 'slamp', 80, { boom: 'fire', small: true }), o(200, 200, 6, 'slamp', 80, { boom: 'fire', small: true }),
+        o(56, 100, 9, 'dshrine', 110, { secret: 'loot', only: ['dragon', 'fire', 'fighting', 'metal'] })],
+      grass: [{ x: 14, y: 286, rx: 22, ry: 11 }, { x: 202, y: 144, rx: 22, ry: 11 }, { x: 108, y: 276, rx: 22, ry: 10 }, { x: 108, y: 152, rx: 22, ry: 10 }],
+      ev: ['petals', 'sunbeam'], wx: { p: 0.1, k: ['fog', 'rain', 'storm'] }, tags: 'steinerner Drache spuckt Feuerbälle, Kirschbäume',
+      feat: ['In der Mitte erwacht alle paar Sekunden ein steinerner Drache und spuckt fünf Feuerbälle. Wo sie landen, zeigt vorher ein Warnkreis. Sie verbrennen und stoßen weg.', 'Feuer und Drache wecken ihn sofort: Dann spuckt er drei Feuerbälle nur auf die Gegner dessen, der ihn getroffen hat.', 'Wasser und Eis löschen sein Maul für 9 Sekunden.', 'Kirschbäume kippen um und treffen alle darunter. Feuer zündet sie an. In zwei Bäumen hängen Kirschen, die heilen.', 'Moosige Felsen halten Angriffe auf.', 'Steinlaternen gehen in Flammen auf, hohes Gras versteckt und brennt.', 'Blütensturm: 6 Sekunden lang gehen Geschosse öfter daneben.', 'Im Drachenschrein liegt ein Schatz (Drache, Feuer, Kampf oder Metall öffnet ihn).', 'Wer über den Rand gestoßen wird, stürzt in den Nebel.'] },
     // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burg.js
     castle: { n: 'Burghof', em: '🏰', from: 100, fall: false, maze: true, view: HOF, feet: { p: [[-48, 66], [264, 66], [264, 410], [-48, 410]] }, levels: [], pit: { x0: -16, y0: 106, x1: 232, y1: 378, h: 22 }, // Kanten liegen mittig zwischen den Zellen des Wegenetzes (8 px ab der Ecke der Fläche), sonst laufen Pokémon an den Treppen fest
       stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1, gate: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
@@ -170,10 +181,11 @@
       feat: ['Rings um den Hof läuft ein Wehrgang. Hinauf geht es über drei Treppen, hinten, links und rechts. Fernkämpfer starten oben, Nahkämpfer im Hof.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer hinuntergestoßen wird, nimmt Schaden und ist kurz betäubt. Nach außen halten die Zinnen.', 'Zerbricht ein Pechkessel, läuft Pech in den Hof und bremst. Feuer zündet es an.', 'Burgfahne: Wer 3 Sekunden allein dort steht, bekommt mit seinem Team einen Schild.', 'Brunnen: Wasser füllt ihn, dann heilt er. Finsternis vergiftet ihn, Elektro setzt ihn unter Strom.', 'Amboss: Attacken oder Pokémon mit Feuer oder Metall lassen ihn 8 Sekunden glühen. Wer dann daneben steht, macht 20 % mehr Schaden.', 'Alarmglocke: Wer sie trifft, ruft die Bogenschützen der Burg auf seine Gegner.', 'Ritterstatuen kippen um und treffen alle darunter. Sperren aus Pfählen halten Geschosse auf.', 'Wer auf die Winde tritt, lässt für 7 Sekunden das Fallgitter an der hinteren Treppe herunter.', 'Rüstkammer (vergittert, goldenes Schloss): Kampf, Metall, Feuer und Farblos brechen sie auf, darin liegt ein Schatz. Beute steckt auch in Kisten, Truhe, Krügen, Marktstand und Waffenständer.', 'Belagerung: Katapultsteine, Brandpfeile (zünden Heu, Holz und Pech an) und ein Rammbock am Burgtor: Er wirft alle auf der vorderen Mauer um, beim dritten Stoß fliegen Splitter in den Hof.'] }
   };
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
+  ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
@@ -182,7 +194,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', drake: 'DRACHENFEUER!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -194,6 +206,8 @@
   // Windrose: Windhose (Vorwarnung, Dauer einer Runde, Umkreis), Pause des Kompasses nach dem Rückenwind
   const TW_WARN = 1.5, TW_RUN = 6.4, TW_R = 17, ROSE_CD = 9;
   const twistAt = (A, w, t) => { const q = Math.max(0, Math.min(1, (t - w.t0 - TW_WARN) / TW_RUN)), a = w.a + w.dir * q * Math.PI * 2; return { x: A.twist.x + Math.cos(a) * A.twist.rx, y: A.twist.y + Math.sin(a) * A.twist.ry, q, a }; };
+  // Drachenhain: Zeit bis zum ersten Feuer und Pause (je mit Zufall), Ausholen, Flugzeit eines Feuerballs, Abstand dazwischen, Pause nach einem Treffer mit Feuer oder Drache, gelöschtes Maul, Blütensturm
+  const DR_FIRST = [3.5, 2], DR_GAP = [8.5, 3], DR_ROAR = 0.8, DR_FLY = 1, DR_STEP = 0.28, DR_CD = 14, DR_WET = 9, DR_R = 19, PETAL_DUR = 6;
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
@@ -334,6 +348,7 @@
       if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
       this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
+      this.drake = sim.rocks.find(o => o.kind === 'dragon') || null; if (this.drake) this.drake.next = DR_FIRST[0] + sim.rnd() * DR_FIRST[1]; this.petal = null; // Drachenhain
       this.maze = A.maze ? new Maze(sim) : null; this.rub = []; this.well = sim.rocks.find(o => o.kind === 'well') || null; if (this.well) this.well.st = 'still'; // Ruinendorf: Umwege, Schutt, Brunnen
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
       if (sim.teams && !sim.ffa && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
@@ -415,8 +430,20 @@
         o.devT = t + BELL_CD; o.actT = t; this.ev('alarm', { x: o.x, y: o.y }); if (!a) return;
         for (let i = 0; i < 3; i++) this.later(t + 0.5 + i * 0.4, () => { const L = this.sim.foesOf(a).filter(f => !f.sh).sort((f, g) => ell(f.x, f.y, o.x, o.y) - ell(g.x, g.y, o.x, o.y)), f = L[i % Math.max(1, L.length)]; if (f) this.warn(f.x, f.y, 13, 0.9, 'volley', H => { for (const g of H) if (this.foe(a, g)) this.hurt(g, 0.05, 'arrow', a); }); });
       }
+      else if (o.kind === 'dragon') { if (k === 'water' || k === 'ice') { if (!(o.wet > t + DR_WET - 1)) this.ev('quench', { x: o.x, y: o.y - 14, k }); o.wet = t + DR_WET; } else if ((k === 'fire' || k === 'dragon') && a && !(o.wakeT > t) && !(o.wet > t)) { o.wakeT = t + DR_CD; this.breathe(o, a, 3); } }
       else if (o.kind === 'well') { const st = { water: 'full', dark: 'toxic', electric: 'charged' }[k]; if (st && !(st === 'full' && o.dryT > t)) { o.devT = t + 1; if (st === 'full') o.dryT = t + 16; this.wellTo(o, st, a); } /* höchstens alle 16 s voll, sonst heilt sich ein Wasser-Pokémon dort endlos */ }
     }
+    // Drachenhain: Der Steindrache holt aus und spuckt n Feuerbälle in hohem Bogen. a = wer ihn geweckt hat: Dann trifft es nur dessen Gegner
+    breathe(o, a, n) {
+      const S = this.sim, t = S.t, T = []; this.ev('roar', { x: o.x, y: o.y, own: !!a, n: EV_NAME.drake }); o.actT = t; o.upT = t + DR_ROAR + (n - 1) * DR_STEP + 0.5; o.next = Math.max(o.next, o.upT + 3);
+      for (let i = 0; i < n; i++) this.later(t + DR_ROAR + i * DR_STEP, () => {
+        if (o.wet > S.t) return; const al = (a ? S.foesOf(a) : S.alive()).filter(f => !f.sh); let L = al.filter(f => !T.includes(f)); if (!L.length) L = al; let x, y;
+        if (L.length && (a || S.rnd() < 0.75)) { const f = L[Math.floor(S.rnd() * L.length)]; T.push(f); [x, y] = S.clampXY(f.x + (S.rnd() - 0.5) * 22, f.y + (S.rnd() - 0.5) * 16, 0.98); } else [x, y] = S.randomSpot(8);
+        o.look = [x, y]; o.spitT = S.t; this.ev('spit', { x: o.x, y: o.y, x1: x, y1: y });
+        const d = this.warn(x, y, DR_R, DR_FLY, 'drake', H => { for (const f of H) { if (a && !this.foe(a, f)) continue; this.hurt(f, a ? 0.06 : 0.08, 'meteor', a); if (!f.alive) continue; f.st.burn = { until: S.t + 2.2, src: this.foe(a, f) ? a : null }; this.push(f, x, y, 13, a); } for (const q of [...S.rocks]) if (q.hp > 0 && ell(q.x, q.y, x, y) <= DR_R * 0.7 + q.r) S.hitObst(q, 30, null, null); this.touch('fire', x, y, 14, null); }); d.x0 = o.x; d.y0 = o.y;
+      });
+    }
+    drakeStep(o, t) { if (o.next > t) return; if (o.wet > t) { o.next = o.wet + 0.5; return; } o.next = t + DR_GAP[0] + this.sim.rnd() * DR_GAP[1]; this.breathe(o, null, 5); }
     // Burghof: Fallgitter herunter / hinauf. Das Wegenetz ohne die beiden Treppen wird einmal gerechnet und von allen Kämpfen geteilt
     gate(on) {
       const A = this.A, B = ARENAS[this.sim.arenaId]; this.gateT = on ? this.sim.t + GATE_DUR : 0; for (const s of A.stairs) if (s.gate) s.shut = on;
@@ -506,6 +533,7 @@
         this.arms.push({ y, x1, t0: S.t, at, s: i }); this.danger.push({ row: true, x: x1 / 2, x1, y, r: 10, t0: S.t, t1: at, kind: 'arm' });
         this.later(at, () => { this.ev('slam', { x: x1, y }); for (const f of S.alive()) if (!f.sh && Math.abs(f.y - y) < 11 && f.x < x1 + 4 && !(f.flyUntil > S.t) && !(f.floatUntil > S.t)) { this.hurt(f, 0.08, 'stomp'); if (f.alive) S.knock(f, 0.3, f.y < y ? -1 : 1, 14, null); } for (const o of [...S.rocks]) if (o.hp > 0 && Math.abs(o.y - y) < o.r + 6 && o.x < x1 + 4) S.hitObst(o, 40, null, null); }); }); }
       else if (k === 'twister') this.twist = { t0: t, a: Math.floor(rnd() * 8) * Math.PI / 4, dir: rnd() < 0.5 ? -1 : 1, hit: new Map() };
+      else if (k === 'petals') this.petal = { t0: t, until: t + PETAL_DUR, dir: rnd() < 0.5 ? -1 : 1 };
       else if (k === 'coldwave') this.wave = { t0: t, dir: rnd() < 0.5 ? -1 : 1, hit: new Set() };
       else if (k === 'quake') {
         this.quakeT = t; for (const f of S.alive()) f.st.slow = Math.max(f.st.slow || 0, t + 1.6);
@@ -577,6 +605,7 @@
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
       if (this.twist) this.twistStep(t, al);
+      if (this.drake && al.length) this.drakeStep(this.drake, t); if (this.petal && this.petal.until <= t) this.petal = null;
       if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
       for (let i = this.haz.length - 1; i >= 0; i--) {
@@ -765,12 +794,12 @@
       return m;
     }
     kb(f) { for (const h of this.haz) if (h.slick && inHaz(h, f.x, f.y)) return 1.3; return 1; }
-    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return 0; }
+    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return this.petal ? 0.25 : 0; }
     // Spiegel: Angriff springt auf den nächsten anderen Gegner
     mirror(o, a, d, dmg) { const S = this.sim, f = S.foesOf(a).filter(f => dist(f, o) < 130).sort((p, q) => dist(p, o) - dist(q, o))[0]; o.actT = S.t; if (!f) return; this.ev('mirror', { x0: o.x, y0: o.y - 14, x: f.x, y: f.y - 12, k: d.k || a.k }); S.hitUnit(a, f, dmg * 0.7, d, { fx: 0.4 }); }
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
