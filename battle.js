@@ -114,7 +114,7 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 45, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 5.4 }, // 7 Treffer
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, even: true, delay: 0.2, drain: 0.3, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 55 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
-      { n: 'Finsternis', quake: true, arch: 'zone', self: true, r: 63.6, dur: 5.5, grow: 2.5, tick: 0.375, mult: 0.9, pull: 14, from: 'self', delay: 0.4, gloom: 0.3, gloomEvade: 0.3, vis: 'zGloom', cdFix: 11.4 } // v370: geht vom Anwender aus, wächst in 2,5 s auf Radius 70, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
+      { n: 'Finsternis', quake: true, arch: 'zone', self: true, r: 54.55, dur: 5.5, grow: 2.5, tick: 0.375, mult: 0.9, pull: 14, from: 'self', delay: 0.4, gloom: 0.3, gloomEvade: 0.3, vis: 'zGloom', cdFix: 11.4 } // v370: geht vom Anwender aus, wächst in 2,5 s auf Radius 60, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
@@ -311,7 +311,7 @@
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, arenaR: 0.9, r: 36.36, chargeT: 2, hover: true, plunge: true, delay: 0.45, mult: 2.2, stun: 0.75, knock: 26, from: 'leap', vis: 'diveCrash', shake: 0.5, cdFix: 7.8, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt sich selbst auf das Ziel (plunge, v430); Reichweite 90 % der Arenabreite (arenaR) · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 5.4 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 3.4, tick: 0.4, mult: 1.7, pull: -22, move: 20, from: 'proj', delay: 0.4, vis: 'zFeathers', cdAdd: 1.2 }, // v330: 1 s länger (je Treffer so stark wie vorher: 120 % auf 2,4 s = 170 % auf 3,4 s), folgt dem Ziel, +1 s Abklingzeit
-    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.4, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.7 },
+    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.5, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.4 },
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
     bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 0, vis: 'jaws' },
     webShot: { k: 'grass', n: 'Fadenschuss', cdFix: 3.6, arch: 'zone', range: 95, r: 22, dur: 2.6, tick: 0.5, mult: 0.85, root: true, from: 'proj', vis: 'zWeb' },
