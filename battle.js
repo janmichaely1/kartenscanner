@@ -291,7 +291,7 @@
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.8, knock: 26, cdFix: 3.3, full: 0.2, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 32.55, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
-    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.2 },
+    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 27.27, delay: 1.0, speed: 150, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.4 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück.
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 12 },
