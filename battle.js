@@ -164,7 +164,7 @@
       { n: 'Heilwasser', arch: 'beam', range: 85, w: 13, delay: 0.3, mult: 0.5, allyHeal: 0.05, cleanse: 2, vis: 'beamBubble', cdMul: 0.98 }, // v136: heilt nur noch 5 %, befreit wie Lebenstau bis zu 2 eigene Pokémon von allen Zuständen
       { n: 'Wasserfalle', arch: 'trap', cdFix: 5.71, range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
       { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.5, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
-      { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 130, w: 13, delay: 0.7, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
+      { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 160, w: 13, delay: 1.8, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', cdFix: 5.49, range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
