@@ -4,6 +4,7 @@
   const TYPE_KEY = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Colorless: 'normal', Fairy: 'fairy' };
   const COL = { fire: '#ff7a1f', water: '#3fa7ff', grass: '#4ccf4c', electric: '#ffe14d', psychic: '#d45bff', fighting: '#c8843f', dark: '#8a5dd0', metal: '#b4bccc', dragon: '#e0a030', normal: '#e8e8e8', fairy: '#ff8fd0', ice: '#9fe7ff' };
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
+  const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
   const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, EX_MALUS = 0.9;
 
@@ -142,7 +143,7 @@
       { n: 'Feenstaub', cdFix: 3.96, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.85, from: 'proj', vis: 'glitter' },
       { n: 'Mondglanz', cdFix: 3.6, arch: 'aoe', range: 100, r: 18, delay: 0.7, mult: 1.05, heal: 0.08, from: 'sky', fall: 'moon', vis: 'moonbeam' },
       { n: 'Feenringe', arch: 'rings', range: 90, cnt: 2, delay: 0.35, fly: 150, dur: 3.5, ticks: 7, mult: 0.3, pop: 1.2, cut: 0.5, from: 'rings', vis: 'ringPop', cdFix: 6.6 }, // v414 (ersetzt Feenring): je ein Ring legt sich um bis zu 2 Gegner; greift der Gegner an, halbiert der Ring diesen Schaden und löst sich auf (cut), sonst platzt er nach dur (pop)
-      { n: 'Sternenregen', arch: 'multi', range: 100, r: 54.55, cnt: 8, sr: 15.45, gap: 0.236, fall: 0.35, delay: 0.35, mult: 0.5, knock: 8, heal: 0.15, starLuck: 0.25, starDur: 2, drop: 'star', vis: 'glitter', shake: 0.2 }
+      { n: 'Sternenregen', arch: 'multi', range: 100, r: 54.55, cnt: 9, sr: 15.45, gap: 0.206, fall: 0.35, delay: 0.35, mult: 0.5, knock: 8, heal: 0.15, starLuck: 0.25, starDur: 2, drop: 'star', vis: 'glitter', shake: 0.2 }
     ]
   };
 
@@ -1887,6 +1888,13 @@
     fightBoost(a, from) { const t = this.t; a.st.boost = { from: boosted(a, t) ? a.st.boost.from : from, until: from + BOOST.dur }; a.st.brace = { from, until: from + BOOST.dur }; }
     // Trainer-Chancen: je Attacke und Ziel nur einmal würfeln (Zonen treffen sonst viel öfter als ein Geschoss)
     once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
+    // Seelenketten: Schaden, ob er das Ziel besiegt, und der Platz oben in der Luft, an dem es dann zerrissen wird (nur Aussehen, ändert Zeiten und Schaden nicht)
+    soulDmg(a, b, d, t) { let q = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); q *= shieldCut(b, t); q *= this.guardOf(b) * this.resOf(b, 'psychic'); if (a.st && a.st.tired > t) q *= TIRED; return Math.max(1, Math.round(q)); }
+    soulKills(a, b, d, t) { return !(b.deflect && !b.deflected) && !(b.invulnUntil > t) && !(b.item === 'focus' && !b.focusUsed) && !(b.revive && !b.revived) && this.soulDmg(a, b, d, t) - (b.barrier || 0) >= b.hp; }
+    soulLift(b, t0) {
+      const V = this.arena.view || { x: 0, y: 0, w: 216, h: 288 }, n = this.slots.filter(f => f && f !== b && f.exec && !f.exec.back && this.t < f.exec.t1 + 1.4).length;
+      b.exec = { t0, t1: t0 + 0.5, x: V.x + V.w / 2 + [0, -62, 62][n % 3], y: V.y + V.h * 0.23 };
+    }
     lateHit(a, b, d) { if (a.cdHit && d.late && a !== b && b.alive && !d.late.has(b)) { d.late.add(b); this.delayAll(b, a.cdHit); } } // Top 4 Lucian
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
     delayAll(f, s) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
@@ -2227,9 +2235,9 @@
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
         if (b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return; }
-        let dmg = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b) * this.resOf(b, 'psychic'); if (a.st && a.st.tired > t) dmg *= TIRED;
-        dmg = Math.max(1, Math.round(dmg));
-        this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
+        const dmg = this.soulDmg(a, b, d, t);
+        if (this.soulKills(a, b, d, t)) { if (!b.exec) this.soulLift(b, t); } // tödlich: wird in der Luft zerrissen (drawExec)
+        else { if (b.exec) b.exec.back = t; this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash }); }
         this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
         this.hurt(b, dmg, 'hit', a);
         if (b.alive) this.typeEffect(a, b, dmg, 1, 'psychic'); this.lateHit(a, b, d);
@@ -2460,6 +2468,7 @@
           b.chainT = t; b.splitT = t + d.chain; b.splitUntil = end; b.kb = null; b.dash = null;
           b.st.root = Math.max(b.st.root || 0, end);
           this.events.push({ e: 'strike', def: d, vis: 'soulChain', k: a.k, x: b.x, y: b.y, f: b, r: 14, t, shake: d.shake });
+          b.exec = null; if (end - b.splitT >= 0.9 && this.soulKills(a, b, d, end)) this.soulLift(b, b.splitT); // reicht der Schaden schon jetzt, ziehen ihn die Ketten gleich nach oben
           this.pending.push({ soul: true, at: end, a, b, def: d });
           return;
         }
@@ -2658,7 +2667,7 @@
       this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
       this.maws = []; this.sprung = []; this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
-      this.decals = []; this.glows = []; this.sinks = []; this.stopUntil = 0; this.shakeAmp = 2;
+      this.decals = []; this.glows = []; this.sinks = []; this.execs = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
@@ -2676,7 +2685,7 @@
         const real = Math.min(0.05, (now - last) / 1000); last = now;
         if (!this.opts.idle && FX() && !FX().lite) { this.lag = (this.lag || 0.016) * 0.985 + real * 0.015; if (this.lag > 0.038) FX().lite = true; } // dauerhaft unter etwa 26 Bildern pro Sekunde: Attacken ohne Lichtschein
         this.tick(real, now);
-        if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), this.sim.ko.some(f => f.abyssT === f.koT && this.sim.t - f.koT < 1) ? 2800 : 1200); } // Abgrundriss: erst zu Ende versinken lassen
+        if (!this.opts.idle && this.sim.done && !this.ended) { this.ended = true; setTimeout(() => this.opts.onEnd?.(this.sim), this.sim.ko.some(f => f.abyssT === f.koT && this.sim.t - f.koT < 1) ? 2800 : this.sim.ko.some(f => f.exec && !f.exec.back && this.sim.t < this.ripT(f) + 0.8) ? 2600 : 1200); } // Abgrundriss: erst zu Ende versinken lassen
         this.opts.onFrame?.(this.sim);
         requestAnimationFrame(loop);
       };
@@ -2691,7 +2700,7 @@
       this.consume(); this.update(frozen ? dt * 0.25 : dt); this.draw();
     }
     stop() { this.running = false; }
-    center(f) { return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
+    center(f) { if (f.exec && !f.exec.back && this.sim.t >= f.exec.t1) return { x: f.exec.x, y: f.exec.y }; return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
     // ---- Partikel ----
     // Temposchub: geschwungene Windbänder wehen gegen die Laufrichtung hinter der Karte hervor, spitz an beiden Enden; im Stand nur kurz
     windTrail(cx, cy, w, h, f, t) {
@@ -2859,8 +2868,8 @@
           if (ev.abyss) { this.sinks.push(ev.f); this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
           else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, 'ABSTURZ!', '#ffcc33'); }
         } else if (ev.e === 'ko') {
-          const B = this.center(ev.b);
-          if ((this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
+          const B = this.center(ev.b), ex = ev.b.exec && !ev.b.exec.back; // Seelenketten: Stempel und Splitter kommen erst beim Zerreißen
+          if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
           this.opts.onKo?.(ev);
         } else if (ev.e === 'enter') {
@@ -2977,7 +2986,8 @@
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
         for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
-        if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
+        if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
+        else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
       }
       this.sm = !!FX();
@@ -2995,6 +3005,7 @@
         if (s.def.spear) { this.iceSpear(s, t); continue; } if (s.def.water) { this.waterBall(s.x, s.y - 13, 6 + 2 * Math.sin((t - s.t0) * 9), t, s); continue; } if (s.def.pierce) { this.spukBall(s.x, s.y - 13, 9 + 3 * Math.sin((t - s.t0) * 9), t, s.ux); if (Math.random() < 0.8) this.part(s.x - s.ux * 8 + (Math.random() - 0.5) * 12, s.y - 13 - s.uy * 8 + (Math.random() - 0.5) * 12, -s.ux * 22, -s.uy * 22 - 8, 0.6, ['#c9a8ff', '#8a4dff', '#4a2280'][Math.floor(Math.random() * 3)], Math.random() < 0.4 ? 2 : 1); continue; } this.auraBall(s.x, s.y - 13, 7, t); if (Math.random() < 0.8) this.part(s.x - s.ux * 7, s.y - 13 - s.uy * 7, -s.ux * 30 + (Math.random() - 0.5) * 16, -s.uy * 30 + (Math.random() - 0.5) * 16, 0.35, Math.random() < 0.5 ? '#9fe0ff' : '#3f8cff', 1); }
       for (const s of this.strikes) this.drawStrike(s, t);
       this.sinks = this.sinks.filter(f => !f.alive && t - f.koT < SWALLOW); { const sm = this.sm; this.sm = false; for (const f of this.sinks) this.drawSwallow(f, t); this.sm = sm; }
+      this.execs = this.execs.filter(f => this.execOn(f, t) && t < this.ripT(f) + RIP_DUR); for (const f of this.execs) this.drawExec(f, t);
       this.felled = this.felled.filter(f => t - f.t0 < 1.4);
       for (const f of this.felled) { // umstürzende Bäume: drehen sich um den Fuß, liegen kurz, verblassen
         const tw = f.o.kind === 'tower'; if (tw && t - f.t0 > TOWER_FALL) continue; /* liegt jetzt als Hindernis da */ const q = Math.min(1, (t - f.t0) / (tw ? TOWER_FALL : TREE_FALL)), ang = (tw ? q * q * q : q * q) * Math.PI / 2 * f.dir, fade = !tw && t - f.t0 > 0.9 ? 1 - (t - f.t0 - 0.9) / 0.5 : 1, g = this.ctx, ga = g.globalAlpha;
@@ -3109,6 +3120,33 @@
         ctx.globalAlpha = a0 * (tw - 0.55) / 0.45; ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 2, sy, 5, 1); ctx.globalAlpha = a0;
       }
     }
+    // Seelenketten, tödlich: die Ketten reißen das Ziel in 0,5 s nach oben in die Mitte der Arena und zerfetzen es dort. Heilt es sich vorher, sinkt es zurück (back)
+    execOn(f, t) { const e = f.exec; return !!e && t >= e.t0 && !f.fallT && !f.mawT && !(!f.alive && f.abyssT === f.koT) && !(e.back && t > e.back + 0.3); }
+    ripT(f) { return f.alive ? Infinity : Math.max(f.koT, f.exec.t1 + 0.2); }
+    drawExec(f, t) {
+      const e = f.exec, g = this.ctx, FH = f.elite ? 42 : 28, FW = f.elite ? 53 : 35, hx = f.x, hy = f.y - 2 - FH / 2, rip = this.ripT(f), u = e.back ? 1 - Math.min(1, (t - e.back) / 0.3) : Math.min(1, (t - e.t0) / (e.t1 - e.t0));
+      const k = e.back ? u * u : u < 0.16 ? -0.03 * Math.sin(u / 0.16 * Math.PI) : 1 - Math.pow(1 - (u - 0.16) / 0.84, 2.6), pull = Math.max(0, Math.min(1, (t - e.t1) / 0.5)), p = t >= rip ? (t - rip) / RIP_DUR : 0;
+      const sc = 1 + (f.elite ? 0.15 : 0.4) * Math.max(0, k), jit = p ? 0 : (0.6 + 2.2 * pull) * (u >= 1 ? 1 : 0.5), X = hx + (e.x - hx) * k + (Math.random() - 0.5) * jit, Y = hy + (e.y - hy) * k + (Math.random() - 0.5) * jit, S = { X, Y, w: FW * sc, h: FH * sc, u, k, pull, p, hx, hy: f.y, t, back: !!e.back, sd: f.slot || 0 };
+      if (p && !e.ripped) { // jetzt reißt es
+        e.ripped = true; this.flashUntil = t + 0.14; this.flashCol = '#f0c8ff'; this.shakeUntil = Math.max(this.shakeUntil, t + 0.55); this.quakeUntil = Math.max(this.quakeUntil, t + 0.55);
+        this.zoom = { t0: this.now, dur: 420, x: X, y: Y, amt: 0.1 }; this.slowUntil = this.now + 520; this.slowK = 0.35; this.stamps.push({ s: 'K.O.!', x: X, y: Y + 34, t0: this.now, c: '#ff4d4d' });
+        for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 150; this.part(X, Y, Math.cos(a) * v, Math.sin(a) * v * 0.8, 0.5 + Math.random() * 0.5, ['#ffffff', '#ffe0ff', '#f5a3ff', '#d45bff', '#5a2a8a'][i % 5], i % 3 ? 2 : 1, 60); }
+      }
+      if (!e.back && !p) this.darkUntil = Math.max(this.darkUntil, t + 0.45);
+      const sm = this.sm; if (FX()) PT().soulExec(this, S, true);
+      this.sm = false; g.imageSmoothingEnabled = false;
+      const al = f.alive; f.alive = false; f.exDraw = true; f.flyQ = p; // ohne Zustände, Ringe und Schatten malen, nur die Karte
+      const torn = p ? 1 : e.back ? 0 : 0.25 * Math.min(1, u * 3) + 0.75 * pull, half = (sx, sy, dx, dy, rot) => { // Fetzen mit gezackter Kante: sx links/rechts, sy oben/unten (0 = ganze Höhe)
+        g.save(); g.translate(X + dx, Y + dy); g.rotate(rot); g.scale(sc, sc); g.beginPath();
+        const T = sy > 0 ? 0 : -60, B = sy < 0 ? 0 : 40, zx = y => (Math.round(y / 4) % 2 ? 1.6 : -1.6), zy = x => (Math.round(x / 4) % 2 ? 1.5 : -1.5);
+        g.moveTo(sx * 80, T); if (sy > 0) for (let x = 80; x > 0; x -= 4) g.lineTo(sx * x, zy(x)); for (let y = T; y <= B; y += 4) g.lineTo(zx(y), y); if (sy < 0) for (let x = 0; x <= 80; x += 4) g.lineTo(sx * x, zy(x)); g.lineTo(sx * 80, B); g.closePath(); g.clip();
+        g.translate(-Math.round(f.x), -(Math.round(f.y) - 2 - FH / 2)); this.drawFighter(f, t); g.restore();
+      };
+      if (!p) for (const sx of [-1, 1]) half(sx, 0, sx * 3.2 * torn * sc, sx * Math.sin(t * 46) * torn, sx * 0.06 * torn);
+      else { const q = 1 - (1 - p) * (1 - p) * (1 - p); for (const sx of [-1, 1]) for (const sy of [-1, 1]) half(sx, sy, sx * (5 + (sy < 0 ? 88 : 66) * q), sy * 16 * Math.min(1, p * 3) * q + (sy < 0 ? 26 : 74) * p * p, sx * (sy < 0 ? 1.5 : -1.1) * p); }
+      f.alive = al; f.exDraw = false; f.flyQ = null; g.globalAlpha = 1;
+      this.sm = sm; if (FX()) PT().soulExec(this, S, false); g.globalAlpha = 1;
+    }
     // Seelenketten: Karte als zwei Hälften, die auseinanderreißen, zittern und am Ende zurückschnappen
     drawSplit(f, t) {
       const ctx = this.ctx, q = (t - f.splitT) / Math.max(0.01, f.splitUntil - f.splitT), open = q < 0.15 ? q / 0.15 : q > 0.85 ? (1 - q) / 0.15 : 1;
@@ -3169,7 +3207,7 @@
     }
     drawFighter(f, t) {
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
-      if (!f.alive && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
+      if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
       let x = P.x - Math.floor(FW / 2), y = P.y - FH - 2;
@@ -3221,7 +3259,7 @@
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
-      ctx.fillStyle = f.alive ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
+      ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
       if (im.complete && im.naturalWidth) {
@@ -3236,7 +3274,7 @@
       if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
-      if (!f.alive) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (!f.alive && !f.exDraw) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.item === 'bond' && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
@@ -3288,7 +3326,7 @@
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
         for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
       }
-      if (!f.alive && f.sinkY == null) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
+      if (!f.alive && !f.exDraw && f.sinkY == null) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
       ctx.globalAlpha = 1;
     }
     // ======== Angriffs-Effekte (Stufe 2–5) ========

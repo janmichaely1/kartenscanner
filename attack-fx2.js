@@ -235,7 +235,8 @@
     bearSnap: (A, s, t, p) => { const g = A.ctx, w = s.big ? 25 : 15; al(g, cl((1 - p) * 2.5), () => paint.bear(A, s.x, s.y + 1, w, cl(p / 0.22))); if (p > 0.18 && p < 0.6) burstStar(g, s.x, s.y - 9, w * 0.95, (p - 0.18) / 0.42, s.big ? RAMP.fire : RAMP.metal, s.seed, s.big ? 12 : 8); },
     // Hämmer, Ketten, Festhalten
     psyHammer: (A, s, t, p) => { const g = A.ctx, P = C(s.k), { x, y } = s, r = s.r || 40, sw = cl(p / 0.45), len = 14 + r * 0.8, a = -2.8 + ease(sw) * PI * 2.1; wave(g, x, y, r * sw, 1, P[3], 0.6); if (p < 0.55) { smear(g, q => { const b = a - 2.2 + q * 2.2; return [x + cos(b) * len, y - 16 + sin(b) * len * 0.75]; }, 11, P, 1, 0.15); paint.psyHammer(A, x, y - 16, a, len, P, t, 1); } else { const q = (p - 0.55) / 0.45, X = x + len * 0.9, Y = y + 2; cracks(g, X, Y, r * 0.7 * cl(q * 4), 9, s.seed, 1 - q, [P[2], P[4]]); shock(g, X, Y, r * 0.95, q, P); dust(g, X, Y, r * 0.8, q, 13, s.seed); rubble(g, X, Y, r * 0.8, q, 9, s.seed); al(g, cl((1 - q) * 2.4), () => paint.psyHammer(A, x, y - 16, 0.25, len, P, t, 1)); if (q < 0.4) burstStar(g, X, Y - 4, r * 0.5, q / 0.4, P, s.seed, 11); } },
-    soulChain: (A, s, t, p) => { const f = s.f, d = s.def || {}, g = A.ctx; if (!f) return; const c1 = d.chain || 0.35, tot = c1 + (d.split || 1), now = p * tot, x = f.x, y = f.y - 16, V = A.view, q = cl(now / c1), out = now > tot - 0.15 ? (tot - now) / 0.15 : 1, gap = now > c1 ? 7 : 0; al(g, out, () => { if (q >= 1) glow(g, x, f.y - 10, 40, '#a24dff', 0.75); for (const [a, b, c, e, o] of [[V.x - 4, y - 30, x - 4 - gap, y, 0], [V.x + V.w + 4, y - 26, x + 4 + gap, y, 0], [V.x - 4, y + 24, x - 4 - gap, y + 6, 1], [V.x + V.w + 4, y + 28, x + 4 + gap, y + 6, 1]]) paint.chain(A, a, b, c, e, q, t + o); if (q >= 1 && now < c1 + 0.2) burstStar(g, x, y + 2, 16, (now - c1) / 0.2, RAMP.psychic, 1, 8); }); },
+    soulChain: (A, s, t, p) => { const f = s.f, d = s.def || {}, g = A.ctx; if (!f || (f.exec && !f.exec.back && t >= f.exec.t0)) return; // hängt oben: soulExec malt die Ketten
+      const c1 = d.chain || 0.35, tot = c1 + (d.split || 1), now = p * tot, x = f.x, y = f.y - 16, V = A.view, q = cl(now / c1), out = now > tot - 0.15 ? (tot - now) / 0.15 : 1, gap = now > c1 ? 7 : 0; al(g, out, () => { if (q >= 1) glow(g, x, f.y - 10, 40, '#a24dff', 0.75); for (const [a, b, c, e, o] of [[V.x - 4, y - 30, x - 4 - gap, y, 0], [V.x + V.w + 4, y - 26, x + 4 + gap, y, 0], [V.x - 4, y + 24, x - 4 - gap, y + 6, 1], [V.x + V.w + 4, y + 28, x + 4 + gap, y + 6, 1]]) paint.chain(A, a, b, c, e, q, t + o); if (q >= 1 && now < c1 + 0.2) burstStar(g, x, y + 2, 16, (now - c1) / 0.2, RAMP.psychic, 1, 8); }); },
     soulSnap: (A, s, t, p) => { const g = A.ctx, P = RAMP.psychic, y = s.y - 14; glow(g, s.x, y, 40, P[2], 1 - p); shock(g, s.x, y, 32, p, P, 0.75); burstStar(g, s.x, y, 20, p * 2, P, s.seed, 8); },
     hands: (A, s, t, p) => { const r = s.r || 12, g = A.ctx, o = Math.min(1, p * 3) * (p > 0.75 ? (1 - p) / 0.25 : 1); al(g, o, () => { dot(g, s.x, s.y, r + 2, RAMP.dark[2], (r + 2) * 0.5); dot(g, s.x, s.y, r, RAMP.dark[0], r * 0.5); }); for (let i = 0; i < 4; i++) hand(g, s.x - 10 + i * 7, s.y + 1, o * (14 + i % 2 * 5), (1.5 - i) * 2, 0.62, t, i); },
     rift: (A, s, t, p) => { const g = A.ctx, P = RAMP.dark, { x, y } = s, r = s.r || 27, op = p < 0.15 ? ease(p / 0.15) : p > 0.8 ? (1 - p) / 0.2 : 1, R = r * 1.1 * op, rise = ease(cl(p / 0.35)) * (p > 0.75 ? cl((1 - p) / 0.25) : 1); glow(g, x, y, r * 2, P[3], 0.6 * op, r); cracks(g, x, y, r * 1.9 * op, 9, s.seed, op, [P[2], P[4]]); const E = k => { const o = []; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = R * k * (i % 2 ? 0.9 : 1.08 + 0.1 * h1(i, s.seed)); o.push(x + cos(a) * q, y + sin(a) * q * 0.5); } return o; }; if (R > 1) { flow(g, E(1.12), P[3]); flow(g, E(1), P[1]); flow(g, E(0.86), P[0]); flow(g, E(0.62), '#000000'); }
@@ -650,6 +651,35 @@
       al(g, f, () => { ribbon(g, B(1), u => 5.4 * sin(cl(u, 0.03, 0.97) * PI), P[1]); ribbon(g, B(0.5), u => 3.4 * sin(cl(u, 0.03, 0.97) * PI), P[3]); ribbon(g, B(0), u => 1.5 * sin(cl(u, 0.03, 0.97) * PI), P[5]); });
     },
     // Drachenwut (+Schaden nach Drachenbrüllen): Flammen in Lila und Gold hinter der Karte
+    // Seelenketten, tödlich: Schein, Lichtspur und Ketten für die Karte in der Luft. S: Mitte X/Y, Größe w/h, u Weg nach oben, pull Spannung, p Zerreißen (0–1)
+    soulExec(A, S, back) {
+      const g = A.ctx, P = RAMP.psychic, V = A.view, { X, Y, w, h, u, pull, p, t } = S, f = 1 - p;
+      if (back) {
+        al(g, 0.45 * (p ? f : 1), () => dot(g, S.hx, S.hy + 1, 13 - 4 * u, '#0a0414', 4));
+        glow(g, X, Y, w * (1.1 + 0.5 * pull), P[2], (0.55 + 0.35 * pull) * f, h * (1.3 + 0.5 * pull));
+        if (!S.back && u < 1) al(g, sin(u * PI) , () => { for (const o of [-1, 0, 1]) { const T = Array.from({ length: 9 }, (_, i) => { const v = i / 8; return [X + (S.hx - X) * v + o * w * 0.3 * (1 - v) + sin(v * 9 + t * 20 + o) * 2, Y + (S.hy - Y) * v]; }); ribbon(g, T, v => (o ? 5 : 9) * (1 - v), P[1]); ribbon(g, T, v => (o ? 2.6 : 5) * (1 - v), P[3]); } }); // Lichtspur vom Boden
+        if (u >= 1 && !p) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 1.6, R = w * 0.78 + 5 * sin(t * 9 + i) + 6 * pull; at(g, X + cos(a) * R, Y + sin(a) * R * 0.86, a, 1, 1, () => { poly(g, [-3, 0, 0, -2, 8 + 7 * pull, 0, 0, 2], P[1]); poly(g, [-1.6, 0, 0, -1, 5 + 5 * pull, 0, 0, 1], P[4]); }); } // Strahlenkranz, wächst mit der Spannung
+        return;
+      }
+      // Ketten: vier von den Seiten, dazu zwei von oben. Beim Zerreißen schnellen sie mit den Fetzen nach außen
+      const L = [[-1, -30, -5], [1, -26, -5], [-1, 26, 6], [1, 30, 6]], out = p * p * 90;
+      al(g, S.back ? u : cl(f * 1.6), () => {
+        for (const [i, [m, y0, y1]] of L.entries()) A && paint.chain(A, m < 0 ? V.x - 4 : V.x + V.w + 4, Y + y0 * (1 - 0.3 * pull), X + m * (w * 0.5 - 2 + out + 60 * ease(p)), Y + y1, 1, t + i);
+        const q = cl(u * 1.5); for (const m of [-1, 1]) paint.chain(A, X + m * 46, V.y - 6, X + m * (w * 0.28 + out * 0.6), Y - h * 0.5 + 1 - p * 30, q, t + m);
+      });
+      if (!p && !S.back) { // der Riss in der Mitte glüht immer heller
+        const z = cl(u * 2) * (0.35 + 0.65 * pull), T = Array.from({ length: 9 }, (_, i) => [X + (i % 2 ? 1.7 : -1.7) * (i && i < 8 ? 1 : 0), Y + (i / 8 - 0.5) * (h + 6)]);
+        glow(g, X, Y, 10 + 20 * pull, P[3], 0.8 * z, h * 0.8); ribbon(g, T, v => (1.5 + 3.2 * z) * sin(cl(v, 0.04, 0.96) * PI), P[3]); ribbon(g, T, v => (0.6 + 1.7 * z) * sin(cl(v, 0.04, 0.96) * PI), P[5]);
+        if (rnd() < 0.5 + 0.5 * pull) A.part(X, Y + (rnd() - 0.5) * h, (rnd() < 0.5 ? -1 : 1) * (20 + rnd() * 50), (rnd() - 0.5) * 30, 0.35, rnd() < 0.5 ? P[4] : P[5], 1);
+      }
+      if (p) {
+        if (p < 0.35) { glow(g, X, Y, 80, '#ffffff', 1 - p / 0.35, 60); glow(g, X, Y, 120, P[2], 1 - p / 0.35, 90); }
+        shock(g, X, Y, 74, cl(p * 1.25), P, 0.8); if (p > 0.1) shock(g, X, Y, 50, (p - 0.1) / 0.9, P, 0.8);
+        burstStar(g, X, Y, 40, p * 2.4, P, S.sd + 1, 11);
+        for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + S.sd, R = 14 + (56 + 34 * h1(i, 3)) * ease(p); al(g, cl(f * 1.8), () => { shard(g, X + cos(a) * R, Y + sin(a) * R * 0.8 + 30 * p * p, 3.4 * f + 1, a + p * 5, P[1]); shard(g, X + cos(a) * R, Y + sin(a) * R * 0.8 + 30 * p * p, 2.2 * f + 0.6, a + p * 5, P[4]); }); }
+        al(g, sin(cl(p * 1.1) * PI), () => { const T = Array.from({ length: 11 }, (_, i) => { const v = i / 10; return [X + sin(v * 6 - t * 9) * 6 * v, Y - 34 * ease(p) + v * 40]; }); glow(g, X, T[0][1], 20, P[3], 0.9); ribbon(g, T, v => 8 * (1 - v), P[2]); ribbon(g, T, v => 4.6 * (1 - v), P[4]); dot(g, X, T[0][1], 5, P[4]); dot(g, X, T[0][1], 3.2, P[5]); }); // die Seele entweicht nach oben
+      }
+    },
     // Sternenlicht (Sternenregen, mehr Volltrefferchance): goldener Schein hinter der Karte, Sterne steigen an den Rändern auf
     starlit(A, x, y, w, h, t, sd, a) { const g = A.ctx, P = RAMP.fairy, Q = [P[0], P[1], P[2], '#ffd84a', '#ffe99a', '#ffffff']; al(g, a, () => { glow(g, x + w / 2, y + h / 2, w * 0.95, '#ffd86a', 0.5 + 0.12 * sin(t * 6), h * 0.9); for (let i = 0; i < 8; i++) { const v = fr(t * 0.55 + i * 0.37 + sd * 0.13), m = i % 2 ? 1 : -1, X = x + w / 2 + m * (w / 2 + 3.5 + 1.5 * sin(t * 3 + i * 2)), Y = y + h + 2 - v * (h + 10), S = 3.6 * Math.sqrt(sin(v * PI)); if (S > 0.8) star5(g, X, Y, S, t * 2 * m + i, Q); } }); },
     fury(A, x, y, w, h, t, sd, a, soul) { const g = A.ctx, P = soul ? RAMP.dark : RAMP.dragon, E = soul ? ['#0a0414', '#1d0b34', '#4a2088', '#8a4df0', '#c9a6ff', '#ffffff'] : ['#1e0f4a', '#6a2ed0', '#a45cff', '#ffb050', '#ffe6ae', '#ffffff']; al(g, a, () => { glow(g, x + w / 2, y + h * 0.4, w * 0.95, P[2], 0.5 + 0.12 * sin(t * 9), h * 0.95); for (let i = 0; i < 9; i++) { const u = i / 8, e = abs(u - 0.5) * 2, H = (8 + 9 * e) * (0.75 + 0.35 * sin(t * 11 + i * 2.3 + sd)); tongue(g, x - 2 + u * (w + 4), y + 4 + e * 9, H + 4 + e * 5, 4.6, (u - 0.5) * 8 + sin(t * 7 + i) * 1.6, E); } }); if (rnd() < 0.25 * a) A.part(x + rnd() * w, y + 2, (rnd() - 0.5) * 8, -20 - rnd() * 16, 0.5, rnd() < 0.5 ? P[3] : P[2], 1); },
