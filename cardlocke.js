@@ -129,14 +129,15 @@
   // Flo (28.12.2026, vom Nutzer): Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat (m.fed). Karten aus den Sets gehen vor, extra springt nur ein, wenn sie fehlen
   // Keine Wahl: Das Mampfaxo ist zufällig (start.auto). Als Rivale kommt Flo vorerst nicht (rival: false)
   const FLO_FED = 3, FLO_EAT = 0.6, nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
-  const floCard = (id, path, name, en, hp, dmg, atk, atkEn, retreat, rarEn) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: ['Fighting'], resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
-  TRAINERS.flo = { n: 'Flo', img: TCG + 'de/sv/sv03.5/143/high.webp', rival: false, start: { flt: 'flo', picks: 1, auto: true, level: START_LEVEL, berry: 'berry' }, // Bild: Platzhalter, eigene Illustration folgt
+  const floCard = (id, path, name, en, hp, dmg, atk, atkEn, retreat, rarEn) => ({ id, name, en, img: TCG + (/^(dp|pl)\//.test(path) ? 'en/' : 'de/') + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: retreat ? ['Fighting'] : [], /* dp und pl gibt es bei TCGdex nicht mit deutschem Bild */ resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  TRAINERS.flo = { n: 'Flo', img: 'flo.webp', rival: false, start: { flt: 'flo', picks: 1, auto: true, level: START_LEVEL, berry: 'berry' }, // Bild: Die Karten in den Rahmen legt clTrImg (app.js) dahinter
     s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
     extra: [
       floCard('dp1-33', 'dp/dp1/33', 'Mampfaxo', 'Munchlax', 60, 30, 'Hochheben', 'Heave', 2, 'Rare'),
       floCard('dp5-68', 'dp/dp5/68', 'Mampfaxo', 'Munchlax', 60, 20, 'Schlecker', 'Lick', 2, 'Common'),
       floCard('pl2-69', 'pl/pl2/69', 'Mampfaxo', 'Munchlax', 70, 0, 'Ruhe', 'Rest', 2, 'Common'),
       floCard('pl2-70', 'pl/pl2/70', 'Mampfaxo', 'Munchlax', 70, 0, 'Botengang', 'Errand-Running', 2, 'Common'),
+      floCard('sm11-173', 'sm/sm11/173', 'Mampfaxo', 'Munchlax', 60, 0, '', '', 0, 'Uncommon'),
       floCard('sv03.5-143', 'sv/sv03.5/143', 'Relaxo', 'Snorlax', 150, 130, 'Prallpresse', 'Thudding Press', 4, 'Uncommon'),
       floCard('sv06-136', 'sv/sv06/136', 'Relaxo', 'Snorlax', 160, 160, 'Schwerer Einschlag', 'Heavy Impact', 4, 'Uncommon'),
       floCard('me03-063', 'me/me03/063', 'Relaxo', 'Snorlax', 160, 160, 'Kollaps', 'Collapse', 4, 'Common')
