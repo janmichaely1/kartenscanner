@@ -296,7 +296,7 @@
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 12 },
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
-    mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 3, rad: 50, bounce: 0.75, mult: 0.6, knock: 8, cdFix: 9.6 },
+    mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 50, bounce: 0.75, bounceMax: 5, mult: 0.6, knock: 8, cdFix: 9.6 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
     counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 40, len: 48, ang: 0.75, wind: 3.5, windSlow: 0.5, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 7.8 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
@@ -1282,7 +1282,8 @@
         this.shots.push(s);
       }
     }
-    // Schuss prallt ab: gehört jetzt m, macht weniger Schaden, höchstens 3-mal
+    // Schuss prallt ab: gehört jetzt m, macht weniger Schaden, höchstens 3-mal (Spiegelblase: bounceMax)
+    canBounce(f, n) { return (n || 0) < (f.mir.d.bounceMax || 3); }
     bounced(s, m, dir, part = m.mir.d.bounce) { // part: so viel Schaden bleibt übrig
       s.base = s.base != null ? s.base : s.a.dmg; s.mul = (s.mul || 1) * part; if (s.free) s.dmg *= part;
       s.a = m; [s.ux, s.uy] = dir; s.ox = s.x; s.oy = s.y; s.n = (s.n || 0) + 1; s.hit = new Set(); s.on = new Map(); s.left = Math.max(s.left || 0, 60);
@@ -1298,19 +1299,19 @@
       this.bounced(s, f, this.backTo(s.x, s.y, s.a), 1);
     }
     bendShot(s, q) {
-      const m = !(s.n >= 3) && this.fields(s.a, 'mir').find(f => ell(s.x, s.y, f.x, f.y) <= f.mir.r && this.outside(f, s.ox ?? s.x, s.oy ?? s.y));
+      const m = this.fields(s.a, 'mir').find(f => this.canBounce(f, s.n) && ell(s.x, s.y, f.x, f.y) <= f.mir.r && this.outside(f, s.ox ?? s.x, s.oy ?? s.y));
       if (m) { const dir = this.bounceDir(m, s.x, s.y, s.ux, s.uy); if (dir) { this.bounced(s, m, dir); return; } }
       const g = this.fields(s.a, 'mag').filter(f => !(s.hit && s.hit.has(f)) && ell(s.x, s.y, f.x, f.y) <= f.mag.r).sort((a, b) => dist(a, s) - dist(b, s))[0];
       if (g) { const dx = g.x - s.x, dy = g.y - s.y, l = Math.hypot(dx, dy) || 1, w = Math.min(1, q * (0.05 + 1.6 / Math.max(4, l))), ux = s.ux * (1 - w) + dx / l * w, uy = s.uy * (1 - w) + dy / l * w, n = Math.hypot(ux, uy) || 1; s.ux = ux / n; s.uy = uy / n; }
     }
     // Strahl: erstes Feld auf dem Weg. Ergebnis: Strecke bis dorthin und wie es weitergeht
     beamField(p, d, len) {
-      if (d.flood || d.ride || p.bent >= 3) return null;
+      if (d.flood || d.ride) return null; const lim = p.bent >= 3; // ab dem 3. Mal lenkt nur noch die Spiegelblase um
       const entry = (f, r) => { const X = p.ax - f.x, Y = (p.ay - f.y) / 0.75, vx = p.ux, vy = p.uy / 0.75, A = vx * vx + vy * vy, B = X * vx + Y * vy, C = X * X + Y * Y - r * r, D = B * B - A * C; if (D < 0) return null; const q = (-B - Math.sqrt(D)) / A; return C <= 0 ? -1 : q > 0 ? q : null; };
       let best = null;
-      for (const f of this.fields(p.a, 'mir')) { let q = entry(f, f.mir.r); if (q === -1 && f.mir.n && this.bounceDir(f, p.ax, p.ay, p.ux, p.uy)) q = Math.min(4, len * 0.5); if (q != null && q >= 0 && q < len && (!best || q < best.q)) best = { q, f, mir: true }; }
-      for (const f of this.foesOf(p.a)) if (f.parryP) { const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy, q = Math.max(0, al - 8); if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w && !(p.skip && p.skip.has(f)) && (!best || q < best.q) && this.parry(f, p)) best = { q, f, mir: true, par: true }; }
-      if (!p.mag) for (const f of this.fields(p.a, 'mag')) {
+      for (const f of this.fields(p.a, 'mir')) { if (!this.canBounce(f, p.bent)) continue; let q = entry(f, f.mir.r); if (q === -1 && f.mir.n && this.bounceDir(f, p.ax, p.ay, p.ux, p.uy)) q = Math.min(4, len * 0.5); if (q != null && q >= 0 && q < len && (!best || q < best.q)) best = { q, f, mir: true }; }
+      if (!lim) for (const f of this.foesOf(p.a)) if (f.parryP) { const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy, q = Math.max(0, al - 8); if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w && !(p.skip && p.skip.has(f)) && (!best || q < best.q) && this.parry(f, p)) best = { q, f, mir: true, par: true }; }
+      if (!p.mag && !lim) for (const f of this.fields(p.a, 'mag')) {
         const rx = f.x - p.ax, ry = f.y - p.ay, al = rx * p.ux + ry * p.uy; if (al > 0 && al < len && Math.abs(rx * p.uy - ry * p.ux) <= d.w) continue; // trifft ihn ohnehin
         let q = entry(f, f.mag.r); if (q === -1) q = Math.min(12, len * 0.3); if (q != null && q < len && (!best || q < best.q)) best = { q, f };
       }
