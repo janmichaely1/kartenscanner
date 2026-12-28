@@ -646,8 +646,9 @@
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
   const xpFor = (m, n) => n * (m.animatic ? ANIMATIC_XP : 1);
   const eiN = run => neutral(run, 'Nei') ? 2 : 1; // Glücks-Ei: Erfahrung mehr je K.o.
-  function gainXp(m, n, up, ko, ei = 1) { // up: Faktor durch den Skilltree (+50 % Erfahrung), dadurch sind halbe EP möglich; ko: K.o.s für das Glücks-Ei
-    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1);
+  const xpRund = (x, up) => up >= 1.5 ? Math.ceil(x - 1e-9) : x; // Skill +50 % Erfahrung: je Kampf aufgerundet, keine halben EP (Wunsch des Nutzers)
+  function gainXp(m, n, up, ko, ei = 1) { // up: Faktor durch den Skilltree; ko: K.o.s für das Glücks-Ei
+    const lv = m.level; m.kp = xpRund((m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1), up);
     while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
     return m.level - lv;
   }
@@ -1366,7 +1367,7 @@
   function shareXp(run, stage, xpUp) { // stage = Stufe des Kampfs. Rückgabe: {id, n: EP, up: neue Level, level} oder null
     if (!hasBoost(run, 'share') || run.phase === 'over' || !run.team.length) return null;
     const m = run.team.reduce((a, b) => b.level < a.level ? b : a), n = shareN(stage), q = (xpUp && xpUp(m.id)) || 1, up = gainXp(m, n, q);
-    return { id: m.id, n: Math.round(xpFor(m, n) * q * 100) / 100, up, level: m.level };
+    return { id: m.id, n: Math.round(xpRund(xpFor(m, n) * q, q) * 100) / 100, up, level: m.level };
   }
 
   const api = {
