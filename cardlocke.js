@@ -355,9 +355,12 @@
   // eine zu sein, die eigentlich erst später käme, und zwar bis zu 30 % früher (ex ab Stufe 48 statt 68). Stufe 1: 2 %, Stufe 50: 4 %, Stufe 100: 6 %, höchstens 10 %
   const EARLY_MAX = 0.3, earlyRate = s => Math.min(0.1, 0.02 + 0.0004 * (s - 1));
   const earlyStage = (s, rnd) => s / (1 - EARLY_MAX * rnd()); // so weit wird vorausgeschaut
+  // Gegner-Level (v528, Wunsch des Nutzers): ab Stufe 100 steigt es 20 % schneller, ohne Sprung. Gilt für alle Gegner, weil ihr Level hiervon abhängt
+  const LV_FAST = [100, 1.2]; // [ab Stufe, Tempo]
+  const foeLevel = s => s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom + Math.max(0, s - LV_FAST[0]) * (LV_FAST[1] - 1)) / CFG.lvStep + 1e-9);
   function curve(s) {
     const hi = clamp01(CFG.e0 + CFG.es * (cardStage(s) - 1));
-    return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: s < CFG.lvFrom ? 1 : 1 + Math.floor((s - CFG.lvFrom) / CFG.lvStep + 1e-9) };
+    return { n: Math.min(Math.ceil(s / 2), foeCap(s)), lo: Math.max(0, hi - CFG.span), hi, lvl: foeLevel(s) };
   }
   // Ab welcher Stufe eine Karte erscheinen darf (Angebot und Gegner): Entwicklungen, ex/V und Mega ex erst später
   // Ab welcher Kartenstufe (cardStage) Entwicklungen, ex/V und Mega vorkommen: eigene Angebote halb so schnell, Gegner 40 % langsamer.
@@ -577,8 +580,8 @@
     const own = new Set([...run.team, ...(run.bank || [])].map(m => m.id)); g.pick = (g.pick || []).filter(id => own.has(id)); // weg sind weg
     return gymNeed(run) > 0 && g.pick.length === gymNeed(run);
   }
-  // Pokémon von Arenaleitern (v258): 10 bis 30 % höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
-  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.3, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
+  // Pokémon von Arenaleitern (v258, seit v528 10 bis 28 statt 30 %): höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
+  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
   // Kampfstil: eigene Karten stellt der Spieler ein (m.style, fehlt = Ausgewogen). Arenaleiter, Rivalen und Team Rocket bekommen passende
   function setStyle(run, idx, k) { const m = at(run, idx); if (!m) return false; if (B.STYLES[k]) m.style = k; else delete m.style; return true; }
@@ -602,7 +605,7 @@
     return mehr.length >= min ? mehr : ranked;
   }
   // Top 4: 5 verschiedene Pokémon ihres Typs, stärker als beim Arenaleiter, immer mit zweiter Attacke
-  const TOP_LV = [1.2, 1.3], TOP_POOL = 12, CHAMP_LV = 1.4, ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
+  const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
   function topTeam(run, ranked, rnd) {
     const g = TOP4[run.gym.top], c = curve(run.stage), pool = typPool(ranked, g.type, TOP_N, g.real), art = x => B.fitKey(x.en || x.name);
     const auf = pool.filter(x => cardOpen(x, run.stage, GATE_FOE)), best = L => { const da = new Set(); return [...L].sort((x, y) => y.power - x.power).filter(x => !da.has(art(x)) && da.add(art(x))); };
