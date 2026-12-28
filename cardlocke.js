@@ -1155,8 +1155,19 @@
     return run.team.splice(Math.floor(rnd() * run.team.length), 1)[0];
   }
   function addStone(run, type) { run.bag[type] = (run.bag[type] || 0) + 1; }
-  // Stein-Typ: zufällig aus den Typen, die im Pool vorkommen
-  function stoneType(ranked, rnd) { const ts = [...new Set(ranked.map(c => c.type))].filter(t => STONES[t]); return ts.length ? pickOne(ts, rnd) : pickOne(Object.keys(STONES), rnd); }
+  // Stein-Typ: zu 75 % einer, der gerade ein eigenes Pokémon (Team oder Pokéball) entwickeln kann, sonst einer der übrigen.
+  // Passt keiner, zufällig aus den Typen, die im Pool vorkommen
+  const STONE_FIT = 0.75;
+  function stoneFits(run, poolMap) {
+    const idx = [...run.team.map((m, j) => j), ...(run.bank || []).map((m, i) => -1 - i)];
+    return [...new Set(idx.filter(j => stoneTargets(run, j, poolMap).length).map(j => poolMap[at(run, j).id].type))].filter(t => STONES[t]);
+  }
+  function stoneType(run, ranked, poolMap, rnd) {
+    let all = [...new Set(ranked.map(c => c.type))].filter(t => STONES[t]); if (!all.length) all = Object.keys(STONES);
+    const fit = stoneFits(run, poolMap), rest = all.filter(t => !fit.includes(t));
+    if (!fit.length) return pickOne(all, rnd);
+    return pickOne(rnd() < STONE_FIT || !rest.length ? fit : rest, rnd);
+  }
   // Nächste Entwicklungsstufe im Pool: evolveFrom = englischer Name, nur normale Seltenheiten
   function stoneTargets(run, idx, poolMap) {
     const m = at(run, idx), c = m && poolMap[m.id]; if (!c || m.noEvolve || (run.trainer === 'flo' && isMunchlax(c)) || !NORMAL_RAR.has(c.rarEn) || !c.en) return []; // Flos Mampfaxo entwickelt sich nur durch Beeren

@@ -2931,7 +2931,7 @@ function clEventHtml(s, r, P) {
       'Tauschen? Beide sind <b>Level ' + o.level + '</b>.', '', clEvBtns('<button class="pri" id="clYes">Tauschen</button>', no('Ablehnen')));
   }
   if (e.type === 'stone') {
-    if (!e.stone) { e.stone = CL.stoneType(clRanked, Math.random); CL.addStone(r, e.stone); save(); }
+    if (!e.stone) { e.stone = CL.stoneType(r, clRanked, P, Math.random); CL.addStone(r, e.stone); save(); }
     const fit = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => P[m.id]?.type === e.stone && CL.stoneTargets(r, j, P).length).map(([m]) => nm(m.id)), C = ClArt.STONE_COL?.[e.stone] || ['#9ad0ff', '#ffffff'];
     return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.', next).replace('data-ev="stone"', 'data-ev="stone" data-col2="' + C[1] + '"');
   }
