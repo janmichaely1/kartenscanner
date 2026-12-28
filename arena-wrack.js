@@ -201,13 +201,15 @@
       if (q > 0.06) for (let i = 0; i < 9; i++) { const u = h1(i, s + 5) * 2 - 1, p = cl((q - 0.06) * 1.2), z = r * (2.2 + h1(i, s) * 1.6) * p * (1 - p) * 2.2, w = (0.9 + h1(i, s + 2)) * (1 - p); if (w > 0.2) { oval(c, x + u * r * (0.4 + p * 1.7), y - z, w + 0.5, w * 1.25 + 0.5, '#1f8fc4'); oval(c, x + u * r * (0.4 + p * 1.7), y - z, w, w * 1.25, '#e4fffa'); } }
     },
     staub(c, e, q) { // flache Staubwolke: Ballen verschmelzen, werden breiter und durchsichtig
-      const { x, y, r, s } = e, L = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s, d = r * (0.25 + 0.8 * ease(q)), bx = x + cos(a) * d, by = y - 2 + sin(a) * d * 0.42 - q * 8 * h1(i, s), R1 = r * (0.46 + 0.16 * q) * (0.75 + h1(i, s + 2) * 0.5) * (1 - q * q * 0.5); L.push([bx, by, R1], [bx + cos(a + 1.4) * R1 * 0.8, by - R1 * 0.34, R1 * 0.62], [bx - cos(a) * R1 * 0.7, by + R1 * 0.2, R1 * 0.56]); }
-      al(c, 0.86 * cl(1.15 - q * 1.2), () => { for (const [k, dx, dy, col] of [[1.08, 0, 0.1, '#c8955c'], [1, 0, 0, '#ecc88e'], [0.66, -0.12, -0.2, '#fbe6ba']]) for (const [u, v, w] of L) oval(c, u + dx * w, v + dy * w, w * k, w * k * 0.72, col); });
+      const { x, y, r, s } = e, P = e.P || ['#c8955c', '#ecc88e', '#fbe6ba'], L = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s, d = r * (0.25 + 0.8 * ease(q)), bx = x + cos(a) * d, by = y - 2 + sin(a) * d * 0.42 - q * 8 * h1(i, s), R1 = r * (0.46 + 0.16 * q) * (0.75 + h1(i, s + 2) * 0.5) * (1 - q * q * 0.5); L.push([bx, by, R1], [bx + cos(a + 1.4) * R1 * 0.8, by - R1 * 0.34, R1 * 0.62], [bx - cos(a) * R1 * 0.7, by + R1 * 0.2, R1 * 0.56]); }
+      al(c, 0.86 * cl(1.15 - q * 1.2), () => { for (const [k, dx, dy, col] of [[1.08, 0, 0.1, P[0]], [1, 0, 0, P[1]], [0.66, -0.12, -0.2, P[2]]]) for (const [u, v, w] of L) oval(c, u + dx * w, v + dy * w, w * k, w * k * 0.72, col); });
     },
     sand(c, e, q) { const { x, y, r, s } = e, h = sin(cl(q / 0.8) * PI); al(c, cl((1 - q) / 0.3), () => { for (const [w, hk, col] of [[1, 1, STAUB[0]], [0.7, 0.8, STAUB[1]], [0.38, 0.56, STAUB[3]]]) for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1, H1 = r * (1.4 - abs(u) * 0.6) * (0.6 + h1(i, s) * 0.6) * h * hk, bx = x + u * r * 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(bx - r * 0.18 * w, y + 1); c.quadraticCurveTo(bx + u * 2, y - H1 * 0.5, bx + u * r * 0.5, y - H1); c.quadraticCurveTo(bx + r * 0.16 * w + u * 2, y - H1 * 0.4, bx + r * 0.18 * w, y + 1); c.fill(); } }); }
   };
-  const fx = (g, k, x, y, r, vor = 0) => { const L = g.wfx = (g.wfx || []).filter(e => g.sim.t - e.t0 < FXD[e.k] && g.sim.t >= e.t0 - 1); if (L.length < 44) L.push({ k, x, y, r, s: rnd() * 6, t0: g.sim.t + vor }); };
+  const fx = (g, k, x, y, r, vor = 0, P) => { const L = g.wfx = (g.wfx || []).filter(e => g.sim.t - e.t0 < FXD[e.k] && g.sim.t >= e.t0 - 1); if (L.length < 44) L.push({ k, x, y, r, P, s: rnd() * 6, t0: g.sim.t + vor }); };
   const wackel = (g, d, a) => { const t = g.sim.t; g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a); };
+  const malen = (g, c, t) => { if (g.wfx) { const L = g.wfx.filter(e => t >= e.t0 && t - e.t0 < FXD[e.k]).sort((a, b) => a.y - b.y); for (const e of L) FXM[e.k](c, e, (t - e.t0) / FXD[e.k]); } };
+  K.WFX = { fx, wackel, malen }; // Bausteine für arena-rose.js
   K.SPLITTER[ID] = i => spr('wrspl' + i, 20, 12, 10, 6, c => { c.fillStyle = TINTE; c.fillRect(-7.6, -2.2, 9 + i, 4.4); planke(c, -7, -1.7, 8 + i, 3.8, i * 7 + 2, HR, 0.65); poly(c, [1 + i, -1.7, 4 + i, -0.4, 1.6 + i, 0.4, 3.4 + i, 1.6, 1 + i, 1.7], HOLZ[3]); });
   K.FX[ID] = (g, ev) => { // true = hier fertig, die allgemeinen Funken entfallen
     const { x, y } = ev; switch (ev.v) {
@@ -221,7 +223,7 @@
     } return false;
   };
   K.OBER[ID] = (g, c, t, V) => {
-    if (g.wfx) { const L = g.wfx.filter(e => t >= e.t0 && t - e.t0 < FXD[e.k]).sort((a, b) => a.y - b.y); for (const e of L) FXM[e.k](c, e, (t - e.t0) / FXD[e.k]); }
+    malen(g, c, t);
     K.brkMalen(g, c, t); const E = g.sim.env; if (!E) return; for (const q of E.arms) arm(c, q, t);
     const W = E.surf; if (W) { const d = t - W.t0 - AR.SURF_WARN; if (d > 0 && d < AR.SURF_RUN) { const x = AR.surfX(W, t), k = sin(d / AR.SURF_RUN * PI); for (let i = 0; i < (g.lite ? 5 : 11); i++) { const w = up(t) * 2.2 + i * 0.37, q = fr(w), y = 88 + h1(i, fl(w)) * 360, u = front(x, t, y) - 3; if (![HECK, BUG].some(P => inP(P, u, y)) && !(u > 78 && u < 214 && y < 204) && !(y > 326 && y < 372 && u > -20 && u < 150)) FXM.krone(c, { x: u, y: y + 2, r: 8 * k + 1, s: i + fl(w) }, 0.12 + q * 0.6); } for (let i = 0; i < (g.lite ? 18 : 40); i++) { const q = fr(up(t) * 1.8 + h1(i, 2)), y = 92 + h1(i, 3) * 356, u = front(x, t, y) + q * 13; if ([HECK, BUG].some(P => inP(P, u, y))) continue; oval(c, u, y - sin(q * PI) * (9 + h1(i, 5) * 12), 1.7 * (1 - q * 0.5), 1.7 * (1 - q * 0.5), A('#ffffff', Math.round(k * 19) / 20)); } } }
   };

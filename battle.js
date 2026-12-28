@@ -1047,7 +1047,7 @@
         if ((TREES.has(o.kind) || o.topple) && !(o.kind === 'icepil' && k === 'fire')) { /* geschmolzene Eissäule kippt nicht */ // Baum (oder Säule von Pfeilerschlag) kippt um: trifft alle, auf die er fällt
           const tower = o.kind === 'tower', dir = o.dir = tower && a && Math.abs(o.x - a.x) > 0.5 ? Math.sign(o.x - a.x) : this.rnd() < 0.5 ? -1 : 1; // Glockenturm: kippt vom Angreifer weg
           this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
-          this.pending.push({ treeHit: true, at: this.t + (tower ? TOWER_FALL : TREE_FALL), x: o.x, y: o.y, dir, tower, stone: tower || o.kind === 'pillar' || o.kind === 'knight', ice: o.kind === 'icepil', len: o.kind === 'mast' ? 50 : TREE_LEN, wood: o.kind === 'mast', shroom: o.kind === 'gshroom' });
+          this.pending.push({ treeHit: true, at: this.t + (tower ? TOWER_FALL : TREE_FALL), x: o.x, y: o.y, dir, tower, stone: tower || o.kind === 'pillar' || o.kind === 'obel' || o.kind === 'knight', ice: o.kind === 'icepil', len: o.kind === 'mast' ? 50 : TREE_LEN, wood: o.kind === 'mast', shroom: o.kind === 'gshroom' });
         } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t, boom: !!o.boom });
         if (this.env) this.env.broken(o, a, k);
       }
@@ -2867,7 +2867,7 @@
           const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'pitch', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'spore' || ev.kind === 'bite' ? '#ff9cf0' : ev.kind === 'stomp' || ev.kind === 'crash' ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
         } else if (ev.e === 'treefall') { // Baum kippt um
           this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
-          const stone = ev.o.kind === 'pillar' || ev.o.kind === 'knight' || ev.o.kind === 'tower', shr = ev.o.kind === 'gshroom', eis = ev.o.kind === 'icepil', holz = ev.o.kind === 'mast';
+          const stone = ev.o.kind === 'pillar' || ev.o.kind === 'obel' || ev.o.kind === 'knight' || ev.o.kind === 'tower', shr = ev.o.kind === 'gshroom', eis = ev.o.kind === 'icepil', holz = ev.o.kind === 'mast';
           this.burst(ev.o.x, ev.o.y - 4, 10, eis ? ['#ffffff', '#bfe6fa', '#6ab0dc'] : holz ? ['#c8a884', '#8a6a54', '#f0e4cc'] : stone ? ['#b89a6a', '#d8c08a', '#8a7048'] : shr ? ['#ffe6ac', '#f6e0ff', '#a583cc'] : ['#5a3a1c', '#8a5a2c', '#2a6e24'], 30, 0.5, 60); this.num(ev.o.x, ev.o.y - (ev.o.kind === 'tower' ? 62 : 40), stone || eis || holz ? 'KRACH!' : 'TIMBER!', '#ffcc33');
         } else if (ev.e === 'treeland') { // Baum schlägt auf
           const FX = root.ArenaHD.kit.FX[this.sim.arenaId]; if (!(FX && FX(this, { v: 'treeland', x: ev.x, y: ev.y }))) this.burst(ev.x, ev.y - 2, 22, ev.wood ? ['#c8a884', '#8a6a54', '#f0e4cc', '#d2a672'] : ev.ice ? ['#ffffff', '#d4f2ff', '#8cccf0', '#3a86bc'] : ev.stone ? ['#b89a6a', '#d8c08a', '#8a7048', '#c8b890'] : ev.shroom ? ['#ffb0ec', '#ffe6ac', '#a8fff0', '#c89aff'] : ['#2a6e24', '#5aaa3a', '#8a7a5a', '#c8b890'], 50, 0.6, 80, 2); this.shakeUntil = this.quakeUntil = this.sim.t + 0.25;

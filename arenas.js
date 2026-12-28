@@ -24,6 +24,8 @@
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
   const BIG = { x: -27, y: -30, w: 270, h: 360 }, HUGE = { x: -36, y: -6, w: 288, h: 384 }, MAX = { x: -51, y: -26, w: 318, h: 424 }, HOF = { x: -72, y: -2, w: 360, h: 480 }; // HOF: Burghof, am weitesten herausgezoomt. MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
+  // Windrose: Ringmauer aus vier Bögen, dazwischen oben, rechts, unten und links je ein Durchgang. hp 0 und stop = unzerstörbar, hält Geschosse und Strahlen auf. a = Winkel, end = Pfosten am Durchgang
+  const RING = Array.from({ length: 40 }, (_, i) => { const a = (Math.floor(i / 10) * 90 + 18 + (i % 10) * 6) * Math.PI / 180; return o(108 + Math.cos(a) * 78, 236 + Math.sin(a) * 72, 7, 'ring', 0, { stop: true, fix: true, a, end: i % 10 === 0 || i % 10 === 9 }); });
   const ARENAS = {
     classic: { n: 'Steinring', em: '🏛️', view: BIG, feet: { e: [108, 188.6, 96.8, 81.4] }, edge: { e: [108, 182, 114.4, 106.7] }, fall: true, void: true, tags: 'schwebender Ring ohne Besonderheiten', feat: ['Der Ring schwebt im Nirgendwo. Wer über den Rand gestoßen wird, fliegt hinaus und kommt nicht wieder.'] },
     volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: BIG, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
@@ -144,6 +146,15 @@
       grass: [{ x: 236, y: 174, rx: 20, ry: 10 }, { x: 236, y: 388, rx: 21, ry: 12 }],
       ev: ['surf', 'kraken', 'wind'], wx: { p: 0.1, k: ['rain', 'storm', 'sun', 'fog'] }, tags: 'begehbares Wrack, explosive Frachtkisten, Brandung, Krake',
       feat: ['Das Schiff ist in zwei Hälften gebrochen. Auf beide Decks führen je zwei Rampen. Fernkämpfer starten oben, Nahkämpfer auf dem Sand.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer vom Deck gestoßen wird, nimmt Schaden und ist kurz betäubt.', 'Manche Frachtkisten sind mit Pulver geladen (rotes Flammenzeichen). Sie explodieren und bringen alle Kisten im Umkreis zum Platzen. In anderen Kisten steckt Beute.', 'Masten kippen um und treffen alle darunter. Das Segel bleibt liegen und bremst.', 'Morsche Planken auf den Decks brechen unter Gewicht ein.', 'Fischernetze halten kurz fest. Feuer verbrennt sie.', 'Brandung: Eine große Welle schiebt alle den Strand hinauf und spült Beute an. Auf den Decks und hinter Rumpf, Rippen, Fels oder Kisten ist man sicher. Wasser-Pokémon macht sie nichts aus.', 'Krakenarme schlagen aus dem Meer auf die markierten Streifen.', 'In der Kapitänskajüte liegt ein Schatz (Kampf, Metall, Feuer oder Farblos bricht sie auf).'] },
+    // Windrose (v565): runde Warte auf dem Gipfel. Um den Kompass in der Mitte steht eine feste Ringmauer (RING) mit vier Durchgängen, außen läuft die Mauer durch. Grafik: arena-rose.js
+    windrose: { n: 'Windrose', em: '🧭', from: 100, fall: false, maze: true, view: { x: -60, y: 10, w: 336, h: 448 }, feet: { p: Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 2; return [108 + Math.cos(a) * 140, 236 + Math.sin(a) * 132]; }) },
+      rose: { x: 108, y: 236 }, twist: { x: 108, y: 236, rx: 110, ry: 103 }, // Kompass, Bahn der Windhose
+      // Aufbau: alles punktgespiegelt um die Mitte (108, 236)
+      obst: [...RING, o(197, 151, 7, 'coil', 160), o(19, 321, 7, 'coil', 160), o(19, 151, 7, 'obel', 100, { topple: true, v: 0 }), o(197, 321, 7, 'obel', 100, { topple: true, v: 1 }), o(150, 121, 6, 'schale', 60, { boom: 'fire' }), o(66, 351, 6, 'schale', 60, { boom: 'fire' }),
+        o(237, 236, 7, 'chest', 90, { loot: 'mix' }), o(-21, 236, 7, 'chest', 90, { loot: 'mix' }), o(228, 190, 9, 'gipfel', 180, { v: 0 }), o(-12, 282, 9, 'gipfel', 180, { v: 1 }),
+        o(66, 121, 4, 'urne', 14, { loot: 'heal', low: true, v: 0 }), o(150, 351, 4, 'urne', 14, { loot: 'heal', low: true, v: 1 }), o(-9, 187, 4, 'urne', 14, { loot: 'haste', low: true, v: 1 }), o(225, 285, 4, 'urne', 14, { loot: 'haste', low: true, v: 0 }), o(148, 201, 4, 'urne', 14, { loot: 'power', low: true, v: 2 }), o(68, 271, 4, 'urne', 14, { loot: 'shield', low: true, v: 2 })],
+      ev: ['twister', 'wind', 'sunbeam'], wx: { p: 0.15, k: ['storm', 'rain', 'fog'] }, tags: 'feste Ringmauer mit vier Durchgängen, Kompass, Windhose',
+      feat: ['Um den Kompass steht eine feste Mauer. Sie hält Pokémon und Geschosse auf und geht nie kaputt. Hinein kommt man nur durch die vier Durchgänge.', 'Kompass: Wer 3 Sekunden allein (oder nur mit dem eigenen Team) darauf steht, bekommt Rückenwind: 4 Sekunden Tempo, Gegner in der Nähe werden weggeblasen.', 'Windhose: Sie läuft einmal außen um die Ringmauer und schleudert alle hoch, die sie erwischt. Drinnen am Kompass ist man sicher.', 'Blitzableiter schlagen bei Elektro auf Gegner in der Nähe zurück.', 'Wegsteine kippen um und treffen alle darunter. Feuerschalen explodieren.', 'In Urnen und Truhen steckt Beute.'] },
     // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burg.js
     castle: { n: 'Burghof', em: '🏰', from: 100, fall: false, maze: true, view: HOF, feet: { p: [[-48, 66], [264, 66], [264, 410], [-48, 410]] }, levels: [], pit: { x0: -16, y0: 106, x1: 232, y1: 378, h: 22 }, // Kanten liegen mittig zwischen den Zellen des Wegenetzes (8 px ab der Ecke der Fläche), sonst laufen Pokémon an den Treppen fest
       stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1, gate: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
@@ -171,7 +182,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -180,6 +191,9 @@
   // Schiffswrack: Reichweite der Sprengkisten; Brandung zieht sich erst zurück, läuft dann bis SURF_X auf und wieder ab; Krakenarm (Vorwarnung)
   const CARGO_R = 25, SURF_WARN = 1.6, SURF_RUN = 1.5, SURF_HOLD = 0.3, SURF_BACK = 2.2, SURF_X = 186, SURF_0 = -44, ARM_WARN = 1.3;
   const surfX = (w, t) => { const q = t - w.t0; if (q < SURF_WARN) return SURF_0 - 16 * Math.sin(Math.min(1, q / SURF_WARN) * Math.PI / 2); const a = (q - SURF_WARN) / SURF_RUN; if (a < 1) return SURF_0 - 16 + (SURF_X - SURF_0 + 16) * (1 - (1 - a) * (1 - a)); const b = (q - SURF_WARN - SURF_RUN - SURF_HOLD) / SURF_BACK; return b <= 0 ? SURF_X : SURF_X + (SURF_0 - SURF_X) * Math.min(1, b * b); };
+  // Windrose: Windhose (Vorwarnung, Dauer einer Runde, Umkreis), Pause des Kompasses nach dem Rückenwind
+  const TW_WARN = 1.5, TW_RUN = 6.4, TW_R = 17, ROSE_CD = 9;
+  const twistAt = (A, w, t) => { const q = Math.max(0, Math.min(1, (t - w.t0 - TW_WARN) / TW_RUN)), a = w.a + w.dir * q * Math.PI * 2; return { x: A.twist.x + Math.cos(a) * A.twist.rx, y: A.twist.y + Math.sin(a) * A.twist.ry, q, a }; };
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
@@ -275,7 +289,7 @@
   // Beim Betreten ist jedes Element nur mit SPAWN_P da: Geräte, Fallen, Fässer, Pflanzen, Flächen, Geysire, Tore, Schalter und Ereignisse.
   // Immer da: Form, Rand, Ebenen und Treppen, schlichte Deckung (COVER) und Flächen mit fix (Lavasee im Krater, zugefrorener See).
   // off = Kennungen der fehlenden Elemente. Cardlocke merkt sie sich für den ganzen Aufenthalt (cardlocke.js: arenaOff).
-  const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign']);
+  const SPAWN_P = 0.5, COVER = new Set(['basalt', 'boulder', 'statue', 'rock', 'crystal', 'stalag', 'sign', 'gipfel']);
   const LISTS = ['haz', 'grass', 'obst', 'geys', 'crumb', 'ports', 'pads', 'moon', 'nets'], SINGLES = ['slab', 'bubble', 'sw'];
   const plain = o => COVER.has(o.kind) && !o.boom && !o.loot && !o.secret && !o.mirror && !o.topple;
   function rollOff(id, rnd) {
@@ -317,7 +331,7 @@
       this.pads = (A.pads || []).map(p => ({ ...p, t0: -99 })); this.moon = (A.moon || []).map(m => ({ ...m, st: 'bud', t0: -9, until: 2 + sim.rnd() * 5 })); this.wisps = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
-      if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || null; this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
+      if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
       this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
       this.maze = A.maze ? new Maze(sim) : null; this.rub = []; this.well = sim.rocks.find(o => o.kind === 'well') || null; if (this.well) this.well.st = 'still'; // Ruinendorf: Umwege, Schutt, Brunnen
@@ -414,9 +428,14 @@
     lightPitch(h, a) { if (h.st === 'burn') return; const t = this.sim.t; h.st = 'burn'; h.dps = 0.06; h.a = a || null; h.b0 = t; h.die = t + 5; this.ev('ignite', { x: h.x, y: h.y }); }
     // Burgfahne: steht nur ein Team (Free for all: nur einer) daran, füllt sich der Ring; voll = Schild für alle von ihnen am Mast
     flagStep(o, dt) {
+      if (o.rose && o.cd > this.sim.t) return;
       const L = this.near(o.x, o.y, FLAG_R), key = f => this.sim.sides ? f.team : f, own = L.length && L.every(f => key(f) === key(L[0])) ? key(L[0]) : null;
       if (own == null) { if (!L.length) this.flagQ = Math.max(0, this.flagQ - dt / FLAG_T); return; } if (own !== this.flagOwn) { this.flagOwn = own; this.flagQ = 0; }
-      this.flagQ += dt / FLAG_T; if (this.flagQ < 1) return; this.flagQ = 0; const t = this.sim.t; for (const f of L) f.st.shield = Math.max(f.st.shield || 0, t + 4); this.ev('flag', { x: o.x, y: o.y });
+      this.flagQ += dt / FLAG_T; if (this.flagQ < 1) return; this.flagQ = 0; const t = this.sim.t;
+      if (o.rose) { // Kompass: Rückenwind für alle darauf, Gegner in der Nähe werden weggeblasen
+        o.cd = t + ROSE_CD; for (const f of L) f.st.haste = Math.max(f.st.haste || 0, t + 4); for (const f of this.near(o.x, o.y, 60)) if (this.foe(L[0], f)) this.push(f, o.x, o.y, 22, L[0]); this.ev('rose', { x: o.x, y: o.y }); return;
+      }
+      for (const f of L) f.st.shield = Math.max(f.st.shield || 0, t + 4); this.ev('flag', { x: o.x, y: o.y });
     }
     // Dorfbrunnen: Wasser füllt ihn (heilt), Finsternis verseucht ihn, Elektro setzt ihn unter Strom
     wellTo(o, st, a) { const t = this.sim.t; o.st = st; o.t0 = t; o.stA = a || null; o.until2 = t + (st === 'charged' ? 2.5 : 8); o.tk = t + (st === 'full' ? 0.5 : 0.3); this.ev('well', { x: o.x, y: o.y, st }); }
@@ -486,6 +505,7 @@
         const L = S.alive().filter(f => f.x < 180), f = L.length && rnd() < 0.75 ? L[Math.floor(rnd() * L.length)] : null, y = Math.max(98, Math.min(440, f ? f.y + (rnd() - 0.5) * 10 : 110 + rnd() * 320)), x1 = Math.max(50, Math.min(196, f ? f.x + 22 : 60 + rnd() * 110)), at = S.t + ARM_WARN;
         this.arms.push({ y, x1, t0: S.t, at, s: i }); this.danger.push({ row: true, x: x1 / 2, x1, y, r: 10, t0: S.t, t1: at, kind: 'arm' });
         this.later(at, () => { this.ev('slam', { x: x1, y }); for (const f of S.alive()) if (!f.sh && Math.abs(f.y - y) < 11 && f.x < x1 + 4 && !(f.flyUntil > S.t) && !(f.floatUntil > S.t)) { this.hurt(f, 0.08, 'stomp'); if (f.alive) S.knock(f, 0.3, f.y < y ? -1 : 1, 14, null); } for (const o of [...S.rocks]) if (o.hp > 0 && Math.abs(o.y - y) < o.r + 6 && o.x < x1 + 4) S.hitObst(o, 40, null, null); }); }); }
+      else if (k === 'twister') this.twist = { t0: t, a: Math.floor(rnd() * 8) * Math.PI / 4, dir: rnd() < 0.5 ? -1 : 1, hit: new Map() };
       else if (k === 'coldwave') this.wave = { t0: t, dir: rnd() < 0.5 ? -1 : 1, hit: new Set() };
       else if (k === 'quake') {
         this.quakeT = t; for (const f of S.alive()) f.st.slow = Math.max(f.st.slow || 0, t + 1.6);
@@ -528,6 +548,13 @@
         for (const o of [...S.rocks]) if (o.hp > 0 && (o.kind === 'cargo' || o.kind === 'boat') && o.x < SURF_X && !cellAt(this.A, o.x, o.y).z) S.hitObst(o, 25, null, null);
         for (let i = 0; i < 2; i++) for (let j = 0; j < 30; j++) { const [x, y] = S.randomSpot(16); if (x < 150 && !cellAt(this.A, x, y).z) { this.drop(['heal', 'power', 'shield', 'haste'][Math.floor(S.rnd() * 4)], x, y); break; } } }
     }
+    // Windhose: läuft einmal um die Ringmauer, schleudert jeden höchstens einmal hoch; Schwere und Elite nehmen nur Schaden
+    twistStep(t, al) {
+      const w = this.twist, S = this.sim; if (t < w.t0 + TW_WARN) return; if (t > w.t0 + TW_WARN + TW_RUN) { this.twist = null; return; }
+      const p = twistAt(this.A, w, t), tx = -Math.sin(p.a) * w.dir, ty = Math.cos(p.a) * w.dir;
+      for (const f of al) { if (!f.alive || w.hit.has(f) || f.flyUntil > t || f.floatUntil > t || ell(f.x, f.y, p.x, p.y) > TW_R) continue; w.hit.set(f, t); this.ev('whirl', { x: f.x, y: f.y }); this.hurt(f, 0.05, 'crash'); if (!f.alive || f.item === 'heavy' || f.elite) continue; S.knock(f, tx, ty, 26, null); S.float(f, 0.8, true); }
+      for (const o of [...S.rocks]) if (o.hp > 0 && !w.hit.has(o) && ell(o.x, o.y, p.x, p.y) < TW_R + o.r) { w.hit.set(o, t); S.hitObst(o, 35, null, null); }
+    }
     // Fischernetz: hält den Ersten fest, der hineinläuft, danach 9 s Pause
     netStep(t, al) { for (const n of this.nets) { if (n.st === 'used' && n.until <= t) { n.st = 'ok'; n.t0 = t; } if (n.st !== 'ok') continue; const f = al.find(f => f.alive && ell(f.x, f.y, n.x, n.y) < n.r - 2 && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.dash && f.dash.until > t) && !this.sim.magOn(f)); if (f && t - f.enterT > 1) { n.st = 'used'; n.t0 = t; n.until = t + 9; f.kb = null; f.st.root = Math.max(f.st.root || 0, t + 1.2); this.ev('net', { x: f.x, y: f.y }); } } }
     // Eiszacken: wer dagegen gestoßen wird, verletzt sich (höchstens einmal pro Sekunde)
@@ -549,6 +576,7 @@
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
+      if (this.twist) this.twistStep(t, al);
       if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
       for (let i = this.haz.length - 1; i >= 0; i--) {
@@ -673,7 +701,7 @@
       return [b.x, b.y];
     }
     // Nahkampf reicht nicht durch Mauern
-    reach(f, b) { if (this.maze) return f.trig > 60 || (this.A.levels && !lineWalk(this.A, f.x, f.y, b.x, b.y) ? false : f.shut) || (!this.A.levels || lineWalk(this.A, f.x, f.y, b.x, b.y)) && clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
+    reach(f, b) { if (this.solid.length && !f.shut && !clearLine(this.solid, f.x, f.y, b.x, b.y, -1)) return false; /* feste Mauer: auch Fernkämpfer brauchen freie Sicht */ if (this.maze) return f.trig > 60 || (this.A.levels && !lineWalk(this.A, f.x, f.y, b.x, b.y) ? false : f.shut) || (!this.A.levels || lineWalk(this.A, f.x, f.y, b.x, b.y)) && clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
     night(f) { return this.wx && this.wx.k === 'dark' && typ(f, 'dark') ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
     rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
     speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1); }
@@ -689,6 +717,7 @@
       for (const g of this.grass) if (g.st === 'burn') out(g.x, g.y, g.rx + 7, g.ry + 6, 1.4);
       for (const c of this.clouds) out(c.x, c.y, c.r + 5, c.r * 0.75 + 4, 0.9);
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
+      if (this.twist) { const w = this.twist; for (const d of [0, 0.35, 0.7]) { const p = twistAt(this.A, w, t + d); if (t > w.t0 + 0.4) out(p.x, p.y, TW_R + 10, (TW_R + 10) * 0.8, 1.5); } } // Windhose: ihr und der Stelle davor ausweichen
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const woge = this.surf || this.wave, wd = this.surf ? 1 : this.wave && this.wave.dir; // vor Kältewelle und Brandung hinter die nächste Deckung
       if (woge && !typ(f, this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
@@ -742,6 +771,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, cellAt, canStep, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
