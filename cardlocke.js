@@ -676,7 +676,7 @@
     run.phase = wasGym || (geist && run.event) ? (run.event ? 'event' : 'fight') : 'pick';
     let boost = null;
     if (wasGym || wasElite) { // Traineritem: 2 zur Wahl, danach geht es normal weiter
-      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; run.phase = 'boost';
+      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika), next: run.phase }; run.phase = 'boost';
     }
     return { event: event ? event.type : null, gymNext, elite: run.elite, levelUps, arenaChanged, boost, careBack, grow, zerr, liga };
   }
@@ -892,8 +892,8 @@
     run.phase = popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     let boost = null;
     if (won) { // Traineritem. Elite-Rivalen: danach gleich noch eine Wahl (more = was das zweite Angebot braucht)
-      const more = ELITE_RIVALS[tr] ? { pika: typeof (res && res.pika) === 'function' && run.team.some(m => res.pika(m.id)), types: (res && res.types) || [] } : null;
-      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika, res && res.types), next: run.phase }; if (more) boost.more = more; run.phase = 'boost';
+      const more = ELITE_RIVALS[tr] ? { pika: typeof (res && res.pika) === 'function' && run.team.some(m => res.pika(m.id)) } : null;
+      boost = run.boost = { offer: boostOffer(run, rnd, res && res.pika), next: run.phase }; if (more) boost.more = more; run.phase = 'boost';
     }
     return { tr, won, levelUps, boost, zerr };
   }
@@ -1223,14 +1223,14 @@
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1);
   // Event Kraftwerk: Strom einschalten, dann gehört einem eine Energie (e.t = Typ)
-  function plantOn(run, types, rnd) {
+  function plantOn(run, rnd) {
     const e = run.event; if (!e || e.type !== 'plant' || e.t) return false;
-    e.t = energyType(run, rnd, types) || 'Colorless'; giveEnergy(run, e.t); delete e.seen; return true;
+    e.t = energyType(run, rnd) || 'Colorless'; giveEnergy(run, e.t); delete e.seen; return true;
   }
-  function boostOffer(run, rnd, isPika, types) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · types: Kartentypen im Team (Energie passt dazu)
+  function boostOffer(run, rnd, isPika) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
-    const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd, types) : null;
+    const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd) : null;
     while (out.length < (en ? 1 : 2) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
       if (k === 'tm') { const mk = pickOne(ATK_KEYS, rnd), mt = 3 + Math.floor(rnd() * 3); out.push({ k, move: { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) } }); } // mindestens 3 Sterne
@@ -1240,7 +1240,7 @@
     return out;
   }
   function endBoost(run) {
-    const mo = run.boost && run.boost.more, L = mo ? boostOffer(run, Math.random, () => mo.pika, mo.types) : [];
+    const mo = run.boost && run.boost.more, L = mo ? boostOffer(run, Math.random, () => mo.pika) : [];
     if (L.length) { run.boost = { offer: L, next: run.boost.next, zwei: true }; return; } // zweite Wahl nach einem Elite-Rivalen
     const nx = run.boost ? run.boost.next : 'pick'; run.boost = null; run.phase = nx === 'fight' && !run.team.length ? 'pick' : nx;
   }
@@ -1284,8 +1284,8 @@
   const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpen(run, t).length); // Zweige, in denen gerade eine Wahl offen ist
   const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
   const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
-  function energyType(run, rnd, types) { // zufälliger Typ, möglichst aus types; fertige Zweige kommen nicht mehr
-    const da = ST.TYPES.filter(t => energyLeft(run, t) > 0), ts = da.filter(t => (types || []).includes(t)); return da.length ? pickOne(ts.length ? ts : da, rnd) : null;
+  function energyType(run, rnd) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
+    const da = ST.TYPES.filter(t => energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : null;
   }
   function giveEnergy(run, t) { if (!t) return; const f = skillOf(run).f; f[t] = (f[t] || 0) + 1; }
   function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest

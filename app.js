@@ -3078,7 +3078,7 @@ function clFightEnd(s, sm) {
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
     halleTot(s, lost, stage);
-    const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), types: [...r.team, ...(r.bank || [])].flatMap(m => Battle.typesOf(PM[m.id])).filter(Boolean), pika: id => clIsPika(PM[id]) }, won, Math.random), ep = clShare(r, stage, PM);
+    const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
     const neu = won && CL.unlockTrainer(clFreeTr(), rr.tr); // besiegter Rivale ist ab jetzt als Trainer wählbar
     clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg gegen ' : 'Niederlage gegen ') + esc(t.n) + '!</b>' + tUp + '<br>' + esc(t.n) + ': „' + esc(won ? tk.win : tk.lose) + '“<br>' +
@@ -3092,7 +3092,7 @@ function clFightEnd(s, sm) {
     const lost = mine.filter(f => !f.alive).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     halleTot(s, lost, stage);
-    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), types: [...r.team, ...(r.bank || [])].flatMap(m => Battle.typesOf(PM[m.id])).filter(Boolean), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     if (wr.liga?.k === 'champ' && CL.trainerOf(r)) (db.expert = db.expert || {})[r.trainer] = clExpert(r.trainer) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = CL.grantRerolls(r, CL.rerollSets(setsOf(s).map(x => x.id), setsCache[s.lang])); // je Zehnerstufe 1 pro Set der Session ab 50 Karten
@@ -3230,7 +3230,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (b.id === 'clPlant' && r.event?.type === 'plant') {
     if (clPlT) return; const ms = clPlantStart();
-    if (!CL.plantOn(r, [...r.team, ...(r.bank || [])].flatMap(m => Battle.typesOf(P[m.id])).filter(Boolean), Math.random)) return;
+    if (!CL.plantOn(r, Math.random)) return;
     if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz'); if (clOn()) clRender(); }, ms); return; }
   }
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
