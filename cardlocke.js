@@ -23,8 +23,8 @@
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.1, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
-  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 29, ab Stufe 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
-  const EVENT_LATE = 30;
+  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50; bis v575 lag die Grenze bei 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
+  const EVENT_LATE = 50;
   const EVENT_PCT = { shop: [15, 20], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [7.5, 7.5], slot: [7.5, 7.5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5], plant: [7, 7] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_LATE ? 1 : 0];
