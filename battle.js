@@ -799,9 +799,10 @@
     glove: { n: 'Kampfhandschuh', d: 'Schlag-Attacken machen 20 % mehr Schaden (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
     smoke: { n: 'Rauchball', d: 'Wird in den ersten 3,5 s nicht angegriffen. Flächen können trotzdem treffen' },
     bond: { n: 'Freundschaftsband', d: 'Das nächste eigene Pokémon erleidet 10 % weniger Schaden (nicht bei Gift und Verbrennung)' },
-    bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' }
+    bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' },
+    doll: { n: 'Poképuppe', d: 'Unter 30 % KP: setzt einmal pro Kampf eine Puppe vor sich. Sie übernimmt den nächsten Angriff und fängt 4 s lang Projektile ab' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3;
+  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
@@ -923,7 +924,7 @@
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
-      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = [];
+      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = []; this.dolls = [];
       // Turnier (Free for all): ffa = Teamkampf ohne die Cardlocke-Beeren, tag = Paare (Karte.team = Nummer des Paars), king = Kill-King
       this.tag = !!opts.tag; this.king = !!opts.king; this.sides = !!opts.teams || this.tag; this.ffa = !opts.teams || !!opts.ffa;
       this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
@@ -1195,6 +1196,7 @@
         if (this.skOn) { this.skStep(f); if (!f.alive) continue; }
         if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
+        if (f.item === 'doll' && !f.dolled && f.hp < f.maxHp * DOLL_AT) this.putDoll(f);
         if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
         if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
@@ -1218,6 +1220,7 @@
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
+      if (this.dolls.length) this.updateDolls();
       this.updateZones(dt); if (this.slots.some(f => f && f.alive && (f.mag || f.mir))) this.bendProj(); if (this.shots.length) this.updateShots(dt);
       for (let i = this.judg.length - 1; i >= 0; i--) { // Urteilskraft: Lichter fallen, auch wenn Arceus inzwischen besiegt ist
         const j = this.judg[i], d = j.def;
@@ -1247,7 +1250,7 @@
           const end = L => L[0].team === w.team ? Infinity : Math.max(...L.map(f => f.koT)); this.pairRank = this.pairs.slice().sort((a, b) => end(b) - end(a));
           this.ranking = this.pairRank.flatMap(L => L.slice().sort((a, b) => b.alive - a.alive || b.koT - a.koT));
         }
-        this.lost = AR.lostKeys(this); /* vor dem Aufräumen merken, sonst gälte alles als zerstört */ this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0;
+        this.lost = AR.lostKeys(this); /* vor dem Aufräumen merken, sonst gälte alles als zerstört */ this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0; this.dolls.length = 0;
         this.done = true; this.events.push({ e: 'end', winner: w, t });
       }
     }
@@ -1283,6 +1286,37 @@
         this.shots.push(s);
       }
     }
+    // Poképuppe: steht zwischen Träger und nächstem Gegner, übernimmt den nächsten Angriff auf ihn (der ganze Einsatz, auch Flächen und Nahkampf) und fängt DOLL_T s lang alle gegnerischen Projektile ab (Geschosse, Kugeln, Strahlen, Blitze). Niemand stößt an ihr an
+    putDoll(f) {
+      const t = this.t; if (f.sh || f.hole || f.hop || f.liftUntil > t || f.flyUntil > t) return; // nicht im Boden oder in der Luft
+      const g = this.foesOf(f).sort((p, q) => dist(p, f) - dist(q, f))[0], l = g ? dist(g, f) || 1 : 1, ux = g ? (g.x - f.x) / l : 1, uy = g ? (g.y - f.y) / l : 0; let x = f.x, y = f.y; const gap = g ? Math.min(DOLL_GAP, l * 0.6) : DOLL_GAP; // steht der Gegner dicht davor: dazwischen, nicht hinter ihm
+      for (const k of [1, 0.6, 0.3]) { const X = f.x + ux * gap * k, Y = f.y + uy * gap * k; if (inShape(this.arena.feet, X, Y) && (!this.env || this.env.open(f, X, Y))) { x = X; y = Y; break; } }
+      f.dolled = true; const D = { f, x, y, r: DOLL_R, t0: t, until: t + DOLL_T, took: null }; this.dolls.push(D); this.events.push({ e: 'doll', f, x, y, t });
+    }
+    updateDolls() {
+      const t = this.t;
+      for (let i = this.dolls.length - 1; i >= 0; i--) if (this.dolls[i].until <= t) { const D = this.dolls.splice(i, 1)[0]; this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); }
+      if (this.dolls.length) for (let i = this.pending.length - 1; i >= 0; i--) { // einfache Geschosse unterwegs
+        const p = this.pending[i], d = p.def; if (!d || d.arch !== 'proj' || p.t0 == null || t < p.t0) continue;
+        const q = Math.min(1, (t - p.t0) / (p.at - p.t0 || 1)), D = this.dollAt(p.a, p.ax + (p.x - p.ax) * q, p.ay + (p.y - p.ay) * q); if (!D) continue;
+        this.pending.splice(i, 1); this.events.push({ e: 'shotCut', c: p.c }); this.dollHit(D);
+      }
+    }
+    dollAt(a, x, y, pad = 0) { const t = this.t; return this.dolls.find(D => D.until > t && this.isFoe(a, D.f) && ell(x, y, D.x, D.y) <= D.r + pad); }
+    dollOn(a, x, y, x2, y2, w = 0) { // erste gegnerische Puppe auf der Strecke: { D, q = Weg bis zu ihr }
+      const L = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / L, uy = (y2 - y) / L; let b = null;
+      for (const D of this.dolls) { if (!(D.until > this.t) || !this.isFoe(a, D.f)) continue; const rx = D.x - x, ry = D.y - y, q = rx * ux + ry * uy; if (q > 0 && q < L && Math.abs(rx * uy - ry * ux) < D.r + w && (!b || q < b.q)) b = { D, q }; }
+      return b;
+    }
+    dollHit(D, take) { D.hitT = this.t; this.events.push({ e: 'dollHit', D, x: D.x, y: D.y, take: !!take, t: this.t }); }
+    // Übernimmt die Puppe von b diesen Angriff? Weitere Treffer desselben Einsatzes gehören dazu
+    dollTakes(a, b) {
+      const D = this.dolls.find(D => D.f === b && D.until > this.t); if (!D) return false;
+      if (D.took ? D.took.a !== a || D.took.n !== a.castN : false) return false;
+      if (!D.took) { D.took = { a, n: a.castN }; this.dollHit(D, true); }
+      b.dollT = this.t; return true;
+    }
+    spared(f) { return f.dollT === this.t; } // eben hat die Puppe den Treffer übernommen: auch Rückstoß und Zustände kommen nicht an
     // Schuss prallt ab: gehört jetzt m, macht weniger Schaden, höchstens 3-mal (Spiegelblase: bounceMax)
     canBounce(f, n) { return (n || 0) < (f.mir.d.bounceMax || 3); }
     bounced(s, m, dir, part = m.mir.d.bounce) { // part: so viel Schaden bleibt übrig
@@ -1336,10 +1370,11 @@
     updateShots(dt) {
       const V = this.arena.view || { x: 0, y: 0, w: W, h: H };
       for (let i = this.shots.length - 1; i >= 0; i--) {
-        const s = this.shots[i], d = s.def, sp = s.sp || d.speed, n = Math.max(1, Math.ceil(sp * dt / 5)), q = sp * dt / n; let hit = false, gone = false;
+        const s = this.shots[i], d = s.def, sp = s.sp || d.speed, n = Math.max(1, Math.ceil(sp * dt / 5)), q = sp * dt / n; let hit = false, gone = false, doll = null;
         if (s.ox == null) { s.ox = s.x; s.oy = s.y; }
         for (let j = 0; j < n && !hit; j++) {
           s.x += s.ux * q; s.y += s.uy * q; this.bendShot(s, q); this.parryShot(s, d);
+          if (this.dolls.length && (doll = this.dollAt(s.a, s.x, s.y, s.free ? 0 : 2))) break; // Poképuppe schluckt die Kugel ganz
           if (s.free) { // umgelenktes oder abgepralltes Geschoss: trifft den ersten Gegner
             const o = this.rocks.find(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
             if (f) { const hd = this.hitUnit(s.a, f, s.dmg, d, { fx: 1 }), t = this.t; if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } }
@@ -1350,6 +1385,7 @@
           if (d.pierce) { this.pierceHits(s, d); continue; }
           hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= (d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5))) || this.rocks.some(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
         }
+        if (doll) { this.dollHit(doll); this.shots.splice(i, 1); continue; }
         const R = s.boom || d.r, mul = (s.total != null ? s.total / s.a.dmg : d.mult * (s.base != null ? s.base / s.a.dmg : 1)) * (s.mul || 1); // abgeprallt: Schaden des ursprünglichen Schützen
         if (hit) {
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: s.x, y: s.y, r: R, t: this.t, shake: d.shake, big: true });
@@ -1511,6 +1547,7 @@
           if (!f) continue;
           this.zones.splice(i, 1); this.events.push({ e: 'trap', z, f, t, x: f.x, y: f.y });
           const luck = d.bigP ? this.rnd() : 1;
+          if (this.dolls.length && this.dollTakes(a, f)) continue; // Poképuppe
           if (d.mawP && luck < d.mawP) { // Bärenfalle: das Maul steigt aus dem Boden und schnappt nach 0,75 s zu
             f.st.stun = Math.max(f.st.stun || 0, t + 1); f.st.root = Math.max(f.st.root || 0, t + 1); f.kb = null; f.dash = null;
             this.events.push({ e: 'maw', f, x: f.x, y: f.y, t }); this.pending.push({ maw: true, at: t + 0.75, a, b: f, def: d }); continue;
@@ -1823,7 +1860,7 @@
       this.knock(b, ux, uy, Math.max(30, d.knock || 0) * FLING.push, a);
       if (b.kb && b.kb !== alt) { b.kb.hold = this.t; b.kb.fling = Math.max(1, Math.round(a.dmg * FLING.dmg)); this.events.push({ e: 'fling', f: b, x: b.x, y: b.y, t: this.t }); }
     }
-    knock(b, ux, uy, k, src) { if (!k || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (!k || this.spared(b) || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
     fullHit(a, b, def) {
       this.events.push({ e: 'full', a, b, x: b.x, y: b.y, t: this.t });
@@ -1855,14 +1892,15 @@
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
     // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
     zipTo(z, g) {
-      const t = this.t, { a, def: d } = z, mr = this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && this.outside(f, z.x, z.y));
-      if (mr) { const l = Math.hypot(z.x - mr.x, (z.y - mr.y) / 0.75) || 1; g = { x: mr.x + (z.x - mr.x) / l * mr.mir.r, y: mr.y + (z.y - mr.y) / l * mr.mir.r, mr }; } // endet an der Spiegelblase
+      const t = this.t, { a, def: d } = z, dl = this.dolls.length && this.dollOn(a, z.x, z.y, g.x, g.y), mr = !dl && this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && this.outside(f, z.x, z.y));
+      if (dl) g = { x: dl.D.x, y: dl.D.y, doll: dl.D }; // endet an der Poképuppe
+      else if (mr) { const l = Math.hypot(z.x - mr.x, (z.y - mr.y) / 0.75) || 1; g = { x: mr.x + (z.x - mr.x) / l * mr.mir.r, y: mr.y + (z.y - mr.y) / l * mr.mir.r, mr }; } // endet an der Spiegelblase
       else { const mg = !this.magOn(g) && this.fields(a, 'mag').find(f => !z.done.includes(f) && ell(g.x, g.y, f.x, f.y) <= f.mag.r); if (mg) g = mg; } // Magnetsalve zieht den Blitz an
       const dur = Math.max(0.12, Math.hypot(g.x - z.x, g.y - z.y) / d.zip); this.events.push({ e: 'zip', k: z.k, x: z.x, y: z.y, to: g, dur, t });
       this.pending.push({ hop: z, at: t + dur, a, b: g, def: d, x: g.x, y: g.y, ax: z.x, ay: z.y, ux: 1, uy: 0 });
     }
     zipHit(p) {
-      const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.mr) {
+      const t = this.t, z = p.hop, g = p.b, { a, def: d } = z; if (g.doll) { this.dollHit(g.doll); return; } if (g.mr) {
         const f = g.mr, back = f.mir && f.mir.n; this.mirHit(f, g.x, g.y); if (back && f.alive && a.alive && !a.sh) { z.a = f; z.m *= a.dmg / f.dmg; z.done = [f]; z.x = g.x; z.y = g.y; this.zipTo(z, a); } return; } // Eisenfestung: springt zum Absender zurück
       z.done.push(g); z.x = g.x; z.y = g.y; this.events.push({ e: 'zipHit', k: z.k, x: g.x, y: g.y, t });
       if (a.alive && !a.sh && this.isFoe(a, g) && this.parry(g, z)) { this.parried(g); z.a = g; z.m *= a.dmg / g.dmg; z.done = [g]; this.zipTo(z, a); return; } // Poppy: springt zum Absender zurück
@@ -1976,6 +2014,7 @@
     hitUnit(a, b, base, def, o = {}) {
       if (!b.alive || b.sh) return 0;
       const t = this.t, rnd = this.rnd;
+      if (this.dolls.length && !o.self && !o.pop && a !== b && this.dollTakes(a, b)) return 0; // Poképuppe
       if (!o.self && !o.pop && a !== b && b.st.bubble > t && !def.pierceSh) { // Projektilschild blockt den Angriff ganz und platzt
         if (b.st.bubN > 1) { b.st.bubN--; this.events.push({ e: 'bubHit', f: b, t }); return 0; } // Rocko: hält noch
         b.st.bubble = 0; this.events.push({ e: 'pop', f: b, t, x: b.x, y: b.y });
@@ -2114,7 +2153,7 @@
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue; if (extra.seen) { if (extra.seen.has(f)) continue; extra.seen.add(f); }
         const fall = def.core ? (dd <= r * def.core ? def.coreMult / def.mult : 1) : def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
-        const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true, area: true }); if (def.burnHit && hd > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); if (def.poisonAll && hd > 0) this.addPoison(a, f); if (def.cdPlus && hd > 0 && f.alive) this.delayAll(f, def.cdPlus);
+        const hd = this.hitUnit(a, f, a.dmg * mult * fall * m, def, { fx: 0.5, small: true, area: true }); if (this.spared(f)) { n++; continue; } if (def.burnHit && hd > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); if (def.poisonAll && hd > 0) this.addPoison(a, f); if (def.cdPlus && hd > 0 && f.alive) this.delayAll(f, def.cdPlus);
         const l = Math.hypot(f.x - x, f.y - y) || 1; this.knockHit(f, (f.x - x) / l || (this.rnd() - 0.5), (f.y - y) / l, knock || 0, a, def, hd);
         if (def.stun && (def.arch === 'aoe' || def.arch === 'multi') && (!def.stunP || this.rnd() < def.stunP) && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, this.t + def.stun); f.st.root = Math.max(f.st.root || 0, this.t + def.stun); f.dash = null; } // Felsgrab: betäubt, der Rückstoß läuft noch aus
         if (def.fear && hd > 0 && f.alive && !this.magOn(f)) { f.st.fear = { until: this.t + fxDur(f, def.fear), by: a }; this.events.push({ e: 'fear', f, t: this.t }); }
@@ -2235,12 +2274,13 @@
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: ((a.castN || 0) + nth) % 2, r: 12, t, shake: d.shake });
           const hd = this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), hitDef, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knockHit(b, ux, uy, d.knock, a, d, hd); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
-          if (d.stun && b.alive) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
+          if (d.stun && b.alive && !this.spared(b)) { b.st.stun = Math.max(b.st.stun || 0, t + d.stun); b.st.root = Math.max(b.st.root || 0, t + d.stun); b.dash = null; } // betäubt: kann sich nicht bewegen und nicht angreifen (Rück- oder Heranziehen läuft noch aus)
           break;
         }
         case 'beam': {
           const pk = p.k || a.k, base = p.base ?? a.dmg; let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len; // Hindernisse stoppen den Strahl
           if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
+          const dl = this.dolls.length && !d.flood && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
@@ -2257,7 +2297,7 @@
             const dir = F.par ? this.backTo(x2, y2, a) : this.bounceDir(F.f, x2, y2, p.ux, p.uy) || [-p.ux, -p.uy]; const bn = F.par ? 1 : F.f.mir.d.bounce; if (F.par) this.parried(F.f); else this.mirHit(F.f, x2, y2);
             this.pending.push({ at: t, a: F.f, b: a, def: d, k: pk, ax: x2, ay: y2, ux: dir[0], uy: dir[1], x: a.x, y: a.y, len: F.par ? full : Math.max(50, full - len), base: base * bn, bent: (p.bent || 0) + 1 });
           } else if (F) { const l = Math.hypot(F.f.x - x2, F.f.y - y2) || 1; this.pending.push({ at: t, a, b: F.f, def: d, k: pk, ax: x2, ay: y2, ux: (F.f.x - x2) / l, uy: (F.f.y - y2) / l, x: F.f.x, y: F.f.y, len: l + 6, base, bent: (p.bent || 0) + 1, mag: true, skip: F.hit }); }
-          if (!hits && !F && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
+          if (!hits && !F && !dl && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
           if (d.cleanse && !p.bent) this.cleanse(a, d.cleanse, d.range || 90);
           if (d.cleanseOne && !p.bent) this.cleanseOne(a, d.range || 90);
           if (d.ride) { // Surfer: der Angreifer reitet auf der Welle mit (so schnell wie die Wellenfront)
@@ -2407,6 +2447,7 @@
         }
         case 'soulChain': { // Ketten greifen das Ziel, Karte reißt auf; Schaden erst beim Zusammenfügen
           if (!b || !b.alive || b.sh) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t, quiet: true }); return; }
+          if (this.dolls.length && this.dollTakes(a, b)) return; // Poképuppe
           const end = t + d.chain + fxDur(b, d.split);
           b.chainT = t; b.splitT = t + d.chain; b.splitUntil = end; b.kb = null; b.dash = null;
           b.st.root = Math.max(b.st.root || 0, end);
@@ -2448,7 +2489,8 @@
           if (!b.alive || Math.hypot(b.x - p.x, b.y - p.y) > HIT_R * 1.6) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           if (d.zip) { this.zipTo({ a, k: a.k, def: d, done: [a], x: a.x, y: a.y, m: d.mult, n: 0 }, b); return; }
           for (let i = 0; i < d.cnt && cur; i++) {
-            const from0 = pts[pts.length - 1], mr = this.fields(a, 'mir').find(f => ell(cur.x, cur.y, f.x, f.y) <= f.mir.r && !f.mir.n && ell(from0.x, from0.y, f.x, f.y) > f.mir.r);
+            const from0 = pts[pts.length - 1], dl = this.dolls.length && this.dollOn(a, from0.x, from0.y, cur.x, cur.y); if (dl) { pts.push({ x: dl.D.x, y: dl.D.y }); this.dollHit(dl.D); break; } // Kette endet an der Poképuppe
+            const mr = this.fields(a, 'mir').find(f => ell(cur.x, cur.y, f.x, f.y) <= f.mir.r && !f.mir.n && ell(from0.x, from0.y, f.x, f.y) > f.mir.r);
             if (mr) { const l = Math.hypot(from0.x - mr.x, (from0.y - mr.y) / 0.75) || 1, x = mr.x + (from0.x - mr.x) / l * mr.mir.r, y = mr.y + (from0.y - mr.y) / l * mr.mir.r; pts.push({ x, y }); this.mirHit(mr, x, y); break; } // Kette endet an der Spiegelblase
             const mg = !this.magOn(cur) && this.fields(a, 'mag').find(f => !done.has(f) && ell(cur.x, cur.y, f.x, f.y) <= f.mag.r); if (mg) cur = mg; // Magnetsalve zieht den Blitz an
             pts.push({ x: cur.x, y: cur.y }); done.add(cur);
@@ -2718,6 +2760,11 @@
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
         } else if (ev.e === 'eject') { // Fluchtknopf
           for (const [x, y] of [[ev.x0, ev.y0], [ev.x1, ev.y1]]) this.burst(x, y - 12, 18, ['#ffffff', '#ff6a6a', '#ffd84a'], 55, 0.5, -20, 2); this.num(ev.x1, ev.y1 - 34, 'FLUCHT!', '#ff8a7a');
+        } else if (ev.e === 'doll') { // Poképuppe
+          this.burst(ev.x, ev.y - 8, 16, ['#ffffff', '#cfe6ff', '#ffe2a8'], 45, 0.45, 20, 2); this.num(ev.x, ev.y - 40, 'PUPPE!', '#a8d4ff');
+        } else if (ev.e === 'dollHit') { // Füllwatte fliegt
+          this.burst(ev.x, ev.y - 15, ev.take ? 22 : 10, ['#ffffff', '#f4ecdc', '#8fc0f0'], ev.take ? 65 : 45, 0.5, 40, 2); if (ev.take) this.num(ev.x, ev.y - 40, 'BLOCK', '#a8d4ff');
+        } else if (ev.e === 'dollEnd') { this.burst(ev.x, ev.y - 14, 18, ['#ffffff', '#e4dcf0', '#cfe6ff'], 40, 0.5, -10, 2);
         } else if (ev.e === 'smoke') { // Rauchball: Rauch, solange ihn niemand angreift
           const A = this.center(ev.f); for (let i = 0; i < 7; i++) this.part(A.x + (Math.random() - 0.5) * 22, A.y + 6 - Math.random() * 16, (Math.random() - 0.5) * 12, -6 - Math.random() * 10, 0.7 + Math.random() * 0.4, ['#d8d4e0', '#a8a4b4', '#7c7888'][i % 3], 3);
         } else if (ev.e === 'blade') { // Klinge trifft und zerspringt
@@ -2909,9 +2956,10 @@
       this.maws = this.maws.filter(m => t - m.t0 < 1.7); for (const m of this.maws) this.drawMaw(m, t, true);
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
       this.sm = false;
-      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y }))].sort((a, b) => a.y - b.y);
+      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
         if (f.rock) { this.drawRock(f.rock, t); continue; }
+        if (f.doll) { this.drawDoll(f.doll, t); continue; }
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = Math.max(0, 0.35 * (1 - (t - g.t) / 0.18)); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
@@ -3461,6 +3509,16 @@
     drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) { root.ArenaArt.object(this, o, t); } // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
+    // Poképuppe: Plüschbär aus clart.js, so groß wie eine Karte. Plumpst herunter, wackelt bei Treffern, wird am Ende blass
+    drawDoll(D, t) {
+      const g = this.ctx, q = Math.min(1, (t - D.t0) / 0.28), up = (1 - q) * (1 - q) * 46, sq = q < 1 ? 1 : 1 - 0.16 * Math.max(0, 1 - (t - D.t0 - 0.28) / 0.2), h = D.hitT != null && t - D.hitT < 0.35 ? 1 - (t - D.hitT) / 0.35 : 0, S = 34;
+      const im = this.dollIm || (this.dollIm = Object.assign(new Image(), { src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 24 24">' + root.ClArt.ITEM_ICON.doll + '</svg>') }));
+      g.save(); g.globalAlpha = Math.min(1, Math.max(0, (D.until - t) / 0.3)); g.fillStyle = '#0007'; g.beginPath(); g.ellipse(D.x, D.y + 2, 13, 3.4, 0, 0, 6.2832); g.fill();
+      if (this.sim.teams) this.ringPx(D.x, D.y + 2, 13, 4.5, D.f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85);
+      g.translate(D.x, D.y + 2 - up); g.rotate(Math.sin(t * 38) * 0.22 * h + Math.sin(t * 2.6) * 0.03); g.scale(2 - sq + 0.1 * h, sq - 0.1 * h);
+      if (im.complete && im.naturalWidth) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, -S / 2, -S + 2, S, S); g.imageSmoothingEnabled = !!this.hd; }
+      g.restore();
+    }
     drawRock(o, t) {
       if (o.obst && o.grow && t - o.t0 < 0.6) { // wächst aus dem Boden
         const q = Math.max(0.05, (t - o.t0) / 0.6), e = 1 - (1 - q) * (1 - q), g = this.ctx;
