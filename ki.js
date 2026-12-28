@@ -285,7 +285,7 @@
       const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k); return { own: own(R, P) }; };
       if (e.pick) {
         const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(e.pick), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
-        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j)[CL.slotOf(e.pick)] && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
+        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j)[CL.slotOf(e.pick)] && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: e.found === 'erbe' ? 'Wirft ' + CL.ITEMS[e.pick].n + ' weg' : 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
         return { sel: '[data-buy="' + j + '"]', txt: name(x, r.team[j].id) + ' trägt: ' + CL.ITEMS[e.pick].n, why: vergleich(q, i + 1, 0), quick: plan.item === e.pick };
       }
       const O = [], L = [{ own: own(r, P) }];
