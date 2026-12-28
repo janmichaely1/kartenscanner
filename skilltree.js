@@ -3,7 +3,7 @@
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
   // Besondere Skills, die erst ab Ebene 4 kommen (gemessen am 27.12.2026); alle anderen ab Ebene 3
-  const AB4 = new Set('Fc Fa Fd Fb F8 F7 F2 F3 Wd W9 Wc Wb W7 W3 Wa W5 P9 Pd P3 Pb Pa P6 Pc P1 Ea Ed E6 Ec Eb E8 E4 E9 Yb Yd Ya Yc Y8 Y6 Y5 Y9 Kd Ka K8 Kb Kc K9 K5 K7 Da Dd Db D5 D2 D8 Dc D9 Ma Md M9 Mc M7 Mb M1 M5 Rd Rc Rb R9 R8 R7 Ra R2 Cd Ca C7 Cb C9 C8 C6 C4 Aa A3 A9 A8 Ad A7 A1 Ac'.split(' '));
+  const AB4 = new Set('Fc Fa Fd Fb F8 F7 F2 F3 Wd W9 Wc Wb W7 W3 Wa W5 P9 Pd P3 Pb Pa P6 Pc P1 Ea Ed E6 Ec Eb E8 E4 E9 Yb Yd Ya Yc Y8 Y6 Y5 Y9 Kd Ka K8 Kb Kc K9 K5 K7 Da Dd Db D5 D2 D8 Dc D9 Ma Md M9 Mc M7 Mb M1 M5 Rd Rc Rb R9 R8 R7 Ra R2 Cd Ca C7 Cb C9 C8 C6 C4 Aa A3 A9 A8 Ad A7 A1 Ac We Ce'.split(' ')); // We, Ce: gemessen am 28.12.2026
   const PLATZ = { 3: 3, 4: 4, 5: 6 }, EXTRA = 9, OHNE_SCHILD = new Set(['Darkness', 'Dragon']);
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // Ein Zweig: Liste von { p: Vorgänger (−1 = Startkugel), l: Ebene, s: Skill }
@@ -13,7 +13,7 @@
     let L = [0]; for (let l = 2; l <= 5; l++) { const M = []; for (const p of L) M.push(add(p), add(p)); L = M; }
     let left = EXTRA; for (const p of sh(N.map((n, i) => i).filter(i => N[i].l >= 2 && N[i].l <= 4))) { if (!left) break; const t = add(p); left--; if (left && N[t].l < 5 && R() < 0.5) { add(t); left--; } }
     for (const n of N) sh(n.k); // der dritte Nachfolger liegt nicht immer am Rand
-    const own = Object.keys(SK.LIST).filter(k => SK.LIST[k].t === type), std = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(type));
+    const own = Object.keys(SK.LIST).filter(k => SK.LIST[k].t === type && !SK.LIST[k].g), std = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(type));
     for (let v = 0; v < 200; v++) {
       for (const n of N) n.s = null; N[0].s = 'S1'; const K = sh([...own]); let ok = true;
       for (let l = 3; l <= 5; l++) for (const n of sh(N.filter(n => n.l === l)).slice(0, PLATZ[l])) { const i = K.findIndex(k => l >= 4 || !AB4.has(k)); if (i < 0) { ok = false; break; } n.s = K.splice(i, 1)[0]; }
@@ -47,7 +47,12 @@
     }
     return tree;
   }
-  const build = seed => neutral(neutral(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed, 2);
+  // Später dazugekommene besondere Skills (g in LIST): Jeder ersetzt in seinem Zweig einen Standard-Skill auf einer erlaubten Ebene. So bleiben es 40 Skills, und alles andere im Baum bleibt gleich
+  function spaeter(tree, seed) {
+    Object.keys(SK.LIST).filter(k => SK.LIST[k].g).forEach(s => { const N = tree[SK.LIST[s].t], R = rng(seed + 131071 * (s.charCodeAt(0) * 128 + s.charCodeAt(1))), da = N.filter(n => n.l >= (AB4.has(s) ? 4 : 3) && SK.STD[n.s]), l = da.map(n => n.l), e = [3, 4, 5].filter(q => l.includes(q)), z = e[Math.floor(R() * e.length)], P = da.filter(n => n.l === z); P[Math.floor(R() * P.length)].s = s; });
+    return tree;
+  }
+  const build = seed => neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2);
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau

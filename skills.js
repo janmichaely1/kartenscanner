@@ -8,7 +8,7 @@
     S8: { n: 'Zielauge', d: '+2 % Volltrefferchance' }, S9: { n: 'Wucht', d: '+10 % Volltrefferschaden' }
   };
   // Besondere Skills je Typ. at = Attacke, die er stärkt
-  const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}) }]));
+  const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}), ...(v[2] ? { g: v[2] } : {}) }])); // g: 2 = später dazugekommen, siehe spaeter in skilltree.js
   // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal
   const NEUT = {
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
@@ -27,7 +27,8 @@
     ...L('Water', {
       W1: ['Verlangsamt öfter (40 statt 33 %)'], W2: ['Rückstoß und Sog sind 25 % stärker'], W3: ['Kann nicht verbrannt werden'], W4: ['+10 % Schaden gegen Verlangsamte oder Eingefrorene'], W5: ['Regenmacher: Kämpfe beginnen zu 20 % mit Regen'], W6: ['Strahlen und Wellen sind 15 % breiter'],
       W7: ['Jede 4. Attacke verlangsamt alle Gegner für 2 s'], W8: ['Treffer auf Verlangsamte frieren zu 10 % für 1 s ein'], W9: ['Aquaknarre und Hydrokanone prallen auf einen zweiten Gegner ab', 'Aquaknarre, Hydrokanone'],
-      Wa: ['Hydropumpe: +20 % Schaden je Gegner, den sie durchschlägt', 'Hydropumpe'], Wb: ['Surfer startet mit 2 Aufladungen', 'Surfer'], Wc: ['Krabbhammer trifft alle Gegner ringsum mit 60 % Schaden', 'Krabbhammer'], Wd: ['Hagelschauer: 6 Einschläge mehr, und er folgt den Gegnern', 'Hagelschauer'] }),
+      Wa: ['Hydropumpe: +20 % Schaden je Gegner, den sie durchschlägt', 'Hydropumpe'], Wb: ['Surfer startet mit 2 Aufladungen', 'Surfer'], Wc: ['Krabbhammer trifft alle Gegner ringsum mit 60 % Schaden', 'Krabbhammer'], Wd: ['Hagelschauer: 6 Einschläge mehr, und er folgt den Gegnern', 'Hagelschauer'],
+      We: ['Siedewasser: Wasser-Attacken verbrennen Gegner zu 33 %', '', 2] }),
     ...L('Grass', {
       P1: ['Heilt sich stärker (15 statt 10 % des Schadens)'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer nehmen 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
       P7: ['Zu viel Heilung wird zum Schild (bis 25 % KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % KP pro Sekunde und heilen dich'],
@@ -59,7 +60,8 @@
     ...L('Colorless', {
       C1: ['Farblos-Attacken lösen zu 5 % noch einmal aus'], C2: ['+50 % Erfahrung'], C3: ['+20 % Schaden mit Attacken anderer Typen'], C4: ['Anpassung: Nach einem Treffer 5 s lang −15 % Schaden durch diesen Typ'], C5: ['+30 % Schaden gegen die eigene Schwäche'], C6: ['+1 KP je Farblos-Pokémon im Team, alle 10 Stufen'],
       C7: ['Farblos-Attacken starten mit 2 Aufladungen'], C8: ['+3 % Schaden und KP je anderem begonnenen Zweig'], C9: ['Wirbelwind und Orkanfedern sind 35 % größer und heben Gegner zu 40 % für 1 s hoch', 'Wirbelwind, Orkanfedern'],
-      Ca: ['Lähmblick ist 50 % größer, Gelähmte bekommen +0,5 s Abklingzeit', 'Lähmblick'], Cb: ['Schallwelle: Eine zweite Welle folgt mit 60 % Schaden', 'Schallwelle'], Cc: ['Riesenstampfer betäubt alle Getroffenen 1 s', 'Riesenstampfer'], Cd: ['Kratzfurie trifft 5- bis 8-mal', 'Kratzfurie'] }),
+      Ca: ['Lähmblick ist 50 % größer, Gelähmte bekommen +0,5 s Abklingzeit', 'Lähmblick'], Cb: ['Schallwelle: Eine zweite Welle folgt mit 60 % Schaden', 'Schallwelle'], Cc: ['Riesenstampfer betäubt alle Getroffenen 1 s', 'Riesenstampfer'], Cd: ['Kratzfurie trifft 5- bis 8-mal', 'Kratzfurie'],
+      Ce: ['Riesiger Bauchplatscher: Auf den Aufprall folgt zu 33 % ein Erdbeben', 'Bauchplatscher', 2] }),
     ...L('Fairy', {
       A1: ['Heilt sich stärker (7 statt 5 % KP je Treffer)'], A2: ['Heilende Attacken heilen 20 % mehr'], A3: ['Heilung geht immer an dein Pokémon mit den wenigsten KP'], A4: ['Feenlicht: Wer geheilt wird, macht 3 s lang +10 % Schaden'], A5: ['Nahkämpfer werden zu 20 % verwirrt'], A6: ['Eigene Flächen und Zonen entfernen gegnerische zu 50 %'],
       A7: ['Zu Kampfbeginn: Projektilschild für einen Verbündeten'], A8: ['Alle 5 s: heilt alle deine Pokémon um 1 % KP je Fee und entfernt Zustände'], A9: ['Überfließende Heilung trifft den nächsten Gegner'],
@@ -104,7 +106,7 @@
     if (q('Ma') && N === 'Schwertregen') { d.cnt += 3; d.seek = 3; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
     if (q('C7') && k === 'normal' && d.arch !== 'hand') d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
-    if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8];
+    if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8]; if (q('Ce') && N === 'Bauchplatscher') d.sx = 'beben';
     if (q('A2')) for (const f of ['heal', 'healPer', 'allyHeal', 'teamHeal']) if (d[f]) d[f] *= 1.2;
     if (q('Aa') && N === 'Sternenregen') { d.cnt += 2; d.seek = 2; } if (q('Ab') && N === 'Feenstaub') d.glitz = true; if (q('Ac') && N === 'Herzschuss') d.sx = 'herz'; if (q('Ad') && N === 'Mondsegen') d.moon = 0.08;
     return d;
@@ -205,6 +207,7 @@
         }
         if (!s || o.xs) return;
         if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 4.05, next: on ? b.seed.next : t + 1 }; }
+        if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && this.rnd() < 0.33) this.burnUp(b, a); // Siedewasser: gewürfelt wie die Typ-Effekte, je Treffer
         if (s.W8 && b.alive && (b.st.slow > t) && this.once(a, 'w8x', b) && this.rnd() < 0.1) this.iceUp(b, 1);
         if (s.Y9 && k === 'psychic' && b.alive && this.once(a, 'y9x', b) && this.rnd() < 0.3) this.pending.push({ sk: 'hall', at: t + 5, a, b, dmg: d * 0.5, def: { n: 'Nachhall', k: 'psychic', tier: 2, arch: 'echo', typeP: 0 } });
         if (s.M6 && D.vt) this.skSteel(a); if (D.first) stun(this, b, 1.5);
@@ -237,6 +240,7 @@
       skArea(a, b, d, p, x, y, n) {
         const t = this.t; if (d.echo && !p.echo) for (let i = 1; i <= d.echo.n; i++) this.pending.push({ ...p, echo: i, at: t + d.echo.gap * i, def: { ...d, echo: null, first: false, r: d.r * d.echo.r, mult: d.mult * d.echo.m } });
         if (d.sx === 'bloom') a.bloomUp = Math.min(0.5, 0.1 * n);
+        if (d.sx === 'beben' && this.rnd() < 0.33) this.pending.push({ sk: 'beben', at: t + 0.15, a, b, def: d }); // Riesiger Bauchplatscher: auch wenn er niemanden trifft
         if (d.glitz) this.skZone(a, { n: d.n, k: 'fairy', tier: 2, arch: 'zone', dustOnly: true, dur: 3, tick: 0.5, mult: 0, vis: 'zScent' }, x, y, d.r);
         if (d.moon && n && a.alive) for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) this.heal(f, Math.round(f.maxHp * d.moon), a, true);
       },
@@ -258,6 +262,9 @@
         if (p.sk === 'hall') { if (b.alive && !b.sh) { this.events.push({ e: 'strike', def: d, vis: 'mindRing', k: 'psychic', x: b.x, y: b.y, r: 14, t, small: true }); this.hitUnit(a, b, p.dmg, d, { small: true, xs: true }); } return; }
         if (p.sk === 'treff') { if (b.alive && !b.sh) this.hitUnit(a, b, a.dmg * (d.mult ?? 1) * p.m, { ...d, sx: null }, { small: true, xs: true, fx: 1 }); return; }
         if (p.sk === 'again') { if (!a.alive || a.sh) return; const g = b && b.alive && !b.sh ? b : this.foesOf(a).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (g) this.skCastX(a, g, { ...d, chargeT: 0 }); return; }
+        if (p.sk === 'beben') { // so stark wie ein selbst eingesetztes Erdbeben, ändert keine Abklingzeit
+          if (!a.alive || a.sh) return; const q = H.scoped({ tier: 4, k: 'fighting', ...atk('fighting', 4) }, 'fighting', a); this.skCastX(a, b, { ...q, mult: q.mult + this.rnd() * (q.multMax - q.mult) }); return;
+        }
         if (p.sk === 'kipp') { // Säule kippt dorthin, wo die meisten Gegner stehen; nur Gegner, 30 % der max. KP
           const o = p.o, i = this.rocks.indexOf(o); if (i < 0) return; this.rocks.splice(i, 1); const len = 38 * 1.3, on = q => this.foesOf(a).filter(f => { const v = (f.x - o.x) * q; return v >= -4 && v <= len && Math.abs(f.y - o.y) <= 14; }), dir = on(1).length >= on(-1).length ? 1 : -1;
           this.events.push({ e: 'treefall', o: { ...o }, dir, t }); for (const f of on(dir)) { this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.3 / (f.elite ? 4 : 1))), 'tree', a); stun(this, f, 0.5); } return;

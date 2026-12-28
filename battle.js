@@ -2635,7 +2635,7 @@
       a.hp = Math.min(a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
   }
-  SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, CHAIN: BONUS_CHAIN }); // Skilltree
+  SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, scoped, CHAIN: BONUS_CHAIN }); // Skilltree
   function simulate(cards, rnd, opts) {
     const s = new Sim(cards, rnd, opts); let n = 0;
     while (!s.done && n++ < 200000) { s.step(0.05); s.events.length = 0; }
