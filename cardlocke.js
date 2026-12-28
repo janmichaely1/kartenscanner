@@ -1280,8 +1280,10 @@
     if ((run.boosts || []).some(b => b.k === 'energy')) { for (const b of run.boosts) if (b.k === 'energy' && ST.TYPES.includes(b.t)) S.f[b.t] = (S.f[b.t] || 0) + 1; run.boosts = run.boosts.filter(b => b.k !== 'energy'); } // Runs von früher: Jede gesammelte Energie wird zu einer freien Wahl
     return S;
   }
-  const skillOpen = (run, t) => ST.open(skillTree(run)[t], skillOf(run).h[t] || []); // aufgedeckt, noch nicht freigeschaltet
-  const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpen(run, t).length); // Zweige, in denen gerade eine Wahl offen ist
+  const skillOpen = (run, t) => ST.open(skillTree(run), skillOf(run).h, t); // aufgedeckt, noch nicht freigeschaltet
+  const skillOpts = (run, t) => ST.options(skillTree(run), skillOf(run).h, t); // was eine Energie des Typs t freischalten kann: [Zweig, Nummer], mit Mutationen auch im Nachbarzweig
+  const skillPay = (run, t, i) => ST.pays(skillTree(run), t, i).filter(x => skillOf(run).f[x] > 0); // mit welchen vorhandenen Energien man diesen Skill bezahlen kann
+  const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpts(run, t).length); // Energien, für die gerade eine Wahl offen ist
   const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
   const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
   function energyType(run, rnd) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
@@ -1297,9 +1299,9 @@
     while (out.length < 3) out.unshift(energyType(run, rnd) || 'Colorless');
     return e.ens = out;
   }
-  function unlockSkill(run, t, i) {
-    const S = skillOf(run); if (!(S.f[t] > 0) || !skillOpen(run, t).includes(i)) return false;
-    (S.h[t] = S.h[t] || []).push(i); if (!--S.f[t]) delete S.f[t]; return true;
+  function unlockSkill(run, t, i, mit = skillPay(run, t, i)[0]) { // mit: welche Energie bezahlt (bei Mutationen gehen zwei), sonst zuerst die des eigenen Zweigs
+    const S = skillOf(run); if (!skillPay(run, t, i).includes(mit) || !skillOpen(run, t).includes(i)) return false;
+    (S.h[t] = S.h[t] || []).push(i); if (!--S.f[mit]) delete S.f[mit]; return true;
   }
   // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige
   function skillsFor(run, c, P) {
@@ -1342,7 +1344,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, skillOpen, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, useStone, randomMove, learn

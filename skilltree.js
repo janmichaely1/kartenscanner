@@ -24,10 +24,28 @@
     }
     return N;
   }
-  const build = seed => Object.fromEntries(TYPES.map(t => [t, branch(t, seed)]));
+  // Mutation: Selten führt von einem Skill der Ebene 3 ein Strang zu einem besonderen Skill der Ebene 4 im Zweig nebenan. Der hat dann zwei Ursprünge:
+  // aufgedeckt über jeden der beiden, freizuschalten mit jeder der beiden Energien. m am Ausgangspunkt: [Typ, Nummer] des Ziels, q am Ziel: [Typ, Nummer] des Ausgangspunkts
+  const MUT_P = 0.5;
+  function mutate(tree, seed) {
+    const R = rng(seed + 424243), reihe = N => { const O = []; (function go(i) { O.push(i); N[i].k.forEach(go); })(0); return O; }, eine = L => L[Math.floor(R() * L.length)];
+    TYPES.forEach((a, x) => {
+      const b = TYPES[(x + 1) % TYPES.length], hin = R() < 0.5, los = R() < MUT_P; if (!los) return;
+      // nur vom Rand zum Rand, damit der Strang nicht quer über die Zweige läuft
+      const am = (t, l, letzte, n) => { const L = reihe(tree[t]).filter(i => tree[t][i].l === l); return letzte ? L.slice(-n) : L.slice(0, n); };
+      const [v, z] = hin ? [a, b] : [b, a], S = am(v, 3, hin, 4).filter(i => tree[v][i].k.length === 2 && !tree[v][i].m), Z = am(z, 4, !hin, 6).filter(i => SK.LIST[tree[z][i].s] && !tree[z][i].q);
+      if (!S.length || !Z.length) return; const i = eine(S), j = eine(Z); tree[v][i].m = [z, j]; tree[z][j].q = [v, i];
+    });
+    return tree;
+  }
+  const build = seed => mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed);
   // have = { Typ: [Nummern der freigeschalteten Skills] }
-  const open = (N, L) => N.map((n, i) => i).filter(i => !L.includes(i) && (N[i].p < 0 || L.includes(N[i].p))); // aufgedeckt, noch grau
+  const hat = (have, t, i) => (have[t] || []).includes(i);
+  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
+  const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
+  // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
+  const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
   const info = k => SK.STD[k] || SK.LIST[k];
-  const api = { TYPES, AB4, branch, build, open, info, rng };
+  const api = { TYPES, AB4, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);

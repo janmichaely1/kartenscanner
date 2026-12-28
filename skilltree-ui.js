@@ -29,23 +29,26 @@
   const GAP = 92, ENG = 0.475; // Mindestabstand der Kugeln · Winkel für eine Energie ohne Skills
   function place(tree, have) {
     const out = {}, V = {}, W = {}; let frei = TAU, sum = 0;
-    for (const t of T.TYPES) { const H = have[t] || []; V[t] = new Set([...H, ...T.open(tree[t], H)]); const lv = [0, 0, 0, 0, 0, 0]; for (const i of V[t]) lv[tree[t][i].l]++; W[t] = H.length ? Math.sqrt(Math.max(...lv.slice(2), 1)) : 0; frei -= ENG; sum += W[t]; }
+    for (const t of T.TYPES) { const H = have[t] || []; V[t] = new Set([...H, ...T.open(tree, have, t)]); const lv = [0, 0, 0, 0, 0, 0]; for (const i of V[t]) lv[tree[t][i].l]++; W[t] = H.length ? Math.sqrt(Math.max(...lv.slice(2), 1)) : 0; frei -= ENG; sum += W[t]; }
     const wid = t => ENG + (sum ? Math.min(1.35, Math.max(0, frei) * W[t] / sum) : Math.max(0, frei) / 11), rest = TAU - T.TYPES.reduce((a, t) => a + wid(t), 0);
-    let a0 = -Math.PI / 2 - wid('Fire') / 2;
-    for (const t of T.TYPES) {
-      const N = tree[t], w = wid(t), mid = a0 + w / 2, X = [], P = []; a0 += w + rest / 11; let k = 0;
-      (function go(i) { const c = N[i].k.filter(j => V[t].has(j)); if (!c.length) { X[i] = k; k += 1; return; } c.forEach(go); X[i] = c.reduce((a, j) => a + X[j], 0) / c.length; })(0);
+    // Ein Skill, der bisher nur über eine Mutation aufgedeckt ist, hat noch keinen Ast zur Mitte: Er steht weiter außen als sein Ausgangspunkt (r4)
+    function lege(t, w, mid, r4) {
+      const N = tree[t], X = [], P = [], zeigt = i => V[t].has(i) || N[i].k.some(zeigt); let k = 0;
+      (function go(i) { const c = N[i].k.filter(zeigt); if (!c.length) { X[i] = k; k += 1; return; } c.forEach(go); X[i] = c.reduce((a, j) => a + X[j], 0) / c.length; })(0);
       const byL = [[], [], [], [], [], []]; for (const i of V[t]) byL[N[i].l].push(i); let ro = 0; const m = Math.max(1, k - 1), sp = Math.min(w * 0.88, 0.42 + k * 0.2);
       for (let l = 1; l <= 5; l++) {
-        const L = byL[l].sort((a, b) => X[a] - X[b]), n = L.length; if (!n) break; if (l === 1) { P[0] = { x: Math.cos(mid) * RAD, y: Math.sin(mid) * RAD, a: mid }; ro = RAD; continue; }
+        const L = byL[l].sort((a, b) => X[a] - X[b]), n = L.length; if (!n) { ro += 165; continue; } if (l === 1) { P[0] = { x: Math.cos(mid) * RAD, y: Math.sin(mid) * RAD, a: mid }; ro = RAD; continue; }
         // Volle Ebenen stehen versetzt in zwei Reihen. Der Ring rückt so weit nach außen, dass alle nebeneinander passen, dann werden zu nahe Nachbarn auseinandergeschoben
-        const zz = n > 4 ? 36 : 0, gap = zz ? 64 : GAP, r = Math.max(ro + 165 + zz, ((n - 1) * gap + 80) / w), d = gap / r, A = L.map(i => (X[i] / m - 0.5) * sp), soll = A.reduce((a, b) => a + b, 0) / n;
+        const zz = n > 4 ? 36 : 0, gap = zz ? 64 : GAP, r = Math.max(ro + 165 + zz, ((n - 1) * gap + 80) / w, l === 4 ? r4 + zz : 0), d = gap / r, A = L.map(i => k > 1 ? (X[i] / m - 0.5) * sp : 0), soll = A.reduce((a, b) => a + b, 0) / n;
         for (let q = 1; q < n; q++) A[q] = Math.max(A[q], A[q - 1] + d); const lim = w / 2 - 40 / r; if (A[n - 1] - A[0] > 2 * lim) A.forEach((_, q) => { A[q] = lim * (2 * q / (n - 1) - 1); }); // passt gerade so: gleichmäßig verteilen
         const ist = A.reduce((a, b) => a + b, 0) / n, sh = klemm(soll - ist, -lim - A[0], lim - A[n - 1]); // bleibt im eigenen Bereich
         L.forEach((i, q) => { const R = T.rng(i * 97 + 5), a = mid + A[q] + sh, e = r + (zz ? (q % 2 ? zz : -zz) : (R() - 0.5) * 30); P[i] = { x: Math.cos(a) * e, y: Math.sin(a) * e, a }; }); ro = r + zz;
       }
-      out[t] = P;
+      return P;
     }
+    let a0 = -Math.PI / 2 - wid('Fire') / 2; const wo = {};
+    for (const t of T.TYPES) { const w = wid(t); wo[t] = [w, a0 + w / 2]; out[t] = lege(t, ...wo[t], 0); a0 += w + rest / 11; }
+    for (const t of T.TYPES) { let r4 = 0; for (const i of V[t]) { const { p, q } = tree[t][i]; if (q && !T.hat(have, t, p) && out[q[0]][q[1]]) r4 = Math.max(r4, Math.hypot(out[q[0]][q[1]].x, out[q[0]][q[1]].y) + 165); } if (r4) out[t] = lege(t, ...wo[t], r4); }
     return out;
   }
 
@@ -86,6 +89,19 @@
   }
   function twig(g, a, b, c, z) { const P = curve(a, b, 1, 1); g.lineWidth = Math.max(2.4, 1.1 / z); g.lineCap = 'round'; const q = g.createLinearGradient(a.x, a.y, b.x, b.y); q.addColorStop(0, hex(c[0], 0.75)); q.addColorStop(1, hex(mix(c[0], '#8a90a8', 0.6), 0.5)); g.strokeStyle = q; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
 
+  // Mutationsstrang: Doppelhelix in den Farben beider Energien. Läuft zwischen Ebene 3 und 4 entlang, nicht quer durch die Kugeln
+  function strang(g, a, b, ca, cb, on, z, t, grow) {
+    const ra = Math.hypot(a.x, a.y), rb = Math.hypot(b.x, b.y), wa = Math.atan2(a.y, a.x), dw = Math.atan2(Math.sin(Math.atan2(b.y, b.x) - wa), Math.cos(Math.atan2(b.y, b.x) - wa)), weich = x => x * x * (3 - 2 * x), P = [], n = 90; let len = 0;
+    for (let i = 0; i <= n; i++) { const s = i / n, e = weich(klemm((s - 0.1) / 0.8, 0, 1)), m = ra + 74 + (rb - 74 - ra - 74) * e, u = weich(klemm(s / 0.24, 0, 1)), v = weich(klemm((s - 0.76) / 0.24, 0, 1)), r = (ra + (m - ra) * u) * (1 - v) + rb * v, w = wa + dw * e, p = { x: Math.cos(w) * r, y: Math.sin(w) * r }; if (i) len += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y); p.l = len; P.push(p); }
+    const Q = P.slice(0, Math.max(2, Math.ceil(P.length * grow))), LA = [], LB = [], dick = Math.max(on ? 5 : 2.6, 1.3 / z), h = Math.max(on ? 11 : 8, 3.2 / z);
+    Q.forEach((p, i) => { const c = P[Math.max(0, i - 1)], d = P[Math.min(n, i + 1)], l = Math.hypot(d.x - c.x, d.y - c.y) || 1, k = Math.sin(p.l * 0.062 - (on ? t * 1.6 : 0)) * h, x = -(d.y - c.y) / l * k, y = (d.x - c.x) / l * k; LA.push([p.x + x, p.y + y]); LB.push([p.x - x, p.y - y]); });
+    const zug = L => { g.beginPath(); L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); }; g.save(); g.lineCap = g.lineJoin = 'round';
+    if (on) { g.globalCompositeOperation = 'lighter'; for (const [k, o] of [[44, 0.06], [28, 0.1]]) { g.lineWidth = k; const q = g.createLinearGradient(a.x, a.y, b.x, b.y); q.addColorStop(0, hex(ca[0], o)); q.addColorStop(1, hex(cb[0], o)); g.strokeStyle = q; zug(Q.map(p => [p.x, p.y])); } g.globalCompositeOperation = 'source-over'; }
+    g.lineWidth = dick * 0.5; for (let i = 2; i < Q.length; i += 3) { const q = g.createLinearGradient(...LA[i], ...LB[i]); q.addColorStop(0, hex(ca[1], on ? 0.75 : 0.4)); q.addColorStop(1, hex(cb[1], on ? 0.75 : 0.4)); g.strokeStyle = q; g.beginPath(); g.moveTo(...LA[i]); g.lineTo(...LB[i]); g.stroke(); }
+    for (const [L, c] of [[LB, cb], [LA, ca]]) { if (on) { g.lineWidth = dick + 3; g.strokeStyle = '#070812'; zug(L); } g.lineWidth = dick; g.strokeStyle = on ? c[0] : hex(mix(c[0], '#8a90a8', 0.35), 0.8); zug(L); if (on) { g.lineWidth = dick * 0.35; g.strokeStyle = c[1]; zug(L); } }
+    g.restore();
+  }
+
   // ---------- Kugeln ----------
   function poly(g, x, y, r, n, w) { g.beginPath(); for (let i = 0; i < n; i++) { const a = w + i / n * TAU; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); }
   const art = s => s[0] === 'S' ? 'std' : T.info(s).at ? 'atk' : 'typ';
@@ -96,6 +112,9 @@
   function gloss(g, x, y, r, a) { g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.beginPath(); g.ellipse(x - r * 0.28, y - r * 0.5, r * 0.42, r * 0.2, -0.5, 0, TAU); g.fill(); }
   function halo(g, x, y, r, c, o) { g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(x, y, r * 0.5, x, y, r); q.addColorStop(0, hex(c, o)); q.addColorStop(1, hex(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
   const rad = (n, z) => n.l === 1 ? Math.max(SIZE[1], Math.min(50, 14 / z)) : Math.max(SIZE[n.l], Math.min(35, 7.6 / z)); // Kugelgröße im Baum: weit herausgezoomt etwas größer, damit man sie noch erkennt
+  function ring2(g, x, y, r, n, ty, on, t) { // Mutation: Ring aus den Farben beider Energien
+    g.save(); g.translate(x, y); g.rotate(t * 0.5); g.lineCap = 'round'; g.globalAlpha *= on ? 1 : 0.8; [ty, n.q[0]].forEach((c, i) => { const a = i * Math.PI; for (const [w, f] of [[0.2, '#070812'], [0.11, on ? COL[c][0] : mix(COL[c][0], '#666d8c', 0.25)]]) { g.lineWidth = r * w; g.strokeStyle = f; g.beginPath(); g.arc(0, 0, r * 1.42, a + 0.22, a + Math.PI - 0.22); g.stroke(); } g.fillStyle = COL[c][1]; g.beginPath(); g.arc(Math.cos(a) * r * 1.42, Math.sin(a) * r * 1.42, r * 0.1, 0, TAU); g.fill(); }); g.restore();
+  }
   const haloS = {}, sprites = new Map();
   function haloPic(c) { if (haloS[c]) return haloS[c]; const q = haloS[c] = document.createElement('canvas'); q.width = q.height = 64; halo(q.getContext('2d'), 32, 32, 32, c, 1); return q; }
   // Jede Kugel wird je Größe einmal gemalt und dann nur noch kopiert
@@ -104,8 +123,8 @@
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = on ? root1 ? 0.55 : 0.42 : 0.2 + 0.2 * puls; g.drawImage(haloPic(c[0]), x - hr, y - hr, hr * 2, hr * 2); g.restore();
     const q = Math.max(8, Math.pow(1.22, Math.ceil(Math.log(px) / Math.log(1.22)))), key = [ty, root1 ? 0 : n.s, on ? 1 : 0, Math.round(q)].join(); let im = sprites.get(key);
     if (!im) { if (sprites.size > 420) sprites.clear(); im = document.createElement('canvas'); im.width = im.height = Math.ceil(q * 3.1); const G2 = im.getContext('2d'); G2.translate(im.width / 2, im.height / 2); const k = q / SIZE[n.l]; G2.scale(k, k); ball(G2, n, ty, on, SIZE[n.l], q); sprites.set(key, im); }
-    const w = im.width / q * r; g.drawImage(im, x - w / 2, y - w / 2, w, w);
-    if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.4 / z; g.setLineDash([10 / z, 6 / z]); g.lineDashOffset = -t * 18 / z; g.beginPath(); g.arc(x, y, r * 1.62, 0, TAU); g.stroke(); g.setLineDash([]); }
+    if (n.q) ring2(g, x, y, r, n, ty, on, t); const w = im.width / q * r; g.drawImage(im, x - w / 2, y - w / 2, w, w);
+    if (sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.4 / z; g.setLineDash([10 / z, 6 / z]); g.lineDashOffset = -t * 18 / z; g.beginPath(); g.arc(x, y, r * (n.q ? 1.75 : 1.62), 0, TAU); g.stroke(); g.setLineDash([]); }
   }
   function ball(g, n, ty, on, r, px) { // px: Radius in Bildpunkten, ganz klein ohne Symbol
     const c = COL[ty], root1 = n.l === 1, x = 0, y = 0, a = root1 ? 'std' : art(n.s);
@@ -153,23 +172,25 @@
   function draw(g, w, h, st, v, o = {}) {
     const t = o.t || 0; g.save(); sky(g, w, h, v, st, t); g.translate(w / 2, h / 2); g.scale(v.z, v.z); g.translate(-v.x, -v.y);
     const O = { x: 0, y: 0 }, all = [], W = w / 2 / v.z + 90, H2 = h / 2 / v.z + 90, da = (a, b) => Math.min(a.x, b.x) < v.x + W && Math.max(a.x, b.x) > v.x - W && Math.min(a.y, b.y) < v.y + H2 && Math.max(a.y, b.y) > v.y - H2;
-    const von = (ty, i) => st.tree[ty][i].p < 0 ? O : st.pos[ty][st.tree[ty][i].p], q = o.neu == null ? 1 : o.neu, frisch = (ty, i) => q < 1 && o.neuK && o.neuK.has(ty + i);
-    for (const ty of T.TYPES) { const N = st.tree[ty], P = st.pos[ty], H = st.have[ty] || []; for (const i of T.open(N, H)) { const a = von(ty, i), b = P[i]; if (!da(a, b)) continue; const f = frisch(ty, i); if (f && q <= 0) continue; if (f) { g.save(); g.globalAlpha = q; } twig(g, a, f ? { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q } : b, COL[ty], v.z); if (f) g.restore(); all.push([ty, i, false]); } for (const i of H) if (da(von(ty, i), P[i])) all.push([ty, i, true]); }
-    for (const l of [5, 4, 3, 2, 1]) for (const [ty, i, on] of all) if (on && st.tree[ty][i].l === l) bough(g, von(ty, i), st.pos[ty][i], l, COL[ty], v.z, t, o.fx && o.fx.ty === ty && o.fx.i === i ? Math.min(1, o.fx.p * 3) : 1);
+    const ast = (ty, i) => st.tree[ty][i].p < 0 || T.hat(st.have, ty, st.tree[ty][i].p), von = (ty, i) => { const n = st.tree[ty][i]; return n.p < 0 ? O : ast(ty, i) || !n.q ? st.pos[ty][n.p] : st.pos[n.q[0]][n.q[1]]; }, q = o.neu == null ? 1 : o.neu, frisch = (ty, i) => q < 1 && o.neuK && o.neuK.has(ty + i);
+    for (const ty of T.TYPES) { const P = st.pos[ty], H = st.have[ty] || []; for (const i of T.open(st.tree, st.have, ty)) { const a = von(ty, i), b = P[i]; if (!da(a, b)) continue; const f = frisch(ty, i); if (f && q <= 0) continue; if (f) { g.save(); g.globalAlpha = q; } if (ast(ty, i)) twig(g, a, f ? { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q } : b, COL[ty], v.z); if (f) g.restore(); all.push([ty, i, false]); } for (const i of H) if (da(von(ty, i), P[i])) all.push([ty, i, true]); }
+    for (const l of [5, 4, 3, 2, 1]) for (const [ty, i, on] of all) if (on && st.tree[ty][i].l === l && ast(ty, i)) bough(g, von(ty, i), st.pos[ty][i], l, COL[ty], v.z, t, o.fx && o.fx.ty === ty && o.fx.i === i ? Math.min(1, o.fx.p * 3) : 1);
+    for (const [ty, i, on] of all) { const m = st.tree[ty][i].q; if (!m || !T.hat(st.have, ...m)) continue; const a = st.pos[m[0]][m[1]], b = st.pos[ty][i], ist = (x, y) => o.fx && o.fx.ty === x && o.fx.i === y, k = [g, a, b, COL[m[0]], COL[ty]]; // Mutationsstränge
+      const neu = ist(...m) ? q : 1; if (neu <= 0) continue; if (!on || ist(ty, i)) strang(...k, false, v.z, t, neu); if (on) strang(...k, true, v.z, t, ist(ty, i) ? Math.min(1, o.fx.p * 3) : neu); }
     if (da(O, O)) heart(g, v.z, t);
     for (const on of [false, true]) for (const [ty, i, x] of all) if (x === on) { let p = st.pos[ty][i]; if (!da(p, p)) continue; const f = frisch(ty, i); if (f) { const a = von(ty, i); g.save(); g.globalAlpha = q; p = { x: a.x + (p.x - a.x) * q, y: a.y + (p.y - a.y) * q, a: p.a }; } node(g, p, st.tree[ty][i], ty, on, v.z, t, o.sel && o.sel[0] === ty && o.sel[1] === i); if (f) g.restore(); }
-    if (o.fx) { const p = st.pos[o.fx.ty][o.fx.i], n = st.tree[o.fx.ty][o.fx.i], z = 1 + 0.35 * Math.sin(Math.PI * Math.min(1, o.fx.p * 2.6)); burst(g, o.fx.ty, p.x, p.y, rad(n, v.z) * 1.12, o.fx.p); g.save(); g.translate(p.x, p.y); g.scale(z, z); node(g, { x: 0, y: 0, a: p.a }, n, o.fx.ty, true, v.z, t); g.restore(); }
+    if (o.fx) { const p = st.pos[o.fx.ty][o.fx.i], n = st.tree[o.fx.ty][o.fx.i], z = 1 + 0.35 * Math.sin(Math.PI * Math.min(1, o.fx.p * 2.6)); burst(g, o.fx.ty, p.x, p.y, rad(n, v.z) * 1.12, o.fx.p); if (n.q && o.fx.p > 0.12) burst(g, n.q[0], p.x, p.y, rad(n, v.z) * 1.5, (o.fx.p - 0.12) / 0.88); g.save(); g.translate(p.x, p.y); g.scale(z, z); node(g, { x: 0, y: 0, a: p.a }, n, o.fx.ty, true, v.z, t); g.restore(); }
     g.restore();
   }
   // Ansicht, in die alles Sichtbare passt (oder ein einzelner Zweig). rand: [oben, rechts, unten, links] in Bildpunkten, den die Oberfläche verdeckt
   function fit(st, w, h, ty, pad = 60, rand = [0, 0, 0, 0], max = 1.1) {
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const put = p => { a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); }; if (!ty) put({ x: 0, y: 0 });
-    for (const q of ty ? [ty] : T.TYPES) { const H = st.have[q] || []; for (const i of [...H, ...T.open(st.tree[q], H)]) put(st.pos[q][i]); }
+    for (const q of ty ? [ty] : T.TYPES) { const H = st.have[q] || []; for (const i of [...H, ...T.open(st.tree, st.have, q)]) put(st.pos[q][i]); }
     const [o, r, u, l] = rand, z = Math.min(max, (w - l - r) / (b - a + pad * 2), (h - o - u) / (d - c + pad * 2)); return { x: (a + b) / 2 + (r - l) / 2 / z, y: (c + d) / 2 + (u - o) / 2 / z, z };
   }
 
   // ---------- Bedienung ----------
-  // open(el, o): Baum im Element el zeigen. o: tree, have() und frei() (Stand des Runs), an (Typ, auf den gleich gezoomt wird), de (Typnamen), wer(skill, typ) → [Text, trifft zu], nimm(typ, nr) → true, zu(), ruhig (Bewegung reduzieren)
+  // open(el, o): Baum im Element el zeigen. o: tree, have() und frei() (Stand des Runs), an (Typ, auf den gleich gezoomt wird), de (Typnamen), wer(skill, typ) → [Text, trifft zu], geht(typ, nr) → Energien, mit denen man ihn gerade bezahlen kann, nimm(typ, nr, energie) → true, zu(), ruhig (Bewegung reduzieren)
   let A = null; const X = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', esc = x => String(x).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), ZMIN = 0.12, ZMAX = 2.4, FXT = 1.5, NEUT = 0.75;
   function open(el, o) {
     close(true); el.hidden = false; el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="stT"><div><b>Skilltree</b><small aria-live="polite"></small></div><button class="stX" data-st="x" aria-label="Skilltree schließen">' + X('M6 6l12 12M18 6L6 18') + '</button></div><div class="stZ"><button data-st="+" aria-label="Vergrößern">' + X('M12 5v14M5 12h14') + '</button><button data-st="-" aria-label="Verkleinern">' + X('M5 12h14') + '</button><button data-st="0" aria-label="Alles zeigen">' + X('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '</button></div><div class="stU"><div class="stK" hidden></div><div class="stL" role="group" aria-label="Zweige"></div></div><div class="stS"></div>';
@@ -188,36 +209,36 @@
   function kopf(txt) { const S = A, f = S.o.frei(), n = Object.values(S.st.have).reduce((a, l) => a + l.length, 0), z = t => S.o.zahl(t); S.el.querySelector('small').textContent = txt || (f.length ? f.length === 1 ? (z(f[0]) > 1 ? S.o.de[f[0]] + ': Wähle ' + z(f[0]) + ' Skills' : S.o.wort[f[0]] + '-Energie: Wähle einen Skill') : 'Wähle Skills: ' + f.map(t => S.o.de[t]).join(', ') : n ? n + (n === 1 ? ' Skill' : ' Skills') + ' freigeschaltet' : 'Sammle Energien, um Skills freizuschalten'); }
   function leiste() { const S = A, f = S.o.frei(); S.el.querySelector('.stL').innerHTML = T.TYPES.map(t => { const n = (S.st.have[t] || []).length; return '<button data-zw="' + t + '" class="' + (n || f.includes(t) ? '' : 'aus') + (S.an === t ? ' an' : '') + (f.includes(t) ? ' frei' : '') + '" aria-label="' + S.o.de[t] + ', ' + n + (n === 1 ? ' Skill' : ' Skills') + (f.includes(t) ? ', Wahl offen' : '') + '">' + root.ClArt.energy(t) + (n ? '<i>' + n + '</i>' : '') + '</button>'; }).join(''); vorlesen(); }
   function vorlesen() { // Auswahl auch per Tastatur und Vorleseprogramm: die aufgedeckten Skills als unsichtbare Knöpfe
-    const S = A, L = S.o.frei(); S.el.querySelector('.stS').innerHTML = (L.length ? L : S.an ? [S.an] : []).map(t => T.open(S.st.tree[t], S.st.have[t] || []).map(i => '<button data-sk="' + t + ':' + i + '">' + S.o.de[t] + ', Ebene ' + S.st.tree[t][i].l + ': ' + esc(T.info(S.st.tree[t][i].s).d) + '</button>').join('')).join('');
+    const S = A, L = S.o.frei(); S.el.querySelector('.stS').innerHTML = [...new Set((L.length ? L.flatMap(e => T.options(S.st.tree, S.st.have, e)) : S.an ? T.open(S.st.tree, S.st.have, S.an).map(i => [S.an, i]) : []).map(x => x.join(':')))].map(x => { const [t, i] = x.split(':'), n = S.st.tree[t][i]; return '<button data-sk="' + x + '">' + S.o.de[t] + ', Ebene ' + n.l + (n.q ? ', Mutation' : '') + ': ' + esc(T.info(n.s).d) + '</button>'; }).join('');
   }
   function karte(fertig) { // Infokarte unten: Skill, für wen er wirkt, Freischalten
     const S = A, k = S.el.querySelector('.stK'); if (!S.sel) { k.hidden = true; k.innerHTML = ''; return; }
-    const [t, i] = S.sel, n = S.st.tree[t][i], f = T.info(n.s), on = (S.st.have[t] || []).includes(i), frei = S.o.frei().includes(t), [wer, ja] = S.o.wer(n.s, t);
+    const [t, i] = S.sel, n = S.st.tree[t][i], f = T.info(n.s), on = T.hat(S.st.have, t, i), geht = S.o.geht(t, i), [wer, ja] = S.o.wer(n.s, t);
     k.hidden = false; k.style.setProperty('--c', COL[t][0]); k.style.setProperty('--h', mix(COL[t][0], '#ffffff', 0.28));
-    k.innerHTML = '<div class="stI"><canvas width="132" height="132"></canvas><div><p>' + esc(f.d) + '</p><small>' + S.o.de[t] + ', Ebene ' + n.l + (on ? ' · <b>Freigeschaltet</b>' : '') + '</small><small class="' + (ja ? 'ja' : '') + '">' + esc(wer) + '</small></div></div>' + (fertig ? '<button class="stGo" data-st="weiter">Weiter</button>' : on ? '' : frei ? '<button class="stGo" id="sktGo" data-st="go">' + root.ClArt.energy(t) + 'Freischalten</button>' : '<p class="stNo">Dafür brauchst du eine ' + S.o.wort[t] + '-Energie.</p>');
-    const g = k.querySelector('canvas').getContext('2d'); g.translate(66, 66); const m = 40 / SIZE[n.l]; g.scale(m, m); ball(g, n, t, on, SIZE[n.l], 40);
+    k.innerHTML = '<div class="stI"><canvas width="132" height="132"></canvas><div><p>' + esc(f.d) + '</p><small>' + S.o.de[t] + ', Ebene ' + n.l + (on ? ' · <b>Freigeschaltet</b>' : '') + '</small>' + (n.q ? '<small class="mu">Mutation aus ' + S.o.de[t] + ' und ' + S.o.de[n.q[0]] + '</small>' : '') + '<small class="' + (ja ? 'ja' : '') + '">' + esc(wer) + '</small></div></div>' + (fertig ? '<button class="stGo" data-st="weiter">Weiter</button>' : on ? '' : geht.length ? '<div class="stGos">' + geht.map((e, k) => '<button class="stGo"' + (k ? '' : ' id="sktGo"') + ' data-st="go" data-mit="' + e + '">' + root.ClArt.energy(e) + (geht.length > 1 ? '<span><i>Mit </i>' + S.o.de[e] + '</span>' : 'Freischalten') + '</button>').join('') + '</div>' : '<p class="stNo">Dafür brauchst du eine ' + T.pays(S.st.tree, t, i).map(e => S.o.wort[e] + '-').join(' oder ').replace(/-$/, '') + '-Energie.</p>');
+    const g = k.querySelector('canvas').getContext('2d'); g.translate(66, 66); const m = 40 / SIZE[n.l]; g.scale(m, m); if (n.q) ring2(g, 0, 0, SIZE[n.l], n, t, on, 0.6); ball(g, n, t, on, SIZE[n.l], 40);
   }
   function waehle(t, i, ohneFahrt) {
     const S = A; S.sel = [t, i]; S.an = t; S.el.querySelectorAll('[data-zw]').forEach(b => b.classList.toggle('an', b.dataset.zw === t)); karte(); kopf(); S.dirty = true; if (ohneFahrt) return;
     const p = S.st.pos[t][i], v = S.ziel ? S.ziel.b : S.v, [o, r, u, l] = raender(), z = v.z < 0.55 ? 0.8 : v.z, x = S.w / 2 + (p.x - v.x) * z, y = S.h / 2 + (p.y - v.y) * z, m = 46; // nur fahren, wenn der Skill zu klein oder verdeckt ist
     if (z !== v.z || x < l + m || x > S.w - r - m || y < o + m || y > S.h - u - m) { S.beruehrt = true; fahr({ x: p.x + (r - l) / 2 / z, y: p.y + (u - o) / 2 / z, z }, 420); }
   }
-  function frei() {
-    const S = A, [t, i] = S.sel || []; if (t == null || S.fx || !S.o.nimm(t, i)) return;
-    const alt = S.st.pos, vor = new Set(T.TYPES.flatMap(q => [...(S.st.have[q] || []), ...T.open(S.st.tree[q], S.st.have[q] || [])].map(j => q + j)));
-    S.st = { tree: S.st.tree, have: S.o.have(), pos: null }; const neu = place(S.st.tree, S.st.have); S.st.pos = neu; S.neuK = new Set(); T.open(S.st.tree[t], S.st.have[t]).forEach(j => { if (!vor.has(t + j)) S.neuK.add(t + j); });
+  function frei(mit) {
+    const S = A, [t, i] = S.sel || []; if (t == null || S.fx || !S.o.nimm(t, i, mit)) return;
+    const alt = S.st.pos, vor = new Set(T.TYPES.flatMap(q => [...(S.st.have[q] || []), ...T.open(S.st.tree, S.st.have, q)].map(j => q + j)));
+    S.st = { tree: S.st.tree, have: S.o.have(), pos: null }; const neu = place(S.st.tree, S.st.have); S.st.pos = neu; S.neuK = new Set(); const frisch = []; for (const q of T.TYPES) for (const j of T.open(S.st.tree, S.st.have, q)) if (!vor.has(q + j)) { S.neuK.add(q + j); frisch.push([q, j]); }
     if (!S.o.ruhig) { S.von = {}; for (const q of T.TYPES) S.von[q] = neu[q].map((p, j) => alt[q][j] || p); S.st.pos = S.von; S.nach = neu; S.fx = { ty: t, i, t: performance.now() }; } else S.neuK = null;
-    const n = S.st.tree[t][i].k.length; kopf(n ? n + (n === 1 ? ' neuer Skill' : ' neue Skills') + ' aufgedeckt' : 'Ende des Astes erreicht'); leiste(); const L = S.o.frei(); karte(true); if (L.length) { S.el.querySelector('[data-st="weiter"]').textContent = 'Nächsten Skill wählen'; }
+    const n = frisch.length, mu = frisch.find(([q]) => q !== t); kopf(mu ? 'Mutation entdeckt: Strang zu ' + S.o.de[mu[0]] : n ? n + (n === 1 ? ' neuer Skill' : ' neue Skills') + ' aufgedeckt' : 'Ende des Astes erreicht'); leiste(); const L = S.o.frei(); karte(true); if (L.length) { S.el.querySelector('[data-st="weiter"]').textContent = 'Nächsten Skill wählen'; }
     try { navigator.vibrate && navigator.vibrate([18, 40, 60]); } catch (e) { }
     // Blick so, dass der neue Skill und alles frisch Aufgedeckte zu sehen sind
-    const P = [neu[t][i], ...[...S.neuK || []].map(q => neu[t][+q.slice(t.length)])], a = Math.min(...P.map(p => p.x)), b = Math.max(...P.map(p => p.x)), c = Math.min(...P.map(p => p.y)), d = Math.max(...P.map(p => p.y)), [ro, rr, ru, rl] = raender(), z = klemm(Math.min((S.w - rl - rr) / (b - a + 170), (S.h - ro - ru) / (d - c + 190)), 0.4, 1);
+    const P = [neu[t][i], ...frisch.map(([q, j]) => neu[q][j])], a = Math.min(...P.map(p => p.x)), b = Math.max(...P.map(p => p.x)), c = Math.min(...P.map(p => p.y)), d = Math.max(...P.map(p => p.y)), [ro, rr, ru, rl] = raender(), z = klemm(Math.min((S.w - rl - rr) / (b - a + 170), (S.h - ro - ru) / (d - c + 190)), 0.4, 1);
     S.beruehrt = true; fahr({ x: (a + b) / 2 + (rr - rl) / 2 / z, y: (c + d) / 2 + (ru - ro) / 2 / z, z }, 800); S.sel = null; S.fertig = [t, i];
   }
   function klick(e) {
     e.stopPropagation(); const S = A, b = e.target.closest('button'); if (!S || !b) return; const d = b.dataset;
     if (d.st === 'x') return close(); if (d.st === '+') return zoom(1.5, S.w / 2, S.h / 2, 220); if (d.st === '-') return zoom(1 / 1.5, S.w / 2, S.h / 2, 220);
     if (d.st === '0') { S.sel = null; karte(); S.an = null; S.beruehrt = false; S.el.querySelectorAll('.an').forEach(x => x.classList.remove('an')); return fahr(blick(null), 520); }
-    if (d.st === 'go') return frei(); if (d.st === 'weiter') { const L = S.o.frei(); if (!L.length) return close(); S.sel = null; karte(); kopf(); S.an = L[0]; leiste(); S.beruehrt = false; return fahr(blick(L[0]), 520); }
+    if (d.st === 'go') return frei(d.mit); if (d.st === 'weiter') { const L = S.o.frei(); if (!L.length) return close(); S.sel = null; karte(); kopf(); S.an = L[0]; leiste(); S.beruehrt = false; return fahr(blick(L[0]), 520); }
     if (d.sk) { const [t, i] = d.sk.split(':'); return waehle(t, +i); }
     if (d.zw) { S.sel = null; S.an = d.zw; karte(); kopf(); S.beruehrt = false; S.el.querySelectorAll('[data-zw]').forEach(x => x.classList.toggle('an', x === b)); vorlesen(); return fahr(blick(d.zw), 520); }
   }
@@ -236,7 +257,7 @@
     const S = A; if (!S || !S.pt.delete(e.pointerId)) return; const T0 = S.tipp, n = performance.now(); if (S.pt.size) { S.tipp = null; S.vx = S.vy = 0; return; }
     if (n - (S.zt || 0) > 70 || S.o.ruhig) S.vx = S.vy = 0; S.tipp = null; if (!T0 || T0.weg >= 7 || e.type !== 'pointerup' || S.fx) return; S.vx = S.vy = 0;
     const p = ort(e), wx = S.v.x + (p.x - S.w / 2) / S.v.z, wy = S.v.y + (p.y - S.h / 2) / S.v.z; let best = null, bd = 1e9;
-    for (const t of T.TYPES) { const N = S.st.tree[t], H = S.st.have[t] || []; for (const i of [...H, ...T.open(N, H)]) { const q = S.st.pos[t][i], d = Math.hypot(q.x - wx, q.y - wy) * S.v.z - rad(N[i], S.v.z) * S.v.z; if (d < bd) { bd = d; best = [t, i]; } } }
+    for (const t of T.TYPES) { const N = S.st.tree[t]; for (const i of [...S.st.have[t] || [], ...T.open(S.st.tree, S.st.have, t)]) { const q = S.st.pos[t][i], d = Math.hypot(q.x - wx, q.y - wy) * S.v.z - rad(N[i], S.v.z) * S.v.z; if (d < bd) { bd = d; best = [t, i]; } } }
     if (best && bd < 16) return waehle(...best);
     if (S.letztTipp && n - S.letztTipp < 320) { S.letztTipp = 0; return zoom(1.8, p.x, p.y, 260); } S.letztTipp = n;
     if (S.sel) { S.sel = null; karte(); kopf(); S.dirty = true; }

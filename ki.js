@@ -159,7 +159,7 @@
   // Skilltree: alle offenen Skills in den Zweigen mit freier Energie ausprobieren (gleiche Skills nur einmal, und zwar dort, wo es dahinter am meisten weitergeht)
   async function skillwahl(x) {
     const r = x.run, P = x.P, O = [], L = [{ own: own(r, P) }], tree = CL.skillTree(r); if (!r.team.length) return null;
-    for (const t of CL.skillFree(r)) { const g = {}; for (const i of CL.skillOpen(r, t)) { const n = tree[t][i]; if (!g[n.s] || tree[t][g[n.s]].k.length < n.k.length) g[n.s] = i; } for (const s in g) O.push({ t, i: g[s], s, extra: tree[t][g[s]].k.length * 0.003 + (s === 'C2' ? 0.02 : 0) }); }
+    const g = {}; for (const [t, i] of CL.skillFree(r).flatMap(e => CL.skillOpts(r, e))) { const n = tree[t][i], k = t + n.s; if (!g[k] || g[k].k < n.k.length) g[k] = { t, i, s: n.s, k: n.k.length, extra: n.k.length * 0.003 + (n.s === 'C2' ? 0.02 : 0) }; } O.push(...Object.values(g));
     if (!O.length) return null; if (O.length > 14) { O.sort(() => Math.random() - 0.5); O.length = 14; }
     for (const o of O) { const R = clone(r); CL.unlockSkill(R, o.t, o.i); L.push({ own: own(R, P) }); }
     const q = await werte(x, L, { max: 12, min: 4, ms: 2600 }); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; o.n = i + 1; }); const b = best(O);
@@ -203,7 +203,7 @@
     }
     const stark = r.team.length ? (await sortiert(x, r.team.map((m, j) => [m, j])))[0].j : 0, L = [{ own: own(r, P) }], O = [];
     for (const [i, o] of bs.offer.entries()) {
-      const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpen(R, o.t); if (CL.skillFree(R).includes(o.t)) CL.unlockSkill(R, o.t, L[Math.floor(Math.random() * L.length)]); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
+      const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
       if (o.k === 'candy' && R.team[stark]) R.team[stark].level += 3;
       if (o.k === 'tm' && CL.canLearn(R, stark, P)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen

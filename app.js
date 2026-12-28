@@ -2435,10 +2435,10 @@ function clSkt(an) {
   if (clSheet) clSheetClose(); clearTimeout(clSktT); X.classList.add('sktOn'); EvFx.hide(); if (arena?.opts.idle) { arena.stop(); clIdleKey = ''; } // darunter steht alles still
   const mine = t => [...r.team, ...(r.bank || [])].filter(m => Battle.hasType(P[m.id], t)), namen = L => [...new Set(L.map(m => P[m.id].name))].join(', ');
   SkilltreeUI.open($('clSkt'), {
-    tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => CL.skillPay(r, t, i), an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
     wer(k, t) { const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
-    nimm(t, i) {
-      const k = CL.skillTree(r)[t][i].s; if (!CL.unlockSkill(r, t, i)) return false; clLog('Skill freigeschaltet (' + TYPE_DE[t] + '): ' + CL.skillInfo(k).d + '.', 'gain'); save();
+    nimm(t, i, mit) {
+      const { s: k, q } = CL.skillTree(r)[t][i]; if (!CL.unlockSkill(r, t, i, mit)) return false; clLog('Skill freigeschaltet (' + TYPE_DE[t] + (q ? ', Mutation' : '') + '): ' + CL.skillInfo(k).d + '.', 'gain'); save();
       if (clSktKi) { clSktBis = Date.now() + 2100 / btSpeed; clSktT = setTimeout(() => { if (clSktKi && !CL.skillFree(r).length) SkilltreeUI.close(); }, 2000 / btSpeed); }
       return true;
     },
