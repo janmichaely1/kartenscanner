@@ -66,7 +66,7 @@
       { n: 'Blubbstrahl', cdFix: 3, arch: 'beam', range: 85, w: 8, chargeT: 0.3, delay: 0.2, mult: 0.85, vis: 'beamBubble' },
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, cdAdd: 1.2, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', cdAdd: -0.24, arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.7, knock: 24, ride: 65, vis: 'wave' },
-      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 1.5, mult: 1, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, roll: 0.55 / 0.7, cdFix: 6 } // roll (v356): so lange rollt die Welle, 30 % langsamer als Surfer; trifft jeden erst, wenn sie bei ihm ankommt. v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
+      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 1.5, mult: 1, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, roll: 1.1 / 0.7, cdFix: 6 } // roll (v356): so lange rollt die Welle, seit v544 halb so schnell wie vorher; trifft jeden erst, wenn sie bei ihm ankommt. v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
     ],
     // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
     ice: [
@@ -88,7 +88,7 @@
       { n: 'Solarstrahl', cdFix: 7.2, sunCd: 3.6, arch: 'aoe', range: 130, r: 27.3, delay: 0.8, mult: 1.5, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
     ],
     electric: [
-      { n: 'Funke', arch: 'proj', mult: 0.7, cdFix: 2.24 },
+      { n: 'Funke', arch: 'proj', range: 100, mult: 0.7, cdFix: 2.24 },
       { n: 'Kettenblitz', arch: 'chain', zip: 280, range: 110, cnt: 3, jump: 55, mult: 0.5, delay: 0.15, cdFix: 2.5, vis: 'chain' },
       { n: 'Lähmfeld', arch: 'zone', range: 100, r: 30, dur: 3, tick: 0.5, mult: 0.61, para: 0.5, from: 'proj', delay: 0.4, vis: 'zMagnet' },
       // v226 (vorher Donnerschlag, Fläche): Nahkampf-Hieb mit 2 Aufladungen, jede lädt einzeln in 2,4 s nach; betäubt 1 s, starker Rückstoß, lähmt weiter zu 40 %
@@ -164,7 +164,7 @@
       { n: 'Heilwasser', arch: 'beam', range: 85, w: 13, delay: 0.3, mult: 0.5, allyHeal: 0.05, cleanse: 2, vis: 'beamBubble', cdMul: 0.98 }, // v136: heilt nur noch 5 %, befreit wie Lebenstau bis zu 2 eigene Pokémon von allen Zuständen
       { n: 'Wasserfalle', arch: 'trap', cdFix: 5.71, range: 90, r: 18, dur: 7, mult: 1.05, slow: true, from: 'proj' },
       { n: 'Heilregen', arch: 'aoe', range: 100, r: 30, delay: 0.6, mult: 0.5, allyHeal: 0.12, from: 'ground', vis: 'glitter', cdMul: 0.84 },
-      { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 160, w: 13, delay: 1.8, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
+      { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 160, w: 13, delay: 1.3, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', cdFix: 5.49, range: 85, r: 15, dur: 7, mult: 0.66, slow: true, from: 'proj' },
@@ -187,7 +187,7 @@
       { n: 'Spannungsfalle', arch: 'trap', cdFix: 6.24, range: 90, r: 16, dur: 7, mult: 0.89, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.75, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 4.2 },
       // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfPara Sekunden selbst gelähmt
-      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 12, leg: 0.165, delay: 0.3, mult: 1.15, knock: 10, stun: 0.75, recoil: 0.1, selfPara: 5, vis: 'voltLeg', shake: 0.12, cdFix: 5.9 },
+      { n: 'Volttackle', arch: 'zigzag', range: 60, a: 87, b: 51, w: 10, leg: 0.165, delay: 0.3, mult: 1.15, knock: 10, stun: 0.75, recoil: 0.1, selfPara: 5, vis: 'voltLeg', shake: 0.12, cdFix: 5.9 },
       { n: 'Blitzkanone', quake: true, arch: 'beam', range: 140, w: 12, chargeT: 1.2, delay: 0.8, mult: 1.8, knock: 22, para: 0.6, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.6, cdAdd: 0.6 } // v139: 180 %, +0,5 s Abklingzeit
     ],
     psychic: [
