@@ -689,7 +689,13 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
     const zerr = zerrOut(run), careBack = careReturn(run);
-    if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */ liga = ligaWin(run); run.gym = null; }
+    if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */
+      const champ = run.gym.champ, bdg = run.badges, t4 = run.top4; liga = ligaWin(run); run.gym = null;
+      if (champ && run.mode !== 'nuzlocke') { // Normaler Modus: Mit dem Sieg gegen den Champion ist der Run geschafft (Wunsch des Nutzers). Nuzlocke geht unverändert weiter
+        run.sieg = champ; run.stage = won; run.badges = bdg; run.top4 = t4; run.event = null; run.gymNext = run.elite = false; run.geist = null; run.phase = 'over';
+        return { event: null, gymNext: false, elite: false, levelUps, arenaChanged: null, boost: null, careBack, grow: null, zerr, liga };
+      }
+    }
     let grow = null; // Angler: Karpador wächst mit jeder gewonnenen Stufe
     const fx = trainerOf(run) && trainerOf(run).fixed;
     if (fx && fx.evo) { const m = [...run.team, ...(run.bank || [])].find(m => m.id === fx.card.id); if (m && m.level < fx.evo.level) { m.level++; grow = { id: m.id, level: m.level }; } }

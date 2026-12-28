@@ -2017,7 +2017,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ti
 function clShOrden(r) {
   const B = CL.badgesOf(r), ph = CL.ligaPhase(r), T = r.top4 ? r.top4.who.slice(0, r.top4.won) : [], C = zaehle((r.champs || []).filter(k => CL.CHAMPS[k])), fehlt = CL.BADGES - B.length;
   return '<h3>Ordenschatulle</h3><div class="oCase">' + Array.from({ length: CL.BADGES }, (_, i) => '<span class="oSl">' + (B[i] ? badgeBtn(B[i]) : '') + '</span>').join('') + '</div>' +
-    '<p class="muted oTxt">' + (ph === 'gym' ? 'Noch ' + fehlt + ' Orden bis zu den Top 4.' : ph === 'top' ? T.length ? 'Noch ' + (4 - T.length) + ' bis zum Champion.' : 'Alle Orden! Jetzt kommen die Top 4.' : 'Die Top 4 sind besiegt. Jetzt kommt der Champion.') + '</p>' +
+    '<p class="muted oTxt">' + (r.sieg ? 'Champion besiegt. Run geschafft!' : ph === 'gym' ? 'Noch ' + fehlt + ' Orden bis zu den Top 4.' : ph === 'top' ? T.length ? 'Noch ' + (4 - T.length) + ' bis zum Champion.' : 'Alle Orden! Jetzt kommen die Top 4.' : 'Die Top 4 sind besiegt. Jetzt kommt der Champion.') + '</p>' +
     '<h4>Top 4</h4><div class="oTop">' + Array.from({ length: 4 }, (_, i) => T[i] && CL.TOP4[T[i]] ? ligaCard(CL.TOP4[T[i]]) : '<span class="lgC leer" aria-hidden="true">?</span>').join('') + '</div>' +
     (C.length ? '<h4>Champion besiegt</h4><div class="oTop">' + C.map(([k, n]) => ligaCard(CL.CHAMPS[k], n)).join('') + '</div>' : '');
 }
@@ -2480,9 +2480,11 @@ function clRender() {
   let p = '';
   if (over) {
     if (clNew) return clNameFehlt() ? clNamePop() : clTrainerPick();
-    if (r && r.phase === 'over') p += '<div class="enc"><p class="k">Run vorbei</p><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
+    const ch = r && r.sieg && CL.CHAMPS[r.sieg]; // nur normaler Modus: Champion besiegt
+    if (ch) p += '<div class="enc"><p class="k">Run geschafft!</p><img alt="" src="' + esc(ch.img) + '" style="display:block;height:min(26vh,210px);aspect-ratio:63/88;object-fit:cover;border-radius:9px;margin:8px auto 10px"><p class="h">Champion ' + esc(ch.name) + ' besiegt</p><p class="muted">Stufe ' + r.stage + ' · ' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
+    else if (r && r.phase === 'over') p += '<div class="enc"><p class="k">Run vorbei</p><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
     p += '<h3>Neuer Run</h3><div class="clList">' +
-      '<button data-mode="normal"><span><b>Normal</b><br><span class="muted" style="font-size:12px">K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run.</span></span></button>' +
+      '<button data-mode="normal"><span><b>Normal</b><br><span class="muted" style="font-size:12px">K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run. Besiegst du den Champion, hast du gewonnen.</span></span></button>' +
       '<button data-mode="nuzlocke"><span><b>Nuzlocke</b><br><span class="muted" style="font-size:12px">K.o.-Karten sind für immer weg. Eine Niederlage beendet den Run.</span></span></button></div>';
     return clPopSet(p);
   }
@@ -3124,17 +3126,17 @@ function clFightEnd(s, sm) {
     const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     if (wr.liga?.k === 'champ' && CL.trainerOf(r)) (db.expert = db.expert || {})[r.trainer] = clExpert(r.trainer) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
-    const rr = CL.grantRerolls(r, CL.rerollSets(setsOf(s).map(x => x.id), setsCache[s.lang])); // je Zehnerstufe 1 pro Set der Session ab 50 Karten
+    const rr = r.sieg ? 0 : CL.grantRerolls(r, CL.rerollSets(setsOf(s).map(x => x.id), setsCache[s.lang])); // je Zehnerstufe 1 pro Set der Session ab 50 Karten
     s.clBest = Math.max(s.clBest || 0, r.best);
-    clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + tUp + (ge ? '<br>' + esc(ge.name) + ': „Endlich Ruhe.“ ' + (geB ? 'Eins seiner Pokémon folgt dir.' : 'Seine Pokémon hast du alle schon.') : '') + (gym ? '<br>' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>' + clLigaTxt(wr.liga, gym, gymT, r) + ' Deine ' + mine.length + ' Kämpfer steigen ein Level.' : '') +
+    clMsg = { cls: 'win', html: '<b>Sieg! Stufe ' + stage + ' geschafft.</b>' + tUp + (ge ? '<br>' + esc(ge.name) + ': „Endlich Ruhe.“ ' + (geB ? 'Eins seiner Pokémon folgt dir.' : 'Seine Pokémon hast du alle schon.') : '') + (gym ? '<br>' + esc(gym.name) + ': „' + esc(gym.win) + '“<br>' + (r.sieg ? '🏆 Du hast den Champion besiegt. <b>Run geschafft!</b>' + (CL.trainerOf(r) ? ' ' + esc(CL.trainerOf(r).n) + ' hat jetzt <b>Expertenlevel ' + clExpert(r.trainer) + '</b>.' : '') : clLigaTxt(wr.liga, gym, gymT, r)) + ' Deine ' + mine.length + ' Kämpfer steigen ein Level.' : '') +
       (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') +
       Object.entries(ups).map(([id, n]) => '<br>▲ ' + esc(clPoolMap(s)[id]?.name || '') + ' steigt durch K.o.s ' + (n > 1 ? n + ' Level' : 'ein Level') + ' auf (Lv ' + ([...r.team, ...(r.bank || [])].find(m => m.id === id)?.level || '') + ').').join('') +
       (wr.grow && PM[wr.grow.id] ? '<br>▲ ' + esc(PM[wr.grow.id].name) + ' wächst auf Level ' + wr.grow.level + '.' : '') + ep +
       (rr ? '<br>🎲 +' + rr + '× Neu ziehen für die Kartenwahl (jetzt ' + r.rerolls + ').' : '') +
-      (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' : '') + (r.arenaChoice ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich die nächste Arena.' : '') +
+      (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' : '') + (r.arenaChoice && !r.sieg ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich die nächste Arena.' : '') +
       (wr.careBack || []).map(b => '<br>🏡 ' + esc(PM[b.id]?.name || '') + ' ist aus der Pension zurück: +' + b.n + ' Level (jetzt Lv ' + b.level + ')' + (b.bank ? ', wartet im Pokéball.' : '.')).join('') +
       clZerrTxt(wr.zerr, PM) + (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
-    clBanner('Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : ge ? ge.name + ' besiegt' : 'Stufe ' + stage + ' geschafft', 'win');
+    clBanner(r.sieg ? 'Geschafft!' : 'Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : ge ? ge.name + ' besiegt' : 'Stufe ' + stage + ' geschafft', 'win');
   } else {
     const arOld = r.arena, lv0 = CL.levelsOf(r), PM = clPoolMap(s), out = CL.afterLoss(r, Math.random), ep = clShare(r, stage, PM), arNew = r.arena !== arOld && Battle.ARENAS[r.arena], cross = !!r.arenaChoice && out !== 'over';
     if (ep) CL.rollLearn(r, lv0, PM, Math.random);
@@ -3142,7 +3144,7 @@ function clFightEnd(s, sm) {
       (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: ' + esc(arNew.n) + '.' : '') + (cross ? '<br>Arenawechsel! Am Wegekreuz wählst du die nächste Arena.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') + ep };
     clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
-  if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg }; }
+  if (r.phase === 'over') { r.ende = Date.now(); if (!r.sieg) r.tod = { st: stage, g: geg }; }
   halleMerken(s); save(); halleStill(s);
   clRender();
 }
