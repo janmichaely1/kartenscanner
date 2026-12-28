@@ -553,7 +553,7 @@
   function skipPick(run, xpUp) {
     if (run.start || run.phase !== 'pick') return [];
     if (run.only) { nextPhase(run); return []; } // gefundener Booster: keine Karte nehmen, kein Training
-    const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1, xpUp && xpUp(m.id), 1)); nextPhase(run); return up;
+    const up = [...run.team, ...(run.bank || [])].filter(m => gainXp(m, 1, xpUp && xpUp(m.id), 1, eiN(run))); nextPhase(run); return up;
   }
   function chooseGym(run, ranked, rnd) {
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance fängt wieder klein an
@@ -645,8 +645,9 @@
   const kosNeeded = (level, shiny) => 1 + Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
   const xpFor = (m, n) => n * (m.animatic ? ANIMATIC_XP : 1);
-  function gainXp(m, n, up, ko) { // up: Faktor durch den Skilltree (+50 % Erfahrung), dadurch sind halbe EP möglich; ko: K.o.s für das Glücks-Ei
-    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? ko || 0 : 0)) * (up || 1);
+  const eiN = run => neutral(run, 'Nei') ? 2 : 1; // Glücks-Ei: Erfahrung mehr je K.o.
+  function gainXp(m, n, up, ko, ei = 1) { // up: Faktor durch den Skilltree (+50 % Erfahrung), dadurch sind halbe EP möglich; ko: K.o.s für das Glücks-Ei
+    const lv = m.level; m.kp = (m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1);
     while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
     return m.level - lv;
   }
@@ -657,7 +658,7 @@
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
@@ -895,7 +896,7 @@
     const pick = new Set(run.rival.pick || []), levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
       if (pick.has(m.id)) m.level = won ? m.level + 1 : Math.max(1, m.level - 1);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
@@ -946,7 +947,7 @@
     const levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k)) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -1333,7 +1334,8 @@
   function skillsFor(run, c, P) {
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
     const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n) sk[n.s] = (sk[n.s] || 0) + 1; }
-    return Object.keys(sk).length ? { sk, skv: { farblos: run.team.filter(m => P && B.hasType(P[m.id], 'Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : {};
+    const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
+    return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && B.hasType(P[m.id], 'Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
   const xpUpOf = (run, P) => id => { const q = P[id] && skillsFor(run, P[id], P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1); };
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1

@@ -899,6 +899,7 @@
   }
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const poisonT = a => a && a.sk && a.sk.D2 ? 60 : 5.2; // Finsternis-Skill: Gift hält den ganzen Kampf
+  const RES_CUT = 0.9;
   const DOT_KINDS = new Set(['seed', 'tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
@@ -1616,6 +1617,7 @@
     // Freundschaftsband: schützt immer nur das eigene Pokémon, das dem Träger gerade am nächsten ist
     bondOf(a) { return this.sides ? this.alive().filter(f => f !== a && f.team === a.team && !f.sh).reduce((m, f) => !m || dist(f, a) < dist(m, a) ? f : m, null) : null; }
     bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
+    resOf(b, k) { return b.res && b.res.includes(k === 'ice' ? 'water' : k) ? RES_CUT : 1; } // Resistenz gegen einen Typ (neutrale Skills in Cardlocke), Eis zählt zu Wasser
     guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; Steinbrustpanzer und Teresa (guardHit) helfen nicht gegen Gift und Verbrennung
       let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' && kind !== 'seed' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
@@ -2010,6 +2012,7 @@
       if (def.ringCut) d *= def.ringCut; // Feenringe um den Angreifer
       if (!o.self && a.st && a.st.tired > t) d *= TIRED; // von Taras Fee-Attacke getroffen
       d *= this.guardOf(b); // Jarry, Klingenwirbel
+      if (!o.self && a !== b) d *= this.resOf(b, def.k || a.k);
       if (o.area && b.item === 'areaguard') d *= AREA_CUT; // Flächenschutz
       if (!def.pierceSh) d *= shieldCut(b, t);
       d = Math.max(1, Math.round(d));
@@ -2178,7 +2181,7 @@
       if (p.soul) { // Seelenketten: Karte fügt sich zusammen, Ziel verliert einen festen Anteil seiner max. KP
         if (!b.alive) return;
         if (b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return; }
-        let dmg = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b); if (a.st && a.st.tired > t) dmg *= TIRED;
+        let dmg = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); dmg *= shieldCut(b, t); dmg *= this.guardOf(b) * this.resOf(b, 'psychic'); if (a.st && a.st.tired > t) dmg *= TIRED;
         dmg = Math.max(1, Math.round(dmg));
         this.events.push({ e: 'strike', def: d, vis: 'soulSnap', k: d.k, x: b.x, y: b.y, r: 16, t, big: true, shake: d.shake, flash: d.flash });
         this.events.push({ e: 'hit', a, b, k: a.k, d: dmg, crit: false, weak: false, self: false, small: false, quiet: false, tier: d.tier, t, x: b.x, y: b.y });
@@ -2465,7 +2468,7 @@
     }
     hurt(b, d, kind, a) {
       if (!b.alive || b.sh) return;
-      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
+      if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind) * (kind === 'burn' ? this.resOf(b, 'fire') : kind === 'poison' ? this.resOf(b, 'dark') : 1); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
       else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst

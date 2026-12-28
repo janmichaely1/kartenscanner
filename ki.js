@@ -156,11 +156,11 @@
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
-  const NEUT_V = { Nlv: 0.06, Nal: 0.045, New: 0.045, Nat: 0.04, Nxp: 0.04, Nri: 0.035, Nsh: 0.035, Nev: 0.035, N3l: 0.01, Nnz: 0.02, Nsc: 0.012, Nan: 0.008, Nbe: 0.02, Nbb: 0.015 }; // neutrale Skills: was Probekämpfe nicht zeigen (geschätzt)
+  const NEUT_V = { Nlv: 0.06, Nal: 0.045, New: 0.045, Nat: 0.04, Nxp: 0.04, Nri: 0.035, Nsh: 0.035, Nev: 0.035, N3l: 0.01, Nnz: 0.02, Nsc: 0.012, Nan: 0.008, Nbe: 0.02, Nbb: 0.015, Nei: 0.008 }; // neutrale Skills: was Probekämpfe nicht zeigen (geschätzt)
   // Skilltree: alle offenen Skills in den Zweigen mit freier Energie ausprobieren (gleiche Skills nur einmal, und zwar dort, wo es dahinter am meisten weitergeht)
   async function skillwahl(x) {
     const r = x.run, P = x.P, O = [], L = [{ own: own(r, P) }], tree = CL.skillTree(r); if (!r.team.length) return null;
-    const g = {}; for (const [t, i] of CL.skillFree(r).flatMap(e => CL.skillOpts(r, e))) { const n = tree[t][i], k = t + n.s; if (!g[k] || g[k].k < n.k.length) g[k] = { t, i, s: n.s, k: n.k.length, extra: n.k.length * 0.003 + (n.n ? NEUT_V[n.s] || 0.025 : n.s === 'C2' ? 0.02 : 0) }; } O.push(...Object.values(g));
+    const g = {}; for (const [t, i] of CL.skillFree(r).flatMap(e => CL.skillOpts(r, e))) { const n = tree[t][i], k = t + n.s; if (!g[k] || g[k].k < n.k.length) g[k] = { t, i, s: n.s, k: n.k.length, extra: n.k.length * 0.003 + (n.n ? NEUT_V[n.s] || (n.s.startsWith('Nr') && n.s.length > 3 ? 0.012 : 0.025) : n.s === 'C2' ? 0.02 : 0) }; } O.push(...Object.values(g));
     if (!O.length) return null; if (O.length > 14) { O.sort(() => Math.random() - 0.5); O.length = 14; }
     for (const o of O) { const R = clone(r); CL.unlockSkill(R, o.t, o.i); L.push({ own: own(R, P) }); }
     const q = await werte(x, L, { max: 12, min: 4, ms: 2600 }); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; o.n = i + 1; }); const b = best(O);
