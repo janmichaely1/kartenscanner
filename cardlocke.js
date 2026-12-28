@@ -21,8 +21,8 @@
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.1, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
-  const RIVAL_FROM = 10, RIVAL_RATE = 0.05; // Rivalen: ab Stufe 10 zu 5 % pro gewonnener Stufe, unabhängig von den übrigen Events
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50; bis v575 lag die Grenze bei 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50;
   const EVENT_PCT = { shop: [15, 20], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [7.5, 7.5], slot: [7.5, 7.5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5], plant: [7, 7] };
@@ -44,7 +44,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up3', 'energy', 'item', 'up2', 'energy']; // Glücksrad: 10 gleich große Felder (Reihenfolge wie SEG in rad.js)
+  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up5', 'energy', 'item', 'up2', 'energy', 'up3', 'energy']; // Glücksrad: 12 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
@@ -696,7 +696,7 @@
     if (run.trainer === 'giovanni' && rnd() < FIND_RATE) (run.finds = run.finds || []).push(pickItem(lootKeys(), rnd));
     const rival = !geist && run.stage >= RIVAL_FROM && !resting(run, 'duel') && rnd() < RIVAL_RATE; // Rivale zuerst; die Chance auf andere Events wächst dabei weiter
     const event = rival ? { type: 'rival' } : !geist && won >= EVENT_FROM && rnd() < eventChance(run) ? rollEvent(run, rnd, !res || res.legend !== false) : null;
-    if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +10 %
+    if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +11 %
     if (rival) markSeen(run, 'duel');
     const gymNext = !!(geist && run.gymNext) || (run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run));
     if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,1 %
@@ -742,7 +742,7 @@
     }
     run.arenaSince = since + 1; return null;
   }
-  const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // v510: 10 % plus 10 % pro Stufe ohne Event (Wunsch des Nutzers, vorher plus 5 %); nach Event zurück auf 10 %
+  const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // v579: 13 % plus 11 % pro Stufe ohne Event, ergibt 10 % mehr Events (Wunsch des Nutzers, simuliert; vorher 10 % plus 10 %); nach Event zurück auf 13 %
   const eliteLevel = lvl => Math.round((lvl + ELITE_LV) * ELITE_LV_MUL); // Elite: +7 Level, dann nochmal 50 % mehr
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,1 % plus 1,1 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 125 (simuliert, 100 bis 150)
   function afterLoss(run, rnd) {
@@ -1000,7 +1000,7 @@
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
     const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null;
-    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3;
+    if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'up5') m.level += 5;
     else if (res === 'energy') giveEnergy(run, en);
     else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
     else dropAt(run, idx);
@@ -1008,13 +1008,13 @@
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
-  // energy gibt eine Energie für den Skilltree (Typ steht vorher fest: evEnergy). pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
-  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item', 'pack', 'energy', 'gold'], SLOT_N = 5, SLOT_WIN = 0.225, SLOT_HP = 10, SLOT_DMG = 5;
+  // energy gibt eine Energie für den Skilltree (Typ steht vorher fest: evEnergy). tree schaltet sofort 2 zufällige aufgedeckte Skills frei, in zwei verschiedenen Zweigen, ohne Energie. pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
+  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold'], SLOT_N = 5, SLOT_WIN = 0.225, SLOT_HP = 10, SLOT_DMG = 5;
   const slotN = run => neutral(run, 'Nau') ? 8 : SLOT_N;
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; return true; }
   function slotSyms(run, idx, ranked, poolMap) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3 };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2 };
     return SLOT.filter(k => !no[k]);
   }
   function slotWin(run, syms, rnd) { // welches Symbol gewinnt
@@ -1037,6 +1037,7 @@
     else if (win === 'dmg') m.dmgUp = (m.dmgUp || 0) + SLOT_DMG;
     else if (win === 'item') { const o = heldFor(run, idx, item); if (o && o !== item) { sp.prev = o; e.ask = o; } else putItem(m, item); } // Platz belegt: erst fragen
     else if (win === 'energy') { sp.en = evEnergy(run, rnd); giveEnergy(run, sp.en); }
+    else if (win === 'tree') sp.sk = freeSkills(run, 2, rnd);
     else if (win === 'pack' || win === 'gold') e.pack = win; // wartet, bis man es öffnet
     e.n = (e.n || 0) + 1; e.spin = sp; e.spinShown = false; return sp;
   }
@@ -1100,7 +1101,7 @@
     putItem(m, key); weg(); return true;
   }
   // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
-  const legendLevel = stage => Math.max(1, Math.ceil(stage / 10));
+  const LEGEND_UP = 1.5, legendLevel = stage => Math.ceil(Math.max(1, Math.ceil(stage / 10)) * LEGEND_UP); // v579: 50 % höher als Stufe durch 10, aufgerundet (Wunsch des Nutzers)
   function legendPool(run, ranked, stage = run.stage) { const ids = teamIds(run); return ranked.filter(c => !ids.has(c.id) && cardOpen(c, stage) && OR.legendOf(c.en || c.name)); }
   function legendMeet(run, ranked, rnd) {
     let L = legendPool(run, ranked); if (!L.length) return null;
@@ -1325,10 +1326,14 @@
   // Animatic: ein Fünftel der Schillerchance (0,08 %), Schillerpin verdoppelt sie; unabhängig vom Schillern
   const ANIMATIC_RATE = SHINY_RATE / 5, ANIMATIC_PIN_MUL = 2, ANIMATIC_XP = 2;
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1) * (neutral(run, 'Nan') ? 2 : 1);
-  // Event Kraftwerk: Strom einschalten, dann gehört einem eine Energie (e.t = Typ)
-  function plantOn(run, rnd) {
+  // Event Kraftwerk: Strom einschalten, dann gehört einem eine Energie (e.t = Typ). Sie passt immer zu einem Pokémon im Team, jeder Typ im Team ist gleich wahrscheinlich (Wunsch des Nutzers, v579).
+  // Nur wenn die Zweige aller Typen im Team fertig sind, ist sie Zufall
+  function teamEnergy(run, rnd, P) {
+    const da = [...new Set(run.team.flatMap(m => B.typesOf((P || {})[m.id])))].filter(t => ST.TYPES.includes(t) && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : energyType(run, rnd);
+  }
+  function plantOn(run, rnd, poolMap) {
     const e = run.event; if (!e || e.type !== 'plant' || e.t) return false;
-    e.t = energyType(run, rnd) || 'Colorless'; giveEnergy(run, e.t); delete e.seen; return true;
+    e.t = teamEnergy(run, rnd, poolMap) || 'Colorless'; giveEnergy(run, e.t); delete e.seen; return true;
   }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
@@ -1404,19 +1409,28 @@
   }
   function giveEnergy(run, t) { if (!t) return; const f = skillOf(run).f; f[t] = (f[t] || 0) + 1; }
   function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest
-  // Glücksrad: 3 Energie-Felder (Reihenfolge wie auf dem Rad), verschiedene Typen, solange genug Zweige offen sind. Stehen vor dem Dreh fest. Räder von früher (e.en): Ihre eine Energie bleibt auf dem letzten Feld
+  // Glücksrad: 4 Energie-Felder (Reihenfolge wie auf dem Rad), verschiedene Typen, solange genug Zweige offen sind. Stehen vor dem Dreh fest. Räder von früher (e.en): Ihre eine Energie bleibt auf dem letzten Feld
   function wheelEnergies(run, rnd) {
-    const e = run.event || {}; if (e.ens) return e.ens;
-    const da = ST.TYPES.filter(t => t !== e.en && energyLeft(run, t) > 0), out = e.en ? [e.en] : [];
-    while (out.length < 3 && da.length) out.unshift(da.splice(Math.floor(rnd() * da.length), 1)[0]);
-    while (out.length < 3) out.unshift(energyType(run, rnd) || 'Colorless');
+    const e = run.event || {}; const n = WHEEL.filter(k => k === 'energy').length, alt = e.ens || (e.en ? [e.en] : []); if (alt.length >= n) return e.ens; // Räder von früher haben weniger Energien: auffüllen
+    const da = ST.TYPES.filter(t => !alt.includes(t) && energyLeft(run, t) > 0), out = [...alt];
+    while (out.length < n && da.length) out.unshift(da.splice(Math.floor(rnd() * da.length), 1)[0]);
+    while (out.length < n) out.unshift(energyType(run, rnd) || 'Colorless');
     return e.ens = out;
+  }
+  function setSkill(run, t, i) { // Skill gehört ab jetzt zum Run, ohne zu bezahlen
+    const S = skillOf(run); (S.h[t] = S.h[t] || []).push(i);
+    if (skillTree(run)[t][i].s === 'N3l') for (const m of [...run.team, ...(run.bank || [])]) m.level += 3;
   }
   function unlockSkill(run, t, i, mit = skillPay(run, t, i)[0]) { // mit: welche Energie bezahlt (bei Mutationen gehen zwei), sonst zuerst die des eigenen Zweigs
     const S = skillOf(run); if (!skillPay(run, t, i).includes(mit) || !skillOpen(run, t).includes(i)) return false;
-    (S.h[t] = S.h[t] || []).push(i); if (!--S.f[mit]) delete S.f[mit];
-    if (skillTree(run)[t][i].s === 'N3l') for (const m of [...run.team, ...(run.bank || [])]) m.level += 3;
-    return true;
+    if (!--S.f[mit]) delete S.f[mit]; setSkill(run, t, i); return true;
+  }
+  // Glücksautomat: n zufällige aufgedeckte Skills sofort freischalten, jeder in einem anderen Zweig. Zweige, deren restliche Skills schon durch gesammelte Energien vergeben sind, kommen nicht
+  const freeTypes = run => ST.TYPES.filter(t => energyLeft(run, t) > 0 && skillOpen(run, t).length);
+  function freeSkills(run, n, rnd) {
+    const out = [], T = freeTypes(run);
+    while (out.length < n && T.length) { const t = T.splice(Math.floor(rnd() * T.length), 1)[0], i = pickOne(skillOpen(run, t), rnd); setSkill(run, t, i); out.push([t, i]); }
+    return out;
   }
   // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige
   function skillsFor(run, c, P) {
