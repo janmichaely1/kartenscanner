@@ -106,7 +106,7 @@
       { n: 'Steinwurf', arch: 'proj', range: 45, air: 0.25, stun: 0.5, cdFix: 3 }, // betäubt 0,5 s; air = fliegt so viele Sekunden länger
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.2, full: 0.4, knock: 26, vis: 'punch', shake: 0.15 },
       { n: 'Felsgrab', cdFix: 3.6, arch: 'aoe', range: 90, r: 20, stones: 3, stun: 2, delay: 0.85, mult: 0.9, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 }, // v292: 3 Felsen (einer aufs Ziel, zwei daneben), jeder Gegner wird höchstens einmal getroffen
-      { n: 'Erdbeben', arch: 'aoe', self: true, r: 77.3, delay: 0.4, mult: 1, multMax: 1.5, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1, cdFix: 4.8 }, // multMax: Schaden je Einsatz zufällig zwischen mult und multMax; v126: doppelte Fläche, verlangsamt 1 s
+      { n: 'Erdbeben', arch: 'aoe', self: true, r: 77.3, delay: 0.4, mult: 1, multMax: 1.5, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1, cdFix: 5.8 }, // multMax: Schaden je Einsatz zufällig zwischen mult und multMax; v126: doppelte Fläche, verlangsamt 1 s
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.75, mult: 1.5, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true, cdFix: 4.8 }
     ],
     dark: [
@@ -180,7 +180,7 @@
       { n: 'Lebenstau', arch: 'beam', range: 90, w: 8, delay: 0.35, mult: 0.5, cleanseOne: 1, typeP: 0, vis: 'beamSolar', cdMul: 0.55 }, // v407: befreit sich selbst und ein anderes eigenes Pokémon in Reichweite von je einem Effekt (dem schlimmsten)
       { n: 'Blütenschild', arch: 'aoe', self: true, r: 34, delay: 0.4, mult: 0.625, knock: 10, from: 'self', vis: 'bloom', bubble: 8, cdFix: 4.56 },
       { n: 'Lianenpeitsche', arch: 'chain', range: 100, cnt: 4, jump: 55, mult: 0.59, delay: 0.2, vis: 'chain', stun: 1, cdAdd: 0.6 },
-      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 51, dur: 5, tick: 0.5, mult: 1.3, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdFix: 8.4, trees: 3 } // lässt 3 Bäume wachsen, die bis Kampfende stehen; hält 5 s fest
+      { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 51, dur: 5, tick: 0.5, mult: 1.3, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdFix: 9.9, trees: 3 } // lässt 3 Bäume wachsen, die bis Kampfende stehen; hält 5 s fest
     ],
     electric: [
       { n: 'Donnerwelle', cdFix: 4.2, arch: 'proj', mult: 0.8 / 1.15, para: 1, stun: 0.5, stunToo: true }, // 80 % im Spiel („Welle“ × 1,15); stunToo: betäubt und lähmt
@@ -291,7 +291,7 @@
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 30, delay: 0.4, mult: 0.8, knock: 26, cdFix: 3.6, full: 0.2, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 32.55, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
-    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 4.2 },
+    auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 26, delay: 1.0, speed: 170, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.2 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück.
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP, die in der Zeit verloren gingen (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
     magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 110, hold: 4, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [20, 65], speed: 150, mult: 0.8, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 12 },
@@ -311,7 +311,7 @@
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, arenaR: 0.9, r: 36.36, chargeT: 2, hover: true, plunge: true, delay: 0.45, mult: 2.2, stun: 0.75, knock: 26, from: 'leap', vis: 'diveCrash', shake: 0.5, cdFix: 7.8, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt sich selbst auf das Ziel (plunge, v430); Reichweite 90 % der Arenabreite (arenaR) · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 5.4 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 3.4, tick: 0.4, mult: 1.7, pull: -22, move: 20, from: 'proj', delay: 0.4, vis: 'zFeathers', cdAdd: 1.2 }, // v330: 1 s länger (je Treffer so stark wie vorher: 120 % auf 2,4 s = 170 % auf 3,4 s), folgt dem Ziel, +1 s Abklingzeit
-    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.4, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 7.2 },
+    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.4, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.7 },
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
     bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 0, vis: 'jaws' },
     webShot: { k: 'grass', n: 'Fadenschuss', cdFix: 3.6, arch: 'zone', range: 95, r: 22, dur: 2.6, tick: 0.5, mult: 0.85, root: true, from: 'proj', vis: 'zWeb' },
