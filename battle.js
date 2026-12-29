@@ -3865,7 +3865,10 @@
     iceSpear(s, t) { PT().iceSpear(this, s, t); }
     drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
-    drawObstacle(o, t) { root.ArenaArt.object(this, o, t); } // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
+    drawObstacle(o, t) {
+      const pe = o.kind === 'tree' && 'grow' in o && root.Pflanzen && root.Pflanzen.ready && root.Pflanzen; if (pe) return pe.tree(this.ctx, o.x, o.y, Math.round(o.x), Math.sin(t * 1.2 + o.x) * 0.018); // Bäume aus Urwald
+      root.ArenaArt.object(this, o, t); // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
+    }
     // Poképuppe: Plüschbär aus clart.js, so groß wie eine Karte. Plumpst herunter, wackelt bei Treffern, wird am Ende blass
     drawDoll(D, t) {
       const g = this.ctx, q = Math.min(1, (t - D.t0) / 0.28), up = (1 - q) * (1 - q) * 46, sq = q < 1 ? 1 : 1 - 0.16 * Math.max(0, 1 - (t - D.t0 - 0.28) / 0.2), h = D.hitT != null && t - D.hitT < 0.35 ? 1 - (t - D.hitT) / 0.35 : 0, S = 34;
