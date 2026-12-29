@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 674</p>
+    <p class="ver">Version 678</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -668,6 +668,11 @@ button.mv.on{border-color:var(--acc)}
 #clx .slot[data-bar="heal"].on{color:#a6e88c;background:#1d3515f0 padding-box}
 #clx .slot .n{position:absolute;right:-3px;bottom:-6px;z-index:1;min-width:0;height:14px;padding:0 3px;display:grid;place-items:center;font:800 10.5px/1 Archivo,system-ui,sans-serif;color:#fff0c4;background:#120f0c}
 #clParty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 -5px;padding:9px 6px 4px;border:4px solid transparent;border-image:var(--klein) 14/14px;background:linear-gradient(#120f0cd9,#0b0908eb) padding-box}
+#clx .eiTile{justify-content:center}#clx .eiTile .eiIco{width:46px;height:54px}#clx .eiTile.bald .eiIco{animation:eiWack 1.6s ease-in-out infinite;transform-origin:50% 95%}
+#clx .evEiB{display:grid;place-items:center;height:100%}#clx .evEiB svg{height:min(100cqh - 10px,75cqw,300px);width:auto;max-width:100%}#clx .evEi{transform-box:fill-box;transform-origin:50% 95%;animation:eiWack 3.4s ease-in-out infinite}#clx .evEiB.wild .evEi{animation-duration:1.1s}
+#clx .eiDa{animation:eiDa .7s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes eiWack{0%,55%,100%{transform:none}62%,78%{transform:rotate(-7deg)}70%,86%{transform:rotate(7deg)}}@keyframes eiDa{from{transform:scale(.15) rotate(-14deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){#clx .eiTile .eiIco,#clx .evEi,#clx .eiDa{animation:none!important}}
 #clx .pslot{position:relative;display:flex;flex-direction:column;gap:3px;text-align:center}
 #clx .pslot .bars{display:grid;gap:2px}
 #clx .bar{position:relative;display:block;height:5px;overflow:hidden;background:#3a3126;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}#clx .bar.hp{height:7px}
@@ -1561,24 +1566,24 @@ button.mv.on{border-color:var(--acc)}
 <script src="effekte.js?v=667"></script>
 <script src="evo.js?v=644"></script>
 <script src="turnier.js?v=2"></script>
-<script src="clart.js?v=620"></script>
+<script src="clart.js?v=678"></script>
 <script src="rad.js?v=507"></script>
 <script src="evfx.js?v=552"></script>
 <script src="jackpot.js?v=674"></script>
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=642"></script>
 <script src="skilltree-ui.js?v=674"></script>
-<script src="cardlocke.js?v=675"></script>
+<script src="cardlocke.js?v=678"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=663"></script>
+<script src="ki.js?v=678"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=675"></script>
+<script src="app.js?v=678"></script>
 </body>
 </html>
