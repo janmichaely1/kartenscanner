@@ -3,7 +3,7 @@
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
   // Besondere Skills, die erst ab Ebene 4 kommen (gemessen am 27.12.2026); alle anderen ab Ebene 3
-  const AB4 = new Set('Fc Fa Fd Fb F8 F7 F2 F3 Wd W9 Wc Wb W7 W3 Wa W5 P9 Pd P3 Pb Pa P6 Pc P1 Ea Ed E6 Ec Eb E8 E4 E9 Yb Yd Ya Yc Y8 Y6 Y5 Y9 Kd Ka K8 Kb Kc K9 K5 K7 Da Dd Db D5 D2 D8 Dc D9 Ma Md M9 Mc M7 Mb M1 M5 Rd Rc Rb R9 R8 R7 Ra R2 Cd Ca C7 Cb C9 C8 C6 C4 Aa A3 A9 A8 Ad A7 A1 Ac We Ce'.split(' ')); // We, Ce: gemessen am 28.12.2026
+  const AB4 = new Set('Fc Fa Fd Fb F8 F7 F2 F3 Wd W9 Wc Wb W7 W3 Wa W5 P9 Pd P3 Pb Pa P6 Pc P1 Ea Ed E6 Ec Eb E8 E4 E9 Yb Yd Ya Yc Y8 Y6 Y5 Y9 Kd Ka K8 Kb Kc K9 K5 K7 Da Dd Db D5 D2 D8 Dc D9 Ma Md M9 Mc M7 Mb M1 M5 Rd Rc Rb R9 R8 R7 Ra R2 Cd Ca C7 Cb C9 C8 C6 C4 Aa A3 A9 A8 Ad A7 A1 Ac We Ce Fe Pf De Cf'.split(' ')); // We, Ce: gemessen am 28.12.2026; Fe, Pf, De, Cf am 29.12.2026
   const PLATZ = { 3: 3, 4: 4, 5: 6 }, EXTRA = 9, OHNE_SCHILD = new Set(['Darkness', 'Dragon']);
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // Ein Zweig: Liste von { p: Vorgänger (−1 = Startkugel), l: Ebene, s: Skill }
@@ -61,14 +61,25 @@
     });
     return tree;
   }
-  const build = seed => ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed);
+  // Mutationsknospe: in 5 zufälligen Zweigen liegt sie auf Ebene 3, dahinter genau 2 gewöhnliche Skills (kein neutraler, kein Ziel einer Mutation). Lag dort ein besonderer Skill, rückt er an die Stelle eines Standard-Skills der Ebenen 4 und 5. So fällt immer nur ein Standard-Skill weg. Nur in Runs ab v = 1, damit sich laufende Runs nicht verändern
+  const KNOSPEN = 5;
+  function knospen(tree, seed) {
+    const R = rng(seed + 515151), Z = [...TYPES]; let left = KNOSPEN;
+    while (left && Z.length) {
+      const N = tree[Z.splice(Math.floor(R() * Z.length), 1)[0]], da = N.filter(n => n.l === 3 && !n.n && !n.m && !n.q && n.k.length === 2 && n.k.every(j => !N[j].n && !N[j].q)); if (!da.length) continue;
+      const q = da[Math.floor(R() * da.length)]; if (!SK.STD[q.s]) { const L = N.filter(n => (n.l === 4 || n.l === 5) && !n.n && SK.STD[n.s]); if (!L.length) continue; L[Math.floor(R() * L.length)].s = q.s; }
+      q.s = 'Qm'; left--;
+    }
+    return tree;
+  }
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return v ? knospen(T, seed) : T; };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
-  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k];
+  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
   const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
