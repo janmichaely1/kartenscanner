@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 608</p>
+    <p class="ver">Version 609</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1023,6 +1023,13 @@ button.mv.on{border-color:var(--acc)}
 @keyframes plIn{0%{opacity:0;transform:rotate(var(--a)) translateX(min(62vw,430px)) rotate(calc(var(--a)*-1)) scale(1.25)}25%{opacity:1}85%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 80deg)) translateX(0) rotate(calc(var(--a)*-1 - 80deg)) scale(.35)}}
 @keyframes plRing{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(1.5)}}@keyframes plZit{0%,100%{transform:translate(-2px,1px) rotate(-.6deg)}50%{transform:translate(2px,-1px) rotate(.6deg)}}
 #evBg.plBlitz::after{content:"";position:absolute;inset:0;z-index:3;background:#fff6cf;opacity:0;animation:plHell 1.35s linear both}@keyframes plHell{0%,30%{opacity:0}34%{opacity:.28}48%,82%{opacity:0}100%{opacity:.75}}
+/* Überspannung: zwei Energien */
+#clx .evHero.two .tiFig{--h:auto;width:min(100cqh,44cqw,240px);margin:auto}
+#clx .plF em{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;opacity:0;box-shadow:0 0 14px 4px #fff,0 0 46px 16px var(--k);animation:plKreis 1.5s 1s cubic-bezier(.5,0,.8,.6) both}#clx .plF em+em{--s:180deg}
+#clx .plx.zwei .plF i{animation-iteration-count:2}#clx .plx.zwei.an .evFig{animation:plZit .15s linear 7,plBeb .09s 1.05s linear infinite!important}
+@keyframes plKreis{0%{opacity:0;transform:rotate(var(--s,0deg)) translateX(20px) scale(.3)}18%{opacity:1;transform:rotate(calc(var(--s,0deg) + 100deg)) translateX(min(34cqw,150px)) scale(1)}80%{opacity:1;transform:rotate(calc(var(--s,0deg) + 900deg)) translateX(min(34cqw,150px)) scale(1.1)}100%{opacity:1;transform:rotate(calc(var(--s,0deg) + 1200deg)) translateX(0) scale(1.5)}}
+@keyframes plBeb{0%,100%{transform:translate(-5px,3px) rotate(-1.6deg)}50%{transform:translate(5px,-3px) rotate(1.6deg)}}
+#evBg.plBlitz.plZwei::after{animation:plHell2 2.5s linear both}@keyframes plHell2{0%,16%{opacity:0}18%{opacity:.28}26%,40%{opacity:0}42%{opacity:.6}50%,82%{opacity:.08}100%{opacity:1}}
 /* Auftritt der Karte, einmal je Event */
 #clx.evOn #clPop.reveal{animation:none}#clx #clPop.reveal .evFig,#clx #clPop.reveal .whl,#clx #clPop.reveal .slM,#clx #clPop.reveal .evTree{animation:evIn .75s cubic-bezier(.2,1.3,.4,1) both}#clx #clPop.reveal .evFig~.evFig{animation-delay:.18s}#clx #clPop.reveal .evBody{animation:evUp .4s .35s ease-out both}
 @keyframes evIn{0%{opacity:0;transform:perspective(900px) translateY(-30px) rotateY(110deg) scale(.7)}60%{opacity:1}100%{transform:perspective(900px)}}@keyframes evUp{from{opacity:0}}
@@ -1458,17 +1465,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=608"></script>
 <script src="skilltree-ui.js?v=608"></script>
-<script src="cardlocke.js?v=606"></script>
+<script src="cardlocke.js?v=609"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=596"></script>
+<script src="ki.js?v=609"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=584"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=604"></script>
+<script src="app.js?v=609"></script>
 </body>
 </html>
