@@ -350,7 +350,7 @@
 
   // Bausteine für arena-hd2.js (alle übrigen Arenen). PAINT, OBJ2 usw. füllt diese Datei
   const PAINT = {}, OBJ2 = {};
-  const kit = { TAU, rng, up, h1, hex, A, mix, cl, ease, canvas, lin, rad, oval, glow, glowCv, mist, leaf, blades, fern, spr, put, al, shadow, smooth, flame, bolt, crack, PAINT, OBJ2, OBJ, lightLayer, tick, LI: {}, AMB: {}, OBER: {}, WARM: {}, LICHT: {}, HAZ: {}, SCHALTER: {}, TORE: {}, UFER: {}, KLAPPE: {}, FX: {}, SPLITTER: {}, GANZ: new Set() }; // AMB, OBER: belebte Kulisse unter und über den Karten je Arena; LICHT: Zusätzliches auf der Lichtebene; HAZ: eigene Flächen (Pech); SCHALTER: eigener Schalter; GANZ: Objekte, die ihre Risse selbst malen
+  const kit = { TAU, rng, up, h1, hex, A, mix, cl, ease, canvas, lin, rad, oval, glow, glowCv, mist, leaf, blades, fern, spr, put, al, shadow, smooth, flame, bolt, crack, PAINT, OBJ2, OBJ, lightLayer, tick, LI: {}, AMB: {}, OBER: {}, WARM: {}, LICHT: {}, HAZ: {}, SCHALTER: {}, TORE: {}, UFER: {}, KLAPPE: {}, FLUT: {}, FX: {}, SPLITTER: {}, GANZ: new Set() }; // AMB, OBER: belebte Kulisse unter und über den Karten je Arena; LICHT: Zusätzliches auf der Lichtebene; HAZ: eigene Flächen (Pech); SCHALTER: eigener Schalter; FLUT, GEYS: eigene Flut, eigene Geysire (quelle, strahl); GANZ: Objekte, die ihre Risse selbst malen
   // small: kleine Vorschau (Arenawahl), in geringerer Auflösung gemalt
   const bg = (id, small) => { const o = BK; BK = small ? 1.6 : 4; try { return PAINT[id] ? PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }, BK) : paintMycel(ARENAS[id].view); } finally { BK = o; } };
   root.ArenaHD = { bg, fit, under, over, object, weather, grassOver, glow, kit };

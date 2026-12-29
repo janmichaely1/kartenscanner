@@ -1,4 +1,4 @@
-// Prüft den Schillerpin (v650): je Pin +100 % Chance auf schillernde Karten, höchstens 5 Pins. Aufruf: node tools/schillerpin-pruefen.js
+// Prüft den Schillerpin (v651): je Pin +100 % Chance auf schillernde Karten, höchstens 5 Pins. Aufruf: node tools/schillerpin-pruefen.js
 const CL = require('../cardlocke.js');
 let n = 0, bad = 0; const ok = (x, t) => { n++; if (!x) { bad++; console.log('FEHLER ' + t); } }, nah = (a, b) => Math.abs(a - b) < 1e-9;
 const run = (k, x = {}) => ({ ...CL.newRun('nuzlocke'), trainer: 'nurse', stage: 20, team: [{ id: 'a', level: 5 }], bank: [], boosts: Array.from({ length: k }, () => ({ k: 'pin' })), ...x });
