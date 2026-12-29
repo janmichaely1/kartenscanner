@@ -1186,7 +1186,7 @@
     fixBerries(run); return neu;
   }
   const shopN = run => 1 + (neutral(run, 'Nsh') ? 1 : 0) + (neutral(run, 'Ns2') ? 1 : 0); // so viele Items darf man mitnehmen
-  const BIG_FROM = 50, BIG_RATE = 0.1, BIG_N = 6; // Großes Pokémon-Center (v641, Wunsch des Nutzers): ab Stufe 50 in 10 % der Fälle statt des normalen, 6 Items zur Auswahl (run.event.gross)
+  const BIG_FROM = 50, BIG_RATE = 0.1, BIG_N = 6; // Großes Pokémon-Center (v642, Wunsch des Nutzers): ab Stufe 50 in 10 % der Fälle statt des normalen, 6 Items zur Auswahl (run.event.gross)
   function shopOffer(run, rnd) { // Pokémon-Center betreten: füllt auch Supertrank und Hyperheiler auf
     if (restock(run) && run.event) run.event.refill = true;
     const gross = !!run.event && run.stage >= BIG_FROM && rnd() < BIG_RATE; if (gross) run.event.gross = true;

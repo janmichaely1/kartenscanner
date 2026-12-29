@@ -16,7 +16,7 @@
     Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
     New: { d: 'Fällt ein Pokémon, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
     Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 },
-    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v641)
+    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
   };
   // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
   for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { d: '−10 % Schaden durch ' + w + '-Attacken', res: t, g: 2 };
