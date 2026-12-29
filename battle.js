@@ -822,14 +822,14 @@
     helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, erleiden 10 % ihres Schadens selbst' },
     heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
     scope: { n: 'Fernglas', d: '+20 Reichweite für Geschosse, Kugeln und Strahlen' },
-    barb: { n: 'Giftstich', d: 'Treffer mit Schaden vergiften zu 50 %, bei Flächen und Zonen zu 25 %' },
+    barb: { n: 'Giftstich', d: 'Treffer mit Schaden vergiften zu 50 %, bei Flächen zu 25 %, bei Zonen und Feenringen zu 5 % je Tick' },
     cloak: { n: 'Düsterumhang', d: '+10 % Ausweichchance' },
     metronome: { n: 'Metronom', d: '+5 % Schaden je eingesetzter Attacke, bis der Kampf endet' },
     lens: { n: 'Scope-Linse', d: '+5 % Volltrefferchance, bei Strahlen +10 %' },
     areaguard: { n: 'Flächenschutz', d: '−33 % erlittener Schaden durch Flächen, Einschläge und Zonen' },
     boots: { n: 'Turbotreter', d: '+100 % Lauftempo, kann nicht verlangsamt werden' },
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
-    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 10 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
+    bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 10 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt. Bei Zonen und Feenringen 5 % je Tick' },
     hammer: { n: 'Schmetterhammer', d: '+20 % Schaden mit Hammer-Attacken (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
     plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' },
     eject: { n: 'Fluchtknopf', d: 'Unter 30 % KP: springt einmal pro Kampf ans andere Ende der Arena' },
@@ -850,7 +850,7 @@
     luxbomb: { n: 'Luxusbombe', d: 'Der erste Nahkampftreffer auf den Träger löst eine Explosion aus: Der Angreifer verliert 15 % seiner max. KP und wird weggestoßen. Wird dabei verbraucht', weg: true },
     stretcher: { n: 'Nachttrage', d: 'Bei 10 % KP oder weniger wird der Träger auf die Bank getragen und kämpft in diesem Kampf nicht mehr mit. Er gilt nicht als besiegt. Wirkt nicht beim letzten Pokémon im Kampf' }
   };
-  const POISON_P = 0.5, POISON_AREA = 0.25, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
+  const POISON_P = 0.5, POISON_AREA = 0.25, TICK_P = 0.05, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
@@ -1593,12 +1593,12 @@
         if (t < q.land || f.sh) continue;
         if (!q.on) { // legt sich um das Ziel; Projektilschild oder Ausweichen wehren den Ring ab
           if (this.env) this.env.touch(q.k, f.x, f.y, 6, a, d);
-          const hd = this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 1, small: true, quiet: true, land: true });
+          const hd = this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 1, small: true, quiet: true, land: true, tick: true });
           if (!(hd > 0) || !f.alive) { off(); continue; }
           q.on = t; q.n = 1; q.until = t + d.dur; q.next = t + d.dur / d.ticks; this.events.push({ e: 'ringOn', f, t }); continue;
         }
         if (t >= q.until - 1e-6) { off(); this.events.push({ e: 'ringPop', f, x: f.x, y: f.y, t }); this.hitUnit(a, f, a.dmg * d.pop, d, { fx: 1 }); continue; }
-        if (q.n < d.ticks && t >= q.next) { q.n++; q.next += d.dur / d.ticks; this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 0, small: true, quiet: true }); }
+        if (q.n < d.ticks && t >= q.next) { q.n++; q.next += d.dur / d.ticks; this.hitUnit(a, f, a.dmg * d.mult / d.ticks, d, { fx: 0, small: true, quiet: true, tick: true }); }
       }
     }
     // Der Träger greift an: alle Ringe um ihn lösen sich auf, der Schaden dieses Einsatzes sinkt (nur einmal)
@@ -1619,13 +1619,13 @@
             if (this.env) for (let k = 8; k <= L; k += 20) this.env.touch(d.k || q.k, x + ux * k, y + uy * k, d.w, a, d);
             for (const o of [...this.rocks]) if (o.hp > 0 && inn(o, o.r)) this.hitObst(o, a.dmg * d.mult, a, d.k || q.k);
             for (const f of this.foesOf(a)) if (inn(f)) { met.add(f);
-              const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true });
+              const hd = this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.5, small: true, tick: true });
               if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // jeder Treffer betäubt
             }
           }
           // Feld im Dreieck: schwächer, ohne Betäubung, trifft nur, wen gerade kein Strahl trifft
           const [A, B, C] = q.pts, sd = (P, Q, o) => (Q[0] - P[0]) * (o.y - P[1]) - (Q[1] - P[1]) * (o.x - P[0]), inside = o => { const u = sd(A, B, o), v = sd(B, C, o), w = sd(C, A, o); return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0); };
-          if (d.field) for (const f of this.foesOf(a)) if (!met.has(f) && inside(f)) this.hitUnit(a, f, a.dmg * d.field, d, { fx: 0.5, small: true, area: true });
+          if (d.field) for (const f of this.foesOf(a)) if (!met.has(f) && inside(f)) this.hitUnit(a, f, a.dmg * d.field, d, { fx: 0.5, small: true, area: true, tick: true });
           this.events.push({ e: 'bondTick', t });
         }
         if (t > q.until) this.bonds.splice(i, 1);
@@ -1738,15 +1738,15 @@
               if (inside.length && this.rnd() < d.aim) { const f = inside[Math.floor(this.rnd() * inside.length)]; px = f.x + (this.rnd() - 0.5) * 8; py = f.y + (this.rnd() - 0.5) * 6; }
               else { const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * z.r; px = z.x + Math.cos(ang) * rr * (d.wide || 1); py = z.y + Math.sin(ang) * rr * 0.75; }
               this.events.push({ e: 'zstrike', storm: true, z, k: d.k, x: px, y: py, t });
-              for (const f of foes) if (ell(f.x, f.y, px, py) <= d.sr && this.hitUnit(a, f, a.dmg * d.bolt, d, { fx: 0.15, small: true, area: true }) > 0 && f.alive && !this.magOn(f)) { const u = t + d.boltStun; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); } // jeder Blitz betäubt ganz kurz
+              for (const f of foes) if (ell(f.x, f.y, px, py) <= d.sr && this.hitUnit(a, f, a.dmg * d.bolt, d, { fx: 0.15, small: true, area: true, tick: true }) > 0 && f.alive && !this.magOn(f)) { const u = t + d.boltStun; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); } // jeder Blitz betäubt ganz kurz
             }
           } else if (d.strike) { // Gewitter: ein Blitz trifft einen zufälligen Gegner im Feld (oder den Boden)
             const f = inside[Math.floor(this.rnd() * inside.length)];
             const px = f ? f.x : z.x + (this.rnd() - 0.5) * z.r * 1.6, py = f ? f.y : z.y + (this.rnd() - 0.5) * z.r;
             this.events.push({ e: 'zstrike', k: d.k, x: px, y: py, t });
-            if (f) this.hitUnit(a, f, per * 2.2, d, { fx: 0.4, small: true, area: true });
+            if (f) this.hitUnit(a, f, per * 2.2, d, { fx: 0.4, small: true, area: true, tick: true });
           } else for (const f of inside) {
-            const hd = this.hitUnit(a, f, per, d, { fx: 0.25, small: true, quiet: !d.lash, area: true }); if (d.lash) this.events.push({ e: 'lash', x: f.x, y: f.y, t });
+            const hd = this.hitUnit(a, f, per, d, { fx: 0.25, small: true, quiet: !d.lash, area: true, tick: true }); if (d.lash) this.events.push({ e: 'lash', x: f.x, y: f.y, t });
             if (d.burnAlways && hd > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); // Flammenmähne
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + (d.rootT || 0.6));
             if (d.sleep && hd > 0 && !(d.sleepNot && (f.ck === d.sleepNot || f.ck2 === d.sleepNot)) && !(z.slept = z.slept || new Set()).has(f) && this.sleep(f, d.sleep, a)) z.slept.add(f); // Traumnebel, Finsternis: jeden Gegner einmal (sleepNot: dieser Typ schläft nicht ein)
@@ -2243,7 +2243,7 @@
       if (!def.pierceSh) d *= shieldCut(b, t);
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
-      const had = b.hp + (b.barrier || 0), cut = this.hitDef, fl = this.hitArea; this.hitDef = def; this.hitArea = !!o.area; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut; this.hitArea = fl;
+      const had = b.hp + (b.barrier || 0), cut = this.hitDef, fl = this.hitArea, tk = this.hitTick; this.hitDef = def; this.hitArea = !!o.area; this.hitTick = !!o.tick; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut; this.hitArea = fl; this.hitTick = tk;
       if (!o.self) { // ein Treffer weckt, bei liegenden Flächen nur ihr erster auf diesen Gegner
         const z = this.flaeche && this.flaeche.a === a ? this.flaeche : null, W = z && (z.traf = z.traf || new Set());
         if (!W || !W.has(b)) { if (b.st.sleep > t) b.st.sleep = 0; if (W) W.add(b); }
@@ -2784,8 +2784,8 @@
       if (a && a !== b && a.item === 'shell' && a.alive && kind !== 'fall') { const q = (a.shellQ || 0) + Math.min(d, b.hp) * SHELL_HEAL, h = Math.floor(q + 1e-9); a.shellQ = q - h; if (h) this.heal(a, h); } // Seegesang (Bruchteile sammeln sich an)
       b.hp -= d; b.hitT = this.t;
       if (a && a !== b && a.item && (kind === 'hit' || kind === 'crit')) { // Items bei Treffern, die wirklich KP kosten
-        if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen, Einschläge und Zonen (wie beim Flächenschutz) nur 25 %
-        else if (a.item === 'bomb' && !this.bombing && this.rnd() < BOMB_P) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
+        if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitTick ? TICK_P : this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen und Einschläge (wie beim Flächenschutz) nur 25 %, je Tick nur 5 % (Vorgabe des Nutzers)
+        else if (a.item === 'bomb' && !this.bombing && this.rnd() < (this.hitTick ? TICK_P : BOMB_P)) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
       }
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d) / (b.windT > this.t && (kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind)) ? STAND : 1); // Konter; mit Standfest zählt der Schaden vor dem Halbieren
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre

@@ -45,6 +45,14 @@ const schaden = (own, foe) => { let sum = 0; for (let i = 0; i < 400; i++) { con
   x = neu([{ item: 'stretcher' }]); x.s.hurt(x.f, Math.floor(x.f.maxHp * 0.95), 'hit', x.a); ok(x.f.alive, 'Nachttrage: das letzte Pokémon kämpft weiter');
   x = neu([{ item: 'stretcher', berry: 'berry' }, {}]); x.s.hurt(x.f, Math.floor(x.f.maxHp * 0.95), 'hit', x.a); ok(x.f.alive && !x.f.berry, 'Nachttrage: die Beere wirkt zuerst');
 }
+{ // Giftstich und Tremendous Bomb: je Tick 5 %, sonst wie bisher
+  const quote = (item, o) => { let n = 0; const N = 6000, { s, g } = kampf([{ item }], [{}]), a = g('p0'), b = g('e0'); s.rnd = ST.rng(3); s.addPoison = () => n++; b.maxHp = 1e9; for (let i = 0; i < N; i++) { b.hp = 1e9; b.st = {}; s.pending = []; s.hitUnit(a, b, 100, FERN, o); n += s.pending.filter(p => p.bomb).length; } return n / N; };
+  const nah = (x, y, t) => ok(Math.abs(x - y) < 0.02, t + ': ' + (x * 100).toFixed(1) + ' %');
+  nah(quote('barb', {}), 0.5, 'Giftstich einzeln 50 %'); nah(quote('barb', { area: true }), 0.25, 'Giftstich Fläche 25 %'); nah(quote('barb', { area: true, tick: true }), 0.05, 'Giftstich Tick 5 %');
+  nah(quote('bomb', {}), 0.1, 'Bomb einzeln 10 %'); nah(quote('bomb', { area: true }), 0.1, 'Bomb Fläche 10 %'); nah(quote('bomb', { area: true, tick: true }), 0.05, 'Bomb Tick 5 %');
+  // echte Attacken: jeder Zonentreffer muss als Tick ankommen
+  for (const [n, tick] of [['Lähmfeld', true], ['Blizzard', true], ['Gewittersturm', true], ['Feenringe', true], ['Erdbeben', false]]) { const { s } = kampf([{ moves: [B.moveNamed(n)], hpMul: 50, dmgMul: 0.1 }, {}], [{ hpMul: 50, dmgMul: 0.1 }, { hpMul: 50, dmgMul: 0.1 }]), H = s.hurt, seen = []; s.hurt = function (b, d, k, a) { if (a && a.id === 'p0' && (k === 'hit' || k === 'crit') && this.hitDef && this.hitDef.n === n) seen.push(!!this.hitTick); return H.apply(this, arguments); }; for (let i = 0; i < 1200 && !s.done; i++) s.step(0.05); ok(seen.length && (tick ? seen.includes(true) : !seen.includes(true)), n + ': Tick ' + tick + ' (' + seen.length + ' Treffer)'); }
+}
 { // Nach dem Kampf
   const run = { team: [{ id: 'a', item: 'focus' }, { id: 'b', item: 'luxbomb' }, { id: 'c', item: 'stretcher' }, { id: 'd', item: 'focus' }], bank: [] };
   CL.keepBerries(run, [{ cid: 'a', item: null, spent: 'focus' }, { cid: 'b', item: null, spent: 'luxbomb' }, { cid: 'c', item: 'stretcher', carried: true }, { cid: 'd', item: 'focus' }]);
