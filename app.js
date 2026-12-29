@@ -1849,29 +1849,22 @@ function clBoostGroups(r) {
 }
 const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Traineritem: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
 // ---------- Cardlocke: Vollbild-Oberfläche ----------
-// Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Log,
-// Schaden, Trainerkarte, Aktionsleiste und Team-Porträts. Antippen einer Karte zeigt alle Infos. Im Querformat links und rechts der Arena.
-let clSheet = null; // offenes Info-Fenster: {k: 'card', j} | {k: 'bag' | 'bank' | 'boost' | 'dmg' | 'menu' | 'log' | 'trainer'}
+// Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Schaden von
+// Team und Gegner, Trainerkarte, Aktionsleiste und Team-Porträts. Antippen einer Karte zeigt alle Infos. Im Querformat links und rechts der Arena.
+let clSheet = null; // offenes Info-Fenster: {k: 'card', j} | {k: 'bag' | 'bank' | 'boost' | 'menu' | 'log' | 'trainer'} | {k: 'dmg', j: 'p' | 'e'}
 let clMsgDone = null, clLogMem = [], clIdleKey = '', clPartyEls = [], clFightMap = new Map(), clTickT = 0, clLoadProg = null, clPopHtml = null, clGeo = null, clTrackInit = false;
 const clOn = () => $('clx').classList.contains('on');
 const CL_LOG_MAX = 40, CL_SP = 18; // Log-Zeilen pro Run; Abstand der Stufen auf dem Lineal (px)
 
-// Log: neueste Zeile unten. Liegt im Run (bleibt nach Neustart der App), ohne Run nur im Speicher
+// Kampflog: neueste Zeile unten, zu öffnen über das Menü. Liegt im Run (bleibt nach Neustart der App), ohne Run nur im Speicher
 function clLogArr() { const r = cur?.cardlocke; return r ? (r.log = r.log || []) : clLogMem; }
-function clLog(text, c, w) { // w: Begründung (KI), steht nur im großen Log
+function clLog(text, c, w) { // w: Begründung (KI)
   text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return;
   const a = clLogArr(); a.push({ t: text, c: c || '', ...(w ? { w } : {}) }); if (a.length > CL_LOG_MAX) a.splice(0, a.length - CL_LOG_MAX);
-  clLogDraw(true);
 }
 function clLogHtml(html, c) { // Meldung mit <br> zeilenweise ins Log
   const d = document.createElement('div');
   String(html || '').split(/<br\s*\/?>/i).forEach((part, i) => { d.innerHTML = part; clLog(d.textContent, i === 0 ? c : c === 'lose' ? '' : 'gain'); });
-}
-function clLogDraw(flash) {
-  const el = $('clLog'); if (!el) return;
-  const a = clLogArr().slice(-8);
-  el.innerHTML = '<div class="lg">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + '</p>').join('') : '<p class="dim">' + (cur?.cardlocke ? 'Los geht’s!' : 'Wähle einen Modus, um loszulegen.') + '</p>') + '</div>';
-  if (flash) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
 }
 
 // Oben: Stufen-Lineal. Rutscht bei jedem Sieg eine Stufe weiter; Zehnerstufen golden, Krone = Rekord
@@ -1912,26 +1905,32 @@ function clTrainerDraw() {
   el.dataset.k = key; el.setAttribute('aria-label', t ? 'Trainer: ' + t.n + '. Fähigkeit zeigen' : 'Kein Trainer');
   el.innerHTML = t ? clTrImg(r.trainer, t.img) : '<span class="noTr">' + ClArt.ball() + '</span>';
 }
-let clDmgFoe = false; try { clDmgFoe = localStorage.getItem(KEY + '.dmgFoe') === '1'; } catch (e) { } // Schadensanzeige: eigenes Team oder Gegner (Knopf in der Aktionsleiste)
-const clDmgLast = r => (clDmgFoe ? r?.lastDmg?.foes : r?.lastDmg?.list) || [];
-// Oben in der Mitte: Schaden der eigenen Kämpfer oder der Gegner, immer sichtbar. Im Kampf live, sonst vom letzten Kampf. Antippen zeigt die Liste groß
-function clDmgDraw() {
-  const el = $('clDmg'), s = cur, r = s?.cardlocke, live = clFightOn && !!arena && !arena.opts.idle;
-  const L = live ? clDmgLiveList().map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : clDmgLast(r);
-  const mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE'), key = (live ? 'L' : 'Z') + (clDmgFoe ? 'e' : 'p') + L.map(x => x.id + (x.ko ? '!' : '')).join();
+// Oben links: Schaden des eigenen Teams, daneben der der Gegner. Im Kampf live, sonst vom letzten Kampf. Antippen zeigt die Liste groß.
+// Der Knopf rechts in der Aktionsleiste schaltet beide Felder auf Heilung um (wer wie viel geheilt hat, bei sich und anderen)
+let clHeal = false; try { clHeal = localStorage.getItem(KEY + '.heal') === '1'; } catch (e) { }
+const clDmgTitel = side => (clHeal ? 'Heilung' : 'Schaden') + (side === 'e' ? ' der Gegner' : ' deines Teams');
+const clDmgZahl = n => Math.round(n).toLocaleString('de-DE');
+const clDmgLast = (r, side) => { const L = (side === 'e' ? r?.lastDmg?.foes : r?.lastDmg?.list) || []; // Kämpfe von vor der Heilungsanzeige haben kein h
+  return clHeal ? L.filter(x => x.h != null).map(x => ({ ...x, d: x.h })).sort((a, b) => b.d - a.d) : L; };
+function clDmgDraw() { clDmgFeld('p'); clDmgFeld('e'); }
+function clDmgFeld(side) {
+  const el = $(side === 'e' ? 'clDmgE' : 'clDmgP'), s = cur, r = s?.cardlocke, live = clFightOn && !!arena && !arena.opts.idle;
+  const L = live ? clDmgLiveList(side).map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : clDmgLast(r, side);
+  const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
-    const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('foe', clDmgFoe); el.setAttribute('aria-label', 'Schaden ' + (clDmgFoe ? 'der Gegner ' : '') + (live ? 'im laufenden Kampf' : 'im letzten Kampf') + ', Liste öffnen');
-    el.innerHTML = '<span class="dh">' + (clDmgFoe ? 'Gegner' : 'Schaden') + (live ? '<span class="liveDot" aria-hidden="true"></span>' : '') + '<b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
+    const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
+    el.innerHTML = '<span class="dh">' + (clHeal ? CL_ICO.heal : CL_ICO.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
       return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
-  el.querySelector('.dh b').textContent = L.length ? sum : '';
-  el.querySelectorAll('.dr').forEach((e, i) => { e.lastChild.textContent = L[i].d.toLocaleString('de-DE'); e.firstChild.style.width = (L[i].d / mx * 100).toFixed(1) + '%'; });
+  const setz = (e, x) => { if (e.textContent !== x) e.textContent = x; };
+  setz(el.querySelector('.dh b'), L.length ? clDmgZahl(L.reduce((a, x) => a + x.d, 0)) : '');
+  el.querySelectorAll('.dr').forEach((e, i) => { setz(e.lastChild, clDmgZahl(L[i].d)); const w = (L[i].d / mx * 100).toFixed(1) + '%'; if (e.firstChild.style.width !== w) e.firstChild.style.width = w; });
 }
 // Expertenlevel: je besiegtem Champion eins für den Trainer des Runs. Gilt dauerhaft und in allen Sessions (db.expert), reine Auszeichnung ohne Wirkung im Kampf
 const clExpert = k => db.expert?.[k] || 0;
 const clTrainerInfo = (t, k) => '<p><b>Start:</b> ' + esc(t.s) + '</p><p><b>Fähigkeit:</b> ' + esc(t.d) + '</p>' + (clExpert(k) ? '<p class="exL">★ Expertenlevel ' + clExpert(k) + '</p>' : '');
 
-// Unten: Team-Porträts. Rot = KP, im Kampf blau = Abklingzeit je Attacke (rechts die zweite, ohne zweite Attacke leer), sonst grün = Weg zum nächsten Level
+// Unten: Team-Porträts. Grün, gelb, rot = KP (Farben und Grenzen wie über den Karten im Ring), im Kampf blau = Abklingzeit je Attacke (rechts die zweite, ohne zweite Attacke leer), sonst violett = Weg zum nächsten Level
 function clParty() {
   const s = cur, r = s?.cardlocke, P = s ? clPoolMap(s) : {}, el = $('clParty');
   let h = ''; clPartyEls = []; const duo = r?.trainer === 'duo';
@@ -1956,7 +1955,7 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
   for (const [j, f] of clFightMap) {
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
-    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hpV = hp; }
+    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hp.className = hp > 0.5 ? '' : hp > 0.2 ? 'mid' : 'low'; e.hpV = hp; }
     const hold = (f.item || '') + '|' + (f.berry || ''); // Beere eingesammelt oder gegessen: Symbole am Porträt tauschen
     if (e.hold != null && e.hold !== hold) {
       const [i0, b0] = e.hold.split('|');
@@ -1992,10 +1991,8 @@ const CL_ICO = {
   boost: clIco('<path d="M9 5.5h14v4c0 6-3 9-7 9s-7-3-7-9Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="M9 7.5H5.6c0 4.8 2 7 4.6 7.6M23 7.5h3.4c0 4.8-2 7-4.6 7.6" fill="none" stroke="#c8922c" stroke-width="2.2"/><rect x="14.4" y="18.3" width="3.2" height="4.2" fill="url(#clgGold)" stroke="#4a3008" stroke-width=".8"/><path d="M10.5 22.5h11l1.1 4.6H9.4Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="m16 8.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#fff6cf"/><path d="M11.4 8v3.2c0 2 .8 3.6 2 4.4" stroke="#fff8d0" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>'),
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
-// Umschalter der Schadensanzeige: Schwert mit Tauschpfeilen, bei den Gegnern rot
-{ const sw = (bl, ar) => clIco('<g transform="translate(3.6 3.6) scale(.775)"><g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="' + bl + '" stroke="#1d2024" stroke-width="1" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g></g>' +
-    '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5A12.8 12.8 0 0 1 14 3.3M10.8 1.5l3.600 1.700-2.500 3.100M28.500 18.500A12.8 12.8 0 0 1 18 28.7M21.2 30.5l-3.600-1.700 2.500-3.100" stroke="' + ar + '" stroke-width="2.3"/></g>');
-  CL_ICO.dmgP = sw('url(#clgBlade)', '#ecc665'); CL_ICO.dmgE = sw('#e2483c', '#ff8a78'); }
+// Heilungsanzeige: grünes Herz mit weißem Kreuz
+CL_ICO.heal = clIco('<path d="M16 28.2C7.500 21.6 2.800 17 2.800 11.300 2.800 7 6 4 9.700 4c2.700 0 4.900 1.500 6.300 3.900C17.400 5.500 19.600 4 22.300 4c3.700 0 6.900 3 6.900 7.300 0 5.700-4.700 10.300-13.200 16.900Z" fill="url(#clgHeal)" stroke="#06351b" stroke-width="1.300" stroke-linejoin="round"/><path d="M6 11c.2-2.200 1.700-3.800 3.700-3.900" stroke="#eafff0" stroke-width="1.700" fill="none" stroke-linecap="round" opacity=".85"/><path d="M13.600 9.600h4.800v3.800h3.800v4.800h-3.800V22h-4.800v-3.800H9.800v-4.800h3.800Z" fill="#fff" stroke="#0b5a2c" stroke-width="1.100" stroke-linejoin="round"/>');
 CL_ICO.skt = clIco('<path d="M16 28V18M16 20C16 15 8 16 8 9.5M16 20C16 15 24 16 24 9.5M16 18V7" fill="none" stroke="#2a1a05" stroke-width="4.6" stroke-linecap="round"/><path d="M16 28V18M16 20C16 15 8 16 8 9.5M16 20C16 15 24 16 24 9.5M16 18V7" fill="none" stroke="url(#clgGold)" stroke-width="2.4" stroke-linecap="round"/><g stroke="#1a1208" stroke-width="1"><circle cx="16" cy="27" r="3.6" fill="#8fa4ff"/><circle cx="7.5" cy="8.5" r="4.2" fill="#ff5a2a"/><circle cx="16" cy="5.5" r="4.2" fill="#46b83e"/><circle cx="24.5" cy="8.5" r="4.2" fill="#2f95f0"/></g>');
 const CL_SWAP = clIco('<path d="M4 11h21M19 5l6 6-6 6M28 21H7M13 15l-6 6 6 6" fill="none" stroke="#ecc665" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 const CL_SHIELD = clIco('<path d="M16 3.5 27 7v8c0 7-4.6 11.4-11 14C9.6 26.4 5 22 5 15V7Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 7v18.4c-4.5-2.200-7.6-5.4-7.6-10.4V9.400Z" fill="#3b6ee4"/>');
@@ -2041,8 +2038,8 @@ function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
     ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
-    ['foe', clDmgFoe ? 'Schaden der Gegner wird gezeigt, antippen für dein Team' : 'Schaden deines Teams wird gezeigt, antippen für die Gegner', clDmgFoe ? CL_ICO.dmgE : CL_ICO.dmgP, '']];
-  $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'foe' && clDmgFoe ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'foe' ? clDmgFoe : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
+    ['heal', 'Heilung statt Schaden anzeigen', CL_ICO.heal, '']];
+  $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'heal' && clHeal ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'heal' ? clHeal : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
 
 // Info-Fenster
@@ -2054,13 +2051,13 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', orden: 'Ordenschatulle', dmg: 'Schaden', menu: 'Menü', log: 'Log', trainer: 'Trainer' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
   const el = $('clSheet'), G = clGeo; el.style.left = el.style.right = el.style.top = el.style.width = el.style.bottom = el.style.maxHeight = '';
   if (!G?.wide || !clSheet) return;
-  const left = ['card', 'offer', 'duel', 'menu', 'log', 'foe', 'slot'].includes(clSheet.k), a = left ? G.L : G.R;
+  const left = ['card', 'offer', 'duel', 'menu', 'log', 'foe', 'slot'].includes(clSheet.k) || clSheet.k === 'dmg' && clSheet.j !== 'e', a = left ? G.L : G.R;
   Object.assign(el.style, { top: a.t + 'px', bottom: a.b + 'px', width: a.w + 'px', maxHeight: 'none', [left ? 'left' : 'right']: a.x + 'px', [left ? 'right' : 'left']: 'auto' });
 }
 function clSheetBody() {
@@ -2073,7 +2070,7 @@ function clSheetBody() {
   if (k === 'foe') { const f = clFoeLive(clSheet.j); return f ? clShFoeLive(P, f) : null; }
   if (k === 'slot') return r?.phase === 'event' && r.event?.type === 'slot' ? clShSlot() : null;
   if (k === 'menu') return clShMenu(s, r);
-  if (k === 'log') { const a = clLogArr(); return '<h3>Log</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
+  if (k === 'log') { const a = clLogArr(); return '<h3>Kampflog</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
   if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow">' + clTrImg(r.trainer, t.img) + '<div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t, r.trainer) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
@@ -2106,29 +2103,30 @@ function clSheetBody() {
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {
-    if (clFightOn) return clDmgLiveHtml(P); // im Kampf nur der Live-Schaden, nicht mehr der letzte Kampf
-    const ld = r.lastDmg, L = clDmgLast(r);
-    if (!L.length) return '<h3>Schaden' + (clDmgFoe ? ' der Gegner' : '') + '</h3><p class="muted">Nach dem nächsten Kampf siehst du hier, wer wie viel Schaden gemacht hat.</p>';
+    const side = clSheet.j; if (clFightOn) return clDmgLiveHtml(P, side); // im Kampf nur die Live-Werte, nicht mehr der letzte Kampf
+    const ld = r.lastDmg, L = clDmgLast(r, side);
+    if (!L.length) return '<h3>' + clDmgTitel(side) + '</h3><p class="muted">Nach dem nächsten Kampf siehst du hier, wer wie viel ' + (clHeal ? 'geheilt' : 'Schaden gemacht') + ' hat.</p>';
     const mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0);
-    return '<h3>' + (clDmgFoe ? 'Schaden der Gegner im letzten Kampf' : 'Schaden im letzten Kampf') + '</h3><p class="muted" style="text-align:center">Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +
+    return '<h3>' + clDmgTitel(side) + '</h3><p class="muted" style="text-align:center">Letzter Kampf · Stufe ' + ld.stage + ' · ' + (ld.won ? 'Sieg' : 'Niederlage') + ' · gesamt ' + sum.toLocaleString('de-DE') + '</p>' +
       L.map(x => { const c = P[x.id] || { name: x.n || x.id };
-        return '<div class="dmgRow' + (clDmgFoe ? ' foe' : '') + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">K.O.</span>' : '') + (x.k ? ' <span class="cst" title="besiegt">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
+        return '<div class="dmgRow' + clDmgCls(side) + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b>' + (x.ko ? ' <span class="muted">K.O.</span>' : '') + (x.k ? ' <span class="cst" title="besiegt">' + ClArt.statIcon('ko') + x.k + '</span>' : '') +
           '<b class="n">' + x.d.toLocaleString('de-DE') + '</b></div><i style="width:' + Math.round(x.d / mx * 100) + '%"></i></div></div>'; }).join('');
   }
   return null;
 }
-// Live-Schaden im laufenden Kampf: alle Kämpfer einer Seite (auch aus dem Pokéball), Besiegte bleiben stehen, sortiert nach Schaden
-const clDmgLiveList = () => [...new Set([...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])])].filter(f => f && f.team === (clDmgFoe ? 'e' : 'p')).map(f => ({ f, d: Math.round(f.dealt || 0) })).sort((a, b) => b.d - a.d);
+// Live-Werte im laufenden Kampf: alle Kämpfer einer Seite (auch aus dem Pokéball), Besiegte bleiben stehen, sortiert nach Schaden bzw. Heilung
+const clDmgCls = side => (side === 'e' ? ' foe' : '') + (clHeal ? ' heal' : '');
+const clDmgLiveList = side => [...new Set([...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])])].filter(f => f && f.team === side).map(f => ({ f, d: Math.round((clHeal ? f.healed : f.dealt) || 0) })).sort((a, b) => b.d - a.d);
 let clDmgOrder = '';
-function clDmgLiveHtml(P) {
-  const L = clDmgLiveList(), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
-  return '<div class="dmgLive"><h3>' + (clDmgFoe ? 'Schaden der Gegner' : 'Schaden jetzt') + ' <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
+function clDmgLiveHtml(P, side) {
+  const L = clDmgLiveList(side), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
+  return '<div class="dmgLive"><h3>' + clDmgTitel(side) + ' <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
     L.map(({ f, d }, i) => { const c = P[f.cid] || { name: f.name };
-      return '<div class="dmgRow' + (clDmgFoe ? ' foe' : '') + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
+      return '<div class="dmgRow' + clDmgCls(side) + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
         '<b class="n" data-ldn>' + d.toLocaleString('de-DE') + '</b></div><i data-ldw style="width:' + Math.round(d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
 }
 function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Reihenfolge, Fenster neu zeichnen
-  const el = $('clSheet'), L = clDmgLiveList(); if (el.hidden || !el.querySelector('.dmgLive')) return;
+  const el = $('clSheet'), L = clDmgLiveList(clSheet.j); if (el.hidden || !el.querySelector('.dmgLive')) return;
   if (L.map(x => x.f.cid).join() !== clDmgOrder) return clSheetDraw();
   const mx = Math.max(1, ...L.map(x => x.d)); el.querySelector('[data-ldsum]').textContent = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE');
   L.forEach(({ f, d }, i) => { const row = el.querySelector('[data-ld="' + i + '"]'); if (!row) return;
@@ -2235,6 +2233,7 @@ function clShMenu(s, r) {
   else h += '<p class="muted" style="text-align:center">Rekord: Stufe ' + best + '</p>';
   if (r) h += clArenaInfo(Battle.ARENAS[r.arena] || Battle.ARENAS.classic) + clWxLine(CL.curWx(r)); // was in der aktuellen Arena passiert
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
+  h += '<button data-log="1">Kampflog</button>';
   if (clFsOk()) h += '<button data-fs="1">' + (clFsEl() ? 'Vollbild beenden' : 'Vollbild') + '</button>';
   h += '<button data-exit="1">' + 'Cardlocke verlassen' + '</button>';
   if (r && !clFightOn) h += '<button id="clReset" class="danger">Fortschritt löschen</button>';
@@ -2272,15 +2271,15 @@ function clLayout() {
   const eye = $('clEye').getBoundingClientRect(); // ausgeblendet: Platz erst ab unter dem Auge gerechnet
   let st;
   if (!wide) {
-    const comp = $('clCompass').getBoundingClientRect(), bot = $('clBot').getBoundingClientRect(), log = $('clLog').getBoundingClientRect();
+    const comp = $('clCompass').getBoundingClientRect(), bot = $('clBot').getBoundingClientRect(), dmg = $('clDmgP').getBoundingClientRect();
     const y0 = comp.bottom + 8, y1 = bot.top - 10;
     let w = Math.min(W, Math.max(120, y1 - y0) * 0.75);
-    // Das begehbare Feld (samt Karten am Rand) muss zwischen Log/Schaden/Trainerkarte und Leiste passen: sonst rauszoomen und nach unten rücken
-    const b = clArenaBox(), pT = clTopAus ? eye.bottom + 3 : Math.max(...['clLog', 'clDmg', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
+    // Das begehbare Feld (samt Karten am Rand) muss zwischen Schaden/Trainerkarte und Leiste passen: sonst rauszoomen und nach unten rücken
+    const b = clArenaBox(), pT = clTopAus ? eye.bottom + 3 : Math.max(...['clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
     w = Math.max(w * 0.6, Math.min(w, (bot.top - 3 - pT) / (b.y1 - b.y0) * b.vw));
     const h = w / 0.75, t = Math.max(y1 - h, pT - b.y0 * w / b.vw);
     st = { l: (W - w) / 2, t, w, h };
-    X.style.setProperty('--fT', Math.round((clTopAus ? eye : log).bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
+    X.style.setProperty('--fT', Math.round((clTopAus ? eye : dmg).bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
     clGeo = { wide: false };
   } else {
     const top = $('clTop').getBoundingClientRect().top, bot = $('clBot').getBoundingClientRect().bottom, h = bot - top + 8,  w = h * 0.75;
@@ -2289,9 +2288,9 @@ function clLayout() {
     X.style.setProperty('--sideW', Math.round(side) + 'px'); X.style.setProperty('--stW', Math.round(w) + 'px'); X.style.setProperty('--stL', Math.round(st.l) + 'px');
     const comp = $('clCompass').getBoundingClientRect();
     X.style.setProperty('--fT', Math.round(comp.bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot + 6) + 'px');
-    const log = $('clLog').getBoundingClientRect(), party = $('clParty').getBoundingClientRect(), map = $('clTrainer').getBoundingClientRect(), bar = $('clBar').getBoundingClientRect();
-    const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Log bzw. Trainerkarte legen
-    clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? log.top : (clTopAus ? eye : log).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
+    const dmg = $('clDmgP').getBoundingClientRect(), party = $('clParty').getBoundingClientRect(), map = $('clTrainer').getBoundingClientRect(), bar = $('clBar').getBoundingClientRect();
+    const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
+    clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
@@ -2337,7 +2336,17 @@ function clIdle() {
 }
 function clBackdrop() { // verschwommene Arena als Hintergrund des ganzen Bildschirms
   const a = arena, cv = $('clBack'); if (!a?.bg || cv.dataset.id === a.sim.arenaId) return;
-  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(a.bg, 0, 0, cv.width, cv.height); cv.dataset.id = a.sim.arenaId;
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(a.bg, 0, 0, cv.width, cv.height); cv.dataset.id = a.sim.arenaId; clArenaFarbe(g, cv.width, cv.height);
+}
+function clArenaFarbe(g, w, h) { // Rahmen und Felder bekommen den Farbton der Arena (--ah, --as in index.html): kräftige Pixel zählen mehr
+  let D; try { D = g.getImageData(0, 0, w, h).data; } catch (e) { return; }
+  let x = 0, y = 0, n = 0, sum = 0;
+  for (let i = 0; i < D.length; i += 4) {
+    const r = D[i], gr = D[i + 1], b = D[i + 2], mx = Math.max(r, gr, b), c = mx - Math.min(r, gr, b); if (mx < 24) continue; n++; if (!c) continue;
+    const a = (mx === r ? ((gr - b) / c + 6) % 6 : mx === gr ? (b - r) / c + 2 : (r - gr) / c + 4) * Math.PI / 3; x += Math.cos(a) * c; y += Math.sin(a) * c; sum += c;
+  }
+  if (!sum) return; const X = $('clx').style; // bunt gemischte Arenen heben sich auf: dann bleibt der Stein eher grau
+  X.setProperty('--ah', String(Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360))); X.setProperty('--as', Math.round(Math.min(46, 14 + sum / n * 0.55) * Math.hypot(x, y) / sum) + '%');
 }
 function clFrame(sm) {
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
@@ -2354,7 +2363,7 @@ function clTimeDraw(sm) {
   const el = $('clTime'), on = clFightOn && sm?.limit && !arena?.opts.idle; el.hidden = !on; if (!on) return;
   const s = Math.max(0, Math.ceil(sm.limit - sm.t)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
 }
-function clHud() { clTimeDraw(arena?.sim); clCompass(); clLogDraw(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clSheetDraw(); clIdle(); }
+function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clSheetDraw(); clIdle(); }
 function clBanner(text, sub, cls) {
   const b = $('clBanner'); b.innerHTML = '<div class="' + (cls || '') + '"><b>' + esc(text) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'; clPopHold = Date.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
   clearTimeout(clBanner.to); clBanner.to = setTimeout(() => { b.innerHTML = ''; }, 2500);
@@ -2487,7 +2496,7 @@ for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => 
 function clRender() {
   const s = cur; if (!s || !clOn()) return;
   const r = s.cardlocke, P = clPoolMap(s);
-  if (clMsg && clMsg !== clMsgDone) { clMsgDone = clMsg; clLogHtml(clMsg.html, clMsg.cls); } // Meldungen landen im Log oben links
+  if (clMsg && clMsg !== clMsgDone) { clMsgDone = clMsg; clLogHtml(clMsg.html, clMsg.cls); } // Meldungen landen im Kampflog
   const evo = r && r.phase !== 'over' && !clFightOn && CL.trainerEvolve(r, clLoadDone ? clRanked : null); // Angler: Karpador wird zu Garados, Flo: Mampfaxo zu Relaxo
   if (evo) { const c = P[evo.id]; const von = r.trainer === 'flo' ? 'Mampfaxo' : 'Karpador', zu = c?.name || (r.trainer === 'flo' ? 'Relaxo' : 'Garados'); clLog(von + ' entwickelt sich zu ' + zu + '!', 'gain'); clBanner('Entwicklung', von + ' wird zu ' + zu + '!', 'win'); save(); }
   if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
@@ -2627,7 +2636,7 @@ function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; 
   pop.classList.toggle('reveal', !!(html && reveal));
 }
 // Pop-ups und Info-Fenster ohne Scrollen: Inhalt so groß wie möglich (Zoom). Reicht der Platz nicht, wächst das Fenster:
-// Stufe 1 über Log, Schaden und Trainerkarte, Stufe 2 auch über Leiste und Team. Erst danach wird der Inhalt kleiner.
+// Stufe 1 über Schaden und Trainerkarte, Stufe 2 auch über Leiste und Team. Erst danach wird der Inhalt kleiner.
 let clPopLv = 0, clShLv = 0;
 function clZoomFit(el, min, max) { // größter passender Zoom zwischen min und max, sonst 0 (dann steht min)
   const sc = el.querySelector('.scr'), ft = el.querySelector('.pfoot'); if (!sc) return 1;
@@ -3112,8 +3121,8 @@ function clFightEnd(s, sm) {
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten
   if (r.trainer === 'flo') for (const f of mine) if (f.ate && CL.isMunchlax(f)) { const n = [...r.team, ...(r.bank || [])].find(m => m.id === f.cid)?.fed || 0; if (n < CL.FLO_FED) clLog('🫐 ' + f.name + ' hat ' + n + ' von ' + CL.FLO_FED + ' Beeren gegessen.', 'gain'); }
-  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
-  r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden
+  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
+  r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden, geheilte KP
   halleZaehlen(s, r.lastDmg.list);
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
@@ -3325,6 +3334,7 @@ $('clSheet').onclick = e => {
   if (d.bankinfo != null) { clSheet = { k: 'bcard', j: +d.bankinfo }; clMvOpen = null; clSheetDraw(); return clBar(); } // Pokéball-Karte: alle Infos
   if (d.bar === 'bank') { clSheet = { k: 'bank' }; clMvOpen = null; clSheetDraw(); return clBar(); }
   if (d.fs) { clFs(!clFsEl()); return; }
+  if (d.log) return clSheetToggle('log');
   if (d.exit) { if (clFightOn && !confirm('Den Kampf abbrechen? Alle deine Pokémon verlieren 1 Level' + (r?.mode === 'nuzlocke' ? ', und wer schon besiegt ist, bleibt tot.' : '.') + ' Danach kommt derselbe Kampf noch einmal.')) return; return clExit(); }
   if (b.id === 'clReset' && r && !clFightOn) { // Run löschen (Rekord bleibt)
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
@@ -3351,7 +3361,7 @@ $('clSheet').onclick = e => {
   } else return;
   save(); clRender();
 };
-// Anzeigen: Porträt antippen = Karteninfos (oder Ziel beim Pokéball-Tausch), Leiste, Lineal, Log, Trainer
+// Anzeigen: Porträt antippen = Karteninfos (oder Ziel beim Pokéball-Tausch), Leiste, Lineal, Schaden, Trainer
 $('clx').addEventListener('click', e => {
   if (e.composedPath().some(n => n.id === 'clPop' || n.id === 'clSheet')) return; // Pfad vom Klick-Zeitpunkt: Inhalt kann schon neu gezeichnet sein
   const s = cur, r = s?.cardlocke, pj = e.target.closest('[data-pj]'), bar = e.target.closest('[data-bar]');
@@ -3363,14 +3373,13 @@ $('clx').addEventListener('click', e => {
   if (bar) {
     const k = bar.dataset.bar;
     if (k === 'speed') { btSpeed = btSpeed === 1 ? 1.5 : btSpeed === 1.5 ? 2 : 1; try { localStorage.setItem(KEY + '.speed', String(btSpeed)); } catch (er) { } if (arena && !arena.opts.idle) arena.speed = btSpeed; return clBar(); }
-    if (k === 'foe') { clDmgFoe = !clDmgFoe; try { localStorage.setItem(KEY + '.dmgFoe', clDmgFoe ? '1' : '0'); } catch (er) { } clBar(); clDmgDraw(); if (clSheet?.k === 'dmg') clSheetDraw(); return; }
+    if (k === 'heal') { clHeal = !clHeal; try { localStorage.setItem(KEY + '.heal', clHeal ? '1' : '0'); } catch (er) { } clBar(); clDmgDraw(); if (clSheet?.k === 'dmg') clSheetDraw(); return; }
     if (k === 'skt' && r) return clSkt();
     return clSheetToggle(k);
   }
   if (e.target.closest('#clEye')) return clEyeTap();
   if (e.target.closest('#clCompass')) return clSheetToggle('menu');
-  if (e.target.closest('#clLog')) return clSheetToggle('log');
-  if (e.target.closest('#clDmg')) return clSheetToggle('dmg');
+  const dm = e.target.closest('[data-dm]'); if (dm) return clSheetToggle('dmg', dm.dataset.dm);
   if (e.target.closest('#clTrainer')) return clSheetToggle('trainer');
   const f = clFightOn && e.target.closest('#clStage') && arena?.pick(e.clientX, e.clientY); // Pokémon im Ring: Werte, Schwäche und Attacken
   if (f) {
@@ -3379,7 +3388,6 @@ $('clx').addEventListener('click', e => {
   }
   if (clSheet) clSheetClose(); // Tippen auf die Arena schließt das Info-Fenster
 });
-$('clLog').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clSheetToggle('log'); } };
 
 // KI-Knopf neben dem Stufen-Lineal: spielt diesen Run weiter, mit denselben Knöpfen wie der Mensch
 KI.init({
