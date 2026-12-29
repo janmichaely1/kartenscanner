@@ -1,11 +1,11 @@
-// Effekte zum Antippen (Jans Wunsch, v663): Wörter wie „verbrennt“ oder „lähmt“ sind in den Texten dezent unterstrichen, ein Tipp erklärt sie in einem kleinen Fenster.
+// Effekte zum Antippen (Jans Wunsch, v667): Wörter wie „verbrennt“ oder „lähmt“ sind in den Texten dezent unterstrichen, ein Tipp erklärt sie in einem kleinen Fenster.
 // mark(html) bekommt fertig maskierten Text (esc) und umschließt je Text das erste Wort jedes Effekts. Zahlen kommen aus battle.js (WERTE).
 (function (root) {
   const W = (typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle).WERTE;
   const p = x => String(Math.round(x * 1000) / 10).replace('.', ',') + '\u00a0%', s = x => String(Math.round(x * 10) / 10).replace('.', ',') + '\u00a0s';
   // n Name, c Farbe, d Erklärung, w Wörter im Text (ganze Wörter, Groß- und Kleinschreibung zählt)
   const E = {
-    schlaf: { n: 'Schlaf', c: '#a9b4ff', d: 'Bleibt an Ort und Stelle, kann keine Attacken einsetzen, und Abklingzeiten laufen nicht weiter. Dauert 2\u00a0s, der erste Treffer weckt es auf.', w: '[Ee]inschlafen|[Ss]chl(?:äft|afen|afend[a-z]*)|Schlaf' },
+    schlaf: { n: 'Schlaf', c: '#a9b4ff', d: 'Bleibt stehen, greift nicht an, und Abklingzeiten laufen nicht weiter. Dauert ' + s(W.schlaf) + '. Ein Treffer weckt es auf, bei Flächen nur der erste. Gift und Verbrennung wecken nicht.', w: '[Ee]inschlafen|[Ss]chl(?:äft|afen|afend[a-z]*)|Schlaf' },
     brand: { n: 'Verbrennung', c: '#ff8a4a', d: 'Verliert ' + p(W.brand) + ' der max. KP pro Sekunde, ' + s(W.brandT) + ' lang. Erneutes Verbrennen verlängert nur die Dauer.', w: '[Vv]erbr[ea]nn(?:t|te|ten|en|ung|ungen)|Brennende[nr]?|brennender(?= Gegner)|brenn(?:t|en)(?! der)|Brand' },
     gift: { n: 'Vergiftung', c: '#c07aff', d: 'Verliert ' + W.gift + ' KP pro Sekunde, ' + s(W.giftT) + ' lang. Jede weitere Vergiftung kommt als Stapel dazu und macht noch einmal so viel Schaden.', w: '[Vv]ergift(?:et|ete|eten|en|ung)|Gift(?:\u00ad?stapel)?' },
     para: { n: 'Lähmung', c: '#ffe14d', d: 'Läuft ' + p(1 - W.paraTempo) + ' langsamer, und Abklingzeiten sind ' + p(W.paraCd - 1) + ' länger. Dauert ' + s(W.paraT) + ', wenn nichts anderes dabeisteht.', w: '[Ll]ähm(?:t|en|ung)|[Gg]elähmt(?:e|en)?' },
@@ -26,8 +26,8 @@
     zust: { n: 'Zustände', c: '#e6bd62', d: 'Schlechte Effekte auf einem Pokémon, zum Beispiel Verbrennung, Gift, Lähmung, Verlangsamung, Einfrieren, Verwirrung, Betäubung und Angst.', w: 'Zust(?:and|ände|änden)' }
   };
   const K = Object.keys(E), RE = new RegExp('(^|[^A-Za-zÄÖÜäöüß-])(?:' + K.map(k => '(' + E[k].w + ')').join('|') + ')(?![A-Za-zÄÖÜäöüß])', 'g'); // ohne Lookbehind: ältere iPhones kennen es nicht
-  function mark(html) {
-    const da = new Set();
+  function mark(html, ohne) { // ohne: Effekte, die hier nicht gemeint sind
+    const da = new Set(ohne);
     return String(html ?? '').replace(RE, (m, vor, ...g) => { const i = g.slice(0, K.length).findIndex(x => x !== undefined), k = K[i]; if (da.has(k)) return m; da.add(k);
       return vor + '<dfn class="eff" role="button" tabindex="0" data-eff="' + k + '">' + g[i] + '</dfn>'; });
   }

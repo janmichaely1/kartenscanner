@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 661</p>
+    <p class="ver">Version 663</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1201,7 +1201,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .pkD{position:absolute;inset:0;z-index:4;pointer-events:none;background:#04060ccc;box-shadow:0 0 0 1500px #04060ccc;animation:pkDim calc(var(--n) + .25s) var(--d0,1.65s) linear both}@keyframes pkDim{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
 #clx .pick.op .only,#clx .pick.op .aniKicker{animation:pkShow .4s var(--te,1.75s) ease-out both}@keyframes pkShow{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
 #clx .cdInfo{display:contents}#clx .ev.pick .clCard{padding:5px}
-#clx .ev.pick .cdInfo{display:flex;flex-direction:column;gap:3px;flex:1;margin:2px -5px -5px;padding:6px 5px;background:rgba(255,255,255,.06);border-top:1px solid #5a5e64}#clx .ev.pick .clCard:has(.clTag) .cdInfo{margin-bottom:2px}#clx .cdW{display:flex;flex-wrap:wrap;gap:0 8px;font-size:11px}#clx .cdW>span{white-space:nowrap}#clx .cdD{display:inline-flex;align-items:center;gap:3px}#clx .cdD svg{flex:none;width:12px;height:12px;fill:#eba25c}
+#clx .ev.pick .cdInfo{display:flex;flex-direction:column;gap:3px;flex:1;margin:2px -5px -5px;padding:6px 5px;background:rgba(255,255,255,.06);border-top:1px solid #5a5e64}#clx .cdW{display:flex;flex-wrap:wrap;gap:0 8px;font-size:11px}#clx .cdW>span{white-space:nowrap}#clx .cdD{display:inline-flex;align-items:center;gap:3px}#clx .cdD svg{flex:none;width:12px;height:12px;fill:#eba25c}
 #clx .ev.pick .clCard .clTag{position:static;order:9;margin:auto -5px -5px;padding:4px 2px 3px;border-radius:0 0 4px 4px;text-align:center}#clx .ev.pick .clCard b{font-size:11.5px;letter-spacing:-.01em;hyphenate-limit-chars:10 4 3}
 /* Bonuskarte: vier Karten in einer Reihe, engere Abstände */
 #clx:not(.wide) .ev.pick .vier .clCard{padding:3px;border-width:1.5px}#clx:not(.wide) .ev.pick .vier .cdInfo{margin:2px -3px -3px;padding:5px 4px}#clx:not(.wide) .ev.pick .vier .clCard b{font-size:11px;letter-spacing:-.02em}#clx:not(.wide) .ev.pick .vier .clCard .clTag{margin:auto -3px -3px}
@@ -1390,10 +1390,22 @@ button.mv.on{border-color:var(--acc)}
 #clx .clCard.rar5:not(.ani)::before,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::before,#clx .lrnCard:has(>img.rar5,>.shineWrap>img.rar5)::before{content:"";position:absolute;inset:-7px;z-index:2;pointer-events:none;border:20px solid transparent;border-image:var(--goldR) 26/20px}
 #clx .clCard.rar5:not(.ani)::after,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::after{content:"";position:absolute;inset:-5px;z-index:3;pointer-events:none;padding:6px;mix-blend-mode:screen;background:conic-gradient(from var(--aa),#fff0 0 72%,#fff4 86%,#fffc 95%,#fff0 98%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:aniTurn 6s steps(120) infinite}
 #clx .clCard.rar5 .clTag{z-index:4}
-/* Upgrade: dieselbe Karte in höherer Seltenheit. Kommt selten vor, darf auffallen */
-#clx .clCard.upg{animation:upgGl 1.6s ease-in-out infinite alternate}
-#clx .clCard.upg .clTag{overflow:hidden;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px #2a0050;background:linear-gradient(100deg,#7a3cf0,#c44dff 35%,#ffcf3f 50%,#c44dff 65%,#7a3cf0) 100% 0/250% 100%;animation:upgSh 2.6s linear infinite}
-@keyframes upgGl{from{box-shadow:0 0 8px rgba(196,77,255,.45)}to{box-shadow:0 0 24px 4px rgba(196,77,255,.9)}}@keyframes upgSh{to{background-position:-150% 0}}
+/* Schilder unter den Karten der Auswahl: Metallband mit spitzen Enden und Siegel darüber. Level-Up Gold, Upgrade Lila mit Goldrand, Entwicklung Türkisgrün, Fusion Blau */
+#clx .ev.pick .clCard .clTag{--h:#fff3c4;--r:#e8b23a;--p:#c98a12;--d:#5a3300;position:relative;left:0;top:0;z-index:4;display:block;margin:auto -8px -9px;padding:14px 0 4px;height:36px;container-type:inline-size;box-sizing:border-box;border-radius:0;background:none;color:#fff;text-align:center;line-height:18px;filter:drop-shadow(0 2px 3px #000c)}
+#clx .ev.pick .clCard .clTag.t-upg{--h:#fff0b0;--r:#ffc93f;--p:#a83df5;--d:#3b0a7a}#clx .ev.pick .clCard .clTag.t-evo{--h:#d6fff3;--r:#3fdcb8;--p:#0f9c80;--d:#033d33}#clx .ev.pick .clCard .clTag.t-fus{--h:#dcecff;--r:#6fb2ff;--p:#2f74e6;--d:#0a2663}
+#clx .clTag .pl,#clx .clTag .pl::before{position:absolute;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+#clx .clTag .pl{inset:11px 0 1px;background:linear-gradient(var(--h),var(--r) 45%,var(--d) 55%,var(--r));overflow:hidden}
+#clx .clTag .pl::before{content:"";inset:1.5px 2.5px;background:linear-gradient(#fff5,#fff1 48%,#0000 50%),radial-gradient(70% 130% at 50% 0,var(--p),var(--d))}
+#clx .clTag .pl i{position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(100deg,#fff0,#fffa 50%,#fff0);transform:translateX(-130%);animation:tagGl 3.4s ease-in-out infinite}@keyframes tagGl{0%,45%{transform:translateX(-130%)}100%{transform:translateX(430%)}}
+#clx .clTag svg{position:absolute;left:50%;top:-5px;width:20px;height:20px;margin-left:-10px;overflow:visible}
+#clx .clTag em{position:relative;white-space:nowrap;font:800 11.5px/18px Archivo,system-ui,sans-serif;font-size:min(11.5px,calc((100cqw - 17px)/8.500));letter-spacing:.03em;text-transform:uppercase;text-shadow:0 1px 0 var(--d),0 0 5px var(--d)}
+#clx .ev.pick .clCard:has(.clTag) .cdInfo{margin-bottom:-9px;padding-bottom:12px}
+#clx:not(.wide) .ev.pick .vier .clCard .clTag{margin:auto -5px -7px}#clx:not(.wide) .ev.pick .vier .clCard .clTag em{font-size:min(9.5px,calc((100cqw - 11px)/8.200));letter-spacing:0}#clx:not(.wide) .ev.pick .vier .clTag :is(.pl,.pl::before){clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%,0 50%)}
+/* Upgrade und Entwicklung leuchten, Upgrade stärker (kommt selten vor) */
+#clx .clCard.upg{animation:upgGl 1.6s ease-in-out infinite alternate}#clx .clCard.evo:not(.rar5){box-shadow:0 0 12px 1px rgba(40,215,175,.5)}
+@keyframes upgGl{from{box-shadow:0 0 8px rgba(196,77,255,.45)}to{box-shadow:0 0 24px 4px rgba(196,77,255,.9)}}
+#clBanner .evo b{background-image:linear-gradient(#fff,#8ff5dc 50%,#0b9a80);filter:drop-shadow(0 3px 0 #00332b) drop-shadow(0 0 26px rgba(20,200,165,.7))}
+#clx .evoChip{display:table;margin:6px 0;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:800;color:#fff;background:#0b7a68}
 #clBanner .upg b{background-image:linear-gradient(#fff,#d89bff 50%,#7a3cf0);filter:drop-shadow(0 3px 0 #1c0440) drop-shadow(0 0 26px rgba(196,77,255,.8))}
 #clx .clCards.vier .clCard.rar5:not(.ani)::before{inset:-4px;border-width:15px;border-image-width:15px}#clx .clCards.vier .clCard.rar5:not(.ani)::after{inset:-3px;padding:5px}
 #clx .clCards.vier .clCard.rar5 .cdW{zoom:.82} /* vier Karten: Zahlen bleiben neben dem breiteren Rahmen lesbar */
@@ -1518,7 +1530,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=17"></script>
 <script src="typen.js?v=1"></script>
-<script src="arenas.js?v=662"></script>
+<script src="arenas.js?v=664"></script>
 <script src="alter.js?v=1"></script>
 <script src="skills.js?v=642"></script>
 <script src="arena-hd.js?v=12"></script>
@@ -1527,23 +1539,24 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-dorf.js?v=6"></script>
 <script src="arena-burg.js?v=2"></script>
 <script src="arena-eis.js?v=3"></script>
-<script src="arena-wrack.js?v=5"></script>
+<script src="arena-wrack.js?v=664"></script>
 <script src="arena-rose.js?v=2"></script>
 <script src="arena-drache.js?v=4"></script>
 <script src="arena-biome.js?v=4"></script>
 <script src="arena-kanto.js?v=2"></script>
 <script src="arena-wald.js?v=653"></script>
-<script src="arena-insel.js?v=650"></script>
+<script src="arena-insel.js?v=664"></script>
+<script src="arena-strand.js?v=664"></script>
 <script src="arena-schlucht.js?v=662"></script>
-<script src="arena-art.js?v=662"></script>
+<script src="arena-art.js?v=664"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=3"></script>
 <script src="legende.js?v=2"></script>
 <script src="feuer.js?v=661"></script>
 <script src="attack-fx.js?v=661"></script>
 <script src="attack-fx2.js?v=661"></script>
-<script src="battle.js?v=663"></script>
-<script src="effekte.js?v=663"></script>
+<script src="battle.js?v=667"></script>
+<script src="effekte.js?v=667"></script>
 <script src="evo.js?v=644"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=620"></script>
@@ -1552,18 +1565,18 @@ button.mv.on{border-color:var(--acc)}
 <script src="jackpot.js?v=506"></script>
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=642"></script>
-<script src="skilltree-ui.js?v=663"></script>
-<script src="cardlocke.js?v=644"></script>
+<script src="skilltree-ui.js?v=667"></script>
+<script src="cardlocke.js?v=663"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=644"></script>
+<script src="ki.js?v=663"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=663"></script>
+<script src="app.js?v=667"></script>
 </body>
 </html>
