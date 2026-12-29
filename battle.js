@@ -269,7 +269,7 @@
   const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
   // Temposchub (`boost: 1` bei einer Attacke): danach 1 s lang 75 % mehr Lauftempo (bis v418: 2 s, 25 %); erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
   // Schild −30 % Schaden, Stahlpanzer (Typ-Effekt Metall) −15 %; beide zusammen: nur der stärkere zählt
-  const steelCut = f => f.sk && f.sk.M1 ? STEEL_M1 : STEEL_CUT, shieldCut = (f, t) => STEEL_ADD ? 1 - (f.st.shield > t ? 0.3 : 0) - (f.st.steel > t ? steelCut(f) : 0) : f.st.shield > t ? 0.7 : f.st.steel > t ? 1 - steelCut(f) : 1;
+  const steelCut = f => f.sk && f.sk.M1 ? STEEL_M1 : STEEL_CUT, schildCut = (f, t) => f.st.lingan > t ? 0.5 : f.st.shield > t ? 0.3 : 0, shieldCut = (f, t) => STEEL_ADD ? 1 - schildCut(f, t) - (f.st.steel > t ? steelCut(f) : 0) : f.st.shield > t ? 1 - schildCut(f, t) : f.st.steel > t ? 1 - steelCut(f) : 1;
   const BOOST = { mul: 1.75, dur: 1 }, boosted = (f, t) => !!f.st.boost && t >= f.st.boost.from && t < f.st.boost.until;
   // Stufe aus dem stärksten Angriff der echten Karte
   // ---- Signatur-Attacken nach Aussehen (2 je Typ) ----
@@ -785,11 +785,11 @@
     focus: { n: 'Fokusband', d: 'Übersteht einen tödlichen Treffer mit 1 KP und nimmt danach 2 s keinen Schaden. Wird dabei verbraucht', weg: true }, // weg: nach dem Auslösen für immer weg (spend)
     quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
     // Beeren (berry: true): wirken von selbst, einmal, dann sind sie für immer weg. w = Gewicht beim Auslosen (sonst 1), min = KP-Schwelle
-    berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 25 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
-    sitrus: { n: 'Tsitrubeere', d: 'Unter 50 % KP: heilt 40 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.5, w: 0.1 },
+    berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 20 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
+    sitrus: { n: 'Tsitrubeere', d: 'Unter 40 % KP: heilt 30 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.4, w: 0.1 },
     lum: { n: 'Prunusbeere', d: 'Entfernt alle Zustände bei Verbrennung, Gift, Lähmung, Verwirrung oder Einfrieren. Wird dabei verbraucht', berry: true, w: 0.6 },
-    ganlon: { n: 'Linganbeere', d: 'Unter 50 % KP: Schild für 6 s (−30 % Schaden). Wird dabei verbraucht', berry: true, min: 0.5, w: 0.6 },
-    liechi: { n: 'Lydzibeere', d: 'Unter 30 % KP: +30 % Schaden für 8 s. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
+    ganlon: { n: 'Linganbeere', d: 'Unter 50 % KP: Schild für 3 s (−50 % Schaden). Wird dabei verbraucht', berry: true, min: 0.5, w: 0.6 },
+    liechi: { n: 'Lydzibeere', d: 'Unter 30 % KP: +50 % Schaden für 5 s. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
     salac: { n: 'Salkabeere', d: 'Unter 30 % KP: 6 s doppelt so schnell. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
     lansat: { n: 'Lansatbeere', d: 'Unter 30 % KP: Die nächsten 3 Angriffe sind Volltreffer. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.3 },
     leppa: { n: 'Jonagobeere', d: 'Unter 30 % KP: Alle Attacken sind sofort wieder bereit. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
@@ -910,6 +910,7 @@
     for (const [v, T] of [[0, ATTACKS], [1, VAR], [2, EXTRA]]) for (const k in T) { const i = T[k].findIndex(d => d && d.n === n); if (i >= 0) return { k, tier: i + 1, v }; }
     return null;
   }
+  const BELLY_BIG = 2; // Bauchplatscher von Relaxo
   function makeFighter(c) {
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
@@ -920,10 +921,10 @@
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
-    const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), big = speciesKey(c.en || c.name) === 'snorlax';
-    // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und doppeltem Schaden
-    const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: d.mult * 2, snorlax: true } : d; };
-    const def = ownDef(duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick)), tier = def.tier;
+    const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), fest = c.ownMv && !c.mew && !arc && !duo ? moveNamed(c.ownMv) : null, big = !!fest || speciesKey(c.en || c.name) === 'snorlax'; // ownMv: eigene Attacke vom Trainer festgelegt (Flos Relaxo: Bauchplatscher)
+    // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und 200 % Schaden (Wunsch des Nutzers, 29.12.2026, vorher 300 %)
+    const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: BELLY_BIG, snorlax: true } : d; };
+    const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick))), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
@@ -2754,11 +2755,11 @@
     ill(f) { const t = this.t, st = f.st; return !!((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t); } // Zustand, den die Prunusbeere heilt
     eat(f, k) { // Wirkung einer Beere, ohne Bedingung (auch direkt vom Boden, wenn der Beerenplatz schon voll ist)
       const t = this.t, st = f.st; f.ate = (f.ate || 0) + 1; this.events.push({ e: 'berry', f, k, t });
-      if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.25));
-      else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.4));
+      if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.2));
+      else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.3));
       else if (k === 'lum') this.cleanse(f, 1, 1);
-      else if (k === 'ganlon') { st.shield = Math.max(st.shield || 0, t + 6); this.events.push({ e: 'shield', f, t }); }
-      else if (k === 'liechi') st.power = { until: t + 8, mul: 1.3 };
+      else if (k === 'ganlon') { st.shield = Math.max(st.shield || 0, t + 3); st.lingan = t + 3; this.events.push({ e: 'shield', f, t }); } // lingan: solange hält der Schild 50 statt 30 % ab
+      else if (k === 'liechi') st.power = { until: t + 5, mul: 1.5 };
       else if (k === 'salac') st.haste = Math.max(st.haste || 0, t + 6);
       else if (k === 'lansat') f.vtN = 3;
       else if (k === 'leppa') this.ready(f);
