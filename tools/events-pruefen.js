@@ -1,0 +1,12 @@
+// Prüft die Anteile der Events je Stufe (Steine ab 50 halb, ab 100 weg): node tools/events-pruefen.js
+const assert = require('node:assert'), CL = require('../cardlocke.js');
+const KEYS = Object.keys(CL.EVENT_PCT), N = 400000;
+const SOLL = { 1: { stone: 20, shop: 15, attack: 5, legend: 2 }, 49: { stone: 20, shop: 15, attack: 5, legend: 2 }, 50: { stone: 10, shop: 17.5, attack: 10, legend: 4.5 }, 99: { stone: 10, shop: 17.5, attack: 10, legend: 4.5 }, 100: { stone: 0, shop: 20, attack: 15, legend: 7 }, 250: { stone: 0, shop: 20, attack: 15, legend: 7 } };
+for (const [stage, soll] of Object.entries(SOLL)) {
+  assert.equal(KEYS.reduce((a, k) => a + CL.eventPct(k, +stage), 0), 100, 'Summe auf Stufe ' + stage);
+  const z = {}; for (let i = 0; i < N; i++) { const k = CL.pickEvent(Math.random, +stage); z[k] = (z[k] || 0) + 1; }
+  for (const k of KEYS) { const s = soll[k] ?? CL.eventPct(k, 1), ist = (z[k] || 0) / N * 100; assert.equal(CL.eventPct(k, +stage), s, k); assert(Math.abs(ist - s) < 0.4, k + ' auf Stufe ' + stage + ': ' + ist); }
+  if (!soll.stone) { assert(!z.stone); for (let i = 0; i < 20000; i++) assert.notEqual(CL.pickEvent(Math.random, +stage, null, { stone: CL.STONE_MUL }), 'stone'); } // auch bei Heiko keine Steine mehr
+  console.log('Stufe ' + stage + ': ' + Object.keys(soll).map(k => k + ' ' + ((z[k] || 0) / N * 100).toFixed(1) + ' %').join(', '));
+}
+console.log('Alles richtig');
