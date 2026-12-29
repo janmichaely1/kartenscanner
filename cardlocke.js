@@ -208,10 +208,10 @@
     rocko: { q: 'Mein Wille ist hart wie Fels. Komm da erst mal durch!', win: 'Du hast meine Verteidigung geknackt. Stark!', lose: 'Eine gute Abwehr ist die halbe Miete!' },
     tourist: { q: 'Moment, erst ein Foto! So, jetzt kämpfen wir!', win: 'Das wird das beste Urlaubsfoto überhaupt!', lose: 'Juhu! Das schicke ich nach Hause!' }
   };
-  // Elite-Rivalen (Wunsch des Nutzers): Kommt ab Stufe 100 ein Rivale, ist es zu 20 % einer von ihnen. Man kann sie (vorerst) nicht freischalten, deshalb stehen sie nicht in TRAINERS.
+  // Elite-Rivalen (Wunsch des Nutzers): Kommt ab Stufe 125 (bis v605: 100) ein Rivale, ist es zu 20 % einer von ihnen. Man kann sie (vorerst) nicht freischalten, deshalb stehen sie nicht in TRAINERS.
   // ace = sein Animatic-Pokémon (zufällig aus den Sets, sonst aus extra), aceMove = feste erste Attacke, main = bevorzugte Pokémon (je Eintrag höchstens eins), must = davon immer dabei,
   // like = ähnliche, falls main in den Sets fehlt, type = danach dieser Typ (only: nur dieser Typ), n = Größe des Teams [von, bis], wx = Wetter, das den ganzen Kampf bleibt
-  const ELITE_RIVAL_FROM = 100, ELITE_RIVAL_RATE = 0.2;
+  const ELITE_RIVAL_FROM = 125, ELITE_RIVAL_RATE = 0.2;
   const ELITE_RIVALS = {
     zyrus: { n: 'Zyrus', sub: 'Boss von Team Galaktik', img: TCG + 'de/sm/sm5/120/high.webp', n0: [4, 5], ace: /\bgiratina\b/i, drag: true,
       main: [/\bhoundoom\b/i, /\bgyarados\b/i, /\bcrobat\b/i, /\bhonchkrow\b/i, /\bweavile\b/i],
