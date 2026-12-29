@@ -394,14 +394,14 @@
   function lolaOffer(run, ranked, rnd) { const l = ranked.filter(c => isMimikyu(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK); return [pickOne(l.length ? l : TRAINERS.lola.extra, rnd)]; }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
   const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
-  // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare / ex wie im Free for all)
+  // Stärke: KP × Schaden × Bonus² (Art Rare / Super Art Rare wie im Free for all)
   // Rahmenfarbe nach Seltenheit: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
   const rarTier = r => B.rarTier(r);
-  function power(c) { const b = B.rarMul(c) * B.exMul(c); return B.effHp(c) * B.effDmg(c) * b * b; }
+  function power(c) { const b = B.rarMul(c); return B.effHp(c) * B.effDmg(c) * b * b; }
   // Super Art Rares (2 Sterne) werden ohne ihren Seltenheitsbonus eingeordnet: sie können dadurch vergleichsweise früh auftauchen,
   // bleiben aber durch STAR_CHANCE und TIER_CHANCE (Gold) sehr selten. Im Kampf zählt der volle Bonus.
   const SAR_EARLY = c => (c.stars || 0) >= 2;
-  function rankPower(c) { if (!SAR_EARLY(c)) return power(c); const b = B.exMul(c); return B.effHp(c) * B.effDmg(c) * b * b; }
+  function rankPower(c) { if (!SAR_EARLY(c)) return power(c); return B.effHp(c) * B.effDmg(c); }
   function rank(poolMap) {
     const list = Object.values(poolMap || {}).filter(c => c && !c.skip && !c.noPool && c.id).map(c => ({ ...c, power: rankPower(c) }));
     list.sort((a, b) => a.power - b.power || (a.id < b.id ? -1 : 1));
