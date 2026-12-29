@@ -2000,16 +2000,9 @@ const CL_ICO = {
   boost: clIco('<path d="M9 5.5h14v4c0 6-3 9-7 9s-7-3-7-9Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="M9 7.5H5.6c0 4.8 2 7 4.6 7.6M23 7.5h3.4c0 4.8-2 7-4.6 7.6" fill="none" stroke="#c8922c" stroke-width="2.2"/><rect x="14.4" y="18.3" width="3.2" height="4.2" fill="url(#clgGold)" stroke="#4a3008" stroke-width=".8"/><path d="M10.5 22.5h11l1.1 4.6H9.4Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="m16 8.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#fff6cf"/><path d="M11.4 8v3.2c0 2 .8 3.6 2 4.4" stroke="#fff8d0" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>'),
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
-// Knöpfe der Aktionsleiste: flache Zeichen in einer Farbe
+// Flache Zeichen in einer Farbe: Heilung (Leiste und Felder oben) und Schaden
 const clFlach = b => '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true">' + b + '</svg>';
 const CL_FL = {
-  menu: clFlach('<path d="M5 2.500h13l3 3-3 1.500V18h2.500l-3 3.500H7L4 19l2-1V7L2.500 5.500zM8.500 7v1.500h7V7zm0 4v1.500h7V11zm0 4v1.500h4.500V15z" fill-rule="evenodd"/>'),
-  speed: clFlach('<path d="M2 4l5 1.500L12.500 12 7 18.500 2 20l5-8zM11.500 4l5 1.500L22 12l-5.500 6.500-5 1.500 5-8z"/>'),
-  bag: clFlach('<path d="M7.500 1.500 12 4l4.500-2.500L15 6.500H9zM8.500 8h7c4 3.500 6 7.500 5 11.500L17.500 22h-11l-3-2.500C2.500 15.500 4.500 11.500 8.500 8zM12 11.500 9 15.500l3 4 3-4z" fill-rule="evenodd"/>'),
-  bank: clFlach('<path d="M2.050 11A10 10 0 0 1 21.950 11H16L12 7l-4 4zM2.050 13A10 10 0 0 0 21.950 13H16l-4 4-4-4zM12 9l3 3-3 3-3-3z"/>'),
-  boost: clFlach('<path d="M6 2.500h12L17.700 5H22c0 4-1.700 6.500-5.500 7.200-.800 1.300-1.900 2.200-3.300 2.600V18l3.800 3.500H7L10.800 18v-3.200c-1.400-.4-2.500-1.300-3.300-2.600C3.700 11.500 2 9 2 5h4.300zM4 6.500c.3 1.900 1.100 3.200 2.700 3.800L6.400 6.500zm16 0h-2.400l-.3 3.800c1.600-.6 2.400-1.900 2.700-3.800zM12 5l-1.700 2.700L12 10.400l1.700-2.700z" fill-rule="evenodd"/>'),
-  skt: clFlach('<path d="M11.200 22v-6L5 11.500V8h1.600v2.700l4.600 3.300V8h1.600v6l4.600-3.300V8H19v3.500L12.800 16v6zM12 .8l2.700 3.400L12 7.600 9.300 4.200zM5.800 1.800l2.500 3.100-2.500 3.200-2.500-3.200zM18.200 1.800l2.500 3.100-2.500 3.200-2.500-3.200z"/>'),
-  orden: clFlach('<path d="M12 .5 15.500 6 21 3.500 18.500 9 23.500 12l-5 3 2.500 5.500-5.500-2.500L12 23.500 8.500 18 3 20.500 5.500 15 .5 12l5-3L3 3.500 8.500 6zM12 7.500 8.500 12l3.500 4.500 3.500-4.500z" fill-rule="evenodd"/>'),
   heal: clFlach('<path d="M12 22.500 3 13.500 1.500 8 4 3.500 8.500 2.500 12 6l3.500-3.500L20 3.500 22.500 8 21 13.500zM10.700 8v2.700H8v2.600h2.700V16h2.600v-2.700H16v-2.600h-2.700V8z" fill-rule="evenodd"/>'),
   dmg: clFlach('<path d="M22 2l-1 6L10.500 18.500l-5-5L16 3zM4 13.500l6.500 6.500-1.500 1-2.500-2-3 3.500-2-2L5 17.500 3 15z"/>')
 };
@@ -2056,8 +2049,8 @@ function clShOrden(r) {
 }
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
-  const it = [['menu', 'Menü und Run-Übersicht', CL_FL.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_FL.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_FL.bag, bag || ''],
-    ['bank', 'Pokéball', CL_FL.bank, r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_FL.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_FL.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', CL_FL.orden, r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
+  const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
+    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
     ['heal', 'Heilung statt Schaden anzeigen', CL_FL.heal, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'heal' && clHeal ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'heal' ? clHeal : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
