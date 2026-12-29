@@ -3014,19 +3014,19 @@ function clFusionPop(s, r, P) {
     'Beide Hälften sind jetzt eine Karte, <b>Level ' + m.level + '</b>' + (bank ? ', im Pokéball' : '') + '. Sie lernt Attacken beider Typen und hat beide Typ-Effekte.', '<div class="fuMv">' + f.moves.map(x => '<span class="mv"><i style="background:' + Battle.COL[x.k] + '"></i>' + esc(x.def.n) + '</span>').join('') + '</div>' + (fu.item ? '<p class="evSub">Beide trugen etwas: ' + fu.item.map(k => esc(CL.ITEMS[k].n)).join(' und ') + ' vergibst du gleich neu.</p>' : '') + clEvBtns('<button class="pri" id="clFusOk">Weiter</button>')).replace('data-col=', 'data-col2="' + b + '" data-col=') + '</div>', first);
   if (!fu.intro && !$('clPop').hidden) { fu.intro = true; save(); clFusionIntro(c, a, b); }
 }
-// Entwicklung aus der Kartenwahl: Die alte Karte wird zu Licht, dreht sich immer schneller und ist dann die neue. Tippen überspringt.
-// Das nächste Pop-up wartet so lange (clPopHold). danach: läuft am Ende. false = keine Animation (Bewegung reduzieren, KI auf Tempo ×2)
+// Entwicklung aus der Kartenwahl, direkt über der Arena: Die alte Karte kommt aus der Auswahl in die Mitte, wird zu Licht, dreht sich immer schneller und ist dann die neue. Darüber steht nur „Entwicklung“. Tippen überspringt.
+// Das nächste Pop-up wartet so lange (clPopHold). von: Bild der gewählten Karte, danach: läuft am Ende. false = keine Animation (Bewegung reduzieren, KI auf Tempo ×2)
 const EVO_MS = 3300;
-function clEvoIntro(alt, neu, m, m0, danach) {
+function clEvoIntro(alt, neu, m, m0, von, danach) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return false;
-  const X = $('clx').getBoundingClientRect(), wide = $('clx').classList.contains('wide'), h = Math.min(X.height * (wide ? 0.66 : 0.44), X.width * (wide ? 0.45 : 0.86)), x = X.width * (wide ? 0.32 : 0.5), y = X.height * (wide ? 0.5 : 0.4), col = Battle.COL[Battle.TYPE_KEY[neu.type]] || '#3fdcb8';
+  const el = $('clEl'), X = $('clx').getBoundingClientRect(), wide = $('clx').classList.contains('wide'), h = Math.min(X.height * (wide ? 0.52 : 0.4), X.width * 0.86), x = X.width / 2, y = X.height * (wide ? 0.62 : 0.55), col = Battle.COL[Battle.TYPE_KEY[neu.type]] || '#3fdcb8', q = von?.getBoundingClientRect();
   const bild = (c, q, k) => '<div class="evoK ' + k + '">' + clImg({ ...CL.mitRar(c, q), img: Bilder.gross(c.img) }, q.shiny, true, q.animatic) + '</div>', wirbel = Array.from({ length: 16 }, (_, i) => '<i class="evoP" style="--a:' + (i * 22.5 + Math.round(Math.random() * 16)) + 'deg;--w:' + (0.25 + i % 8 * 0.13).toFixed(2) + 's"></i>').join('');
   const funken = Array.from({ length: 20 }, (_, i) => '<i class="fuP" style="--a:' + (i * 18 + Math.round(Math.random() * 12)) + 'deg;--d:' + (0.7 + Math.random() * 0.6).toFixed(2) + ';--hc:' + (i % 3 ? i % 2 ? '#8ff5dc' : col : '#fff') + '"></i>').join('');
   clPopHold = Date.now() + 1500 + EVO_MS; // Bilder laden (höchstens 1,5 s) und Ablauf
   clElDanach = () => { clPopHold = 0; if (danach) danach(); if (clOn() && !clFightOn) clRender(); };
-  clElStart('i-evo', '<i class="elV"></i><div class="elC"><i class="evoG"></i>' + wirbel + '<i class="fuR"></i><i class="fuR z"></i><div class="elF"><div class="evoD">' + bild(alt, m0, 'a') + bild(neu, m, 'n') + '<b class="evoL"></b></div><b class="fuG"></b></div>' + funken + '</div><i class="elB"></i>' +
-    '<div class="elT evoV"><span>' + esc(alt.name) + ' entwickelt sich …</span></div><div class="elT"><small>Entwicklung</small><b class="lang">' + esc(neu.name) + '</b><span>' + esc(alt.name) + ' wurde zu ' + esc(neu.name) + '.</span></div>', EVO_MS, { x, y, h, b: y + h / 2, r: x + h * 0.36 });
-  $('clEl').style.setProperty('--ec', col);
+  clElStart('i-evo', '<div class="elC"><i class="evoG"></i>' + wirbel + '<i class="fuR"></i><i class="fuR z"></i><div class="elF"><div class="evoD">' + bild(alt, m0, 'a') + bild(neu, m, 'n') + '<b class="evoL"></b></div><b class="fuG"></b></div>' + funken + '</div><b class="evoT">Entwicklung</b>', EVO_MS, { x, y, h, t: X.height - y + h / 2 });
+  $('clx').classList.remove('elOn'); // Arena und Anzeigen bleiben sichtbar
+  el.style.setProperty('--ec', col); el.style.setProperty('--vx', q?.height ? Math.round(q.left + q.width / 2 - X.left - x) + 'px' : '0px'); el.style.setProperty('--vy', q?.height ? Math.round(q.top + q.height / 2 - X.top - y) + 'px' : '0px'); el.style.setProperty('--vs', q?.height ? (q.height / h).toFixed(3) : 0.7);
   return true;
 }
 function clFusionIntro(c, a, b) { // beide Hälften schweben herein, kreisen, Energie springt über, dann schlagen sie zusammen
@@ -3528,7 +3528,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
       clMsg = { cls: 'win', html: '✨ <b>Upgrade!</b> ' + esc(nm) + ' hat jetzt einen besseren Rahmen und mehr Bonus. Level ' + vor.m.level + ' bleibt.' + clAniNote(o) };
     } else if (res === 'evolve') {
       const von = P[vor.alt].name, nm = P[o.id].name; const lebt = o.ani ? () => clBanner('Animatic', nm + ' lebt!', 'ani') : null;
-      if (!clEvoIntro(P[vor.alt], P[o.id], vor.m, vor.evo, lebt)) (lebt || (() => clBanner('Entwicklung', von + ' wird zu ' + nm + '!', 'evo')))(); clLog(von + ' entwickelt sich zu ' + nm + '.', 'gain');
+      if (!clEvoIntro(P[vor.alt], P[o.id], vor.m, vor.evo, $('clPop').querySelector('[data-pick="' + d.pick + '"] img'), lebt)) (lebt || (() => clBanner('Entwicklung', von + ' wird zu ' + nm + '!', 'evo')))(); clLog(von + ' entwickelt sich zu ' + nm + '.', 'gain');
       clMsg = { cls: 'win', html: '✨ ' + esc(von) + ' entwickelt sich zu ' + esc(nm) + (r.trainer === 'heiko' ? ' und steigt auf Level ' + vor.m.level : '') + '!' + (vor.m.rv ? '<br>Rahmen und Bonus der alten Karte bleiben.' : '') + clAniNote(o) };
     } else if (res === 'levelup') {
       const ex = [o.shiny ? 'schillert jetzt ✨' : '', o.ani ? 'ist jetzt ' + clAniTxt('sm') : ''].filter(Boolean);
