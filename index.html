@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 609</p>
+    <p class="ver">Version 610</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -649,7 +649,7 @@ button.mv.on{border-color:var(--acc)}
 #clDmg .dh{flex:none;display:flex;align-items:center;padding:0 3px 1px;font:700 10.5px/1.2 Cinzel,Georgia,serif;color:var(--gold);text-shadow:0 1px 0 #000}
 #clDmg b{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 #clDmg .dr{position:relative;flex:0 1 19px;min-height:0;display:flex;align-items:center;gap:4px;padding-right:4px;overflow:hidden;background:rgba(255,255,255,.05);font:600 10.5px/1 Archivo,system-ui,sans-serif;color:#f1e8d2;text-shadow:0 1px 1px #000,0 0 3px #000}
-#clDmg .dr i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#a8321c,#d9822b);transition:width .25s}
+#clDmg .dr i{position:absolute;left:0;top:0;bottom:0;width:100%;will-change:transform;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#a8321c,#d9822b);transition:transform .25s}
 #clDmg.foe .dh{color:#ff9c8c}#clDmg.foe .dr i,#clx .dmgRow.foe i{background:linear-gradient(90deg,#5b2590,#b45ad8)}
 #clDmg .dp{position:relative;flex:none;align-self:stretch;width:18px;overflow:hidden}
 #clDmg .dn{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
@@ -675,9 +675,9 @@ button.mv.on{border-color:var(--acc)}
 #clx .bar{position:relative;display:block;height:9px;overflow:hidden;background:#0b0908;border:2px solid #6d7278;border-image:var(--steel) 1;box-shadow:0 0 0 1px #000}
 #clx .bar i{display:block;height:100%;width:0;transition:width .2s}
 #clx .bar i::after{content:"";display:block;height:35%;background:rgba(255,255,255,.35)}
-#clx .bar.hp i{background:linear-gradient(#ff7d6e,#d72530 50%,#8a0e17)}
+#clx .bar.hp i{width:100%;will-change:transform;transform-origin:0 0;transition:transform .2s;background:linear-gradient(#ff7d6e,#d72530 50%,#8a0e17)}
 #clx .bars .cds{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-#clx .bar.ch i{background:linear-gradient(#9fc0ff,#3b6ee4 50%,#1a3486);transition:none}
+#clx .bar.ch i{width:100%;will-change:transform;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(#9fc0ff,#3b6ee4 50%,#1a3486);transition:none}
 #clx .bar.xp i{background:linear-gradient(#cdeea0,#63b84b 50%,#2b6a22)}
 #clx .pfr{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:#120f0c;border:3px solid #80858b;border-image:var(--steel) 1;box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.55)}
 #clx .pfr::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 1.5px var(--rc,transparent),inset 0 0 10px rgba(0,0,0,.6)}
@@ -726,7 +726,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .pslot.cast .pfr{animation:clCast .5s ease-out}
 @keyframes clCast{0%{box-shadow:0 0 0 1px #000,0 0 20px 5px var(--gc,#fff)}100%{box-shadow:0 0 0 1px #000,0 4px 10px rgba(0,0,0,.55)}}
 #clx .pslot.dead .pfr img{filter:grayscale(1) brightness(.4)}
-#clx .pslot.dead .bar i{width:0!important}
+#clx .pslot.dead .bar i{transform:scaleX(0)!important}#clx .pslot.dead .bar.xp i{transform:none!important;width:0!important}
 #clx .pslot.swapT .pfr{animation:clSwap 1s ease-in-out infinite}
 @keyframes clSwap{50%{box-shadow:0 0 0 1px #000,0 0 18px 3px #ecc665}}
 
@@ -1431,7 +1431,7 @@ button.mv.on{border-color:var(--acc)}
 <div id="wantedPop" class="ov pop" role="dialog" aria-modal="true"><h2>Wanted gefunden!</h2><img id="wpImg" alt=""><p id="wpName"></p><p id="wpCount" class="muted"></p><button id="wpOk" class="pri">Weiter, neue Karte</button></div>
 <div id="dlg" class="ov sheet" role="dialog" aria-modal="true"><div class="card"><p id="dlgText"></p><div class="row"><button id="dlgNo" class="ghost">Abbrechen</button><button id="dlgYes" class="danger">Löschen</button></div></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script id="tess" defer onerror="this.dataset.fehlt=1" src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=5"></script>
 <script src="orden.js?v=7"></script>
@@ -1450,13 +1450,13 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-rose.js?v=2"></script>
 <script src="arena-drache.js?v=3"></script>
 <script src="arena-biome.js?v=1"></script>
-<script src="arena-art.js?v=16"></script>
+<script src="arena-art.js?v=17"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=3"></script>
 <script src="legende.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=34"></script>
-<script src="battle.js?v=604"></script>
+<script src="battle.js?v=610"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=595"></script>
 <script src="rad.js?v=507"></script>
@@ -1476,6 +1476,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=584"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=609"></script>
+<script src="app.js?v=610"></script>
 </body>
 </html>

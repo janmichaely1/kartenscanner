@@ -294,10 +294,11 @@ function beep(ok) {
 
 // ---------- Texterkennung ----------
 let worker = null, workerP = null;
+const tessDa = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const t = $('tess'); if (t.dataset.fehlt) return no(new Error('Tesseract fehlt')); t.addEventListener('load', ok); t.addEventListener('error', no); }); // lädt nach, damit der Start der App nicht darauf wartet
 function getWorker() {
   if (worker) return Promise.resolve(worker);
   if (!workerP) {
-    workerP = Tesseract.createWorker('eng', 1).then(w => (worker = w)).catch(e => { workerP = null; throw e; });
+    workerP = tessDa().then(() => Tesseract.createWorker('eng', 1)).then(w => (worker = w)).catch(e => { workerP = null; throw e; });
   }
   return workerP;
 }
@@ -1218,7 +1219,7 @@ $('btPick').onclick = e => {
   if (ru) { ffaRule[ru.dataset.for] = ru.dataset.rule; lsSet('.ffaRule.' + ru.dataset.for, ru.dataset.rule); return ru.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ru))); }
   if (mo) { ffaMode = mo.dataset.mode; lsSet('.ffaMode', ffaMode); return openFfaPick(); }
   const b = e.target.closest('[data-ffa]'); if (!b) return;
-  ffaArena = b.dataset.ffa; try { localStorage.setItem(KEY + '.ffaArena', ffaArena); } catch (e) { }
+  ffaArena = b.dataset.ffa; ArenaArt.vor(ffaArena); try { localStorage.setItem(KEY + '.ffaArena', ffaArena); } catch (e) { }
   openBattle();
 };
 let ffaLast = ''; // Zufall: nicht zweimal hintereinander dasselbe Stadion
@@ -1593,7 +1594,7 @@ async function clLoad(s, onProg) {
         else if (r.ok) P[id] = poolRec(id, brief.get(id), await r.json());
         else continue;
       } catch (e) { continue; } // offline: beim nächsten Mal
-      done++; if (++dirty >= 10) { dirty = 0; savePool(); }
+      clPoolC = null; done++; if (++dirty >= 10) { dirty = 0; savePool(); }
       onProg?.(done, ids.length);
     }
   };
@@ -1613,7 +1614,7 @@ async function clCheckImgs(s, P, ids, onProg) {
   const worker = async () => {
     while (i < todo.length && clActiveFor === s) {
       const c = P[todo[i++]], { ok, url } = await Bilder.finden(c.img);
-      if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
+      clPoolC = null; if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
       onProg?.(++done, todo.length, 'Prüfe Kartenbilder');
     }
   };
@@ -1621,8 +1622,15 @@ async function clCheckImgs(s, P, ids, onProg) {
   savePool();
 }
 const clPoolIdCache = new WeakMap();
+let clPoolC = null; // Karten des Pools: gilt nur innerhalb eines Schritts, dort wird clPoolMap oft hintereinander gebraucht (große Sets: spürbar)
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
+  const c = s.cardlocke, I = l => (l || []).map(m => m.id), k = c ? JSON.stringify([I(c.team), I(c.bank), I(CL.careMembers(c)), c.trainer, c.rival?.tr, c.event?.type === 'rival' && c.event.tr, I(CL.champCards(c)), Object.keys(c.gast || {}), Object.keys(c.geist?.cards || {})]) : '', ids = clPoolIdCache.get(s), Q = clPoolC;
+  if (Q && Q.s === s && Q.c === c && Q.ids === ids && Q.P === clPool[s.lang] && Q.k === k) return Q.out;
+  if (!Q) queueMicrotask(() => { clPoolC = null; });
+  const out = clPoolNeu(s); clPoolC = { s, c, ids, P: clPool[s.lang], k, out }; return out;
+}
+function clPoolNeu(s) {
   const P = clPool[s.lang] || {}, out = {};
   const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {})].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar
   for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
@@ -1872,7 +1880,7 @@ function clLogDraw(flash) {
   const el = $('clLog'); if (!el) return;
   const a = clLogArr().slice(-8);
   el.innerHTML = '<div class="lg">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + '</p>').join('') : '<p class="dim">' + (cur?.cardlocke ? 'Los geht’s!' : 'Wähle einen Modus, um loszulegen.') + '</p>') + '</div>';
-  if (flash) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+  if (flash) clFlash(el, 'new');
 }
 
 // Oben: Stufen-Lineal. Rutscht bei jedem Sieg eine Stufe weiter; Zehnerstufen golden, Krone = Rekord
@@ -1925,8 +1933,8 @@ function clDmgDraw() {
     el.innerHTML = '<span class="dh">' + (clDmgFoe ? 'Gegner' : 'Schaden') + (live ? '<span class="liveDot" aria-hidden="true"></span>' : '') + '<b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
       return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
-  el.querySelector('.dh b').textContent = L.length ? sum : '';
-  el.querySelectorAll('.dr').forEach((e, i) => { e.lastChild.textContent = L[i].d.toLocaleString('de-DE'); e.firstChild.style.width = (L[i].d / mx * 100).toFixed(1) + '%'; });
+  setTxt(el.querySelector('.dh b'), L.length ? sum : '');
+  el.querySelectorAll('.dr').forEach((e, i) => { setTxt(e.lastChild, L[i].d.toLocaleString('de-DE')); const w = 'scaleX(' + (L[i].d / mx).toFixed(3) + ')'; if (e.dataset.w !== w) e.firstChild.style.transform = e.dataset.w = w; });
 }
 // Expertenlevel: je besiegtem Champion eins für den Trainer des Runs. Gilt dauerhaft und in allen Sessions (db.expert), reine Auszeichnung ohne Wirkung im Kampf
 const clExpert = k => db.expert?.[k] || 0;
@@ -1943,21 +1951,21 @@ function clParty() {
     const xp = Math.min(1, (m.kp || 0) / CL.kosNeeded(m.level, m.shiny)), css = c && picCss(c, 1);
     const dead = clFightOn && clDead.has(m.id);
     h += '<button class="pslot' + (sel ? ' sel' : '') + (swap ? ' swapT' : '') + (m.shiny ? ' shiny' : '') + (m.animatic ? ' ani' : '') + (dead ? ' dead' : '') + '" data-pj="' + j + '" aria-label="' + esc((c?.name || 'Karte') + ', Level ' + m.level + (m.animatic ? ', Animatic' : '') + (swap ? '. Hier tauschen' : '. Infos')) + '">' +
-      '<span class="bars"><span class="bar hp"><i style="width:100%"></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
+      '<span class="bars"><span class="bar hp"><i></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
       '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" style="' + css + '" src="' + esc(c.img) + '">' + (m.animatic ? clAniPortrait(esc(c.img), css) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clStilBadge(m) + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + clZweiBadge(c && clTrMods(r, c, m)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
       '<span class="pname">' + (m.animatic ? '<span class="aniName">' + esc(c?.name || '…') + '</span>' : esc(c?.name || '…')) + '</span></button>';
   }
   el.innerHTML = h;
-  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: [...b.querySelectorAll('.bar.ch i')], pfr: b.querySelector('.pfr'), hpV: 1, nx: [], dur: [], dead: false }; });
+  el.querySelectorAll('[data-pj]').forEach(b => { clPartyEls[+b.dataset.pj] = { root: b, hp: b.querySelector('.bar.hp i'), ch: [...b.querySelectorAll('.bar.ch i')], pfr: b.querySelector('.pfr'), hpV: 1, nx: [], dur: [], cv: [], dead: false }; });
 }
-const clFlash = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const clFlash = (el, c) => { const L = el.classList; if (!L.contains(c)) return L.add(c); L.remove(c); requestAnimationFrame(() => L.add(c)); }; // läuft die Bewegung noch: ein Bild später neu starten, statt das Layout mitten im Bild neu rechnen zu lassen
 const clHold = (m, j) => clFightOn && clFightMap.get(j) || m; // im Kampf zählt, was der Kämpfer gerade trägt
 function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und Angriffe aufblitzen lassen
   const t = sm.t, nuz = cur?.cardlocke?.mode === 'nuzlocke';
   for (const [j, f] of clFightMap) {
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
-    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hpV = hp; }
+    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.transform = 'scaleX(' + hp.toFixed(3) + ')'; e.hpV = hp; }
     const hold = (f.item || '') + '|' + (f.berry || ''); // Beere eingesammelt oder gegessen: Symbole am Porträt tauschen
     if (e.hold != null && e.hold !== hold) {
       const [i0, b0] = e.hold.split('|');
@@ -1974,7 +1982,7 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
       const used = e.nx[i] != null && nx > e.nx[i] + 0.05;
       if (used && f.alive) { e.root.style.setProperty('--gc', Battle.COL[f.moves.length > 1 ? m.k : f.k] || '#fff'); clFlash(e.root, 'cast'); }
       if ((used || e.nx[i] === Infinity) && nx < Infinity && nx !== e.nx[i]) e.dur[i] = nx - t; // Klingenwirbel: Infinity, solange Klingen kreisen; lädt erst danach
-      e.ch[i].style.width = (f.alive && nx < Infinity ? Math.max(0, Math.min(1, 1 - (nx - t) / (e.dur[i] || m.cd || 1))) * 100 : 0).toFixed(1) + '%';
+      const v = (f.alive && nx < Infinity ? Math.max(0, Math.min(1, 1 - (nx - t) / (e.dur[i] || m.cd || 1))) : 0).toFixed(3); if (e.cv[i] !== v) e.ch[i].style.transform = 'scaleX(' + (e.cv[i] = v) + ')'; // strecken statt Breite ändern: kein neues Layout je Bild
       e.nx[i] = nx;
     });
     if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (nuz ? '💀' : 'K.O.') + '</span>'); }
@@ -2322,12 +2330,15 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, P[m.id], P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
+let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
   if (clFightOn || !cur || !clOn()) return;
   const r = cur.cardlocke, P = clPoolMap(cur), id = r?.arena || 'classic', own = r ? clOwnCards(r, P) : [];
   const neu = r && (r.arenaUp?.id !== id), off = r ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
   const wx = r ? CL.curWx(r) : null, key = id + '|' + off.join() + '|' + (wx || '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
+  if (!ArenaArt.da(id) && clVor !== id + '!') { if (clVor !== id) { clVor = id; ArenaArt.vor(id).then(() => { if (clVor !== id) return; clVor = id + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
+  clVor = '';
   const prev = new Set(arena?.opts.idle && arena.sim.arenaId === id ? arena.sim.slots.filter(Boolean).map(f => f.cid) : []);
   if (arena) arena.stop();
   clLayout();
@@ -2569,6 +2580,7 @@ function clRender() {
   }
   if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   if (r.phase === 'fight' && r.arenaChoice) { // Wegekreuz: Arena wählen
+    for (const id of r.arenaChoice) ArenaArt.vor(id);
     p = '<div class="ev">' + clEvScene('cross', '#e0a050', clTiFig('cross'), 'Wegekreuz', 'Wohin geht es?', '', '<div class="evWays arWays">' +
       r.arenaChoice.map(id => { const a = Battle.ARENAS[id]; return '<button data-arena="' + id + '"><span class="arenaEm">' + a.em + '</span><b>' + esc(a.n) + '</b><span>' + clArenaTags(a) + '</span></button>'; }).join('') + '</div>') + '</div>';
     return clPopSet(p, true);
@@ -3748,7 +3760,7 @@ function renderHome() {
   $('hmS').querySelector('small').textContent = !top ? 'Session starten' : top.scans.length ? 'Zur Übersicht' : 'Karten scannen';
   $('hmC').querySelector('small').textContent = !top ? 'Session starten' : r ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Neuer Run';
   Menu.daten({ id: neu, stufe: r ? r.stage : 1, regal: top ? vorschau(top, 11) : [] });
-  $('sessHead').hidden = list.length < 2;
+  $('sessHead').hidden = list.length < 2; if (top) setTimeout(() => ArenaArt.vor(r?.arena || 'classic'), 1500); // Arena des Runs schon vor dem Betreten malen
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0], q = homeRun(s); return '<button type="button" class="hmSlot" data-wahl="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><small>' + homeInfo(s) + '</small></span>' + (q ? '<em>Stufe ' + q.stage + '</em>' : '') + '</button>'; }).join(''));
 }
 const homeInfo = s => nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '');

@@ -2741,9 +2741,23 @@
     '.': '000000000000010', '!': '010010010000010', '?': '110001010000010', '+': '000010111010000', '-': '000000111000000', ' ': '000000000000000',
     '×': '000101010101000', ':': '000010000010000'
   };
-  const norm = s => String(s).toUpperCase().replace(/ß/g, 'SS').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const NM = new Map(), norm = s => { let n = NM.get(s); if (n === undefined) { if (NM.size > 2000) NM.clear(); NM.set(s, n = String(s).toUpperCase().replace(/ß/g, 'SS').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); } return n; };
   function textW(s) { return norm(s).length * 4 - 1; }
+  // Bilderblätter (v610): Schrift, Sterne, Glanz und Regenbogenrand liegen fertig gemalt bereit (1 Bildpunkt je Spielpixel) und werden nur noch kopiert, statt je Bild aus Tausenden Rechtecken neu zu entstehen
+  const blatt = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+  const scharf = (ctx, cv, sx, sy, sw, sh, x, y) => { const o = ctx.imageSmoothingEnabled; if (o) ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, sx, sy, sw, sh, x, y, sw, sh); if (o) ctx.imageSmoothingEnabled = true; };
+  const GI = new Map(Object.keys(G).map((k, i) => [k, i])), GB = new Map(); // je Farbe ein Blatt mit allen Zeichen, Feld 7×9: 1 frei, Kontur und Zeichen 5×7, 1 frei
+  function schrift(col, outline) {
+    const k = col + '|' + outline; let cv = GB.get(k); if (cv) return cv;
+    if (GB.size > 150) GB.clear(); cv = blatt(GI.size * 7, 9); const g = cv.getContext('2d'); for (const [ch, i] of GI) textPx(g, ch, i * 7 + 2, 2, col, outline); GB.set(k, cv); return cv;
+  }
   function text(ctx, s, x, y, col, outline = '#000') {
+    if (ctx.globalAlpha !== 1 || typeof col !== 'string' || !outline) return textPx(ctx, s, x, y, col, outline); // halb durchsichtig: Kontur überlagert sich, deshalb einzeln
+    s = norm(s); x = Math.round(x); y = Math.round(y); const cv = schrift(col, outline), o = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < s.length; i++) if (s[i] !== ' ') ctx.drawImage(cv, (GI.get(s[i]) ?? GI.get('?')) * 7 + 1, 1, 5, 7, x + i * 4 - 1, y - 1, 5, 7);
+    ctx.imageSmoothingEnabled = o; ctx.fillStyle = col;
+  }
+  function textPx(ctx, s, x, y, col, outline) {
     s = norm(s); x = Math.round(x); y = Math.round(y);
     const draw = (ox, oy, c) => {
       ctx.fillStyle = c;
@@ -2765,6 +2779,33 @@
   // Hintergründe, Objekte und Umgebungs-Effekte der Arenen: arena-art.js
   const HEART = ['01010', '11111', '01110', '00100'];
   const STAR = ['00100', '11111', '01110', '01010', '10001'];
+  let STB = null; // Stern samt dunkler Kontur, 7×7
+  function sternPx(ctx, sx, sy) {
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
+    for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
+  }
+  function stern(ctx, sx, sy) { if (ctx.globalAlpha !== 1) return sternPx(ctx, sx, sy); if (!STB) { STB = blatt(7, 7); sternPx(STB.getContext('2d'), 1, 1); } scharf(ctx, STB, 0, 0, 7, 7, sx - 1, sy - 1); }
+  // Glanzstreifen: Die Treppe des schrägen Bands wiederholt sich alle 0,1 Pixel, 10 Felder untereinander genügen
+  const GLANZ = new Map();
+  function glanz(h, cols) {
+    const key = h + cols.join(); let q = GLANZ.get(key); if (q) return q;
+    const l = Math.ceil(h * 0.7) + 5, w = l + 7, cv = blatt(w, h * 10), g = cv.getContext('2d');
+    for (let m = 0; m < 10; m++) for (let j = 0; j < h; j++) for (let k = -4; k <= 4; k++) { g.globalAlpha = 0.55 * (1 - Math.abs(k) / 5); g.fillStyle = cols[(k + 4) % 3 === 0 ? 0 : k < 0 ? 0 : k < 3 ? 1 : 2]; g.fillRect(Math.round((m + 0.5) / 10 - j * 0.7 + k) + l, m * h + j, 1, 1); }
+    GLANZ.set(key, q = { cv, l, w }); return q;
+  }
+  // Regenbogenrand: 180 Farbstellungen, je innerer und äußerer Ring
+  const BOGEN = new Map(), BS = 180, BC = 15;
+  function bogen(w, h) {
+    const key = w + 'x' + h; let q = BOGEN.get(key); if (q) return q;
+    const cw = w + 4, ch = h + 4, per = 2 * (w + h) + 4, B = BC * cw, cv = blatt(B, BS / BC * 2 * ch), g = cv.getContext('2d'), D = g.createImageData(cv.width, cv.height), d = D.data;
+    const ton = (hue, l) => { hue = Math.round(hue % 360); const a = Math.min(l, 1 - l), f = n => { const k = (n + hue / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+    for (let r = 1; r <= 2; r++) { const W = w + 2 * r, H = h + 2 * r, n = 2 * (W + H), o = 2 - r, l = r === 1 ? 0.62 : 0.7, T = Array.from({ length: 361 }, (_, i) => ton(i, l));
+      for (let s = 0; s < BS; s++) { const X = s % BC * cw + o, Y = (Math.floor(s / BC) + (r - 1) * BS / BC) * ch + o;
+        for (let i = 0; i < n; i++) { let j = i, x, y; if (j < W) { x = j; y = 0; } else if ((j -= W) < H) { x = W - 1; y = j; } else if ((j -= H) < W) { x = W - 1 - j; y = H - 1; } else { j -= W; x = 0; y = H - 1 - j; }
+          const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
+    g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
+  }
+  const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
   // Farbpaletten je Typ: hell → dunkel
   const PAL = {
     fire: ['#fff36b', '#ffb02e', '#ff6a1f', '#a8240f'], water: ['#e6f7ff', '#8fd3ff', '#3fa7ff', '#1f4fa8'], grass: ['#e8ffb0', '#a6f08a', '#4ccf4c', '#1f7a2e'],
@@ -2803,10 +2844,14 @@
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
-    img(f) {
-      if (this.imgs.has(f.id)) return this.imgs.get(f.id);
-      const im = new Image(); im.decoding = 'async'; const B = root.Bilder; im.onerror = () => { const u = B && B.weiter(im.src), L = root.Legende; if (u) im.src = u; else if (L && L.lesen(im.src)) L.ersatz(im.src).then(n => { if (n) im.src = n; }); }; im.src = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); this.imgs.set(f.id, im); return im;
+    img(f) { // Bilder gelten über den Kampf hinaus: Wer schon zu sehen war, ist im nächsten Kampf sofort da
+      let im = this.imgs.get(f.id); if (im) return im;
+      const B = root.Bilder, u0 = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); im = BILD.get(u0);
+      if (im) BILD.delete(u0); else { im = new Image(); im.decoding = 'async'; const q = im; q.onerror = () => { const u = B && B.weiter(q.src), L = root.Legende; if (u) q.src = u; else if (L && L.lesen(q.src)) L.ersatz(q.src).then(n => { if (n) q.src = n; }); }; q.src = u0; }
+      BILD.set(u0, im); if (BILD.size > 40) BILD.delete(BILD.keys().next().value); this.imgs.set(f.id, im); return im;
     }
+    // Bild geladen? Das erste Zeichnen entpackt es und dauert: höchstens ein neues Bild je Durchgang, sonst ruckelt der Kampfbeginn
+    da(im) { if (!im.complete || !im.naturalWidth) return false; if (im.gezeigt === im.src) return true; if (this.neuBild === this.now) return false; this.neuBild = this.now; im.gezeigt = im.src; return true; }
     start() {
       this.running = true; let last = performance.now();
       const loop = now => {
@@ -3211,10 +3256,8 @@
     drawShine(x, y, w, h, t, seed, pal) {
       const ctx = this.ctx, span = w + h + 16, pos = ((t * 0.45 + (seed || 0) * 0.23) % 1.6) / 1.2 * span - 8, cols = pal ? pal.band : ['#fff0a0', '#a0e8ff', '#ffb0ec'];
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let j = 0; j < h; j++) for (let k = -4; k <= 4; k++) {
-        const xx = Math.round(pos - j * 0.7 + k); if (xx < 0 || xx >= w) continue;
-        ctx.globalAlpha = 0.55 * (1 - Math.abs(k) / 5); ctx.fillStyle = cols[(k + 4) % 3 === 0 ? 0 : k < 0 ? 0 : k < 3 ? 1 : 2]; ctx.fillRect(x + xx, y + j, 1, 1);
-      }
+      const G = glanz(h, cols), p0 = Math.floor(pos), m = Math.min(9, Math.floor((pos - p0) * 10)), a = Math.max(0, G.l - p0), b = Math.min(G.w, G.l - p0 + w); // nur, was auf der Karte liegt
+      ctx.globalAlpha = 1; if (b > a) scharf(ctx, G.cv, a, m * h, b - a, h, x + p0 - G.l + a, y);
       ctx.restore();
       const tw = (Math.sin(t * 5 + (seed || 0)) + 1) / 2, sx = x + w - 5, sy = y + 3; // Funkelstern
       ctx.globalAlpha = 0.4 + 0.6 * tw; ctx.fillStyle = pal ? pal.star : '#fffbe0';
@@ -3240,12 +3283,10 @@
     }
     // Animatic: Regenbogenrand läuft um die Karte, bunte Funken steigen auf, ab und zu ein Funkelstern
     aniFx(x, y, w, h, t, seed) {
-      const ctx = this.ctx, per = 2 * (w + h) + 4, a0 = ctx.globalAlpha, sp = t * 220 + (seed || 0) * 50;
-      const px = (i, d) => { const W = w + 2 * d, H = h + 2 * d; if (i < W) return [x - d + i, y - d]; i -= W; if (i < H) return [x + w - 1 + d, y - d + i]; i -= H; if (i < W) return [x + w - 1 + d - i, y + h - 1 + d]; i -= W; return [x - d, y + h - 1 + d - i]; };
+      const ctx = this.ctx, a0 = ctx.globalAlpha, sp = t * 220 + (seed || 0) * 50, B = bogen(w, h), s = ((Math.round(sp * BS / 360) % BS) + BS) % BS;
       for (let ring = 1; ring <= 2; ring++) {
-        const W = w + 2 * ring, H = h + 2 * ring, n = 2 * (W + H);
         ctx.globalAlpha = a0 * (ring === 1 ? 0.95 : 0.35 + 0.15 * Math.sin(t * 4 + (seed || 0)));
-        for (let i = 0; i < n; i++) { const [qx, qy] = px(i, ring); ctx.fillStyle = 'hsl(' + Math.round((i * 360 / per + sp) % 360) + ',100%,' + (ring === 1 ? 62 : 70) + '%)'; ctx.fillRect(qx, qy, 1, 1); }
+        scharf(ctx, B.cv, s % BC * B.cw, (Math.floor(s / BC) + (ring - 1) * BS / BC) * B.ch, B.cw, B.ch, x - 2, y - 2);
       }
       ctx.globalAlpha = a0;
       if (Math.random() < 0.4) this.part(x + Math.random() * w, y + h * (0.3 + Math.random() * 0.7), (Math.random() - 0.5) * 8, -12 - Math.random() * 14, 0.8 + Math.random() * 0.5, 'hsl(' + Math.round(Math.random() * 360) + ',100%,72%)', 1);
@@ -3340,6 +3381,17 @@
       if (Math.random() < 0.7) this.part(nx + (Math.random() - 0.5) * 24 * s, ny + (Math.random() - 0.5) * 20 * s, Math.cos(a) * 8, Math.sin(a) * 8, 0.6, ['#ffffff', '#c4baff', '#7ad0ff'][Math.floor(Math.random() * 3)], 1);
       if (q > 0.86) { const k = Math.sin((q - 0.86) / 0.14 * Math.PI) * 7; g.strokeStyle = '#ffffff'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(nx - k, ny); g.lineTo(nx + k, ny); g.moveTo(nx, ny - k); g.lineTo(nx, ny + k); g.stroke(); } // letztes Aufblitzen in der Ferne
     }
+    // Kartenbild: der Ausschnitt liegt einmal in Bildschirmgröße bereit und wird 1:1 kopiert. Gedreht oder gezoomt kommt weiter das große Bild
+    karte(im, F, FK, x, y, w, h) {
+      const ctx = this.ctx, S = this.S, m = ctx.getTransform(), ganz = v => Math.abs(v - Math.round(v)) < 1e-3;
+      try {
+        if (m.a !== S || m.d !== S || m.b || m.c || !ganz(m.e) || !ganz(m.f)) return FK.malen(ctx, im, F, x, y, w, h);
+        let L = KARTEN.get(im); if (!L || L.src !== im.src) KARTEN.set(im, L = { src: im.src, m: new Map() });
+        const k = [w, h, S, F.x, F.y, F.b, F.dreh].join(); let cv = L.m.get(k);
+        if (!cv) { cv = blatt(w * S, h * S); const g = cv.getContext('2d'); g.scale(S, S); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; FK.malen(g, im, F, 0, 0, w, h); L.m.set(k, cv); }
+        ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, x, y, w, h);
+      } catch (e) { }
+    }
     drawFighter(f, t) {
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
@@ -3397,12 +3449,12 @@
       ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
-      if (im.complete && im.naturalWidth) {
+      if (this.da(im)) {
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         // Full Arts (Bild über die ganze Karte): weiter herausgezoomt; sonst nur das Bildfenster der Karte
         const full = f.fullArt ?? (f.fullArt = (f.stars || 0) > 0 || rarTier(f.rar || f.rarEn) >= 4), FK = root.Fokus, F = f.fokus || (f.fokus = FK.von(f.cid || f.id, FK.art(f, full))); // Ausschnitt je Karte, damit das Gesicht zu sehen ist (fokus.js)
         if (f.animatic && f.alive) { const B = FK.bild(im, F), r = FK.rect(F, IW / IH, B.w / B.h); this.drawAlive(B, B.w * r.x, B.h * r.y, B.w * r.w, B.h * r.h, x + 1, y + 1, IW, IH, t, f.slot); } // Animatic: Bild lebt
-        else try { FK.malen(ctx, im, F, x + 1, y + 1, IW, IH); } catch (e) { }
+        else this.karte(im, F, FK, x + 1, y + 1, IW, IH);
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
@@ -3457,9 +3509,7 @@
         ctx.fillStyle = '#bfe3ff'; ctx.fillRect(ax - 3, ay, 3, 1);
       }
       for (let i = 0; i < (f.stars || 0); i++) {
-        const sx = x + FW - 7 - i * 7, sy = y + FH - 7;
-        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = '#3a2a00'; ctx.fillRect(sx + q + ox, sy + rr + oy, 1, 1); }
-        for (let rr = 0; rr < 5; rr++) for (let q = 0; q < 5; q++) if (STAR[rr][q] === '1') { ctx.fillStyle = rr < 2 && q === 2 ? '#fff3a8' : '#ffc928'; ctx.fillRect(sx + q, sy + rr, 1, 1); }
+        stern(ctx, x + FW - 7 - i * 7, y + FH - 7);
       }
       if (!f.alive && !f.exDraw && f.sinkY == null) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
       ctx.globalAlpha = 1;
