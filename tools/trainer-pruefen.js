@@ -17,6 +17,20 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   assert.equal(CL.trainerEvolve(r, R, ST.rng(1)), m); assert.notEqual(m.id, alt); assert(CL.isSnorlax(CL.TRAINERS.flo.extra.find(c => c.id === m.id))); assert.equal(m.fed, undefined);
   assert(CL.TRAINERS.flo.d.includes('5 Beeren'));
 }
+{ // Flos Relaxo: immer Bauchplatscher mit 200 %, egal welche Karte und welches Los, nicht verlernbar
+  const extra = CL.TRAINERS.flo.extra, P = pool(...extra.map(c => ({ weak: [], resist: [], ...c }))), rel = extra.filter(CL.isSnorlax), R = { trainer: 'flo' }, BP = B.moveNamed('Bauchplatscher'), X = { k: 'normal', tier: 3, v: 0 }, Y = { k: 'normal', tier: 4, v: 0 };
+  const fi = (run, m) => B.makeFighter({ ...P[m.id], ...CL.trainerMods(run, P[m.id], 0), level: 10, pick: run.atk && run.atk[m.id], moves: m.moves });
+  for (const c of rel) for (const p of [0, 1]) { const f = fi({ ...R, atk: { [c.id]: p } }, { id: c.id, moves: [null, X] }); assert.equal(f.moves[0].def.n, 'Bauchplatscher'); assert.equal(f.moves[0].def.mult, 2); assert.equal(f.moves[0].def.r, 66); assert.equal(f.moves.length, 2); }
+  for (const c of extra.filter(CL.isMunchlax)) assert(!CL.trainerMods(R, c, 0).ownMv); assert(!CL.trainerMods({ trainer: 'lola' }, rel[0], 0).ownMv);
+  for (const c of rel) for (const pick of [0, 1]) { const d = B.makeFighter({ ...P[c.id], pick }).def; if (d.n === 'Bauchplatscher') assert.equal(d.mult, 2); } // auch ohne Flo 200 %
+  const run = mv => { const r = CL.newRun('normal', 'flo'); r.team = [{ id: rel[0].id, level: 10, moves: mv }]; return r; }, nm = m => m.moves.map(x => x && B.atk(x.k, x.tier, x.v).n);
+  let r = run([{ ...X }, { ...Y }]), u = CL.uniqMoves(r, P); assert.equal(u.length, 1); assert(u[0].fest); assert.deepEqual(r.team[0].moves, [null, Y]); assert.equal(CL.uniqMoves(r, P).length, 0);
+  assert(!CL.learn(r, 0, X, 0, P)); assert(CL.learn(r, 0, X, 1, P)); assert(!CL.canLearn(r, 0, P, BP), 'kann er schon');
+  r.learnQ = [{ id: rel[0].id, move: Y }]; assert(!CL.answerLearn(r, 0, P)); assert.equal(r.learnQ.length, 1); assert(CL.answerLearn(r, 1, P)); assert.deepEqual(r.team[0].moves, [null, Y]);
+  r = run([{ ...X }, { ...BP }]); CL.uniqMoves(r, P); assert.deepEqual(r.team[0].moves, [null, X]);
+  r = run([null, { ...BP }]); CL.uniqMoves(r, P); assert.notEqual(nm(r.team[0])[1], 'Bauchplatscher'); assert.equal(r.team[0].moves[0], null);
+  wdh(60, rnd => assert.notEqual(B.atk(...Object.values(CL.animaticMove(P[rel[0].id], rnd, r))).n, 'Bauchplatscher'));
+}
 { // Lola: verschwindet einmal unter 25 % KP für 2 s, ohne Zustände und mit bereiten Attacken zurück
   const s = new B.Sim([{ ...k('a', 'Psychic'), ...CL.trainerMods({ trainer: 'lola' }, k('a', 'Psychic'), 0), team: 'p' }, { ...k('b', 'Metal'), team: 'e' }], ST.rng(3), { teams: true }), f = s.slots.find(x => x.team === 'p'), e = s.slots.find(x => x.team === 'e');
   s.step(0.05); f.next = 99; e.next = 99; e.mspd = f.mspd = 0; f.st.para = s.t + 9; s.addPoison(e, f); s.hurt(f, Math.ceil(f.maxHp * 0.7), 'hit', e); assert(!f.sh); s.hurt(f, Math.ceil(f.maxHp * 0.1), 'hit', e); assert(f.sh, 'weg');
