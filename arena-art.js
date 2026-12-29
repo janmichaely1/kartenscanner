@@ -10,6 +10,8 @@
   const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
+  // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
+  const warm = id => { const f = H.kit.WARM[id]; if (!f) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = f(S), los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
   function vor(id) {
     if (da(id)) return Promise.resolve(true); if (aus || !AR.ARENAS[id]) return Promise.resolve(false);
     if (JOBS.has(id)) return JOBS.get(id).p;
@@ -19,7 +21,7 @@
         const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
         W = new Worker('arena-worker.js?v=1'); W.onerror = () => { aus = true; ende(); };
         W.onmessage = e => { const { id, bild } = e.data, q = JOBS.get(id); if (!q) return; JOBS.delete(id); clearTimeout(q.to);
-          if (bild && !da(id)) { VOR.set(id, bild); if (VOR.size > 2) VOR.delete(VOR.keys().next().value); } q.ok(!!bild); if (!JOBS.size) ruhe = setTimeout(ende, 20000); };
+          if (bild && !da(id)) { VOR.set(id, bild); if (VOR.size > 2) VOR.delete(VOR.keys().next().value); warm(id); } q.ok(!!bild); if (!JOBS.size) ruhe = setTimeout(ende, 20000); };
         W.postMessage({ load: DATEIEN.map(src) });
       }
       W.postMessage({ id });
