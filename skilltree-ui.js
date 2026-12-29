@@ -40,7 +40,7 @@
       const N = tree[t], X = [], P = [], zeigt = i => V[t].has(i) || N[i].k.some(zeigt); let k = 0;
       (function go(i) { const c = N[i].k.filter(zeigt); if (!c.length) { X[i] = k; k += 1; return; } c.forEach(go); X[i] = c.reduce((a, j) => a + X[j], 0) / c.length; })(0);
       const byL = [[], [], [], [], [], [], []]; for (const i of V[t]) byL[N[i].l].push(i); let ro = 0; const m = Math.max(1, k - 1), sp = Math.min(w * 0.88, 0.42 + k * 0.2);
-      for (let l = 1; l <= 6; l++) { // Ring 6: nur neutrale Skills an Ebene 5
+      for (let l = 1; l <= 6; l++) { // Ring 6: Skills der Ebene 6 und neutrale Skills an Ebene 5
         const L = byL[l].sort((a, b) => X[a] - X[b]), n = L.length; if (!n) { ro += 165; continue; } if (l === 1) { P[0] = { x: Math.cos(mid) * RAD, y: Math.sin(mid) * RAD, a: mid }; ro = RAD; continue; }
         // Volle Ebenen stehen versetzt in zwei Reihen. Der Ring rückt so weit nach außen, dass alle nebeneinander passen, dann werden zu nahe Nachbarn auseinandergeschoben
         const zz = n > 4 ? 36 : 0, gap = zz ? 64 : GAP, r = Math.max(ro + 165 + zz, ((n - 1) * gap + 80) / w, l === 4 ? r4 + zz : 0), d = gap / r, A = L.map(i => k > 1 ? (X[i] / m - 0.5) * sp : 0), soll = A.reduce((a, b) => a + b, 0) / n;
