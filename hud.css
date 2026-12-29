@@ -173,6 +173,7 @@
 .hTop .grow{flex:1}
 .hTop b{display:block;overflow-wrap:anywhere;font-stretch:125%;font-weight:850;font-size:20px;letter-spacing:-.02em}
 .hTop .grow span{display:block;color:var(--mute);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.hTop .grow i{font-style:italic;font-synthesis:style;opacity:.55;white-space:nowrap}
 #halleInfo p{margin:0 0 8px;color:#ddd3bd;font-size:14.5px;line-height:1.4}#halleInfo button{margin-bottom:14px;min-height:44px}
 .hTop .grow b{font-size:18px;font-stretch:112%}.hTop .ohne{color:var(--mute)}
 .hTop .hSt{flex:none;text-align:right;line-height:1.1}.hTop .hSt b{color:var(--m);font-size:24px}.hTop .hSt span{color:var(--mute);font-size:12.5px;font-weight:500}
