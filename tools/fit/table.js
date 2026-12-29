@@ -162,6 +162,7 @@ metal: [
   ['v4', 3, /flash cannon|steel beam|beam|laser|cannon|lichtkanone|stahlstrahl|strahl/, x => .8 * n(x.mag) + .6 * n(x.legend) + .3 * n(x.mage)],
   ['v5', 1.8, /iron defense|king's shield|barricade|fortress|protect|bulwark|eisenabwehr|königsschild/, x => 1.2 * n(x.guard) + 1.2 * n(x.heavy) + .7 * n(x.armor)],
   ['kingBlade', NO], ['auraSphereM', NO], ['bearTrapM', NO], ['ram', 4.6, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/, x => req((x.heavy || x.horn) && (x.quad || x.horn || x.snake))],
+  ['steelRoller', 4.3, /steel roller|heavy slam|roll|press|crush|stomp|bulldoze|iron head|stahlwalze|dampfwalze|walze|rammboss|stampf/, x => req(x.heavy && !x.bird && !x.blade)],
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
   ['magSalve', 7, /magnet|gear|lock on|magnet|getriebe/, x => req(/^(magnemite|magneton|magnezone|nosepass|probopass|beldum|metang|metagross|klink|klang|klinklang)$/.test(x.id))],

@@ -369,6 +369,19 @@
     flag(h) { h.off = h.st === 'crust' || h.st === 'ice' || h.st === 'burnt' || h.st === 'down'; h.slick = h.st === 'ice'; }
     set(h, st, dur, a) { h.st = st; h.until = dur ? this.sim.t + dur : 0; h.a = a || null; h.cd = this.sim.t + 0.8; this.flag(h); }
 
+    // Stahlwalze: walzt Gefahren platt. on(x, y, rx, ry) = berührt sie die Fläche, done = Meldung für die Anzeige. Verschüttetes und Gaswolken verschwinden, feste Gefahren ruhen 8 s
+    crush(on, done) {
+      const t = this.sim.t, ROH = { lava: ['crust', 'fire'], swamp: ['burnt', 'grass'], spikes: ['down', 'metal'] };
+      for (const h of this.haz) {
+        if (h.k === 'spring' || !on(h.x, h.y, h.rx, h.ry)) continue;
+        if (h.die) { if (h.die > t && !h.flat) { h.flat = true; h.die = t; done(h.x, h.y, h.rx, h.st === 'burn' ? 'fire' : 'metal'); } }
+        else if (ROH[h.k] && !h.off) { this.set(h, ROH[h.k][0], 8); done(h.x, h.y, h.rx, ROH[h.k][1]); }
+        else if (h.st === 'charged' || h.st === 'steam') { const k = h.st === 'charged' ? 'electric' : 'water'; this.set(h, h.base); done(h.x, h.y, h.rx, k); }
+      }
+      for (const g of this.grass) if (g.st === 'burn' && on(g.x, g.y, g.rx, g.ry)) { g.st = 'ash'; g.until = t + 9; done(g.x, g.y, g.rx, 'fire'); }
+      for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until > t && on(c.x, c.y, c.r, c.r * 0.75)) { this.clouds.splice(i, 1); done(c.x, c.y, c.r, 'dark'); } }
+    }
+
     // ---- Element trifft auf eine Stelle ----
     touch(k, x, y, r, a, d) {
       const t = this.sim.t, A = this.A, heavy = k === 'fighting' || (d && (d.quake || (d.shake || 0) >= 0.35));

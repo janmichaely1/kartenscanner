@@ -3,7 +3,7 @@
 // DATA: Art → je Typ eine Ziffer pro Attacke (0 = passt kaum, 9 = Paradeattacke, - = passt nie), Reihenfolge wie IDS[Typ].
 // WORDS: Kommt so ein Wort im Namen der echten Attacke auf der Karte vor, passt die Attacke besonders gut zu genau dieser Karte.
 (function (root) {
-  const IDS = {"fire":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 blaze phoenix fireMane firePunch blazeKick","water":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 hydroCannon tentacle jawWater razorShell crab","ice":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 iceFang","grass":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 bloom woodHammer bugBite webShot scaleWind hornRush bugBuzz uTurn leafBlade xScissor sludgeG venomFangG","electric":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 magnet bearTrap thunderFang","psychic":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 x5 psyHammer dreamMist shadowBall moonForce psyBlade sludgeP venomFangP phantomRift illusionP mirrorBubble","fighting":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 spinKick pillar auraSphere bearTrapF counter","dark":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 crows illusion sludge crunch venomFang dreamEater taunt","metal":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 kingBlade auraSphereM bearTrapM ram steelWing steelBite magSalve","dragon":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 tailSweep phantomRift skyDive","normal":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 bellyFlop illusionN featherGale hyperFang furySwipes","fairy":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 ribbons sugarRain"};
+  const IDS = {"fire":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 blaze phoenix fireMane firePunch blazeKick","water":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 hydroCannon tentacle jawWater razorShell crab","ice":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 iceFang","grass":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 bloom woodHammer bugBite webShot scaleWind hornRush bugBuzz uTurn leafBlade xScissor sludgeG venomFangG","electric":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 magnet bearTrap thunderFang","psychic":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 x5 psyHammer dreamMist shadowBall moonForce psyBlade sludgeP venomFangP phantomRift illusionP mirrorBubble","fighting":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 spinKick pillar auraSphere bearTrapF counter","dark":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 crows illusion sludge crunch venomFang dreamEater taunt","metal":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 kingBlade auraSphereM bearTrapM ram steelRoller steelWing steelBite magSalve","dragon":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 tailSweep phantomRift skyDive","normal":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 bellyFlop illusionN featherGale hyperFang furySwipes","fairy":"s1 s2 s3 s4 s5 v1 v2 v3 v4 v5 ribbons sugarRain"};
   for (const k in IDS) IDS[k] = IDS[k].split(' ');
   const WORDS = {
     fire: [/ember|spark|flare\b|singe|glut\b|funke/i, /flamethrower|fire breath|burning breath|incinerate|heat blast|flammenwurf|feuerodem/i, /fire spin|flame wheel|vortex|whirl|feuerwirbel|flammenrad|wirbel/i, /inferno|fire blast|flare blitz|burn everything|feuersturm|flammenblitz/i, /eruption|lava|magma|volcan|earth power|rock slide|ancient power|eruption|vulkan/i, /smog|smokescreen|trap|sand tomb|falle|rauchwolke/i, /heat wave|overheat|heat|hitze/i, /protect|iron defense|withdraw|shell|harden|bulwark|shield|armor|schild|panzer/i, /bitter blade|sword|blade|slash|cut\b|sever|cleave|sacred fire|klinge|schwert|schlitzer|schnitt|säbel|hieb/i, /fiery dance|storm|hurricane|tornado|quiver dance|twister|sturm|tanz/i, null, /sky attack|brave bird|fly\b|wing|feather|peck|flügel|sturzflug/i, /flame charge|stomp|quick attack|extreme speed|flare blitz|take down|dash|run\b|nitroladung/i, /punch|blast fist|schlag|hieb/i, /kick|feuerfeger|fußkick/i],
@@ -14,7 +14,7 @@
     psychic: [/psybeam|confusion|psywave|psystrahl|konfusion/i, /psyshock|calm mind|cosmic power|extrasensory|psywave|disable|amnesia|gedankengut|aussetzer|amnesie|kosmik/i, /psychic\b|telekinesis|kinesis|confusion|psychokinese|telekinese/i, /gravity|telekinesis|magnet rise|psychic\b|hypno|levit|schwebe|erdanziehung/i, /future sight|foresight|miracle eye|stored power|seher|weissag/i, /barrier|protect|reflect|light screen|iron defense|barriere|schutz|reflektor/i, /wish|heal|moonlight|soft boiled|wunsch|heil|mondschein/i, /trick room|curse|imprison|spite|trap|fluch|falle/i, /heal pulse|heal|wish|life dew|calm mind|heilwoge|heil/i, /psystrike|psycho boost|psychic\b|cosmic|meteor|storm|psychostoß|psyschub/i, /shadow|hex|soul|chain|curse|spirit|destiny bond|phantom|seele|schatten|fluch/i, null, /hypnosis|dream eater|sing|yawn|nightmare|sleep|hypnose|traumfresser|schlaf/i, /shadow|hex|night shade|ominous wind|phantom|ghost|spuk|schatten|nachtnebel|bürde/i, /moonblast|dazzling gleam|fairy wind|moonlight|disarming voice|star|sparkl|mondgewalt|zauberschein|stern/i, /psycho cut|psyblade|sword|blade|slash|psychoklinge|klinge|schwert|schlitzer/i, /sludge|poison|acid|toxic|smog|gas|venom|gunk shot|belch|spit|mud|slime|mülltreffer|schleim|rülpser|matsch|gift|säure/i, /poison fang|bite|fang|crunch|giftzahn|biss/i, null, null, /mirror|reflect|magic coat|counter|barrier|bubble|spiegel|konter|barriere|blase/i],
     fighting: [/rock throw|rock blast|smack down|mud slap|mud shot|steinwurf|lehmschelle|felswurf/i, /punch|karate chop|low sweep|force palm|brick break|mach|hieb|schlag|karateschlag/i, /rock tomb|rock slide|ancient power|stone edge|felsgrab|steinhagel|steinkante/i, /earthquake|bulldoze|magnitude|earth|dig\b|stomp|erdbeben|dampfwalze|intensität|schaufler/i, /focus punch|giga impact|dynamic punch|mega punch|superpower|close combat|power up|wuchtschlag|kraftkoloss|nahkampf/i, /stealth rock|spikes|sand tomb|sand attack|tarnsteine|stachler|sandgrab/i, /detect|protect|bulk up|iron defense|endure|counter|harden|scanner|konter|härtner/i, /jump|bounce|kick|leap|acrobatics|flying press|sprung|kick/i, /cross chop|chop|slash|claw|sacred sword|arm thrust|kreuzhieb|schlitzer|klaue/i, /rock slide|stone edge|rock wrecker|head smash|landslide|rockfall|steinhagel|steinkante|felswerfer|bergsturz/i, /rolling kick|triple kick|low kick|kick|spin|fußkick/i, null, null, null, /counter|revenge|payback|reversal|retaliat|avenge|vengeance|konter|vergeltung|gegenschlag|rache|heimzahl/i],
     dark: [/scratch|night slash|claw|slash|fury swipes|kratzer|nachthieb|klaue|schlitzer/i, /dark pulse|snarl|growl|roar|finsteraura|standpauke/i, /black hole|vortex|gravity|dark void|schwarzes loch|wirbel|schlund/i, /hex|drain|leech life|absorb|soul|spite|curse|blutsauger|seele|fluch|absorber/i, /dark void|dark pulse|darkness|night daze|dunkel|finster|schlummerort/i, /toxic spikes|spikes|poison sting|pin missile|giftspitzen|giftstachel|stachler/i, /sucker punch|feint attack|pursuit|shadow sneak|thief|ambush|assurance|tiefschlag|finte|raub|hinterhalt/i, /night slash|shadow claw|quick attack|dash|claw|slash|nachthieb|klaue|kralle/i, /shadow|darkest|nightmare|foul play|night|bind|trap|schatten|nacht|fessel|bann/i, /crunch|earth|abyss|fissure|swallow|devour|knirscher|abgrund|schlund/i, null, null, /sludge|poison|acid|toxic|smog|gas|venom|gunk shot|belch|spit|mud|slime|mülltreffer|schleim|rülpser|matsch|gift|säure/i, /crunch|bite|\bfang|jaw|chomp|knirscher|biss|zahn|kiefer/i, /poison fang|bite|fang|crunch|giftzahn|knirscher|biss/i, null, /taunt|torment|provoke|swagger|mock|tease|verhöhner|hohn|spott|folterknecht|provo/i],
-    metal: [/metal claw|slash|claw|cut|metallklaue|schlitzer|schnitt/i, /iron tail|tail|slam|steel wing|eisenschweif|schweif|stahlflügel/i, /gyro ball|spin|sword|blade|fury cutter|gyroball|klinge|wirbel/i, /sword|blade|slash|sacred sword|swords dance|schwert|klinge/i, /hammer|heavy slam|meteor mash|smash|iron head|hammer|rammboss|sternenhieb/i, /iron defense|protect|metal sound|harden|shield|shell|eisenabwehr|panzer|schild/i, /razor|air cutter|swift|throw|pin missile|smart strike|klinge|shuriken/i, /magnet bomb|mirror shot|flash cannon|explosion|gear|magnetbombe|spiegelsalve|explosion/i, /flash cannon|steel beam|beam|laser|cannon|lichtkanone|stahlstrahl|strahl/i, /iron defense|king's shield|barricade|fortress|protect|bulwark|eisenabwehr|königsschild/i, null, null, null, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/i, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/i, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/i, /magnet|gear|lock on|magnet|getriebe/i],
+    metal: [/metal claw|slash|claw|cut|metallklaue|schlitzer|schnitt/i, /iron tail|tail|slam|steel wing|eisenschweif|schweif|stahlflügel/i, /gyro ball|spin|sword|blade|fury cutter|gyroball|klinge|wirbel/i, /sword|blade|slash|sacred sword|swords dance|schwert|klinge/i, /hammer|heavy slam|meteor mash|smash|iron head|hammer|rammboss|sternenhieb/i, /iron defense|protect|metal sound|harden|shield|shell|eisenabwehr|panzer|schild/i, /razor|air cutter|swift|throw|pin missile|smart strike|klinge|shuriken/i, /magnet bomb|mirror shot|flash cannon|explosion|gear|magnetbombe|spiegelsalve|explosion/i, /flash cannon|steel beam|beam|laser|cannon|lichtkanone|stahlstrahl|strahl/i, /iron defense|king's shield|barricade|fortress|protect|bulwark|eisenabwehr|königsschild/i, null, null, null, /iron head|take down|heavy slam|horn|ram|charge|head|eisenschädel|bodycheck|rammboss/i, /steel roller|heavy slam|roll|press|crush|stomp|bulldoze|iron head|stahlwalze|dampfwalze|walze|rammboss|stampf/i, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/i, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/i, /magnet|gear|lock on|magnet|getriebe/i],
     dragon: [/dragon breath|twister|dragon rage|breath|feuerodem|drachenwut|odem/i, /dragon claw|claw|slash|drachenklaue|klaue|schlitzer/i, /dragon pulse|dragon energy|pulse|drachenpuls|puls/i, /twister|dragon dance|whirl|windhose|drachentanz|wirbel/i, /draco meteor|meteor|comet|draco meteor/i, /roar|howl|clanging|noble roar|hyper voice|brüller|schrei/i, /scale|spikes|clanging scales|schuppen/i, /dragon rush|take down|charge|outrage|dive|sturzflug|drachenstoß/i, /flamethrower|breath|burst|hyper beam|flare|fusion|flammenwurf|odem|strahl/i, /outrage|rage|thrash|fury|wutanfall|raserei|zorn/i, /dragon tail|tail|slam|sweep|drachenrute|schweif/i, null, /fly\b|dive|sky|dragon ascent|dual wingbeat|flug|sturz|zenit/i],
     normal: [/swift|star|sterne|stern/i, /quick attack|tackle|headbutt|take down|double edge|extreme speed|charge|dash|run\b|ruckzuck|tackle|kopfnuss|bodycheck/i, /hyper voice|uproar|screech|growl|roar|sing\b|round|schallwelle|heuler|aufruhr|gesang|chorgesang|kreideschrei/i, /whirlwind|gust|razor wind|tornado|air|wirbelwind|windstoß|luft/i, /hyper beam|tri attack|judgment|beam|hyperstrahl|triplette|urteilskraft|strahl/i, /heal|wish|helping hand|soft boiled|charm|baby|heil|wunsch|weichei|rechte hand/i, /protect|defense curl|cotton guard|endure|harden|schutzschild|einigler/i, /leer|glare|mean look|scary face|stare|glance|hypnosis|silberblick|giftblick|grimasse|blick/i, /boomburst|uproar|howl|shout|scream|loud|noise|sonic|shock ?wave|thrash|rampage|überschall|aufruhr|krawall|gebrüll|lärm|schrei|druckwelle|raserei|fuchtler/i, /stomp|body slam|earthquake|giga impact|heavy|stampfer|bodyslam|gigastoß/i, null, null, /wing|feather|gust|fly\b|peck|hurricane|flügel|feder|bohrschnabel|orkan/i, /hyper fang|super fang|bite|crunch|fang|gnaw|hyperzahn|superzahn|biss|knirscher|nager/i, /fury swipes|scratch|slash|claw|swipe|kratzfurie|kratzer|schlitzer|klaue|hieb/i],
     fairy: [/draining kiss|sweet kiss|heart|attract|diebeskuss|bitterkuss|herz|anziehung/i, /fairy wind|dazzling gleam|powder|dust|sparkl|feenbrise|zauberschein|puder|staub/i, /moonblast|moonlight|moon|mondgewalt|mondschein|mond/i, /misty terrain|flower|petal|charm|play|knuddler|nebelfeld|blume|charme/i, /swift|star|meteor|cosmic|stern|gewandt/i, /kiss|wish|heal|charm|kuss|heil|wunsch/i, /reflect|light screen|protect|misty|bubble|barrier|reflektor|lichtschild|schutz/i, /sweet scent|aroma|scent|perfume|charm|lucky|fortune|mist|duft|parfüm|charme|glück|nebel/i, /heal bell|aromatherapy|sing|bell|heal|vitalglocke|gesang|aromakur|glocke/i, /moonlight|wish|lunar|heal|mondschein|wunsch|lunar/i, null, null]
@@ -24,14 +24,14 @@ abomasnow|ice=4345423355-,grass=4-243211-6-6----------
 abra|psychic=355443-1-3-----------
 absol|dark=6332415652---5--5
 accelgor|grass=--2--0------5----5----
-aegislash|metal=6-673452349------,psychic=233333-2-29--5-7-----
+aegislash|metal=6-673452349-------,psychic=233333-2-29--5-7-----
 aerodactyl|fighting=5-53-21--5-----,normal=32243-1242---5-,fire=3433614-23-----
-aggron|metal=4522641236---9-4-,fighting=5255324-36-----
+aggron|metal=4522641236---99-4-,fighting=5255324-36-----
 aipom|normal=53322-222-----5
 alakazam|psychic=456554-1-4-----------
 alcremie|psychic=4232313192----5------
-alolan diglett|metal=4-22322232-------
-alolan dugtrio|metal=4-23322232-------
+alolan diglett|metal=4-22322232--------
+alolan dugtrio|metal=4-23322232--------
 alolan exeggutor|grass=3524442146-9----------,dragon=3-32331343---
 alolan geodude|electric=4325321343---
 alolan golem|electric=3345421246---
@@ -45,8 +45,8 @@ alolan persian|dark=6422314642-9-5--5
 alolan raichu|electric=3435431294---
 alolan raticate|dark=4321314433---7---
 alolan rattata|dark=4321314433---7---
-alolan sandshrew|ice=334432-243-,metal=7-55335233-------
-alolan sandslash|ice=4334324343-,metal=6-55345234-------
+alolan sandshrew|ice=334432-243-,metal=7-55335233--------
+alolan sandslash|ice=4334324343-,metal=6-55345234--------
 alolan vulpix|ice=654442-223-
 alomomola|water=2346324234-----
 altaria|normal=32542-3242--5--,dragon=4244331533--9,fairy=2342311321--,psychic=323231-1-2-----------,water=124331-1-3-----
@@ -55,15 +55,15 @@ ambipom|normal=33323-1222----5
 amoonguss|grass=5-333421-2----------3-
 ampharos|electric=4435431844---,normal=33324-3232-----
 annihilape|fighting=26235124514---5,psychic=223331-2-29--6-------
-anorith|fighting=6-53-24-64-----,metal=7-55244234-------
+anorith|fighting=6-53-24-64-----,metal=7-55244234--------
 appletun|grass=4-224322-2------------,dragon=4-32321332---
 applin|grass=4-223332-2------------,dragon=4-34321322---
 araquanid|grass=--2--0------75--------,water=213443-3-3-----
 arbok|grass=1-2332-1-2----------86,psychic=323231-1-2------76---,dark=-223343-23--6-7--,fire=3433123-22-----
 arboliva|grass=3-244422-5-5----------
 arcanine|fire=3534314-23--9--
-arceus|normal=35426-0245-----,dragon=2-43441473---,fire=2334413-23--5--,grass=3-2442-1-4------------,psychic=334442-1-5-----------,dark=-442511435-------,electric=2325421165---,fighting=1-24-11--3-----,metal=--22411243---5---,water=003661-1-4-----
-archaludon|metal=4422322342-------
+arceus|normal=35426-0245-----,dragon=2-43441473---,fire=2334413-23--5--,grass=3-2442-1-4------------,psychic=334442-1-5-----------,dark=-442511435-------,electric=2325421165---,fighting=1-24-11--3-----,metal=--22411243---54---,water=003661-1-4-----
+archaludon|metal=4422322342----9---
 archen|fighting=6-53-21-35-----,normal=42242-133---5--
 archeops|fighting=5-63-21-35-----,normal=32243-1332--6--
 arctibax|ice=43343124335
@@ -74,7 +74,7 @@ armaldo|fighting=5253224264-----
 armarouge|normal=32223-1222-----,fire=3533223832-----
 armored mewtwo|psychic=446662-1-7-----------
 aromatisse|fairy=34433228329-,psychic=3334322123----5------
-aron|metal=4422442235---9---,fighting=5-54-24-35-----
+aron|metal=4422442235---9----,fighting=5-54-24-35-----
 arrokuda|water=324532-1-4--5--
 articuno|ice=335562-334-,dark=2332413233-------
 audino|normal=3252441242-----
@@ -91,14 +91,14 @@ barbaracle|fighting=5-53-33-64-----,water=233334-3-3---6-
 barboach|water=434532-1-3-----,fighting=7-25-11--1-----
 barraskewda|water=124531-1-5--5--
 basculin|water=224531-1-4--7--
-bastiodon|metal=--22651237---9---
+bastiodon|metal=--22651237---95---
 baxcalibur|normal=32224-0225---44,ice=43444222445
 bayleef|grass=64234234429-----------,fighting=1-22-13--1-----
 beartic|ice=5444413356-
 beautifly|grass=--2--0------5-5-------
 beedrill|grass=--7--2------5----5--4-
 beheeyem|psychic=446551-2-5--4--------
-beldum|psychic=323231-1-2-----------,metal=--22212442---9--9,electric=233-2223-35--
+beldum|psychic=323231-1-2-----------,metal=--22212442---9---9,electric=233-2223-35--
 bellibolt|normal=32223-0224-----,electric=3335431234---
 bellossom|grass=6-245234-29-----------,water=323332-1-3-----
 bellsprout|grass=5732332172----------3-
@@ -107,7 +107,7 @@ bewear|fighting=1413412--2-----,normal=32223-2235-----
 bibarel|normal=34223-2222---5-,water=223541-1-4-----
 bidoof|normal=35223-2222---63
 binacle|fighting=6-53-33-64-----,water=233334-3-3-----
-bisharp|dark=7322314652-------,metal=7-663342329------
+bisharp|dark=7322314652-------,metal=7-663342329-------
 blacephalon|fire=4434113-32-----,psychic=233432-2-27--5-------
 blastoise|water=344435-3-59----,fighting=23123142-1-----
 blaziken|fire=4434113-52-9--6,fighting=13223235515----
@@ -127,8 +127,8 @@ bramblin|grass=4552341142------------,psychic=333331-3-29--5-------
 braviary|normal=31252-1332--9--
 breloom|grass=3-233411-2------------,fighting=1622512231----5
 brionne|water=434632-1-4-----
-bronzong|metal=--32521343-------,psychic=445552-2-3-9---------
-bronzor|metal=--42332343-------,psychic=455552-2-3-9---------
+bronzong|metal=--32521343----9---,psychic=445552-2-3-9---------
+bronzor|metal=--42332343--------,psychic=455552-2-3-9---------
 brute bonnet|dark=-323313322-------
 bruxish|water=224631-1-4--7--
 budew|grass=4-234323-29---------3-,psychic=523231-1-3------5----
@@ -154,7 +154,7 @@ cascoon|grass=--5--1------45--------
 castform|normal=43222-222------,water=334432-1-3-----,fire=6334113-23-----
 caterpie|grass=--2--0------57--------
 celebi|psychic=5365614156-----------,grass=6224434126-5----------,normal=412245222------
-celesteela|normal=32245-2235-----,metal=2-23541345-------
+celesteela|normal=32245-2235-----,metal=2-23541345----6---
 centiskorch|fire=2444314-229----
 ceruledge|psychic=223331-2-29--5-7-----,fire=4434223-92-----
 cetitan|ice=3334424144-
@@ -176,7 +176,7 @@ chi-yu|fire=7435213-23-----,dark=-452513-33-------
 chien-pao|normal=33225-0224-----,ice=4445523266-,dark=3432511344-------
 chikorita|grass=54244334429-----------,fighting=1-22-13--1-----
 chimchar|fire=6443113-32---5-
-chimecho|psychic=555553-1-4--5--------,metal=--22232243-------
+chimecho|psychic=555553-1-4--5--------,metal=--22232243--------
 chinchou|electric=543-341234---,water=534633-1-3-----
 chingling|psychic=634431-1-3--5--------
 cinccino|normal=53522-224------
@@ -191,16 +191,16 @@ cleffa|normal=825234224------,psychic=5333315143----5------,fairy=6363342355-9
 clobbopus|fighting=2612513-31-----
 cloyster|ice=3234335344-,fighting=1-13-34--2-----
 coalossal|fighting=5154231-25-----
-cobalion|metal=5-666232439--5---
+cobalion|metal=5-666232439--5----
 cofagrigus|psychic=333332-3-29--5-------
 combee|grass=--2--04-----5---4-----
 combusken|fire=4434113-52-9--6,fighting=13223236516----
 comfey|psychic=4232314192----4------,fairy=6235351843--
 conkeldurr|fighting=273261343259---
-copperajah|metal=--22621233---9---
+copperajah|metal=--22621233---99---
 corphish|water=543335-3-3----9
 corsola|water=443435-3-3-----
-corviknight|metal=5-46324232----6--,normal=32253-1322--5--
+corviknight|metal=5-46324232-----6--,normal=32253-1322--5--
 corvisquire|normal=32252-1322--7--
 cosmoem|psychic=344452-1-5-----------
 cosmog|psychic=434351-1-4-----------
@@ -220,7 +220,7 @@ crustle|grass=--4--1------5------7--,fighting=5-74-41-38-----
 cryogonal|ice=4345482334-
 cubchoo|ice=634431-243-
 cubone|fighting=52352124-1-----
-cufant|metal=--22531235---9---
+cufant|metal=--22531235---99---
 cutiefly|psychic=4233311112----5------,fairy=4434311811--
 cyclizar|normal=35322-1222---45,dragon=34323215344--
 cyndaquil|fire=6434223-529----,psychic=423231-1-2-----------
@@ -236,12 +236,12 @@ deino|dark=-422314323---6---,dragon=5-42381544---
 delcatty|normal=34523-2242----4
 delibird|ice=335442-232-,normal=32243-1222--5--
 delphox|fire=4444113-33-----
-deoxys|psychic=346552-1-7-----------,normal=33225-1222-----,metal=--22212251-------,electric=2324422144---,dark=-342413-43-------
+deoxys|psychic=346552-1-7-----------,normal=33225-1222-----,metal=--22212251--------,electric=2324422144---,dark=-342413-43-------
 dewgong|ice=4356422144-,normal=32326-0234-----
 dewott|water=333335-3-5---6-
 dewpider|grass=--2--0------65--------,water=533433-3-3-----
 dhelmise|grass=3524411152------------,psychic=223431-2-29--5-------
-dialga|dragon=35434313533--,metal=4422421453---4---
+dialga|dragon=35434313533--,metal=4422421453---44---
 diancie|fairy=4362423212--,psychic=4333431215----5------,fighting=6-53-33--5-----
 diggersby|fighting=62262115-1-----,normal=33222-1223---5-
 diglett|fighting=6-36-21-32-----
@@ -253,7 +253,7 @@ dolliv|grass=5-233422-5-5----------
 dondozo|water=214741-1-3--4--
 donphan|fighting=4-37-12--2-----
 dottler|grass=--2--0------34--------,psychic=333233-1-2-----------
-doublade|metal=6-673252329------,psychic=323332-3-29--5-6-----
+doublade|metal=6-673252329-------,psychic=323332-3-29--5-6-----
 dracovish|dragon=3-424213439--,water=103462-1-4--5--
 dracozolt|electric=4324522254---
 dragalge|dragon=4-433283439--,dark=-222231-22--7----,psychic=323331-1-2------6----
@@ -278,8 +278,8 @@ dudunsparce|normal=33422-2242-----
 dugtrio|fighting=5-27-21-41-----
 dunsparce|normal=33323-3322---4-
 duosion|psychic=555453-1-4--4--------
-duraludon|metal=5422322352-------,dragon=36323213433--
-durant|metal=4-22332233-------,grass=--2--0------6----4----
+duraludon|metal=5422322352----9---,dragon=36323213433--
+durant|metal=4-22332233--------,grass=--2--0------6----4----
 dusclops|psychic=234541-4-39--5-------
 dusknoir|psychic=233541-3-39--6-------
 duskull|psychic=333441-3-39--5-------
@@ -287,7 +287,7 @@ dustox|psychic=433233-1-2------65---,grass=--2--0------5-6-----4-
 dwebble|grass=--5--1------5------6--,fighting=6-54-43-55-----
 eelektrik|electric=344-3322449--
 eelektross|electric=443-4228459--
-eevee|normal=56322-222----4-,metal=-422213231-------
+eevee|normal=56322-222----4-,metal=-422213231--------
 eiscue|ice=4344512233-,fire=3333113-22-----
 ekans|grass=1-2332-1-2----------86,psychic=323231-1-2------76---,dark=-223243-23--6-6--,fire=3433123-32-----
 eldegoss|grass=62234234225-----------
@@ -299,15 +299,15 @@ elekid|electric=5435331333---,fighting=1512413421-----
 elgyem|psychic=655453-2-4--4--------
 emboar|fire=3444326-22---5-
 emolga|electric=5424542264---
-empoleon|water=124542-2-5-----,metal=4-32421343----6--
+empoleon|water=124542-2-5-----,metal=4-32421343----46--
 enamorus|psychic=3332422214----5------
 entei|fire=2445813-33--9--,normal=34225-0325-----,dark=-432411334---5---
-escavalier|metal=4-563342339------
+escavalier|metal=4-563342339-------
 espathra|psychic=425431-1-4-----------,grass=1-2432-1-2------------
 espeon|psychic=546551-1-4----------9
 espurr|psychic=545443-1-3-----------
 eternatus|dark=2231331233--6----,dragon=22445214634-4
-excadrill|fighting=5236121262-----,metal=7-56224232---5---
+excadrill|fighting=5236121262-----,metal=7-56224232---5----
 exeggcute|psychic=545542-1-4-----------,grass=4-233521-2------------,fighting=2-22-11--1-----
 exeggutor|psychic=346642-1-5-----------,grass=3524442146-9----------,fighting=1-24-11--2-----
 exploud|normal=32623-2253---4-
@@ -318,8 +318,8 @@ fearow|normal=33342-1222--9--,electric=2222421132---
 feebas|water=424532-1-3-----,fire=4433113-22-----
 fennekin|fire=5444113-32--4--
 feraligatr|water=113452-1-5--6--,electric=2225321134---
-ferroseed|metal=--32344433-------
-ferrothorn|metal=4-32543435-------
+ferroseed|metal=--32344433--------
+ferrothorn|metal=4-32543435----9---
 fezandipiti|psychic=3232411114----5------,dark=2322333332--6----
 fidough|psychic=4232312112----4------
 finizen|water=224531-1-4-----
@@ -340,7 +340,7 @@ flutter mane|psychic=33333133329--76------
 flygon|dragon=44343415449-4,fighting=4-36-21-33-----,normal=31544-0255---45,psychic=324431-1-4-----------,grass=1-2431-1-2------------
 fomantis|grass=6-234231-2--------5---
 foongus|grass=5-333421-2----------3-
-forretress|metal=--52552546---9---,grass=--6--2------5---------
+forretress|metal=--52552546---95---,grass=--6--2------5---------
 fraxure|dragon=36433213259--,normal=32222-1322---46
 frigibax|ice=43343122336
 frillish|water=434433-3-3-9---,psychic=223331-2-29--5-------
@@ -359,12 +359,12 @@ galarian darmanitan|ice=44445122545,fire=2433314-22--4--
 galarian darumaka|ice=433341-132-
 galarian farfetch'd|fighting=1-12-23-51-----
 galarian linoone|dark=6421313652------5
-galarian meowth|metal=5423222232-------
+galarian meowth|metal=5423222232--------
 galarian moltres|dark=3432413343-------
 galarian mr. mime|ice=444432-232-
 galarian mr. rime|water=123332-1-3-----
 galarian obstagoon|dark=5421313442------5
-galarian perrserker|metal=7446324232-------
+galarian perrserker|metal=7446324232--------
 galarian ponyta|psychic=424331-1-3-----------
 galarian rapidash|psychic=4266312125----5------
 galarian runerigus|fighting=4-35-22-31-----
@@ -372,7 +372,7 @@ galarian sirfetch'd|fighting=1-13-23-42-----
 galarian slowbro|dark=-322233-22--6----
 galarian slowking|dark=-322233-22--6----
 galarian slowpoke|psychic=434331-2-3--5--------
-galarian stunfisk|metal=--22222232--9----
+galarian stunfisk|metal=--22222232--9-----
 galarian weezing|dark=-222233-22--8----
 galarian yamask|fighting=5-25-12--1-----
 galarian zapdos|fighting=1-22-147-17---5
@@ -385,10 +385,10 @@ gardevoir|psychic=4455513234----5------,fairy=3353322229--,fire=3333113-32-----
 garganacl|fighting=5454434-26-----
 gastly|psychic=333431-3-29--5--4----,dark=-326234-42--6----
 gastrodon|water=245633-3-3-----,fighting=5-36-12--2-----
-genesect|grass=--2--0------5----5-5--,metal=5-55334562-------
+genesect|grass=--2--0------5----5-5--,metal=5-55334562--------
 gengar|psychic=334432-4-29--6--3----,dark=4326234452--6----
 geodude|fighting=5566434-25-9---
-gholdengo|metal=--22322331-------,normal=32222-1222-----
+gholdengo|metal=--22322331--------,normal=32222-1222-----
 gible|dragon=45333214359--,fighting=4125121242-----,normal=33222-1222---54
 gigalith|fighting=5-54-34--6-----
 gimmighoul|psychic=323331-2-27--4-------,normal=42222-122------
@@ -452,7 +452,7 @@ haunter|psychic=323431-4-29--6--4----,dark=4326234452--6----
 hawlucha|fighting=16224126519----,normal=33242-1232----4
 haxorus|normal=30223-0336---45,dragon=35433313359--
 heatmor|fire=4534113-42-----
-heatran|fire=24349168349----,metal=4-22621243---5---
+heatran|fire=24349168349----,metal=4-22621243---55---
 heliolisk|electric=4435432853---,normal=34223-1222-----
 helioptile|electric=5433441243---,normal=54223-122------
 heracross|grass=--3--0------4--7---5--,fighting=2522413252----5,fire=3333113-82---4-
@@ -485,7 +485,7 @@ hitmontop|fighting=13233137-19---5
 ho oh|fire=2335315-34-9---
 ho-oh|fire=2335315-45-9---,normal=30255-0234--5--
 honchkrow|dark=34324143529-----6
-honedge|metal=6-663342329------,psychic=323332-2-29--5-6-----
+honedge|metal=6-663342329-------,psychic=323332-2-29--5-6-----
 hoopa|psychic=435552-3-59--5-------,dark=-444513-53-------,fighting=2-12-11--1-----
 hoothoot|normal=32552-1452--9--
 hoppip|grass=4-233422-2------------
@@ -507,19 +507,19 @@ inkay|dark=3332313342-------,psychic=554543-1-3-----------
 inteleon|water=224431-1-4-----
 iron boulder|fighting=4-56-22-45----5,psychic=323341-1-4-----5-----
 iron bundle|ice=534441-122-
-iron crown|psychic=345462-1-4-----5-----,metal=7-67423353---4---
+iron crown|psychic=345462-1-4-----5-----,metal=7-67423353---4----
 iron hands|electric=33353224-45--
 iron jugulis|normal=32357-0224-----
 iron leaves|grass=4-245111-4--------7---
 iron moth|fire=3344126-25-----
 iron thorns|electric=33337224-55--
-iron treads|metal=--22531454---5---
+iron treads|metal=--22531454---55---
 iron valiant|psychic=3333411114----57-----
 ivysaur|grass=56234533629---------4-,normal=34323-2222-----
 jangmo-o|dragon=36333384343--
 jellicent|water=124552-3-4-9---,psychic=223431-2-29--5-------
 jigglypuff|normal=63523-324-9----,fairy=5243322232-9,psychic=5433322122--6-5------
-jirachi|psychic=5455625155-----------,metal=--22323242-------
+jirachi|psychic=5455625155-----------,metal=--22323242--------
 jolteon|electric=3435431263--9
 joltik|electric=443-345223---,grass=--2--0------57--------
 jumpluff|grass=4-223421-2------------
@@ -530,20 +530,20 @@ kadabra|psychic=445552-1-4-----------
 kakuna|grass=--2--0------45------3-
 kangaskhan|normal=32323-1235---55
 karrablast|grass=--2--0------4------5--
-kartana|grass=5-223121-2--------5---,metal=4-77215232-------
+kartana|grass=5-223121-2--------5---,metal=4-77215232--------
 kecleon|normal=32223-2232----5
 keldeo|water=213452-1-5---5-
 kilowattrel|electric=4423621233---
-kingambit|dark=5322312443-------,metal=6-565232339------
+kingambit|dark=5322312443-------,metal=6-565232339-------
 kingdra|water=125542-2-59----,dragon=4-44321342---,normal=31224-0224-----,fighting=1-13-13--2-----,fire=1533314-23-----
 kingler|water=343336-3-3----9,fire=3333113442-----
 kirlia|psychic=4465512234----5------,fairy=3233321212--,fire=3333113-32-----
-klang|metal=--22222752------9
+klang|metal=--22222752-------9
 klawf|fighting=5-53-24-34-----
 kleavor|fighting=5-53-31-46-----
-klefki|fairy=4434321112--,metal=--32222432-------,psychic=4233322212----5------
-klink|metal=--22222652------9
-klinklang|metal=--22322652------9
+klefki|fairy=4434321112--,metal=--32222432--------,psychic=4233322212----5------
+klink|metal=--22222652-------9
+klinklang|metal=--22322652-------9
 koffing|psychic=423231-1-2------7----,grass=3-2232-1-2----------6-,dark=-222233-22--7----
 komala|normal=32222-3232-----
 kommo-o|dragon=34333423343--
@@ -556,7 +556,7 @@ krookodile|dark=4322314445---7---,fighting=5226221231-----
 kubfu|fighting=2512513231----5
 kyogre|water=005781-2-5-----
 kyurem|ice=4354712345-,dragon=3442441454---
-lairon|metal=5522641236---9---,fighting=5-54-24-36-----
+lairon|metal=5522641236---95---,fighting=5-54-24-36-----
 lampent|fire=5444123-239----,psychic=323331-4-29--5-------
 landorus|fighting=5-46-22--2-----
 lanturn|electric=444-332844---,water=234532-1-3-----
@@ -568,8 +568,8 @@ latios|normal=32255-2222-----,dragon=3354421443--9,psychic=445562-1-5-----------
 leafeon|grass=5-244222-2--------5---
 leavanny|grass=622530-12---54-----6--
 lechonk|normal=46422-124------
-ledian|grass=--2--0------4---5-----,metal=2-23323233-------
-ledyba|grass=--2--0------5---5-----,metal=2-23223233-------
+ledian|grass=--2--0------4---5-----,metal=2-23323233--------
+ledyba|grass=--2--0------5---5-----,metal=2-23223233--------
 lickilicky|normal=32423-12569----
 lickitung|normal=33423-22539----,psychic=333231-1-2-----------
 liepard|dark=7422315752-9-5--6
@@ -585,7 +585,7 @@ lombre|water=334432-1-4-----,grass=3-233211-2------------
 lopunny|normal=33223-3232-----,fighting=1512513521-----
 lotad|water=534434-1-3-----,grass=4-223221-2------------
 loudred|normal=32522-2254---4-
-lucario|fighting=1623514352--9-5,metal=4-22442244-9-----
+lucario|fighting=1623514352--9-5,metal=4-22442244-9------
 ludicolo|water=334432-1-4-----,grass=3-233211-2------------,fire=3333113-52-----
 lugia|water=104561-1-4-----,normal=30255-0235--5--,psychic=333341-1-4-----------
 lumineon|water=235532-2-3-----
@@ -602,13 +602,13 @@ machoke|fighting=162351355159---
 machop|fighting=172351455169---
 magby|fire=5444223-229--5-
 magcargo|fire=4533823822-----,fighting=5-53-22--4-----
-magearna|metal=--22342673-------
-magikarp|water=324431-1-3-----,metal=--22212221-------
+magearna|metal=--22342673--------
+magikarp|water=324431-1-3-----,metal=--22212221--------
 magmar|fire=4444623-329----
 magmortar|fire=3444623-329--5-
-magnemite|electric=555-4424-59--,metal=--22223552------9
-magneton|electric=355-4324-59--,metal=--22223552------9
-magnezone|electric=355-4328-79--,metal=--22431664------9
+magnemite|electric=555-4424-59--,metal=--22223552-------9
+magneton|electric=355-4324-59--,metal=--22223552-------9
+magnezone|electric=355-4328-79--,metal=--22431664----4--9
 makuhita|fighting=2622523341-----
 malamar|dark=3332313342-------,psychic=456643-1-5-----------
 mamoswine|ice=54544222555,fighting=5-37-12--3-----,water=013441-1-3-----
@@ -628,19 +628,19 @@ marshtomp|water=333543-1-4-----,fighting=72352122-2-----
 maschiff|dark=4421314433---6--6
 masquerain|grass=--2--0--------5-5-----
 maushold|normal=42422-123----6-
-mawile|metal=--22332233-----7-,fairy=4333322311--,psychic=4333331112----5------
+mawile|metal=--22332233------7-,fairy=4333322311--,psychic=4333331112----5------
 medicham|fighting=16224136319---5,psychic=445441-1-3-----------
 meditite|fighting=26124135319---5,psychic=555441-1-3-----------
 meganium|grass=44246255439-----------,fighting=1-23-13--2-----
-melmetal|metal=-422641555-------
+melmetal|metal=-422641555----9---
 meloetta|psychic=524441-1-5-----------,fighting=2312311321-----
-meltan|metal=-432222562-------
+meltan|metal=-432222562--------
 meowscarada|grass=4-244323-26-----------,normal=32222-1222---44
 meowstic|psychic=546553-2-5-----------
 meowth|normal=44322-222----46,dark=5422315552-9-5--6
 mesprit|psychic=555462-2-5-----------
-metagross|psychic=324432-1-4-----------,metal=4-22721553---9--9,electric=23463223-65--
-metang|psychic=435532-1-4-----------,metal=5-22521553---9--9,electric=23563223-66--
+metagross|psychic=324432-1-4-----------,metal=4-22721553---99--9,electric=23463223-65--
+metang|psychic=435532-1-4-----------,metal=5-22521553---95--9,electric=23563223-66--
 metapod|grass=--2--0------44--------
 mew|psychic=544442-2-5-----------,fire=4334213-34-----,water=313652-1-4-----
 mewtwo|psychic=456662-1-6-----------,normal=31226-0235-----,electric=3324521335---,fire=1334313-33-----,dark=-342611-34-------
@@ -678,13 +678,13 @@ nacli|fighting=5-63-34--5-----
 naclstack|fighting=5-54-34--6-----
 naganadel|dark=3322451333--6----,dragon=2343432443--4,psychic=323341-1-4------5----
 natu|psychic=445461-1-4----------9,dark=2322313242-------
-necrozma|psychic=335562-1-5-----------,metal=7-47423353-------,dragon=2532431353---
+necrozma|psychic=335562-1-5-----------,metal=7-47423353--------,dragon=2532431353---
 nickit|dark=5421414552-9-----
 nidoking|fighting=42252223-1----5,grass=1-5333-1-2-----5----8-,psychic=323231-1-2------6----,dark=-222263-22--8----,normal=33223-2232-----
-nidoqueen|psychic=323241-1-4------66---,grass=1-5443-1-3----------65,dark=5322363333--5-5--,fighting=4225322331----5,metal=3422213231-------
-nidoran♀|psychic=423231-1-2------66---,grass=3-5233-1-2----------66,dark=5322264433--5-5--,metal=3622213231-------
+nidoqueen|psychic=323241-1-4------66---,grass=1-5443-1-3----------65,dark=5322363333--5-5--,fighting=4225322331----5,metal=3422213231--------
+nidoran♀|psychic=423231-1-2------66---,grass=3-5233-1-2----------66,dark=5322264433--5-5--,metal=3622213231--------
 nidoran♂|psychic=433231-1-2------6----,grass=3-5233-1-2-----6----6-,dark=-222263322--6----
-nidorina|psychic=323231-1-2------66---,grass=1-5333-1-2----------75,dark=5322263433--5-7--,metal=3422213231-------
+nidorina|psychic=323231-1-2------66---,grass=1-5333-1-2----------75,dark=5322263433--5-7--,metal=3422213231--------
 nidorino|psychic=323231-1-2------6----,grass=1-5333-1-2-----6----6-,dark=-222263322--6----
 nihilego|dark=-222333-22--6----,psychic=333341-1-4------5----
 nincada|grass=--2--0------64--4-----
@@ -708,7 +708,7 @@ onix|fighting=6-67-34--6-9---
 oranguru|normal=32222-1222-----,psychic=345551-2-4-----------
 orbeetle|grass=--2--0------3---4-----,psychic=446643-1-5-----------
 oricorio|fire=4333114-34-9---,psychic=423231-1-2-----------,electric=3223431122---
-orthworm|normal=32223-2225-----,metal=-422541236---5---
+orthworm|normal=32223-2225-----,metal=-422541236---55---
 oshawott|water=443435-3-5---6-
 pachirisu|electric=6435451363---
 palafin|water=224631-1-5-----
@@ -730,7 +730,7 @@ patrat|normal=45222-132----7-
 pawmi|electric=5337341362--9,normal=44222-122----44
 pawmo|electric=5435441243--9
 pawmot|electric=3335331293--9,normal=33322-1222---44
-pawniard|dark=6322314542-------,metal=6-563242329------
+pawniard|dark=6322314542-------,metal=6-563242329-------
 pecharunt|dark=-234333-42--6----
 pelipper|water=233432-1-4-----,normal=32342-3232--6--,electric=2324421232---
 persian|normal=34322-2222---47,dark=6422314642-9-5--6
@@ -739,14 +739,14 @@ phanpy|fighting=4-35-13--2-----
 phantump|psychic=323331-3-29--5-------,grass=4-223311-6-9----------
 pheromosa|grass=--2--0------5----5----
 phione|water=5355533244-----
-pichu|electric=6335341293---,metal=-422213231-------
+pichu|electric=6335341293---,metal=-422213231--------
 pichu bros.|electric=6335341293---
 pidgeot|normal=32352-1222--9--,electric=2224421132---
 pidgeotto|normal=32362-1222--9--,electric=2223421132---
 pidgey|normal=43362-122---9--,electric=3224431132---
 pidove|normal=42362-122---9--
 pignite|fire=4444125-22---5-
-pikachu|electric=5435441394---,normal=54323-222------,metal=-622213231-------
+pikachu|electric=5435441394---,normal=54323-222------,metal=-622213231--------
 pikachu at the museum|electric=5535341293---
 pikachu libre|electric=5436341293---
 pikachu with grey felt hat|electric=5435341293---
@@ -773,7 +773,7 @@ porygon2|normal=32226-2222-----
 primarina|water=334532-195-----
 primeape|fighting=36235135515---5,fire=3333113-32---6-
 prinplup|water=334533-2-4-----
-probopass|metal=--22541555---9--9,fighting=5-54-34--6-----
+probopass|metal=--22541555---95--9,fighting=5-54-34--6-----
 psyduck|water=323432-1-4-----,electric=2225221133---
 pumpkaboo|psychic=323431-3-29--5-------
 pupitar|fighting=5-67-32--6-----,fire=1433813-23-----,electric=222-321135---
@@ -791,7 +791,7 @@ qwilfish|water=434533-2-4-----,dark=-222263-22--7----
 raboot|fire=5433113-22----6
 rabsca|psychic=745441-1-4-----------,grass=--2--0------5---4-----
 raging bolt|dragon=3-434515723--
-raichu|electric=4535431394---,metal=-422213231-------
+raichu|electric=4535431394---,metal=-422213231--------
 raikou|electric=3425621265--9,normal=34325-0234-----,dark=-432411334---5---
 rain castform|water=424332-1-3-----
 ralts|psychic=5455512224----5------,fairy=5233332312--,fire=4333113-32-----
@@ -805,13 +805,13 @@ regidrago|dragon=3444441354---
 regieleki|electric=34436328-69--
 regigigas|normal=32225-12369----
 regirock|fighting=5365422-26-9---
-registeel|metal=4-22631454---9---
+registeel|metal=4-22631454---95---
 relicanth|water=224632-1-3-----,fighting=4-53-22--5-----
 rellor|grass=--2--0------6----4----
 remoraid|water=544533-1-39----
 reshiram|fire=4535314-34-----,dragon=3343441465--9
 reuniclus|psychic=455554-1-4--4--------
-revavroom|metal=--32511543-------,electric=233-3223-46--
+revavroom|metal=--32511543----4---,electric=233-3223-46--
 rhydon|fighting=5367432--6-9--5
 rhyhorn|fighting=5-67-32-36-9---
 rhyperior|fighting=5367331--7-9---
@@ -843,7 +843,7 @@ sawk|fighting=17225135515---5
 sawsbuck|grass=3-245321-2------------
 scatterbug|grass=--2--0------56--------
 sceptile|grass=5-243221-2--------6---,psychic=323231-1-3-----------
-scizor|metal=7-565232439------,grass=--2--0------4------6--,normal=31233-0224----4,dark=6322312543-------
+scizor|metal=7-565232439-------,grass=--2--0------4------6--,normal=31233-0224----4,dark=6322312543-------
 scolipede|psychic=333333-1-2------85---,dark=-222261-23--7-5--
 scorbunny|fire=6433113-32-----,normal=44222-122----4-
 scovillain|grass=4-234411-2------------,fire=3433113-22-----
@@ -869,7 +869,7 @@ shelgon|dragon=4433331445---,normal=35223-1335---54,fire=2633314-32--4--,water=0
 shellder|water=444436-4-3-----,fighting=2-12-14--1-----
 shellos|water=445534-3-3-----
 shelmet|grass=--2--0------5---------
-shieldon|metal=--22452235---9---
+shieldon|metal=--22452235---9----
 shiftry|dark=-333314-32-------,grass=4-244221-4-9----------
 shiinotic|psychic=3232312112----5------,grass=3-233211-2------------,fairy=2342311812--
 shinx|electric=5435441353--9
@@ -887,8 +887,8 @@ simisear|fire=4444113-42-----
 sinistcha|grass=4-233121-2------------
 sinistea|psychic=333333-2-27--5-------
 sizzlipede|fire=5443183-229----
-skarmory|metal=6-56236232----6--,normal=32254-2222--5--
-skeledirge|fire=2534314-22-----,metal=--22411233---4---
+skarmory|metal=6-56236232-----6--,normal=32254-2222--5--
+skeledirge|fire=2534314-22-----,metal=--22411233---43---
 skiddo|grass=5523332255-9----------
 skiploom|grass=4-223521-2------------
 skitty|normal=45523-224-----4
@@ -917,7 +917,7 @@ snover|ice=544532-234-,grass=4-243311-6-5----------
 snow-cloud castform|water=324332-1-3-----
 snubbull|normal=63422-233----6-,fairy=3234321211--,psychic=4232311112----4------
 sobble|water=534432-2-3-----,normal=43222-122------
-solgaleo|metal=4-22521353---5---,psychic=344454-1-7-----------
+solgaleo|metal=4-22521353---54---,psychic=344454-1-7-----------
 solosis|psychic=555453-1-4--4--------
 solrock|fighting=5-54-24--6-----,psychic=455543-1-4-----------
 spearow|normal=42353-122---9--
@@ -933,14 +933,14 @@ sprigatito|grass=6-233311-2------------
 spritzee|fairy=54433228329-,psychic=5334312123----6------
 squawkabilly|normal=42342-123---9--
 squirtle|water=654436-3-59----
-stakataka|metal=--22541246---5---,fighting=5-54-34--5-----
+stakataka|metal=--22541246---59---,fighting=5-54-34--5-----
 stantler|normal=35223-2333---3-
 staraptor|normal=32352-1222--9--
 staravia|normal=33362-1222--9--
 starly|normal=43352-122---9--
 starmie|water=333534-3-4-----,psychic=455543-1-4-----------
 staryu|water=343434-3-4-----
-steelix|metal=-622631334---9-5-,fighting=5-37-22--4-----
+steelix|metal=-622631334---99-5-,fighting=5-37-22--4-----
 steenee|grass=6-233331-2------------
 stonjourner|fighting=5-54-314-6-----
 stoutland|normal=35322-1222---6-
@@ -988,13 +988,13 @@ thundurus|electric=4424521353---
 thwackey|grass=4-223211-5-9----------
 timburr|fighting=363251353269---
 ting-lu|fighting=4-36-21--3-----
-tinkatink|metal=4-22913331-------,normal=62222-122-----4,psychic=4232311112-9--5------
-tinkaton|metal=4-22911333-------,normal=41223-0225----4,psychic=3233311112-9--4------
-tinkatuff|metal=4-22913331-------,normal=42222-1222----4,psychic=3232311112-9--4------
+tinkatink|metal=4-22913331--------,normal=62222-122-----4,psychic=4232311112-9--5------
+tinkaton|metal=4-22911333----4---,normal=41223-0225----4,psychic=3233311112-9--4------
+tinkatuff|metal=4-22913331--------,normal=42222-1222----4,psychic=3232311112-9--4------
 tirtouga|water=234545-3-4-----
 toedscool|fighting=6-25-11--1-----,grass=3523331152------------
 toedscruel|fighting=6-25-11--1-----,grass=3523321152------------
-togedemaru|metal=--22233233-------,electric=6434341843---
+togedemaru|metal=--22233233--------,electric=6434341843---
 togekiss|normal=5235341222--5--,fairy=3443941233-9,psychic=3333314192----5------
 togepi|normal=723235222------,fairy=7343351833-9,psychic=5333314142----5------,water=3233324133-----
 togetic|normal=623534222------,fairy=5443341833-9,psychic=4333314142----6------,water=4235324133-----
@@ -1013,7 +1013,7 @@ tranquill|normal=42362-122---9--
 trapinch|fighting=6-36-21--2-----,psychic=423231-1-3-----------,grass=3-2231-1-2------------
 treecko|grass=5-233321-2------------,psychic=423231-1-3-----------
 trevenant|grass=3223331127-9----------,psychic=223331-4-29--5-------
-tropius|grass=5-265221-5-9----------,normal=44264-0226-----,metal=3-23512233---4---
+tropius|grass=5-265221-5-9----------,normal=44264-0226-----,metal=3-23512233---44---
 trubbish|psychic=333231-1-2------7----,dark=-222243-22--7----
 trumbeak|normal=41542-124---6--
 tsareena|grass=4524332152------------,water=223331-1-3-----
@@ -1038,7 +1038,7 @@ vanillish|ice=444531-344-
 vanillite|ice=544431-244-
 vanilluxe|ice=4345512344-
 vaporeon|water=434533-294-----
-varoom|metal=--32312432-------
+varoom|metal=--32312432--------
 veluza|water=014541-1-5--5--
 venipede|psychic=433233-1-2------76---,dark=-222263-22--7-5--
 venomoth|grass=--2--0------5-6-----4-
@@ -1084,7 +1084,7 @@ wobbuffet|psychic=333331-1-2----------9,dark=-321313-22-------
 woobat|psychic=534331-2-3-----------
 wooloo|normal=45222-522-9----
 wooper|water=424532-1-3-----,fighting=6-35-124-1-----,grass=3-2232-1-2------------
-wormadam|grass=722430-22---5---------,metal=--22323232-------,fighting=2-12-12--1-----
+wormadam|grass=722430-22---5---------,metal=--22323232--------,fighting=2-12-12--1-----
 wugtrio|water=223431-1-4-----,electric=222-221132---
 wurmple|grass=--5--1------57--------
 wynaut|psychic=533231-1-2----------9
@@ -1098,9 +1098,9 @@ yanma|grass=--2--0------5---56----
 yanmega|grass=--2--0------5---55----
 yungoos|normal=46222-133----7-
 yveltal|dark=35426113449-----5
-zacian|metal=6-885142439--4---,psychic=3233411114----56-----
-zamazenta|metal=4-22521243---5---,fighting=1-13-12-52-----
-zangoose|normal=33222-2222----6,metal=7455214231-------
+zacian|metal=6-885142439--4----,psychic=3233411114----56-----
+zamazenta|metal=4-22521243---54---,fighting=1-13-12-52-----
+zangoose|normal=33222-2222----6,metal=7455214231--------
 zapdos|electric=3433831234---,dark=2332413233-------
 zarude|grass=3623422168-5----------,dark=5432413363---4---
 zebstrika|electric=4435331393--9
