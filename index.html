@@ -761,7 +761,8 @@ button.mv.on{border-color:var(--acc)}
 #clx .aniBig.aniWrap{max-width:min(180px,21vh)}
 #clx .clList.tl img{width:38px}
 #clx.sheetOn:not(.wide) #clMid{visibility:hidden} /* Hochformat: Info-Fenster ersetzt das Pop-up, bis es zu ist */
-#clCompass .ruler{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent)}
+#clCompass .ruler{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent)}
+@media (orientation:portrait) and (min-width:375px){#clCompass .ruler{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent)}} /* hier passt die nächste Zahl ganz hinein */
 #clx #clSheet .shx{position:absolute;top:5px;right:7px;z-index:3;width:34px;height:34px;min-height:0;padding:0;box-shadow:none;display:grid;place-items:center;font-size:15px;color:#e9e0c9;color:var(--li)!important;background:none!important;border:0!important}
 
 /* Inhalte in Pop-up und Info-Fenster */
