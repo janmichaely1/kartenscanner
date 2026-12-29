@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 617</p>
+    <p class="ver">Version 619</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1320,6 +1320,25 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick){columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:center}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>*{grid-column:1}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick) .pick>div:not(.aniKicker){grid-column:2;grid-row:1/span 6}
 #clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>div:not(.aniKicker){grid-row:1/span 3}#clx.wide.low #clMid[data-lv="2"] #clPop .ci:has(.pick):has(.aniKicker) .pick>button{grid-column:2}
 #clx.wide.low .ci>*{break-inside:avoid}#clx.wide.low .ci h3,#clx.wide.low .ci h4{break-after:avoid}
+/* Goldkarten (höchste Seltenheit, v617): Goldrahmen mit kurzen Dornen und Rauten an den Ecken, Lichtschein, ein Glanz läuft um den Rahmen. Bewegt wird nur in Auswahl und Info-Fenster, das Team unten steht im Kampf still */
+#clx{--goldR:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' width='80' height='80'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='26' y2='26'%3E%3Cstop offset='0' stop-color='%23fff6c4'/%3E%3Cstop offset='.35' stop-color='%23ffcf3a'/%3E%3Cstop offset='.7' stop-color='%23f09a10'/%3E%3Cstop offset='1' stop-color='%23ffd95a'/%3E%3C/linearGradient%3E%3Cg id='e'%3E%3Cpath d='M1.500 1.500 14 4H40.1V9.500H16L9.500 16V40.1H4V14Z' fill='url(%23g)'/%3E%3Cpath d='M40.1 4H14L1.500 1.500 4 14V40.1M40.1 9.500H16L9.500 16V40.1' fill='none' stroke='%233a1c02' stroke-width='.9'/%3E%3Cpath d='M40.1 5.500H14L4 3.800M3.800 4 5.500 14V40.1' fill='none' stroke='%23fff6cc' stroke-width='1.100'/%3E%3Cpath d='M11 6.500 15.500 11 11 15.500 6.500 11Z' fill='%23fff3b0' stroke='%233a1c02' stroke-width='.9'/%3E%3Cpath d='M11 9 13 11 11 13 9 11Z' fill='%23ff9d14'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23e'/%3E%3Cuse href='%23e' transform='matrix(-1 0 0 1 80 0)'/%3E%3Cuse href='%23e' transform='matrix(1 0 0 -1 0 80)'/%3E%3Cuse href='%23e' transform='matrix(-1 0 0 -1 80 80)'/%3E%3C/svg%3E")}
+#clx .clCard.rar5:not(.ani){border:3px solid #f5b21c;background:radial-gradient(120% 70% at 50% 0,#3a270e,#211708 60%,#17100a) padding-box;box-shadow:0 0 10px 2px #ffb31fcc,0 0 24px 4px #ff8c0080;animation:none}
+#clx .clCard.rar5:not(.ani) .cdInfo>b{color:#ffe08a}
+#clx .clCard.rar5:not(.ani)::before,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::before,#clx .lrnCard:has(>img.rar5,>.shineWrap>img.rar5)::before{content:"";position:absolute;inset:-7px;z-index:2;pointer-events:none;border:20px solid transparent;border-image:var(--goldR) 26/20px}
+#clx .clCard.rar5:not(.ani)::after,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::after{content:"";position:absolute;inset:-5px;z-index:3;pointer-events:none;padding:6px;mix-blend-mode:screen;background:conic-gradient(from var(--aa),#fff0 0 72%,#fff4 86%,#fffc 95%,#fff0 98%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:aniTurn 6s steps(120) infinite}
+#clx .clCard.rar5 .clTag{z-index:4}
+#clx .clCards.vier .clCard.rar5:not(.ani)::before{inset:-4px;border-width:15px;border-image-width:15px}#clx .clCards.vier .clCard.rar5:not(.ani)::after{inset:-3px;padding:5px}
+#clx .clCards.vier .clCard.rar5 .cdW{zoom:.82} /* vier Karten: Zahlen bleiben neben dem breiteren Rahmen lesbar */
+#clx .shCard .big{position:relative}
+#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5){margin:6px 0 0 6px;width:calc(100% - 9px)}
+#clx .shCard .big>img.rar5,#clx .shCard .big>.shineWrap:has(>img.rar5),#clx .lrnCard>img.rar5,#clx .lrnCard>.shineWrap:has(>img.rar5){border-radius:2px;box-shadow:0 0 11px 2px #ffb31fb0,0 0 24px 5px #ff8c0059}
+#clx img.rar5:not(.shineWrap>*,.aniWrap *,.big>*,.lrnCard>*),#clx .shineWrap:has(>img.rar5):not(.big>*,.lrnCard>*,.aniWrap){outline:2px solid #ffc42e;outline-offset:0;border-radius:2px;box-shadow:0 0 0 3px #4a2503,0 0 8px 4px #ff9f1ab0}
+/* Team unten */
+#clx .pfr.rar5{--pf:var(--goldR);box-shadow:0 0 0 1px #4a2503,0 0 8px 1px #ffb31fc0,0 0 13px 2px #ff8c0059}
+#clx .pfr.rar5::before{inset:-2px;border-width:18px;border-image:var(--pf) 26/18px}
+#clx .pslot.sel .pfr.rar5{--pf:var(--goldR);box-shadow:0 0 0 2px #fff0b8,0 0 9px 2px #ffd36ac0}
+#clx .pslot.dead .pfr.rar5{box-shadow:none}#clx .pslot:not(.dead):has(.pfr.rar5) .pname{color:#ffd45e}
+@media (prefers-reduced-motion:reduce){#clx .clCard.rar5::after,#clx .shCard .big::after{animation:none!important}}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
 <link rel="stylesheet" href="pokestory.css?v=3">
@@ -1431,26 +1450,27 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=17"></script>
 <script src="typen.js?v=1"></script>
-<script src="arenas.js?v=34"></script>
+<script src="arenas.js?v=35"></script>
 <script src="alter.js?v=1"></script>
 <script src="skills.js?v=613"></script>
-<script src="arena-hd.js?v=10"></script>
+<script src="arena-hd.js?v=11"></script>
 <script src="arena-hd2.js?v=5"></script>
-<script src="arena-hd3.js?v=10"></script>
+<script src="arena-hd3.js?v=11"></script>
 <script src="arena-dorf.js?v=6"></script>
 <script src="arena-burg.js?v=2"></script>
 <script src="arena-eis.js?v=3"></script>
 <script src="arena-wrack.js?v=5"></script>
 <script src="arena-rose.js?v=2"></script>
-<script src="arena-drache.js?v=3"></script>
+<script src="arena-drache.js?v=4"></script>
 <script src="arena-biome.js?v=1"></script>
-<script src="arena-art.js?v=17"></script>
+<script src="arena-kanto.js?v=1"></script>
+<script src="arena-art.js?v=18"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=3"></script>
 <script src="legende.js?v=2"></script>
 <script src="attack-fx.js?v=12"></script>
 <script src="attack-fx2.js?v=615"></script>
-<script src="battle.js?v=615"></script>
+<script src="battle.js?v=618"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=595"></script>
 <script src="rad.js?v=507"></script>
@@ -1459,7 +1479,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=613"></script>
 <script src="skilltree-ui.js?v=613"></script>
-<script src="cardlocke.js?v=617"></script>
+<script src="cardlocke.js?v=619"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
@@ -1470,6 +1490,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=584"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=617"></script>
+<script src="app.js?v=619"></script>
 </body>
 </html>

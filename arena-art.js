@@ -7,9 +7,11 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
+  // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
+  const warm = id => { const f = H.kit.WARM[id]; if (!f) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = f(S), los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
   function vor(id) {
     if (da(id)) return Promise.resolve(true); if (aus || !AR.ARENAS[id]) return Promise.resolve(false);
     if (JOBS.has(id)) return JOBS.get(id).p;
@@ -19,7 +21,7 @@
         const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
         W = new Worker('arena-worker.js?v=1'); W.onerror = () => { aus = true; ende(); };
         W.onmessage = e => { const { id, bild } = e.data, q = JOBS.get(id); if (!q) return; JOBS.delete(id); clearTimeout(q.to);
-          if (bild && !da(id)) { VOR.set(id, bild); if (VOR.size > 2) VOR.delete(VOR.keys().next().value); } q.ok(!!bild); if (!JOBS.size) ruhe = setTimeout(ende, 20000); };
+          if (bild && !da(id)) { VOR.set(id, bild); if (VOR.size > 2) VOR.delete(VOR.keys().next().value); warm(id); } q.ok(!!bild); if (!JOBS.size) ruhe = setTimeout(ende, 20000); };
         W.postMessage({ load: DATEIEN.map(src) });
       }
       W.postMessage({ id });
@@ -37,7 +39,7 @@
   const al = (g, v, fn) => { const o = g.ctx.globalAlpha; g.ctx.globalAlpha = o * v; fn(); g.ctx.globalAlpha = o; };
   const smoke = (g, x, y, n, c = ['#d8d4e0', '#a8a4b4']) => { for (let i = 0; i < n; i++) g.part(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, -8 - Math.random() * 22, 0.7 + Math.random() * 0.5, c[i % c.length], 2); };
   const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#5ad8ff', '#e0f8ff'], shield: ['#8aa8d8', '#ffffff'], power: ['#ffb02e', '#fff4b0'] };
-  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
+  const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], cherry: ['#fff0f4', '#ffb4cc', '#f06a9c', '#8a2450'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
   const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4' };
