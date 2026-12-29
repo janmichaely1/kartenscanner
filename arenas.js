@@ -244,7 +244,7 @@
     bruno: ['Dojostadion', '🥊', 'Trainingspfähle', 'Holzboden wie im Dojo mit vier Trainingspfählen.'], narcisse: ['Wasserstadion', '🌊', 'Korallen', 'Flaches Wasser mit Sandufer, dazu vier Korallenfelsen.'],
     melanie: ['Nachtstadion', '🌙', 'Obelisken', 'Dunkler Boden im Mondlicht mit vier schwarzen Obelisken.'], poppy: ['Stahlstadion', '⚙️', 'Stahlpfeiler', 'Gebürsteter Stahl mit vier Stahlpfeilern.'],
     levy: ['Drachenstadion', '🐉', 'Drachenhörner', 'Steinschuppen mit Goldrand und vier Paar Drachenhörnern.'], tara: ['Feenstadion', '🧚', 'Riesenpilze', 'Rosa Blütenwiese mit vier Gruppen von Riesenpilzen.'],
-    kahili: ['Wolkenstadion', '🪶', 'Marmorsäulen', 'Ein Feld aus Wolken mit vier Marmorsäulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
+    kahili: ['Gipfelstadion', '🪶', 'Marmorsäulen', 'Felsplateau hoch in den Bergen mit vier Marmorsäulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
   };
   for (const k in STADION) { const [n, em, was, boden] = STADION[k], baum = k === 'herbaro';
     Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
