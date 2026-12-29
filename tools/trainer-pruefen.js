@@ -15,7 +15,8 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const r = CL.newRun('normal', 'flo'), R = CL.rank(pool()); CL.applyPick(r, CL.makeOffer(r, R, ST.rng(1))[0]); const m = r.team[0], alt = m.id;
   for (let i = 1; i <= 5; i++) { assert.equal(CL.trainerEvolve(r, R, ST.rng(i)), null, 'zu früh'); CL.keepBerries(r, [{ cid: alt, ate: 1, name: 'Mampfaxo', en: 'Munchlax' }]); assert.equal(m.fed, i); }
   assert.equal(CL.trainerEvolve(r, R, ST.rng(1)), m); assert.notEqual(m.id, alt); assert(CL.isSnorlax(CL.TRAINERS.flo.extra.find(c => c.id === m.id))); assert.equal(m.fed, undefined);
-  assert(CL.TRAINERS.flo.d.includes('5 Beeren'));
+  assert(CL.TRAINERS.flo.d.includes('5 Beeren')); assert(CL.TRAINERS.flo.d.includes('50 % mehr KP'));
+  for (const c of CL.TRAINERS.flo.extra) assert.equal(CL.trainerMods({ trainer: 'flo', team: [{ id: c.id }] }, c, 0).hpMul, 1.5);
 }
 { // Flos Relaxo: immer Bauchplatscher mit 200 %, egal welche Karte und welches Los, nicht verlernbar
   const extra = CL.TRAINERS.flo.extra, P = pool(...extra.map(c => ({ weak: [], resist: [], ...c }))), rel = extra.filter(CL.isSnorlax), R = { trainer: 'flo' }, BP = B.moveNamed('Bauchplatscher'), X = { k: 'normal', tier: 3, v: 0 }, Y = { k: 'normal', tier: 4, v: 0 };
