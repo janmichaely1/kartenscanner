@@ -202,8 +202,8 @@
     pepper: { n: 'Pepper', img: TCG + 'de/sv/sv01/166/high.webp', ...normStart, d: 'Jedes deiner Pokémon kann 2 verschiedene Beeren tragen und kommt mit einer zufälligen Beere ins Team.' },
     heiko: { n: 'Heiko', img: TCG + 'de/xy/xy6/94/high.webp', start: { flt: 'evo', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon, die sich entwickeln können.', d: 'Entwickelt sich eins deiner Pokémon, steigt es dabei um 3 Level.' }
   });
-  // Freischalten pro Session (free = Liste der freigeschalteten): Christoph, Henri, Flo und Lola sind immer frei, alle anderen besiegt man als Rivalen
-  const FREE_TRAINERS = ['christoph', 'henri', 'flo', 'lola'];
+  // Freischalten pro Session (free = Liste der freigeschalteten): Nur Christoph, Henri und Flo sind immer frei (Jan, 29.12.2026), alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph', 'henri', 'flo'];
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
