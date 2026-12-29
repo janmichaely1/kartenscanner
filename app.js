@@ -2470,7 +2470,7 @@ function clExit() {
 // f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht
 function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
   return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani) +
-    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span>Schaden\u00a0<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
+    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span class="cdD" role="img" aria-label="Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + '">' + CL_FL.dmg + '<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
@@ -3701,7 +3701,7 @@ function halleRein(o) {
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
 }
-let halleAuf = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten
+let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
 let halleNetz = { L: [], st: '' }, halleLive = { L: [], st: '' }; // halleLive: laufende Runs. halleNetz: zuletzt geladenes gemeinsames Ranking, st: 'lädt' | 'ok' | Fehlercode
 try { halleNetz.L = JSON.parse(localStorage.getItem(KEY + '.halleAlle') || '[]').map(halleRein).filter(Boolean); } catch (e) { }
 function halleListe() {
@@ -3767,7 +3767,7 @@ function halleZeile(e, i) {
   const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
   const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
   const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft\u00a0noch\u00a0<i>' + halleVor(e) + '</i>' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
-  return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span>' + '</span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (e.ende ? '<p class="hTd' + (e.tod ? '' : ' alt') + '">' + (e.tod ? halleTod(e.tod.st, e.tod.g) : 'Zu Ende auf Stufe ' + e.stufe) + '</p>' : '') +
+  return '<li class="hRun' + (halleTab === 'lauf' ? ' lauf' : i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '">' + (halleTab === 'lauf' ? '' : '<span class="pos">' + (i + 1) + '</span>') + '<span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span>' + '</span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (e.ende ? '<p class="hTd' + (e.tod ? '' : ' alt') + '">' + (e.tod ? halleTod(e.tod.st, e.tod.g) : 'Zu Ende auf Stufe ' + e.stufe) + '</p>' : '') +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
     (auf ? '<div class="hBody">' + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
       '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
@@ -3781,17 +3781,23 @@ function halleZeile(e, i) {
 }
 // Siegerpodest: die besten drei der gewählten Liste mit ihrem MVP (sonst dem höchsten Level), Antippen klappt den Run auf
 const HA_KRONE = '<svg viewBox="0 0 54 34" aria-hidden="true"><defs><linearGradient id="haKr" x2="1" y2="1"><stop offset="0" stop-color="#fff6cc"/><stop offset=".45" stop-color="#f0b83c"/><stop offset="1" stop-color="#96600f"/></linearGradient></defs><path d="M5 29 2 9 15 18 27 3 39 18 52 9 49 29Z" fill="url(#haKr)" stroke="#3a1c04" stroke-width="2" stroke-linejoin="round"/><path d="M6 27H48" stroke="#fff3c0" stroke-width="2"/><circle cx="27" cy="21" r="3.6" fill="#d8343c" stroke="#3a1c04"/><circle cx="14" cy="23" r="2.4" fill="#4aa3ff" stroke="#3a1c04"/><circle cx="40" cy="23" r="2.4" fill="#4aa3ff" stroke="#3a1c04"/></svg>';
-const haPodest = L => [0, 1, 2].map(i => { const e = L[i], k = e && (e.mvp?.img ? e.mvp : [...e.team, ...e.bank].sort((a, b) => b.lv - a.lv)[0]);
+const haKarte = e => e.mvp?.img ? e.mvp : [...e.team, ...e.bank].sort((a, b) => b.lv - a.lv)[0];
+const haPodest = L => [0, 1, 2].map(i => { const e = L[i], k = e && haKarte(e);
   return '<button type="button" class="r' + (i + 1) + '"' + (e ? ' data-pod="' + esc(e.id) + '" aria-label="Platz ' + (i + 1) + ': ' + esc(e.name || 'Name fehlt') + ', Stufe ' + e.stufe + '"' : ' disabled aria-label="Platz ' + (i + 1) + ' ist noch frei"') + '><span class="haK">' + (i ? '' : HA_KRONE) + '<span>' + hallePic(k || {}) + '</span></span><span class="haSo" data-p="' + i + '"><b' + ((e?.name || '').length > 11 ? ' class="lang"' : '') + '>' + (e ? esc(e.name || 'Name fehlt') : 'Frei') + '</b><small>' + (e ? 'Stufe ' + e.stufe : 'Platz ' + (i + 1)) + '</small></span></button>'; }).join('');
+// Laufende Runs: kein Platz 1 bis 3, jeder steht auf der Treppe neben seiner Stufe (halle.js). Antippen zeigt den Run unter den Reitern
+const haTreppe = (L, wahl) => L.map(e => '<button type="button" data-weg="' + esc(e.id) + '" data-st="' + e.stufe + '" aria-pressed="' + (e === wahl) + '"><span class="haB">' + hallePic(haKarte(e) || {}) + '</span><span class="haT"><b>' + esc(e.name) + '</b><span>Stufe ' + e.stufe + '</span><small>' + halleVor(e).replace('gerade ', '').replace(/Minuten?/, 'Min.').replace(/Stunden?/, 'Std.') + '</small></span></button>').join('');
+let haStand = '';
 function renderHalle() {
   const L = halleListe(), alle = halleTab !== 'hier', lauf = halleTab === 'lauf', st = (lauf ? halleLive : halleNetz).st, ohne = (db.halle || []).filter(e => !e.name && (!lauf || halleLaeuft(e))).length;
   $('halleTabs').style.setProperty('--i', ['alle', 'hier', 'lauf'].indexOf(halleTab)); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
-  $('halleSub').textContent = lauf ? 'Die 5 besten laufenden Nuzlocke-Runs von allen Geräten' : 'Die ' + HALLE_MAX + ' besten Nuzlocke-Runs ' + (alle ? 'von allen Geräten' : 'auf diesem Handy');
+  $('halleSub').textContent = lauf ? 'So weit sind die ' + LAUF_MAX + ' besten laufenden Runs gerade' : 'Die ' + HALLE_MAX + ' besten Nuzlocke-Runs ' + (alle ? 'von allen Geräten' : 'auf diesem Handy');
   setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>' + (lauf ? 'Lade die laufenden Runs …' : 'Lade das gemeinsame Ranking …') + '</p>' : st && st !== 'ok' ? '<p>' + (lauf ? 'Die laufenden Runs laden' : 'Das gemeinsame Ranking lädt') + ' gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
     (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
-  setHtml($('haPod'), haPodest(L));
+  const wahl = lauf ? L.find(e => e.id === laufWahl) || L[0] : null, buehne = lauf ? haTreppe(L, wahl) : haPodest(L);
+  $('haPod').hidden = lauf; $('haWeg').hidden = !lauf; setHtml($(lauf ? 'haWeg' : 'haPod'), buehne);
+  if (haStand !== (haStand = lauf ? buehne : 'saal')) Halle.lay(); // Treppe neu malen und die Karten an ihre Stufen stellen
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
-  setHtml($('halleList'), L.length ? '<ol class="hList">' + L.map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
+  setHtml($('halleList'), L.length ? '<ol class="hList">' + (lauf ? [wahl] : L).map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
 }
 const halleZeige = t => { halleTab = t; halleAuf = null; renderHalle(); halleNamen(); if (t !== 'hier') halleLaden(); };
 $('halleTabs').onclick = e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h) halleZeige(h); };
@@ -3812,6 +3818,7 @@ $('halleList').onclick = e => {
   halleAuf = halleAuf === id ? null : id; renderHalle();
   const b = [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
 };
+$('haWeg').onclick = e => { const id = e.target.closest('[data-weg]')?.dataset.weg; if (!id) return; laufWahl = id; halleAuf = null; renderHalle(); $('haWeg').querySelector('[data-weg="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); };
 $('haPod').onclick = e => {
   const id = e.target.closest('[data-pod]')?.dataset.pod; if (!id) return; halleAuf = id; renderHalle();
   [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id)?.closest('.hRun').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
