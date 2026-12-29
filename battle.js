@@ -321,7 +321,7 @@
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
     bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 0, vis: 'jaws' },
     webShot: { k: 'grass', n: 'Fadenschuss', cdFix: 3.6, arch: 'zone', range: 95, r: 22, dur: 2.6, tick: 0.5, mult: 0.85, root: true, from: 'proj', vis: 'zWeb' },
-    scaleWind: { k: 'grass', n: 'Silberhauch', cdFix: 4.3, arch: 'zone', range: 90, r: 32.73, dur: 3, tick: 0.5, perTick: true, mult: 0.2, slow: true, typeP: 0, from: 'proj', delay: 0.35, vis: 'zScales' },
+    scaleWind: { k: 'grass', n: 'Silberhauch', cdFix: 4.5, arch: 'zone', range: 90, r: 32.73, dur: 3, tick: 0.5, perTick: true, mult: 0.2, slow: true, typeP: 0, from: 'proj', delay: 0.35, vis: 'zScales' },
     hornRush: { k: 'grass', n: 'Vielender', arch: 'dashline', range: 72, len: 76, w: 13, delay: 0.4, mult: 1.3, knock: 0, drag: true, vis: 'dashLine', shake: 0.2, cdMul: 1.1, cdAdd: 1.2 }, // v179: zieht Getroffene bis ans Ende mit (statt Rückstoß), +1 s Abklingzeit
     xScissor: { k: 'grass', n: 'Kreuzschere', cdFix: 3.6, arch: 'melee', range: 36, mult: 1.2, dbl: 0.1, knock: 10, vis: 'bigSlash' },
     // v220: Giftklumpen fliegt langsam im Bogen (70 px/s), platzt am Aufprallort: 90 %, vergiftet immer; hinterlässt 2,5 s eine Lache, die Gegner darin jede Sekunde um 1 Gift stärker vergiftet
