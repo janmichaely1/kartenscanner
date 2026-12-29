@@ -1,4 +1,4 @@
-// Schiffswrack (ab v659 neu gemalt): Ein großes Holzschiff ist auf den Strand gelaufen und in zwei Hälften zerbrochen, das Heck liegt oben an der Düne, der Bug unten in der Brandung.
+// Schiffswrack (ab v660 neu gemalt): Ein großes Holzschiff ist auf den Strand gelaufen und in zwei Hälften zerbrochen, das Heck liegt oben an der Düne, der Bug unten in der Brandung.
 // Wünsche von Jan: Schiffe deutlich größer, wenig Hindernisse, freie Mitte, und eine Küste, die mit Buchten und auslaufenden Wellen natürlich zum Strand kommt (kein Bogen).
 // Ideen (nichts kopiert, alles selbst gerechnet): Wasser, das in Lappen zwischen die Wracks läuft, wie auf der „Ship Graveyard“-Karte von 2-Minute Tabletop, mehrere Schaumlinien hintereinander
 // und eine schräge Küste wie auf der „Shipwreck Battlemap“ von Gurkenlabs (itch.io). Stil wie Inselroute und Waldlichtung. Effekte, Netz, Segel und Krake: arena-wrack.js. Regeln: arenas.js.
@@ -99,25 +99,29 @@
   // ======== Küste: eine Landspitze hinten, dann Buchten und Sandzungen, der Bug liegt im Wasser. Land rechts ========
   const KUESTE = [[214, 13], [190, 20], [163, 26], [146, 37], [150, 50], [132, 60], [104, 63], [82, 74], [70, 88], [44, 94], [20, 90], [2, 100], [-8, 118], [-4, 136], [-20, 154], [-44, 170], [-55, 188], [-50, 208], [-30, 224], [-12, 240], [-6, 262], [-14, 282], [-34, 296], [-52, 312], [-54, 330], [-36, 346], [-12, 354], [6, 372], [20, 400], [26, 440], [16, 466], [-6, 476], [-14, 500]];
   // glatte Kurve durch die Punkte mit Bogenlänge
-  const KU = (() => { const L = [], n = KUESTE.length; let u = 0; for (let i = 0; i < n - 1; i++) { const a = KUESTE[Math.max(0, i - 1)], b = KUESTE[i], c = KUESTE[i + 1], d = KUESTE[Math.min(n - 1, i + 2)]; for (let j = 0; j < 7; j++) { const t = j / 7, p = [0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)); if (L.length) u += hyp(p[0] - L[L.length - 1][0], p[1] - L[L.length - 1][1]); L.push([...p, u]); } } return L; })();
+  const KU = (() => { const L = [], n = KUESTE.length; let u = 0; for (let i = 0; i < n - 1; i++) { const a = KUESTE[Math.max(0, i - 1)], b = KUESTE[i], c = KUESTE[i + 1], d = KUESTE[Math.min(n - 1, i + 2)]; for (let j = 0; j < 4; j++) { const t = j / 4, p = [0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)); if (L.length) u += hyp(p[0] - L[L.length - 1][0], p[1] - L[L.length - 1][1]); L.push([...p, u]); } } return L; })();
   const LAND = [...KU.map(p => [p[0], p[1]]), [400, 500], [400, 13]];
   // Abstand zum Ufer (Land positiv) und Stelle entlang des Ufers
-  const ufer = (x, y) => { let d = 1e9, u = 0; for (let i = 1; i < KU.length; i++) { const [a, b, s] = KU[i - 1], [e, f] = KU[i], vx = e - a, vy = f - b, l = vx * vx + vy * vy, t = cl(((x - a) * vx + (y - b) * vy) / l), q = hyp(a + vx * t - x, b + vy * t - y); if (q < d) { d = q; u = s + t * Math.sqrt(l); } } return [inP(LAND, x, y) ? d : -d, u]; };
+  const ufer = (x, y, vor) => { let d = 1e9, u = 0; for (let i = 1; i < KU.length; i++) { const [a, b, s] = KU[i - 1], [e, f] = KU[i], vx = e - a, vy = f - b, l = vx * vx + vy * vy, t = cl(((x - a) * vx + (y - b) * vy) / l), p = a + vx * t - x, o = b + vy * t - y, q = p * p + o * o; if (q < d) { d = q; u = s + t * Math.sqrt(l); } } d = Math.sqrt(d); return [(vor && d > 4 ? vor > 0 : inP(LAND, x, y)) ? d : -d, u]; }; // vor: Abstand des Nachbarpunkts, weit weg vom Ufer liegt der Punkt auf derselben Seite
+  // einmal gerechnetes Netz über das ganze Bild, dazwischen gemittelt: [Saum, Stelle entlang des Ufers]
+  let NETZ = null; const NG = 2, NW = Math.ceil(V0.w / NG) + 2, NH = Math.ceil(V0.h / NG) + 2, netz = () => { if (NETZ) return NETZ; const s = new Float32Array(NW * NH), u = new Float32Array(NW * NH); for (let j = 0; j < NH; j++) for (let i = 0, vor = 0; i < NW; i++) { const x = V0.x + i * NG, y = Math.max(HOR, V0.y + j * NG), q = ufer(x, y, vor); vor = q[0]; s[j * NW + i] = saumAus(x, y, q); u[j * NW + i] = q[1]; } return NETZ = [s, u]; };
+  const lies = (F, x, y) => { const a = cl((x - V0.x) / NG, 0, NW - 1.001), b = cl((y - V0.y) / NG, 0, NH - 1.001), i = fl(a), j = fl(b), f = a - i, g = b - j, o = j * NW + i; return (F[o] * (1 - f) + F[o + 1] * f) * (1 - g) + (F[o + NW] * (1 - f) + F[o + NW + 1] * f) * g; };
   // Wellen laufen in runden Lappen auf: landwärts rund, seewärts spitz
   const lappen = (u, w, seed) => abs(sin(u / w * PI + rausch(u / 40 + seed, seed) * 5)) ** 0.8 - 0.55;
   const nah = y => cl((y - HOR) / 70, 0.1, 1); // hinten kleiner
-  const saum = (x, y) => { const [d, u] = ufer(x, y), p = nah(y); return d + (lappen(u, 34, 3) * 7 + (rausch(x / 9, y / 8) - 0.5) * 3) * p; };
+  const saumAus = (x, y, [d, u]) => { const p = nah(y); return d + (lappen(u, 34, 3) * 7 + (rausch(x / 9, y / 8) - 0.5) * 3) * p; };
+  const saum = (x, y) => lies(netz()[0], x, y);
   // Linie mit festem Abstand s zum Saum, für die bewegten Wellen
-  const LINIEN = {}, SAUM = {}; const linie = s => LINIEN[s] || (LINIEN[s] = KU.filter((p, i) => p[1] > 30 && i % 2 === 0).map(([x, y], i, L) => { const a = L[Math.max(0, i - 2)], b = L[Math.min(L.length - 1, i + 2)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; let lo = -46, hi = 40; for (let j = 0; j < 9; j++) { const m = (lo + hi) / 2; if ((SAUM[i + '|' + m] ?? (SAUM[i + '|' + m] = saum(x + nx * m, y + ny * m))) < s) lo = m; else hi = m; } return [x + nx * lo, y + ny * lo]; }));
+  const LINIEN = {}; const linie = s => LINIEN[s] || (LINIEN[s] = KU.filter(p => p[1] > 15).map(([x, y], i, L) => { const a = L[Math.max(0, i - 2)], b = L[Math.min(L.length - 1, i + 2)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; let lo = -46, hi = 40; for (let j = 0; j < 9; j++) { const m = (lo + hi) / 2; if (saum(x + nx * m, y + ny * m) < s * nah(y)) lo = m; else hi = m; } return [x + nx * lo, y + ny * lo]; }));
   const zug = (c, P) => { P.forEach(([x, y], i) => { if (!i) return c.moveTo(x, y); const [a, b] = P[i - 1]; c.quadraticCurveTo(a, b, (x + a) / 2, (y + b) / 2); }); };
 
   // ======== Landschaft ========
   const RASEN = [[268, 20, 70, 22], [276, 60, 60, 34], [300, 120, 30, 60], [298, 210, 36, 26], [306, 262, 34, 34], [296, 340, 32, 30], [300, 430, 48, 44], [250, 476, 40, 18], [186, 486, 40, 14], [104, 488, 40, 12]];
-  const PALMEN = [[270, 232, 1, 1.02], [278, 324, 1, 1.12], [262, 462, 1, 1.16], [204, 474, 0, 0.98], [208, 54, 0, 0.62], [232, 60, 1, 0.7], [276, 66, 1, 0.8]];
+  const PALMEN = [[236, 19, 0, 0.36], [256, 17, 1, 0.42], [281, 18, 0, 0.46], [282, 246, 1, 1.02], [284, 344, 1, 1.12], [262, 462, 1, 1.16], [204, 474, 0, 0.98], [208, 54, 0, 0.62], [232, 60, 1, 0.7], [276, 66, 1, 0.8]];
   const PLANKEN = [[92, 226, 26, 0.5, 1], [136, 262, 22, 0.75, 1], [118, 300, 17, -0.2, 0], [70, 268, 14, 0.3, 0], [176, 236, 15, -0.35, 0], [60, 318, 13, 0.7, 0], [186, 352, 16, 0.2, 1]];
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.7 : 0.5, B = { x: V.x, y: HOR, w: V.w, h: V.y + V.h - HOR }, q8 = cells(23), q5 = cells(41);
-    const S = raster(V, saum, 1.5), UU = raster(V, (x, y) => ufer(x, y)[1], 1.5), ras = raster(V, (x, y) => { let m = -9; for (const [a, b, rx, ry] of RASEN) m = Math.max(m, (1 - hyp((x - a) / rx, (y - b) / ry)) * Math.min(rx, ry)); return m; }, 2);
+    const S = saum, U = netz()[1], UU = (x, y) => lies(U, x, y), ras = raster(V, (x, y) => { let m = -9; for (const [a, b, rx, ry] of RASEN) m = Math.max(m, (1 - hyp((x - a) / rx, (y - b) / ry)) * Math.min(rx, ry)); return m; }, 2);
     // Schleifspur zwischen den Hälften
     const spur = (x, y) => { const t = cl((y - 190) / 180), m = 104 + 30 * sin((t - 0.5) * PI) + (rausch(y / 22, 3) - 0.5) * 12; return cl(1 - abs(x - m) / 15) * cl((y - 186) / 16) * cl((374 - y) / 16); };
     karte(c, B, res, (x, y, o) => {
@@ -157,7 +161,7 @@
 
     // Grün am Rand
     const HALM = ['#2a5226', '#4c7e32', '#90b04c', '#ccd07c']; for (let i = 0; i < (klein ? 60 : 330); i++) { const x = V.x + r() * V.w, y = 40 + r() * 440, g = ras(x, y); if (S(x, y) > 14 && g > -2.4 && (g < 3 || r() < 0.3)) bueschel(c, x, y, 3 + r() * 4, r, HALM); }
-    for (const [x, y, s, n] of [[274, 190, 0.5, 0], [282, 276, 0.52, 1], [276, 402, 0.5, 0], [232, 474, 0.5, 1], [156, 476, 0.42, 0], [252, 58, 0.4, 1]]) stell(x, y, s, c => oval(c, 4, 1.6, 12, 5, SM + '0.35)'), () => fest('ibp' + n, BS, k => WALD.blattpflanze(k, n)));
+    for (const [x, y, s, n] of [[274, 190, 0.5, 0], [282, 276, 0.52, 1], [276, 402, 0.5, 0], [232, 474, 0.5, 1], [156, 476, 0.42, 0], [252, 58, 0.4, 1], [222, 17, 0.3, 0], [246, 18, 0.34, 1], [268, 17, 0.36, 0], [288, 20, 0.36, 1], [212, 18, 0.22, 1]]) stell(x, y, s, c => oval(c, 4, 1.6, 12, 5, SM + '0.35)'), () => fest('ibp' + n, BS, k => WALD.blattpflanze(k, n)));
     for (const [x, y, v, s] of PALMEN) stell(x, y, s, c => palmSch(c, v), () => fest('ipa' + v + '0', BS, k => palme(k, v, 0)));
 
     // Die beiden Schiffshälften: weicher Schatten, Schiff, angewehter Sand am Fuß
@@ -168,7 +172,7 @@
     Z.push([461, () => { put(c, fest('stbu', BS, k => schiff(k, 'bug')), ...BUG); for (let i = 0; i < 15; i++) boden(40 + i * 7.6 + r() * 5, 461 + r() * 2, 7 + r() * 8, 2.4 + r() * 2.4, 0.8); boden(166, 406, 7, 26, 0.7); boden(32, 339, 26, 5, 0.7);
       // Gischt, wo der Bug im Wasser liegt
       const G = [[-60, 412], [-52, 428], [-40, 444], [-24, 455], [-8, 461], [8, 463], [22, 463]]; for (let i = 0; i < (klein ? 40 : 170); i++) { const q = r() * (G.length - 1.01), j = fl(q), f = q - j, x = G[j][0] + (G[j + 1][0] - G[j][0]) * f, y = G[j][1] + (G[j + 1][1] - G[j][1]) * f, e = r() ** 2 * 11; oval(c, x - e * 0.8 + (r() - 0.5) * 3, y + e * 0.5 + 1, 0.8 + r() * 2.6, 0.5 + r() * 1.3, 'rgba(250,255,252,' + (0.9 - e * 0.06).toFixed(2) + ')'); } }]);
-    if (klein) for (const o of C.obst) if (BILD[o.kind]) stell(o.x, o.kind === 'cabin' ? 188 : o.y, 1, null, () => BILD[o.kind](BS, o, 0));
+    if (klein) for (const o of C.obst) if (BILD[o.kind]) Z.push([o.y + 500, () => put(c, BILD[o.kind](BS, o, 0), o.x, o.kind === 'cabin' ? 188 : o.y)]); // Vorschaubild: Objekte nach den Schiffen, sonst verdeckt das Deck die Masten
     for (const f of SW) f(); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
     glow(c, 206 + 71, 96, 16, '#ffc860', 0.4); glow(c, V.x + 40, V.y + 40, 240, '#ffdca0', 0.2, 230); vignette(c, V, '#4a2a3c', 0.16);
   });
@@ -223,7 +227,7 @@
         c.lineJoin = 'round'; for (const [s, f, b] of [[0, 'rgba(255,255,255,0.92)', 1.5], [-3, 'rgba(255,255,255,0.4)', 0.8]]) { c.beginPath(); zug(c, s ? linie(n + s) : F); if (s) { c.setLineDash([22, 9, 8, 13]); c.lineDashOffset = k * 31; } c.strokeStyle = f; c.lineWidth = b; c.stroke(); c.setLineDash([]); } }); }
     });
     // zerrissene Flagge am Heck
-    { const x = 270, y = 52; line(c, '#3a2418', 2, x, 84, x, y - 2); line(c, '#b08050', 0.9, x - 0.3, 84, x - 0.3, y - 2); const h = u => sin(t * 4 - u * 0.4) * u * 0.1; c.beginPath(); c.moveTo(x, y - 1); for (let u = 0; u <= 16; u += 4) c.lineTo(x - u, y - 1 + h(u)); for (const [u, v] of [[13, 3], [17, 6], [12, 7], [14, 11], [8, 9], [5, 12], [0, 11]]) c.lineTo(x - u, y + v + h(u)); c.closePath(); c.fillStyle = lin(c, x - 17, 0, x, 0, [0, '#8c2c24'], [0.5, '#d05440'], [1, '#a83a2e']); c.fill(); }
+    { const x = 263, y = 54; line(c, '#3a2418', 2, x, 95, x, y - 2); line(c, '#b08050', 0.9, x - 0.3, 95, x - 0.3, y - 2); const h = u => sin(t * 4 - u * 0.4) * u * 0.1; c.beginPath(); c.moveTo(x, y - 1); for (let u = 0; u <= 16; u += 4) c.lineTo(x - u, y - 1 + h(u)); for (const [u, v] of [[13, 3], [17, 6], [12, 7], [14, 11], [8, 9], [5, 12], [0, 11]]) c.lineTo(x - u, y + v + h(u)); c.closePath(); c.fillStyle = lin(c, x - 17, 0, x, 0, [0, '#8c2c24'], [0.5, '#d05440'], [1, '#a83a2e']); c.fill(); }
     for (const o of S.rocks) if (o.hp > 0 && ['cargo', 'mast', 'boat', 'rock'].includes(o.kind)) put(c, objS(o.kind), o.x, o.y);
     if (E) WR.boden(g, c, t, V, { ohneSchiff, LAND });
     // Ringe um alle, die im flachen Wasser stehen

@@ -1,0 +1,16 @@
+// Prüft das Schiffswrack (ab v660: größere Decks, wenig Hindernisse). TEIL=regeln|alt|kampf VON=0 BIS=500 node tools/strand-pruefen.js [Ordner mit altem Stand]
+const path = require('path'), B = require('../battle.js'), AR = require('../arenas.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
+let n = 0, falsch = 0; const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } }, TEIL = process.env.TEIL, VON = +process.env.VON || 0, BIS = +process.env.BIS || 500, W = AR.ARENAS.wreck, alt = process.argv[2] && require(path.resolve(process.argv[2], 'battle.js'));
+const team = s => { const R = ST.rng(s + 5); return Array.from({ length: 6 }, (_, i) => karte(Math.floor(R() * TY.length), i < 3 ? 'p' : 'e', { id: 'k' + s + i })); };
+if (!TEIL || TEIL === 'regeln') { // alles steht auf der Fläche, nichts versperrt Rampen oder Startplätze, die Mitte ist frei
+  for (const o of W.obst) { ok(AR.inShape(W.feet, o.x, o.y), o.kind + ' steht neben der Fläche'); for (const s of W.stairs) ok(o.x + o.r + 6 < s.x0 || o.x - o.r - 6 > s.x1 || o.y + o.r + 6 < s.y0 || o.y - o.r - 6 > s.y1, o.kind + ' ' + o.x + '/' + o.y + ' steht zu nah an der Rampe ' + s.d); ok(!(o.x > 0 && o.x < 224 && o.y > 200 && o.y < 340), o.kind + ' steht in der Mitte'); }
+  for (const p of W.start) { ok(AR.cellAt(W, ...p.deck).z === 1, 'Start nicht auf dem Deck'); ok(!AR.cellAt(W, p.sand[0], p.sand[1]).z, 'Start nicht auf dem Sand'); }
+  console.log('Hindernisse: ' + W.obst.length);
+}
+if (alt && (!TEIL || TEIL === 'alt')) { const sig = q => JSON.stringify([q.t, q.slots.map(x => x && [x.hp, x.x, x.y])]); let g = 0, z = 0; for (const a in AR.ARENAS) if (a !== 'wreck') for (let s = 0; s < 8; s++) { z++; if (sig(B.simulate(team(s), ST.rng(s), { teams: true, arena: a, limit: 90 })) === sig(alt.simulate(team(s), ST.rng(s), { teams: true, arena: a, limit: 90 }))) g++; } console.log('Andere Arenen unverändert: ' + g + ' von ' + z); ok(g === z, 'andere Arena verändert'); }
+// Kämpfe: Siege, Dauer, Wechsel zwischen Sand und Deck, Festhängen (will laufen, kommt aber 3 s lang nicht von der Stelle)
+if (!TEIL || TEIL === 'kampf') for (const [name, X] of [['neu', B], ...(alt ? [['alt', alt]] : [])]) { let p = 0, T = 0, ebene = 0, fest = 0, lang = 0; for (let k = VON; k < BIS; k++) {
+  const s = new X.Sim(team(k), ST.rng(k), { teams: true, arena: 'wreck', limit: 90 }), M = new Map(); while (!s.done && s.t < 100) { s.step(1 / 30); for (const f of s.alive()) { const z = AR.cellAt(s.arena, f.x, f.y).z, m = M.get(f) || M.set(f, { z, x: f.x, y: f.y, t: s.t, w: 0 }).get(f); if (z !== m.z && s.t - (m.zt || 0) > 0.5) { ebene++; m.z = z; m.zt = s.t; } if (Math.hypot(f.x - m.x, f.y - m.y) > 6 || Math.hypot(f.vx || 0, f.vy || 0) < 8) { m.x = f.x; m.y = f.y; m.t = s.t; m.w = 0; } else if (s.t - m.t > 3 && !m.w) { m.w = 1; fest++; } } }
+  if (s.winTeam === 'p') p++; T += s.t; if (s.t >= 89) lang++; }
+  const N = BIS - VON; console.log(name + ' ' + JSON.stringify({ N, siegLinks: p, dauer: +(T / N).toFixed(1), ebenenwechselJeKampf: +(ebene / N).toFixed(2), festgehangen: fest, zeitAblauf: lang })); if (name === 'neu') ok(fest <= N * 0.01, 'Pokémon hängen fest'); }
+console.log(falsch ? falsch + ' von ' + n + ' falsch' : 'Alles richtig (' + n + ' Prüfungen)'); process.exit(falsch ? 1 : 0);
