@@ -1,4 +1,4 @@
-// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 40 Skills auf 5 Ebenen, in jedem Run neu ausgelost.
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 45 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
 (function (root) {
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
@@ -47,12 +47,21 @@
     }
     return tree;
   }
-  // Später dazugekommene besondere Skills (g in LIST): Jeder ersetzt in seinem Zweig einen Standard-Skill auf einer erlaubten Ebene. So bleiben es 40 Skills, und alles andere im Baum bleibt gleich
+  // Später dazugekommene besondere Skills (g in LIST): Jeder ersetzt in seinem Zweig einen Standard-Skill auf einer erlaubten Ebene. So bleibt die Zahl der Skills gleich, und alles andere im Baum bleibt gleich
   function spaeter(tree, seed) {
     Object.keys(SK.LIST).filter(k => SK.LIST[k].g).forEach(s => { const N = tree[SK.LIST[s].t], R = rng(seed + 131071 * (s.charCodeAt(0) * 128 + s.charCodeAt(1))), da = N.filter(n => n.l >= (AB4.has(s) ? 4 : 3) && SK.STD[n.s]), l = da.map(n => n.l), e = [3, 4, 5].filter(q => l.includes(q)), z = e[Math.floor(R() * e.length)], P = da.filter(n => n.l === z); P[Math.floor(R() * P.length)].s = s; });
     return tree;
   }
-  const build = seed => neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2);
+  // Ebene 6 (v608): 5 Standard-Skills je Zweig, alle verschieden, jeder hinter einem anderen Skill der Ebene 5. Kommt ganz zum Schluss dazu, damit die Nummern in den Bäumen laufender Runs gleich bleiben
+  const TIEF = 5;
+  function ebene6(tree, seed) {
+    TYPES.forEach((t, x) => {
+      const N = tree[t], R = rng(seed + 606061 + x * 7919), zieh = L => L.splice(Math.floor(R() * L.length), 1)[0], P = N.map((n, i) => i).filter(i => N[i].l === 5 && !N[i].n), S = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(t));
+      for (let v = 0; v < TIEF; v++) { const p = zieh(P), k = N[p].k; N.push({ p, l: 6, k: [], s: zieh(S) }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1); }
+    });
+    return tree;
+  }
+  const build = seed => ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed);
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
