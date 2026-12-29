@@ -34,7 +34,7 @@
   function over(g, t) {
     const E = g.sim.env, V = g.view, ctx = g.ctx; if (!E) return; H3.over(g, t); if (mycel(g)) H.over(g, t);
     if (E.wx && !H.weather(g, E.wx, t, V)) H3.weather(g, E.wx, t, V); if (E.gust) H3.weather(g, E.gust, t, V);
-    if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.tw(s) * 2, x = V.x + V.w / 2, y = V.y + V.h * 0.19, k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) { ctx.save(); ctx.globalAlpha = fo; ctx.translate(Math.round(x - w / 2), Math.round(y)); ctx.scale(2, 2); g.txt(s, 0, 0, '#ffffff'); ctx.restore(); } }
+    if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.titelW(s, 11, V.w - 40), x = V.x + V.w / 2, y = g.titelY(), k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) al(g, fo, () => g.titel(s, x, y + 5, 11, '#ffffff', V.w - 40, true)); }
   }
   const al = (g, v, fn) => { const o = g.ctx.globalAlpha; g.ctx.globalAlpha = o * v; fn(); g.ctx.globalAlpha = o; };
   const smoke = (g, x, y, n, c = ['#d8d4e0', '#a8a4b4']) => { for (let i = 0; i < n; i++) g.part(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, -8 - Math.random() * 22, 0.7 + Math.random() * 0.5, c[i % c.length], 2); };
