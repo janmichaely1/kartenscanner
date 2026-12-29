@@ -1,4 +1,4 @@
-// Attacken-Effekte, Teil 3 (ab v656): eigene Attacken legendärer Pokémon. Zeitenlärm (Dialga) und Raumschlag (Palkia).
+// Attacken-Effekte, Teil 3 (ab v659): eigene Attacken legendärer Pokémon. Zeitenlärm (Dialga) und Raumschlag (Palkia).
 // Gleicher Stil und dieselben Bausteine wie Teil 1 und 2, alles selbst gemalt. Ideen (nichts kopiert) aus Vorschauen auf itch.io: „Pixel Art VFX - Slashes“ (Frostwindz: breite Sicheln mit gestaffelten Rändern),
 // „Warped Shooting Fx“ (ansimuz: Strahlen mit Ringen) und „Sci-Fi AOE Pack“ (Eyon Studio: Runenscheiben am Boden).
 (function (root) {
@@ -113,6 +113,8 @@
     if (out > 0) { al(g, f, () => { star(g, x, y, 34 * f, '#ffffff', 0.4, 4, 0.1); }); }
     if (rnd() < 0.9 && q < 1) A.part(x + nx * (rnd() - 0.5) * W * 2, y + ny * (rnd() - 0.5) * W * 2, -ux * 40 + (rnd() - 0.5) * 30, -uy * 40 + (rnd() - 0.5) * 30 - 10, 0.6, [R[2], R[4], KALT][fl(rnd() * 3)], rnd() < 0.4 ? 2 : 1);
   };
+  // Teleport: ein Lichtspalt schließt sich am alten Ort (zu) und öffnet sich am neuen
+  F.strike.warp = (A, s, t, p) => { const g = A.ctx, x = s.x, y = s.y - 13, f = 1 - p, o = s.zu ? 1 - ease(cl(p * 1.6)) : ease(cl(p * 4)) * f; glow(g, x, y, 34 * f + 8, R[2], 0.9 * f); for (let i = 0; i < 3; i++) { const v = s.zu ? 1 - fr(p * 1.5 + i / 3) : fr(p * 1.5 + i / 3), Q = 6 + 24 * v; al(g, f * (1 - v) * 0.9, () => ring(g, x, y, Q, Q * 0.85, 1.6, i % 2 ? KALT : R[3])); } al(g, f, () => { poly(g, [x, y - 24, x + 9 * o, y, x, y + 24, x - 9 * o, y], R[3]); poly(g, [x, y - 20, x + 5 * o, y, x, y + 20, x - 5 * o, y], '#ffffff'); star(g, x, y, 20 * f, '#ffffff', p * 3, 4, 0.1); }); };
   // Ausholen: der Raum vor Palkia faltet sich, zwei Halbsicheln drehen sich zur großen zusammen
   function rendCast(A, c, t, p) {
     const g = A.ctx, a = c.a; if (!a.alive || t > c.t1) return; const e = ease(p), x = a.x + c.ux * 17, y = a.y - 13 + c.uy * 13; A.darkUntil = Math.max(A.darkUntil, t + 0.25 * e);
