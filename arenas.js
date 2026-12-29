@@ -239,12 +239,12 @@
   // Stadion der Top 4 (Wunsch von Jan): nur für Kämpfe gegen die Top 4, darum nicht aufzählbar: nie ausgelost, nicht im Wegekreuz, nicht im Free for all. Grafik: arena-stadion.js
   // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
   const STADION = {
-    herbaro: ['Wiesenstadion', '🌳', 'Bäume', 'Gemähter Rasen. Die vier Bäume kippen um und treffen alle darunter, Feuer zündet sie an.'], teresa: ['Wüstenstadion', '🏜️', 'Sandsteinsäulen', 'Festgetretener Sand mit Säulen aus Sandstein.'],
-    ignaz: ['Vulkanstadion', '🔥', 'Feuerschalen', 'Schwarzer Lavaboden mit glühenden Rissen und vier Feuerschalen.'], lucian: ['Psychostadion', '🔮', 'Kristalle', 'Violette Kacheln mit schwebenden Kristallen.'],
-    bruno: ['Dojostadion', '🥊', 'Trainingspfähle', 'Holzboden wie im Dojo mit vier Trainingspfählen.'], narcisse: ['Wasserstadion', '🌊', 'Korallen', 'Türkise Kacheln unter flachem Wasser, dazu vier Korallenfelsen.'],
-    melanie: ['Nachtstadion', '🌙', 'Obelisken', 'Dunkler Stein im Mondlicht mit vier schwarzen Obelisken.'], poppy: ['Stahlstadion', '⚙️', 'Stahlpfeiler', 'Vernietete Stahlplatten mit vier Stahlpfeilern.'],
+    herbaro: ['Wiesenstadion', '🌳', 'Bäume', 'Grüne Wiese. Die vier Bäume kippen um und treffen alle darunter, Feuer zündet sie an.'], teresa: ['Wüstenstadion', '🏜️', 'Sandsteinsäulen', 'Festgetretener Sand mit Säulen aus Sandstein.'],
+    ignaz: ['Vulkanstadion', '🔥', 'Feuerschalen', 'Schwarzer Lavaboden mit glühenden Rissen und vier Feuerschalen.'], lucian: ['Psychostadion', '🔮', 'Kristalle', 'Große violette Steinplatten mit schwebenden Kristallen.'],
+    bruno: ['Dojostadion', '🥊', 'Trainingspfähle', 'Holzboden wie im Dojo mit vier Trainingspfählen.'], narcisse: ['Wasserstadion', '🌊', 'Korallen', 'Flaches Wasser mit Sandufer, dazu vier Korallenfelsen.'],
+    melanie: ['Nachtstadion', '🌙', 'Obelisken', 'Dunkler Boden im Mondlicht mit vier schwarzen Obelisken.'], poppy: ['Stahlstadion', '⚙️', 'Stahlpfeiler', 'Gebürsteter Stahl mit vier Stahlpfeilern.'],
     levy: ['Drachenstadion', '🐉', 'Drachenhörner', 'Steinschuppen mit Goldrand und vier Paar Drachenhörnern.'], tara: ['Feenstadion', '🧚', 'Riesenpilze', 'Rosa Blütenwiese mit vier Gruppen von Riesenpilzen.'],
-    kahili: ['Wolkenstadion', '🪶', 'Marmorsäulen', 'Heller Marmor über den Wolken mit vier Säulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
+    kahili: ['Wolkenstadion', '🪶', 'Marmorsäulen', 'Ein Feld aus Wolken mit vier Marmorsäulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
   };
   for (const k in STADION) { const [n, em, was, boden] = STADION[k], baum = k === 'herbaro';
     Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
