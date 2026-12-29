@@ -138,6 +138,7 @@
   K.SPLITTER[ID] = i => spr('hbsp' + i, 14, 14, 7, 7, c => { const s = 2 + (i % 3) * 0.8; poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s, s * 0.4], HOLZ[1]); poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s * 0.4, s * 0.1], HOLZ[3]); });
 
   // ======== bewegter Teil unter den Karten ========
+  K.WARM[ID] = S => [['hbpf2', pfeiler], ['hbpf', pfosten], ['hbm0', k => mast(k, 0)], ['hbl', lampion], ['hbz', luftschiff]].map(([n, f]) => () => fest(n, S, f)); // im Voraus rechnen, damit der Kampf ohne Ruckler beginnt
   K.LI[ID] = [[176, 6, 80, '#fff4c8', 0.2]];
   K.AMB[ID] = (g, c, t, V) => {
     neu(); const G = g.sim.env && g.sim.env.gust; if (G) { if (!g.hbw || g.hbw.t0 !== G.t0) g.hbw = { t0: G.t0, until: G.until, dir: G.dir }; } else if (g.hbw && g.hbw.until > t) g.hbw.until = t; const e = kraft(g, t);
