@@ -37,7 +37,7 @@ a{color:var(--acc)}
 .card{background:var(--panel);border-radius:16px;padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="hud.css?v=689">
+<link rel="stylesheet" href="hud.css?v=713">
 </head>
 <body class="hud">
 <!-- Animatic: sanftes Wogen des Kartenbilds (S = kleine Bilder, L = große). Nicht animieren: das zeichnet jedes Bild neu und lässt Handys hängen, bewegt wird per .aniWog -->
@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 712</p>
+    <p class="ver">Version 714</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -551,6 +551,7 @@ button.mv.on{border-color:var(--acc)}
     <div id="halleInfo" aria-live="polite"></div>
     <div id="halleList"></div>
   </div></div></section>
+<div id="haSkt" hidden role="dialog" aria-modal="true" aria-label="Skilltree"></div>
 
 <!-- Orden -->
 <section id="case" class="screen"><div class="wrap">
@@ -968,31 +969,32 @@ button.mv.on{border-color:var(--acc)}
 @media (max-height:480px){#clx .suB{width:min(100%,560px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 26px}#clx .suL{grid-column:1/-1;justify-self:center}#clx .suC{grid-row:2/6;align-self:center;margin:0 14px}#clx .suC span{width:88px}#clx #clPop #suT{font-size:27px;white-space:normal;justify-self:center}}
 @media (prefers-reduced-motion:reduce){#clx .suP,#clx .suB,#clx #clPop #suT,#clx .suR::before,#clx .suL i{animation:none!important}}
 /* Skilltree: Vollbild über allem, der Baum selbst ist ein Canvas (skilltree-ui.js) */
-#clSkt{position:absolute;inset:0;z-index:30;overflow:hidden;background:#05060d;color:#eef1ff;font:500 15px/1.35 'Archivo HUD',Archivo,system-ui,sans-serif;font-stretch:108%;animation:stAuf .3s ease-out}#clSkt[hidden]{display:none}@keyframes stAuf{from{opacity:0}}
+:is(#clSkt,#haSkt){position:absolute;inset:0;z-index:30;overflow:hidden;background:#05060d;color:#eef1ff;font:500 15px/1.35 'Archivo HUD',Archivo,system-ui,sans-serif;font-stretch:108%;animation:stAuf .3s ease-out}:is(#clSkt,#haSkt)[hidden]{display:none}@keyframes stAuf{from{opacity:0}}
+#haSkt{position:fixed;z-index:60;touch-action:none}#haSkt button{min-width:0;min-height:0;padding:0;border:0;background:none}
 #clx.sktOn #clMid,#clx.sktOn #clTop,#clx.sktOn #clBot,#clx.sktOn #clStage{visibility:hidden}
-#clSkt>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#clx #clSkt button{border-radius:14px;color:#eef1ff;font:inherit;touch-action:manipulation}#clx #clSkt button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#clSkt svg{display:block}#clSkt:focus{outline:none}
+:is(#clSkt,#haSkt)>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+:is(#clx #clSkt,#haSkt) button{border-radius:14px;color:#eef1ff;font:inherit;touch-action:manipulation}:is(#clx #clSkt,#haSkt) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(#clSkt,#haSkt) svg{display:block}:is(#clSkt,#haSkt):focus{outline:none}
 .stT{position:absolute;left:0;right:0;top:0;padding:calc(var(--safe-t,0px) + 12px) 14px 26px 16px;display:flex;align-items:flex-start;gap:10px;background:linear-gradient(#05060dfa 45%,#05060d00);pointer-events:none}.stT>div{flex:1;min-width:0}.stT b{display:block;font-size:20px;line-height:1.2;font-weight:850}.stT small{display:block;font-size:13.5px;color:#b9c1e2}
-#clx #clSkt .stX,#clx #clSkt .stZ button{pointer-events:auto;width:46px;height:46px;flex:none;display:grid;place-items:center;background:#171b30e6;border:1px solid #333a5e}#clx #clSkt .stX:active,#clx #clSkt .stZ button:active{background:#2a3154}
+:is(#clx #clSkt,#haSkt) .stX,:is(#clx #clSkt,#haSkt) .stZ button{pointer-events:auto;width:46px;height:46px;flex:none;display:grid;place-items:center;background:#171b30e6;border:1px solid #333a5e}:is(#clx #clSkt,#haSkt) .stX:active,:is(#clx #clSkt,#haSkt) .stZ button:active{background:#2a3154}
 .stX svg,.stZ svg{width:20px;height:20px;stroke:#eef1ff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .stU{position:absolute;left:0;right:0;bottom:0;padding:26px 10px calc(var(--safe-b,0px) + 10px);background:linear-gradient(#05060d00,#05060df2 34px);pointer-events:none}.stU>*{pointer-events:auto}
 .stZ{position:absolute;right:14px;top:calc(var(--safe-t,0px) + 74px);display:grid;gap:8px}
 .stL{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));max-width:520px;margin:0 auto}
-#clx #clSkt .stL button{position:relative;height:48px;display:grid;place-items:center;border-radius:10px}.stL svg{width:min(30px,8.2vw);height:auto;filter:none}#clSkt .stL .aus svg{opacity:.45;filter:saturate(.55)}
+:is(#clx #clSkt,#haSkt) .stL button{position:relative;height:48px;display:grid;place-items:center;border-radius:10px}.stL svg{width:min(30px,8.2vw);height:auto;filter:none}:is(#clSkt,#haSkt) .stL .aus svg{opacity:.45;filter:saturate(.55)}
 .stL i{position:absolute;right:0;top:1px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:#eef1ff;color:#0b0d1c;font:800 11px/17px 'Archivo HUD',Archivo,system-ui,sans-serif;text-align:center}
 .stL .an::after{content:"";position:absolute;bottom:0;width:22px;height:3px;border-radius:2px;background:#fff}
 .stL .frei::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 14px 3px #ffffffaa;animation:stFrei 1.1s ease-in-out infinite alternate}@keyframes stFrei{from{opacity:.35}}
 .stK{max-width:520px;margin:0 auto 10px;padding:13px 14px;background:#12162af7;border:1px solid var(--c);border-radius:20px;animation:stKa .22s ease-out}.stK[hidden]{display:none}@keyframes stKa{from{transform:translateY(14px);opacity:0}}
-.stI{display:flex;gap:12px;align-items:center}.stI canvas{width:66px;height:66px;flex:none}.stI>div{min-width:0}#clSkt .stI p{margin:0;font-size:16.5px;font-weight:700;line-height:1.28;color:#fff}.stI small{display:block;margin-top:3px;font-size:13.5px;line-height:1.3;color:#b9c1e2}.stI small.ja{color:#d9f7c8}
-#clx #clSkt .stGo{width:100%;height:50px;margin-top:11px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--h);color:#0b0d1c;font-weight:850;font-size:17px}.stGo svg{width:25px;height:25px}#clx #clSkt .stGo:active{filter:brightness(1.15)}
-.stGos{display:flex;gap:9px}#clx #clSkt .stGos .stGo{flex:1;min-width:0;padding:0 6px}.stGos i{font-style:normal}#clSkt.quer .stGos i{display:none}@media (max-width:379px){.stGos i{display:none}#clx #clSkt .stGos .stGo{font-size:15px;gap:6px}}.stI small.mu{color:#f3d9ff}
-#clSkt .stNo{margin:10px 0 0;text-align:center;font-size:14px;color:#b9c1e2}
+.stI{display:flex;gap:12px;align-items:center}.stI canvas{width:66px;height:66px;flex:none}.stI>div{min-width:0}:is(#clSkt,#haSkt) .stI p{margin:0;font-size:16.5px;font-weight:700;line-height:1.28;color:#fff}.stI small{display:block;margin-top:3px;font-size:13.5px;line-height:1.3;color:#b9c1e2}.stI small.ja{color:#d9f7c8}
+:is(#clx #clSkt,#haSkt) .stGo{width:100%;height:50px;margin-top:11px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--h);color:#0b0d1c;font-weight:850;font-size:17px}.stGo svg{width:25px;height:25px}:is(#clx #clSkt,#haSkt) .stGo:active{filter:brightness(1.15)}
+.stGos{display:flex;gap:9px}:is(#clx #clSkt,#haSkt) .stGos .stGo{flex:1;min-width:0;padding:0 6px}.stGos i{font-style:normal}:is(#clSkt,#haSkt).quer .stGos i{display:none}@media (max-width:379px){.stGos i{display:none}:is(#clx #clSkt,#haSkt) .stGos .stGo{font-size:15px;gap:6px}}.stI small.mu{color:#f3d9ff}
+:is(#clSkt,#haSkt) .stNo{margin:10px 0 0;text-align:center;font-size:14px;color:#b9c1e2}
 .stS{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#clSkt.quer .stK{position:absolute;right:72px;bottom:calc(var(--safe-b,0px) + 62px);width:min(330px,42vw);margin:0}#clSkt.quer .stZ{top:calc(var(--safe-t,0px) + 64px)}#clSkt.quer .stT{padding-top:calc(var(--safe-t,0px) + 6px)}
+:is(#clSkt,#haSkt).quer .stK{position:absolute;right:72px;bottom:calc(var(--safe-b,0px) + 62px);width:min(330px,42vw);margin:0}:is(#clSkt,#haSkt).quer .stZ{top:calc(var(--safe-t,0px) + 64px)}:is(#clSkt,#haSkt).quer .stT{padding-top:calc(var(--safe-t,0px) + 6px)}
 #clx .slot.frei{border-image:var(--klein) 14/14px;animation:skFrei 1s ease-in-out infinite alternate}@keyframes skFrei{to{box-shadow:0 0 0 1px #050506,0 0 18px 4px #8fa4ff}}
 #clx .skL{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.4;color:#ddd3bd}#clx .skL li{padding-left:15px;position:relative}#clx .skL li::before{content:"";position:absolute;left:1px;top:.42em;width:8px;height:8px;border-radius:50%;background:var(--c)}
-@media (prefers-reduced-motion:reduce){#clSkt,.stK,.stL .frei::before,#clx .slot.frei{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:is(#clSkt,#haSkt),.stK,.stL .frei::before,#clx .slot.frei{animation:none!important}}
 /* Gewinn-Auftritt (v454, jackpot.js): Karte groß in der Mitte, Text darunter (Querformat: rechts daneben), Teilchen darüber */
 #clJp{position:absolute;inset:0;z-index:8;overflow:hidden;cursor:pointer}#clJp[hidden]{display:none}#clJp i,#clJp b,#clJp p{font-style:normal;margin:0}
 #clJp .jpF{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none}#clJp .jpC{position:absolute;inset:0;z-index:3;width:100%;height:100%;pointer-events:none}
@@ -1546,7 +1548,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=19"></script>
 <script src="typen.js?v=1"></script>
-<script src="arenas.js?v=712"></script>
+<script src="arenas.js?v=714"></script>
 <script src="alter.js?v=698"></script>
 <script src="skills.js?v=675"></script>
 <script src="arena-hd.js?v=12"></script>
@@ -1564,10 +1566,10 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-insel.js?v=664"></script>
 <script src="arena-strand.js?v=664"></script>
 <script src="arena-schlucht.js?v=662"></script>
-<script src="arena-himmel.js?v=712"></script>
+<script src="arena-himmel.js?v=714"></script>
 <script src="arena-stadion.js?v=690"></script>
 <script src="arena-tempel.js?v=710"></script>
-<script src="arena-art.js?v=712"></script>
+<script src="arena-art.js?v=714"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=3"></script>
 <script src="legende.js?v=2"></script>
@@ -1576,7 +1578,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx.js?v=673"></script>
 <script src="attack-fx2.js?v=691"></script>
 <script src="attack-fx3.js?v=691"></script>
-<script src="battle.js?v=712"></script>
+<script src="battle.js?v=714"></script>
 <script src="effekte.js?v=667"></script>
 <script src="evo.js?v=693"></script>
 <script src="turnier.js?v=2"></script>
@@ -1586,7 +1588,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="jackpot.js?v=700"></script>
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=642"></script>
-<script src="skilltree-ui.js?v=674"></script>
+<script src="skilltree-ui.js?v=713"></script>
 <script src="cardlocke.js?v=710"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
@@ -1596,8 +1598,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory.js?v=2"></script>
 <script src="ki.js?v=700"></script>
 <script src="pokestory-ui.js?v=4"></script>
-<script src="halle.js?v=630"></script>
+<script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=712"></script>
+<script src="app.js?v=714"></script>
 </body>
 </html>
