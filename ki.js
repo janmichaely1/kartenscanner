@@ -224,8 +224,10 @@
     }
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
-    if (e.type === 'legend' || e.type === 'snatch') { // auch die Beute des Superballs
-      const o = e.leg; if (!o) return null; if (e.type === 'snatch' && !P[o.id]) return weiter;
+    if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
+    if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
+    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+      const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
       if ((r.bank || []).length < CL.maxBank(r)) { const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); plan.ziel = { id: o.id, rel: w.j }; const R = clone(r); CL.takeLegend(R); CL.applyPick(R, o, w.j); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]); if (q.res[1].w > q.res[0].w) return ja(vergleich(q, 1, 0)); plan.ziel = { id: o.id, bank: true }; return ja('Als Reserve für den Pokéball.'); }

@@ -80,6 +80,11 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const X = CL.GYMS2.bensvenja.extra, mk = (c, team) => ({ ...c, ...CL.trainerMods({ trainer: 'bensvenja' }, c, 0), team }), s = new B.Sim([mk(X[0], 'e'), mk(X[3], 'e'), { ...k('b', 'Metal', { hp: 900 }), team: 'p' }], ST.rng(5), { teams: true }), [L, S, b] = [CL.isLunatone, CL.isSolrock, c => c.team === 'p'].map(f => s.slots.find(f));
   const d = { k: 'psychic', tier: 1, arch: 'proj' }; L.castN = 1; s.hitUnit(L, b, 1, d, {}); assert(Math.abs(b.floatUntil - s.t - 1) < 0.01); assert.equal(b.hp < b.maxHp, true); b.floatUntil = b.liftUntil = 0; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'je Attacke und Ziel einmal'); s.hurt(S, 9999, 'hit', b); L.castN = 2; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'nur zu zweit');
 }
+{ // Christoph: Flemmli-Reihe 50 % mehr KP und 50 % mehr Schaden, andere Karten nichts
+  const M = c => CL.trainerMods({ trainer: 'christoph' }, c, 0), f = CL.TRAINERS.christoph.fixed.card;
+  for (const c of [f, k('x1', 'Fire', { name: 'Jungglut', en: 'Combusken' }), k('x2', 'Fire', { name: 'Lohgock-ex', en: 'Blaziken ex' })]) assert.deepEqual(M(c), { hpMul: 1.5, dmgMul: 1.5 });
+  assert.deepEqual(M(k('x3', 'Fire')), {}); assert(CL.TRAINERS.christoph.d.includes('50 % mehr KP')); assert.equal(CL.trainerNote({ trainer: 'christoph' }, f, 0), 'Christoph: 50 % mehr KP und Schaden');
+}
 { // Freischalten: am Anfang nur Christoph, Henri und Flo, alle anderen erst nach einem Sieg gegen sie als Rivale
   const alle = Object.keys(CL.TRAINERS), zu = CL.lockedTrainers([]), frei = [], R = CL.rank(pool()), rnd = ST.rng(4); assert.deepEqual(alle.filter(x => !zu.includes(x)).sort(), ['christoph', 'flo', 'henri']);
   for (const x of zu) assert(CL.TRAINERS[x].rival !== false && CL.RIVAL_TALK[x], x);
