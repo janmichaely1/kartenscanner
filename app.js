@@ -1831,11 +1831,12 @@ const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '
 const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '" data-n="' + offer.length + '"><div class="evBody tiBody"><div class="tiHead"><h3>Traineritem</h3><p>' + (r.boost?.more ? 'Wähle das erste.' : r.boost?.zwei ? 'Wähle das zweite.' : 'Wähle eins.') + '</p></div><div class="tiHalf' + (offer.length < 2 ? ' one' : offer.length > 2 ? ' drei' : '') + '">' +
   offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="tiI">' + clBoostIcon(b) + '</span><span class="tiT' + (b.k === 'tm' ? ' tiTm' : '') + '"><b>' + n + '</b><strong>' + k + '</strong><span class="tiD">' + d + '</span><span class="tiG">' + g + '</span></span></button>'; }).join('') + '</div></div></div>';
 let clPlT = 0; // läuft, solange das Kraftwerk hochfährt
-function clPlantStart() { // Generator fährt hoch: Karte zittert, Licht flackert, Energien aller Typen fliegen hinein. Gibt die Dauer in ms zurück (0 = ohne Animation)
+function clPlantStart(e) { // Generator fährt hoch: Karte zittert, Licht flackert, Energien aller Typen fliegen hinein. Bei zwei Energien (e.t2) folgt die Überspannung: Beide kreisen um die Karte, bis es knallt. Gibt die Dauer in ms zurück (0 = ohne Animation)
   const x = $('clPop').querySelector('.plx'), h = x?.querySelector('.evHero'); if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return 0;
   const T = Object.keys(ClArt.EN_COL), f = document.createElement('div'); f.className = 'plF'; f.setAttribute('aria-hidden', 'true');
   f.innerHTML = '<i></i><i></i>' + T.map((t, i) => '<span style="--a:' + Math.round(i * 360 / T.length + Math.random() * 20) + 'deg;--i:' + i + '">' + ClArt.energy(t) + '</span>').join('');
-  h.append(f); x.classList.add('an'); $('evBg').classList.add('plBlitz'); EvFx.warm('plantOn'); return 1350;
+  if (e.t2) f.innerHTML += [e.t, e.t2].map(t => '<em style="--k:' + ClArt.EN_COL[t] + '">' + ClArt.energy(t) + '</em>').join('');
+  h.append(f); x.classList.add('an'); x.classList.toggle('zwei', !!e.t2); $('evBg').classList.add('plBlitz'); $('evBg').classList.toggle('plZwei', !!e.t2); EvFx.warm('plantOn'); return e.t2 ? 2500 : 1350;
 }
 let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
 const clTmAlle = r => [...r.team.map((m, j) => j), ...(r.bank || []).map((m, i) => -1 - i)];
@@ -2742,6 +2743,11 @@ function clTiFx(x, b) { // Traineritem-Wahl: zwei Hälften mit je eigenem Licht 
 }
 function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   const b = $('evBg').getBoundingClientRect(); if (x.dataset.ev === 'boost' && b.width) return clTiFx(x, b);
+  const Z = x.dataset.duo?.split(','), F = Z && [...x.querySelectorAll('.tiFig')].map(e => e.getBoundingClientRect());
+  if (Z && b.width) { // Kraftwerk mit zwei Energien: zwei Hallenhälften, jede in der Farbe ihrer Energie
+    const duo = Z.map((t, i) => { const L = clTiLook({ k: 'energy', t }), h = F[i]; return { mode: 'plantOn', item: 'energy', sym: L.sym, a: L.a, b: L.b, pop: true, i: h.width / 2, x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height }; });
+    $('clx').classList.toggle('noFx', !EvFx.show($('evFx'), { duo, cut: [[(duo[0].x + duo[1].x) / 2, duo[0].y, 1, 0.09]], key: 'plant2' + Z })); return;
+  }
   const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   if (!f || !h || !b.width) return EvFx.hide();
   const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
@@ -3015,6 +3021,11 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
     if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
+    if (e.t2) { // Überspannung: zwei verschiedene Energien, dazwischen eine Blitznaht (clEvFx)
+      const Z = [e.t, e.t2], offen = Z.filter(t => CL.skillFree(r).includes(t)), w = t => esc(TYP_W[t] || t);
+      return clEvScene('plant', '#ffd23a', Z.map(t => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k: 'energy', t }) + '</figure>').join(''), 'Überspannung!', '<b>2 Energien</b>: je 1 Skill für ' + w(e.t) + '- und ' + w(e.t2) + '-Pokémon',
+        'Gilt den ganzen Run.', offen.length ? clEvBtns(...offen.map(t => '<button class="pri" data-skt="' + esc(t) + '">' + w(t) + '-Skill' + (offen.length > 1 ? '' : ' wählen') + '</button>')) + '<button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-duo="' + Z.join() + '"');
+    }
     const o = { k: 'energy', t: e.t }, L = clTiLook(o), frei = CL.skillFree(r).includes(e.t);
     return clEvScene('plant', L.a, '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', '<b>1 Skill</b> im Skilltree, für ' + esc(TYP_W[e.t] || e.t) + '-Pokémon',
       'Gilt den ganzen Run.', frei ? '<button class="pri" data-skt="' + esc(e.t) + '">Skill wählen</button><button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-item="energy" data-t="' + e.t + '" data-col2="' + L.b + '"');
@@ -3282,9 +3293,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (b.id === 'clPlant' && r.event?.type === 'plant') {
-    if (clPlT) return; const ms = clPlantStart();
-    if (!CL.plantOn(r, Math.random, P)) return;
-    if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz'); if (clOn()) clRender(); }, ms); return; }
+    if (clPlT || !CL.plantOn(r, Math.random, P)) return; const ms = clPlantStart(r.event);
+    if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz', 'plZwei'); if (clOn()) clRender(); }, ms); return; }
   }
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
