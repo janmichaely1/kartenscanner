@@ -281,7 +281,7 @@
       if (e.card) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
       if (A.length < 3) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
       const w = (await sortiert(x, A)).pop();
-      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 12 Feldern bringen Level, 4 eine Energie, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
+      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 13 Feldern bringen Level, 4 eine Energie, eins ein Ei, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
       const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !CL.heldFor(r, t.j, k)); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
