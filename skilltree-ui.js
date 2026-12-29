@@ -197,17 +197,30 @@
   }
 
   // ---------- Bedienung ----------
-  // open(el, o): Baum im Element el zeigen. o: tree, have() und frei() (Stand des Runs), an (Typ, auf den gleich gezoomt wird), de (Typnamen), wer(skill, typ) → [Text, trifft zu], geht(typ, nr) → Energien, mit denen man ihn gerade bezahlen kann, nimm(typ, nr, energie) → true, zu(), ruhig (Bewegung reduzieren)
+  // open(el, o): Baum im Element el zeigen. o: tree, have() und frei() (Stand des Runs), an (Typ, auf den gleich gezoomt wird), de (Typnamen), wer(skill, typ) → [Text, trifft zu], geht(typ, nr) → Energien, mit denen man ihn gerade bezahlen kann, nimm(typ, nr, energie) → true, zu(), ruhig (Bewegung reduzieren),
+  // auf: [[typ, nr], …] schon freigeschaltete Skills, die der Baum von selbst nacheinander aufdeckt (Glücksautomat), vonSelbst: danach von allein schließen (KI)
   let A = null; const X = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', esc = x => String(x).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), ZMIN = 0.12, ZMAX = 2.4, FXT = 1.5, NEUT = 0.75;
   function open(el, o) {
     close(true); el.hidden = false; el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="stT"><div><b>Skilltree</b><small aria-live="polite"></small></div><button class="stX" data-st="x" aria-label="Skilltree schließen">' + X('M6 6l12 12M18 6L6 18') + '</button></div><div class="stZ"><button data-st="+" aria-label="Vergrößern">' + X('M12 5v14M5 12h14') + '</button><button data-st="-" aria-label="Verkleinern">' + X('M5 12h14') + '</button><button data-st="0" aria-label="Alles zeigen">' + X('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '</button></div><div class="stU"><div class="stK" hidden></div><div class="stL" role="group" aria-label="Zweige"></div></div><div class="stS"></div>';
-    const cv = el.querySelector('canvas'), S = { el, o, cv, g: cv.getContext('2d'), st: { tree: o.tree, have: o.have(), pos: null }, v: null, ziel: null, sel: null, fx: null, von: null, an: null, t0: performance.now(), pt: new Map(), raf: 0, letzt: 0, dirty: true, vx: 0, vy: 0 }; A = S;
+    const cv = el.querySelector('canvas'), S = { el, o, cv, g: cv.getContext('2d'), st: { tree: o.tree, have: ohne(o.have(), o.auf || [], o.tree), pos: null }, auf: o.auf?.length ? o.auf : null, nr: 0, uhr: 0, v: null, ziel: null, sel: null, fx: null, von: null, an: null, t0: performance.now(), pt: new Map(), raf: 0, letzt: 0, dirty: true, vx: 0, vy: 0 }; A = S;
     S.st.pos = place(S.st.tree, S.st.have); S.ro = new ResizeObserver(() => { groesse(); if (S.v && !S.beruehrt) S.v = blick(S.an); S.dirty = true; }); S.ro.observe(el);
-    groesse(); leiste(); kopf(); S.v = blick(null); const f = o.an || o.frei()[0]; if (f) { S.an = f; leiste(); fahr(blick(f), o.ruhig ? 0 : 700); }
+    groesse(); leiste(); kopf(); S.v = blick(null); const f = S.auf ? null : o.an || o.frei()[0]; if (S.auf) { kopf(anzahl()); S.uhr = setTimeout(zeige, 550); } if (f) { S.an = f; leiste(); fahr(blick(f), o.ruhig ? 0 : 700); }
     el.onclick = klick; cv.onpointerdown = runter; cv.onpointermove = zieh; cv.onpointerup = cv.onpointercancel = hoch; cv.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0016), e.offsetX, e.offsetY); }; el.onkeydown = taste;
     warm(() => { sprites.clear(); if (A === S) S.dirty = true; }); S.raf = requestAnimationFrame(bild); el.tabIndex = -1; el.focus({ preventScroll: true }); return S;
   }
-  function close(still) { const S = A; if (!S) return; A = null; cancelAnimationFrame(S.raf); S.ro.disconnect(); S.el.hidden = true; S.el.innerHTML = ''; sprites.clear(); if (!still) S.o.zu && S.o.zu(); }
+  function close(still) { const S = A; if (!S) return; A = null; clearTimeout(S.uhr); cancelAnimationFrame(S.raf); S.ro.disconnect(); S.el.hidden = true; S.el.innerHTML = ''; sprites.clear(); if (!still) S.o.zu && S.o.zu(); }
+  // ---------- Von selbst aufdecken: hinfahren, Skill zeigen, freischalten, dann der nächste. Der Spieler wählt nichts, nur Schließen und Zoomen gehen ----------
+  function ohne(have, L, tree) { for (const [t, i] of L) { const weg = new Set([i, ...(tree[t][i].s === 'Qm' ? tree[t][i].k : [])]); have[t] = (have[t] || []).filter(j => !weg.has(j)); if (!have[t].length) delete have[t]; } return have; } // Stand, als es diese Skills noch nicht gab (Knospe: samt den beiden dahinter)
+  const anzahl = () => { const S = A, n = S.auf.length; return n === 1 ? 'Neuer Skill' : S.nr ? 'Skill ' + S.nr + ' von ' + n : n + ' neue Skills'; };
+  function zeige() {
+    const S = A, [t, i] = S.auf[S.nr++]; waehle(t, i, true); kopf(anzahl()); leiste();
+    const p = S.st.pos[t][i], [o, r, u, l] = raender(), z = klemm(S.v.z, 0.85, 1); S.beruehrt = true; fahr({ x: p.x + (r - l) / 2 / z, y: p.y + (u - o) / 2 / z, z }, 750); S.uhr = setTimeout(decke, 1050);
+  }
+  function decke() {
+    const S = A, [t, i] = S.auf[S.nr - 1], rest = S.auf.slice(S.nr); if (!rest.length) S.auf = null; auf(t, i, ohne(S.o.have(), rest, S.st.tree));
+    if (S.st.tree[t][i].s !== 'Qm') kopf(rest.length ? anzahl() : S.nr === 1 ? 'Skill freigeschaltet' : S.nr + ' Skills freigeschaltet');
+    if (rest.length) S.uhr = setTimeout(zeige, 2700); else if (S.o.vonSelbst) S.uhr = setTimeout(() => close(), 2700);
+  }
   function groesse() { const S = A, w = S.el.clientWidth, h = S.el.clientHeight, d = Math.min(2, root.devicePixelRatio || 1); S.w = w; S.h = h; S.d = d; if (S.cv.width !== Math.round(w * d) || S.cv.height !== Math.round(h * d)) { S.cv.width = Math.round(w * d); S.cv.height = Math.round(h * d); } S.el.classList.toggle('quer', w > h * 1.15 && h < 560); }
   const raender = () => { const S = A, k = S.el.querySelector('.stK'), q = S.el.classList.contains('quer'), kh = k.hidden ? 0 : k.offsetHeight + 10; return q ? [58, k.hidden ? 66 : k.offsetWidth + 24, 62, 12] : [76, 14, 76 + kh, 14]; };
   const blick = ty => fit(A.st, A.w, A.h, ty, ty ? 74 : 80, raender(), ty ? 1.05 : 1);
@@ -222,7 +235,7 @@
     const S = A, k = S.el.querySelector('.stK'); if (!S.sel) { k.hidden = true; k.innerHTML = ''; return; }
     const [t, i] = S.sel, n = S.st.tree[t][i], f = T.info(n.s), on = T.hat(S.st.have, t, i), geht = S.o.geht(t, i), [wer, ja] = S.o.wer(n.s, t);
     k.hidden = false; k.style.setProperty('--c', COL[farb(n, t)][0]); k.style.setProperty('--h', mix(COL[farb(n, t)][0], '#ffffff', 0.28));
-    k.innerHTML = '<div class="stI"><canvas width="132" height="132"></canvas><div><p>' + esc(f.d) + '</p><small>' + (n.n ? 'Neutral, am ' + S.o.wort[t] + '-Zweig' : S.o.de[t] + ', Ebene ' + n.l) + (on ? ' · <b>Freigeschaltet</b>' : '') + '</small>' + (n.q ? '<small class="mu">Mutation aus ' + S.o.de[t] + ' und ' + S.o.de[n.q[0]] + '</small>' : '') + (on && n.s === 'Qm' ? n.k.map(j => '<small class="ja">' + esc(T.info(S.st.tree[t][j].s).d) + '</small>').join('') : '<small class="' + (ja ? 'ja' : '') + '">' + esc(wer) + '</small>') + '</div></div>' + (fertig ? '<button class="stGo" data-st="weiter">Weiter</button>' : on ? '' : geht.length ? '<div class="stGos">' + geht.map((e, k) => '<button class="stGo"' + (k ? '' : ' id="sktGo"') + ' data-st="go" data-mit="' + e + '">' + root.ClArt.energy(e) + (geht.length > 1 ? '<span><i>Mit </i>' + S.o.de[e] + '</span>' : 'Freischalten') + '</button>').join('') + '</div>' : '<p class="stNo">Dafür brauchst du eine ' + T.pays(S.st.tree, t, i).map(e => S.o.wort[e] + '-').join(' oder ').replace(/-$/, '') + '-Energie.</p>');
+    k.innerHTML = '<div class="stI"><canvas width="132" height="132"></canvas><div><p>' + esc(f.d) + '</p><small>' + (n.n ? 'Neutral, am ' + S.o.wort[t] + '-Zweig' : S.o.de[t] + ', Ebene ' + n.l) + (on ? ' · <b>Freigeschaltet</b>' : '') + '</small>' + (n.q ? '<small class="mu">Mutation aus ' + S.o.de[t] + ' und ' + S.o.de[n.q[0]] + '</small>' : '') + (on && n.s === 'Qm' ? n.k.map(j => '<small class="ja">' + esc(T.info(S.st.tree[t][j].s).d) + '</small>').join('') : '<small class="' + (ja ? 'ja' : '') + '">' + esc(wer) + '</small>') + '</div></div>' + (S.auf ? '' : fertig ? '<button class="stGo" data-st="weiter">Weiter</button>' : on ? '' : geht.length ? '<div class="stGos">' + geht.map((e, k) => '<button class="stGo"' + (k ? '' : ' id="sktGo"') + ' data-st="go" data-mit="' + e + '">' + root.ClArt.energy(e) + (geht.length > 1 ? '<span><i>Mit </i>' + S.o.de[e] + '</span>' : 'Freischalten') + '</button>').join('') + '</div>' : '<p class="stNo">Dafür brauchst du eine ' + T.pays(S.st.tree, t, i).map(e => S.o.wort[e] + '-').join(' oder ').replace(/-$/, '') + '-Energie.</p>');
     const g = k.querySelector('canvas').getContext('2d'); g.translate(66, 66); const m = 40 / SIZE[n.l]; g.scale(m, m); if (n.q) ring2(g, 0, 0, SIZE[n.l], n, t, on, 0.6); ball(g, n, t, on, SIZE[n.l], 40);
   }
   function waehle(t, i, ohneFahrt) {
@@ -231,18 +244,21 @@
     if (z !== v.z || x < l + m || x > S.w - r - m || y < o + m || y > S.h - u - m) { S.beruehrt = true; fahr({ x: p.x + (r - l) / 2 / z, y: p.y + (u - o) / 2 / z, z }, 420); }
   }
   function frei(mit) {
-    const S = A, [t, i] = S.sel || []; if (t == null || S.fx || !S.o.nimm(t, i, mit)) return;
+    const S = A, [t, i] = S.sel || []; if (t == null || S.fx || !S.o.nimm(t, i, mit)) return; auf(t, i, S.o.have());
+  }
+  function auf(t, i, have) { // Effekt: Der Skill geht auf, der Baum macht Platz. have: Stand danach
+    const S = A;
     const alt = S.st.pos, vor = new Set(T.TYPES.flatMap(q => [...(S.st.have[q] || []), ...T.open(S.st.tree, S.st.have, q)].map(j => q + j)));
-    S.st = { tree: S.st.tree, have: S.o.have(), pos: null }; const neu = place(S.st.tree, S.st.have); S.st.pos = neu; S.neuK = new Set(); const frisch = []; for (const q of T.TYPES) for (const j of [...T.open(S.st.tree, S.st.have, q), ...(q === t && S.st.tree[t][i].s === 'Qm' ? S.st.tree[t][i].k : [])]) if (!vor.has(q + j)) { S.neuK.add(q + j); frisch.push([q, j]); }
+    S.st = { tree: S.st.tree, have, pos: null }; const neu = place(S.st.tree, S.st.have); S.st.pos = neu; S.neuK = new Set(); const frisch = []; for (const q of T.TYPES) for (const j of [...T.open(S.st.tree, S.st.have, q), ...(q === t && S.st.tree[t][i].s === 'Qm' ? S.st.tree[t][i].k : [])]) if (!vor.has(q + j)) { S.neuK.add(q + j); frisch.push([q, j]); }
     if (!S.o.ruhig) { S.von = {}; for (const q of T.TYPES) S.von[q] = neu[q].map((p, j) => alt[q][j] || p); S.st.pos = S.von; S.nach = neu; S.fx = { ty: t, i, t: performance.now() }; } else S.neuK = null;
-    const n = frisch.length, mu = frisch.find(([q]) => q !== t), ne = frisch.some(([q, j]) => S.st.tree[q][j].n); kopf(S.st.tree[t][i].s === 'Qm' ? 'Knospe geöffnet: 2 Skills dazu!' : ne ? 'Neutralen Skill entdeckt!' : mu ? 'Mutation entdeckt: Strang zu ' + S.o.de[mu[0]] : n ? n + (n === 1 ? ' neuer Skill' : ' neue Skills') + ' aufgedeckt' : S.st.tree[t][i].n ? 'Neutraler Skill freigeschaltet' : 'Ende des Astes erreicht'); leiste(); const L = S.o.frei(); karte(true); if (L.length) { S.el.querySelector('[data-st="weiter"]').textContent = 'Nächsten Skill wählen'; }
+    const n = frisch.length, mu = frisch.find(([q]) => q !== t), ne = frisch.some(([q, j]) => S.st.tree[q][j].n); kopf(S.st.tree[t][i].s === 'Qm' ? 'Knospe geöffnet: 2 Skills dazu!' : ne ? 'Neutralen Skill entdeckt!' : mu ? 'Mutation entdeckt: Strang zu ' + S.o.de[mu[0]] : n ? n + (n === 1 ? ' neuer Skill' : ' neue Skills') + ' aufgedeckt' : S.st.tree[t][i].n ? 'Neutraler Skill freigeschaltet' : 'Ende des Astes erreicht'); leiste(); const L = S.o.frei(); karte(true); if (L.length && !S.auf) { S.el.querySelector('[data-st="weiter"]').textContent = 'Nächsten Skill wählen'; }
     try { navigator.vibrate && navigator.vibrate([18, 40, 60]); } catch (e) { }
     // Blick so, dass der neue Skill und alles frisch Aufgedeckte zu sehen sind
     const P = [neu[t][i], ...frisch.map(([q, j]) => neu[q][j])], a = Math.min(...P.map(p => p.x)), b = Math.max(...P.map(p => p.x)), c = Math.min(...P.map(p => p.y)), d = Math.max(...P.map(p => p.y)), [ro, rr, ru, rl] = raender(), z = klemm(Math.min((S.w - rl - rr) / (b - a + 170), (S.h - ro - ru) / (d - c + 190)), 0.4, 1);
     S.beruehrt = true; fahr({ x: (a + b) / 2 + (rr - rl) / 2 / z, y: (c + d) / 2 + (ru - ro) / 2 / z, z }, 800); S.sel = null; S.fertig = [t, i];
   }
   function klick(e) {
-    e.stopPropagation(); const S = A, b = e.target.closest('button'); if (!S || !b) return; const d = b.dataset;
+    e.stopPropagation(); const S = A, b = e.target.closest('button'); if (!S || !b) return; const d = b.dataset; if (S.auf && !['x', '+', '-'].includes(d.st)) return;
     if (d.st === 'x') return close(); if (d.st === '+') return zoom(1.5, S.w / 2, S.h / 2, 220); if (d.st === '-') return zoom(1 / 1.5, S.w / 2, S.h / 2, 220);
     if (d.st === '0') { S.sel = null; karte(); S.an = null; S.beruehrt = false; S.el.querySelectorAll('.an').forEach(x => x.classList.remove('an')); return fahr(blick(null), 520); }
     if (d.st === 'go') return frei(d.mit); if (d.st === 'weiter') { const L = S.o.frei(); if (!L.length) return close(); S.sel = null; karte(); kopf(); S.an = L[0]; leiste(); S.beruehrt = false; return fahr(blick(L[0]), 520); }
@@ -262,7 +278,7 @@
   function grenze() { const S = A; let R = 420; for (const t of T.TYPES) for (const p of S.st.pos[t]) if (p) R = Math.max(R, Math.hypot(p.x, p.y) + 120); const d = Math.hypot(S.v.x, S.v.y); if (d > R) { S.v.x *= R / d; S.v.y *= R / d; S.vx = S.vy = 0; } } // der Baum lässt sich nicht aus dem Bild schieben
   function hoch(e) {
     const S = A; if (!S || !S.pt.delete(e.pointerId)) return; const T0 = S.tipp, n = performance.now(); if (S.pt.size) { S.tipp = null; S.vx = S.vy = 0; return; }
-    if (n - (S.zt || 0) > 70 || S.o.ruhig) S.vx = S.vy = 0; S.tipp = null; if (!T0 || T0.weg >= 7 || e.type !== 'pointerup' || S.fx) return; S.vx = S.vy = 0;
+    if (n - (S.zt || 0) > 70 || S.o.ruhig) S.vx = S.vy = 0; S.tipp = null; if (!T0 || T0.weg >= 7 || e.type !== 'pointerup' || S.fx || S.auf) return; S.vx = S.vy = 0;
     const p = ort(e), wx = S.v.x + (p.x - S.w / 2) / S.v.z, wy = S.v.y + (p.y - S.h / 2) / S.v.z; let best = null, bd = 1e9;
     for (const t of T.TYPES) { const N = S.st.tree[t]; for (const i of [...S.st.have[t] || [], ...T.open(S.st.tree, S.st.have, t)]) { const q = S.st.pos[t][i], d = Math.hypot(q.x - wx, q.y - wy) * S.v.z - rad(N[i], S.v.z) * S.v.z; if (d < bd) { bd = d; best = [t, i]; } } }
     if (best && bd < 16) return waehle(...best);
