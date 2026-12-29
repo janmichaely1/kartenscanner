@@ -3542,6 +3542,8 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
     if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 12 ist
     if (over) r.halleZu = true;
+    if (alt && !e.seit) e.seit = e.t; // Einträge von vor v615: Zeit der letzten Änderung, genauer ist es nicht bekannt
+    if (e.stufe !== r.stage) e.seit = Date.now(); // seit: wann der Run seine jetzige Stufe erreicht hat
     const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
     Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {}, over && r.tod ? { tod: { ...r.tod } } : {});
     if (!alt || !over) {
@@ -3582,7 +3584,7 @@ function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
   const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
-  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g), u: x(o.tod.u, 40) } : null,
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), seit: z(o.seit, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g), u: x(o.tod.u, 40) } : null,
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
@@ -3643,11 +3645,16 @@ function halleMvpBox(e) {
   return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
 }
 const halleLaeuft = e => !e.ende && Date.now() - e.t < LAUF_ZEIT;
+// „vor 5 Minuten“, ab 1 Stunde „vor 2 Stunden“, ab 1 Tag „vor 3 Tagen“: seit wann ein laufender Run auf seiner Stufe steht (ohne seit: letzte Änderung)
+function halleVor(e) {
+  const m = Math.floor((Date.now() - (e.seit || e.t)) / 6e4), [n, a, b] = m < 60 ? [m, 'Minute', 'Minuten'] : m < 1440 ? [Math.floor(m / 60), 'Stunde', 'Stunden'] : [Math.floor(m / 1440), 'Tag', 'Tagen'];
+  return n < 1 ? 'gerade eben' : 'vor ' + n + '\u00a0' + (n === 1 ? a : b);
+}
 const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
   const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
   const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
-  const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft noch' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
+  const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft\u00a0noch\u00a0<i>' + halleVor(e) + '</i>' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
   return '<li class="hRun' + (i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '"><span class="pos">' + (i + 1) + '</span><span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span>' + '</span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (e.ende ? '<p class="hTd' + (e.tod ? '' : ' alt') + '">' + (e.tod ? halleTod(e.tod.st, e.tod.g) : 'Zu Ende auf Stufe ' + e.stufe) + '</p>' : '') +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
     (auf ? '<div class="hBody">' + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +

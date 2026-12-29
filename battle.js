@@ -2913,7 +2913,7 @@
       }
       ctx.globalAlpha = a0;
     }
-    part(x, y, vx, vy, life, c, s = 1, g = 0) { this.parts.push({ x, y, vx, vy, life, max: life, c, s, g }); }
+    part(x, y, vx, vy, life, c, s = 1, g = 0, tief = false) { this.parts.push({ x, y, vx, vy, life, max: life, c, s, g, tief }); } // tief: Funke eines Bodenfeuers, bleibt unter den Karten
     burst(x, y, n, cols, sp = 40, life = 0.5, g = 0, s = 1) {
       for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.3 + Math.random() * 0.7); this.part(x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.6 + Math.random() * 0.6), cols[i % cols.length], s, g); }
     }
@@ -3172,11 +3172,13 @@
       for (const s of this.strikes) if (s.vis === 'bloomSun' && FX()) PT().bloomBed(this, s, t); // Riesenblüte bei Sonne: Blüte unter den Karten
       for (const s of this.strikes) if (s.vis === 'steelRoll' && FX()) PT().rollTrack(this, s, t); // plattgewalzte Spur, unter den Karten
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
+      for (const s of this.strikes) this.drawStrike(s, t, true); // Bodenfeuer und Risse der Einschläge
       this.sprung = this.sprung.filter(z => t < z.until); for (const z of this.sprung) this.drawZone(z, t, 'under');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, true);
       for (const q of this.sim.bonds) if (FX()) { PT().bonds(this, q, t, true, !this.sim.teams || q.a.team === 'p'); if (t > q.t1 - 0.5 && t < q.until) this.darkUntil = Math.max(this.darkUntil, Math.min(q.until, t + 0.4)); } // Punkte: gegnerische bleiben unsichtbar
       this.maws = this.maws.filter(m => t - m.t0 < 1.7); for (const m of this.maws) this.drawMaw(m, t, true);
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
+      this.drawParts(true, this.hd || this.sm);
       this.sm = false;
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
@@ -3229,14 +3231,7 @@
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const smooth = this.sm; this.sm = false;
       if (this.sim.env) root.ArenaArt.over(this, t); // Geysire, Geister, Wetter, Ereignisname
-      if (this.hd || smooth) { // Funken als runde Punkte; schnelle ziehen einen kurzen Strich nach
-        ctx.lineCap = 'round';
-        for (const p of this.parts) {
-          const age = p.max - p.life, r = p.s > 1 ? 0.95 : 0.62, k = Math.hypot(p.vx, p.vy) > 34 ? Math.min(0.036, age * 0.3) : 0; ctx.globalAlpha = Math.min(1, p.life / p.max * 2.2, 0.1 + age * 12); ctx.strokeStyle = p.c; ctx.lineWidth = r * 2;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * k - 0.01, p.y - p.vy * k); ctx.stroke();
-        }
-        ctx.lineCap = 'butt';
-      } else for (const p of this.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+      this.drawParts(false, this.hd || smooth);
       ctx.globalAlpha = 1;
       for (const n of this.nums) { const p = (t - n.t0) / 0.9; text(ctx, n.s, n.x - textW(n.s) / 2, n.y - p * 12, n.c); }
       for (const b of this.banners) { // Name der starken Angriffe über dem Angreifer (nur Free for all)
@@ -3248,6 +3243,18 @@
       if (t < this.flashUntil) { ctx.globalAlpha = 0.35; ctx.fillStyle = this.flashCol || '#fffbe0'; ctx.fillRect(V.x, V.y, V.w, V.h); ctx.globalAlpha = 1; }
       this.drawStamps(now); this.drawCutins(now); this.drawImpactFrame(now);
       ctx.restore();
+    }
+    drawParts(tief, rund) {
+      const ctx = this.ctx;
+      if (rund) { // Funken als runde Punkte; schnelle ziehen einen kurzen Strich nach
+        ctx.lineCap = 'round';
+        for (const p of this.parts) { if (p.tief !== tief) continue;
+          const age = p.max - p.life, r = p.s > 1 ? 0.95 : 0.62, k = Math.hypot(p.vx, p.vy) > 34 ? Math.min(0.036, age * 0.3) : 0; ctx.globalAlpha = Math.min(1, p.life / p.max * 2.2, 0.1 + age * 12); ctx.strokeStyle = p.c; ctx.lineWidth = r * 2;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * k - 0.01, p.y - p.vy * k); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+      } else for (const p of this.parts) { if (p.tief !== tief) continue; ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+      ctx.globalAlpha = 1;
     }
     // Nuzlocke-Geist: steigt wabernd aus der K.o.-Stelle auf und verlässt oben das Bild
     drawGhosts(t) {
@@ -3911,9 +3918,9 @@
       PT().flame(this, o, p, t, front); this.ctx.globalAlpha = 1;
       if (front && Math.random() < (o.big ? 0.75 : 0.4) * (1 - Math.max(0, (p - 0.6) / 0.4) * 0.6)) this.part(o.x + (Math.random() - 0.5) * o.W * 0.7, o.y - 8 - Math.random() * o.H * 0.5, (Math.random() - 0.5) * 22, -30 - Math.random() * 45, 0.5 + Math.random() * 0.5, ['#ffd23f', '#ff8a1f', '#e8401a'][Math.floor(Math.random() * 3)], 1, -20); // Funken
     }
-    drawStrike(s, t) {
-      const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return;
-      const f = VIS('strike', s.vis); if (f) f(this, s, t, p); this.ctx.globalAlpha = 1;
+    drawStrike(s, t, sohle = false) { // sohle: nur der Teil am Boden, unter den Karten
+      const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return; if (sohle && !(FX() && FX().sohle && FX().sohle.has(s.vis))) return;
+      const f = VIS('strike', s.vis); if (f) f(this, s, t, p, sohle); this.ctx.globalAlpha = 1;
     }
     bladeAng(t, i, n) { return bladeAng(t, i, n); } // Lage der Klingen (Klingenwirbel), auch für die Zeichnung
     // Bärenfalle, ganz selten: ein riesiges Maul kommt aus dem Boden, klappt über der Karte zu, kaut und versinkt
@@ -3931,7 +3938,8 @@
     drawZone(z, t, layer = 'over') {
       const life = Math.min(1, z.out ? 1 : (t - z.t0) / 0.3, (z.until - t) / 0.3); if (life <= 0) return;
       if (z.trap && !z.out) { if (layer === 'under' && this.seesTrap(z.a)) PT().trapMark(this, z, t, life); this.ctx.globalAlpha = 1; return; } // steckt noch im Boden
-      const f = VIS('zone', z.def.vis); if (f) f(this, z, t, life, layer === 'under'); this.ctx.globalAlpha = 1; // hinten und vorn getrennt
+      const f = VIS('zone', z.def.vis), flach = FX() && FX().flach && FX().flach.has(z.def.vis); if (!f || (flach && layer !== 'under')) return;
+      f(this, z, t, life, layer === 'under'); if (flach) f(this, z, t, life, false); this.ctx.globalAlpha = 1; // hinten und vorn getrennt; was flach am Boden liegt, kommt ganz unter die Karten
     }
     drawFx(f, t) {
       if (FX()) { FX().shot(this, f, t); return; }
