@@ -795,9 +795,9 @@
   const DMG_RATIO = 0.45, TIER_DMG = [1, 1, 1.05, 1.1, 1.15, 1.2];
   function effDmg(c) {
     const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
-    return (d < exp * 0.6 ? exp : d) * ALTER.mul(c); // Altersbonus zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
+    return ((d < exp * 0.6 ? exp : d) + ALTER.plus(c)) * ALTER.mul(c); // Altersbonus (feste Punkte vor 2010, dann Prozent) zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
-  const effHp = c => (c.hp > 0 ? c.hp : 60) * ALTER.mul(c); // KP der Karte mit Altersbonus
+  const effHp = c => ((c.hp > 0 ? c.hp : 60) + ALTER.plus(c)) * ALTER.mul(c); // KP der Karte mit Altersbonus
   const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.cid || c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach Karten-ID, denn sarFix überschreibt die Seltenheit; v638: cid, weil Kämpfer in Cardlocke „p0:30th-R“ heißen)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
