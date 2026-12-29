@@ -144,10 +144,10 @@
     ] };
   // Flo (28.12.2026, vom Nutzer): Mampfaxo wird zu Relaxo, sobald es 5 Beeren gegessen hat (m.fed, bis v625 waren es 3). Karten aus den Sets gehen vor, extra springt nur ein, wenn sie fehlen
   // Keine Wahl: Das Mampfaxo ist zufällig (start.auto). Als Rivale kommt Flo vorerst nicht (rival: false)
-  const FLO_FED = 5, FLO_EAT = 0.6, nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
+  const FLO_FED = 5, FLO_EAT = 0.6, FLO_MV = 'Bauchplatscher', nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
   const floCard = (id, path, name, en, hp, dmg, atk, atkEn, retreat, rarEn) => ({ id, name, en, img: TCG + (/^(dp|pl)\//.test(path) ? 'en/' : 'de/') + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: retreat ? ['Fighting'] : [], /* dp und pl gibt es bei TCGdex nicht mit deutschem Bild */ resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
   TRAINERS.flo = { n: 'Flo', img: 'flo.webp', rival: false, start: { flt: 'flo', picks: 1, auto: true, level: START_LEVEL, berry: 'berry' }, // Bild: Die Karten in den Rahmen legt clTrImg (app.js) dahinter
-    s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es ' + FLO_FED + ' Beeren gegessen hat. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
+    s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es ' + FLO_FED + ' Beeren gegessen hat. Deine Relaxo können immer ' + FLO_MV + '. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
     extra: [
       floCard('dp1-33', 'dp/dp1/33', 'Mampfaxo', 'Munchlax', 60, 30, 'Hochheben', 'Heave', 2, 'Rare'),
       floCard('dp5-68', 'dp/dp5/68', 'Mampfaxo', 'Munchlax', 60, 20, 'Schlecker', 'Lick', 2, 'Common'),
@@ -312,7 +312,7 @@
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
       case 'christoph': return isTorchicLine(c) ? { hpMul: 2, dmgMul: 1.5 } : {};
       case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
-      case 'flo': return isMunchlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT, canEvo: true } : isSnorlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT } : {}; // item2: fester zweiter Itemplatz; eatAt: isst jede Beere schon unter diesem KP-Anteil; canEvo: Evolith wirkt
+      case 'flo': return isMunchlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT, canEvo: true } : isSnorlax(c) ? { hpMul: 2, item2: 'leftovers', eatAt: FLO_EAT, ownMv: FLO_MV } : {}; // item2: fester zweiter Itemplatz; eatAt: isst jede Beere schon unter diesem KP-Anteil; canEvo: Evolith wirkt; ownMv: eigene Attacke ist immer diese (29.12.2026, vom Nutzer)
       case 'fire': return { burnJump: 2 };
       case 'erika': return B.hasType(c, 'Grass') ? { hpMul: 1.3 } : {};
       case 'sabrina': return B.hasType(c, 'Psychic') ? { floatP: 0.1 } : {};
@@ -354,7 +354,7 @@
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
     const neu = { lee: B.hasType(c, 'Fighting') ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: 'Effekte halten nur halb so lang', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0), achromas: 'kämpft so stark wie auf Level ' + m.lvTo, lola: 'verschwindet unter 25 % KP einmal pro Kampf für 2 s' }[run && run.trainer];
-    if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 100 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? '' : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
+    if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 100 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? ', kann immer ' + FLO_MV : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
     if (run && run.trainer === 'heiko') return c.canEvo ? 'Heiko: steigt beim Entwickeln um ' + HEIKO_UP + ' Level' : '';
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
     return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
@@ -526,7 +526,7 @@
   function animaticMove(c, rnd, run, known) {
     if (!c || fixedMoves(c, run)) return null;
     if (c.type2) c = B.halb(c, rnd() < 0.5 ? 0 : 1); // LEGENDE: Attacken beider Typen
-    const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = B.onlyMove(B.pairOf(c, k), atkPick(run, c.id, rnd)), have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
+    const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = festMove(run, c) || B.onlyMove(B.pairOf(c, k), atkPick(run, c.id, rnd)), have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
     const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
     while (L.length < 2 && q > 1) L = get(--q); // zu wenig Passendes ab dieser Stufe: auch niedrigere Stufen
     const x = pickOne(L, rnd);
@@ -1307,7 +1307,9 @@
   // move: Wer die Attacke schon hat, kann sie nicht noch einmal lernen (Vorgabe des Nutzers: nie zweimal dieselbe Attacke)
   function canLearn(run, idx, poolMap, move) { const m = at(run, idx); return !!m && !(poolMap && fixedMoves(poolMap[m.id], run)) && !(move && poolMap && knows(run, m, poolMap[m.id], move)); }
   const mvName = x => { const d = x && B.atk(x.k, x.tier, x.v); return d ? d.n : ''; };
-  const ownMove = (run, c, flip) => { const p = atkPick(run, c.id); return B.onlyMove(B.pairOf(c, B.kindOf(c)), flip ? 1 - p : p); };
+  // Eigene Attacke vom Trainer festgelegt (Flos Relaxo)? Sie bleibt immer auf dem ersten Platz und kann nicht verlernt werden
+  const festMove = (run, c) => { const n = run && c && trainerMods(run, c, 0).ownMv; return n ? B.moveNamed(n) : null; };
+  const ownMove = (run, c, flip) => { const f = festMove(run, c); if (f) return f; const p = atkPick(run, c.id); return B.onlyMove(B.pairOf(c, B.kindOf(c)), flip ? 1 - p : p); };
   // Namen der Attacken einer Karte. null im Spielstand = eigene Attacke, sie hängt nur an der Karte und dem Los in run.atk
   const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return (s ? [L[0] || null, B.moveNamed(s)] : L).map(x => mvName(x || ownMove(run, c))); };
   const knows = (run, m, c, move) => !!c && moveNames(run, m, c).includes(mvName(move));
@@ -1317,6 +1319,11 @@
     const out = [];
     for (const m of [...(run.team || []), ...(run.bank || [])]) {
       const c = poolMap[m.id]; if (!c || isMew(c) || B.isArceus(c)) continue;
+      const fest = festMove(run, c);
+      if (fest && m.moves && m.moves[0]) { // hatte die eigene Attacke verlernt (als Mampfaxo oder in einem älteren Spielstand)
+        const [a, b] = m.moves, nb = m.moves.length < 2 || !b || mvName(b) === mvName(fest) ? a : b; m.moves = [null, nb];
+        if (nb !== a) out.push({ id: m.id, alt: mvName(a), neu: mvName(fest), fest: true });
+      }
       const q = (run.learnQ || []).findIndex(x => x.id === m.id); if (q >= 0 && knows(run, m, c, run.learnQ[q].move)) run.learnQ.splice(q, 1); // wollte lernen, was sie jetzt schon kann
       const second = !!trainerMods(run, c, 0).second; if (!second && (m.moves || []).length < 2) continue;
       const N = moveNames(run, m, c); if (N[0] !== N[1]) continue;
@@ -1332,7 +1339,7 @@
     const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap, move)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (m.moves.length < 2) { m.moves.push(move); return true; }
-    if (replaceIdx !== 0 && replaceIdx !== 1) return false;
+    if (replaceIdx !== 0 && replaceIdx !== 1 || (replaceIdx === 0 && poolMap && festMove(run, poolMap[m.id]))) return false;
     m.moves[replaceIdx] = move; return true;
   }
 
@@ -1356,8 +1363,8 @@
   }
   const levelsOf = run => new Map([...(run.team || []), ...(run.bank || []), ...careMembers(run)].map(m => [m.id, m.level])); // Pension mit: kommt sie zurück, zählen ihre Level fürs Attacken-Lernen
   // Antwort auf die erste wartende Attacke: replaceIdx null = dazulernen (nur bei 1 Attacke), 0/1 = ersetzen, -1 = ablehnen
-  function answerLearn(run, replaceIdx) {
-    const q = (run.learnQ || [])[0]; if (!q) return false;
+  function answerLearn(run, replaceIdx, poolMap) {
+    const q = (run.learnQ || [])[0]; if (!q || (replaceIdx === 0 && poolMap && festMove(run, poolMap[q.id]))) return false;
     const m = [...run.team, ...(run.bank || [])].find(x => x.id === q.id);
     run.learnQ.shift();
     if (!m || replaceIdx === -1) return false;
@@ -1575,7 +1582,7 @@
   }
 
   const api = {
-    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
