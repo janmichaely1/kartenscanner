@@ -1831,11 +1831,12 @@ const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '
 const clBoostHalves = (r, offer) => '<div class="evx" data-ev="boost" data-col="#ecc665" data-halves="' + offer.map(clBoostCol).join(',') + '" data-n="' + offer.length + '"><div class="evBody tiBody"><div class="tiHead"><h3>Traineritem</h3><p>' + (r.boost?.more ? 'Wähle das erste.' : r.boost?.zwei ? 'Wähle das zweite.' : 'Wähle eins.') + '</p></div><div class="tiHalf' + (offer.length < 2 ? ' one' : offer.length > 2 ? ' drei' : '') + '">' +
   offer.map((b, i) => { const [n, k, d, g] = clBoostShort(b, r).map(x => x.replace(/(\d) %/g, '$1\u00a0%')); return '<button data-boost="' + i + '" style="--bc:' + clBoostCol(b) + '"><span class="tiI">' + clBoostIcon(b) + '</span><span class="tiT' + (b.k === 'tm' ? ' tiTm' : '') + '"><b>' + n + '</b><strong>' + k + '</strong><span class="tiD">' + d + '</span><span class="tiG">' + g + '</span></span></button>'; }).join('') + '</div></div></div>';
 let clPlT = 0; // läuft, solange das Kraftwerk hochfährt
-function clPlantStart() { // Generator fährt hoch: Karte zittert, Licht flackert, Energien aller Typen fliegen hinein. Gibt die Dauer in ms zurück (0 = ohne Animation)
+function clPlantStart(e) { // Generator fährt hoch: Karte zittert, Licht flackert, Energien aller Typen fliegen hinein. Bei zwei Energien (e.t2) folgt die Überspannung: Beide kreisen um die Karte, bis es knallt. Gibt die Dauer in ms zurück (0 = ohne Animation)
   const x = $('clPop').querySelector('.plx'), h = x?.querySelector('.evHero'); if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return 0;
   const T = Object.keys(ClArt.EN_COL), f = document.createElement('div'); f.className = 'plF'; f.setAttribute('aria-hidden', 'true');
   f.innerHTML = '<i></i><i></i>' + T.map((t, i) => '<span style="--a:' + Math.round(i * 360 / T.length + Math.random() * 20) + 'deg;--i:' + i + '">' + ClArt.energy(t) + '</span>').join('');
-  h.append(f); x.classList.add('an'); $('evBg').classList.add('plBlitz'); EvFx.warm('plantOn'); return 1350;
+  if (e.t2) f.innerHTML += [e.t, e.t2].map(t => '<em style="--k:' + ClArt.EN_COL[t] + '">' + ClArt.energy(t) + '</em>').join('');
+  h.append(f); x.classList.add('an'); x.classList.toggle('zwei', !!e.t2); $('evBg').classList.add('plBlitz'); $('evBg').classList.toggle('plZwei', !!e.t2); EvFx.warm('plantOn'); return e.t2 ? 2500 : 1350;
 }
 let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
 const clTmAlle = r => [...r.team.map((m, j) => j), ...(r.bank || []).map((m, i) => -1 - i)];
@@ -1919,18 +1920,18 @@ function clDmgFeld(side) {
   const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
-    el.innerHTML = '<span class="dh">' + (clHeal ? CL_ICO.heal : CL_ICO.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
+    el.innerHTML = '<span class="dh">' + (clHeal ? CL_FL.heal : CL_FL.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
       return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
   const setz = (e, x) => { if (e.textContent !== x) e.textContent = x; };
   setz(el.querySelector('.dh b'), L.length ? clDmgZahl(L.reduce((a, x) => a + x.d, 0)) : '');
-  el.querySelectorAll('.dr').forEach((e, i) => { setz(e.lastChild, clDmgZahl(L[i].d)); const w = (L[i].d / mx * 100).toFixed(1) + '%'; if (e.firstChild.style.width !== w) e.firstChild.style.width = w; });
+  el.querySelectorAll('.dr').forEach((e, i) => { setz(e.lastChild, clDmgZahl(L[i].d)); const w = (L[i].d / mx * 100).toFixed(1) + '%'; if (e.firstChild.style.getPropertyValue('--w') !== w) e.firstChild.style.setProperty('--w', w); });
 }
 // Expertenlevel: je besiegtem Champion eins für den Trainer des Runs. Gilt dauerhaft und in allen Sessions (db.expert), reine Auszeichnung ohne Wirkung im Kampf
 const clExpert = k => db.expert?.[k] || 0;
 const clTrainerInfo = (t, k) => '<p><b>Start:</b> ' + esc(t.s) + '</p><p><b>Fähigkeit:</b> ' + esc(t.d) + '</p>' + (clExpert(k) ? '<p class="exL">★ Expertenlevel ' + clExpert(k) + '</p>' : '');
 
-// Unten: Team-Porträts. Grün, gelb, rot = KP (Farben und Grenzen wie über den Karten im Ring), im Kampf blau = Abklingzeit je Attacke (rechts die zweite, ohne zweite Attacke leer), sonst violett = Weg zum nächsten Level
+// Unten: Team-Porträts. Rot = KP, im Kampf blau = Abklingzeit je Attacke (rechts die zweite, ohne zweite Attacke leer), sonst grün = Weg zum nächsten Level
 function clParty() {
   const s = cur, r = s?.cardlocke, P = s ? clPoolMap(s) : {}, el = $('clParty');
   let h = ''; clPartyEls = []; const duo = r?.trainer === 'duo';
@@ -1955,7 +1956,7 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
   for (const [j, f] of clFightMap) {
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
-    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.hp.className = hp > 0.5 ? '' : hp > 0.2 ? 'mid' : 'low'; e.hpV = hp; }
+    if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.width = (hp * 100).toFixed(1) + '%'; e.root.style.setProperty('--hp', hp.toFixed(3)); e.hpV = hp; }
     const hold = (f.item || '') + '|' + (f.berry || ''); // Beere eingesammelt oder gegessen: Symbole am Porträt tauschen
     if (e.hold != null && e.hold !== hold) {
       const [i0, b0] = e.hold.split('|');
@@ -1991,8 +1992,19 @@ const CL_ICO = {
   boost: clIco('<path d="M9 5.5h14v4c0 6-3 9-7 9s-7-3-7-9Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="M9 7.5H5.6c0 4.8 2 7 4.6 7.6M23 7.5h3.4c0 4.8-2 7-4.6 7.6" fill="none" stroke="#c8922c" stroke-width="2.2"/><rect x="14.4" y="18.3" width="3.2" height="4.2" fill="url(#clgGold)" stroke="#4a3008" stroke-width=".8"/><path d="M10.5 22.5h11l1.1 4.6H9.4Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="m16 8.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#fff6cf"/><path d="M11.4 8v3.2c0 2 .8 3.6 2 4.4" stroke="#fff8d0" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>'),
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
-// Heilungsanzeige: grünes Herz mit weißem Kreuz
-CL_ICO.heal = clIco('<path d="M16 28.2C7.500 21.6 2.800 17 2.800 11.300 2.800 7 6 4 9.700 4c2.700 0 4.900 1.500 6.300 3.900C17.400 5.500 19.600 4 22.300 4c3.700 0 6.900 3 6.900 7.300 0 5.700-4.700 10.300-13.200 16.900Z" fill="url(#clgHeal)" stroke="#06351b" stroke-width="1.300" stroke-linejoin="round"/><path d="M6 11c.2-2.200 1.700-3.800 3.700-3.900" stroke="#eafff0" stroke-width="1.700" fill="none" stroke-linecap="round" opacity=".85"/><path d="M13.600 9.600h4.800v3.800h3.800v4.800h-3.800V22h-4.800v-3.800H9.800v-4.800h3.800Z" fill="#fff" stroke="#0b5a2c" stroke-width="1.100" stroke-linejoin="round"/>');
+// Knöpfe der Aktionsleiste: flache Zeichen in einer Farbe
+const clFlach = b => '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true">' + b + '</svg>';
+const CL_FL = {
+  menu: clFlach('<path d="M3 5h18v3H3zM3 10.500h18v3H3zM3 16h11v3H3z"/>'),
+  speed: clFlach('<path d="M3 4l9 8-9 8zM12 4l9 8-9 8z"/>'),
+  bag: clFlach('<path d="M8 7V5a4 4 0 0 1 8 0v2h4v14H4V7zm2.500 0h3V5a1.500 1.500 0 0 0-3 0z" fill-rule="evenodd"/>'),
+  bank: clFlach('<path d="M2.050 11A10 10 0 0 1 21.950 11H15.900a4 4 0 0 0-7.800 0zM2.050 13A10 10 0 0 0 21.950 13H15.900a4 4 0 0 1-7.800 0z"/><circle cx="12" cy="12" r="2.200"/>'),
+  boost: clFlach('<path d="M6 3h12v2h4v3a5 5 0 0 1-5 5 6 6 0 0 1-3.500 2.700V18H17v3H7v-3h3.500v-2.300A6 6 0 0 1 7 13a5 5 0 0 1-5-5V5h4zm0 4H4v1a3 3 0 0 0 2 2.800zm12 0v3.800A3 3 0 0 0 20 8V7z" fill-rule="evenodd"/>'),
+  skt: clFlach('<path d="M10.750 22v-6.500L5 11V8h2.500v2l3.250 2.500V8h2.500v4.500L16.500 10V8H19v3l-5.750 4.500V22z"/><circle cx="6.250" cy="5" r="3"/><circle cx="12" cy="4.500" r="3"/><circle cx="17.750" cy="5" r="3"/>'),
+  orden: clFlach('<path d="M12 2l8.700 5v10L12 22l-8.700-5V7zm0 5.500L8 9.800v4.400l4 2.300 4-2.300V9.800z" fill-rule="evenodd"/>'),
+  heal: clFlach('<path d="M12 21.500C5 16 2 12.800 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500c0 4.300-3 7.500-10 13zM10.500 8v3h-3v3h3v3h3v-3h3v-3h-3V8z" fill-rule="evenodd"/>'),
+  dmg: clFlach('<path d="M21 3v5L10.500 18.500 5.500 13.500 16 3zM4.500 14.500l5 5-2 2-1.500-1.500L3.500 22.500l-2-2L4 18l-1.500-1.500z"/>')
+};
 CL_ICO.skt = clIco('<path d="M16 28V18M16 20C16 15 8 16 8 9.5M16 20C16 15 24 16 24 9.5M16 18V7" fill="none" stroke="#2a1a05" stroke-width="4.6" stroke-linecap="round"/><path d="M16 28V18M16 20C16 15 8 16 8 9.5M16 20C16 15 24 16 24 9.5M16 18V7" fill="none" stroke="url(#clgGold)" stroke-width="2.4" stroke-linecap="round"/><g stroke="#1a1208" stroke-width="1"><circle cx="16" cy="27" r="3.6" fill="#8fa4ff"/><circle cx="7.5" cy="8.5" r="4.2" fill="#ff5a2a"/><circle cx="16" cy="5.5" r="4.2" fill="#46b83e"/><circle cx="24.5" cy="8.5" r="4.2" fill="#2f95f0"/></g>');
 const CL_SWAP = clIco('<path d="M4 11h21M19 5l6 6-6 6M28 21H7M13 15l-6 6 6 6" fill="none" stroke="#ecc665" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 const CL_SHIELD = clIco('<path d="M16 3.5 27 7v8c0 7-4.6 11.4-11 14C9.6 26.4 5 22 5 15V7Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 7v18.4c-4.5-2.200-7.6-5.4-7.6-10.4V9.400Z" fill="#3b6ee4"/>');
@@ -2036,9 +2048,9 @@ function clShOrden(r) {
 }
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
-  const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
-    ['heal', 'Heilung statt Schaden anzeigen', CL_ICO.heal, '']];
+  const it = [['menu', 'Menü und Run-Übersicht', CL_FL.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_FL.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_FL.bag, bag || ''],
+    ['bank', 'Pokéball', CL_FL.bank, r ? (r.bank || []).length + '/' + CL.maxBank(r) : ''], ['boost', 'Traineritems', CL_FL.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_FL.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', CL_FL.orden, r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
+    ['heal', 'Heilung statt Schaden anzeigen', CL_FL.heal, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'heal' && clHeal ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'heal' ? clHeal : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
 
@@ -2336,17 +2348,7 @@ function clIdle() {
 }
 function clBackdrop() { // verschwommene Arena als Hintergrund des ganzen Bildschirms
   const a = arena, cv = $('clBack'); if (!a?.bg || cv.dataset.id === a.sim.arenaId) return;
-  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(a.bg, 0, 0, cv.width, cv.height); cv.dataset.id = a.sim.arenaId; clArenaFarbe(g, cv.width, cv.height);
-}
-function clArenaFarbe(g, w, h) { // Rahmen und Felder bekommen den Farbton der Arena (--ah, --as in index.html): kräftige Pixel zählen mehr
-  let D; try { D = g.getImageData(0, 0, w, h).data; } catch (e) { return; }
-  let x = 0, y = 0, n = 0, sum = 0;
-  for (let i = 0; i < D.length; i += 4) {
-    const r = D[i], gr = D[i + 1], b = D[i + 2], mx = Math.max(r, gr, b), c = mx - Math.min(r, gr, b); if (mx < 24) continue; n++; if (!c) continue;
-    const a = (mx === r ? ((gr - b) / c + 6) % 6 : mx === gr ? (b - r) / c + 2 : (r - gr) / c + 4) * Math.PI / 3; x += Math.cos(a) * c; y += Math.sin(a) * c; sum += c;
-  }
-  if (!sum) return; const X = $('clx').style; // bunt gemischte Arenen heben sich auf: dann bleibt der Stein eher grau
-  X.setProperty('--ah', String(Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360))); X.setProperty('--as', Math.round(Math.min(46, 14 + sum / n * 0.55) * Math.hypot(x, y) / sum) + '%');
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(a.bg, 0, 0, cv.width, cv.height); cv.dataset.id = a.sim.arenaId;
 }
 function clFrame(sm) {
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
@@ -2751,6 +2753,11 @@ function clTiFx(x, b) { // Traineritem-Wahl: zwei Hälften mit je eigenem Licht 
 }
 function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   const b = $('evBg').getBoundingClientRect(); if (x.dataset.ev === 'boost' && b.width) return clTiFx(x, b);
+  const Z = x.dataset.duo?.split(','), F = Z && [...x.querySelectorAll('.tiFig')].map(e => e.getBoundingClientRect());
+  if (Z && b.width) { // Kraftwerk mit zwei Energien: zwei Hallenhälften, jede in der Farbe ihrer Energie
+    const duo = Z.map((t, i) => { const L = clTiLook({ k: 'energy', t }), h = F[i]; return { mode: 'plantOn', item: 'energy', sym: L.sym, a: L.a, b: L.b, pop: true, i: h.width / 2, x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height }; });
+    $('clx').classList.toggle('noFx', !EvFx.show($('evFx'), { duo, cut: [[(duo[0].x + duo[1].x) / 2, duo[0].y, 1, 0.09]], key: 'plant2' + Z })); return;
+  }
   const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   if (!f || !h || !b.width) return EvFx.hide();
   const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
@@ -3024,6 +3031,11 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
     if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
+    if (e.t2) { // Überspannung: zwei verschiedene Energien, dazwischen eine Blitznaht (clEvFx)
+      const Z = [e.t, e.t2], offen = Z.filter(t => CL.skillFree(r).includes(t)), w = t => esc(TYP_W[t] || t);
+      return clEvScene('plant', '#ffd23a', Z.map(t => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k: 'energy', t }) + '</figure>').join(''), 'Überspannung!', '<b>2 Energien</b>: je 1 Skill für ' + w(e.t) + '- und ' + w(e.t2) + '-Pokémon',
+        'Gilt den ganzen Run.', offen.length ? clEvBtns(...offen.map(t => '<button class="pri" data-skt="' + esc(t) + '">' + w(t) + '-Skill' + (offen.length > 1 ? '' : ' wählen') + '</button>')) + '<button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-duo="' + Z.join() + '"');
+    }
     const o = { k: 'energy', t: e.t }, L = clTiLook(o), frei = CL.skillFree(r).includes(e.t);
     return clEvScene('plant', L.a, '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', '<b>1 Skill</b> im Skilltree, für ' + esc(TYP_W[e.t] || e.t) + '-Pokémon',
       'Gilt den ganzen Run.', frei ? '<button class="pri" data-skt="' + esc(e.t) + '">Skill wählen</button><button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-item="energy" data-t="' + e.t + '" data-col2="' + L.b + '"');
@@ -3291,9 +3303,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const a = Battle.ARENAS[d.arena]; clMsg = { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (b.id === 'clPlant' && r.event?.type === 'plant') {
-    if (clPlT) return; const ms = clPlantStart();
-    if (!CL.plantOn(r, Math.random, P)) return;
-    if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz'); if (clOn()) clRender(); }, ms); return; }
+    if (clPlT || !CL.plantOn(r, Math.random, P)) return; const ms = clPlantStart(r.event);
+    if (ms) { save(); clPlT = setTimeout(() => { clPlT = 0; $('evBg').classList.remove('plBlitz', 'plZwei'); if (clOn()) clRender(); }, ms); return; }
   }
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
