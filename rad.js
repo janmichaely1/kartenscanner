@@ -39,6 +39,9 @@
   const zahl = (t, n) => '<text y="-4" text-anchor="middle">' + t + '</text><g class="whW">' + '<g transform="translate(0 ' + (5.5 + n * 1.6) + ')">' + winkel(n) + '</g></g>';
   const STERN = '<path d="M0 .5L2.700 6.300L9 7.100L4.400 11.500L5.600 17.800L0 14.700L-5.600 17.800L-4.400 11.500L-9 7.100L-2.700 6.300Z" fill="#ffe27a" stroke="#2a0660" stroke-width="1.500" stroke-linejoin="round"/>'; // Hauptgewinn +5
   const INHALT = { up1: () => zahl('+1', 1), up2: () => zahl('+2', 2), up3: () => zahl('+3', 3), up5: () => '<text y="-4" text-anchor="middle">+5</text>' + STERN, skull: () => '<g transform="translate(0 -3) scale(1.150)">' + SCHAEDEL + '</g>', item: () => '<g transform="translate(0 -2) scale(1.050)">' + PAKET + '</g>', egg: () => '<g transform="translate(0 -2) scale(.46) translate(-60 -48.5)">' + (root.ClArt ? root.ClArt.eiIn() : '') + '</g>', energy: en => '<g transform="translate(-14.5 -17) scale(1.21)">' + (root.ClArt ? root.ClArt.energyIn(en) : '') + '</g>' };
+  // Größe des Inhalts nach der Feldbreite (Jan, 29.12.2026): Zahlen und Symbole bleiben auch bei mehr Feldern innerhalb der Grenzen. BREIT = Breite samt Rand bei Größe 1, gemessen im Browser
+  const BREIT = { skull: 31, item: 28.4, energy: 25.6, egg: 24.8 }, LUFT = 2; // LUFT: so viel bleibt auf jeder Seite mindestens frei
+  const sitz = (k, w = W) => { const z = !BREIT[k], r = z ? 61 : 56, b = BREIT[k] || 35.2; return { r, b, s: Math.min(0.87, (2 * (r + 2) * Math.tan(w * Math.PI / 360) - 2 * LUFT) / b) }; }; // Zahlen stehen weiter außen, dort ist das Feld breiter
   const DEFS = ens => '<defs>' + [...Object.entries(FARBE), ...ens.map((t, i) => ['energy' + i, farbe('energy', t)])].map(([k, c]) => '<radialGradient id="wh-' + k + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="86"><stop offset=".24" stop-color="' + c[0] + '"/><stop offset=".72" stop-color="' + c[1] + '"/><stop offset=".93" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[0] + '"/></radialGradient>').join('') +
     '<linearGradient id="wh-gold" gradientUnits="userSpaceOnUse" x1="-70" y1="-80" x2="60" y2="90"><stop offset="0" stop-color="#fff2b8"/><stop offset=".3" stop-color="#f1b935"/><stop offset=".55" stop-color="#a8660f"/><stop offset=".8" stop-color="#f3c44e"/><stop offset="1" stop-color="#7c4508"/></linearGradient>' +
     '<radialGradient id="wh-stift" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffd257"/><stop offset="1" stop-color="#7c4508"/></radialGradient>' +
@@ -47,7 +50,7 @@
   const LAMPEN = 20, rand = () => '<circle r="99" fill="#3a1c04"/><circle r="97.600" fill="url(#wh-gold)"/><circle r="88.500" fill="#2b1203"/><circle r="92.900" fill="none" stroke="#5a0d2c" stroke-width="6.400"/>' +
     Array.from({ length: LAMPEN }, (_, i) => { const [x, y] = pol(92.9, (i + 0.5) * 360 / LAMPEN).split(' '); return '<circle class="whL" cx="' + x + '" cy="' + y + '" r="2.700"/>'; }).join('');
   const scheibe = (sieg, ens) => SEG.map((k, i) => { const a = i * W, en = ens[NR[i]]; return '<path d="' + keil(a, a + W, 14, 87) + '" fill="url(#wh-' + k + (NR[i] < 0 ? '' : NR[i]) + ')"/><path d="' + keil(a + 2.6, a + W - 2.6, 32, 83.5) + '" fill="none" stroke="' + farbe(k, en)[2] + '" stroke-opacity=".5" stroke-width="1"/>' +
-    '<g class="whT" transform="rotate(' + (a + W / 2) + ') translate(0 -56) scale(.87)">' + INHALT[k](en) + '</g>'; }).join('') +
+    '<g class="whT" transform="rotate(' + (a + W / 2) + ') translate(0 ' + -sitz(k).r + ') scale(' + sitz(k).s.toFixed(3) + ')">' + INHALT[k](en) + '</g>'; }).join('') +
     (sieg == null ? '' : '<path class="whDk" d="' + keil((sieg + 1) * W, (sieg + 0.5) * W + 180, 14, 87) + keil((sieg + 0.5) * W + 180, sieg * W + 360, 14, 87) + '"/>') +
     SEG.map((_, i) => '<path d="M' + pol(14, i * W) + 'L' + pol(87, i * W) + '" stroke="#5e3206" stroke-width="3.400"/><path d="M' + pol(14, i * W) + 'L' + pol(87, i * W) + '" stroke="#ffd257" stroke-width="1.700"/>').join('') +
     (sieg == null ? '' : '<path class="whWin" d="' + keil(sieg * W, (sieg + 1) * W, 28, 86) + '"/>') +
@@ -106,6 +109,6 @@
     };
     D.addEventListener('pointerup', auf); D.addEventListener('pointercancel', auf);
   }
-  const api = { SEG, W, RAND, JIT, START, AB, licht, SCHAEDEL, feld, ziel, platz, streu, fahrt, druck, html, mini, dreh, greifen, laeuft: key => !!lauf && lauf.key === key && lauf.an, frisch: key => !!lauf && lauf.key === key, los: () => { ruhe = START; } };
+  const api = { SEG, W, RAND, JIT, START, AB, licht, SCHAEDEL, feld, ziel, platz, sitz, streu, fahrt, druck, html, mini, dreh, greifen, laeuft: key => !!lauf && lauf.key === key && lauf.an, frisch: key => !!lauf && lauf.key === key, los: () => { ruhe = START; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rad = api;
 })(typeof self !== 'undefined' ? self : this);
