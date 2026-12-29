@@ -1644,7 +1644,7 @@ function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
   $('battle').classList.toggle('ffa', mode === 'ffa'); $('btLive').hidden = $('btSel').hidden = $('btOpt').hidden = $('btMenu').hidden = true; ffaSel = null;
   $('btCanvas').hidden = true; $('btEnd').hidden = true; $('btLog').textContent = ''; $('btLog').hidden = false; $('btInfo').textContent = ''; hudSync();
 }
-const clModeName = r => r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal';
+const clModeName = r => r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Anfänger';
 function openBattleMenu() {
   if (!cur) return;
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false;
@@ -1840,7 +1840,7 @@ function clPlantStart() { // Generator fährt hoch: Karte zittert, Licht flacker
 let clTiT = 0; // läuft, solange die gewählte Hälfte aufgeht
 const clTmAlle = r => [...r.team.map((m, j) => j), ...(r.bank || []).map((m, i) => -1 - i)];
 let clTmRepl = null; // TM: Karte, bei der eine Attacke ersetzt wird
-function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Normal · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
+function clLives(r) { const mx = CL.maxLosses(r); return r.mode === 'nuzlocke' ? 'Nuzlocke' : 'Anfänger · ' + '♥'.repeat(Math.max(0, mx - r.losses)) + '♡'.repeat(r.losses); }
 // gleiche Traineritems zusammenfassen (z. B. 3× Feuer-Energie)
 function clBoostGroups(r) {
   const g = [];
@@ -2485,8 +2485,8 @@ function clRender() {
     if (ch) p += '<div class="enc"><p class="k">Run geschafft!</p><img alt="" src="' + esc(ch.img) + '" style="display:block;height:min(26vh,210px);aspect-ratio:63/88;object-fit:cover;border-radius:9px;margin:8px auto 10px"><p class="h">Champion ' + esc(ch.name) + ' besiegt</p><p class="muted">Stufe ' + r.stage + ' · ' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
     else if (r && r.phase === 'over') p += '<div class="enc"><p class="k">Run vorbei</p><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
     p += '<h3>Neuer Run</h3><div class="clList">' +
-      '<button data-mode="normal"><span><b>Normal</b><br><span class="muted" style="font-size:12px">K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run. Besiegst du den Champion, hast du gewonnen.</span></span></button>' +
-      '<button data-mode="nuzlocke"><span><b>Nuzlocke</b><br><span class="muted" style="font-size:12px">K.o.-Karten sind für immer weg. Eine Niederlage beendet den Run.</span></span></button></div>';
+      '<button data-mode="nuzlocke"><span><b>Nuzlocke</b><br><span class="muted" style="font-size:12px">K.o.-Karten sind für immer weg. Eine Niederlage beendet den Run.</span></span></button>' +
+      '<button data-mode="normal"><span><b>Modus für Anfänger</b><br><span class="muted" style="font-size:12px">Wenn du neu bist oder generell 0 Skill hast, ist das der Modus für dich. K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run. Besiegst du den Champion, hast du gewonnen.</span></span></button></div>';
     return clPopSet(p);
   }
   if (!clReady()) {
