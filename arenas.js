@@ -240,14 +240,14 @@
   // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
   // Was passiert, sobald alle vier Gegenstände zerstört sind (Ideen von Jan): [Titel, Erklärung]. Wen es trifft, steht in der Erklärung.
   const FINALE = {
-    bruno: ['RING FREI!', 'Seile spannen sich um die Mitte. Wer dagegen geschleudert wird, prallt ab und verliert 6 % KP'],
+    bruno: ['RING FREI!', 'Ein Boxring erscheint und schleudert alle Pokémon hinein. Wer gegen die Seile geschleudert wird, prallt ab und verliert 6 % KP'],
     herbaro: ['DER BODEN ERBLÜHT!', 'Der Boden glüht grün und heilt Herbaros Pokémon jede Sekunde um 1 %'], teresa: ['SANDSTURM AM BODEN!', 'Sand fegt über den Boden, alle Pokémon verlieren jede Sekunde 3 % KP (nicht Kampf und Metall)'],
     ignaz: ['DIE RISSE GLÜHEN!', 'Die Risse im Boden glühen, deine Pokémon verlieren jede Sekunde 1 % KP (nicht Feuer)'], lucian: ['DER BODEN SCHWEBT!', 'Bodenstücke schweben und heben deine Pokémon kurz in die Luft'],
     narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben Finsternis-Pokémon 20 % Ausweichchance'],
     poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe']
   };
-  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 64, RING_Y = 58, SCHOLLE_R = 15;
+  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15;
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
   const STADION = {
@@ -667,7 +667,7 @@
       this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
     }
     finStep(t, dt, al) {
-      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (t < F.t0 + 1) return;
+      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (t < F.t0 + 1) return;
       const takt = F.next <= t; if (takt) F.next = t + 1;
       if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
       else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
@@ -967,7 +967,17 @@
     // nach dem Laufen: Mauern und Treppenseiten sind zu, sonst an der Kante entlanggleiten
     walls(f, ox, oy) { const A = this.A; if (!A.levels || f.track > this.sim.t || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
     // Rückstoß: von oben nach unten fällt man, von unten prallt man ab
-    // Brunos Boxring: Rückstoß über die Seile prallt zurück, von innen wie von außen. Zu Fuß steigt man einfach durch
+    // Brunos Boxring (Wunsch von Jan): alle fliegen im hohen Bogen hinein, sobald er erscheint, und keiner kommt mehr hinaus. Die Aufstellung bleibt, nur enger. Wer gräbt, fliegt oder eingewechselt wird, kommt nach
+    inRing(F, t, al) {
+      const X = RING_X - 3, Y = RING_Y - 3; for (const f of al) {
+        if (!f.alive || t - f.enterT < 0.5 || f.hole || f.sh || f.hop || f.flyUntil > t || (!f.imRing && (f.liftUntil > t || f.floatUntil > t || f.holdUntil > t))) continue;
+        const u = Math.max(-X, Math.min(X, f.x - 108)), v = Math.max(-Y, Math.min(Y, f.y - 212)), weg = Math.hypot(f.x - 108 - u, f.y - 212 - v); if (!weg) { f.imRing = true; continue; }
+        if (f.imRing && (weg < 14 || (f.dash && f.dash.until > t) || f.liftUntil > t || f.floatUntil > t || f.holdUntil > t)) { f.x = 108 + u; f.y = 212 + v; continue; }
+        const x = 108 + Math.max(-1, Math.min(1, (f.x - 108) / 100)) * (RING_X - 16), y = 212 + Math.max(-1, Math.min(1, (f.y - 212) / 120)) * (RING_Y - 14);
+        f.kb = null; f.dash = null; f.hop = { t0: t, t1: t + HOP, x0: f.x, y0: f.y, x, y }; f.flyUntil = Math.max(f.flyUntil || 0, t + HOP); f.busyUntil = Math.max(f.busyUntil || 0, t + HOP); this.ev('wurf', { x: f.x, y: f.y });
+      }
+    }
+    // Brunos Boxring: Rückstoß über die Seile prallt zurück
     ringSeil(f, ox, oy) {
       const t = this.sim.t, kb = f.kb, drin = (x, y) => Math.abs(x - 108) < RING_X && Math.abs(y - 212) < RING_Y; if (!kb || t < this.fin.t0 + 1 || drin(ox, oy) === drin(f.x, f.y)) return;
       const quer = (Math.abs(ox - 108) < RING_X) !== (Math.abs(f.x - 108) < RING_X), s = quer ? Math.sign(f.x - 108) : Math.sign(f.y - 212); this.ev('seil', { x: quer ? 108 + s * RING_X : f.x, y: quer ? f.y : 212 + s * RING_Y, quer, s, dir: Math.sign(quer ? kb.vx : kb.vy) });
