@@ -1075,7 +1075,8 @@
       return [x, y];
     }
     clampXY(x, y, m = 1) { return clampShape(this.arena.feet, x, y, m); }
-    offEdge(f) { return this.arena.fall && !inShape(this.arena.edge || this.arena.feet, f.x, f.y); }
+    swims(f) { return !!this.arena.swim && AR.typ(f, 'water'); } // Inselroute: Wasser-Pokémon gehen am Rand nicht unter
+    offEdge(f) { return this.arena.fall && !this.swims(f) && !inShape(this.arena.edge || this.arena.feet, f.x, f.y); }
     // Hindernis nimmt Schaden; bei 0 KP bricht es (Felsgrab-Brocken ohne KP bleiben ganz)
     hitObst(o, d, a, k) {
       if (!(o.hp > 0) || o.until <= this.t) return;
@@ -1214,7 +1215,10 @@
     collide(f) {
       for (const o of this.rocks) { const dx = f.x - o.x, dy = (f.y - o.y) / 0.75, d = Math.hypot(dx, dy), m = o.r + 9; if (d < m) { const k = d ? m / d : 1; f.x = o.x + (d ? dx * k : m); f.y = o.y + (d ? dy * k : 0) * 0.75; } }
     }
-    clamp(f) { [f.x, f.y] = clampShape(this.arena.feet, f.x, f.y); }
+    clamp(f) { [f.x, f.y] = clampShape(f.swim ? this.arena.swim : this.arena.feet, f.x, f.y); }
+    // über den Rand ins Wasser gestoßen: schwimmt, bis wieder Sand unter den Füßen ist
+    swimIn(f) { if (f.swim || !this.swims(f) || inShape(this.arena.edge, f.x, f.y)) return; f.swim = this.t; if (this.env) this.env.ev('swim', { x: f.x, y: f.y }); }
+    swimBack(f, dt) { const [x, y] = clampShape(this.arena.feet, f.x, f.y, 0.98), dx = x - f.x, dy = y - f.y, l = Math.hypot(dx, dy), s = 26 * dt; if (l <= s || inShape(this.arena.feet, f.x, f.y)) { f.swim = 0; this.clamp(f); return; } f.x += dx / l * s; f.y += dy / l * s; f.moving = true; }
     // Vielender: Wen der Angreifer unterwegs berührt, den schiebt er bis zum Ende der Strecke vor sich her (nie über den Rand)
     dragAlong(a) {
       const g = a.drag, t = this.t; if (!a.alive || t > g.until + 0.1) { a.drag = null; return; }
@@ -1243,13 +1247,14 @@
       if (t - f.enterT < 0.5 || f.hole || f.hop || f.sh) return; // hop: fliegt gerade vom Sprungpilz (arenas.js)
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
-        const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { if (!this.arena.fall) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
+        const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { this.swimIn(f); if (!this.arena.fall || f.swim) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
         if (kb.fling && f.alive && f.dropT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       if (f.st.root > t || f.liftUntil > t || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
+      if (f.swim) return this.swimBack(f, dt);
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
       if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
@@ -1691,7 +1696,7 @@
           const dd = ell(f.x, f.y, z.x, z.y); if (dd > z.r * 1.5 || dd < 2) continue;
           const ux = (z.x - f.x) / (Math.hypot(z.x - f.x, z.y - f.y) || 1), uy = (z.y - f.y) / (Math.hypot(z.x - f.x, z.y - f.y) || 1);
           const ox = f.x, oy = f.y; f.x += ux * d.pull * dt; f.y += uy * d.pull * dt; if (this.env) this.env.walls(f, ox, oy);
-          if (d.pull < 0 && this.offEdge(f)) this.ringOut(f, a); else if (!(f.kb && f.kb.until > t)) this.clamp(f);
+          if (d.pull < 0 && this.offEdge(f)) this.ringOut(f, a); else if (d.pull < 0 && this.swims(f) && (this.swimIn(f), f.swim)) this.clamp(f); else if (!(f.kb && f.kb.until > t)) this.clamp(f);
         }
         if (t >= z.next) {
           z.next += d.tick;
@@ -3535,6 +3540,7 @@
       else if (f.alive && f.st.fear && f.st.fear.until > t) x += Math.floor(t * 22) % 2 ? 1 : -1; // zittert vor Angst
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
+      if (f.alive && f.swim && !(f.liftUntil > t) && !(f.floatUntil > t)) y += 7 + Math.round(Math.sin(t * 3.4 + f.slot)); // schwimmt: Karte taucht unten ein
       let ko = 0;
       if (!f.alive) {
         if (f.sinkY != null) { y += Math.round(f.sinkY); x += Math.round(Math.sin(t * 26) * 0.9); } else {
