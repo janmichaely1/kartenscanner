@@ -818,7 +818,9 @@
     dice: { n: 'Gezinkter Würfel', d: 'Attacken mit mehreren Treffern oder Einschlägen haben 2 Treffer mehr' },
     evolith: { n: 'Evolith', d: '+25 % KP, solange sich das Pokémon noch entwickeln kann' },
     vest: { n: 'Offensivweste', d: '−25 % Schaden durch Geschosse, Kugeln und Strahlen' },
-    shell: { n: 'Seegesang', d: 'Heilt den Träger um 5 % des Schadens, den er verursacht' }
+    shell: { n: 'Seegesang', d: 'Heilt den Träger um 5 % des Schadens, den er verursacht' },
+    wide: { n: 'Großlinse', d: 'Flächen, Einschläge und Zonen sind 20 % größer' },
+    glass: { n: 'Brennglas', d: 'Strahlen machen 30 % mehr Schaden und sind 20 % breiter, laden aber doppelt so lange auf' }
   };
   const POISON_P = 0.5, POISON_AREA = 0.25, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
@@ -826,7 +828,7 @@
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
-  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, SCOPE = 20, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.3, w: 1.2, t: 2 }, SCOPE = 20, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
@@ -850,6 +852,20 @@
     if (d.bolts) o.tick = d.dur / (d.dur / d.tick + DICE / d.bolts); // Gewittersturm: Blitze schneller nacheinander
     return Object.keys(o).length ? { ...d, ...o, diced: true } : d;
   }
+  // Großlinse: Flächen, Einschläge und Zonen (wie beim Flächenschutz, also ohne Klingen am Körper) samt Lavasee und Schlusstreffer
+  function widened(d) {
+    if (!['aoe', 'zone', 'multi', 'volcano', 'boom', 'judgment'].includes(d.arch) || d.blades) return d;
+    const o = { gross: true }; for (const f of ['r', 'sr', 'lr', ...(d.lane ? ['w'] : [])]) if (d[f]) o[f] = d[f] * WIDE;
+    if (d.final) o.final = { ...d.final, r: d.final.r * WIDE };
+    return { ...d, ...o };
+  }
+  // Brennglas: Strahlen (auch Solarstrahl, keine Wellen). Aufladen und Zielen dauern beide doppelt so lang. w0: Hindernisse stoppen den Strahl wie bisher
+  function focused(d) {
+    if (!isBeam(d) || d.flood || d.ride) return d;
+    const o = { fokus: true, mult: (d.mult == null ? 1 : d.mult) * GLASS.mult, delay: (d.delay || 0.3) * GLASS.t }; if (d.chargeT) o.chargeT = d.chargeT * GLASS.t;
+    if (d.w) { o.w = d.w * GLASS.w; o.w0 = d.w0 || d.w; } else if (d.r) o.r = d.r * GLASS.w;
+    return { ...d, ...o };
+  }
   function scoped(d, k, c) {
     d = typed(d, k, c); if (c.sk) d = SK.def(d, d.k || k, c); if (d.rangeUp) d = { ...d, range: (d.range || RANGE[k] || 60) + d.rangeUp, ...(d.arch === 'cone' ? { len: d.len + d.rangeUp } : {}) }; // Kegel wachsen mit, sonst schlagen sie ins Leere
     if (c.item === 'dice') d = diced(d);
@@ -860,6 +876,7 @@
       if (d.cdFix) up.cdFix = d.cdFix * q; else up.cdAll = (d.cdAll || 1) * q;
       d = { ...d, ...up };
     }
+    if (c.item === 'wide') d = widened(d); else if (c.item === 'glass') d = focused(d);
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
     if (c.knockUp && hasKnock(d)) d = { ...d, trPush: c.knockUp.push }; // nur für den Text, die Wirkung steckt in knock
