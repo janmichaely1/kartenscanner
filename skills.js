@@ -35,7 +35,7 @@
       P1: ['Heilt sich stärker (15 statt 10 % des Schadens)'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer nehmen 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
       P7: ['Zu viel Heilung wird zum Schild (bis 25 % KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % KP pro Sekunde und heilen dich'],
       Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin nehmen von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'],
-      Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 3 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
+      Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 2 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
     ...L('Lightning', {
       E1: ['Lähmt öfter (40 statt 33 %)'], E2: ['Lähmung hält 7 statt 5 s'], E3: ['In den ersten 3 s des Kampfes 30 % schneller'], E4: ['+10 % Schaden gegen Gelähmte'], E5: ['Nahkämpfer werden zu 25 % gelähmt'], E6: ['Jede Elektro-Attacke im Ring: −0,2 s Abklingzeit auf deine Elektro-Attacken'],
       E7: ['+10 % Volltrefferchance gegen Gelähmte'], E8: ['Jedes K.o. löst einen Kettenblitz aus'], E9: ['Kettenblitz kann zu getroffenen Gegnern zurückspringen', 'Kettenblitz'],
@@ -123,7 +123,7 @@
   }
 
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
-  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen
+  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen; Brandfleck brennt nur 2 s (v629)
   const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;
   function install(Sim, H) {
@@ -276,7 +276,7 @@
         const t = this.t; if (d.echo && !p.echo) for (let i = 1; i <= d.echo.n; i++) this.pending.push({ ...p, echo: i, at: t + d.echo.gap * i, def: { ...d, echo: null, first: false, r: d.r * d.echo.r, mult: d.mult * d.echo.m } });
         if (d.sx === 'bloom') a.bloomUp = Math.min(0.5, 0.1 * n);
         if (d.sx === 'beben' && this.rnd() < 0.33) this.pending.push({ sk: 'beben', at: t + 0.15, a, b, def: d }); // Riesiger Bauchplatscher: auch wenn er niemanden trifft
-        if (d.sx === 'fleck') this.skZone(a, { ...FLAMMEN, n: 'Brandfleck' }, x, y, d.r);
+        if (d.sx === 'fleck') this.skZone(a, { ...FLAMMEN, n: 'Brandfleck', dur: 2 }, x, y, d.r);
         if (d.glitz) this.skZone(a, { n: d.n, k: 'fairy', tier: 2, arch: 'zone', dustOnly: true, dur: 3, tick: 0.5, mult: 0, vis: 'zScent' }, x, y, d.r);
         if (d.moon && n && a.alive) for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) this.heal(f, Math.round(f.maxHp * d.moon), a, true);
       },
