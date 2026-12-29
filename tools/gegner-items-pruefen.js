@@ -41,7 +41,7 @@ for (let c = 0; c <= 8; c++) for (let s = 0; s < 12; s++) {
 }
 assert.equal(CL.foeItemN({}), 0); assert.equal(CL.foeItemN(lauf(9)), 6);
 // Ohne besiegten Champion wird nichts zusätzlich gewürfelt: Teams wie vorher
-{ let z = 0; const a = ST.rng(5), r = lauf(0); r.gym = { top: 'bruno', n: 5, pick: [] }; CL.gymTeam(r, R, () => (z++, a())); let y = 0; const b = ST.rng(5), q = lauf(2); q.gym = { top: 'bruno', n: 5, pick: [] }; CL.gymTeam(q, R, () => (y++, b())); assert(y > z); assert.deepEqual(r.gym.team.map(e => e.id), q.gym.team.map(e => e.id)); }
+{ let z = 0; const a = ST.rng(5), r = lauf(0); r.gym = { champ: 'cynthia', n: 6, pick: [] }; CL.gymTeam(r, R, () => (z++, a())); let y = 0; const b = ST.rng(5), q = lauf(2); q.gym = { champ: 'cynthia', n: 6, pick: [] }; CL.gymTeam(q, R, () => (y++, b())); assert(y > z); assert.deepEqual(r.gym.team.map(e => e.id), q.gym.team.map(e => e.id)); }
 // Champion besiegt: Nuzlocke geht weiter und zählt ihn
 { const r = lauf(0); r.team = [{ id: 'k1', level: 9 }]; r.badges = Object.keys(CL.GYMS).slice(0, 8); r.top4 = { who: Object.keys(CL.TOP4).slice(0, 4), won: 4 }; r.gym = { champ: 'cynthia', n: 6, pick: ['k1'] }; CL.afterWin(r, { ko: [] }, () => 0.99); assert.equal(CL.foeItemN(r), 1); }
 console.log(n + ' Teams geprüft, ' + art.size + ' verschiedene Items: ' + [...art].map(k => CL.ITEMS[k].n).join(', '));
