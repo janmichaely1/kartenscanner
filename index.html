@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 666</p>
+    <p class="ver">Version 674</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1131,16 +1131,16 @@ button.mv.on{border-color:var(--acc)}
 /* Kartenwahl: Booster öffnen */
 #clx #clPop .pickTip{text-align:center;font-size:12.5px;margin:-4px 0 6px}
 #clx .pk{position:relative;margin:8px 0;contain:layout;break-inside:avoid}#clx .pk .clCards{margin:0}#clx .scr:has(.pk){overflow:hidden}#clx .scr:has(.pk .gd){position:relative;z-index:4;overflow:visible}
-#clx .pkC{position:relative;display:grid;min-width:0;animation:pkCard .85s calc(.85s + var(--i)*.13s) both}
+#clx .pkC{position:relative;display:grid;min-width:0;animation:pkCard .85s calc(var(--v,.85s) + var(--i)*.13s) both}
 @keyframes pkCard{0%{opacity:0;transform:perspective(700px) translateX(var(--x)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}25%{opacity:1}50%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:linear}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
-#clx .pkBk{position:absolute;inset:0;z-index:3;margin:0;padding:5px;border-radius:7px;background:linear-gradient(135deg,#5aa2f2,#1c3f9c 35%,#0d2468 70%,#3f82dc);box-shadow:0 0 0 1px #050d2b;animation:pkBack .85s calc(.85s + var(--i)*.13s) linear both}
+#clx .pkBk{position:absolute;inset:0;z-index:11;margin:0;padding:5px;border-radius:7px;background:linear-gradient(135deg,#5aa2f2,#1c3f9c 35%,#0d2468 70%,#3f82dc);box-shadow:0 0 0 1px #050d2b;animation:pkBack .85s calc(var(--v,.85s) + var(--i)*.13s) linear both}
 #clx .pkBk>i{display:grid;place-items:center;height:100%;border-radius:4px;background:#0d2468 center/cover;box-shadow:inset 0 0 0 1px #bfe0ff88;overflow:hidden}#clx .pkBk svg{width:86%;height:auto;transform:scaleX(-1)}
 @keyframes pkBack{0%,74.9%{opacity:1}75%,100%{opacity:0;visibility:hidden}}
 /* Lila Karten: langsame Drehung mit leichtem Leuchten */
-#clx .pkC.lila{animation:pkCardL 2s calc(.85s + var(--i)*.13s) both}#clx .pkC.lila>.pkBk{animation:pkBackE 2s calc(.85s + var(--i)*.13s) linear both}
+#clx .pkC.lila{animation:pkCardL 2s calc(var(--v,.85s) + var(--i)*.13s) both}#clx .pkC.lila>.pkBk{animation:pkBackE 2s calc(var(--v,.85s) + var(--i)*.13s) linear both}
 @keyframes pkCardL{0%{opacity:0;transform:perspective(700px) translateX(var(--x)) scale(.35) rotateY(180deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}11%{opacity:1}22%{opacity:1;transform:perspective(700px) scale(1) rotateY(180deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{opacity:1;transform:perspective(700px) scale(1) rotateY(0)}}
 @keyframes pkBackE{0%,60.9%{opacity:1}61%,100%{opacity:0;visibility:hidden}}
-#clx .pkC.lila::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:8px;box-shadow:0 0 9px 3px #c48bff,0 0 24px 8px #9a4dffa0;animation:pkGlimm 2.15s calc(1.15s + var(--i)*.13s) ease-in-out both}
+#clx .pkC.lila::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:8px;box-shadow:0 0 9px 3px #c48bff,0 0 24px 8px #9a4dffa0;animation:pkGlimm 2.15s calc(var(--v,.85s) + .3s + var(--i)*.13s) ease-in-out both}
 @keyframes pkGlimm{0%,100%{opacity:0}50%{opacity:1}}
 #clx .pkP{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:pkIn .32s cubic-bezier(.2,1.5,.4,1) both,pkShake .28s .34s linear,pkOut .28s .92s ease-in forwards}
 #clx .pkP>div{width:min(38%,132px)}#clx .pkP svg{display:block;width:100%;height:auto}#clx .pkT{position:relative;z-index:1;transform-origin:100% 100%;animation:pkTear .34s .62s ease-in forwards}#clx .pkB{margin-top:-1px;filter:drop-shadow(0 6px 10px #000a)}
@@ -1151,7 +1151,7 @@ button.mv.on{border-color:var(--acc)}
 @keyframes pkFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 @keyframes pkOut{to{opacity:0;transform:scale(.8);visibility:hidden}}
 /* Eigene Auftritte: legendär (Lichtsäule, langsame Drehung, Aufschlag) und Animatic (Herzschlag, Wirbel, Sternenregen). --t = Beginn, --c = Farbe */
-#clx .pkC.sp{z-index:5;animation:pkFly .55s calc(.85s + var(--i)*.13s) cubic-bezier(.2,.8,.3,1) both,pkZ 1.45s var(--t) linear}@keyframes pkZ{0%,99%{z-index:9}}
+#clx .pkC.sp{z-index:5;animation:pkFly .55s calc(var(--v,.85s) + var(--i)*.13s) cubic-bezier(.2,.8,.3,1) both,pkZ 1.45s var(--t) linear}@keyframes pkZ{0%,99%{z-index:9}}
 @keyframes pkFly{0%{opacity:0;transform:translateX(var(--x)) scale(.35)}45%{opacity:1}100%{opacity:1;transform:none}}
 #clx .pkF{position:relative;z-index:2;display:grid;min-width:0;animation:pkFlipL 1.3s var(--t) linear both}#clx .sp .pkBk{animation:pkBackL 1.3s var(--t) linear both}
 @keyframes pkFlipL{0%{transform:perspective(700px) scale(1) rotateY(180deg)}8%{transform:perspective(700px) translateX(-2px) scale(1.03) rotateY(180deg)}14%{transform:perspective(700px) translateX(2px) scale(1.05) rotateY(180deg)}20%{transform:perspective(700px) translateX(-2px) scale(1.08) rotateY(180deg)}26%{transform:perspective(700px) translateX(2px) scale(1.11) rotateY(180deg)}34%{transform:perspective(700px) translateY(-7px) scale(1.17) rotateY(180deg)}52%{transform:perspective(700px) translateY(-12px) scale(1.24) rotateY(270deg)}70%{transform:perspective(700px) translateY(-9px) scale(1.24) rotateY(360deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}80%{transform:perspective(700px) scale(.95) rotateY(360deg);animation-timing-function:ease-out}89%{transform:perspective(700px) scale(1.03) rotateY(360deg)}100%{transform:perspective(700px) scale(1) rotateY(360deg)}}
@@ -1175,15 +1175,15 @@ button.mv.on{border-color:var(--acc)}
 #clx .sp.ani .fxP b{width:calc(var(--z)*1.5);height:calc(var(--z)*1.5);background:hsl(var(--h) 100% 72%);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation-delay:calc(var(--t) + .9s)}
 @keyframes pkBit{0%{opacity:0;transform:rotate(var(--a)) translateY(-20px) scale(.3)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.35)) scale(1) rotate(120deg)}}
 /* Goldkarten (gd): Karte fliegt groß in die Mitte und bebt immer stärker, die Rückseite reißt auf, sie wird zu Gold, explodiert (dabei liegt sie plötzlich offen, ohne Drehung: Wunsch von Jan), prahlt kurz und knallt an ihren Platz. --D = Dauer; Knall bei 60 % */
-#clx .pkC.gd{--s:var(--s0)}@media(max-height:520px){#clx .pkC.gd{--s:min(var(--s0),1.25)}}#clx .pkC.gd{animation:pkFly .55s calc(.85s + var(--i)*.13s) cubic-bezier(.2,.8,.3,1) both,pkZ var(--D) var(--t) linear,pkGo var(--D) var(--t) linear forwards}
+#clx .pkC.gd{--s:var(--s0)}@media(max-height:520px){#clx .pkC.gd{--s:min(var(--s0),1.25)}}#clx .pkC.gd{animation:pkFly .55s calc(var(--v,.85s) + var(--i)*.13s) cubic-bezier(.2,.8,.3,1) both,pkZ var(--D) var(--t) linear,pkGo var(--D) var(--t) linear forwards}
 @keyframes pkGo{0%{transform:none;animation-timing-function:cubic-bezier(.3,0,.2,1)}13%{transform:translateX(var(--x)) scale(calc(var(--s)*.86));animation-timing-function:ease-in}56%{transform:translateX(var(--x)) scale(calc(var(--s)*.74));animation-timing-function:cubic-bezier(.1,.9,.3,1)}64%{transform:translateX(var(--x)) scale(calc(var(--s)*1.1))}70%{transform:translateX(var(--x)) scale(var(--s))}86%{transform:translateX(var(--x)) scale(var(--s));animation-timing-function:cubic-bezier(.6,0,1,.6)}94%{transform:scale(.93);animation-timing-function:ease-out}97%{transform:scale(1.04)}100%{transform:none}}
 #clx .sp.gd .pkF{animation:pkFlipG var(--D) var(--t) linear both}#clx .sp.gd .pkBk{animation:pkBackG var(--D) var(--t) linear both}
 @keyframes pkFlipG{0%,11%{transform:perspective(700px) rotateY(180deg)}13%{transform:perspective(700px) rotate(-0.8deg) rotateY(178.6deg)}15%{transform:perspective(700px) rotate(0.9deg) rotateY(181.6deg)}17%{transform:perspective(700px) rotate(-1deg) rotateY(178.2deg)}19%{transform:perspective(700px) rotate(1.2deg) rotateY(182.2deg)}21%{transform:perspective(700px) rotate(-1.3deg) rotateY(177.7deg)}23%{transform:perspective(700px) rotate(1.5deg) rotateY(182.7deg)}25%{transform:perspective(700px) rotate(-1.7deg) rotateY(176.9deg)}27%{transform:perspective(700px) rotate(1.9deg) rotateY(183.4deg)}29%{transform:perspective(700px) rotate(-2.1deg) rotateY(176.2deg)}31%{transform:perspective(700px) rotate(2.3deg) rotateY(184.1deg)}33%{transform:perspective(700px) rotate(-2.6deg) rotateY(175.3deg)}35%{transform:perspective(700px) rotate(2.8deg) rotateY(185deg)}37%{transform:perspective(700px) rotate(-3deg) rotateY(174.6deg)}39%{transform:perspective(700px) rotate(3.3deg) rotateY(185.9deg)}41%{transform:perspective(700px) rotate(-3.5deg) rotateY(173.7deg)}43%{transform:perspective(700px) rotate(3.8deg) rotateY(186.8deg)}45%{transform:perspective(700px) rotate(-4deg) rotateY(172.8deg)}47%{transform:perspective(700px) rotate(4.3deg) rotateY(187.7deg)}49%{transform:perspective(700px) rotate(-4.6deg) rotateY(171.7deg)}51%{transform:perspective(700px) rotate(4.9deg) rotateY(188.8deg)}53%{transform:perspective(700px) rotate(-5.1deg) rotateY(170.8deg)}55%{transform:perspective(700px) rotate(5.4deg) rotateY(189.7deg)}57%{transform:perspective(700px) rotate(-5.7deg) rotateY(169.7deg)}59%{transform:perspective(700px) rotate(6deg) rotateY(190.8deg)}61%{transform:perspective(700px) rotateY(180deg)}61.01%{transform:perspective(700px) rotateY(360deg);animation-timing-function:ease-out}67%{transform:perspective(700px) rotateY(374deg);animation-timing-function:ease-in-out}77%{transform:perspective(700px) rotateY(347deg);animation-timing-function:ease-in-out}86%,100%{transform:perspective(700px) rotateY(360deg)}}
 @keyframes pkBackG{0%,54%{opacity:1}54.1%,100%{opacity:0;visibility:hidden}}
-#clx .fxC{inset:0;z-index:4;animation:pkRissG var(--D) var(--t) linear both}#clx .fx svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:bevel}
+#clx .fxC{inset:0;z-index:12;animation:pkRissG var(--D) var(--t) linear both}#clx .fx svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:bevel}
 #clx .fxC path{stroke:#fff6cf;stroke-width:2.6;stroke-dasharray:1;animation:pkReiss .62s calc(var(--t) + .42s) cubic-bezier(.5,0,.6,1) both}#clx .fx g path{stroke:#ffa61e90;stroke-width:7}#clx .fxC path:nth-last-child(-n+2){animation-delay:calc(var(--t) + .72s);animation-duration:.4s}
 @keyframes pkRissG{0%,10%{opacity:0}11%,54%{opacity:1}55%,100%{opacity:0}}@keyframes pkReiss{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
-#clx .fxG{inset:-3px;z-index:5;border-radius:8px;background:linear-gradient(115deg,#ffb300,#fff7cf 28%,#ffc93a 45%,#fffdf0 58%,#ffb300 78%,#fff0a8);box-shadow:0 0 14px 5px #ffd35a;animation:pkGuss var(--D) var(--t) linear both}
+#clx .fxG{inset:-3px;z-index:13;border-radius:8px;background:linear-gradient(115deg,#ffb300,#fff7cf 28%,#ffc93a 45%,#fffdf0 58%,#ffb300 78%,#fff0a8);box-shadow:0 0 14px 5px #ffd35a;animation:pkGuss var(--D) var(--t) linear both}
 @keyframes pkGuss{0%,37%{opacity:0}53%,61%{opacity:1}67%,100%{opacity:0}}
 #clx .gd .fxR{animation:pkRaysG var(--D) var(--t) linear both}
 @keyframes pkRaysG{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}30%{opacity:.45;transform:translate(-50%,-50%) scale(.42) rotate(20deg)}56%{opacity:.8;transform:translate(-50%,-50%) scale(.5) rotate(170deg);animation-timing-function:cubic-bezier(.1,.9,.4,1)}66%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(200deg)}86%{opacity:.9;transform:translate(-50%,-50%) scale(1.1) rotate(232deg)}94%,100%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(245deg)}}
@@ -1280,6 +1280,15 @@ button.mv.on{border-color:var(--acc)}
 .tipP{position:fixed;z-index:9999;max-width:calc(100vw - 16px);padding:7px 13px;border-radius:12px;background:#0b0f22;border:1.5px solid #ecc665;color:#fff;font:700 15px/1.25 Archivo,system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 18px #000a;animation:tipP 1.6s both}
 @keyframes tipP{0%{opacity:0;transform:translateY(5px)}10%,82%{opacity:1;transform:none}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.tipP{animation:none}}
+/* Antippbare Effekte (effekte.js): feiner gepunkteter Strich, sonst wie der Text. Das Polster vergrößert nur die Fläche zum Antippen */
+.eff{display:inline;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted 1px;text-decoration-color:color-mix(in srgb,currentColor 65%,transparent);text-underline-offset:3px;padding:5px 2px;margin:0 -2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.eff:focus-visible{outline:2px solid #e6bd62;outline-offset:-2px;border-radius:4px}
+.effP{position:fixed;z-index:9999;box-sizing:border-box;width:max-content;max-width:min(250px,calc(100vw - 16px));padding:8px 12px 9px;border-radius:4px;background:#120f0c;border:1px solid #8d7444;border-top:2px solid var(--c);color:#ddd3bd;box-shadow:0 8px 24px #000c;font:500 13px/1.4 Archivo,system-ui,sans-serif;text-align:left;animation:effP .14s ease-out}
+.effP::after{content:"";position:absolute;left:var(--x);bottom:-6px;width:9px;height:9px;margin-left:-5px;background:#120f0c;border:solid #8d7444;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.effP.unten::after{bottom:auto;top:-6.5px;border-color:var(--c);border-width:2px 0 0 2px}
+.effP b{display:block;color:var(--c);font-weight:700;font-size:14px;margin-bottom:1px}.effP p{margin:0}
+@keyframes effP{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.effP{animation:none}}
 #clx .oCase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;border-radius:10px;border:2px solid #7d2234;background:radial-gradient(circle at 50% 20%,#4c101e,#230710);box-shadow:inset 0 2px 10px #000a}
 #clx .oSl{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#1605098c;box-shadow:inset 0 2px 5px #000c,0 1px 0 #ffffff1a}#clx #clSheet .oSl .bdg{width:80%;height:80%}
 #clx .oTxt{text-align:center;text-wrap:balance;margin:8px 0 2px}#clx .oTop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -1519,7 +1528,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="recog.js?v=10"></script>
 <script src="shared.js?v=6"></script>
 <script src="orden.js?v=7"></script>
-<script src="fit.js?v=17"></script>
+<script src="fit.js?v=18"></script>
 <script src="typen.js?v=1"></script>
 <script src="arenas.js?v=664"></script>
 <script src="alter.js?v=1"></script>
@@ -1544,19 +1553,22 @@ button.mv.on{border-color:var(--acc)}
 <script src="fokus.js?v=3"></script>
 <script src="legende.js?v=2"></script>
 <script src="feuer.js?v=661"></script>
-<script src="attack-fx.js?v=661"></script>
-<script src="attack-fx2.js?v=661"></script>
-<script src="battle.js?v=662"></script>
+<script src="pflanzen.js?v=673"></script>
+<script src="attack-fx.js?v=673"></script>
+<script src="attack-fx2.js?v=673"></script>
+<script src="attack-fx3.js?v=666"></script>
+<script src="battle.js?v=673"></script>
+<script src="effekte.js?v=667"></script>
 <script src="evo.js?v=644"></script>
 <script src="turnier.js?v=2"></script>
 <script src="clart.js?v=620"></script>
 <script src="rad.js?v=507"></script>
 <script src="evfx.js?v=552"></script>
-<script src="jackpot.js?v=666"></script>
+<script src="jackpot.js?v=674"></script>
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=642"></script>
-<script src="skilltree-ui.js?v=666"></script>
-<script src="cardlocke.js?v=663"></script>
+<script src="skilltree-ui.js?v=674"></script>
+<script src="cardlocke.js?v=670"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
@@ -1567,6 +1579,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=666"></script>
+<script src="app.js?v=674"></script>
 </body>
 </html>
