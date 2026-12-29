@@ -262,6 +262,11 @@
     Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
       obst: [[32, 158], [184, 158], [32, 266], [184, 266]].map(([x, y], v) => o(x, y, 7, baum ? 'sbaum' : 'sdeko', 25, { fix: true, v, ...(baum ? { topple: true } : {}) })),
       tags: 'Stadion der Top 4', feat: ['Das Stadion der Top 4. Hier kämpfst du nur gegen sie.', boden, was + ' lassen sich zerstören und stehen im nächsten Kampf wieder.', ...(fin ? ['Sind alle vier zerstört: ' + fin[1] + '.'] : [])] } }); }
+  // Champion-Stadion (Wunsch von Jan): größer und epischer als die Stadien der Top 4, nur für den Kampf gegen den Champion. Je Champion (liga.js) eigene Farben. Grafik: arena-champion.js
+  const CHAMPION = { cynthia: 'Nachtblauer Boden mit goldenem Strahlenstern, ringsum fließt blaues Licht.', delion: 'Purpurroter Boden mit goldenem Strahlenstern, ringsum fließt glühendes Licht.' };
+  const rund = (cx, cy, a, b, r) => ({ p: [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].flatMap(([u, v, w]) => [0, 18, 36, 54, 72, 90].map(q => { const z = (w + q) * Math.PI / 180; return [cx + u * (a - r) + Math.cos(z) * r, cy + v * (b - r) + Math.sin(z) * r].map(n => Math.round(n * 10) / 10); })) });
+  for (const k in CHAMPION) Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n: 'Champion-Stadion', em: '👑', hd: true, stadion: k, champion: true, fall: false, view: { x: -78, y: -60, w: 372, h: 496 }, feet: rund(108, 212, 124, 136, 50),
+    obst: [[32, 158], [184, 158], [32, 266], [184, 266]].map(([x, y], v) => o(x, y, 7, 'cdeko', 25, { fix: true, v })), tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], 'Die vier Säulen lassen sich zerstören und stehen im nächsten Kampf wieder.'] } });
   // Wo die vier Gegenstände im Stadion stehen (Wunsch von Jan): jedes Mal woanders, aber immer als Quadrat oder Raute und nicht weit auseinander. Dieselbe Zahl = dieselben Plätze, damit sie vor und im Kampf gleich stehen
   function aufstellung(zahl) {
     let q = (zahl >>> 0) || 1; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1003,6 +1008,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
