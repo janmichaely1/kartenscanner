@@ -834,6 +834,10 @@ button.mv.on{border-color:var(--acc)}
 #clx .evSwap{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);align-items:center;gap:8px;margin:4px 0}#clx .evSwap>span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;height:100%;border:1px solid #6b5a3a;background:rgba(12,10,8,.72);text-align:center;font:500 13px/1.25 Archivo,system-ui,sans-serif;color:#e5dcc6}#clx .evSwap>.neu{border-color:var(--ec)}#clx .evSwap>span svg{width:40px;height:40px}#clx .evSwap b{color:#fff;font-size:15px}#clx .evSwap small{font-size:12px}#clx .evSwap i svg{width:26px;height:26px;display:block}
 #clx .evShelf{display:grid;gap:6px}#clx #clPop .evShelf button{display:flex;align-items:center;gap:12px;height:auto;min-height:62px;padding:7px 12px;text-align:left;background:rgba(24,8,8,.78);border-color:#a03a38}
 #clx .evShelf svg{flex:none;width:44px;height:44px;filter:drop-shadow(0 3px 3px #000a)}#clx .evShelf button>span{min-width:0;display:flex;flex-direction:column;gap:2px;font:500 13px/1.3 Archivo,system-ui,sans-serif;color:#e5dcc6;overflow-wrap:break-word}#clx .evShelf b{font:700 16px/1.2 Archivo,system-ui,sans-serif;color:#fff}
+/* Großes Pokémon-Center: 6 Items, 2 Reihen mit je 3 untereinander. Schrift so klein, dass kein Itemname im Wort bricht (geprüft ab 320 px) */
+#clx .evShelf.gross{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr);grid-auto-flow:column}#clx #clPop .evShelf.gross button{min-width:0;min-height:52px;gap:6px;padding:5px 6px}#clx .evShelf.gross svg{width:25px;height:25px}
+#clx .evShelf.gross:not(:has(button:nth-child(5))){grid-template-rows:repeat(2,1fr)}/* nur noch 4 Items: 2 und 2 */
+#clx .evShelf.gross button>span{gap:1px;font-size:10.5px;line-height:1.2}#clx .evShelf.gross b{font-size:11px;line-height:1.15;letter-spacing:-.01em}#clx .evShelf.gross em{font-size:9.5px}
 #clx .evMoves{display:grid;gap:6px}
 /* Traineritem (v307): zwei gleich große Hälften, jede ist der Knopf. Licht und 3D-Item zeichnet evfx.js in #evFx, ohne WebGL steht das Symbol da */
 #clx .evx[data-ev="boost"],#clx.wide .evx.evx[data-ev="boost"]{grid-template:minmax(0,1fr)/minmax(0,1fr);gap:0;padding:0}
@@ -1470,7 +1474,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="arenas.js?v=639"></script>
 <script src="alter.js?v=1"></script>
-<script src="skills.js?v=634"></script>
+<script src="skills.js?v=642"></script>
 <script src="arena-hd.js?v=11"></script>
 <script src="arena-hd2.js?v=5"></script>
 <script src="arena-hd3.js?v=11"></script>
@@ -1495,16 +1499,16 @@ button.mv.on{border-color:var(--acc)}
 <script src="evfx.js?v=552"></script>
 <script src="jackpot.js?v=506"></script>
 <script src="liga.js?v=552"></script>
-<script src="skilltree.js?v=634"></script>
-<script src="skilltree-ui.js?v=634"></script>
-<script src="cardlocke.js?v=639"></script>
+<script src="skilltree.js?v=642"></script>
+<script src="skilltree-ui.js?v=642"></script>
+<script src="cardlocke.js?v=642"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=639"></script>
+<script src="ki.js?v=642"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
