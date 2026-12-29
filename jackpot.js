@@ -6,7 +6,7 @@
    Teilchen malt ein 2D-Canvas aus fertigen kleinen Bildern, alles andere bewegt sich nur per transform und opacity. */
 (function (root) {
   'use strict';
-  const KICK = 520, HOLD = 3750, BACK = 380; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten
+  const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree
   const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600 };
   const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'] };
   let el = null, cv = null, g = null, raf = 0, W = 0, H = 0, dpr = 1, L = [], rings = [], bolts = [], streams = [], last = 0, T = [], run = 0, o = null, ends = 0, slow = 0;
@@ -130,6 +130,7 @@
     const nurEn = ['item', 'pack', 'energy', 'tree', 'gold'].includes(o.k);
     if (!bad && o.k !== 'dmg') at(B, () => stream(1.9, 30, () => { const en = nurEn || R() < .5; add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .2, z: en ? 24 + R() * 18 : 9 + R() * 11, e: 2.1, solid: true, flip: en && R() < .5 ? 0 : 4 + R() * 6, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: en ? energie() : pic('conf', pick(C)) }); }));
     at(B + 60, () => el.classList.add('txt'));
+    if (o.k === 'tree') { at(TREE, () => stop()); ends = performance.now() + TREE; return TREE; }
     at(HOLD, () => finish(n, bad ? null : to0, K));
     ends = performance.now() + HOLD + BACK; return HOLD + BACK;
   }

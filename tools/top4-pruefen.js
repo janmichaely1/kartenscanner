@@ -1,4 +1,4 @@
-// Prüft die Teams der Top 4 vor und nach dem ersten Champion (v673): node tools/top4-pruefen.js
+// Prüft die Teams der Top 4 vor und nach dem ersten Champion (v675): node tools/top4-pruefen.js
 const B = require('../battle.js'), CL = require('../cardlocke.js'), OR = require('../orden.js'), ST = require('../skilltree.js'), TY = require('../typen.js');
 let n = 0, bad = 0; const ok = (x, t) => { n++; if (!x) { bad++; if (bad < 20) console.log('FEHLER ' + t); } };
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless', 'Dragon', 'Fairy'];
