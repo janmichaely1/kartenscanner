@@ -27,12 +27,12 @@
     ...L('Water', {
       W1: ['Verlangsamt öfter (40 statt 33 %)'], W2: ['Rückstoß und Sog sind 25 % stärker'], W3: ['Kann nicht verbrannt werden'], W4: ['+10 % Schaden gegen Verlangsamte oder Eingefrorene'], W5: ['Regenmacher: Kämpfe beginnen zu 20 % mit Regen'], W6: ['Strahlen und Wellen sind 15 % breiter'],
       W7: ['Jede 4. Attacke verlangsamt alle Gegner für 2 s'], W8: ['Treffer auf Verlangsamte frieren zu 10 % für 1 s ein'], W9: ['Aquaknarre und Hydrokanone prallen auf einen zweiten Gegner ab', 'Aquaknarre, Hydrokanone'],
-      Wa: ['Hydropumpe: +20 % Schaden je Gegner, den sie durchschlägt', 'Hydropumpe'], Wb: ['Surfer startet mit 2 Aufladungen', 'Surfer'], Wc: ['Krabbhammer trifft alle Gegner ringsum mit 60 % Schaden', 'Krabbhammer'], Wd: ['Hagelschauer: 6 Einschläge mehr, und er folgt den Gegnern', 'Hagelschauer'],
-      We: ['Siedewasser: Wasser-Attacken verbrennen Gegner zu 33 %', '', 2] }),
+      Wa: ['Hydropumpe: +20 % Schaden je Gegner, den sie durchschlägt', 'Hydropumpe'], Wb: ['Surfer startet mit 2 Aufladungen', 'Surfer'], Wc: ['Krabbhammer trifft alle Gegner ringsum mit 60 % Schaden', 'Krabbhammer'], Wd: ['Hagelschauer: 3 Einschläge mehr, und er folgt den Gegnern', 'Hagelschauer'],
+      We: ['Siedewasser: Wasser-Attacken verbrennen Gegner zu 33 % für 3 s', '', 2] }),
     ...L('Grass', {
       P1: ['Heilt sich stärker (15 statt 10 % des Schadens)'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer nehmen 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
       P7: ['Zu viel Heilung wird zum Schild (bis 25 % KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % KP pro Sekunde und heilen dich'],
-      Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin nehmen von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 3 Fallen auf einmal', 'Dornensaat'] }),
+      Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin nehmen von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'] }),
     ...L('Lightning', {
       E1: ['Lähmt öfter (40 statt 33 %)'], E2: ['Lähmung hält 7 statt 5 s'], E3: ['In den ersten 3 s des Kampfes 30 % schneller'], E4: ['+10 % Schaden gegen Gelähmte'], E5: ['Nahkämpfer werden zu 25 % gelähmt'], E6: ['Jede Elektro-Attacke im Ring: −0,2 s Abklingzeit auf deine Elektro-Attacken'],
       E7: ['+10 % Volltrefferchance gegen Gelähmte'], E8: ['Jedes K.o. löst einen Kettenblitz aus'], E9: ['Kettenblitz kann zu getroffenen Gegnern zurückspringen', 'Kettenblitz'],
@@ -52,20 +52,20 @@
     ...L('Metal', {
       M1: ['Stahlpanzer senkt den Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe laufen 25 % langsamer'], M6: ['Volltreffer geben Stahlpanzer'],
       M7: ['+20 % Volltrefferchance mit Stahlpanzer'], M8: ['Fällt es zum ersten Mal unter 20 % KP: 3 s Stahlpanzer'], M9: ['Splitterpanzer: Endet ein Schild, fliegen Splitter (60 % Schaden ringsum)'],
-      Ma: ['Schwertregen: 3 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'] }),
+      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'] }),
     ...L('Dragon', {
       R1: ['+8 % Volltrefferchance mit Drachen-Attacken'], R2: ['Drachenhaut: −15 % erlittener Schaden über 70 % KP'], R3: ['Nach jedem K.o.: Temposchub'], R4: ['Letzter Drache: +25 % Schaden, wenn es allein im Ring steht'], R5: ['+15 % Schaden gegen Gegner über 70 % KP'], R6: ['Nach einem K.o. haben Gegner in der Nähe 1 s Angst'],
       R7: ['Drachentanz: Jede Drachen-Attacke gibt +2 % Tempo und +2 % Schaden'], R8: ['Draco Meteor hat einen Einschlag mehr', 'Draco Meteor'], R9: ['Drachenwut: Fällt ein Teamkollege, +15 % Schaden und −10 % Abklingzeit (stapelbar)'],
       Ra: ['Drachenstoß: +10 % Schaden je getroffenem Gegner und schleudert weg', 'Drachenstoß'], Rb: ['Drachenpuls: Von jedem Getroffenen geht ein Puls mit 30 % Schaden aus', 'Drachenpuls'], Rc: ['Drachenbrüllen stärkt dein ganzes Team, 5 s lang', 'Drachenbrüllen'], Rd: ['Schuppenfalle explodiert und trifft alle Gegner ringsum', 'Schuppenfalle'] }),
     ...L('Colorless', {
       C1: ['Farblos-Attacken lösen zu 5 % noch einmal aus'], C2: ['+50 % Erfahrung'], C3: ['+20 % Schaden mit Attacken anderer Typen'], C4: ['Anpassung: Nach einem Treffer 5 s lang −15 % Schaden durch diesen Typ'], C5: ['+30 % Schaden gegen die eigene Schwäche'], C6: ['+1 KP je Farblos-Pokémon im Team, alle 10 Stufen'],
-      C7: ['Farblos-Attacken starten mit 2 Aufladungen'], C8: ['+3 % Schaden und KP je anderem begonnenen Zweig'], C9: ['Wirbelwind und Orkanfedern sind 35 % größer und heben Gegner zu 40 % für 1 s hoch', 'Wirbelwind, Orkanfedern'],
+      C7: ['Farblose Nahkampf- und Dash-Attacken starten mit 2 Aufladungen'], C8: ['+3 % Schaden und KP je anderem begonnenen Zweig'], C9: ['Wirbelwind und Orkanfedern sind 35 % größer und heben Gegner zu 40 % für 1 s hoch', 'Wirbelwind, Orkanfedern'],
       Ca: ['Lähmblick ist 50 % größer, Gelähmte bekommen +0,5 s Abklingzeit', 'Lähmblick'], Cb: ['Schallwelle: Eine zweite Welle folgt mit 60 % Schaden', 'Schallwelle'], Cc: ['Riesenstampfer betäubt alle Getroffenen 1 s', 'Riesenstampfer'], Cd: ['Kratzfurie trifft 5- bis 8-mal', 'Kratzfurie'],
       Ce: ['Riesiger Bauchplatscher: Auf den Aufprall folgt zu 33 % ein Erdbeben', 'Bauchplatscher', 2] }),
     ...L('Fairy', {
       A1: ['Heilt sich stärker (7 statt 5 % KP je Treffer)'], A2: ['Heilende Attacken heilen 20 % mehr'], A3: ['Heilung geht immer an dein Pokémon mit den wenigsten KP'], A4: ['Feenlicht: Wer geheilt wird, macht 3 s lang +10 % Schaden'], A5: ['Nahkämpfer werden zu 20 % verwirrt'], A6: ['Eigene Flächen und Zonen entfernen gegnerische zu 50 %'],
       A7: ['Zu Kampfbeginn: Projektilschild für einen Verbündeten'], A8: ['Alle 5 s: heilt alle deine Pokémon um 1 % KP je Fee und entfernt Zustände'], A9: ['Überfließende Heilung trifft den nächsten Gegner'],
-      Aa: ['Sternenregen: 2 Einschläge mehr, die sich einen Gegner suchen', 'Sternenregen'], Ab: ['Feenstaub bleibt 3 s liegen, Gegner darin nehmen 15 % mehr Schaden', 'Feenstaub'], Ac: ['Herzschuss fliegt durch bis zu 3 Gegner', 'Herzschuss'], Ad: ['Mondsegen heilt dein ganzes Team um 8 % KP, wenn er trifft', 'Mondsegen'] })
+      Aa: ['Sternenregen: Dein Team darin bekommt +50 statt +25 % Volltrefferchance', 'Sternenregen'], Ab: ['Feenstaub bleibt 3 s liegen, Gegner darin nehmen 15 % mehr Schaden', 'Feenstaub'], Ac: ['Herzschuss fliegt durch bis zu 3 Gegner', 'Herzschuss'], Ad: ['Mondsegen heilt dein ganzes Team um 8 % KP, wenn er trifft', 'Mondsegen'] })
   };
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
@@ -94,21 +94,21 @@
     if (q('Fc') && N === 'Hitzewelle') d.echo = { n: 1, gap: 0.35, r: 1.5, m: 0.5 }; if (q('Fd') && N === 'Glutfalle') d.sx = 'teppich';
     if (q('W2')) { if (d.knock) d.knock *= 1.25; if (d.pull) d.pull *= 1.25; if (d.final && d.final.knock) d.final = { ...d.final, knock: d.final.knock * 1.25 }; }
     if (q('W6') && d.arch === 'beam') d.w *= 1.15; if (q('W9') && (N === 'Aquaknarre' || N === 'Hydrokanone')) d.sx = 'prall';
-    if (q('Wa') && N === 'Hydropumpe') d.pileUp = 0.2; if (q('Wb') && N === 'Surfer') d.startN = 2; if (q('Wc') && N === 'Krabbhammer') d.sx = 'krabbe'; if (q('Wd') && N === 'Hagelschauer') { d.cnt += 6; d.hunt = true; }
+    if (q('Wa') && N === 'Hydropumpe') d.pileUp = 0.2; if (q('Wb') && N === 'Surfer') d.startN = 2; if (q('Wc') && N === 'Krabbhammer') d.sx = 'krabbe'; if (q('Wd') && N === 'Hagelschauer') { d.cnt += 3; d.hunt = true; }
     if (q('P2')) { if (typeof d.root === 'number') d.root *= 1.25; else if (d.root) d.rootT = 0.75; } if (q('P6') && zone) longer(1);
-    if (q('Pa') && N === 'Riesenblüte') d.sx = 'bloom'; if (q('Pb') && N === 'Käfergebrumm') d.cdPlus = 1.5; if (q('Pc') && N === 'Silberhauch') d.sx = 'dust'; if (q('Pd') && N === 'Dornensaat') d.three = true;
+    if (q('Pa') && N === 'Riesenblüte') d.sx = 'bloom'; if (q('Pb') && N === 'Käfergebrumm') d.cdPlus = 1.5; if (q('Pc') && N === 'Silberhauch') d.sx = 'dust'; if (q('Pd') && N === 'Dornensaat') d.zwei = true;
     if (q('E9') && N === 'Kettenblitz') d.zurueck = true; if (q('Ea') && N === 'Donnerwelle') d.sx = 'ueber'; if (q('Eb') && N === 'Lähmfeld') d.vsPara = 1.5; if (q('Ec') && N === 'Gewittersturm') d.tick *= 0.75; if (q('Ed') && N === 'Spannungsfalle') d.sx = 'kurz';
     if (q('Y2')) { if (d.floatFor) d.floatFor *= 1.25; if (d.levitate) d.levitate *= 1.25; }
     if (q('Ya') && N === 'Psystrahl') d.prism = 0.4; if (q('Yb') && N === 'Gedankenwelle') { d.typeP = 1; d.r = R(d.r, 1.25); } if (q('Yc') && N === 'Schwebebann') d.slamR = 45; if (q('Yd') && N === 'Barriere') d.bubMir = true;
     if (q('K1') && k === 'fighting' && d.knock > 0) d.knock *= 1.4 / 1.3; if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
     if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 };
-    if (q('Ma') && N === 'Schwertregen') { d.cnt += 3; d.seek = 3; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
+    if (q('Ma') && N === 'Schwertregen') { d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
-    if (q('C7') && k === 'normal' && d.arch !== 'hand') d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
+    if (q('C7') && k === 'normal' && melee(d)) d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
     if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8]; if (q('Ce') && N === 'Bauchplatscher') d.sx = 'beben';
     if (q('A2')) for (const f of ['heal', 'healPer', 'allyHeal', 'teamHeal']) if (d[f]) d[f] *= 1.2;
-    if (q('Aa') && N === 'Sternenregen') { d.cnt += 2; d.seek = 2; } if (q('Ab') && N === 'Feenstaub') d.glitz = true; if (q('Ac') && N === 'Herzschuss') d.sx = 'herz'; if (q('Ad') && N === 'Mondsegen') d.moon = 0.08;
+    if (q('Aa') && N === 'Sternenregen') d.starLuck *= 2; if (q('Ab') && N === 'Feenstaub') d.glitz = true; if (q('Ac') && N === 'Herzschuss') d.sx = 'herz'; if (q('Ad') && N === 'Mondsegen') d.moon = 0.08;
     return d;
   }
 
@@ -207,7 +207,7 @@
         }
         if (!s || o.xs) return;
         if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 4.05, next: on ? b.seed.next : t + 1 }; }
-        if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && this.rnd() < 0.33) this.burnUp(b, a); // Siedewasser: gewürfelt wie die Typ-Effekte, je Treffer
+        if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && !(b.st.burn && b.st.burn.until > t) && this.rnd() < 0.33) this.burnUp(b, a, true); // Siedewasser: gewürfelt je Treffer. Brennt 3 s, weitere Treffer verlängern nicht (v591)
         if (s.W8 && b.alive && (b.st.slow > t) && this.once(a, 'w8x', b) && this.rnd() < 0.1) this.iceUp(b, 1);
         if (s.Y9 && k === 'psychic' && b.alive && this.once(a, 'y9x', b) && this.rnd() < 0.3) this.pending.push({ sk: 'hall', at: t + 5, a, b, dmg: d * 0.5, def: { n: 'Nachhall', k: 'psychic', tier: 2, arch: 'echo', typeP: 0 } });
         if (s.M6 && D.vt) this.skSteel(a); if (D.first) stun(this, b, 1.5);

@@ -119,7 +119,7 @@
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
-      { n: 'Eisenschweif', arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
+      { n: 'Eisenschweif', cdAdd: 0.4, arch: 'melee', range: 34, mult: 1.0, knock: 20, vis: 'swing', selfShield: 3 },
       { n: 'Klingenwirbel', arch: 'zone', self: true, attach: true, r: 24, dur: Infinity, tick: 0.4, blades: 4, bladeCut: 0.1, bladeSpd: 0.1, mult: 0.6, delay: 0.1, vis: 'zBlades', cdFix: 3.1 }, // v163: Klingen kreisen, jeder Treffer (60 %, bis v331 70 %) verbraucht eine; solange welche kreisen −10 % erlittener Schaden (vorher 15 %) und 10 % schneller; Abklingzeit (fest 2 s) startet erst nach der letzten Klinge
       { n: 'Schwertregen', cdFix: 3.92, full: 0.25, fullEach: true, arch: 'multi', range: 90, r: 31.8, cnt: 9, sr: 14.55, gap: 0.125, fall: 0.3, delay: 0.3, mult: 0.6, knock: 6, drop: 'sword', vis: 'sparks' },
       { n: 'Titanhammer', quake: true, arch: 'aoe', range: 90, r: 34, delay: 1.75, mult: 1.5, knock: 26, from: 'sky', fall: 'hammer', vis: 'hammerHit', shake: 0.5, flash: true, boulder: 2.5, rest: 'hammer' }
@@ -234,7 +234,7 @@
       { n: 'Fürsorge', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdMul: 0.78 },
       { n: 'Schutzschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.21 },
       { n: 'Lähmblick', arch: 'aoe', range: 90, r: 22, delay: 0.5, mult: 0.49, para: 0.7, from: 'proj', vis: 'sound' },
-      { n: 'Überschallknall', arch: 'boom', self: true, r: 50, delay: 0.5, waves: 3, lastR: 2, gap: 0.4, grow: 0.45, mult: 0.35, knock: 40, from: 'self', vis: 'sound', cdFix: 8.2 }, // v342 (ersetzt Krawall): 3 Schallringe laufen nacheinander nach außen und treffen, wenn sie den Gegner erreichen; nur der letzte stößt weg
+      { n: 'Überschallknall', arch: 'boom', self: true, r: 50, delay: 0.5, waves: 3, lastR: 2, gap: 0.4, grow: 0.45, mult: 0.35, knock: 40, from: 'self', vis: 'sound', cdFix: 8.61 }, // v342 (ersetzt Krawall): 3 Schallringe laufen nacheinander nach außen und treffen, wenn sie den Gegner erreichen; nur der letzte stößt weg
       { n: 'Riesenstampfer', quake: true, arch: 'aoe', range: 70, r: 34, delay: 1.0, mult: 1.21, knock: 28, from: 'leap', leap: true, vis: 'quake', shake: 0.5, flash: true, cdMul: 1.5 }
     ],
     fairy: [
@@ -281,7 +281,7 @@
     blaze: { k: 'fire', n: 'Lodern', arch: 'blaze', range: 200, delay: 0.5, burst: 1.4, from: 'self', r: 22, vis: 'blazeBig', cdFix: 8.2, noRays: true, shake: 0.4, flash: true }, // v154: keine Lichtstreifen über die Arena, +1 s Abklingzeit, Flamme an jedem Gegner · v133: verbrennt alle Gegner; schon Verbrannte erleiden 250 % und verlieren die Verbrennung (Auslodern)
     phoenix: { k: 'fire', n: 'Phönixsturz', arch: 'aoe', range: 100, r: 26, delay: 0.9, mult: 1.1, knock: 22, from: 'sky', fall: 'phoenix', vis: 'boom', shake: 0.3, cdMul: 1.25 },
     // v304: 3 Wasserbälle nacheinander, vor jedem 0,5 s aufladen; jeder platzt am ersten Gegner oder Gegenstand (touch: Größe des Balls = 66 % vom Spukball)
-    hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'sphere', salvo: 3, water: true, touch: 10, range: 200, r: 10.9, delay: 1, reload: 0.5, speed: 170, mult: 0.7, flat: true, knock: 12, vis: 'waterPop', shake: 0.12, cdFix: 7 },
+    hydroCannon: { k: 'water', n: 'Hydrokanone', arch: 'sphere', salvo: 3, water: true, touch: 10, range: 200, r: 10.9, delay: 1, reload: 0.5, speed: 170, mult: 0.7, flat: true, knock: 12, vis: 'waterPop', shake: 0.12, cdFix: 7.35 },
     tentacle: { k: 'water', n: 'Tentakelgriff', cdFix: 3.6, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 0.9, knock: 0, root: 2, from: 'ground', vis: 'tentacles' },
     bloom: { k: 'grass', n: 'Riesenblüte', arch: 'aoe', self: true, r: 34, delay: 0.5, mult: 0.85, knock: 0, healPer: 0.04, from: 'self', vis: 'bloom', cdFix: 4 },
     woodHammer: { k: 'grass', n: 'Holzhammer', arch: 'aoe', range: 50, front: 15, r: 39, delay: 1.0, mult: 1.5, knock: 26, from: 'wood', vis: 'woodSlam', shake: 0.45, cdFix: 7.8 }, // v373: schlägt 15 px vor sich auf den Boden (front), 50 % größer, 150 %
@@ -347,7 +347,7 @@
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', cdFix: 3.96, arch: 'dashline', range: 110, len: 113, w: 13, delay: 0.35, mult: 0.9, knock: 16, vis: 'ramDash', selfShield: 2 }, // v338: Reichweite 110 (vorher 75, Strecke wächst mit), nach einem Treffer 2 s −30 % erlittener Schaden
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.4, full: 0.175, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 8, vis: 'triSlash' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.67, full: 0.175, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 8, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', cdFix: 3.6, arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
@@ -564,7 +564,7 @@
     if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
     if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
     if (d.ready) out.push('Zu Beginn des Kampfes sofort bereit');
-    if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen: legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander');
+    if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen' + (d.arch === 'trap' ? ': legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander' : ''));
     if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : d.ward ? 'je Zapfen ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
     if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
@@ -796,8 +796,8 @@
     luckyegg: { n: 'Glücks-Ei', d: '+1 Erfahrung je K.o.' },
     helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, nehmen 10 % ihres Schadens selbst' },
     heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
-    scope: { n: 'Fernglas', d: '+20 Reichweite' },
-    barb: { n: 'Giftstich', d: 'Treffer mit Schaden: 50 % Chance auf 1 Gift beim Gegner' },
+    scope: { n: 'Fernglas', d: '+20 Reichweite für Geschosse, Kugeln und Strahlen' },
+    barb: { n: 'Giftstich', d: 'Treffer mit Schaden: 50 % Chance auf 1 Gift beim Gegner, bei Flächen und Zonen 25 %' },
     cloak: { n: 'Düsterumhang', d: '10 % Chance, Angriffen auszuweichen' },
     metronome: { n: 'Metronom', d: '+5 % Schaden je eingesetzter Attacke, bis der Kampf endet' },
     lens: { n: 'Scope-Linse', d: '5 % Chance auf einen Volltreffer, bei Strahl-Attacken 10 %' },
@@ -820,7 +820,7 @@
     vest: { n: 'Offensivweste', d: '−25 % Schaden durch Geschosse, Kugeln und Strahlen' },
     shell: { n: 'Seegesang', d: 'Heilt den Träger um 5 % des Schadens, den er verursacht' }
   };
-  const POISON_P = 0.5, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
+  const POISON_P = 0.5, POISON_AREA = 0.25, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
   const isBeam = d => d.arch === 'beam' || /strahl/i.test(d.n || ''); // Scope-Linse: Form Strahl und alles, was „strahl“ heißt (Solarstrahl)
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
@@ -853,7 +853,7 @@
   function scoped(d, k, c) {
     d = typed(d, k, c); if (c.sk) d = SK.def(d, d.k || k, c); if (d.rangeUp) d = { ...d, range: (d.range || RANGE[k] || 60) + d.rangeUp };
     if (c.item === 'dice') d = diced(d);
-    if (c.item === 'scope' && !d.self && !d.dash) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE };
+    if (c.item === 'scope' && !d.self && isShot(d)) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE, weit: true }; // v591: nur Geschosse, Kugeln und Strahlen (weit: für die Anzeige, ob es etwas bringt)
     if (c.aqua && k === 'water') { // Marinus: Breite, Radius, Reichweite, Schaden und Abklingzeit aller Wasser-Attacken (w0: Hindernisse stoppen den Strahl wie bisher)
       const q = c.aqua, up = { trAqua: q, range: (d.range || RANGE[k]) * q, mult: Math.round((d.mult == null ? 1 : d.mult) * q * 1000) / 1000 };
       if (d.w) { up.w = d.w * q; up.w0 = d.w; } if (d.r) up.r = d.r * q; if (d.sr) up.sr = d.sr * q;
@@ -1941,7 +1941,7 @@
     lateHit(a, b, d) { if (a.cdHit && d.late && a !== b && b.alive && !d.late.has(b)) { d.late.add(b); this.delayAll(b, a.cdHit); } } // Top 4 Lucian
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
     delayAll(f, s) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
-    burnUp(f, a) { f.st.burn = { until: this.t + (a && a.sk && a.sk.F2 ? 5.05 : BURN_T), src: a }; } // Verbrennung
+    burnUp(f, a, kurz) { f.st.burn = { until: this.t + (!kurz && a && a.sk && a.sk.F2 ? 5.05 : BURN_T), src: a }; } // Verbrennung
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
@@ -2113,7 +2113,7 @@
       if (!def.pierceSh) d *= shieldCut(b, t);
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
-      const had = b.hp + (b.barrier || 0), cut = this.hitDef; this.hitDef = def; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut;
+      const had = b.hp + (b.barrier || 0), cut = this.hitDef, fl = this.hitArea; this.hitDef = def; this.hitArea = !!o.area; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut; this.hitArea = fl;
       if (def.drain && def.arch === 'proj' && !o.self && !o.pop && a !== b && a.alive) this.heal(a, Math.max(1, Math.round(Math.min(d, had) * def.drain))); // Herzschuss: heilt sich um einen Teil des Schadens
       if (def.soulUp && !b.alive && a.alive && !a.soulUp && a !== b) { a.soulUp = true; a.rage = (a.rage || 0) + def.soulUp; this.events.push({ e: 'soulUp', f: a, b, x: a.x, y: a.y, bx: b.x, by: b.y, p: def.soulUp, t }); } // Seelenraub: K.o. damit macht bis zum Kampfende stärker, höchstens einmal
       if (!o.self && !o.pop && a !== b) { // Fähigkeiten der Top 4 bei Treffern
@@ -2564,7 +2564,7 @@
           const z = { def: d, a, x: d.self ? a.x : p.x, y: d.self ? a.y : p.y, r: d.r, t0: t, until: t + d.dur, next: Infinity, trap: true, armT: t + TRAP_ARM };
           for (const o of this.trapHits(z.x, z.y, z.r, this.zones.filter(q => q.trap))) this.zones.splice(this.zones.indexOf(o), 1); // kein Platz mehr frei: die alte Falle verschwindet
           this.zones.push(z); this.events.push({ e: 'zone', z, t });
-          if (d.three) for (let i = 0; i < 2; i++) { const [x, y] = this.trapSpot(z.x, z.y, d.r, b), z2 = { ...z, x, y }; this.zones.push(z2); this.events.push({ e: 'zone', z: z2, t }); } // Aussaat
+          if (d.zwei) { const [x, y] = this.trapSpot(z.x, z.y, d.r, b), z2 = { ...z, x, y }; this.zones.push(z2); this.events.push({ e: 'zone', z: z2, t }); } // Aussaat
           return;
         }
         case 'chain': {
@@ -2604,7 +2604,7 @@
       if (a && a !== b && a.item === 'shell' && a.alive && kind !== 'fall') { const q = (a.shellQ || 0) + Math.min(d, b.hp) * SHELL_HEAL, h = Math.floor(q + 1e-9); a.shellQ = q - h; if (h) this.heal(a, h); } // Seegesang (Bruchteile sammeln sich an)
       b.hp -= d; b.hitT = this.t;
       if (a && a !== b && a.item && (kind === 'hit' || kind === 'crit')) { // Items bei Treffern, die wirklich KP kosten
-        if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < POISON_P) this.addPoison(a, b); // Giftstich
+        if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen, Einschläge und Zonen (wie beim Flächenschutz) nur 25 %
         else if (a.item === 'bomb' && !this.bombing && this.rnd() < BOMB_P) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
       }
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d); // Konter
