@@ -960,7 +960,7 @@
     careful: { n: 'Vorsichtig', d: 'Greift aus größter Entfernung an und weicht zurück, wenn ihm jemand zu nahe kommt.', re: 1 },
     effect: { n: 'Effektivität', d: 'Sucht Ziele, bei denen es am meisten Schaden macht: Schwäche, bei Flächen möglichst viele Gegner.', re: 2 },
     assassin: { n: 'Assassine', d: 'Wartet, bis vorne gekämpft wird, und läuft dann zu den Gegnern, die sich hinten halten.', re: 0.5 },
-    guard: { n: 'Beschützer', d: 'Bleibt bei seinem Schützling, stellt sich vor ihn und greift an, wer ihn angreift.', re: 0.6 },
+    guard: { n: 'Beschützer', d: 'Bleibt bei seinem Schützling, lenkt dessen Angreifer auf sich und greift sie an.', re: 0.6 },
     finisher: { n: 'Vollstrecker', d: 'Jagt Gegner, die es mit den wenigsten Treffern besiegen kann.', re: 0.6 },
     pack: { n: 'Rudel', d: 'Greift dasselbe Ziel an wie die Teamkollegen und kreist es ein.', re: 0.6 },
     gather: { n: 'Sammler', d: 'Holt sich bei wenig KP zuerst Beeren und Heilung in der Arena. Kämpft sonst ausgewogen.', re: 0 },
@@ -1096,7 +1096,8 @@
       }
       return g;
     }
-    ownTgt(f) { return f.baitBy && f.tgt === f.baitBy ? f.nat : f.tgt; } // Ziel ohne Klebeköder: danach richten sich die Kampfstile, sonst liefe das ganze Rudel dauerhaft hinterher
+    lured(f) { return !!f.tgt && (f.tgt === f.baitBy || f.tgt === f.divBy); } // folgt gerade Klebeköder oder Beschützer statt dem eigenen Ziel
+    ownTgt(f) { return this.lured(f) ? f.nat : f.tgt; } // Ziel ohne Klebeköder und Beschützer: danach richten sich die Kampfstile, sonst liefe das ganze Rudel dauerhaft hinterher
     chooseTarget(a, foes) {
       if (!foes.length) return null;
       if (a.focus) return foes.reduce((m, x) => x.hp + (x.barrier || 0) < m.hp + (m.barrier || 0) ? x : m); // Top 4 Melanie: alle zusammen auf den mit den wenigsten KP, vor Kampfstil und Klebeköder
@@ -1124,7 +1125,7 @@
           return this.goFor(a, best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) - 0.7 * Math.max(0, dist(x, a) - a.trig)), n);
         }
         case 'guard': { // erst wer den Schützling angreift, sonst wer ihm am nächsten ist; unterwegs trifft er jeden in Reichweite
-          const w = this.ward(a); a.goalT = null; if (!w) return null; const hunt = foes.filter(x => x.tgt === w), L = hunt.length ? hunt : foes;
+          const w = this.ward(a); a.goalT = null; if (!w) return null; this.divert(a, w, foes); const hunt = foes.filter(x => x.tgt === w || (x.divBy === a && x.tgt === a && x.nat === w)), L = hunt.length ? hunt : foes;
           return this.goFor(a, best(L, x => -dist(x, w) - Math.max(0, dist(x, a) - a.trig) + (x === this.goal(a) ? 12 : 0)), near());
         }
         case 'pack': { // Ziel mit den meisten Teamkollegen, dann kurzer Weg und Angeschlagene
@@ -1151,6 +1152,14 @@
       return { x: -Math.cos(w) * i - Math.sin(w) * s * k, y: -Math.sin(w) * i + Math.cos(w) * s * k };
     }
     // Beschützer: der gewählte Teamkollege (a.ward = wid der Karte). Ohne Wahl, oder wenn er fehlt oder K.o. ist: der mit den wenigsten KP (kein anderer Beschützer, sonst warten beide aufeinander)
+    // Ablenken: Steht der Beschützer nah beim Schützling, wechselt ein Angreifer manchmal für ein paar Sekunden auf ihn. Je Angreifer höchstens alle 3 s gewürfelt; Melanie, Verhöhner und Klebeköder gehen vor
+    divert(a, w, foes) {
+      const t = this.t; if (dist(a, w) > 100) return;
+      for (const x of foes) {
+        if (x.tgt !== w || x.focus || x.taunt || x.tgt === x.baitBy || x.divT > t) continue; x.divT = t + 3;
+        if (this.rnd() < 0.6) { x.divBy = a; x.nat = w; x.tgt = a; x.retgt = t + 3; }
+      }
+    }
     ward(a) { const c = a.ward && this.alive().find(f => f !== a && f.team === a.team && f.wid === a.ward && !f.sh); if (c) return c;
       return this.alive().filter(f => f !== a && f.team === a.team && f.style !== 'guard' && !f.sh).reduce((m, x) => !m || x.hp < m.hp ? x : m, null); }
     // Wie viele Gegner träfe die Attacke ungefähr, wenn sie auf x geht? (weitere Gegner zählen etwas weniger, sie laufen weg)
@@ -1175,7 +1184,7 @@
     // Kampfstil: Bewegung. to/stop: wohin und bis auf welchen Abstand · vx, vy: feste Richtung (null = wie ohne Stil)
     styleMove(f, b, trig) {
       if (f.taunt) return null; // Verhöhner geht vor
-      if (!f.focus && !(f.baitBy && f.tgt === f.baitBy) && !(f.style === 'assassin' && this.waits(f))) b = f.goalT && this.goal(f) || b; // Melanie und Klebeköder gehen vor
+      if (!f.focus && !this.lured(f) && !(f.style === 'assassin' && this.waits(f))) b = f.goalT && this.goal(f) || b; // Melanie und Klebeköder gehen vor
       if (f.style === 'aggro' || f.style === 'pack') { const stop = f.style === 'pack' ? trig * 0.85 : trig < 60 ? Math.min(trig * 0.85, 22) : trig * 0.35; return this.flank(f, b, trig, stop) || { to: b, stop }; }
       if (f.style === 'finisher') return { to: b, stop: trig * 0.85 };
       if (f.style === 'assassin') return { to: b, stop: trig * (b === f.goalT ? 0.85 : 0.95) };
@@ -1187,7 +1196,7 @@
       }
       if (f.style === 'guard') { // zu weit weg vom Schützling: vor ihn stellen, zwischen ihn und den Gegner
         const w = this.ward(f), d = w ? dist(b, w) : 0;
-        if (w && w.style !== 'guard' && d > trig + 120 && dist(f, b) > trig * 0.85) { const k = Math.min(0.5, 30 / d); return { to: { x: w.x + (b.x - w.x) * k, y: w.y + (b.y - w.y) * k }, stop: 8 }; }
+        if (w && w.style !== 'guard' && d > trig + 40 && dist(f, b) > trig * 0.85) { const k = Math.min(0.5, 30 / d); return { to: { x: w.x + (b.x - w.x) * k, y: w.y + (b.y - w.y) * k }, stop: 8 }; }
         return { to: b, stop: trig * 0.85 };
       }
       return null;
