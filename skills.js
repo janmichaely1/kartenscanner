@@ -123,7 +123,7 @@
   }
 
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
-  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen; Brandfleck brennt nur 2 s (v629)
+  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen; Brandfleck brennt nur 2 s (v632)
   const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;
   function install(Sim, H) {
