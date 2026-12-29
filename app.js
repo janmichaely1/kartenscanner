@@ -3726,11 +3726,11 @@ $('btnDel').onclick = () => {
   ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
 };
 
-// ---------- Ruhmeshalle: die 12 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
+// ---------- Ruhmeshalle: die 15 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
 // Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
-const HALLE_MAX = 12, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
-// Aufheben: die besten 12, dazu alle laufenden und alles, was noch hochgeladen werden muss
+const HALLE_MAX = 15, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
+// Aufheben: die besten 15, dazu alle laufenden und alles, was noch hochgeladen werden muss
 const halleKurz = L => halleOrdne(L).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
 // Reihenfolge: Stufe, Siege, Zeit. Wer gegen den Geist von Platz 1 verloren hat (tod.u), steht immer unter ihm, auch mit mehr Siegen und wenn der nicht mehr Erster ist
 function halleOrdne(L) {
@@ -3791,7 +3791,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
     r.halle = r.halle || uid();
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
-    if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 12 ist
+    if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 15 ist
     if (over) r.halleZu = true;
     if (alt && !e.seit) e.seit = e.t; // Einträge von vor v615: Zeit der letzten Änderung, genauer ist es nicht bekannt
     if (e.stufe !== r.stage) e.seit = Date.now(); // seit: wann der Run seine jetzige Stufe erreicht hat
@@ -3851,7 +3851,9 @@ function halleListe() {
 const halleOffen = () => $('halle').classList.contains('on');
 function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
 async function halleHolen(lauf) {
-  const L = halleOrdne((await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e)))).slice(0, HALLE_MAX);
+  const L = halleOrdne((await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(45), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))));
+  // Gesamtranking: so viele behalten, dass immer 15 beendete dabei sind (Geister), auch wenn laufende Runs dazwischen stehen. Die Liste selbst zeigt 15 (halleListe)
+  let n = 0; const voll = L.findIndex(e => (lauf || e.ende) && ++n === HALLE_MAX); if (voll >= 0) L.length = voll + 1;
   (lauf ? halleLive : halleNetz).L = L; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
 }
 // Cardlocke braucht das Gesamtranking für die Geister: beim Öffnen und danach höchstens alle 10 Minuten neu, still im Hintergrund
