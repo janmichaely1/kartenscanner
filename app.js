@@ -2388,7 +2388,7 @@ function clShMenu(s, r) {
     (r.zerr ? '<p>🌀 In der Zerrwelt bis zum nächsten Sieg: ' + esc(clPoolMap(s)[r.zerr.m.id]?.name || '') + '</p>' : '') +
     (r.daycare?.length ? '<p>🏡 In der Pension: ' + r.daycare.map(d => esc(clPoolMap(s)[d.m.id]?.name || '')).join(', ') + '</p>' : '');
   else h += '<p class="muted" style="text-align:center">Rekord: Stufe ' + best + '</p>';
-  if (r) h += clArenaInfo(Battle.ARENAS[r.arena] || Battle.ARENAS.classic) + clWxLine(CL.curWx(r)); // was in der aktuellen Arena passiert
+  if (r) h += clArenaInfo(Battle.ARENAS[CL.kampfArena(r)] || Battle.ARENAS.classic) + (CL.stadion(r) ? '' : clWxLine(CL.curWx(r))); // was in der aktuellen Arena passiert
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
   h += '<button data-log="1">Kampflog</button>';
   if (clFsOk()) h += '<button data-fs="1">' + (clFsEl() ? 'Vollbild beenden' : 'Vollbild') + '</button>';
@@ -2409,8 +2409,9 @@ function clFs(on) {
 }
 
 // Anordnung: Arena so groß wie möglich (3:4); Hochformat zwischen Lineal und Leiste, Querformat in der Mitte
+const clArenaId = () => cur?.cardlocke ? CL.kampfArena(cur.cardlocke) : 'classic'; // gegen die Top 4: ihr Stadion
 function clArenaBox() { // oberster und unterster Punkt, den Karten in der Arena erreichen (relativ zum Bildausschnitt)
-  const A = Battle.ARENAS[clFightOn && arena ? arena.sim.arenaId : cur?.cardlocke?.arena] || Battle.ARENAS.classic, V = A.view || { x: 0, y: 0, w: 216, h: 288 }, F = A.feet;
+  const A = Battle.ARENAS[clFightOn && arena ? arena.sim.arenaId : clArenaId()] || Battle.ARENAS.classic, V = A.view || { x: 0, y: 0, w: 216, h: 288 }, F = A.feet;
   const ys = F.e ? [F.e[1] - F.e[3], F.e[1] + F.e[3]] : F.p.map(q => q[1]);
   return { y0: Math.min(...ys) - 36 - V.y, y1: Math.max(...ys) + 5 - V.y, vw: V.w }; // 36: Kartenhöhe samt Lebensbalken
 }
@@ -2453,7 +2454,7 @@ function clLayout() {
   { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + 23); /* 23: Platz für die Kampfzeit unter dem Lineal */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
-  if (arena?.sim.arenaId === (cur?.cardlocke?.arena || 'classic')) clBackdrop();
+  if (arena?.sim.arenaId === clArenaId()) clBackdrop();
   clSheetPlace(); clSheetFit(); clPopFit();
 }
 let clLayoutTO = 0;
@@ -2483,16 +2484,16 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
 let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
   if (clFightOn || !cur || !clOn()) return;
-  const r = cur.cardlocke, P = clPoolMap(cur), id = r?.arena || 'classic', own = r ? clOwnCards(r, P) : [];
-  const neu = r && (r.arenaUp?.id !== id), off = r ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
-  const wx = r ? CL.curWx(r) : null, key = id + '|' + off.join() + '|' + (wx || '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + Math.round($('clCanvas').clientWidth);
+  const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.stadion(r), own = r ? clOwnCards(r, P) : [];
+  const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
+  const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
   if (!ArenaArt.da(id) && clVor !== id + '!') { if (clVor !== id) { clVor = id; ArenaArt.vor(id).then(() => { if (clVor !== id) return; clVor = id + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
   clVor = '';
   const prev = new Set(arena?.opts.idle && arena.sim.arenaId === id ? arena.sim.slots.filter(Boolean).map(f => f.cid) : []);
   if (arena) arena.stop();
   clLayout();
-  const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id, off, wx, wxQuiet: true }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
+  const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, deko: st ? CL.stadionDeko(r) : 0 }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
   arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame, ansY: () => clAnsY });
   arena.start(); clIdleKey = key; clBackdrop();
@@ -2522,7 +2523,7 @@ function clBackdrop() {
 }
 // Lichtblitz, Verdunkelung und das Wetter Dunkelheit der Arena liegen auch auf ihrer Fortsetzung (gleiche Werte wie in Arena.draw), sonst zeichnet sich der Rand ab. Nur Deckkraft, kein Neumalen
 function clTon() {
-  const a = arena, t = a.sim.t, w = a.sim.env?.wx, n = w?.k === 'dark' ? 0.74 * Math.max(0, Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8)) : 0, z = t < a.darkUntil ? Math.min(a.focus && t < a.focus.t1 + 0.2 ? 0.7 : 0.55, (a.darkUntil - t) * 1.5) : 0, d = 1 - (1 - n) * (1 - z), h = t < a.flashUntil ? 0.35 : 0, D = $('clDunkel'), F = $('clBlitz');
+  const a = arena, t = a.sim.t, w = a.sim.env?.wx, fin = a.sim.env?.fin, n = w?.k === 'dark' ? 0.74 * Math.max(0, Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8)) : fin?.k === 'melanie' ? 0.66 * Math.max(0, Math.min(1, (t - fin.t0) / 1)) : 0, z = t < a.darkUntil ? Math.min(a.focus && t < a.focus.t1 + 0.2 ? 0.7 : 0.55, (a.darkUntil - t) * 1.5) : 0, d = 1 - (1 - n) * (1 - z), h = t < a.flashUntil ? 0.35 : 0, D = $('clDunkel'), F = $('clBlitz');
   if (h && F.dataset.c !== a.flashCol) F.style.backgroundColor = F.dataset.c = a.flashCol || '#fffbe0';
   for (const [el, v] of [[D, d.toFixed(2)], [F, h.toFixed(2)]]) if (el.dataset.v !== v) el.style.opacity = el.dataset.v = v;
 }
@@ -2781,7 +2782,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
-    if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); }
+    if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
     const c = CL.curve(r.stage), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(c.lvl) : c.lvl;
     const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
@@ -3328,9 +3329,9 @@ function clStartFight() {
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
   clLog(r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.elite ? 'lose' : 'gain');
-  const wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
+  const st = CL.stadion(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
-  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: r.arena || 'classic', off: CL.arenaOff(r), wx: wxF || CL.arenaWx(r), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
   clFightMap = new Map();
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
@@ -3341,6 +3342,7 @@ function clStartFight() {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else clLog(txt, 'ko');
     },
+    onRevive(ev) { clLog(ev.f.name + ' steht wieder auf!', 'ko'); }, // Top 4 Antonia
     onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
     ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
