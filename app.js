@@ -56,7 +56,7 @@ $('dock').onclick = e => {
   if (at === 'scan') { br.scroll = $('brScroll').scrollTop; scanDetails(); if (go === 'rank') return afterScan(); }
   if (go === 'scan') openScan(cur, true); else if (go === 'rank') { renderRank(); show('rank'); } else if (go === 'case') openCase(); else openBattleMenu();
 };
-const goHome = () => { renderHome(); show('home'); homeHits(); };
+const goHome = () => { show('home'); renderHome(); homeHits(); };
 document.querySelectorAll('.goHome').forEach(b => b.onclick = goHome);
 // Blätter von unten: Tippen daneben, ✕ oder Escape schließt
 const sheet = (id, on) => { $(id).classList.toggle('on', on); if (on) sheetVon = document.activeElement; else sheetVon?.focus?.({ preventScroll: true }); };
@@ -160,9 +160,10 @@ function refreshViews(s) {
 
 // ---------- Kartendaten (TCGdex) ----------
 const mem = {};
+const frist = ms => AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {}; // hängende Verbindung: nach dieser Zeit aufgeben
 async function getJSON(url) {
   if (mem[url]) return mem[url];
-  const r = await fetch(url);
+  const r = await fetch(url, frist(12e4));
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
   mem[url] = j;
@@ -1577,45 +1578,56 @@ function poolRec(id, b, E) {
     stage: E.stage || '', evolveFrom: E.evolveFrom || '', stars: artStars(E.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/.test(en.trim())
   };
 }
-// Fehlende Kartenwerte laden (4 gleichzeitig), solange clActiveFor === s; liefert alle Pool-IDs
-async function clLoad(s, onProg) {
+// Fehlende Kartenwerte laden (4 gleichzeitig), solange clDarf(s); liefert alle Pool-IDs. Läuft für s schon ein Lader (runVor), hängt sich der Aufruf dort an
+let clLauf = null; // laufender Lader: { s, k, an, hoer: Fortschritts-Empfänger, letzt: letzter Fortschritt, fehler: nicht geladene Karten, p }
+const clLaufAn = L => { if (L.an && !clDarf(L.s)) L.an = false; return L.an; };
+function clLoad(s, onProg) {
   if (s.cardlocke) CL.fixBerries(s.cardlocke); // ältere Runs: Beeren auf den Beerenplatz
+  const k = runVorKey(s);
+  if (clLauf && clLauf.s === s && clLauf.k === k && clLaufAn(clLauf)) { if (onProg) { clLauf.hoer.push(onProg); if (clLauf.letzt) onProg(...clLauf.letzt); } return clLauf.p; }
+  if (clLauf) clLauf.an = false;
+  const L = clLauf = { s, k, an: true, hoer: onProg ? [onProg] : [], letzt: null, fehler: 0 };
+  L.p = clLade(L).finally(() => { if (clLauf === L) clLauf = null; });
+  return L.p;
+}
+async function clLade(L) {
+  const s = L.s, onProg = (...a) => { L.letzt = a; for (const f of L.hoer) f(...a); };
   const P = (clPool[s.lang] = clPool[s.lang] || {});
   const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
-  clPoolIdCache.set(s, ids);
+  const eigen = new Set(clRunIds(s)); todo.sort((a, b) => eigen.has(b) - eigen.has(a)); // Karten des Runs zuerst
+  clPoolIdCache.set(s, ids); clPoolC = null;
   let i = 0, done = ids.length - todo.length, dirty = 0;
-  onProg?.(done, ids.length);
+  onProg(done, ids.length);
   const worker = async () => {
-    while (i < todo.length && clActiveFor === s) {
+    while (i < todo.length && clLaufAn(L)) {
       const id = todo[i++];
       try {
-        const r = await fetch(API + 'en/cards/' + encodeURIComponent(id));
+        const r = await fetch(API + 'en/cards/' + encodeURIComponent(id), frist(2e4));
         if (r.status === 404) P[id] = { skip: true, v: 2 };
         else if (r.ok) P[id] = poolRec(id, brief.get(id), await r.json());
-        else continue;
-      } catch (e) { continue; } // offline: beim nächsten Mal
+        else { L.fehler++; continue; }
+      } catch (e) { L.fehler++; continue; } // offline: beim nächsten Mal
       clPoolC = null; done++; if (++dirty >= 10) { dirty = 0; savePool(); }
-      onProg?.(done, ids.length);
+      onProg(done, ids.length);
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   savePool();
-  clPoolIdCache.set(s, ids);
-  await clCheckImgs(s, P, ids, onProg);
+  await clCheckImgs(L, P, ids, onProg);
   return ids;
 }
 // Kartenbild wirklich da? ik: 1 = Bild lädt, -1 = kein Bild (nach 3 Tagen neu prüfen). Lädt es nicht, probiert Bilder.finden die anderen Quellen. Ohne geprüftes Bild keine Cardlocke-Karte.
 const IMG_RETRY = 3 * 864e5;
-async function clCheckImgs(s, P, ids, onProg) {
+async function clCheckImgs(L, P, ids, onProg) {
   const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && (c.ikv !== 2 || now - (c.ikT || 0) > IMG_RETRY))); });
   if (!todo.length) return;
   let i = 0, done = 0, dirty = 0;
-  onProg?.(0, todo.length, 'Prüfe Kartenbilder');
+  onProg(0, todo.length, 'Prüfe Kartenbilder');
   const worker = async () => {
-    while (i < todo.length && clActiveFor === s) {
+    while (i < todo.length && clLaufAn(L)) {
       const c = P[todo[i++]], { ok, url } = await Bilder.finden(c.img);
-      clPoolC = null; if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
-      onProg?.(++done, todo.length, 'Prüfe Kartenbilder');
+      if (!ok) L.fehler++; clPoolC = null; if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
+      onProg(++done, todo.length, 'Prüfe Kartenbilder');
     }
   };
   await Promise.all(Array.from({ length: 8 }, worker));
@@ -1644,6 +1656,57 @@ function clPoolNeu(s) {
 // Testzugang (Browser-Tests), sonst ungenutzt
 window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; }, get arena() { return arena; }, render: () => { clRanked = clRank(cur); clRender(); }, fightEnd: sm => clFightEnd(cur, sm), fighterOf: (j, noItem) => { const m = cur.cardlocke.team[j]; return clFighter(cur, noItem ? { ...m, item: null } : m); } };
 
+// ---------- Run vorladen: Startseite und Kampf-Menü ----------
+// Läuft in der Session ein Run, werden seine Karten schon hier geladen. Bis sie da sind, steht statt der Stufe ein Lade-Symbol und Cardlocke öffnet nicht (Wunsch des Nutzers).
+let runVorZ = null; // { s, k, st: 'laedt' | 'bereit' | 'fehler', q: Prozent oder null, mal: Fehlversuche }
+const runVorKey = s => s.lang + '|' + (setsOf(s).map(x => x.id).join(',') || s.scans.length);
+const runVorOrt = () => { const at = hudAt(); return at === 'home' || at === 'battle'; }; // nur hier lädt es im Hintergrund, nicht beim Scannen oder in Kämpfen
+const clDarf = s => clActiveFor === s || (runVorZ?.s === s && runVorZ.st !== 'fehler' && runVorOrt());
+const clRunIds = s => { const r = homeRun(s); return r ? [...r.team, ...(r.bank || []), ...(r.offer || []), ...(r.foes || [])].map(m => m?.id).filter(Boolean) : []; };
+// Genug da, um den Run zu zeigen? Gleiche Grenze wie clReady, dazu die Karten des Runs selbst (sonst fehlen sie kurz oder das Angebot wird neu gezogen)
+function runVorDa(s) {
+  const P = clPool[s.lang] || {}, ids = new Set(clPoolIdCache.get(s) || []); if (!ids.size || clRunIds(s).some(id => ids.has(id) && !P[id])) return false;
+  const R = clRank(s); return R.length >= 30 && CL.startReady(s.cardlocke, R);
+}
+const runVorSt = s => homeRun(s) ? (runVorZ?.s === s ? runVorZ.st : 'laedt') : 'bereit';
+const runVorZu = s => runVorSt(s) !== 'bereit';
+// Text an der Stelle der Stufe: fertig = txt, sonst Lade-Symbol (mit Prozent, wenn Karten nachgeladen werden) oder „Nochmal laden“
+function runVorHtml(s, txt) {
+  const st = runVorSt(s); if (st === 'bereit') return esc(txt);
+  if (st === 'fehler') return 'Nochmal laden';
+  const q = runVorZ?.s === s ? runVorZ.q : null;
+  return '<span class="ladeS" role="img" aria-label="Run wird geladen"></span>' + (q == null ? '' : ' ' + q + ' %');
+}
+function runVorDraw() {
+  const at = hudAt(), s = at === 'home' ? homeTop() : at === 'battle' ? cur : null; if (!s) return;
+  const r = homeRun(s), b = $(at === 'home' ? 'hmC' : 'mCl'), el = at === 'home' ? b.querySelector('small') : $('mClSub'); b.setAttribute('aria-disabled', runVorSt(s) === 'laedt');
+  if (r) setHtml(el, runVorHtml(s, at === 'home' ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'));
+}
+function runVor(s, nochmal) {
+  if (!s || !homeRun(s)) return runVorDraw(); // kein Run: Cardlocke öffnet wie bisher
+  const k = runVorKey(s), alt = runVorZ?.s === s && runVorZ.k === k ? runVorZ : null;
+  if (alt && (alt.st === 'bereit' || (alt.st === 'fehler' && !nochmal) || (alt.st === 'laedt' && clLauf?.s === s && clLauf.k === k && clLauf.an))) return runVorDraw();
+  const Z = runVorZ = { s, k, st: 'laedt', q: null, mal: alt?.mal || 0 }; let last = 0;
+  const ende = st => { if (runVorZ !== Z || Z.st !== 'laedt') return; Z.st = st; if (st === 'fehler') Z.mal++; runVorDraw(); };
+  runVorDraw();
+  const p = clLoad(s, (d, n, what) => {
+    if (runVorZ !== Z || Z.st !== 'laedt') return;
+    const now = Date.now(); if (now - last < 500 && d < n) return; last = now;
+    if (runVorDa(s)) return ende('bereit');
+    if (d < n) Z.q = Math.floor((what ? 90 + d / n * 10 : d / n * 90)); // erst die Werte, dann die Bilder
+    runVorDraw();
+  }), L = clLauf;
+  p.then(ids => {
+    if (runVorZ !== Z || Z.st !== 'laedt') return;
+    if (!L.an) { runVorZ = null; if (runVorOrt()) runVor(hudAt() === 'home' ? homeTop() : cur); return; } // abgebrochen, weil man woanders war
+    const P = clPool[s.lang] || {}, luecke = clRank(s).length < 3 || clRunIds(s).some(id => ids.includes(id) && !P[id]);
+    ende(L.fehler && luecke && !(Z.mal && clRank(s).length >= 3) ? 'fehler' : 'bereit'); // fehlt beim zweiten Versuch noch eine einzelne Karte, geht es trotzdem auf
+  }).catch(() => ende('fehler'));
+}
+addEventListener('online', () => { if (runVorZ?.st === 'fehler' && runVorOrt()) runVor(runVorZ.s, true); });
+// Antippen: true = Cardlocke darf auf. Nach einem Fehlschlag startet das Antippen einen neuen Versuch
+function runVorTipp(s) { if (!runVorZu(s)) return true; runVor(s, true); return false; }
+
 // ---------- Kampf-Menü: Free for all oder Cardlocke ----------
 function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
   $('btMode').hidden = mode !== 'menu'; $('btPick').hidden = mode !== 'pick';
@@ -1660,8 +1723,8 @@ function openBattleMenu() {
   const r = cur.cardlocke;
   $('mdName').textContent = cur.name;
   modePic('mFfa', Battle.ARENAS[ffaArena] ? ffaArena : 'classic'); modePic('mCl', r && r.phase !== 'over' && Battle.ARENAS[r.arena] ? r.arena : 'dungeon');
-  $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'
-    : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
+  if (!homeRun(cur)) setHtml($('mClSub'), 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : ''));
+  runVor(cur);
   $('mPsSub').textContent = PokestoryUI.menueText(cur);
 }
 // Bild der Kachel: das zuletzt gewählte Stadion und die Arena, in der der Run gerade steht
@@ -1670,7 +1733,7 @@ function modePic(id, ar) {
   setTimeout(() => { const b = ArenaArt.bg(ar, true), h = b.width * cv.height / cv.width, g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, (b.height - h) * 0.24, b.width, h, 0, 0, cv.width, cv.height); }, 0);
 }
 $('mFfa').onclick = () => openFfaMode();
-$('mCl').onclick = () => { clHeim = false; openCardlocke(); };
+$('mCl').onclick = () => { if (!runVorTipp(cur)) return; clHeim = false; openCardlocke(); };
 // Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
 PokestoryUI.init({
   get cur() { return cur; }, esc, pwHash, sichern: save, zeige: show, menue: openBattleMenu,
@@ -1924,7 +1987,7 @@ const clDmgLast = (r, side) => { const L = (side === 'e' ? r?.lastDmg?.foes : r?
 function clDmgDraw() { clDmgFeld('p'); clDmgFeld('e'); }
 function clDmgFeld(side) {
   const el = $(side === 'e' ? 'clDmgE' : 'clDmgP'), s = cur, r = s?.cardlocke, live = clFightOn && !!arena && !arena.opts.idle;
-  const L = live ? clDmgLiveList(side).map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : clDmgLast(r, side);
+  const L = live ? clDmgLiveList(side).map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive && !f.carried })) : clFightOn ? [] : clDmgLast(r, side);
   const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
@@ -1968,7 +2031,8 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
     const hold = (f.item || '') + '|' + (f.berry || ''); // Beere eingesammelt oder gegessen: Symbole am Porträt tauschen
     if (e.hold != null && e.hold !== hold) {
       const [i0, b0] = e.hold.split('|');
-      if (i0 && !f.item || b0 && !f.berry) clLog('🫐 ' + f.name + ' isst ' + CL.ITEMS[i0 && !f.item ? i0 : b0].n + '.', 'gain');
+      if (i0 && f.spent === i0) clLog((i0 === 'focus' ? 'Das Fokusband rettet ' + f.name : 'Die Luxusbombe von ' + f.name + ' explodiert') + '. Das Item ist verbraucht.', 'gain');
+      else if (i0 && !f.item || b0 && !f.berry) clLog('🫐 ' + f.name + ' isst ' + CL.ITEMS[i0 && !f.item ? i0 : b0].n + '.', 'gain');
       if (f.berry && f.berry !== b0) clLog('🫐 ' + f.name + ' sammelt ' + CL.ITEMS[f.berry].n + ' ein.', 'gain');
       e.pfr.querySelectorAll('.itemBadge').forEach(x => x.remove()); e.pfr.insertAdjacentHTML('beforeend', clItemBadge(f) + clBerryBadge(f) + clZweiBadge(f));
     }
@@ -1984,7 +2048,7 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
       const v = (f.alive && nx < Infinity ? Math.max(0, Math.min(1, 1 - (nx - t) / (e.dur[i] || m.cd || 1))) : 0).toFixed(3); if (e.cv[i] !== v) e.ch[i].style.transform = 'scaleX(' + (e.cv[i] = v) + ')'; // strecken statt Breite ändern: kein neues Layout je Bild
       e.nx[i] = nx;
     });
-    if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (nuz ? '💀' : 'K.O.') + '</span>'); }
+    if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (f.carried ? 'BANK' : nuz ? '💀' : 'K.O.') + '</span>'); }
   }
 }
 
@@ -2135,7 +2199,7 @@ function clDmgLiveHtml(P, side) {
   const L = clDmgLiveList(side), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
   return '<div class="dmgLive"><h3>' + clDmgTitel(side) + ' <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
     L.map(({ f, d }, i) => { const c = P[f.cid] || { name: f.name };
-      return '<div class="dmgRow' + clDmgCls(side) + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
+      return '<div class="dmgRow' + clDmgCls(side) + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : f.carried ? ' Bank' : ' K.O.') + '</span>' +
         '<b class="n" data-ldn>' + d.toLocaleString('de-DE') + '</b></div><i data-ldw style="width:' + Math.round(d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
 }
 function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Reihenfolge, Fenster neu zeichnen
@@ -2144,13 +2208,13 @@ function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Rei
   const mx = Math.max(1, ...L.map(x => x.d)); el.querySelector('[data-ldsum]').textContent = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE');
   L.forEach(({ f, d }, i) => { const row = el.querySelector('[data-ld="' + i + '"]'); if (!row) return;
     row.querySelector('[data-ldn]').textContent = d.toLocaleString('de-DE'); row.querySelector('[data-ldw]').style.width = Math.round(d / mx * 100) + '%';
-    if (!f.alive && !row.classList.contains('out')) { row.classList.add('out'); row.querySelector('[data-ldko]').textContent = ' K.O.'; } });
+    if (!f.alive && !row.classList.contains('out')) { row.classList.add('out'); row.querySelector('[data-ldko]').textContent = f.carried ? ' Bank' : ' K.O.'; } });
 }
 // Kämpfer einer Karte im laufenden Kampf (Team über das Porträt, Pokéball-Karte im Arenakampf über die Karten-ID)
 const clLiveOf = (m, j, bank) => !clFightOn ? null : !bank ? clFightMap.get(j) : (arena?.sim?.slots || []).find(f => f && f.team === 'p' && f.cid === m.id && !f.hud) || null;
 // Item oder Beere in den Karteninfos. Außerhalb des Kampfs antippen: an ein anderes Pokémon geben (clSheet.give), hat es schon eins, tauschen beide
 const clItemLine = (r, slot, k, f) => { if (!k || !CL.ITEMS[k]) return ''; const los = !clFightOn && CL.canMove(r) && r.team.length + (r.bank || []).length > 1, t = los ? 'button' : 'div';
-  return '<' + t + (los ? ' data-give="' + slot + '"' : '') + ' class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + (slot === 'berry' ? ' <span class="muted">(einmalig)</span>' : '') + '<br><span class="muted">' + clItD(k, f) + '</span></span>' + (los ? '<i class="itGo" aria-hidden="true">' + CL_SWAP + '</i>' : '') + '</' + t + '>'; };
+  return '<' + t + (los ? ' data-give="' + slot + '"' : '') + ' class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + (slot === 'berry' || CL.ITEMS[k].weg ? ' <span class="muted">(einmalig)</span>' : '') + '<br><span class="muted">' + clItD(k, f) + '</span></span>' + (los ? '<i class="itGo" aria-hidden="true">' + CL_SWAP + '</i>' : '') + '</' + t + '>'; };
 const clShIdx = r => clSheet.k === 'bcard' ? -1 - clSheet.j : clSheet.k === 'duel' && clSheet.j >= r.team.length ? r.team.length - 1 - clSheet.j : clSheet.j; // Karte im Info-Fenster als Index: Team 0, 1, … oder Pokéball −1, −2, …
 function clShGive(s, r, P) {
   const slot = clSheet.give, j0 = clShIdx(r), m = CL.at(r, j0), k = m?.[slot]; if (clFightOn || !k || !CL.ITEMS[k]) return null;
@@ -2701,10 +2765,10 @@ const EV_FX = { delion: ['arena', '#ffd98a'], fusion: ['clash', '#ffffff'], cham
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_FELD = { dice: ['diced', 'Keine Attacke trifft mehrmals.'], scope: ['weit', 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.'], wide: ['gross', 'Keine Attacke ist eine Fläche oder Zone.'], glass: ['fokus', 'Keine Attacke ist ein Strahl.'] }; // Feld an der Attacke, wenn das Item wirkt, und der Grund, wenn nicht
-const clNutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k][0]] || x.def.metronome) : true); // Evolith, Gezinkter Würfel, Fernglas, Großlinse, Brennglas: bringt das Item diesem Pokémon etwas?
-const clItD = (k, f) => esc(CL.ITEMS[k].d) + (clNutzt(k, f) ? '' : '. <b>Wirkt gerade nicht:</b> ' + (k === 'evolith' ? 'Es kann sich nicht weiterentwickeln.' : IT_FELD[k][1]));
-const IT_SHORT = { wide: 'Flächen und Zonen sind 20 % größer', glass: 'Strahlen: +50 % Schaden, 20 % breiter, laden doppelt so lange', choice: '+40 % Schaden, aber nur die erste Attacke', dice: '2 Treffer mehr bei Mehrfach-Attacken', evolith: '+25 % KP, wenn es sich noch entwickeln kann', vest: '−25 % Schaden durch Geschosse und Strahlen', shell: 'Heilt 5 % des verursachten Schadens', doll: 'Setzt unter 30 % KP eine Puppe vor sich', armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: '+1 Erfahrung je K.o.', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern, bei Flächen 25 %', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
-const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) ? ' <em>einmalig</em>' : '');
+const clNutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : k === 'valor' ? !Battle.isRegel(f) : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k][0]] || x.def.metronome) : true); // Evolith, Reif der Tapferkeit, Gezinkter Würfel, Fernglas, Großlinse, Brennglas: bringt das Item diesem Pokémon etwas?
+const clItD = (k, f) => esc(CL.ITEMS[k].d) + (clNutzt(k, f) ? '' : '. <b>Wirkt gerade nicht:</b> ' + (k === 'evolith' ? 'Es kann sich nicht weiterentwickeln.' : k === 'valor' ? 'Der Träger ist selbst ex, GX oder V.' : IT_FELD[k][1]));
+const IT_SHORT = { valor: '+30 % Schaden gegen ex, GX und V', luxbomb: 'Explodiert beim ersten Nahkampftreffer', stretcher: 'Bringt es bei 10 % KP auf die Bank', wide: 'Flächen und Zonen sind 20 % größer', glass: 'Strahlen: +50 % Schaden, 20 % breiter, laden doppelt so lange', choice: '+40 % Schaden, aber nur die erste Attacke', dice: '2 Treffer mehr bei Mehrfach-Attacken', evolith: '+25 % KP, wenn es sich noch entwickeln kann', vest: '−25 % Schaden durch Geschosse und Strahlen', shell: 'Heilt 5 % des verursachten Schadens', doll: 'Setzt unter 30 % KP eine Puppe vor sich', armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: '+1 Erfahrung je K.o.', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern, bei Flächen 25 %', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
+const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) || CL.ITEMS[k].weg ? ' <em>einmalig</em>' : '');
 const clEvCard = (path, type) => '<img alt="" data-evart="' + type + '" src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
 function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während des Events gleich
   const L = EV_CARDS[type] || []; if (!L.length) return ClArt.eventArt(type);
@@ -3116,6 +3180,7 @@ function clStartFight() {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else clLog(txt, 'ko');
     },
+    onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
     ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
   });
@@ -3156,12 +3221,12 @@ function clFightEnd(s, sm) {
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten
   if (r.trainer === 'flo') for (const f of mine) if (f.ate && CL.isMunchlax(f)) { const n = [...r.team, ...(r.bank || [])].find(m => m.id === f.cid)?.fed || 0; if (n < CL.FLO_FED) clLog('🫐 ' + f.name + ' hat ' + n + ' von ' + CL.FLO_FED + ' Beeren gegessen.', 'gain'); }
-  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
+  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive && !f.carried })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden, geheilte KP
   halleZaehlen(s, r.lastDmg.list);
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
@@ -3172,7 +3237,7 @@ function clFightEnd(s, sm) {
   }
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
@@ -3185,7 +3250,7 @@ function clFightEnd(s, sm) {
   }
   if (sm.winTeam === 'p') {
     const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     halleTot(s, lost, stage, geg);
     const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
@@ -3790,7 +3855,8 @@ function renderHome() {
   setHtml(F, fan.map((src, i) => '<span class="hmK" style="--r:' + Math.ceil(i / 2) * (i % 2 ? 1 : -1) + ';--i:' + i + ';z-index:' + (9 - i) + '"><span>' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="hmBk"></span>') + '</span></span>').join(''));
   setHtml($('hmWho'), top ? '<h2>' + esc(top.name) + '</h2><p>' + homeInfo(top) + '</p>' : '<h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht.</p>');
   $('hmS').querySelector('small').textContent = !top ? 'Session starten' : top.scans.length ? 'Zur Übersicht' : 'Karten scannen';
-  $('hmC').querySelector('small').textContent = !top ? 'Session starten' : r ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Neuer Run';
+  if (!r) setHtml($('hmC').querySelector('small'), top ? 'Neuer Run' : 'Session starten');
+  if ($('home').classList.contains('on')) runVor(top); else runVorDraw();
   Menu.daten({ id: neu, stufe: r ? r.stage : 1, regal: top ? vorschau(top, 11) : [] });
   $('sessHead').hidden = list.length < 2; if (top) setTimeout(() => ArenaArt.vor(r?.arena || 'classic'), 1500); // Arena des Runs schon vor dem Betreten malen
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0], q = homeRun(s); return '<button type="button" class="hmSlot" data-wahl="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><small>' + homeInfo(s) + '</small></span>' + (q ? '<em>Stufe ' + q.stage + '</em>' : '') + '</button>'; }).join(''));
@@ -3810,6 +3876,7 @@ $('sessList').onclick = e => {
 };
 function homeRein(i) { // 0 = Sammeln: Übersicht der Session, 1 = Cardlocke
   const s = homeTop(); if (!s) return sheet('newDlg', true);
+  if (i && !runVorTipp(s)) return;
   Menu.rein(i, () => {
     cur = s; homeSel = s.id; who = ''; ensureWatch(s);
     if (i) { clHeim = true; return openCardlocke(); }

@@ -757,6 +757,7 @@
   // ex, V, VMAX, VSTAR, V-UNION: Abschlag auf KP und Schaden (Icognito V ist nur ein Buchstabe)
   const isV = c => { const n = String(c.en || c.name || '').trim(); return /[\s-](V|VMAX|VSTAR|V-UNION)$/.test(n) && !/^(unown|icognito)\b/i.test(n); };
   const exMul = c => c.ex || isV(c) ? EX_MALUS : 1;
+  const isRegel = c => !!c.ex || isV(c) || /[\s-](ex|EX|GX)$/.test(String(c.en || c.name || '').trim()); // Reif der Tapferkeit: ex, GX und alle Arten von V
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
     if (st >= 2 || isSarRar(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
@@ -781,7 +782,7 @@
     armor: { n: 'Panzerschutz', d: 'Startet mit einem Schild aus 10 % der max. KP' },
     leftovers: { n: 'Überreste', d: 'Heilt jede Sekunde 2 % der max. KP' },
     heart: { n: 'Herz', d: 'Ein zusätzliches Leben (nicht bei Nuzlocke)', life: true },
-    focus: { n: 'Fokusband', d: 'Übersteht einmal pro Kampf einen tödlichen Treffer mit 1 KP und nimmt danach 1,5 s keinen Schaden' },
+    focus: { n: 'Fokusband', d: 'Übersteht einen tödlichen Treffer mit 1 KP und nimmt danach 2 s keinen Schaden. Wird dabei verbraucht', weg: true }, // weg: nach dem Auslösen für immer weg (spend)
     quickclaw: { n: 'Flinkklaue', d: '−10 % Abklingzeit' },
     // Beeren (berry: true): wirken von selbst, einmal, dann sind sie für immer weg. w = Gewicht beim Auslosen (sonst 1), min = KP-Schwelle
     berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 25 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
@@ -821,7 +822,10 @@
     vest: { n: 'Offensivweste', d: '−25 % Schaden durch Geschosse, Kugeln und Strahlen' },
     shell: { n: 'Seegesang', d: 'Heilt den Träger um 5 % des Schadens, den er verursacht' },
     wide: { n: 'Großlinse', d: 'Flächen, Einschläge und Zonen sind 20 % größer' },
-    glass: { n: 'Brennglas', d: 'Strahlen machen 50 % mehr Schaden und sind 20 % breiter, laden aber doppelt so lange auf' }
+    glass: { n: 'Brennglas', d: 'Strahlen machen 50 % mehr Schaden und sind 20 % breiter, laden aber doppelt so lange auf' },
+    valor: { n: 'Reif der Tapferkeit', d: '+30 % Schaden gegen ex, GX und V. Wirkt nur, wenn der Träger selbst keins davon ist' },
+    luxbomb: { n: 'Luxusbombe', d: 'Der erste Nahkampftreffer auf den Träger löst eine Explosion aus: Der Angreifer verliert 15 % seiner max. KP und fliegt zurück. Wird dabei verbraucht', weg: true },
+    stretcher: { n: 'Nachttrage', d: 'Bei 10 % KP oder weniger wird der Träger auf die Bank getragen und kämpft in diesem Kampf nicht mehr mit. Er gilt nicht als besiegt. Wirkt nicht beim letzten Pokémon im Kampf' }
   };
   const POISON_P = 0.5, POISON_AREA = 0.25, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
   const BOMB = { n: 'Tremendous Bomb', k: 'fire', tier: 2, arch: 'bomb', r: 20, mult: 0.3, flat: true, typeP: 0, burnHit: true, vis: 'boom', shake: 0.15 }; // Explosion: verbrennt jeden Getroffenen
@@ -829,7 +833,7 @@
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
-  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
@@ -2004,7 +2008,7 @@
     once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
     // Seelenketten: Schaden, ob er das Ziel besiegt, und der Platz oben in der Luft, an dem es dann zerrissen wird (nur Aussehen, ändert Zeiten und Schaden nicht)
     soulDmg(a, b, d, t) { let q = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); q *= shieldCut(b, t); q *= this.guardOf(b) * this.resOf(b, 'psychic'); if (a.st && a.st.tired > t) q *= TIRED; return Math.max(1, Math.round(q)); }
-    soulKills(a, b, d, t) { return !(b.deflect && !b.deflected) && !(b.invulnUntil > t) && !(b.item === 'focus' && !b.focusUsed) && !(b.revive && !b.revived) && this.soulDmg(a, b, d, t) - (b.barrier || 0) >= b.hp; }
+    soulKills(a, b, d, t) { return !(b.deflect && !b.deflected) && !(b.invulnUntil > t) && b.item !== 'focus' && !(b.revive && !b.revived) && this.soulDmg(a, b, d, t) - (b.barrier || 0) >= b.hp; }
     soulLift(b, t0) {
       const V = this.arena.view || { x: 0, y: 0, w: 216, h: 288 }, n = this.slots.filter(f => f && f !== b && f.exec && !f.exec.back && this.t < f.exec.t1 + 1.4).length;
       b.exec = { t0, t1: t0 + 0.5, x: V.x + V.w / 2 + [0, -62, 62][n % 3], y: V.y + V.h * 0.23 };
@@ -2170,6 +2174,7 @@
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
       if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
       if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
+      if (!o.self && a.item === 'valor' && isRegel(b) && !isRegel(a)) d *= VALOR; // Reif der Tapferkeit
       if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.lastOn) d *= 1 + a.lastUp; // Bromley: letztes stehendes Pokémon
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
@@ -2204,6 +2209,7 @@
         if (g) { a.chainCast = a.castN; this.pending.push({ at: t + 0.15, a, b: g, def: BONUS_CHAIN, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: 1, uy: 0 }); }
       }
       if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
+      if (b.item === 'luxbomb' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.luxBoom(b, a); // Luxusbombe
       if (b.item === 'bait' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && !this.magOn(a)) this.slow(null, a, BAIT_SLOW); // Klebeköder
       if (this.skOn && !o.self && !o.pop && a !== b) this.skHit(a, b, d, def, o);
       return d;
@@ -2676,7 +2682,7 @@
       if (a && a.ke === 1 && this.isFoe(a, b)) this.skCalm(a); // Kampfrausch
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; if (b.rausch > 0) b.rausch = Math.max(0, b.rausch - s); d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
       if (b.sk && b.sk.Me && kind !== 'fall' && kind !== 'late') { d = this.skLate(b, d, a); if (d <= 0) return; } // Rückstau
-      if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 1.5; this.events.push({ e: 'focus', f: b, t: this.t }); }
+      if (b.item === 'focus' && d >= b.hp && kind !== 'fall') { this.spend(b); d = b.hp - 1; b.invulnUntil = this.t + FOCUS_T; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
       if (a && a !== b && a.item === 'shell' && a.alive && kind !== 'fall') { const q = (a.shellQ || 0) + Math.min(d, b.hp) * SHELL_HEAL, h = Math.floor(q + 1e-9); a.shellQ = q - h; if (h) this.heal(a, h); } // Seegesang (Bruchteile sammeln sich an)
@@ -2691,6 +2697,7 @@
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
+      if (b.item === 'stretcher' && b.hp > 0 && b.hp <= b.maxHp * CARRY_AT && this.carry(b)) return; // Nachttrage: erst nach Beeren, Center-Dame und Supertrank
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
         b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.late = null; b.iceBy = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
@@ -2711,6 +2718,18 @@
         if (!this.tag) this.refill.push({ slot: b.slot, at: this.t + 0.9 });
         else if (!this.alive().some(f => f.team === b.team)) this.refill.push({ pair: true, at: this.t + 0.9 }); // erst wenn beide Partner besiegt sind
       }
+    }
+    // Item verbraucht: ab jetzt weg, nach dem Kampf auch von der Karte (keepBerries in cardlocke.js)
+    spend(f) { f.spent = f.item; f.item = null; }
+    // Luxusbombe: der Angreifer verliert einen Teil seiner max. KP (Elite ein Viertel davon, wie bei Egelsamen) und fliegt weg
+    luxBoom(b, a) {
+      const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
+      this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
+    }
+    // Nachttrage: verlässt den Kampf, ohne besiegt zu sein (carried). Nur, solange noch ein anderes eigenes Pokémon kämpft, sonst wäre der Kampf sofort verloren
+    carry(f) {
+      if (!this.teams || ![...this.alive(), ...this.queue].some(o => o !== f && o.team === f.team)) return false;
+      f.alive = false; f.carried = true; f.koT = this.t; this.ko.push(f); this.refill.push({ slot: f.slot, at: this.t + 0.9 }); this.events.push({ e: 'carry', f, x: f.x, y: f.y, t: this.t }); return true;
     }
     // Beeren: eigener Beerenplatz (berry); auf dem Itemplatz (item) nur noch in älteren Runs. Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
     nibble(f) {
@@ -3058,6 +3077,10 @@
           if (Math.random() < 0.6) this.burst(ev.o.x, ev.o.y - 10, 4, ['#ffffff', '#bbbbbb'], 30, 0.3, 60);
         } else if (ev.e === 'focus') { // Items
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'FOKUSBAND!', '#ffd84a'); this.burst(A.x, A.y, 16, ['#ffffff', '#ffe98a', '#ffb300'], 40, 0.6, -20);
+        } else if (ev.e === 'lux') { // Luxusbombe
+          const A = this.center(ev.a); this.burst(A.x, A.y, 30, ['#ffffff', '#ffd84a', '#ff8a2a', '#c8322a'], 75, 0.6, 20, 2); this.num(A.x, A.y - 24, 'LUXUSBOMBE!', '#ffd84a'); this.num(A.x + 6, A.y - 8, String(ev.d), '#ffb05a');
+        } else if (ev.e === 'carry') { // Nachttrage
+          const A = this.center(ev.f); this.burst(A.x, A.y, 18, ['#ffffff', '#bfe0ff', '#5a8af0'], 35, 0.6, -30); this.num(A.x, A.y - 22, 'NACHTTRAGE!', '#a8d4ff'); this.opts.onCarry?.(ev);
         } else if (ev.e === 'berry') {
           const A = this.center(ev.f), c = AR.BERRY_COL[ev.k] || AR.BERRY_COL.berry; this.num(A.x, A.y - 22, ITEMS[ev.k].n.toUpperCase() + '!', c[1]); this.burst(A.x, A.y - 4, 12, [c[0], c[1], '#ffffff'], 28, 0.5, -30);
         } else if (ev.e === 'thorns') {
@@ -3570,7 +3593,7 @@
       for (let i = 0; i < (f.stars || 0); i++) {
         stern(ctx, x + FW - 7 - i * 7, y + FH - 7);
       }
-      if (!f.alive && !f.exDraw && f.sinkY == null) text(ctx, f.fallT ? 'RAUS!' : 'K.O.', x + FW / 2 - textW(f.fallT ? 'RAUS!' : 'K.O.') / 2, y + 10, f.fallT ? '#ffcc33' : '#ff4d4d');
+      if (!f.alive && !f.exDraw && f.sinkY == null) { const w = f.carried ? 'BANK' : f.fallT ? 'RAUS!' : 'K.O.'; text(ctx, w, x + FW / 2 - textW(w) / 2, y + 10, f.carried ? '#a8d4ff' : f.fallT ? '#ffcc33' : '#ff4d4d'); }
       ctx.globalAlpha = 1;
     }
     // ======== Angriffs-Effekte (Stufe 2–5) ========
@@ -4034,7 +4057,7 @@
     }
   }
 
-  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
