@@ -1,4 +1,4 @@
-// Schiffswrack (ab v660 neu gemalt): Ein großes Holzschiff ist auf den Strand gelaufen und in zwei Hälften zerbrochen, das Heck liegt oben an der Düne, der Bug unten in der Brandung.
+// Schiffswrack (ab v664 neu gemalt): Ein großes Holzschiff ist auf den Strand gelaufen und in zwei Hälften zerbrochen, das Heck liegt oben an der Düne, der Bug unten in der Brandung.
 // Wünsche von Jan: Schiffe deutlich größer, wenig Hindernisse, freie Mitte, und eine Küste, die mit Buchten und auslaufenden Wellen natürlich zum Strand kommt (kein Bogen).
 // Ideen (nichts kopiert, alles selbst gerechnet): Wasser, das in Lappen zwischen die Wracks läuft, wie auf der „Ship Graveyard“-Karte von 2-Minute Tabletop, mehrere Schaumlinien hintereinander
 // und eine schräge Küste wie auf der „Shipwreck Battlemap“ von Gurkenlabs (itch.io). Stil wie Inselroute und Waldlichtung. Effekte, Netz, Segel und Krake: arena-wrack.js. Regeln: arenas.js.

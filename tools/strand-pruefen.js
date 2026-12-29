@@ -1,4 +1,4 @@
-// Prüft das Schiffswrack (ab v660: größere Decks, wenig Hindernisse). TEIL=regeln|alt|kampf VON=0 BIS=500 node tools/strand-pruefen.js [Ordner mit altem Stand]
+// Prüft das Schiffswrack (ab v664: größere Decks, wenig Hindernisse). TEIL=regeln|alt|kampf VON=0 BIS=500 node tools/strand-pruefen.js [Ordner mit altem Stand]
 const path = require('path'), B = require('../battle.js'), AR = require('../arenas.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
 let n = 0, falsch = 0; const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } }, TEIL = process.env.TEIL, VON = +process.env.VON || 0, BIS = +process.env.BIS || 500, W = AR.ARENAS.wreck, alt = process.argv[2] && require(path.resolve(process.argv[2], 'battle.js'));
 const team = s => { const R = ST.rng(s + 5); return Array.from({ length: 6 }, (_, i) => karte(Math.floor(R() * TY.length), i < 3 ? 'p' : 'e', { id: 'k' + s + i })); };
