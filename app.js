@@ -2521,7 +2521,7 @@ function clBackdrop() {
 }
 // Lichtblitz, Verdunkelung und das Wetter Dunkelheit der Arena liegen auch auf ihrer Fortsetzung (gleiche Werte wie in Arena.draw), sonst zeichnet sich der Rand ab. Nur Deckkraft, kein Neumalen
 function clTon() {
-  const a = arena, t = a.sim.t, w = a.sim.env?.wx, n = w?.k === 'dark' ? 0.74 * Math.max(0, Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8)) : 0, z = t < a.darkUntil ? Math.min(a.focus && t < a.focus.t1 + 0.2 ? 0.7 : 0.55, (a.darkUntil - t) * 1.5) : 0, d = 1 - (1 - n) * (1 - z), h = t < a.flashUntil ? 0.35 : 0, D = $('clDunkel'), F = $('clBlitz');
+  const a = arena, t = a.sim.t, w = a.sim.env?.wx, fin = a.sim.env?.fin, n = w?.k === 'dark' ? 0.74 * Math.max(0, Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8)) : fin?.k === 'melanie' ? 0.66 * Math.max(0, Math.min(1, (t - fin.t0) / 1)) : 0, z = t < a.darkUntil ? Math.min(a.focus && t < a.focus.t1 + 0.2 ? 0.7 : 0.55, (a.darkUntil - t) * 1.5) : 0, d = 1 - (1 - n) * (1 - z), h = t < a.flashUntil ? 0.35 : 0, D = $('clDunkel'), F = $('clBlitz');
   if (h && F.dataset.c !== a.flashCol) F.style.backgroundColor = F.dataset.c = a.flashCol || '#fffbe0';
   for (const [el, v] of [[D, d.toFixed(2)], [F, h.toFixed(2)]]) if (el.dataset.v !== v) el.style.opacity = el.dataset.v = v;
 }
@@ -3339,6 +3339,7 @@ function clStartFight() {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else clLog(txt, 'ko');
     },
+    onRevive(ev) { const f = ev.f; if (f.team === 'p' && clDead.has(f.cid)) { clDead.delete(f.cid); if (r.live) { r.live.ko = r.live.ko.filter(id => id !== f.cid); save(); } } clLog(f.name + ' steht wieder auf!', f.team === 'p' ? 'gain' : 'ko'); }, // Nuzlocke: doch nicht verloren
     onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
     ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
