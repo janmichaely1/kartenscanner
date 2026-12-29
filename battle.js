@@ -677,10 +677,10 @@
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
-  // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex) und RGB Rare (Mew in Rot, Grün, Blau): Werte und Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares
+  // Black White Rare (rotes Victini, weißes Reshiram-ex, schwarzes Zekrom-ex) und RGB Rare (Mew in Rot, Grün, Blau): Rahmen wie Gold, in Cardlocke so selten wie Super Art Rares (RGB-Mew halb so oft)
   const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)|\brgb\b/i.test(String(r || ''));
   // v170: Secret Rares wie Super Art Rares; Classic Collection (Celebrations) wie Gold; Shiny Rares sind im Kampf immer schillernd
-  // v173: Goldkarten der Mega-Ära (Mega Hyper, Futuristic), Black White Rares und RGB-Mew ebenfalls ganz wie Super Art Rares
+  // v173: Goldkarten der Mega-Ära (Mega Hyper, Futuristic), Black White Rares und RGB-Mew ebenfalls wie Super Art Rares (RGB-Mew seit v638 mit eigenem Bonus und halber Häufigkeit)
   const isSarRar = r => isBwr(r) || /secret|mega hyper|futuristi[cs]/i.test(String(r || '')), isClassic = r => /classic collection/i.test(String(r || '')), isShinyRar = c => /\bshiny\b/i.test(String((c && (c.rar || c.rarEn || c.rarity)) || ''));
   function rarTier(r) {
     if (isBwr(r) || isClassic(r)) return 5;
@@ -751,18 +751,19 @@
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White und RGB Rare +66 % (v171, vorher +54 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
-  // Art Rare (Illustration Rare) +35 %, Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
-  const SAR_MUL = 1.66;
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic und Black White Rare +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Art Rare (Illustration Rare) +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
+  const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
   // ex, V, VMAX, VSTAR, V-UNION: Abschlag auf KP und Schaden (Icognito V ist nur ein Buchstabe)
   const isV = c => { const n = String(c.en || c.name || '').trim(); return /[\s-](V|VMAX|VSTAR|V-UNION)$/.test(n) && !/^(unown|icognito)\b/i.test(n); };
   const exMul = c => c.ex || isV(c) ? EX_MALUS : 1;
   const isRegel = c => !!c.ex || isV(c) || /[\s-](ex|EX|GX)$/.test(String(c.en || c.name || '').trim()); // Reif der Tapferkeit: ex, GX und alle Arten von V
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
+    if (c && isRgbMew(c)) return RGB_MUL;
     if (st >= 2 || isSarRar(r) || /special illustration|spezial-?illustration/.test(r)) return SAR_MUL;
     if (isClassic(r) || /hyper|gold/.test(r)) return 1.4;
-    if (st === 1 || /illustration/.test(r)) return 1.35;
+    if (st === 1 || /illustration/.test(r)) return AR_MUL;
     if (/mega attack/.test(r)) return 1.25;
     if (/ultra|full art/.test(r)) return 1.1;
     return 1;
@@ -774,7 +775,7 @@
     return (d < exp * 0.6 ? exp : d) * ALTER.mul(c); // Altersbonus zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
   const effHp = c => (c.hp > 0 ? c.hp : 60) * ALTER.mul(c); // KP der Karte mit Altersbonus
-  const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach ID, denn sarFix überschreibt die Seltenheit)
+  const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.cid || c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach Karten-ID, denn sarFix überschreibt die Seltenheit; v638: cid, weil Kämpfer in Cardlocke „p0:30th-R“ heißen)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
   const ITEMS = {
@@ -4077,7 +4078,7 @@
     }
   }
 
-  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
