@@ -2702,18 +2702,21 @@
       if (!f.item && !f.berry) return;
       for (const s of ['item', 'berry']) {
         const k = f[s], I = k && ITEMS[k]; if (!I || !I.berry || !f.alive || !(f.hp > 0)) continue;
-        const t = this.t, st = f.st;
-        if (!(f.eatAt && f.hp < f.maxHp * f.eatAt) && (I.min ? f.hp >= f.maxHp * I.min : !((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t))) continue; // eatAt: Trainer Flo
-        f[s] = null; f.ate = (f.ate || 0) + 1; this.events.push({ e: 'berry', f, k, t });
-        if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.25));
-        else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.4));
-        else if (k === 'lum') this.cleanse(f, 1, 1);
-        else if (k === 'ganlon') { st.shield = Math.max(st.shield || 0, t + 6); this.events.push({ e: 'shield', f, t }); }
-        else if (k === 'liechi') st.power = { until: t + 8, mul: 1.3 };
-        else if (k === 'salac') st.haste = Math.max(st.haste || 0, t + 6);
-        else if (k === 'lansat') f.vtN = 3;
-        else if (k === 'leppa') { f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); }
+        if (!(f.eatAt && f.hp < f.maxHp * f.eatAt) && (I.min ? f.hp >= f.maxHp * I.min : !this.ill(f))) continue; // eatAt: Trainer Flo
+        f[s] = null; this.eat(f, k);
       }
+    }
+    ill(f) { const t = this.t, st = f.st; return !!((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t); } // Zustand, den die Prunusbeere heilt
+    eat(f, k) { // Wirkung einer Beere, ohne Bedingung (auch direkt vom Boden, wenn der Beerenplatz schon voll ist)
+      const t = this.t, st = f.st; f.ate = (f.ate || 0) + 1; this.events.push({ e: 'berry', f, k, t });
+      if (k === 'berry') this.heal(f, Math.round(f.maxHp * 0.25));
+      else if (k === 'sitrus') this.heal(f, Math.round(f.maxHp * 0.4));
+      else if (k === 'lum') this.cleanse(f, 1, 1);
+      else if (k === 'ganlon') { st.shield = Math.max(st.shield || 0, t + 6); this.events.push({ e: 'shield', f, t }); }
+      else if (k === 'liechi') st.power = { until: t + 8, mul: 1.3 };
+      else if (k === 'salac') st.haste = Math.max(st.haste || 0, t + 6);
+      else if (k === 'lansat') f.vtN = 3;
+      else if (k === 'leppa') { f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); }
     }
     heal(a, h, by, all) { // by: wer heilt (sonst das Pokémon selbst) · all: gilt schon dem ganzen Team
       if (this.skOn && h > 0 && by && by.sk && !all) a = this.skHealTo(a, by);
