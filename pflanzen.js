@@ -12,7 +12,7 @@
   // ======== Farben ========
   const LAUB = { gruen: ['#0b3119', '#17692c', '#36a23c', '#7ed650', '#d6fb9a'], tief: ['#07281c', '#0f5232', '#1f8446', '#4fbc5c', '#aef096'], gold: ['#3c4408', '#7c8a16', '#b8c832', '#e6ee70', '#ffffcc'] };
   const BLATT = { // Blütenblätter: Grund bis Spitze
-    pink: ['#4a0a34', '#9c1262', '#dc2f86', '#ff6cb0', '#ffd0e8'], rosa: ['#7c1650', '#d43a86', '#ff7ab8', '#ffb4d8', '#fff3fa'], apri: ['#8e2a2c', '#e8643e', '#ff9c66', '#ffcaa0', '#fff4e2'], gold: ['#8c4a08', '#dc8a18', '#ffbe3c', '#ffe07c', '#fffce4'], lila: ['#3a1670', '#7a3cc4', '#ae72f0', '#d6aeff', '#f8ecff'],
+    rot: ['#3c0616', '#8c1028', '#d82838', '#ff6450', '#ffc49a'], pink: ['#4a0a34', '#9c1262', '#dc2f86', '#ff6cb0', '#ffd0e8'], rosa: ['#7c1650', '#d43a86', '#ff7ab8', '#ffb4d8', '#fff3fa'], apri: ['#8e2a2c', '#e8643e', '#ff9c66', '#ffcaa0', '#fff4e2'], gold: ['#8c4a08', '#dc8a18', '#ffbe3c', '#ffe07c', '#fffce4'], lila: ['#3a1670', '#7a3cc4', '#ae72f0', '#d6aeff', '#f8ecff'],
     gruen: ['#0f3c1a', '#24782e', '#52b848', '#98e86c', '#eaffc4'], lind: ['#2a6420', '#62ac34', '#a4e058', '#d4fa92', '#fbffe0'] };
   const HOLZ = ['#1e0f0a', '#4e2c1a', '#88552f', '#c08a52', '#f0c98e'], RANKE = ['#0a2a14', '#17592a', '#339440', '#76cc50', '#d6f898'], DORN = ['#5c3a1c', '#ac8444', '#ecd28e', '#fff4cc', '#ffffff'], MOOS = ['#12361a', '#246428', '#4a9a34', '#8ccc48', '#d2f284'];
 
@@ -120,7 +120,7 @@
     const jobs = [], A = root.ArenaHD && root.ArenaHD.kit.BAU, GOLD = ['#7a4206', '#c47c10', '#f2b42e', '#ffe272', '#fffbe0'];
     for (const k in LAUB) for (const a of [0, 1]) jobs.push(() => { (L[k] = L[k] || [])[a] = blattBild(LAUB[k], a); });
     for (const k in BLATT) for (const s of [0, 1]) jobs.push(() => { (B[k] = B[k] || [])[s] = bluetenblatt(BLATT[k], s * 2.3); });
-    jobs.push(() => { M.gold = mitteBild(GOLD, BLATT.pink); }, () => { M.gruen = mitteBild(GOLD, BLATT.lind); }, () => { BL[0] = blueteBild('pink', 'rosa', 'gold', 0.3); }, () => { BL[1] = blueteBild('lila', 'rosa', 'gold', 0.9); }, () => { BL[2] = blueteBild('apri', 'gold', 'gold', 0.5); }, () => { kreis = kreisBild(); });
+    jobs.push(() => { M.gold = mitteBild(GOLD, BLATT.pink); }, () => { BL[0] = blueteBild('pink', 'rosa', 'gold', 0.3); }, () => { BL[1] = blueteBild('lila', 'rosa', 'gold', 0.9); }, () => { BL[2] = blueteBild('apri', 'gold', 'gold', 0.5); }, () => { kreis = kreisBild(); });
     if (A) { for (let v = 0; v < ART.length; v++) for (let f = SF - 1; f >= 0; f--) jobs.push(() => { (ST[v] = ST[v] || [])[f] = stueck(A, v, (f + 1) / SF); }); jobs.push(() => { bett = bettBild(A); }); for (const v of [0, 1, 2]) jobs.push(() => { baeume[v] = baumBild(A, v); }); for (const v of [0, 1]) jobs.push(() => { busch[v] = buschBild(A, v); }); }
     alles = A ? jobs.length : 1e9; const go = () => { const t0 = performance.now(); while (teile < jobs.length && performance.now() - t0 < 6) jobs[teile++](); if (teile < jobs.length) setTimeout(go, 12); }; setTimeout(go, 90);
   }
@@ -136,16 +136,11 @@
   // Geflecht am Boden: wächst von der Mitte nach außen
   function bed(g, x, y, r, wuchs, a = 1) { if (wuchs <= 0.02 || a <= 0.02) return; weich(g, () => { g.globalAlpha *= a; g.translate(x, y); if (wuchs < 1) { g.beginPath(); g.ellipse(0, 0, r * 1.16 * wuchs, r * 0.74 * wuchs, 0, 0, TAU); g.clip(); } const s = r / 50; g.scale(s, s); g.drawImage(bett.cv, -bett.ox, -bett.oy, bett.w, bett.h); }); }
   function circle(g, x, y, r, a, rot) { if (a <= 0.02) return; weich(g, () => { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= cl(a); g.translate(x, y); g.scale(1, 0.6); g.rotate(rot); g.drawImage(kreis, -r, -r, r * 2, r * 2); }); }
-  // Große Blüte. R = Lagen [Zahl, Länge, Versatz, Höhe, Verzug, Farbe], auf(d) = Öffnung 0 … 1 der Lage mit Verzug d, fly = Blätter lösen sich
-  function bloom(g, x, y, r, R, auf, dreh, fly = 0, mitte = 'gold', mo = 1, hoch = 1) {
-    const K = 0.52; R.forEach(([n, k, off, h, d, F], li) => { const o = auf(d), W0 = r * k * o; if (o <= 0.02) return; const T = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + off + dreh * (li % 2 ? -1 : 1); T.push([a, i]); } T.sort((p, q) => sin(p[0]) - sin(q[0]));
-      if (li) weich(g, () => { const e = W0 * 1.05; g.translate(x, y - h * o - W0 * 0.1); g.scale(1, 0.6); const v = g.createRadialGradient(0, 0, e * 0.35, 0, 0, e); v.addColorStop(0, 'rgba(70,6,50,' + 0.6 * o * (1 - fly) + ')'); v.addColorStop(1, 'rgba(70,6,50,0)'); g.fillStyle = v; g.fillRect(-e, -e, e * 2, e * 2); });
-      const W = r * k, steil = 0.16 + 0.1 * li; // innere Lagen stehen steiler
-      for (const [a, i] of T) { const c = cos(a), s = sin(a), f = fly * r * (0.25 + 0.3 * h1(i, n)), l = W * o * (0.94 + 0.12 * h1(i, n + 5)), ex = c * l, ey = s * l * K - steil * l * hoch * (s > 0 ? 0.75 : 1), L2 = Math.hypot(ex, ey) + r * 0.03, w = W * (0.36 + 3 / n) * (0.35 + 0.65 * o) * (0.62 + 0.38 * abs(s)); petal(g, x + c * (r * 0.05 + f), y - h * o + s * (r * 0.03 + f * 0.5) - fly * 12 * h1(i, n + 2), Math.atan2(ey, ex) + fly * 1.6 * (i % 2 ? 1 : -1), L2 * (1 - fly * 0.35), w * (1 - fly * 0.35), F, i); } });
-    if (mo > 0.02) { const m = r * 0.27 * mo, H = R[R.length - 1][3] + r * 0.05; weich(g, () => { g.translate(x, y - H * mo); g.scale(1, 0.66); g.rotate(dreh * 1.4); g.drawImage(klein(g, M[mitte], m * 2), -m, -m, m * 2, m * 2); }); }
-  }
+  // Riesenblüte: fertiges Bilderblatt aus tools/bluete/bluete.js, auf = 0 Knospe … 1 offen, art 0 rot, 1 grün; Fuß bei x|y, z = Größe, hoch = Höhe
+  const BW = 100, BH = 76, BX = 50, BY = 42, BK2 = 5; let blatt = null; if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { const da = () => { blatt = im; }; im.decode ? im.decode().then(da, da) : da(); }; im.src = 'pflanzen-bluete.webp?v=1'; }
+  function blume(g, x, y, z, auf, art = 0, hoch = 1) { const i = cl(Math.ceil(auf * 10) - 1, 0, 9), w = BW * BK2, h = BH * BK2; weich(g, () => { g.translate(x, y); g.scale(z, z * hoch); g.drawImage(blatt, i % 5 * w, (Math.floor(i / 5) + art * 2) * h, w, h, -BX, -BY, BW, BH); }); }
   // Baum aus Urwald: Fuß bei x|y
   function tree(g, x, y, v, rot = 0) { const I = baeume[v % 3]; weich(g, () => { g.translate(x, y); g.fillStyle = 'rgba(6,26,16,0.4)'; g.beginPath(); g.ellipse(3, 1, 14, 5.2, 0, 0, TAU); g.fill(); g.rotate(rot); g.scale(0.92, 0.92); g.drawImage(I.cv, -I.ox, -I.oy, I.w, I.h); }); return 50; }
   const under = (g, x, y, v, wuchs, s, m, wind) => { if (wuchs <= 0.03) return; const I = busch[v & 1]; weich(g, () => { g.transform(m * s * wuchs, 0, wind, s * wuchs, x, y); g.drawImage(I.cv, -I.ox, -I.oy, I.w, I.h); }); }; // Farn oder Bananenstaude
-  root.Pflanzen = { get ready() { return teile >= alles; }, leaf, petal, flower, vine, bed, circle, bloom, tree, under, pop, sheets: () => ({ L, B, M, BL, ST, bett, kreis, baeume, busch }) };
+  root.Pflanzen = { get ready() { return teile >= alles; }, leaf, petal, flower, vine, bed, circle, get blume() { return blatt && blume; }, tree, under, pop, sheets: () => ({ L, B, M, BL, ST, bett, kreis, baeume, busch }) };
 })(typeof self !== 'undefined' ? self : this);
