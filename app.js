@@ -46,7 +46,7 @@ const hudAt = () => { const id = document.querySelector('.screen.on')?.id; retur
 function hudSync() {
   const at = hudAt(), hud = !['ffa', 'clx', 'ps'].includes(at), dock = ['scan', 'rank', 'case', 'battle'].includes(at) && !(at === 'scan' && camMode);
   document.body.classList.toggle('hud', hud);
-  document.querySelector('meta[name=theme-color]').content = at === 'home' ? '#0a0826' : hud ? '#111d47' : '#101828';
+  document.querySelector('meta[name=theme-color]').content = at === 'home' || at === 'halle' ? '#0a0826' : hud ? '#111d47' : '#101828';
   $('dock').hidden = !dock;
   $('dock').querySelectorAll('button').forEach(b => b.dataset.go === at ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
@@ -3568,7 +3568,7 @@ function openHalle() {
   for (const s of db.sessions) halleMerken(s); // auch Runs von vor der Ruhmeshalle
   const da = new Set(db.sessions.map(s => s.cardlocke?.halle).filter(Boolean)); for (const e of db.halle || []) if (!da.has(e.id) && !e.ende) { e.ende = true; e.neu = uid(); }
   for (const e of db.halle || []) if (e.name && e.neu) halleHoch(0);
-  save(); halleTab = 'alle'; halleAuf = null; show('halle'); halleLaden(); halleNamen();
+  save(); halleTab = 'alle'; halleAuf = null; renderHalle(); show('halle'); halleLaden(); halleNamen();
 }
 const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
 const halleItem = (k, zusatz) => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + (zusatz || '') + '</span>' : '';
@@ -3609,12 +3609,17 @@ function halleZeile(e, i) {
       (ti.length ? '<details class="hTi"><summary>Traineritems (' + tiN + ')</summary>' + ti.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('') + '</details>' : '') + '</div>'
       : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + (tk ? '<span class="hTr">' + clTrImg(tk, CL.TRAINERS[tk].img.replace('/high.', '/low.')) + '</span>' : '') + '</div>') + '</li>';
 }
+// Siegerpodest: die besten drei der gewählten Liste mit ihrem MVP (sonst dem höchsten Level), Antippen klappt den Run auf
+const HA_KRONE = '<svg viewBox="0 0 54 34" aria-hidden="true"><defs><linearGradient id="haKr" x2="1" y2="1"><stop offset="0" stop-color="#fff6cc"/><stop offset=".45" stop-color="#f0b83c"/><stop offset="1" stop-color="#96600f"/></linearGradient></defs><path d="M5 29 2 9 15 18 27 3 39 18 52 9 49 29Z" fill="url(#haKr)" stroke="#3a1c04" stroke-width="2" stroke-linejoin="round"/><path d="M6 27H48" stroke="#fff3c0" stroke-width="2"/><circle cx="27" cy="21" r="3.6" fill="#d8343c" stroke="#3a1c04"/><circle cx="14" cy="23" r="2.4" fill="#4aa3ff" stroke="#3a1c04"/><circle cx="40" cy="23" r="2.4" fill="#4aa3ff" stroke="#3a1c04"/></svg>';
+const haPodest = L => [0, 1, 2].map(i => { const e = L[i], k = e && (e.mvp?.img ? e.mvp : [...e.team, ...e.bank].sort((a, b) => b.lv - a.lv)[0]);
+  return '<button type="button" class="r' + (i + 1) + '"' + (e ? ' data-pod="' + esc(e.id) + '" aria-label="Platz ' + (i + 1) + ': ' + esc(e.name || 'Name fehlt') + ', Stufe ' + e.stufe + '"' : ' disabled aria-label="Platz ' + (i + 1) + ' ist noch frei"') + '><span class="haK">' + (i ? '' : HA_KRONE) + '<span>' + hallePic(k || {}) + '</span></span><span class="haSo" data-p="' + i + '"><b' + ((e?.name || '').length > 11 ? ' class="lang"' : '') + '>' + (e ? esc(e.name || 'Name fehlt') : 'Frei') + '</b><small>' + (e ? 'Stufe ' + e.stufe : 'Platz ' + (i + 1)) + '</small></span></button>'; }).join('');
 function renderHalle() {
   const L = halleListe(), alle = halleTab !== 'hier', lauf = halleTab === 'lauf', st = (lauf ? halleLive : halleNetz).st, ohne = (db.halle || []).filter(e => !e.name && (!lauf || halleLaeuft(e))).length;
   $('halleTabs').style.setProperty('--i', ['alle', 'hier', 'lauf'].indexOf(halleTab)); $('halleTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.h === halleTab)));
   $('halleSub').textContent = lauf ? 'Die 5 besten laufenden Nuzlocke-Runs von allen Geräten' : 'Die ' + HALLE_MAX + ' besten Nuzlocke-Runs ' + (alle ? 'von allen Geräten' : 'auf diesem Handy');
   setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>' + (lauf ? 'Lade die laufenden Runs …' : 'Lade das gemeinsame Ranking …') + '</p>' : st && st !== 'ok' ? '<p>' + (lauf ? 'Die laufenden Runs laden' : 'Das gemeinsame Ranking lädt') + ' gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
     (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
+  setHtml($('haPod'), haPodest(L));
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
   setHtml($('halleList'), L.length ? '<ol class="hList">' + L.map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
 }
@@ -3636,6 +3641,10 @@ $('halleList').onclick = e => {
   const id = e.target.closest('[data-run]')?.dataset.run || (e.target.closest('.hStrip') && e.target.closest('.hRun').querySelector('[data-run]').dataset.run); if (!id) return;
   halleAuf = halleAuf === id ? null : id; renderHalle();
   const b = [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id); b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
+};
+$('haPod').onclick = e => {
+  const id = e.target.closest('[data-pod]')?.dataset.pod; if (!id) return; halleAuf = id; renderHalle();
+  [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id)?.closest('.hRun').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
 if (db.halle?.some(e => e.neu && e.name)) halleHoch(4000); // vom letzten Mal übrig, z. B. ohne Netz gespielt
 $('btnHalle').onclick = openHalle;
