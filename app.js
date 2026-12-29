@@ -56,7 +56,7 @@ $('dock').onclick = e => {
   if (at === 'scan') { br.scroll = $('brScroll').scrollTop; scanDetails(); if (go === 'rank') return afterScan(); }
   if (go === 'scan') openScan(cur, true); else if (go === 'rank') { renderRank(); show('rank'); } else if (go === 'case') openCase(); else openBattleMenu();
 };
-const goHome = () => { renderHome(); show('home'); homeHits(); };
+const goHome = () => { show('home'); renderHome(); homeHits(); };
 document.querySelectorAll('.goHome').forEach(b => b.onclick = goHome);
 // Blätter von unten: Tippen daneben, ✕ oder Escape schließt
 const sheet = (id, on) => { $(id).classList.toggle('on', on); if (on) sheetVon = document.activeElement; else sheetVon?.focus?.({ preventScroll: true }); };
@@ -160,9 +160,10 @@ function refreshViews(s) {
 
 // ---------- Kartendaten (TCGdex) ----------
 const mem = {};
+const frist = ms => AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {}; // hängende Verbindung: nach dieser Zeit aufgeben
 async function getJSON(url) {
   if (mem[url]) return mem[url];
-  const r = await fetch(url);
+  const r = await fetch(url, frist(12e4));
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
   mem[url] = j;
@@ -1577,45 +1578,56 @@ function poolRec(id, b, E) {
     stage: E.stage || '', evolveFrom: E.evolveFrom || '', stars: artStars(E.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/.test(en.trim())
   };
 }
-// Fehlende Kartenwerte laden (4 gleichzeitig), solange clActiveFor === s; liefert alle Pool-IDs
-async function clLoad(s, onProg) {
+// Fehlende Kartenwerte laden (4 gleichzeitig), solange clDarf(s); liefert alle Pool-IDs. Läuft für s schon ein Lader (runVor), hängt sich der Aufruf dort an
+let clLauf = null; // laufender Lader: { s, k, an, hoer: Fortschritts-Empfänger, letzt: letzter Fortschritt, fehler: nicht geladene Karten, p }
+const clLaufAn = L => { if (L.an && !clDarf(L.s)) L.an = false; return L.an; };
+function clLoad(s, onProg) {
   if (s.cardlocke) CL.fixBerries(s.cardlocke); // ältere Runs: Beeren auf den Beerenplatz
+  const k = runVorKey(s);
+  if (clLauf && clLauf.s === s && clLauf.k === k && clLaufAn(clLauf)) { if (onProg) { clLauf.hoer.push(onProg); if (clLauf.letzt) onProg(...clLauf.letzt); } return clLauf.p; }
+  if (clLauf) clLauf.an = false;
+  const L = clLauf = { s, k, an: true, hoer: onProg ? [onProg] : [], letzt: null, fehler: 0 };
+  L.p = clLade(L).finally(() => { if (clLauf === L) clLauf = null; });
+  return L.p;
+}
+async function clLade(L) {
+  const s = L.s, onProg = (...a) => { L.letzt = a; for (const f of L.hoer) f(...a); };
   const P = (clPool[s.lang] = clPool[s.lang] || {});
   const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
-  clPoolIdCache.set(s, ids);
+  const eigen = new Set(clRunIds(s)); todo.sort((a, b) => eigen.has(b) - eigen.has(a)); // Karten des Runs zuerst
+  clPoolIdCache.set(s, ids); clPoolC = null;
   let i = 0, done = ids.length - todo.length, dirty = 0;
-  onProg?.(done, ids.length);
+  onProg(done, ids.length);
   const worker = async () => {
-    while (i < todo.length && clActiveFor === s) {
+    while (i < todo.length && clLaufAn(L)) {
       const id = todo[i++];
       try {
-        const r = await fetch(API + 'en/cards/' + encodeURIComponent(id));
+        const r = await fetch(API + 'en/cards/' + encodeURIComponent(id), frist(2e4));
         if (r.status === 404) P[id] = { skip: true, v: 2 };
         else if (r.ok) P[id] = poolRec(id, brief.get(id), await r.json());
-        else continue;
-      } catch (e) { continue; } // offline: beim nächsten Mal
+        else { L.fehler++; continue; }
+      } catch (e) { L.fehler++; continue; } // offline: beim nächsten Mal
       clPoolC = null; done++; if (++dirty >= 10) { dirty = 0; savePool(); }
-      onProg?.(done, ids.length);
+      onProg(done, ids.length);
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   savePool();
-  clPoolIdCache.set(s, ids);
-  await clCheckImgs(s, P, ids, onProg);
+  await clCheckImgs(L, P, ids, onProg);
   return ids;
 }
 // Kartenbild wirklich da? ik: 1 = Bild lädt, -1 = kein Bild (nach 3 Tagen neu prüfen). Lädt es nicht, probiert Bilder.finden die anderen Quellen. Ohne geprüftes Bild keine Cardlocke-Karte.
 const IMG_RETRY = 3 * 864e5;
-async function clCheckImgs(s, P, ids, onProg) {
+async function clCheckImgs(L, P, ids, onProg) {
   const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && (c.ikv !== 2 || now - (c.ikT || 0) > IMG_RETRY))); });
   if (!todo.length) return;
   let i = 0, done = 0, dirty = 0;
-  onProg?.(0, todo.length, 'Prüfe Kartenbilder');
+  onProg(0, todo.length, 'Prüfe Kartenbilder');
   const worker = async () => {
-    while (i < todo.length && clActiveFor === s) {
+    while (i < todo.length && clLaufAn(L)) {
       const c = P[todo[i++]], { ok, url } = await Bilder.finden(c.img);
-      clPoolC = null; if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
-      onProg?.(++done, todo.length, 'Prüfe Kartenbilder');
+      if (!ok) L.fehler++; clPoolC = null; if (ok) { c.ik = ok; c.ikT = Date.now(); if (ok === 1) c.img = url; else c.ikv = 2; if (++dirty >= 20) { dirty = 0; savePool(); } }
+      onProg(++done, todo.length, 'Prüfe Kartenbilder');
     }
   };
   await Promise.all(Array.from({ length: 8 }, worker));
@@ -1644,6 +1656,57 @@ function clPoolNeu(s) {
 // Testzugang (Browser-Tests), sonst ungenutzt
 window.__cl = { clLoad: s => clLoad(s), clPoolMap: s => clPoolMap(s), get cur() { return cur; }, activate(s) { clActiveFor = s; }, get arena() { return arena; }, render: () => { clRanked = clRank(cur); clRender(); }, fightEnd: sm => clFightEnd(cur, sm), fighterOf: (j, noItem) => { const m = cur.cardlocke.team[j]; return clFighter(cur, noItem ? { ...m, item: null } : m); } };
 
+// ---------- Run vorladen: Startseite und Kampf-Menü ----------
+// Läuft in der Session ein Run, werden seine Karten schon hier geladen. Bis sie da sind, steht statt der Stufe ein Lade-Symbol und Cardlocke öffnet nicht (Wunsch des Nutzers).
+let runVorZ = null; // { s, k, st: 'laedt' | 'bereit' | 'fehler', q: Prozent oder null, mal: Fehlversuche }
+const runVorKey = s => s.lang + '|' + (setsOf(s).map(x => x.id).join(',') || s.scans.length);
+const runVorOrt = () => { const at = hudAt(); return at === 'home' || at === 'battle'; }; // nur hier lädt es im Hintergrund, nicht beim Scannen oder in Kämpfen
+const clDarf = s => clActiveFor === s || (runVorZ?.s === s && runVorZ.st !== 'fehler' && runVorOrt());
+const clRunIds = s => { const r = homeRun(s); return r ? [...r.team, ...(r.bank || []), ...(r.offer || []), ...(r.foes || [])].map(m => m?.id).filter(Boolean) : []; };
+// Genug da, um den Run zu zeigen? Gleiche Grenze wie clReady, dazu die Karten des Runs selbst (sonst fehlen sie kurz oder das Angebot wird neu gezogen)
+function runVorDa(s) {
+  const P = clPool[s.lang] || {}, ids = new Set(clPoolIdCache.get(s) || []); if (!ids.size || clRunIds(s).some(id => ids.has(id) && !P[id])) return false;
+  const R = clRank(s); return R.length >= 30 && CL.startReady(s.cardlocke, R);
+}
+const runVorSt = s => homeRun(s) ? (runVorZ?.s === s ? runVorZ.st : 'laedt') : 'bereit';
+const runVorZu = s => runVorSt(s) !== 'bereit';
+// Text an der Stelle der Stufe: fertig = txt, sonst Lade-Symbol (mit Prozent, wenn Karten nachgeladen werden) oder „Nochmal laden“
+function runVorHtml(s, txt) {
+  const st = runVorSt(s); if (st === 'bereit') return esc(txt);
+  if (st === 'fehler') return 'Nochmal laden';
+  const q = runVorZ?.s === s ? runVorZ.q : null;
+  return '<span class="ladeS" role="img" aria-label="Run wird geladen"></span>' + (q == null ? '' : ' ' + q + ' %');
+}
+function runVorDraw() {
+  const at = hudAt(), s = at === 'home' ? homeTop() : at === 'battle' ? cur : null; if (!s) return;
+  const r = homeRun(s), b = $(at === 'home' ? 'hmC' : 'mCl'), el = at === 'home' ? b.querySelector('small') : $('mClSub'); b.setAttribute('aria-disabled', runVorSt(s) === 'laedt');
+  if (r) setHtml(el, runVorHtml(s, at === 'home' ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'));
+}
+function runVor(s, nochmal) {
+  if (!s || !homeRun(s)) return runVorDraw(); // kein Run: Cardlocke öffnet wie bisher
+  const k = runVorKey(s), alt = runVorZ?.s === s && runVorZ.k === k ? runVorZ : null;
+  if (alt && (alt.st === 'bereit' || (alt.st === 'fehler' && !nochmal) || (alt.st === 'laedt' && clLauf?.s === s && clLauf.k === k && clLauf.an))) return runVorDraw();
+  const Z = runVorZ = { s, k, st: 'laedt', q: null, mal: alt?.mal || 0 }; let last = 0;
+  const ende = st => { if (runVorZ !== Z || Z.st !== 'laedt') return; Z.st = st; if (st === 'fehler') Z.mal++; runVorDraw(); };
+  runVorDraw();
+  const p = clLoad(s, (d, n, what) => {
+    if (runVorZ !== Z || Z.st !== 'laedt') return;
+    const now = Date.now(); if (now - last < 500 && d < n) return; last = now;
+    if (runVorDa(s)) return ende('bereit');
+    if (d < n) Z.q = Math.floor((what ? 90 + d / n * 10 : d / n * 90)); // erst die Werte, dann die Bilder
+    runVorDraw();
+  }), L = clLauf;
+  p.then(ids => {
+    if (runVorZ !== Z || Z.st !== 'laedt') return;
+    if (!L.an) { runVorZ = null; if (runVorOrt()) runVor(hudAt() === 'home' ? homeTop() : cur); return; } // abgebrochen, weil man woanders war
+    const P = clPool[s.lang] || {}, luecke = clRank(s).length < 3 || clRunIds(s).some(id => ids.includes(id) && !P[id]);
+    ende(L.fehler && luecke && !(Z.mal && clRank(s).length >= 3) ? 'fehler' : 'bereit'); // fehlt beim zweiten Versuch noch eine einzelne Karte, geht es trotzdem auf
+  }).catch(() => ende('fehler'));
+}
+addEventListener('online', () => { if (runVorZ?.st === 'fehler' && runVorOrt()) runVor(runVorZ.s, true); });
+// Antippen: true = Cardlocke darf auf. Nach einem Fehlschlag startet das Antippen einen neuen Versuch
+function runVorTipp(s) { if (!runVorZu(s)) return true; runVor(s, true); return false; }
+
 // ---------- Kampf-Menü: Free for all oder Cardlocke ----------
 function battleUi(mode) { // 'menu' | 'pick' | 'ffa' | 'cl'
   $('btMode').hidden = mode !== 'menu'; $('btPick').hidden = mode !== 'pick';
@@ -1660,8 +1723,8 @@ function openBattleMenu() {
   const r = cur.cardlocke;
   $('mdName').textContent = cur.name;
   modePic('mFfa', Battle.ARENAS[ffaArena] ? ffaArena : 'classic'); modePic('mCl', r && r.phase !== 'over' && Battle.ARENAS[r.arena] ? r.arena : 'dungeon');
-  $('mClSub').textContent = r && r.phase !== 'over' ? 'Run läuft: Stufe ' + r.stage + ', ' + clModeName(r) + '. Weiterspielen.'
-    : 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : '');
+  if (!homeRun(cur)) setHtml($('mClSub'), 'Baue ein Team aus bis zu 5 Karten und kämpfe dich Stufe für Stufe nach oben.' + (cur.clBest ? ' Rekord: Stufe ' + cur.clBest + '.' : ''));
+  runVor(cur);
   $('mPsSub').textContent = PokestoryUI.menueText(cur);
 }
 // Bild der Kachel: das zuletzt gewählte Stadion und die Arena, in der der Run gerade steht
@@ -1670,7 +1733,7 @@ function modePic(id, ar) {
   setTimeout(() => { const b = ArenaArt.bg(ar, true), h = b.width * cv.height / cv.width, g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, (b.height - h) * 0.24, b.width, h, 0, 0, cv.width, cv.height); }, 0);
 }
 $('mFfa').onclick = () => openFfaMode();
-$('mCl').onclick = () => { clHeim = false; openCardlocke(); };
+$('mCl').onclick = () => { if (!runVorTipp(cur)) return; clHeim = false; openCardlocke(); };
 // Pokestory (dritter Modus): nutzt denselben Vorrat an Kartenwerten wie Cardlocke
 PokestoryUI.init({
   get cur() { return cur; }, esc, pwHash, sichern: save, zeige: show, menue: openBattleMenu,
@@ -3786,7 +3849,8 @@ function renderHome() {
   setHtml(F, fan.map((src, i) => '<span class="hmK" style="--r:' + Math.ceil(i / 2) * (i % 2 ? 1 : -1) + ';--i:' + i + ';z-index:' + (9 - i) + '"><span>' + (src ? '<img alt="" src="' + esc(src) + '">' : '<span class="hmBk"></span>') + '</span></span>').join(''));
   setHtml($('hmWho'), top ? '<h2>' + esc(top.name) + '</h2><p>' + homeInfo(top) + '</p>' : '<h2>Deine erste Session</h2><p>Sie sammelt alle Karten, die ihr an einem Abend zieht.</p>');
   $('hmS').querySelector('small').textContent = !top ? 'Session starten' : top.scans.length ? 'Zur Übersicht' : 'Karten scannen';
-  $('hmC').querySelector('small').textContent = !top ? 'Session starten' : r ? 'Stufe ' + r.stage + ', ' + clModeName(r) : 'Neuer Run';
+  if (!r) setHtml($('hmC').querySelector('small'), top ? 'Neuer Run' : 'Session starten');
+  if ($('home').classList.contains('on')) runVor(top); else runVorDraw();
   Menu.daten({ id: neu, stufe: r ? r.stage : 1, regal: top ? vorschau(top, 11) : [] });
   $('sessHead').hidden = list.length < 2; if (top) setTimeout(() => ArenaArt.vor(r?.arena || 'classic'), 1500); // Arena des Runs schon vor dem Betreten malen
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0], q = homeRun(s); return '<button type="button" class="hmSlot" data-wahl="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><small>' + homeInfo(s) + '</small></span>' + (q ? '<em>Stufe ' + q.stage + '</em>' : '') + '</button>'; }).join(''));
@@ -3806,6 +3870,7 @@ $('sessList').onclick = e => {
 };
 function homeRein(i) { // 0 = Sammeln: Übersicht der Session, 1 = Cardlocke
   const s = homeTop(); if (!s) return sheet('newDlg', true);
+  if (i && !runVorTipp(s)) return;
   Menu.rein(i, () => {
     cur = s; homeSel = s.id; who = ''; ensureWatch(s);
     if (i) { clHeim = true; return openCardlocke(); }
