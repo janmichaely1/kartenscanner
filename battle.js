@@ -136,12 +136,12 @@
       { n: 'Sternschuss', arch: 'proj', twin: true, sure: true, mult: 0.55 }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
       { n: 'Schallwelle', arch: 'aoe', self: true, r: 32, delay: 0.3, mult: 0.75, knock: 18, from: 'self', vis: 'sound' },
-      { n: 'Wirbelwind', arch: 'zone', range: 80, r: 30.36, dur: 2.6, tick: 0.45, mult: 1, move: 27.5, from: 'self', delay: 0.3, vis: 'zWind' },
+      { n: 'Wirbelwind', arch: 'zone', range: 80, r: 30.36, dur: 2.6, tick: 0.45, mult: 1, move: 27.5, cdAdd: 0.5, from: 'self', delay: 0.3, vis: 'zWind' },
       { n: 'Hyperstrahl', arch: 'beam', range: 168, w: 21, delay: 1.0, mult: 1.5, knock: 36, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8, cdAdd: 3.6 }, // v189: 50 % breiter, 20 % weiter, 1 s Aufladen · v101: Schaden +10 %, Rückstoß +50 %, Abklingzeit +3 s
     ],
     fairy: [
       { n: 'Herzschuss', arch: 'proj', mult: 0.75, full: 0.15, drain: 0.2, cdFix: 2.8 },
-      { n: 'Feenstaub', cdFix: 3.46, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.8, sleepAim: SLEEP_T, from: 'proj', vis: 'glitter' },
+      { n: 'Feenstaub', cdFix: 3.66, arch: 'aoe', range: 80, r: 20, delay: 0.55, mult: 0.8, sleepAim: SLEEP_T, from: 'proj', vis: 'glitter' },
       { n: 'Mondglanz', cdFix: 3.6, arch: 'aoe', range: 100, r: 18, delay: 0.7, mult: 1.05, heal: 0.08, from: 'sky', fall: 'moon', vis: 'moonbeam' },
       { n: 'Feenringe', arch: 'rings', range: 90, cnt: 2, delay: 0.35, fly: 150, dur: 3.5, ticks: 7, mult: 0.3, pop: 1.2, cut: 0.5, from: 'rings', vis: 'ringPop', cdFix: 6.6 }, // v414 (ersetzt Feenring): je ein Ring legt sich um bis zu 2 Gegner; greift der Gegner an, halbiert der Ring diesen Schaden und löst sich auf (cut), sonst platzt er nach dur (pop)
       { n: 'Sternenregen', arch: 'multi', range: 100, r: 54.55, cnt: 10, sr: 15.45, gap: 0.183, fall: 0.35, delay: 0.35, mult: 0.5, knock: 8, heal: 0.15, starLuck: 0.25, starDur: 2, drop: 'star', vis: 'glitter', shake: 0.2, cdFix: 5 }
