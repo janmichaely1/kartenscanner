@@ -68,7 +68,7 @@
       { n: 'Blubbstrahl', cdFix: 3.3, arch: 'beam', range: 85, w: 11, glide: 190, chargeT: 0.3, delay: 0.2, mult: 0.85, vis: 'bubbles' }, // glide (v640): so schnell fliegen die Blasen nach vorn, jeder wird erst getroffen, wenn sie bei ihm ankommen. Dafür breiter (vorher 8)
       { n: 'Strudel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.5, mult: 0.9, cdAdd: 1.2, pull: 24, from: 'proj', vis: 'zWhirl' },
       { n: 'Surfer', cdAdd: -0.24, arch: 'beam', range: 95, w: 18, delay: 0.5, mult: 0.7, knock: 24, ride: 65, vis: 'wave' },
-      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 2, mult: 1, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, roll: 1.1 / 0.7, cdFix: 6 } // roll (v356): so lange rollt die Welle, seit v544 halb so schnell wie vorher; trifft jeden erst, wenn sie bei ihm ankommt. v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
+      { n: 'Tsunami', quake: true, arch: 'beam', range: 190, w: 36, delay: 2, mult: 1.1, knock: 28, vis: 'wave', flood: true, shake: 0.35, flash: true, roll: 1.1 / 0.7, cdFix: 7 } // roll (v356): so lange rollt die Welle, seit v544 halb so schnell wie vorher; trifft jeden erst, wenn sie bei ihm ankommt. v118 (flood: rollt über Hindernisse hinweg): Riesenwelle wie Surfer, doppelt so breit und weit, ohne Mitreiten
     ],
     // Eis (Wasser-Pokémon, die nach Eis aussehen): schwach = kleine Pulverschnee-Stürme, stark = riesige Eisspeere
     ice: [
