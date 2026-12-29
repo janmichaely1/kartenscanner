@@ -1586,6 +1586,9 @@
     endBoost(run); return true;
   }
   function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; run.arenaUp = null; return true; }
+  // Wo der nächste Kampf stattfindet: gegen die Top 4 in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
+  const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!d.top; };
+  const kampfArena = run => stadion(run) ? 'stadion-' + run.gym.top : run.arena || 'classic';
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
     const id = run.arena || 'classic';
@@ -1597,7 +1600,7 @@
   const WX_END = 0.2;
   function arenaWx(run, rnd) { arenaOff(run, rnd); const U = run.arenaUp; if (!U.wx) U.wx = B.AR.rollWx(U.id, rnd || Math.random); return U.wx; }
   const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
-  function wxAfter(run, rnd) { const k = curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
+  function wxAfter(run, rnd) { const k = stadion(run) ? null : curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes wächst zum Teil nach (arenas.js: regrow). lost = Zerstörtes, das noch fehlt; was schon beim Betreten nicht ausgelost war, bleibt weg
   function arenaLost(run, sim, rnd) {
     const U = run.arenaUp; if (!U || U.id !== sim.arenaId) return;
@@ -1691,7 +1694,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, stadion, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,

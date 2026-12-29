@@ -236,6 +236,20 @@
       ev: ['siege', 'farrows', 'ram'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Wehrgang mit Treppen, Pechkessel, Brunnen, Schmiede, Belagerung',
       feat: ['Rings um den Hof läuft ein Wehrgang. Hinauf geht es über drei Treppen, hinten, links und rechts. Fernkämpfer starten oben, Nahkämpfer im Hof.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer hinuntergestoßen wird, nimmt Schaden und ist kurz betäubt. Nach außen halten die Zinnen.', 'Zerbricht ein Pechkessel, läuft Pech in den Hof und bremst. Feuer zündet es an.', 'Burgfahne: Wer 3 Sekunden allein dort steht, bekommt mit seinem Team einen Schild.', 'Brunnen: Wasser füllt ihn, dann heilt er. Finsternis vergiftet ihn, Elektro setzt ihn unter Strom.', 'Amboss: Attacken oder Pokémon mit Feuer oder Metall lassen ihn 8 Sekunden glühen. Wer dann daneben steht, macht 20 % mehr Schaden.', 'Alarmglocke: Wer sie trifft, ruft die Bogenschützen der Burg auf seine Gegner.', 'Ritterstatuen kippen um und treffen alle darunter. Sperren aus Pfählen halten Geschosse auf.', 'Wer auf die Winde tritt, lässt für 7 Sekunden das Fallgitter an der hinteren Treppe herunter.', 'Rüstkammer (vergittert, goldenes Schloss): Kampf, Metall, Feuer und Farblos brechen sie auf, darin liegt ein Schatz. Beeren stecken auch in Kisten, Truhe, Krügen, Marktstand und Waffenständer.', 'Belagerung: Katapultsteine, Brandpfeile (zünden Heu, Holz und Pech an) und ein Rammbock am Burgtor: Er wirft alle auf der vorderen Mauer um, beim dritten Stoß fliegen Splitter in den Hof.'] }
   };
+  // Stadion der Top 4 (Wunsch von Jan): nur für Kämpfe gegen die Top 4, darum nicht aufzählbar: nie ausgelost, nicht im Wegekreuz, nicht im Free for all. Grafik: arena-stadion.js
+  // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
+  const STADION = {
+    herbaro: ['Wiesenstadion', '🌳', 'Bäume', 'Gemähter Rasen. Die vier Bäume kippen um und treffen alle darunter, Feuer zündet sie an.'], teresa: ['Wüstenstadion', '🏜️', 'Sandsteinsäulen', 'Festgetretener Sand mit Säulen aus Sandstein.'],
+    ignaz: ['Vulkanstadion', '🔥', 'Feuerschalen', 'Schwarzer Lavaboden mit glühenden Rissen und vier Feuerschalen.'], lucian: ['Psychostadion', '🔮', 'Kristalle', 'Violette Kacheln mit schwebenden Kristallen.'],
+    bruno: ['Dojostadion', '🥊', 'Trainingspfähle', 'Holzboden wie im Dojo mit vier Trainingspfählen.'], narcisse: ['Wasserstadion', '🌊', 'Korallen', 'Türkise Kacheln unter flachem Wasser, dazu vier Korallenfelsen.'],
+    melanie: ['Nachtstadion', '🌙', 'Obelisken', 'Dunkler Stein im Mondlicht mit vier schwarzen Obelisken.'], poppy: ['Stahlstadion', '⚙️', 'Stahlpfeiler', 'Vernietete Stahlplatten mit vier Stahlpfeilern.'],
+    levy: ['Drachenstadion', '🐉', 'Drachenhörner', 'Steinschuppen mit Goldrand und vier Paar Drachenhörnern.'], tara: ['Feenstadion', '🧚', 'Riesenpilze', 'Rosa Blütenwiese mit vier Gruppen von Riesenpilzen.'],
+    kahili: ['Wolkenstadion', '🪶', 'Marmorsäulen', 'Heller Marmor über den Wolken mit vier Säulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
+  };
+  for (const k in STADION) { const [n, em, was, boden] = STADION[k], baum = k === 'herbaro';
+    Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
+      obst: [[32, 158], [184, 158], [32, 266], [184, 266]].map(([x, y], v) => o(x, y, 7, baum ? 'sbaum' : 'sdeko', 110, { fix: true, v, ...(baum ? { topple: true } : {}) })),
+      tags: 'Stadion der Top 4', feat: ['Das Stadion der Top 4. Hier kämpfst du nur gegen sie.', boden, was + ' lassen sich zerstören und stehen im nächsten Kampf wieder.'] } }); }
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
@@ -243,7 +257,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -926,6 +940,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STROM, imStrom, SEIL_HP, SEIL_BRAND };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
