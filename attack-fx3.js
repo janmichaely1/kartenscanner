@@ -5,7 +5,7 @@
   const F = root.AttackFX; if (!F) return;
   const { cl, ease, h1, fr, glow, shade, al, dot, ring, poly, ribbon, star, shard, bolt, along } = F.kit, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, PI = Math.PI, rnd = Math.random, fl = Math.floor;
   const Z = ['#06102e', '#12357e', '#2a7be0', '#6fd4ff', '#d6f6ff', '#ffffff'], GO = ['#4a2c0a', '#c08a2a', '#ffd76a', '#fff4c8']; // Zeit: Stahlblau und Diamant, dazu Uhrengold
-  const R = ['#1a0426', '#7a1c98', '#f04cc8', '#ff9cec', '#ffe2fb', '#ffffff'], VOID = '#0d0218', KALT = '#7ad8ff'; // Raum: Perlrosa über schwarzem Nichts
+  const R = ['#1a0426', '#7a1c98', '#f04cc8', '#ff9cec', '#ffe2fb', '#ffffff'], KALT = '#7ad8ff'; // Raum: Perlrosa, kaltes Blau
   const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); g.lineCap = 'butt'; };
 
   // ======== Zeitenlärm ========
@@ -22,11 +22,11 @@
   // Zeiger laufen rückwärts und immer schneller
   const zeiger = q => -PI / 2 - Math.pow(q, 2.4) * TAU * 5;
   // Aufladen am Boden (unter den Karten): große Uhr unter Dialga, Wellen laufen nach innen
-  function timeGround(A, c, t) {
-    const g = A.ctx, a = c.a; if (!a.alive || t > c.t1) return; const q = cl((t - c.t0) / (c.t1 - c.t0)), e = ease(cl(q * 3)), r = 46 * e + 6 * q, x = a.x, y = a.y + 1;
-    shade(g, x, y, r * 1.7, Z[0], 0.85 * e, r * 0.95); glow(g, x, y, r * 1.5, Z[2], 0.55 * e, r * 0.8);
+  function timeGround(A, a, t) { // der Zahnkranz (r * 1,13) ist genau der Kreis, in dem alle langsamer laufen
+    const g = A.ctx, k = a.kreis, u = t - k.t0, T = k.until - k.t0, q = cl(u / (T - 1.3)), e = ease(cl(u / 0.5)) * cl((k.until - t) / 0.4), r = k.r / 1.13 * (0.25 + 0.75 * ease(cl(u / 0.5))), x = a.x, y = a.y;
+    shade(g, x, y, r * 1.6, Z[0], 0.85 * e, r * 0.9); glow(g, x, y, r * 1.4, Z[2], 0.55 * e, r * 0.75);
     uhr(g, x, y, r, 0.52, -t * (0.6 + 3 * q * q), zeiger(q), zeiger(q) / 12 - 1.2, 0.95 * e);
-    for (let i = 0; i < 3; i++) { const v = fr(q * 5 + i / 3), Q = r * (2.1 - 1.1 * v); al(g, 0.6 * v * e, () => ring(g, x, y, Q, Q * 0.52, 1.6 * v + 0.3, Z[3])); }
+    for (let i = 0; i < 3; i++) { const v = fr(u * 1.8 + i / 3), Q = r * (1.13 - 0.8 * v); al(g, 0.6 * sin(v * PI) * e, () => ring(g, x, y, Q, Q * 0.52, 1.6 * (1 - v) + 0.4, Z[3])); }
   }
   // Aufladen über der Karte: Splitter der Zeit und Zeigerfäden stürzen in die Kugel, stehende Zahnringe drehen sich gegeneinander
   function timeCharge(A, c, t, x, y, q, left) {
@@ -40,19 +40,24 @@
     if (left < 0.14) { dot(g, x, y, s * 1.3, '#ffffff'); al(g, left * 7, () => ring(g, x, y, s + (0.14 - left) * 190, (s + (0.14 - left) * 190) * 0.85, 2, '#ffffff')); }
     if (rnd() < 0.6) A.part(a.x + (rnd() - 0.5) * 40, a.y + 4, 0, -30 - rnd() * 30, 0.5, [Z[3], Z[4], GO[2]][fl(rnd() * 3)], 1);
   }
-  F.strike.beamTime = (A, s, t, p) => along(A.ctx, s, L => { // Strahl: zittert wie eine gestörte Aufnahme, innen rasen Zahnräder nach vorn, goldene Zeitfäden winden sich darum
-    const g = A.ctx, W = (s.w || 28) * 0.62, S = 13, head = S + (L - S) * ease(cl(p / 0.12)), shut = Math.pow(cl((p - 0.66) / 0.34), 0.9), f = 1 - shut, n = Math.ceil(L / 34), k0 = fl(t * 24);
-    for (let i = 0; i <= n; i++) glow(g, S + (head - S) * i / n, 0, W * 2.6 + 8, Z[2], 0.42 * f);
+  F.strike.beamTime = (A, s, t) => along(A.ctx, s, L => { // Strahl: schießt mit heller Spitze nach vorn und bleibt dann stehen; innen rasen Zahnräder, goldene Zeitfäden winden sich darum
+    const g = A.ctx, W = (s.w || 28) * 0.72, S = 13, u = t - s.t0, T = L / s.def.glide, z = cl((u - T) / 0.95), da = u >= T, head = S + (L - S) * cl(u / T), shut = Math.pow(cl((z - 0.5) / 0.5), 0.9), f = 1 - shut, n = Math.ceil((head - S) / 30), k0 = fl(t * 24); if (f <= 0) return;
+    A.darkUntil = Math.max(A.darkUntil, t + 0.3 * f);
+    for (let i = 0; i <= n; i++) glow(g, S + (head - S) * i / Math.max(1, n), 0, W * 2.6 + 8, Z[2], 0.42 * f);
     const jet = (w, c, o, sd) => { const T = [], B = [], N = Math.max(4, Math.ceil((head - S) / 5)); for (let i = 0; i <= N; i++) { const x = S + (head - S) * i / N, j = (h1(i, k0 + sd) - 0.5) * 3.6 * (w / W), u = Math.min(1, 0.35 + (x - S) / 26) * (x > head - 12 ? Math.sqrt(cl((head - x) / 12, 0.02, 1)) : 1), h = Math.max(0.2, w * f * u + (sin(x * 0.21 - t * 44 + sd) * 1.3 + j) * f); T.push(x, o - h); B.unshift(x, o + h); } poly(g, [...T, ...B], c); };
     al(g, 0.32 * f, () => { jet(W * 1.12, Z[3], -6 * sin(t * 31), 11); jet(W * 1.12, '#b06aff', 6 * sin(t * 27 + 1), 17); }); // Nachbilder: die Zeit hinkt hinterher
     jet(W * 1.26, Z[0], 0, 0); jet(W * 1.12, Z[1], 0, 2); jet(W * 0.95, Z[2], 0, 4); jet(W * 0.7, Z[3], 0, 6); jet(W * 0.44, Z[4], 0, 8); jet(W * 0.24, '#ffffff', 0, 9);
     for (let i = 0; i < 6; i++) { const v = fr(t * 1.7 + i / 6), x = S + v * L; if (x > head - 6) continue; const h = W * (1.2 + 0.35 * v) * f; g.save(); g.translate(x, 0); g.scale(0.34, 1); al(g, sin(v * PI) * f, () => { ring(g, 0, 0, h, h, 3.4, Z[0]); ring(g, 0, 0, h, h, 1.8, i % 2 ? GO[2] : Z[4]); for (let j = 0; j < 12; j++) { const b = j / 12 * TAU - t * 9 * (i % 2 ? 1 : -1); line(g, i % 2 ? GO[3] : Z[4], 1.7, cos(b) * h, sin(b) * h, cos(b) * h * 1.17, sin(b) * h * 1.17); } }); g.restore(); }
     for (const o of [0, PI]) { const T = []; for (let j = 0; j <= 48; j++) { const x = S + (head - S) * j / 48; T.push([x, sin(x * 0.085 + t * 22 + o) * W * 1.42 * f]); } ribbon(g, T, u => 1.9 * f * sin(cl(u, 0.03, 0.97) * PI), GO[0]); ribbon(g, T, u => 1.2 * f * sin(cl(u, 0.03, 0.97) * PI), o ? GO[2] : GO[3]); }
     if (f > 0.1) for (let i = 0; i < 2; i++) bolt(g, S, (h1(k0, i) - 0.5) * W, head, (h1(k0, i + 5) - 0.5) * W * 2, k0 + i * 7, 1 * f, Z, 2);
-    if (p < 0.75) { const m = 1 - p / 0.75; dot(g, S, 0, W * 0.95 * m + 1, Z[2]); dot(g, S, 0, W * 0.66 * m, Z[4]); dot(g, S, 0, W * 0.4 * m, '#ffffff'); star(g, S, 0, W * 2.1 * m, '#ffffff', -t * 3, 4, 0.1); }
-    if (p > 0.1) { const v = cl((p - 0.1) / 0.75), x = head - 3; g.save(); g.translate(x, 0); g.rotate(-Math.atan2(s.y2 - s.y, s.x2 - s.x)); glow(g, 0, 0, W * 3, Z[3], 0.8 * f); uhr(g, 0, 0, W * (0.9 + 1.5 * ease(v)), 1, t * 2, -t * 26, -t * 7, cl((1 - v) * 1.8)); g.restore(); }
+    { const m = 0.55 * f + 0.45 * (1 - cl(u / 0.3)); dot(g, S, 0, W * 0.95 * m + 1, Z[2]); dot(g, S, 0, W * 0.66 * m, Z[4]); dot(g, S, 0, W * 0.4 * m, '#ffffff'); star(g, S, 0, W * 2.1 * m, '#ffffff', -t * 3, 4, 0.1); }
+    { const m = da ? f : 1.15, x = head - W * 0.5, fl2 = 1 + 0.12 * sin(t * 60); glow(g, x, 0, W * 4.2 * m, Z[3], 0.9); // Spitze: grelle Kugel mit Bugwelle
+      if (!da) for (let i = 0; i < 3; i++) { const o = []; for (let j = -6; j <= 6; j++) { const v = j / 6; o.push([x + W * (1.5 - 0.5 * i) - v * v * W * (2 + i * 0.5), v * W * (1.55 + 0.25 * i)]); } ribbon(g, o, v => (3.4 - i * 0.8) * sin(cl(v, 0.02, 0.98) * PI), [Z[4], Z[3], GO[2]][i]); }
+      dot(g, x, 0, W * 1.12 * m * fl2, Z[2]); dot(g, x, 0, W * 0.9 * m * fl2, Z[4]); dot(g, x, 0, W * 0.62 * m * fl2, '#ffffff'); star(g, x, 0, W * 2.6 * m * fl2, '#ffffff', t * 4, 4, 0.1); }
     if (f > 0.3) for (let i = 0; i < 2; i++) { const v = rnd(), m = rnd() < 0.5 ? -1 : 1, X = s.x + s.ux * v * (head - S) - s.uy * m * W, Y = s.y - 12 + s.uy * v * (head - S) + s.ux * m * W; A.part(X, Y, -s.uy * m * 34 + s.ux * 40, s.ux * m * 34 + s.uy * 40, 0.5, [Z[3], Z[4], GO[2]][fl(rnd() * 3)], rnd() < 0.3 ? 2 : 1); }
   });
+  // Einschlag am Ende des Strahls: eine Uhr platzt auf
+  F.strike.timeHit = (A, s, t, p) => { const g = A.ctx, x = s.x, y = s.y - 12, W = (s.r || 28) * 0.72; glow(g, x, y, W * 3 * (1 - p), Z[3], 0.8 * (1 - p)); uhr(g, x, y, W * (0.9 + 1.5 * ease(p)), 1, t * 2, -t * 26, -t * 7, cl((1 - p) * 1.8)); };
   // Getroffene: kleine Uhr über der Karte, deren Zeiger zurückspringen
   F.strike.timeLock = (A, s, t, p) => { const f = s.f, g = A.ctx, a = cl(p * 8) * cl((1 - p) * 4), x = f && f.alive ? f.x : s.x, y = (f && f.alive ? f.y : s.y) - 50, st = fl(p * 9) / 9; glow(g, x, y, 20, Z[2], 0.7 * a); al(g, 0.85 * a, () => { dot(g, x, y, 10, Z[0]); dot(g, x, y, 9, Z[1]); }); uhr(g, x, y, 9 * (1 + 0.5 * cl(1 - p * 7)), 1, 0, -PI / 2 - st * TAU, -PI / 2 - st * 1.6, a, false); };
 
@@ -69,7 +74,7 @@
   }
   const setz = (g, B, dx, dy) => g.drawImage(B.K, 0, 0, B.w, B.h, B.x + dx, B.y + dy, B.W, B.H);
   const pfad = (g, o, offen) => { g.beginPath(); for (let i = 0; i < o.length; i += 2) i ? g.lineTo(o[i], o[i + 1]) : g.moveTo(o[0], o[1]); if (!offen) g.closePath(); };
-  // Schneise (unter den Karten): der Boden wabert in versetzten Streifen, Schollen haben sich gelöst, in der Mitte klafft das Nichts. Schließt sich von hinten
+  // Schneise (unter den Karten): der Boden wabert in versetzten Streifen (ohne Riss, Jans Wunsch). Schließt sich von hinten
   function rendTrack(A, s, t) {
     const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w, sd = s.seed, N = Math.ceil(L / 6), REST = s.dur - T, sm = g.imageSmoothingEnabled, P = (a, o) => [s.x + ux * a + nx * o, s.y + uy * a + ny * o];
     const auf = v => { const age = u - v * T; return age <= 0 ? 0 : Math.min(ease(cl(age / 0.16)), cl((REST - 0.15 - age) / 0.6)); }; // wie weit der Raum an dieser Stelle offen ist
@@ -82,27 +87,22 @@
       g.save(); pfad(g, [...P(v0 * L - 0.4, -h), ...P(v1 * L + 0.4, -h), ...P(v1 * L + 0.4, h), ...P(v0 * L - 0.4, h)]); g.clip(); setz(g, B, nx * d + ux * z, ny * d + uy * z);
       g.globalAlpha = 0.17 * o; g.fillStyle = riss ? R[2] : i % 4 < 2 ? R[1] : KALT; g.fill(); g.restore();
     }
-    // ausgefranste Ränder: kurze, gezackte Lichtkanten, dazwischen geht die verzerrte Fläche offen in die Karte über
-    for (let i = 0; i < 16; i++) { const v = (i + 0.5 * h1(i, sd + 11)) / 16, o = auf(v), m = i % 2 ? 1 : -1; if (o < 0.05 || v > q) continue; const O = []; for (let j = 0; j <= 4; j++) { const V = v + j * 0.022; if (V > q) break; O.push(P(V * L, m * (breit(V) * (0.55 + 0.45 * o) + (j % 2 ? 1 : -1) * (1.5 + 3 * h1(i * 5 + j, sd)) + sin(t * 8 + i) * 1.4))); } if (O.length > 2) al(g, o, () => { pfad(g, O.flat(), true); g.lineJoin = 'miter'; g.strokeStyle = R[2]; g.lineWidth = 1.1; g.stroke(); g.strokeStyle = R[4]; g.lineWidth = 0.4; g.stroke(); }); }
-    // Schollen: Stücke der Karte schweben losgerissen über dem Nichts
-    for (let i = 0; i < 13; i++) { const v = (i + 0.3 + 0.5 * h1(i, sd)) / 13, o = auf(v); if (o < 0.05 || v > q) continue; const m = i % 2 ? 1 : -1, c = P(v * L, m * breit(v) * (0.42 + 0.34 * h1(i, sd + 1))), r = (6 + 6 * h1(i, sd + 2)), rot = h1(i, sd + 3) * TAU + sin(t * 1.4 + i) * 0.16 * o, auftrieb = (3 + 4 * h1(i, sd + 4)) * o + sin(t * 3 + i * 2) * 1.1 * o, e = (a, z) => { const p = []; for (let j = 0; j < 4; j++) { const b = a + (j + 0.7 * h1(j + i * 5, sd + 8)) / 4 * TAU, l = r * z * (0.6 + 0.75 * h1(j + i * 7, sd)); p.push(c[0] + cos(b) * l, c[1] + sin(b) * l * 0.72); } return p; }, loch = e(h1(i, sd + 3) * TAU, 1.05), sch = e(rot, 1).map((x, j) => j % 2 ? x - auftrieb : x);
-      al(g, o, () => { poly(g, loch, VOID); g.save(); pfad(g, sch); g.clip(); setz(g, B, m * nx * 2, -auftrieb); g.restore(); pfad(g, sch); g.strokeStyle = R[2]; g.lineWidth = 1.3; g.lineJoin = 'round'; g.stroke(); g.strokeStyle = R[4]; g.lineWidth = 0.5; g.stroke(); }); }
-    // Riss in der Mitte: schwarz, gezackt, dahinter Sterne
-    const kante = (m, k) => { const p = []; for (let i = 0; i <= N; i++) { const v = i / N; if (v * L < lo || v > q) continue; const o = auf(v), z = Math.min(1, v * 7, (1 - v) * 9 + 0.05); p.push(P(v * L, sin(v * 9 + sd) * w * 0.2 + m * o * z * k * (2 + 6.5 * h1(i, sd + 9 + m)) + sin(t * 6 + i) * 0.4)); } return p; }, bild = k => [...kante(-1, k), ...kante(1, k).reverse()].flat(), innen = bild(1);
-    if (innen.length > 8) { const M = P((lo + hi) / 2, 0); poly(g, bild(1.55), R[1]); poly(g, bild(1.25), R[3]); poly(g, innen, VOID); g.save(); pfad(g, innen); g.clip(); for (let i = 0; i < 5; i++) { const [X, Y] = P(L * (i + 0.5) / 5, sin(t + i * 2) * 5); glow(g, X, Y, 20, i % 2 ? '#3a4ae0' : R[1], 0.6); } for (let i = 0; i < 46; i++) { const [X, Y] = P(L * h1(i, sd + 5), (h1(i, sd + 6) - 0.5) * w * 0.9); al(g, 0.5 + 0.5 * sin(t * 6 + i * 2), () => i % 6 ? dot(g, X, Y, 0.6, '#ffffff') : star(g, X, Y, 2.8, i % 4 ? R[4] : KALT, 0, 4, 0.2)); } g.restore(); }
-    // Sprünge laufen aus dem Riss nach außen
-    for (let i = 0; i < 12; i++) { const v = (i + h1(i, sd + 7)) / 12, o = auf(v); if (o < 0.05 || v > q) continue; const m = i % 2 ? 1 : -1, O = []; for (let j = 0; j <= 5; j++) O.push(P(v * L + j * 2.4 * (h1(i, 3) - 0.3) + (h1(i * 6 + j, sd) - 0.5) * 6, sin(v * 9 + sd) * w * 0.2 + m * (3 + j / 5 * breit(v) * 0.85 * o))); ribbon(g, O, x => 1.9 * (1 - x) * o, R[2]); ribbon(g, O, x => 1.1 * (1 - x) * o, VOID); }
     g.imageSmoothingEnabled = sm;
   }
   F.strike.spaceRend = (A, s, t) => { // die Sichel selbst, über allem: verzerrt auch, was sie gerade durchquert
     const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w * 1.12, x = s.x + ux * L * q, y = s.y + uy * L * q - 9, out = cl((u - T) / 0.25), auf = ease(cl(u / 0.14)); if (out >= 1) return;
     const W = w * (0.4 + 0.6 * auf) * (1 + 0.35 * out), f = 1 - out, D = 13 * (1 + 0.08 * sin(t * 40)) * f;
     if (!F.lite && q < 1) { const B = kopie(A, x - W - 26, y - W - 26, x + W + 26, y + W + 26); if (B) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; for (let i = 0; i < 4; i++) { const a = W * 0.42 - i * 5, e = (1 - i / 4) * 7 * (i % 2 ? 1 : -0.7), p = []; for (const [z, r] of [[0, 1], [-5.3, -1]]) for (let j = 0; j <= 8; j++) { const v = (j / 4 - 1) * r, k = a + z - W * BAUCH * v * v; p.push(x + ux * k + nx * v * W, y + uy * k + ny * v * W); } g.save(); pfad(g, p); g.clip(); setz(g, B, nx * e - ux * 3, ny * e - uy * 3); g.restore(); } g.imageSmoothingEnabled = sm; } }
-    glow(g, x - ux * 6, y - uy * 6, W * 1.7, R[2], 0.75 * f); 
-    for (let i = 4; i > 0; i--) al(g, (0.5 - i * 0.1) * f, () => sichel(g, x, y, ux, uy, W * (1 - i * 0.05), D * 0.7, i % 2 ? KALT : R[2], i * 9 + 3 * sin(t * 30 + i))); // Nachbilder, rosa und kalt versetzt
-    al(g, f, () => { sichel(g, x, y, ux, uy, W * 1.07, D * 1.34, R[0], 0.4); sichel(g, x, y, ux, uy, W * 1.02, D * 1.06, R[1]); sichel(g, x, y, ux, uy, W * 0.97, D * 0.78, R[2], -1.4); sichel(g, x, y, ux, uy, W * 0.91, D * 0.48, R[3], -2.6); sichel(g, x, y, ux, uy, W * 0.84, D * 0.22, '#ffffff', -4); });
-    for (const m of [-1, 1]) { const X = x + nx * m * W - ux * W * 0.62, Y = y + ny * m * W - uy * W * 0.62; al(g, f, () => star(g, X, Y, 8 + 3 * sin(t * 37 + m), '#ffffff', t * 5 * m, 4, 0.14)); } // Spitzen reißen den Raum auf
-    for (let i = 0; i < 9; i++) { const v = fr(t * 3.1 + i * 0.37), o = (h1(i, fl(t * 3.1 + i * 0.37)) * 2 - 1) * W, X = x - ux * (6 + v * 34) + nx * o, Y = y - uy * (6 + v * 34) + ny * o; al(g, (1 - v) * f, () => { shard(g, X, Y, 3.6 * (1 - v * 0.5), i * 2 + v * 6, R[1]); shard(g, X, Y, 2.1 * (1 - v * 0.5), i * 2 + v * 6, i % 3 ? R[4] : KALT); }); }
+    // Klinge aus reinem Licht: kein Rand, keine Farbflächen, nur Schein, der nach innen immer heller wird
+    A.darkUntil = Math.max(A.darkUntil, t + 0.3 * f); const fk = 1 + 0.1 * sin(t * 47), n = F.lite ? 7 : 13, pt = v => { const z = 1 - v * v, k = W * (BAUCH * z - 0.62) - D * 0.3 * z; return [x + ux * k + nx * v * W, y + uy * k + ny * v * W, z]; };
+    glow(g, x, y, W * 2.6, R[1], 0.8 * f); glow(g, x, y, W * 1.7, R[2], 0.5 * f);
+    for (let i = 0; i <= n; i++) { const [X, Y, z] = pt(i / n * 2 - 1); glow(g, X, Y, (9 + 17 * z) * fk, R[2], 0.75 * f); glow(g, X, Y, (4 + 9 * z) * fk, i % 2 ? R[3] : '#c9a8ff', 0.8 * f); }
+    for (let i = 5; i > 0; i--) al(g, (0.34 - i * 0.055) * f, () => sichel(g, x, y, ux, uy, W * (1 - i * 0.04), D * 0.5, i % 2 ? R[3] : KALT, i * 8 + 3 * sin(t * 30 + i))); // Lichtschweif
+    g.save(); g.globalCompositeOperation = 'lighter'; for (const [w, k, o, c] of [[1.05, 1.0, 0.22, R[2]], [1.03, 0.72, 0.35, R[2]], [1.01, 0.5, 0.55, R[3]]]) al(g, o * f, () => sichel(g, x, y, ux, uy, W * w, D * k * fk, c)); g.restore();
+    al(g, f, () => { sichel(g, x, y, ux, uy, W, D * 0.3 * fk, R[4]); sichel(g, x, y, ux, uy, W * 0.97, D * 0.16, '#ffffff'); });
+    { const [X, Y] = pt(0); glow(g, X, Y, W * 0.75 * fk, '#ffffff', 0.55 * f); star(g, X, Y, W * 0.8 * f * fk, '#ffffff', Math.atan2(uy, ux), 4, 0.06); }
+    for (const m of [-1, 1]) { const [X, Y] = pt(m); glow(g, X, Y, 14, R[3], 0.9 * f); al(g, f, () => star(g, X, Y, 9 + 4 * sin(t * 37 + m), '#ffffff', t * 5 * m, 4, 0.12)); }
+    for (let i = 0; i < 9; i++) { const v = fr(t * 3.1 + i * 0.37), o = (h1(i, fl(t * 3.1 + i * 0.37)) * 2 - 1) * W, X = x - ux * (6 + v * 34) + nx * o, Y = y - uy * (6 + v * 34) + ny * o; al(g, (1 - v) * f, () => { shard(g, X, Y, 2.1 * (1 - v * 0.5), i * 2 + v * 6, i % 3 ? R[4] : KALT); }); }
     if (out > 0) { al(g, f, () => { star(g, x, y, 34 * f, '#ffffff', 0.4, 4, 0.1); }); }
     if (rnd() < 0.9 && q < 1) A.part(x + nx * (rnd() - 0.5) * W * 2, y + ny * (rnd() - 0.5) * W * 2, -ux * 40 + (rnd() - 0.5) * 30, -uy * 40 + (rnd() - 0.5) * 30 - 10, 0.6, [R[2], R[4], KALT][fl(rnd() * 3)], rnd() < 0.4 ? 2 : 1);
   };
@@ -112,10 +112,10 @@
     glow(g, x, y, 16 + 32 * e, R[2], 0.8 * e); glow(g, a.x, a.y - 12, 34 * e, R[1], 0.7 * e);
     for (let i = 0; i < 3; i++) { const v = fr(p * 3 + i / 3), Q = (1 - v) * 44 + 5; al(g, v * 0.9, () => { ring(g, x, y, Q, Q * 0.8, 2.2 * v, R[1]); ring(g, x, y, Q, Q * 0.8, 1 * v, R[4]); }); }
     for (let i = 0; i < 11; i++) { const v = fr(t * 1.8 + i * 0.381), b = i * 2.4 + v * 2.4, Q = (1 - v) * 42 + 4; al(g, v, () => { shard(g, x + cos(b) * Q, y + sin(b) * Q * 0.85, 3, b + PI, R[1]); shard(g, x + cos(b) * Q, y + sin(b) * Q * 0.85, 1.7, b + PI, i % 3 ? R[3] : KALT); }); }
-    const D = Math.atan2(c.uy, c.ux), w = c.def.w * (0.25 + 0.6 * e); for (const m of [0, PI]) { const b = D + (m + 5) * (1 - e) * 1.6, k = m ? 1 - e : 1, X = x, Y = y; if (k < 0.05) continue; al(g, k * cl(p * 4), () => { sichel(g, X, Y, cos(b), sin(b), w * 1.08, 9 * e, R[0]); sichel(g, X, Y, cos(b), sin(b), w, 6.6 * e, R[2], -0.6); sichel(g, X, Y, cos(b), sin(b), w * 0.88, 2.6 * e, '#ffffff', -2); }); }
+    const D = Math.atan2(c.uy, c.ux), w = c.def.w * (0.25 + 0.6 * e); for (const m of [0, PI]) { const b = D + (m + 5) * (1 - e) * 1.6, k = m ? 1 - e : 1, X = x, Y = y; if (k < 0.05) continue; al(g, k * cl(p * 4), () => { glow(g, X, Y, w * 1.6, R[2], 0.5); al(g, 0.35, () => sichel(g, X, Y, cos(b), sin(b), w * 1.06, 8 * e, R[2])); sichel(g, X, Y, cos(b), sin(b), w, 3.4 * e, R[4]); sichel(g, X, Y, cos(b), sin(b), w * 0.95, 1.6 * e, '#ffffff', -0.8); }); }
     if (p > 0.85) star(g, x, y, 30 * (p - 0.85) / 0.15, '#ffffff', 0, 4, 0.1);
   }
   // Alles, was unter den Karten liegt
-  F.paint.legendUnder = (A, t) => { for (const c of A.charges) if (c.def.vis === 'beamTime') timeGround(A, c, t); for (const s of A.strikes) if (s.vis === 'spaceRend') rendTrack(A, s, t); };
+  F.paint.legendUnder = (A, t) => { if (A.sim.kreisT > t) for (const a of A.sim.slots) if (a && a.alive && a.kreis && a.kreis.until > t) timeGround(A, a, t); for (const s of A.strikes) if (s.vis === 'spaceRend') rendTrack(A, s, t); };
   F.paint.timeCharge = timeCharge; F.paint.rendCast = rendCast;
 })(typeof self !== 'undefined' ? self : this);
