@@ -238,15 +238,15 @@
   };
   // Stadion der Top 4 (Wunsch von Jan): nur für Kämpfe gegen die Top 4, darum nicht aufzählbar: nie ausgelost, nicht im Wegekreuz, nicht im Free for all. Grafik: arena-stadion.js
   // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
-  // Was passiert, sobald alle vier Gegenstände zerstört sind (Ideen von Jan): [Titel, Erklärung]. Es trifft nur die Pokémon des Spielers, wo nichts anderes steht. Bruno und Levy haben noch keinen Effekt
+  // Was passiert, sobald alle vier Gegenstände zerstört sind (Ideen von Jan): [Titel, Erklärung]. Wen es trifft, steht in der Erklärung. Bruno hat noch keinen Effekt
   const FINALE = {
-    herbaro: ['DER BODEN ERBLÜHT!', 'Der Boden glüht grün und heilt Herbaros Pokémon jede Sekunde um 0,5 %'], teresa: ['SANDSTURM AM BODEN!', 'Sand fegt über den Boden, deine Pokémon laufen 25 % langsamer'],
+    herbaro: ['DER BODEN ERBLÜHT!', 'Der Boden glüht grün und heilt Herbaros Pokémon jede Sekunde um 1 %'], teresa: ['SANDSTURM AM BODEN!', 'Sand fegt über den Boden, alle Pokémon verlieren jede Sekunde 3 % KP (nicht Kampf und Metall)'],
     ignaz: ['DIE RISSE GLÜHEN!', 'Die Risse im Boden glühen, deine Pokémon verlieren jede Sekunde 1 % KP (nicht Feuer)'], lucian: ['DER BODEN SCHWEBT!', 'Bodenstücke schweben und heben deine Pokémon kurz in die Luft'],
-    narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben deine Pokémon 30 % weniger Reichweite'],
-    poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt deine Pokémon'],
-    kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Alle besiegten Pokémon stehen einmal mit 30 % KP wieder auf']
+    narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben Finsternis-Pokémon 20 % Ausweichchance'],
+    poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
+    kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe']
   };
-  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 13, SCHOLLE_R = 15;
+  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, SCHOLLE_R = 15;
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
   const STADION = {
@@ -663,20 +663,22 @@
     finale(k) {
       const S = this.sim, t = S.t, L = [], w0 = S.rnd() * 6.28, platz = (n, r) => { for (let i = 0; i < n; i++) { const a = w0 + (S.rnd() - 0.5) * 2.4 / n + i * 6.28 / n; L.push({ x: 108 + Math.cos(a) * r, y: 212 + Math.sin(a) * r * 0.95, a: S.rnd() * 6.28, dir: S.rnd() < 0.5 ? -1 : 1, i }); } };
       this.fin = { k, t0: t, next: t + 1, L, n: S.t }; if (k === 'narcisse') platz(3, 62); else if (k === 'tara') platz(3, 56); else if (k === 'kahili') platz(3, 88); else if (k === 'lucian') platz(6, 64);
-      this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') this.later(t + 0.9, () => S.weckeAlle(0.3));
+      this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
     }
     finStep(t, dt, al) {
       const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (t < F.t0 + 1) return;
       const takt = F.next <= t; if (takt) F.next = t + 1;
-      if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.005))); }
+      if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
+      else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
+      else if (k === 'levy') { if (takt) { F.next = t + 2; const [x, y] = S.randomSpot(8); this.warn(x, y, KOMET_R, 1, 'komet', H => { for (const f of H) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); } }); } }
       else if (k === 'ignaz') { if (takt) for (const f of L) if (!typ(f, 'fire') && !luft(f)) this.hurt(f, 0.01, 'lava'); }
       else if (k === 'poppy') { for (const f of al) if (f.alive && !luft(f) && !fest(f)) this.shift(f, bahn(f.y) * BAHN_V * dt, 0); }
       else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }
       else for (const q of F.L) {
-        if (k === 'kahili') { let b = null, bd = 1e9; for (const f of L) { const d = ell(f.x, f.y, q.x, q.y) + (q.last === f && q.cd > t ? 200 : 0) + F.L.filter(p => p !== q && p.z === f).length * 45; if (d < bd) { bd = d; b = f; } } q.z = b; if (!b) continue; const d = Math.hypot(b.x - q.x, b.y - q.y) || 1; if (!(q.cd > t && q.last === b)) { q.x += (b.x - q.x) / d * 13 * dt; q.y += (b.y - q.y) / d * 13 * dt; }
+        if (k === 'kahili') { let b = null, bd = 1e9; for (const f of L) { const d = ell(f.x, f.y, q.x, q.y) + (q.last === f && q.cd > t ? 200 : 0) + F.L.filter(p => p !== q && p.z === f).length * 45; if (d < bd) { bd = d; b = f; } } q.z = b; if (!b) continue; const d = Math.hypot(b.x - q.x, b.y - q.y) || 1; if (!(q.cd > t && q.last === b)) { q.x += (b.x - q.x) / d * 9 * dt; q.y += (b.y - q.y) / d * 9 * dt; }
           for (const f of L) if (f.alive && !(f.windT2 > t) && !luft(f) && ell(f.x, f.y, q.x, q.y) < WIND_R) { f.windT2 = t + 3.5; q.last = f; q.cd = t + 2.5; this.ev('whirl', { x: f.x, y: f.y }); this.hurt(f, 0.04, 'crash'); if (f.alive && !fest(f)) S.float(f, 0.8, true); } continue; }
         q.a += dt * 0.35 * q.dir; const v = k === 'tara' ? 9 : 5; q.x += Math.cos(q.a) * v * dt; q.y += Math.sin(q.a) * v * dt; if (Math.abs(q.x - 108) > 74) { q.x = 108 + Math.sign(q.x - 108) * 74; q.a = Math.PI - q.a; } if (Math.abs(q.y - 212) > 92) { q.y = 212 + Math.sign(q.y - 212) * 92; q.a = -q.a; }
-        if (k === 'tara') { if (takt) for (const f of L) if (!f.st.conf && !(f.nebT > t) && !S.magOn(f) && ell(f.x, f.y, q.x, q.y) < NEBEL_R) { f.nebT = t + 3; f.st.conf = true; } }
+        if (k === 'tara') { if (takt) for (const f of al) if (f.alive && !typ(f, 'psychic') && !typ(f, 'fairy') && !f.st.conf && !(f.nebT > t) && !S.magOn(f) && ell(f.x, f.y, q.x, q.y) < NEBEL_R) { f.nebT = t + 3; f.st.conf = true; } }
         else for (const f of al) { if (!f.alive || typ(f, 'water') || luft(f)) continue; const d = ell(f.x, f.y, q.x, q.y); if (d > STRUDEL_R) continue; if (d > 3 && !fest(f)) { const u = 15 * (1 - d / STRUDEL_R * 0.5) * dt / d; this.shift(f, (q.x - f.x) * u - (q.y - f.y) * u * 0.7, (q.y - f.y) * u + (q.x - f.x) * u * 0.5); } if (takt && d < STRUDEL_R * 0.7) this.hurt(f, 0.02, 'lake'); }
       }
     }
@@ -912,8 +914,9 @@
     // Nahkampf reicht nicht durch Mauern
     reach(f, b) { if (this.solid.length && !f.shut && !clearLine(this.solid, f.x, f.y, b.x, b.y, -1)) return false; /* feste Mauer: auch Fernkämpfer brauchen freie Sicht */ if (this.maze) return f.trig > 60 || (this.A.levels && !lineWalk(this.A, f.x, f.y, b.x, b.y) ? false : f.shut) || (!this.A.levels || lineWalk(this.A, f.x, f.y, b.x, b.y)) && clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
     night(f) { return this.wx && this.wx.k === 'dark' && typ(f, 'dark') ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
-    rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; const m = this.fin && this.fin.k === 'melanie' && f.team === 'p' && f.trig > 60 && !typ(f, 'dark') && this.sim.t > this.fin.t0 + 1 && !imMond(f.x, f.y, this.sim.t) ? 0.7 : 1; return (W && W.rng && f.trig > 60 ? W.rng : 1) * m; }
-    speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (this.fin && this.fin.k === 'teresa' && f.team === 'p' && this.sim.t > this.fin.t0 + 1 ? 0.75 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1); }
+    rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
+    imDunkeln(f) { return !!this.fin && this.fin.k === 'melanie' && typ(f, 'dark') && this.sim.t > this.fin.t0 + 1 && !imMond(f.x, f.y, this.sim.t); } // Melanies Finsternis: 20 % Ausweichchance
+    speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4) && !(this.maze && this.sim.rocks.some(o => ell(x, y, o.x, o.y) < o.r + 9)); }
     // Vorsichtig (Kampfstil): kann f geradeaus dorthin zurückweichen?
@@ -927,7 +930,7 @@
       for (const c of this.clouds) out(c.x, c.y, c.r + 5, c.r * 0.75 + 4, 0.9);
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.twist) { const w = this.twist; for (const d of [0, 0.35, 0.7]) { const p = twistAt(this.A, w, t + d); if (t > w.t0 + 0.4) out(p.x, p.y, TW_R + 10, (TW_R + 10) * 0.8, 1.5); } } // Windhose: ihr und der Stelle davor ausweichen
-      if (this.fin) for (const q of this.fin.L) { const k = this.fin.k; if (k === 'narcisse' ? !typ(f, 'water') : f.team === 'p' && k !== 'lucian') { const r = (k === 'narcisse' ? STRUDEL_R : k === 'tara' ? NEBEL_R * 0.8 : WIND_R) + 6; out(q.x, q.y, r, r * 0.78, 0.8); } } // Stadion: Strudel, Nebel und Wirbelwinde halb ausweichen
+      if (this.fin) for (const q of this.fin.L) { const k = this.fin.k; if (k === 'narcisse' ? !typ(f, 'water') : k === 'tara' ? !typ(f, 'psychic') && !typ(f, 'fairy') : k !== 'antonia' && f.team === 'p' && k !== 'lucian') { const r = (k === 'narcisse' ? STRUDEL_R : k === 'tara' ? NEBEL_R * 0.8 : WIND_R) + 6; out(q.x, q.y, r, r * 0.78, 0.8); } } // Stadion: Strudel, Nebel und Wirbelwinde halb ausweichen
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const woge = this.surf || this.wave, wd = this.surf ? 1 : this.wave && this.wave.dir; // vor Kältewelle und Brandung hinter die nächste Deckung
       if (woge && !typ(f, this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
@@ -982,6 +985,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, STROM, imStrom, SEIL_HP, SEIL_BRAND };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
