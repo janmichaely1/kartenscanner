@@ -2504,12 +2504,12 @@ function clIdle() {
 // allmählich unscharf und dunkler. So hat keine Map eine sichtbare Kante. Wird nur bei neuer Arena oder neuer Anordnung gemalt, kostet im Kampf nichts.
 function clBackdrop() {
   const a = arena, cv = $('clBack'), X = $('clx'), W = X.clientWidth, H = X.clientHeight, s = $('clStage').style, L = parseFloat(s.left), T = parseFloat(s.top), w = parseFloat(s.width), h = parseFloat(s.height); if (!a?.bg || !W || !(w > 0)) return;
-  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id;
+  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id; const rand = ArenaHD.kit.RAND?.[a.sim.arenaId], bild = rand ? rand(a) : a.bg; // Himmelsbrücke: die Brücke liegt nicht im Hintergrundbild
   const q = Math.min(1.5, window.devicePixelRatio || 1), neu = (b, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(b)), height: Math.max(1, Math.ceil(h)) }), glatt = c => { c = c.getContext('2d'); c.imageSmoothingQuality = 'high'; return c; };
   const B = cv.width = Math.round(W * q), Z = cv.height = Math.round(H * q), g = glatt(cv), l = L * q, t = T * q, bw = w * q, bh = h * q;
   for (let i = Math.floor(-l / bw); l + i * bw < B; i++) for (let j = Math.floor(-t / bh); t + j * bh < Z; j++) { // Kacheln, jede zweite gespiegelt
     const x0 = Math.round(l + i * bw), x1 = Math.round(l + (i + 1) * bw), y0 = Math.round(t + j * bh), y1 = Math.round(t + (j + 1) * bh), fx = i % 2, fy = j % 2;
-    g.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? x1 : x0, fy ? y1 : y0); g.drawImage(a.bg, 0, 0, x1 - x0, y1 - y0);
+    g.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? x1 : x0, fy ? y1 : y0); g.drawImage(bild, 0, 0, x1 - x0, y1 - y0);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // Schicht außerhalb der Arena: am Rand unsichtbar, nach d Bildpunkten voll da

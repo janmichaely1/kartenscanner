@@ -3305,7 +3305,8 @@
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       root.ArenaArt.under(this, t);
-      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h); } ctx.imageSmoothingEnabled = false;
+      const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn) => { const d = wk ? wk(this, x, t) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit
+      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); mit(d.x, () => ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h)); } ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       if (!this.hd) for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
@@ -3322,8 +3323,8 @@
       for (const s of this.strikes) if (s.vis === 'bloomSun' && FX()) PT().bloomBed(this, s, t); // Riesenblüte bei Sonne: Blüte unter den Karten
       for (const s of this.strikes) if (s.vis === 'steelRoll' && FX()) PT().rollTrack(this, s, t); // plattgewalzte Spur, unter den Karten
       if (FX()) PT().legendUnder(this, t); // Zeitenlärm: Uhr am Boden · Raumschlag: verzerrte Schneise (attack-fx3.js)
-      for (const z of this.sim.zones) this.drawZone(z, t, 'under');
-      for (const s of this.strikes) this.drawStrike(s, t, true); // Bodenfeuer und Risse der Einschläge
+      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'under'));
+      for (const s of this.strikes) mit(s.x, () => this.drawStrike(s, t, true)); // Bodenfeuer und Risse der Einschläge
       this.sprung = this.sprung.filter(z => t < z.until); for (const z of this.sprung) this.drawZone(z, t, 'under');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, true);
       for (const q of this.sim.bonds) if (FX()) { PT().bonds(this, q, t, true, !this.sim.teams || q.a.team === 'p'); if (t > q.t1 - 0.5 && t < q.until) this.darkUntil = Math.max(this.darkUntil, Math.min(q.until, t + 0.4)); } // Punkte: gegnerische bleiben unsichtbar
@@ -3333,8 +3334,9 @@
       this.sm = false;
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
-        if (f.rock) { this.drawRock(f.rock, t); continue; }
-        if (f.doll) { this.drawDoll(f.doll, t); continue; }
+        if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t)); continue; }
+        if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t)); continue; }
+        const wd = wk && f.alive ? wk(this, f.x, t) : 0; if (wd) ctx.translate(0, wd);
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = Math.max(0, 0.35 * (1 - (t - g.t) / 0.18)); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
@@ -3342,9 +3344,10 @@
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
+        if (wd) ctx.translate(0, -wd);
       }
       this.sm = !!FX();
-      for (const z of this.sim.zones) this.drawZone(z, t, 'over'); for (const z of this.sprung) this.drawZone(z, t, 'over');
+      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'over')); for (const z of this.sprung) this.drawZone(z, t, 'over');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, false);
       for (const q of this.sim.bonds) if (FX()) PT().bonds(this, q, t, false, !this.sim.teams || q.a.team === 'p');
       for (const q of this.sim.rings) if (!q.on && FX()) PT().hoopFly(this, q, t);
