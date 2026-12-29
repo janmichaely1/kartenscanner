@@ -820,7 +820,7 @@
     belt: { n: 'Expertengurt', d: '+20 % Schaden gegen Gegner, die schwach gegen den eigenen Typ sind' },
     luckyegg: { n: 'Glücks-Ei', d: '+1 Erfahrung je K.o.' },
     helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, erleiden 10 % ihres Schadens selbst' },
-    heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
+    heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand. Nichts unterbricht sein Ausholen' },
     scope: { n: 'Fernglas', d: '+20 Reichweite für Geschosse, Kugeln und Strahlen' },
     barb: { n: 'Giftstich', d: 'Treffer mit Schaden vergiften zu 50 %, bei Flächen zu 25 %, bei Zonen und Feenringen zu 5 % je Tick' },
     cloak: { n: 'Düsterumhang', d: '+10 % Ausweichchance' },
@@ -965,7 +965,8 @@
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
   const ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
-    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3);
+    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
+    steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
     const st = {}, v = {}, mul = fxOf(f), cut = u => sim.t + (u - sim.t) * mul;
     for (const k of ['slow', 'para', 'root', 'stun', 'sleep', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
@@ -1275,15 +1276,17 @@
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
+      if (f.item === 'heavy') { if (f.dash && f.dash.until > t) f.ownDash = f.dash; else if (f.ownDash && f.ownDash.until > t) f.dash = f.ownDash; } // Schwerer Ball: ein Treffer stoppt den eigenen Sprung nicht
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
-      if (f.st.root > t || f.st.sleep > t || f.liftUntil > t || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
+      const firm = steady(f, t);
+      if (!firm && (f.st.root > t || f.st.sleep > t || f.liftUntil > t) || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
       if (f.swim) return this.swimBack(f, dt);
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
       if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
       const trig = f.trig * (env ? env.rng(f) : 1), au = f.auraOn && f.auraOn.until > t ? f.auraOn : null, sm = this.teams && f.style && f.tgt && !au ? this.styleMove(f, f.tgt, trig) : null; // au: Flammenmähne brennt, er rennt dicht an die Gegner heran
       const b = sm && sm.to || f.tgt, stop = sm && sm.to ? sm.stop : au ? Math.min(trig * 0.85, au.r * 0.7) : trig * 0.85, way = env && b && !(sm && !sm.to) ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y);
-      const fear = f.st.fear && f.st.fear.until > t && f.st.fear.by !== f ? f.st.fear : null;
+      const fear = !firm && f.st.fear && f.st.fear.until > t && f.st.fear.by !== f ? f.st.fear : null;
       if (fear) { const dx = f.x - fear.by.x, dy = f.y - fear.by.y, l = Math.hypot(dx, dy) || 1; vx = dx / l * 1.5; vy = dy / l * 1.5; } // Drachenbrüllen: läuft weg
       else if (f.dodgeUntil > t) { vx = f.dodgeX * 2.6; vy = f.dodgeY * 2.6; }
       else if (sm && !sm.to) { vx = sm.x; vy = sm.y; } // Vorsichtig: zurückweichen
@@ -1326,7 +1329,7 @@
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
-        if (f.hideAt && !f.hid && f.hp < f.maxHp * f.hideAt) this.hide(f); // Lola
+        if (f.hideAt && f.hp < f.maxHp * f.hideAt) this.hide(f); // Lola
         if (this.skOn) { this.skStep(f); if (!f.alive) continue; }
         if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
@@ -1939,7 +1942,8 @@
       else if (d.from === 'proj') delay = 0.15 + dd / (d.lob || 140);
       else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
       else delay = d.delay || 0.3;
-      if (a.sk && a.sk.Kf) a.windT = Math.max(a.windT || 0, t + (d.arch === 'proj' ? d.pspeed ? d.delay || 0.1 : a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 : 0.12 : d.from === 'proj' ? 0.15 : delay)); // Standfest: nur das Ausholen, nicht der Flug
+      const wind = t + (d.arch === 'proj' ? d.pspeed ? d.delay || 0.1 : a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 : 0.12 : d.from === 'proj' ? 0.15 : delay); a.castEnd = wind; // nur das Ausholen, nicht der Flug
+      if (a.sk && a.sk.Kf) a.windT = Math.max(a.windT || 0, wind); // Standfest
       if (d.air) delay += d.air; // Steinwurf: längere Flugzeit
       if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
         const [nx, ny] = this.clampXY(b.x + ux * 13, b.y + uy * 10, 0.97);
@@ -1963,6 +1967,7 @@
         a.kb = null; a.dash = { x: ex, y: ey, until: t + delay }; a.busyUntil = t + delay + 0.2;
       }
       if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + d.leg * 3 + 0.05; }
+      a.ownDash = a.dash;
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
       if (d.haste) a.st.haste = t + d.haste;
@@ -2066,10 +2071,10 @@
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); if (s.lola) { this.clearSt(f); this.ready(f); } this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
-    // Lola: Pokémon mit wenig KP verschwindet einmal pro Kampf kurz im Schatten (f.sh wie bei Traumfresser) und kommt ohne Zustände und mit bereiten Attacken zurück. Gerade in der Luft oder gefangen: sobald es wieder steht
+    // Lola: Das erste Pokémon des Teams mit wenig KP verschwindet kurz im Schatten, danach im selben Kampf keins mehr (hidBy; Nutzer, 29.12.2026). Läuft über f.sh wie bei Traumfresser. Es kommt ohne Zustände und mit bereiten Attacken zurück. Gerade in der Luft oder gefangen: sobald es wieder steht
     hide(f) {
-      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || f.flyUntil > t || (f.liftUntil > t && !(f.floatUntil > t))) return;
-      f.hid = true; this.clearSt(f); f.sh = { t0: t, until: t + f.hideT, x: f.x, y: f.y, heal: 0, lola: true }; f.moving = false; this.events.push({ e: 'hide', f, x: f.x, y: f.y, t });
+      const t = this.t, H = this.hidBy = this.hidBy || new Set(), k = f.team || f; if (H.has(k) || !f.alive || f.sh || f.hole || f.hop || f.flyUntil > t || (f.liftUntil > t && !(f.floatUntil > t))) return;
+      H.add(k); this.clearSt(f); f.sh = { t0: t, until: t + f.hideT, x: f.x, y: f.y, heal: 0, lola: true }; f.moving = false; this.events.push({ e: 'hide', f, x: f.x, y: f.y, t });
     }
     clearSt(f) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.sleep = q.tired = q.frost = q.iced = 0; q.conf = false; f.taunt = null; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; }
     ready(f) { const t = this.t; f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); } // alle Attacken sofort bereit
@@ -2526,7 +2531,7 @@
           break;
         }
         case 'melee': {
-          if (d.back && a.alive && !(a.st.stun > t)) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
+          if (d.back && a.alive && (a.item === 'heavy' || !(a.st.stun > t))) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           if (d.claw && !p.vtc) p.vtc = {}; // jeder Hieb würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
           const hitDef = d.claw && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d;
@@ -2590,7 +2595,7 @@
             this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, by: a, x: sx, y: sy, side: b.x < a.x ? -1 : 1, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
             hits += this.area(a, sx, sy, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null, seen });
           }
-          if (p.hop3 && p.hop3.n + 1 < d.hops && !(a.st.stun > t) && !(a.st.sleep > t) && !(a.liftUntil > t) && !a.sh) { const h = { ...p.hop3, n: p.hop3.n + 1 }; this.hopOn(a, d, h); this.pending.push({ ...p, hop3: h, c: null, t0: t, at: t + d.delay }); } // nächster Hüpfer; betäubt, schlafend oder in der Luft ist Schluss
+          if (p.hop3 && p.hop3.n + 1 < d.hops && (a.item === 'heavy' || !(a.st.stun > t) && !(a.st.sleep > t) && !(a.liftUntil > t)) && !a.sh) { const h = { ...p.hop3, n: p.hop3.n + 1 }; this.hopOn(a, d, h); this.pending.push({ ...p, hop3: h, c: null, t0: t, at: t + d.delay }); } // nächster Hüpfer; betäubt, schlafend oder in der Luft ist Schluss (nicht mit Schwerem Ball)
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && (d.rallyAll || ell(f.x, f.y, x, y) <= d.r)) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); const o = { x: cx, y: cy, r: d.kipp ? 10.4 : 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }; this.rocks.push(o); if (d.kipp) this.pending.push({ sk: 'kipp', at: t + 2, a, o, def: d }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, gift: d.puddleN, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r * (d.puddleR || 1), t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
@@ -2790,7 +2795,7 @@
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d) / (b.windT > this.t && (kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind)) ? STAND : 1); // Konter; mit Standfest zählt der Schaden vor dem Halbieren
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
       this.nibble(b);
-      if (b.hideAt && !b.hid && b.hp > 0 && b.hp < b.maxHp * b.hideAt) this.hide(b); // Lola
+      if (b.hideAt && b.hp > 0 && b.hp < b.maxHp * b.hideAt) this.hide(b); // Lola
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
