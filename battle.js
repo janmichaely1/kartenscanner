@@ -851,7 +851,7 @@
     return Object.keys(o).length ? { ...d, ...o, diced: true } : d;
   }
   function scoped(d, k, c) {
-    d = typed(d, k, c); if (c.sk) d = SK.def(d, d.k || k, c); if (d.rangeUp) d = { ...d, range: (d.range || RANGE[k] || 60) + d.rangeUp };
+    d = typed(d, k, c); if (c.sk) d = SK.def(d, d.k || k, c); if (d.rangeUp) d = { ...d, range: (d.range || RANGE[k] || 60) + d.rangeUp, ...(d.arch === 'cone' ? { len: d.len + d.rangeUp } : {}) }; // Kegel wachsen mit, sonst schlagen sie ins Leere
     if (c.item === 'dice') d = diced(d);
     if (c.item === 'scope' && !d.self && isShot(d)) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE, weit: true }; // v591: nur Geschosse, Kugeln und Strahlen (weit: für die Anzeige, ob es etwas bringt)
     if (c.aqua && k === 'water') { // Marinus: Breite, Radius, Reichweite, Schaden und Abklingzeit aller Wasser-Attacken (w0: Hindernisse stoppen den Strahl wie bisher)
