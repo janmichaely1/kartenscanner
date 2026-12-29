@@ -1947,7 +1947,7 @@ function clMvVgl(s, m, i, mv) {
   if (!A[0] || !A[1]) return '';
   const B = A.map(x => Battle.brief(x.def, 9)), row = (n, f) => { const [a, b] = [0, 1].map(f); return a || b ? '<i>' + n + '</i><span>' + (a || '–') + '</span><span>' + (b || '–') + '</span>' : ''; };
   return '<div class="mvV">' + A.map((x, j) => '<div class="' + (j ? 'neu' : 'alt') + '" style="--mc:' + Battle.COL[x.k] + '"><small>' + (j ? 'Neu' : 'Alt') + '</small><b>' + esc(x.def.n) + '</b><em>' + esc(KEY_DE[x.k] || x.k) + ' ' + '★'.repeat(x.def.tier || 0) + '</em></div>').join('') +
-    (row('Trifft', j => esc(B[j].hit)) + row('Schaden', j => esc(B[j].dmg || (A[j].def.arch === 'volcano' ? 'Ausbruch ' + Math.round(A[j].def.mult * 100) + ' %, ' + Math.round(A[j].def.bomb * 100) + ' % je Lavabombe' : ''))) + row('Abklingzeit', j => A[j].cd.toFixed(1).replace('.', ',') + ' s') + row('Effekt', j => B[j].fx.map(f => '<span>' + eff(f) + '</span>').join(''))).replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</div>';
+    (row('Trifft', j => esc(B[j].hit)) + row('Schaden', j => esc(B[j].dmg)) + row('Abklingzeit', j => A[j].cd.toFixed(1).replace('.', ',') + ' s') + row('Effekt', j => B[j].fx.map(f => '<span>' + eff(f) + '</span>').join(''))).replace(/(\d) (%|s\b)/g, '$1\u00a0$2') + '</div>';
 }
 const clMvVglBtns = () => '<button id="clMvBack">Zurück</button><button class="pri" data-' + clMvAsk.a + '="' + clMvAsk.i + '" data-now="1">Attacke ersetzen</button>';
 const clMvVglScene = (s, m, mv) => clTmScene(mv, clMvVgl(s, m, clMvAsk.i, mv) + '<div class="evBtns">' + clMvVglBtns() + '</div>', clPoolMap(s)[m.id]?.name || 'Pokémon'); // als ganze Szene (TM, Attacken-Event, Glücksautomat)

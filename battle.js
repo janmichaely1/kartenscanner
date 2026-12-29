@@ -500,8 +500,8 @@
   // Auslöse-Distanz: Flächen um sich selbst = Radius, Sprungangriffe = Sprungweite, sonst Reichweite
   const trigOf = (d, k) => d.dash ? DASH_TRIG + (d.dashUp || 0) : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
-  const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt, friert oft kurz ein', grass: 'heilt dich um 10 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
-    dark: 'vergiftet', metal: 'Metall-Pokémon: Stahlpanzer in den ersten 4 s im Ring (−30 % erlittener Schaden)', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
+  const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt und friert oft kurz ein', grass: 'heilt dich um 10 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
+    dark: 'vergiftet', metal: 'Metall-Pokémon: Stahlpanzer in den ersten 4 s im Ring', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf-Pokémon: 30 % stärkerer Rückstoß' };
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
@@ -514,6 +514,8 @@
   const CALM = new Set(['Drachenzorn']); // Stufe 5, aber schwach und alle 2,5–3 s: ohne große Inszenierung
   const isUlt = d => !!d && (d.ult || (d.tier >= 5 && !d.sig && !CALM.has(d.n)) || d.arch === 'soulChain'); // Effekte über die ganze Arena nur für diese Attacken
   // Lesbare Effekte einer Attacke: kurze Zeilen, einheitlich (Form, Schaden, Wirkung auf Gegner, Wirkung auf dich/Team, Typ-Effekt).
+  // Schreibweise: „X % Chance: betäubt 2 s“, „X % Chance auf Volltreffer“, Wirkung auf Gegner ohne „Gegner“, du/dich für den Anwender, „eigene Pokémon (auch du)“ fürs Team,
+  // „max. KP“, wenn der Anteil von den vollen KP zählt, „5 s lang: …“ für Boni auf Zeit. Was ein Effektwort bedeutet, erklärt effekte.js beim Antippen und steht hier nicht noch einmal.
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
   const num = x => String(x).replace('.', ',');
   function describe(d) {
@@ -521,32 +523,32 @@
     if (d.metronome) return ['Metronom: jedes Mal eine zufällige Attacke irgendeines Typs und jeder Stufe', ...(d.rgb ? ['RGB-Mew: 30 % kürzere Abklingzeit'] : [])];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
-      melee: d.back ? 'Rast auf ein Ziel zu, trifft und fliegt sofort durch die Luft zurück' : d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
-      proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
-      cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag vor dir: trifft alle Gegner darin' : 'Kurzer Kegel vor dir: trifft alle Gegner darin',
-      beam: d.rend ? 'Eine Sichel fliegt unbegrenzt weit durch die ganze Arena, schneidet durch Hindernisse und trifft alle Gegner auf ihrem Weg' : d.crush ? 'Eine schwere Walze rollt geradeaus durch die Arena und überrollt alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
-      aoe: d.self ? 'Fläche um dich' : d.plunge ? 'Stürzt sich aus der Luft selbst auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
-      boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
-      bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
+      melee: d.back ? 'Rast auf ein Ziel zu, trifft es im Nahkampf und fliegt sofort zurück' : d.blink ? 'Taucht hinter dem Ziel auf, dann Nahkampf' : d.dash ? 'Stürmt auf ein Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
+      cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag: trifft alle Gegner vor dir' : 'Kurzer Kegel: trifft alle Gegner vor dir',
+      beam: d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
+      aoe: d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
+      boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
+      bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
       multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
-      zone: d.lane ? 'Schneesturm fegt geradlinig durch das Ziel, ' + pct(d.laneMax) + ' des Arenadurchmessers weit, ' + num(d.dur) + ' s lang' : d.lash ? 'Zwei lange Bänder schlagen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s auf alle Gegner in der Nähe ein' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen nahe Gegner' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s jeden, dem du nahe kommst. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel wandert ' + num(d.dur || 0) + ' s langsam über die Karte' : d.swarm ? d.swarm + ' Feuerwirbel wandern ' + num(d.dur || 0) + ' s über die Karte' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
-      chain: d.zip ? 'Blitzkugel, die im Zickzack von Gegner zu Gegner springt, bis zu ' + (d.cnt || 1) + ' Treffer' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
+      zone: d.lane ? 'Schneesturm: fegt ' + num(d.dur) + ' s lang geradeaus durch das Ziel, bis zu ' + pct(d.laneMax) + ' der Arena weit' : d.lash ? 'Zwei lange Bänder treffen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s alle Gegner in der Nähe' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen Gegner nah bei dir' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s alle Gegner nah bei dir. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel, der ' + num(d.dur || 0) + ' s lang durch die Arena wandert' : d.swarm ? d.swarm + ' Feuerwirbel, die ' + num(d.dur || 0) + ' s lang durch die Arena wandern' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      chain: d.zip ? 'Blitzkugel: springt auf bis zu ' + (d.cnt || 1) + ' Gegner über' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
-      blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, die Verbrennung endet',
+      blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, danach endet die Verbrennung',
       soulChain: 'Ketten reißen die Karte des Ziels ' + num(d.split || 1) + ' s in zwei Hälften (es kann nichts tun)',
-      judgment: 'Schießt ein Licht in den Himmel. ' + num(d.dur || 10) + ' s lang fallen dann ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lichter auf zufällige Stellen der ganzen Arena',
-      zigzag: 'Rast blitzschnell im Zickzack (Z) durch die Gegner, trifft jeden einmal',
-      runblade: 'Rast bis zu ' + d.len + ' weit durch alle Gegner aufs Ziel zu, am Ende ein Hieb mit brennender Klinge im Halbkreis vor dir',
-      phantom: 'Reißt ' + num(d.delay) + ' s lang den Boden vor sich auf und verschwindet ' + num(d.gone || 0) + ' s darin (nicht angreifbar). Rast irgendwo in der Arena durch die Gegner wieder heraus, am Ende ein Klauenhieb um sich',
-      dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden und ist so lange nicht angreifbar. Ein kleiner Schatten erscheint hinter dem Ziel und greift an',
-      trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s, für Gegner unsichtbar: löst einmal aus, sobald ein Gegner darauf tritt (frühestens nach ' + num(TRAP_ARM) + ' s)',
-      sphere: d.spear ? 'Schießt einen Eisspeer in eine Richtung. Er fliegt ' + pct(d.fly) + ' des Arenadurchmessers weit, höchstens bis zum Rand, und trifft jeden Gegner auf seinem Weg. Am Ende platzt er: ' + pct(d.pop.mult) + ' Schaden für alle, die er mitgezogen hat oder die direkt daneben stehen' : d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine pulsierende Kugel quer durch die Arena. Sie platzt nicht und trifft jeden Gegner auf ihrem Weg' : d.salvo ? 'Schießt ' + d.salvo + ' Wasserbälle quer durch die Arena und lädt vor dem ersten ' + num(d.delay) + ' s auf, vor jedem weiteren ' + num(d.reload || d.delay) + ' s. Ein Ball platzt am ersten Gegner oder Gegenstand und trifft alle direkt daneben' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Gegenstand und trifft alle in der Nähe',
-      magsalve: 'Steht ' + num(d.hold || 4) + ' s still und lenkt gegnerische Geschosse, Kugeln, Strahlen und Ketten in der Nähe auf sich. Schleudert dann ' + (d.balls || 1) + ' Magnetkugeln auf bis zu ' + (d.balls || 1) + ' Gegner: zuerst auf die Angreifer, die am meisten Schaden gemacht haben, sonst auf die nächsten',
+      judgment: (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lichter fallen ' + num(d.dur || 10) + ' s lang auf zufällige Stellen der ganzen Arena',
+      zigzag: 'Rast im Zickzack durch alle Gegner, trifft jeden einmal',
+      runblade: 'Rast durch alle Gegner auf das Ziel zu, am Ende ein Hieb im Halbkreis vor dir',
+      phantom: 'Reißt ' + num(d.delay) + ' s lang den Boden auf und verschwindet ' + num(d.gone || 0) + ' s darin (nicht angreifbar). Rast an anderer Stelle durch die Gegner wieder heraus, am Ende ein Klauenhieb um dich',
+      dream: 'Versinkt ' + num(d.vanish || 1.5) + ' s als Schatten im Boden (nicht angreifbar). Ein kleiner Schatten greift das Ziel von hinten an',
+      trap: 'Falle ' + (d.self ? 'unter dir ' : '') + 'für ' + num(d.dur || 0) + ' s, für Gegner unsichtbar. Löst einmal aus, wenn ein Gegner darauf tritt (frühestens nach ' + num(TRAP_ARM) + ' s)',
+      sphere: d.spear ? 'Eisspeer: fliegt bis zu ' + pct(d.fly) + ' der Arena weit, trifft alle Gegner auf seinem Weg. Am Ende platzt er: ' + pct(d.pop.mult) + ' Schaden für alle direkt daneben' : d.pierce ? 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena und trifft alle Gegner auf ihrem Weg' : d.salvo ? 'Schießt ' + d.salvo + ' Wasserbälle quer durch die Arena und lädt vor dem ersten ' + num(d.delay) + ' s auf, vor jedem weiteren ' + num(d.reload || d.delay) + ' s. Jeder platzt am ersten Gegner oder Hindernis und trifft alle direkt daneben' : 'Lädt ' + num(d.delay || 1) + ' s auf, dann fliegt eine Kugel quer durch die Arena. Sie platzt am ersten Gegner oder Hindernis und trifft alle direkt daneben',
+      magsalve: 'Steht ' + num(d.hold || 4) + ' s still und lenkt gegnerische Geschosse, Kugeln, Strahlen und Ketten in der Nähe auf sich. Dann fliegen ' + (d.balls || 1) + ' Magnetkugeln auf bis zu ' + (d.balls || 1) + ' Gegner, zuerst auf die stärksten Angreifer. Jede explodiert und trifft alle in der Nähe',
       mirror: 'Blase um dich für ' + num(d.dur) + ' s: gegnerische Geschosse, Kugeln und Strahlen prallen ab und treffen deine Gegner. Nahkampf und Flächen gehen durch',
       rings: 'Bis zu ' + d.cnt + ' Ringe schweben zu verschiedenen Gegnern und legen sich ' + num(d.dur) + ' s um sie',
-      hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist kein anderes in der Nähe, hilft sie dir selbst',
-      taunt: 'Provoziert alle Gegner in der Nähe: sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben weit weg und hinterlässt einen Lavasee'
+      hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist keins in der Nähe, hilft sie dir',
+      taunt: 'Provoziert alle Gegner in der Nähe: Sie greifen ' + num(d.dur) + ' s lang nur dich an',
+      volcano: 'Vulkan: schleudert ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -557,129 +559,132 @@
     else if (d.hpDmg) out.push('Schaden: ' + pct(d.hpDmg) + ' deiner aktuellen KP, mindestens ' + pct(d.hpMin) + ' deiner max. KP');
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
-    else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte (Radius ' + num(Math.round(d.r * d.core)) + '), ' + pct(m) + ' außenrum');
-    else if (d.arch !== 'blaze' && d.arch !== 'volcano' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, trifft ' + d.claw[0] + '- bis ' + d.claw[1] + '-mal' : ''));
+    else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte, ' + pct(m) + ' außen');
+    else if (d.arch === 'volcano') out.push(pct(m) + ' Schaden beim Ausbruch, ' + pct(d.bomb) + ' je Lavabombe', pct(d.lava) + ' Schaden je Treffer im Lavasee');
+    else if (d.arch !== 'blaze' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.arch === 'mirror' ? ', wenn die Blase am Ende platzt' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : ''));
+    if (d.arch === 'chain' && !d.even) out.push('Jeder Sprung macht 25 % weniger Schaden');
     if (d.arch === 'rings') out.push('Setzt der Gegner eine Attacke ein, macht sie nur ' + pct(d.cut) + ' Schaden und der Ring löst sich auf', 'Sonst platzt der Ring am Ende: ' + pct(d.pop) + ' Schaden');
-    if (d.arch === 'magsalve') out.push('Schaden gilt je Kugel. Dazu ' + pct(d.share) + ' vom Schaden, der dich dabei trifft, auch vom abgeschwächten Teil. Je mehr, desto größer Kugeln und Explosionen', 'Jede explodiert um das getroffene Pokémon: voller Schaden für alle im Radius ' + d.boom[0] + ' bis ' + d.boom[1], 'Solange: ' + pct(d.cut) + ' weniger Schaden, keine Zustände, kein Rückstoß');
-    if (d.wind) out.push('Dazu alle KP, die du beim Ausholen verlierst');
-    if (d.arch === 'taunt') out.push('Vergiftet alle Getroffenen ' + d.poison + '-fach, sonst kein Schaden', 'Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo, ' + pct(d.evadeP) + ' Chance, Treffern auszuweichen');
-    if (d.arch === 'mirror') out.push('Schaden, wenn die Blase am Ende platzt', 'Abgeprallte Angriffe: ' + pct(d.bounce) + ' ihres Schadens');
+    if (d.arch === 'magsalve') out.push('Dazu ' + pct(d.share) + ' des Schadens, der dich dabei trifft. Je mehr, desto größer die Explosionen', num(d.hold || 4) + ' s lang: Du erleidest ' + pct(d.cut) + ' weniger Schaden, keine Zustände und keinen Rückstoß');
+    if (d.wind) out.push('Dazu der Schaden, den du beim Ausholen erleidest');
+    if (d.arch === 'taunt') out.push('Vergiftet ' + d.poison + '-fach, sonst kein Schaden', num(d.dur) + ' s lang: Du bekommst +' + pct(d.swift - 1) + ' Lauftempo und ' + pct(d.evadeP) + ' Ausweichchance');
+    if (d.arch === 'mirror') out.push('Abgeprallte Angriffe machen ' + pct(d.bounce) + ' ihres Schadens');
     if (d.chargeT) out.push('Lädt ' + num(Math.round((d.chargeT + (d.arch === 'proj' || d.arch === 'runblade' ? 0 : d.delay || 0.3)) * 100) / 100) + ' s auf');
-    if (d.hover) out.push('Du schwebst solange in der Luft (kein Rückstoß)');
-    if (d.charge) out.push('Startet mit halber Abklingzeit');
-    if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des angerichteten Schadens');
-    if (d.charges) out.push(d.charges + ' Aufladungen: kann zweimal kurz nacheinander zuschlagen, jede Aufladung lädt einzeln nach');
+    else if (d.delay >= 1 && ['aoe', 'beam', 'zone', 'volcano'].includes(d.arch)) out.push('Trifft erst nach ' + num(d.delay) + ' s');
+    if (d.hover) out.push('Beim Aufladen in der Luft: kein Rückstoß');
+    if (d.charge) out.push('Zu Beginn des Kampfes halbe Abklingzeit');
+    if (d.drain) out.push('Heilt dich um ' + pct(d.drain) + ' des Schadens');
+    if (d.charges) out.push(d.charges + ' Aufladungen: 2 Einsätze kurz nacheinander, jede lädt einzeln nach');
     if (d.ready) out.push('Zu Beginn des Kampfes sofort bereit');
-    if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen' + (d.arch === 'trap' ? ': legt zwei Fallen kurz nacheinander. Fallen liegen nie übereinander' : ''));
-    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : d.ward ? 'je Zapfen ' : 'je Schwert ' : '') + 'auf Volltreffer: ' + pct(VT.dmg - 1) + ' mehr Schaden, Abklingzeit der Attacke −' + num(VT.cd) + ' s');
+    if (d.startN) out.push('Zu Beginn des Kampfes ' + d.startN + ' Aufladungen' + (d.arch === 'trap' ? ': legt 2 Fallen kurz nacheinander' : ''));
+    if (d.full) out.push(pct(d.full) + ' Chance ' + (d.fullEach ? d.claw ? 'je Hieb ' : d.volley ? 'je Geschoss ' : d.ward ? 'je Zapfen ' : 'je Einschlag ' : '') + 'auf Volltreffer');
     if (d.dbl) out.push(pct(d.dbl) + ' Chance auf doppelten Schaden');
-    if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen ' + pct(d.big) + ' der max. KP des Ziels');
+    if (d.bigP) out.push(pct(d.bigP) + ' Chance: stattdessen Schaden in Höhe von ' + pct(d.big) + ' der max. KP des Ziels');
     if (d.shieldUp) out.push('+' + pct(d.shieldUp) + ' Schaden, solange du einen Schild, Projektilschild oder Stahlpanzer hast');
-    if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Ziele unter 50 % KP');
-    if (d.sunCd) out.push('Bei Sonne: Abklingzeit −' + num(d.sunCd) + ' s');
-    if (d.sunR) out.push('Bei Sonne: Radius +' + pct(d.sunR - 1));
-    if (d.cdGrow) out.push('Jeder Einsatz verlängert die Abklingzeit um ' + num(d.cdGrow) + ' s (bis zum Ende des Kampfes)');
-    if (d.soulUp) out.push('Besiegst du damit ein Pokémon: ' + pct(d.soulUp) + ' mehr Schaden bis zum Ende des Kampfes (einmal)');
-    if (d.rage) out.push('Wird mit jedem Einsatz im Kampf ' + pct(d.rage) + ' stärker');
+    if (d.lowBonus) out.push('+' + pct(d.lowBonus) + ' Schaden gegen Gegner unter 50 % KP');
+    if (d.sunCd) out.push('Bei Sonne: −' + num(d.sunCd) + ' s Abklingzeit');
+    if (d.sunR) out.push('Bei Sonne: Radius ' + pct(d.sunR - 1) + ' größer');
+    if (d.cdGrow) out.push('Jeder Einsatz: +' + num(d.cdGrow) + ' s Abklingzeit bis zum Ende des Kampfes');
+    if (d.soulUp) out.push('Bei einem K.o.: einmalig +' + pct(d.soulUp) + ' Schaden bis zum Ende des Kampfes');
+    if (d.rage) out.push('Jeder Einsatz: +' + pct(d.rage) + ' Schaden bis zum Ende des Kampfes');
     // Wirkung auf Gegner
-    if (d.lastR) out.push('Letzter Ring: ' + num(d.lastR) + '-facher Radius');
-    if (d.knock > 0) out.push((d.waves ? 'Letzter Ring: ' : '') + (d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß'));
-    if (d.fling) out.push(pct(d.fling) + ' Chance auf Wegschleudern: ' + FLING.push + '-facher Rückstoß, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s länger betäubt');
+    if (d.lastR) out.push('Letzter Ring: ' + (d.lastR === 2 ? 'doppelter' : num(d.lastR) + '-facher') + ' Radius');
+    if (d.knock > 0) out.push(d.waves ? 'Letzter Ring: ' + (d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß') : d.knock >= 26 ? 'Starker Rückstoß' : 'Rückstoß');
+    if (d.fling) out.push(pct(d.fling) + ' Chance auf Wegschleudern');
     if (d.knock < 0) out.push('Zieht Gegner heran');
-    if (d.drag) out.push('Zieht getroffene Gegner mit sich');
-    if (d.trFling) out.push('Trainer: ' + pct(d.trFling) + ' Chance auf Wegschleudern, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s betäubt');
-    if (d.trPush) out.push('Trainer: Rückstoß doppelt so weit');
-    if (d.trAqua) out.push('Marinus: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
-    if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
+    if (d.drag) out.push('Zieht Gegner mit');
+    if (d.trFling) out.push('Trainer: ' + pct(d.trFling) + ' Chance auf Wegschleudern');
+    if (d.trPush) out.push('Trainer: doppelter Rückstoß');
+    if (d.trAqua) out.push('Trainer: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
+    if (d.pull > 0) out.push('Zieht Gegner in die Mitte');
     if (d.pull < 0) out.push('Drückt Gegner weg');
-    if (d.root) out.push(typeof d.root === 'number' ? (d.rootAfter ? 'Hält nach der Betäubung noch ' : 'Hält ') + num(d.root) + ' s fest' : 'Hält fest');
+    if (d.root) out.push(typeof d.root === 'number' ? (d.rootAfter ? 'Hält nach der Betäubung noch ' : 'Hält ') + num(d.root) + ' s fest' : 'Hält fest, solange Gegner darin sind');
     if (d.iceAfter) out.push('Friert nach der Betäubung noch ' + num(d.iceAfter) + ' s ein');
-    if (d.floatAfter) out.push('Lässt nach der Betäubung noch ' + num(d.floatAfter) + ' s hilflos schweben');
-    if (d.toss) out.push('Katapultiert ' + d.toss + ' weit weg, Aufprall: ' + pct(d.tossHp) + ' der max. KP');
-    if (d.iceFirst) out.push('Friert jeden Gegner beim ersten Treffer ' + num(d.iceFirst) + ' s ein (keine Bewegung, kein Angriff)');
+    if (d.floatAfter) out.push('Lässt nach der Betäubung noch ' + num(d.floatAfter) + ' s schweben');
+    if (d.toss) out.push('Schleudert weg, beim Aufprall ' + pct(d.tossHp) + ' der max. KP als Schaden');
+    if (d.iceFirst) out.push('Friert beim ersten Treffer ' + num(d.iceFirst) + ' s ein');
     if (d.slow) out.push('Verlangsamt');
-    if (d.crush) out.push('Beendet sofort, was sie berührt: gegnerische Zonen, Fallen und Gefahren der Arena (nichts, was an einem Pokémon hängt)');
+    if (d.crush) out.push('Beendet gegnerische Zonen, Fallen und Gefahren der Arena, die sie berührt');
     if (d.slowFor) out.push('Verlangsamt ' + num(d.slowFor) + ' s');
     if (d.stun) out.push(d.stunP ? pct(d.stunP) + ' Chance: betäubt ' + num(d.stun) + ' s' : 'Betäubt ' + num(d.stun) + ' s');
     if (d.stunFor) out.push('Betäubt ' + num(d.stunFor) + ' s');
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
-    if (d.warp) out.push(pct(d.warp) + ' Chance: versetzt Getroffene an eine zufällige Stelle der Arena');
-    if (d.kreis) out.push('Uhr um den Anwender, solange er lädt: Alle anderen darin laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch das eigene Team');
-    if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
+    if (d.warp) out.push(pct(d.warp) + ' Chance: teleportiert an eine zufällige Stelle der Arena');
+    if (d.kreis) out.push('Beim Aufladen: Alle im Kreis um dich laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch dein Team');
+    if (d.cdPlus) out.push('Verlängert alle Abklingzeiten getroffener Gegner um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
     if (d.gifts) out.push(d.gifts > 1 ? 'Vergiftet ' + d.gifts + '-fach' : 'Vergiftet immer');
-    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s eine Giftlache: verlangsamt und gibt Gegnern darin jede Sekunde ' + (d.puddleN || 1) + ' Gift');
+    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s lang eine Giftlache: verlangsamt und vergiftet jede Sekunde' + (d.puddleN > 1 ? ' ' + d.puddleN + '-fach' : ''));
     if (d.floatFor) out.push('Lässt Gegner ' + num(d.floatFor) + ' s schweben');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
-    if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Aufprall mit 25 % mehr Schaden');
-    if (d.abyss) out.push('Gegner unter ' + pct(d.abyss) + ' KP im Riss scheiden aus');
-    if (d.stones) out.push(d.stones + ' Felsen fallen nebeneinander, jeder Gegner wird höchstens einmal getroffen');
-    if (d.boulder) out.push((d.stones ? 'Felsen bleiben ' : d.rest ? 'Hammer bleibt ' : 'Fels bleibt ') + num(d.boulder) + (d.stones ? ' s als Hindernisse liegen' : ' s als Hindernis liegen'));
-    if (d.column) out.push('Lässt eine Säule stehen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
-    if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen (umgestoßen: 20 % der max. KP und 0,5 s betäubt für alle darunter)');
+    if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Absturz mit +25 % Schaden');
+    if (d.abyss) out.push('Besiegt Gegner unter ' + pct(d.abyss) + ' KP sofort');
+    if (d.stones) out.push(d.stones + ' Felsen fallen nebeneinander, jeder Gegner wird nur einmal getroffen');
+    if (d.boulder) out.push((d.stones ? 'Felsen bleiben ' : d.rest ? 'Hammer bleibt ' : 'Fels bleibt ') + num(d.boulder) + ' s als Hindernis liegen');
+    if (d.column) out.push('Lässt eine Säule stehen (umgestoßen: 20 % der max. KP als Schaden und 0,5 s betäubt)');
+    if (d.trees) out.push('Lässt ' + d.trees + ' Bäume wachsen (umgestoßen: 20 % der max. KP als Schaden und 0,5 s betäubt)');
     // Wirkung auf dich und dein Team
     if (d.ride) out.push('Du reitest auf der Welle mit');
-    if (d.haste) out.push('Danach ' + num(d.haste) + ' s doppelt so schnell');
-    if (d.boost) out.push('Danach Temposchub: +' + pct(BOOST.mul - 1) + ' Lauftempo für ' + num(BOOST.dur) + ' s');
-    if (d.evade) out.push('Bis ' + num(d.evade) + ' s danach: ' + pct(d.evadeP || 0.5) + ' Chance, Treffern auszuweichen');
+    if (d.haste) out.push('Danach ' + num(d.haste) + ' s lang: +100 % Lauftempo');
+    if (d.boost) out.push('Danach Temposchub');
+    if (d.evade) out.push('Danach ' + num(d.evade) + ' s lang: ' + pct(d.evadeP || 0.5) + ' Ausweichchance');
     if (d.recoil) out.push('Kostet dich ' + pct(d.recoil) + ' deiner max. KP');
     if (d.selfPara) out.push('Danach bist du selbst ' + num(d.selfPara) + ' s gelähmt');
     if (d.selfStun) out.push('Danach bist du selbst ' + num(d.selfStun) + ' s betäubt');
-    if (d.healHit) out.push('Jedes Licht, das mindestens ein Pokémon trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
-    if (d.wash) out.push('Beim Einsatz: löscht deine Verbrennung und heilt dich um ' + pct(d.wash) + ' deiner max. KP');
-    if (d.healPer) out.push('Heilt dich je getroffenem Gegner um ' + pct(d.healPer) + ' deiner max. KP');
-    if (d.heal) out.push('Bei Treffer: heilt dich um ' + pct(d.heal) + ' deiner max. KP');
-    if (d.aura) out.push('Du ' + num(d.dur) + ' s lang: +' + pct(d.swift - 1) + ' Lauftempo');
-    if (d.ward) out.push('Getroffene frieren ' + num(d.ward) + ' s ein', 'Jeder Zapfen kann stattdessen einen Angriff auf dich ganz abwehren (nicht Zonen und Flächen). Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal. Abklingzeit beginnt erst, wenn alle weg sind');
-    if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bist ' + pct(d.bladeSpd) + ' schneller'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
-    if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s (−30 % Schaden)');
-    if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang alle Projektile zurück (Geschosse, Kugeln, Strahlen, Kettenblitz). Nahkampf und Flächen gehen durch', 'Solange: du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bist aber ' + pct(d.fort.slow) + ' langsamer');
-    if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : '') + ': blockt ' + (d.bubbleN > 1 ? 'die nächsten ' + d.bubbleN + ' Angriffe' : 'den nächsten Angriff') + ' ganz, platzt dann (50 % Schaden in der Nähe)');
-    if (d.charm) out.push(pct(d.charm) + ' Chance je Gegner: verwirrt und lähmt');
-    if (d.starLuck) out.push('Eigene Pokémon im Gebiet (auch du): ' + num(d.starDur) + ' s lang +' + pct(d.starLuck) + ' Chance auf Volltreffer');
-    if (d.luck) out.push('Eigene Pokémon darin (auch du): +' + pct(d.luck) + ' Chance auf Volltreffer');
-    if (d.gloom) out.push('Breitet sich in ' + num(d.grow) + ' s bis zum Rand aus', 'Alle Finsternis-Pokémon darin: +' + pct(d.gloom) + ' Schaden und ' + pct(d.gloomEvade) + ' Chance, Treffern auszuweichen');
-    if (d.fear) out.push('Getroffene Gegner bekommen Angst: fliehen ' + num(d.fear) + ' s vor dir und greifen nicht an');
-    if (d.rally) out.push('Eigene Pokémon im Radius (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
-    if (d.teamHeal) out.push('Jede Sekunde: heilt eigene Pokémon im Radius (auch dich) um ' + pct(d.teamHeal) + ' ihrer max. KP');
+    if (d.healHit) out.push('Jedes Licht, das trifft, heilt dich um ' + pct(d.healHit) + ' deiner max. KP');
+    if (d.wash) out.push('Beim Einsatz: beendet deine Verbrennung und heilt dich um ' + pct(d.wash) + ' deiner max. KP');
+    if (d.healPer) out.push('Jeder getroffene Gegner heilt dich um ' + pct(d.healPer) + ' deiner max. KP');
+    if (d.heal) out.push('Trifft sie, heilt sie dich um ' + pct(d.heal) + ' deiner max. KP');
+    if (d.aura) out.push(num(d.dur) + ' s lang: Du bekommst +' + pct(d.swift - 1) + ' Lauftempo');
+    if (d.ward) out.push('Friert ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal: Er trifft oder wehrt einen Angriff ganz ab (nicht Flächen und Zonen). Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Abklingzeit beginnt erst, wenn alle Zapfen weg sind');
+    if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: Du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bekommst +' + pct(d.bladeSpd) + ' Lauftempo'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
+    if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s: Du erleidest 30 % weniger Schaden');
+    if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang gegnerische Geschosse, Kugeln, Strahlen und Ketten zurück. Nahkampf und Flächen gehen durch', num(d.fort.dur) + ' s lang: Du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bekommst aber −' + pct(d.fort.slow) + ' Lauftempo');
+    if (d.bubble) out.push('Projektilschild' + (d.bubbleAlly ? ' für dich und dein nächstes anderes Pokémon' : ' für dich') + (d.bubbleN > 1 ? ': blockt ' + d.bubbleN + ' Angriffe' : ''));
+    if (d.charm) out.push(pct(d.charm) + ' Chance: verwirrt und lähmt');
+    if (d.starLuck) out.push('Eigene Pokémon darin (auch du): ' + num(d.starDur) + ' s lang +' + pct(d.starLuck) + ' Volltrefferchance');
+    if (d.luck) out.push('Eigene Pokémon darin (auch du): +' + pct(d.luck) + ' Volltrefferchance');
+    if (d.gloom) out.push('Breitet sich ' + num(d.grow) + ' s lang aus', 'Alle Finsternis-Pokémon darin (auch gegnerische): +' + pct(d.gloom) + ' Schaden und ' + pct(d.gloomEvade) + ' Ausweichchance');
+    if (d.fear) out.push('Macht ' + num(d.fear) + ' s Angst');
+    if (d.rally) out.push('Eigene Pokémon darin (auch du): ' + num(d.rallyDur || 2.5) + ' s lang +' + pct(d.rally) + ' Schaden');
+    if (d.teamHeal) out.push('Heilt eigene Pokémon darin (auch dich) jede Sekunde um ' + pct(d.teamHeal) + ' ihrer max. KP');
     if (d.allyHeal) out.push('Heilt dein nächstes anderes Pokémon um ' + pct(d.allyHeal) + ' seiner max. KP');
-    if (d.cleanseAll) out.push('Trifft sie mindestens einen Gegner, befreit sie alle eigenen Pokémon (auch dich) von allen Zuständen');
+    if (d.cleanseAll) out.push('Trifft sie, befreit sie alle eigenen Pokémon (auch dich) von allen Zuständen');
     if (d.cleanseOne) out.push('Befreit dich und ein anderes eigenes Pokémon von je einem Zustand');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
-    if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
-    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push((d.k === 'normal' || d.k === 'fighting' || d.k === 'metal' ? '' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
+    if (d.trapCdBack) out.push('Beim Auslösen: −' + num(d.trapCdBack) + ' s Abklingzeit');
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1) && !(d.k === 'fire' && d.burnAlways)) out.push((d.k === 'normal' || d.k === 'fighting' || d.k === 'metal' ? '' : d.typeP === 1 && !TYPE_ALWAYS[d.k] ? 'Immer: ' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' Chance je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
     return out;
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
   const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', fairy: 'heilt dich' };
   function brief(d, n = 3) { // n: höchstens so viele Effekte (Vergleich vor dem Ersetzen: alle)
-    const s = x => num(Math.round((x || 0) * 10) / 10) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
+    const s = x => num(Math.round((x || 0) * 100) / 100) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
-      melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? 'zwei Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
-      aoe: d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + '–' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Ziele',
+      melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? '2 Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
+      aoe: d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Gegner',
       zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       rings: 'bis zu ' + d.cnt + ' Gegner, ' + s(d.dur), magsalve: 'bis zu ' + d.balls + ' Gegner', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
-    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? '' :
-      pct(m) + (d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + '–' + d.claw[1] + '-mal' : '');
+    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? 'Ausbruch ' + pct(m) + ', ' + pct(d.bomb) + ' je Lavabombe' :
+      pct(m) + (d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP');
     F(d.arch === 'rings', 'platzt am Ende: ' + pct(d.pop && !d.pop.mult ? d.pop : 0)); F(d.arch === 'rings', 'halbiert den nächsten Angriff');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
-    F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
-    F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.starLuck, 'Team darin: +' + pct(d.starLuck || 0) + ' Volltreffer für ' + s(d.starDur || 3)); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltreffer'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichen'); F(d.cleanse || d.cleanseAll, (d.cleanseAll ? 'bei Treffer: ' : '') + 'entfernt Zustände im Team'); F(d.cleanseOne, 'entfernt je einen Zustand bei dir und einem anderen'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
+    F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je Sekunde'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal) + ' KP'); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit) + ' KP'); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
+    F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.starLuck, 'Team darin: +' + pct(d.starLuck || 0) + ' Volltrefferchance für ' + s(d.starDur || 3)); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltrefferchance'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichchance'); F(d.cleanse || d.cleanseAll, (d.cleanseAll ? 'bei Treffer: ' : '') + 'entfernt Zustände im Team'); F(d.cleanseOne, 'entfernt je einen Zustand bei dir und einem anderen'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
-    F(d.fear, 'Gegner fliehen ' + s(d.fear)); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? d.gifts + '-fach Gift' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
+    F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: ' + pct(d.soulUp) + ' mehr Schaden im ganzen Kampf'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
-    F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'schwebt ' + num(d.floatAfter || 0) + ' s'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
+    F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'lässt Gegner ' + s(d.floatAfter) + ' schweben'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt' + (d.slowFor ? ' ' + s(d.slowFor) : ''));
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
-    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
+    if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] + ' immer' : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
     return { hit, dmg, fx: [...new Set(fx)].slice(0, n) };
   }
@@ -797,43 +802,43 @@
     berry: { n: 'Sinelbeere', d: 'Unter 30 % KP: heilt 20 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.3 },
     sitrus: { n: 'Tsitrubeere', d: 'Unter 40 % KP: heilt 30 % der max. KP. Wird dabei verbraucht', berry: true, min: 0.4, w: 0.1 },
     lum: { n: 'Prunusbeere', d: 'Entfernt alle Zustände bei Verbrennung, Gift, Lähmung, Verwirrung oder Einfrieren. Wird dabei verbraucht', berry: true, w: 0.6 },
-    ganlon: { n: 'Linganbeere', d: 'Unter 50 % KP: Schild für 3 s (−50 % Schaden). Wird dabei verbraucht', berry: true, min: 0.5, w: 0.6 },
+    ganlon: { n: 'Linganbeere', d: 'Unter 50 % KP: Schild für 3 s (−50 % erlittener Schaden). Wird dabei verbraucht', berry: true, min: 0.5, w: 0.6 },
     liechi: { n: 'Lydzibeere', d: 'Unter 30 % KP: +50 % Schaden für 5 s. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
-    salac: { n: 'Salkabeere', d: 'Unter 30 % KP: 6 s doppelt so schnell. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
+    salac: { n: 'Salkabeere', d: 'Unter 30 % KP: +100 % Lauftempo für 6 s. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
     lansat: { n: 'Lansatbeere', d: 'Unter 30 % KP: Die nächsten 3 Angriffe sind Volltreffer. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.3 },
     leppa: { n: 'Jonagobeere', d: 'Unter 30 % KP: Alle Attacken sind sofort wieder bereit. Wird dabei verbraucht', berry: true, min: 0.3, w: 0.6 },
-    lifeorb: { n: 'Lebensorb', d: '+20 % Schaden, jede eigene Attacke kostet 2 % der max. KP' },
+    lifeorb: { n: 'Lebensorb', d: '+20 % Schaden, jede eigene Attacke kostet den Träger 2 % der max. KP' },
     belt: { n: 'Expertengurt', d: '+20 % Schaden gegen Gegner, die schwach gegen den eigenen Typ sind' },
     luckyegg: { n: 'Glücks-Ei', d: '+1 Erfahrung je K.o.' },
-    helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, nehmen 10 % ihres Schadens selbst' },
+    helmet: { n: 'Dornenhelm', d: 'Nahkämpfer, die den Träger treffen, erleiden 10 % ihres Schadens selbst' },
     heavy: { n: 'Schwerer Ball', d: 'Kein Rückstoß gegen den Träger, also kein Runterfallen vom Rand' },
     scope: { n: 'Fernglas', d: '+20 Reichweite für Geschosse, Kugeln und Strahlen' },
-    barb: { n: 'Giftstich', d: 'Treffer mit Schaden: 50 % Chance auf 1 Gift beim Gegner, bei Flächen und Zonen 25 %' },
-    cloak: { n: 'Düsterumhang', d: '10 % Chance, Angriffen auszuweichen' },
+    barb: { n: 'Giftstich', d: 'Treffer mit Schaden vergiften zu 50 %, bei Flächen und Zonen zu 25 %' },
+    cloak: { n: 'Düsterumhang', d: '+10 % Ausweichchance' },
     metronome: { n: 'Metronom', d: '+5 % Schaden je eingesetzter Attacke, bis der Kampf endet' },
-    lens: { n: 'Scope-Linse', d: '5 % Chance auf einen Volltreffer, bei Strahl-Attacken 10 %' },
-    areaguard: { n: 'Flächenschutz', d: '−33 % Schaden durch Flächen, Einschläge und Zonen' },
+    lens: { n: 'Scope-Linse', d: '+5 % Volltrefferchance, bei Strahlen +10 %' },
+    areaguard: { n: 'Flächenschutz', d: '−33 % erlittener Schaden durch Flächen, Einschläge und Zonen' },
     boots: { n: 'Turbotreter', d: '+100 % Lauftempo, kann nicht verlangsamt werden' },
     bigroot: { n: 'Großwurzel', d: '+30 % Heilung, erhaltene und gewirkte' },
     bomb: { n: 'Tremendous Bomb', d: 'Treffer mit Schaden: 10 % Chance auf eine Explosion mit 30 % Schaden, die alle Getroffenen verbrennt' },
-    hammer: { n: 'Schmetterhammer', d: 'Hammer-Attacken machen 20 % mehr Schaden (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
+    hammer: { n: 'Schmetterhammer', d: '+20 % Schaden mit Hammer-Attacken (Holzhammer, Krabbhammer, Psychohammer, Titanhammer)' },
     plate: { n: 'Steinbrustpanzer', d: '−20 % erlittener Schaden (nicht bei Gift und Verbrennung), −10 % Lauftempo' },
     eject: { n: 'Fluchtknopf', d: 'Unter 30 % KP: springt einmal pro Kampf ans andere Ende der Arena' },
     souldew: { n: 'Seelentau', d: 'Jedes K.o. heilt den Träger um 15 % der max. KP' },
-    glove: { n: 'Kampfhandschuh', d: 'Schlag-Attacken machen 20 % mehr Schaden (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
+    glove: { n: 'Kampfhandschuh', d: '+20 % Schaden mit Schlag-Attacken (Blitzfäuste, Feuerschlag, Gigaschlag, Kraftschlag, Pfeilerschlag)' },
     smoke: { n: 'Rauchball', d: 'Wird in den ersten 3,5 s nicht angegriffen. Flächen können trotzdem treffen' },
-    bond: { n: 'Freundschaftsband', d: 'Das nächste eigene Pokémon erleidet 10 % weniger Schaden (nicht bei Gift und Verbrennung)' },
+    bond: { n: 'Freundschaftsband', d: '−10 % erlittener Schaden für das nächste andere eigene Pokémon (nicht bei Gift und Verbrennung)' },
     bait: { n: 'Klebeköder', d: 'Lockt Gegner an. Wer den Träger im Nahkampf trifft, wird 3 s verlangsamt' },
     doll: { n: 'Poképuppe', d: 'Unter 30 % KP: setzt einmal pro Kampf eine Puppe vor sich. Sie übernimmt den nächsten Angriff und fängt 4 s lang Projektile ab' },
     choice: { n: 'Wahlband', d: '+40 % Schaden, der Träger setzt aber nur noch seine erste Attacke ein' },
     dice: { n: 'Gezinkter Würfel', d: 'Attacken mit mehreren Treffern oder Einschlägen haben 2 Treffer mehr' },
     evolith: { n: 'Evolith', d: '+25 % KP, solange sich das Pokémon noch entwickeln kann' },
-    vest: { n: 'Offensivweste', d: '−25 % Schaden durch Geschosse, Kugeln und Strahlen' },
+    vest: { n: 'Offensivweste', d: '−25 % erlittener Schaden durch Geschosse, Kugeln und Strahlen' },
     shell: { n: 'Seegesang', d: 'Heilt den Träger um 5 % des Schadens, den er verursacht' },
     wide: { n: 'Großlinse', d: 'Flächen, Einschläge und Zonen sind 20 % größer' },
-    glass: { n: 'Brennglas', d: 'Strahlen machen 50 % mehr Schaden und sind 20 % breiter, laden aber doppelt so lange auf' },
+    glass: { n: 'Brennglas', d: '+50 % Schaden mit Strahlen, sie sind 20 % breiter, laden aber doppelt so lange auf' },
     valor: { n: 'Reif der Tapferkeit', d: '+30 % Schaden gegen ex, GX und V. Wirkt nur, wenn der Träger selbst keins davon ist' },
-    luxbomb: { n: 'Luxusbombe', d: 'Der erste Nahkampftreffer auf den Träger löst eine Explosion aus: Der Angreifer verliert 15 % seiner max. KP und fliegt zurück. Wird dabei verbraucht', weg: true },
+    luxbomb: { n: 'Luxusbombe', d: 'Der erste Nahkampftreffer auf den Träger löst eine Explosion aus: Der Angreifer verliert 15 % seiner max. KP und wird weggestoßen. Wird dabei verbraucht', weg: true },
     stretcher: { n: 'Nachttrage', d: 'Bei 10 % KP oder weniger wird der Träger auf die Bank getragen und kämpft in diesem Kampf nicht mehr mit. Er gilt nicht als besiegt. Wirkt nicht beim letzten Pokémon im Kampf' }
   };
   const POISON_P = 0.5, POISON_AREA = 0.25, CLOAK_P = 0.1, METRO_UP = 0.05, LENS_P = 0.05, LENS_BEAM = 0.1, AREA_CUT = 0.67, ROOT_HEAL = 1.3, BOMB_P = 0.1, HAMMER_MUL = 1.2, PLATE_CUT = 0.8, PLATE_SPD = 0.9, EJECT_AT = 0.3, DEW_HEAL = 0.15, GLOVE_MUL = 1.2, SMOKE_T = 3.5, BOND_CUT = 0.9, BAIT_UP = 0.3, BAIT_SLOW = 3, DOLL_AT = 0.3, DOLL_T = 4, DOLL_R = 14, DOLL_GAP = 24; // Puppe: so groß wie ein Pokémon, steht DOLL_GAP vor dem Träger
