@@ -589,7 +589,7 @@
   const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
   function nextPhase(run) { popFind(run); run.offer = null; delete run.only; delete run.box; delete run.leg; run.phase = run.event ? 'event' : 'fight'; }
   // Kartenwahl: gleiche Karte (auch in anderer Seltenheit, siehe gleicheKarte) = Level-Up (schillernde Kopie macht die Karte schillernd, Animatic-Kopie macht sie Animatic), sonst neu ins Team
-  function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx) {
+  function applyPick(run, pick, releaseIdx, toBankNew, releaseBankIdx, poolMap) { // poolMap: nötig, damit sich ein eigenes Pokémon zu der Karte entwickeln kann
     run.bank = run.bank || [];
     if (run.start) { // Startwahl eines Trainers
       if (run.start.all) return takeStart(run) ? 'add' : 'needRelease';
@@ -601,6 +601,7 @@
     }
     const da = m => gleicheKarte(m.id, pick.id), have = run.team.find(da) || run.bank.find(da) || careMembers(run).find(da); // auch Bank- und Pensions-Karten steigen auf
     if (have) { const up = ersetzt(run, have, pick.id); if (up) aufwerten(run, have, pick.id); else have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return up ? 'upgrade' : 'levelup'; }
+    const vor = entwicklungVon(run, pick.id, poolMap); if (vor) { entwickle(run, vor, pick.id, poolMap); if (pick.shiny) vor.shiny = true; if (pick.ani) makeAnimatic(vor, pick.mv); nextPhase(run); return 'evolve'; }
     if (run.team.length < MAX_TEAM) { run.team.push(neuDabei(run, fromPick(pick, pick.level || (run.team.length || run.wins ? pickLevel(run) : START_LEVEL)))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
     if (releaseBankIdx != null && run.bank[releaseBankIdx]) { erben(run, run.bank[releaseBankIdx]); run.bank[releaseBankIdx] = neuDabei(run, fromPick(pick, pick.level || pickLevel(run))); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
     if (toBankNew && run.bank.length < maxBank(run)) { run.bank.push(neuDabei(run, fromPick(pick, pick.level || pickLevel(run)))); nextPhase(run); return 'bank'; }
@@ -610,8 +611,10 @@
     erben(run, old); nextPhase(run); return 'replaced';
   }
   // Vorschau einer angebotenen Karte: so käme sie ins Team (oder, wenn schon da, nach dem Level-Up). Ändert nichts am Run
-  function previewPick(run, pick) {
+  function previewPick(run, pick, poolMap) {
     const all = [...run.team, ...(run.bank || []), ...careMembers(run)], have = run.start ? null : all.find(m => gleicheKarte(m.id, pick.id));
+    const vor = have ? null : entwicklungVon(run, pick.id, poolMap);
+    if (vor) { const m = JSON.parse(JSON.stringify(vor)); entwickle({ ...run, learnQ: [] }, m, pick.id, poolMap); if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv); return { m, up: true, evo: vor, alt: vor.id, slot: run.team.indexOf(vor) }; }
     if (!have) return { m: fromPick(pick, pick.level ? pick.level : run.start ? run.start.level : run.team.length || run.wins ? pickLevel(run) : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
     const m = JSON.parse(JSON.stringify(have)), tausch = ersetzt(run, have, pick.id); if (tausch) { run.atk = run.atk || {}; aufwerten({ ...run, learnQ: [], st: null }, m, pick.id); } else m.level++; if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv);
     return { m, up: true, tausch, alt: have.id, slot: run.team.indexOf(have) };
@@ -1371,6 +1374,12 @@
     const ids = teamIds(run);
     return Object.values(poolMap).filter(t => t && !t.skip && !(t.noPool && !NORMAL_RAR.has(t.rarEn)) && EV.zu(c, t) && !ids.has(t.id) && gleichesSet(c.id, t.id, poolMap)).map(t => t.id);
   }
+  // Von welchem eigenen Pokémon (Team oder Pokéball) ist diese Karte die nächste Entwicklung? Gleiche Regel wie beim Stein. In der Kartenauswahl steht dann „Entwicklung“, und beim Nehmen entwickelt es sich ohne Stein (Wunsch des Nutzers, 29.12.2026)
+  // Passen mehrere, das mit dem höchsten Level. Nicht bei der Startwahl und nicht bei legendären Begegnungen, die kommen immer neu dazu
+  function entwicklungVon(run, id, poolMap) {
+    const t = poolMap && poolMap[id]; if (!t || run.start || run.leg || (run.event && run.event.leg)) return null;
+    return [...run.team, ...(run.bank || [])].filter((m, i) => { const c = poolMap[m.id]; return c && EV.zu(c, t) && stoneTargets(run, i < run.team.length ? i : run.team.length - 1 - i, poolMap).includes(id); }).sort((a, b) => b.level - a.level)[0] || null;
+  }
   // Zu welcher davon? Seltene Karten sind auch hier so selten wie bei der Kartenwahl
   function stonePick(run, idx, poolMap, rnd) {
     const L = stoneTargets(run, idx, poolMap).map(id => poolMap[id]); if (!L.length) return null;
@@ -1387,10 +1396,11 @@
     return poolMap;
   }
   const HEIKO_UP = 3; // Heiko: so viele Level gibt jede Entwicklung dazu
+  function entwickle(run, m, id, poolMap) { erbeRar(m, poolMap[m.id], poolMap[id]); neueKarte(run, m, id); if (run.trainer === 'heiko') m.level += HEIKO_UP; }
   function useStone(run, type, idx, targetId, poolMap) {
     const m = at(run, idx), c = m && poolMap[m.id];
     if (!run.bag[type] || !c || c.type !== type || !stoneTargets(run, idx, poolMap).includes(targetId)) return false;
-    erbeRar(m, c, poolMap[targetId]); neueKarte(run, m, targetId); if (run.trainer === 'heiko') m.level += HEIKO_UP; run.bag[type]--; if (!run.bag[type]) delete run.bag[type];
+    entwickle(run, m, targetId, poolMap); run.bag[type]--; if (!run.bag[type]) delete run.bag[type];
     return true;
   }
   function randomMove(rnd) { const k = pickOne(ATK_KEYS, rnd), tier = 1 + Math.floor(rnd() * 5); return { k, tier, v: B.pickV(k, tier, rnd()) }; } // v: Variante (10 Angriffe je Typ)
@@ -1685,7 +1695,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

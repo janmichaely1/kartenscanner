@@ -31,9 +31,13 @@ if (!Array.isArray(db.sessions)) db.sessions = [];
 // Spielstand sichern. Ist der Speicher voll, weicht der Kartenspeicher (.pool): Der lässt sich neu laden, ein Run nicht. Geht es auch dann nicht, steht das groß auf dem Bildschirm
 // Zwei offene Tabs: Jeder hält den ganzen Spielstand im Speicher. Damit ein alter Tab keinen neueren Stand überschreibt, bekommt jedes Speichern eine Nummer. Steht dort eine fremde, war ein anderer Tab schneller: Dieser hier speichert nicht mehr und muss neu laden
 const NR_KEY = KEY + '.nr', nrLesen = () => { try { return localStorage.getItem(NR_KEY); } catch (e) { return standNr; } };
-let standNr = null, tabAlt = false; standNr = nrLesen();
+// In .nr stehen die letzten Nummern, neueste zuerst. Der Browser zeigt einem Tab das Speichern eines anderen erst nach einigen Millisekunden. Schreibt ein alter Tab genau dann dazwischen, fehlt die Nummer des neueren Standes in seiner Liste: Der überschriebene Tab merkt das und stellt seinen Stand wieder her
+let standNr = null, tabAlt = false, standT = 0, wachBis = 0, spaeter = 0; standNr = nrLesen(); // standT: hier zuletzt gespeichert, wachBis: so lange nach dem Aufwachen noch nicht speichern
+const TAB = Date.now(), tabVon = nr => parseInt(String(nr || '').split('-')[0], 36) || 0; // jede Nummer beginnt mit der Zeit, zu der ihr Tab geladen wurde. Wiederherstellen darf nur der später geladene, sonst könnten sich zwei Tabs endlos abwechseln
+const ueberschrieben = nr => standT && Date.now() - standT < 3000 && nr && TAB > tabVon(nr) && !(nr || '').split(',').includes((standNr || '').split(',')[0]);
 function tabVeraltet() {
-  if (!tabAlt && nrLesen() !== standNr) {
+  const nr = nrLesen(); if (!tabAlt && nr !== standNr) {
+    if (ueberschrieben(nr)) return false; // dieser Stand ist der neuere: weiter speichern
     tabAlt = true; const b = document.createElement('div'); b.id = 'tabAlt'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Spielstand in einem anderen Tab');
     b.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-content:center;gap:16px;padding:24px;background:rgba(8,6,16,.94);color:#fff;font:600 17px/1.45 system-ui,sans-serif;text-align:center';
     b.innerHTML = '<p style="margin:0;max-width:32ch">Du hast in einem anderen Tab weitergespielt. Lade diesen Tab neu, dann siehst du den neuesten Stand.</p><button type="button" class="pri">Neu laden</button>';
@@ -41,12 +45,15 @@ function tabVeraltet() {
   }
   return tabAlt;
 }
-const standNeu = () => { try { standNr = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem(NR_KEY, standNr); } catch (e) { standNr = nrLesen(); } };
-addEventListener('storage', e => { if (e.key === NR_KEY) tabVeraltet(); });
+const standNeu = () => { try { standNr = [TAB.toString(36) + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ...(nrLesen() || '').split(',')].slice(0, 20).join(','); localStorage.setItem(NR_KEY, standNr); standT = Date.now(); } catch (e) { standNr = nrLesen(); } };
+addEventListener('storage', e => { if (e.key === NR_KEY && !tabVeraltet() && nrLesen() !== standNr) save(); });
+// Aufgewacht (eingefrorener Tab): erst nachsehen, was andere Tabs gespeichert haben, dann speichern
+for (const ev of ['resume', 'freeze']) document.addEventListener(ev, () => { wachBis = ev === 'freeze' ? Infinity : Date.now() + 500; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tabVeraltet(); });
 addEventListener('pageshow', () => tabVeraltet());
 function save() {
   if (tabVeraltet()) return;
+  if (Date.now() < wachBis) { clearTimeout(spaeter); spaeter = setTimeout(save, 550); return; }
   let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); standNeu(); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
   try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); standNeu(); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
 }
@@ -2319,16 +2326,16 @@ function clShCard(s, r, P, j, bank) {
   return h;
 }
 const clOfMoves = f => f.moves.map(mv => '<div class="ofMv"><p><i style="background:' + Battle.COL[mv.k] + '"></i><b>' + esc(mv.def.n) + '</b><span>' + mv.cd.toFixed(1).replace('.', ',') + ' s Abklingzeit</span></p><p class="muted">' + Battle.describe(mv.def).map(eff).join(' · ') + '</p></div>').join(''); // Attacken mit Abklingzeit und Wirkung
-const clOfferF = (s, r, o) => { const v = CL.previewPick(r, o); return clFighter(s, v.m, v.slot); }; // Werte einer angebotenen Karte, so wie sie ins Team käme
+const clOfferF = (s, r, o) => { const v = CL.previewPick(r, o, clPoolMap(s)); return clFighter(s, v.m, v.slot); }; // Werte einer angebotenen Karte, so wie sie ins Team käme
 // Angebotene Karte ansehen: Werte und Attacken so, wie sie ins Team käme. Oben zwischen den drei Karten wechseln, unten nehmen
 function clShOffer(s, r, P, j) {
-  const L = r.event?.leg ? [r.event.leg] : r.offer, o = L[j], v = CL.previewPick(r, o), m = v.m, c = CL.mitRar(P[m.id], m), f = clFighter(s, m, v.slot); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  const all = r.start?.all, note = CL.trainerNote(r, c, v.slot), nimm = v.tausch ? 'Upgrade' : v.up ? 'Level-Up' : r.start || r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Nehmen';
+  const L = r.event?.leg ? [r.event.leg] : r.offer, o = L[j], v = CL.previewPick(r, o, P), m = v.m, c = CL.mitRar(P[m.id], m), f = clFighter(s, m, v.slot); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
+  const all = r.start?.all, evo = v.evo, note = CL.trainerNote(r, c, v.slot), nimm = v.tausch ? 'Upgrade' : evo ? 'Entwickeln' : v.up ? 'Level-Up' : r.start || r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Nehmen';
   return '<div class="ofTabs">' + L.map((x, i) => '<button data-offer="' + i + '" class="' + (i === j ? 'on' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id]?.name || 'Karte') + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
-    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + (v.up && !v.tausch ? (m.level - 1) + ' → ' : '') + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
+    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + (evo ? evo.level !== m.level ? evo.level + ' → ' : '' : v.up && !v.tausch ? (m.level - 1) + ' → ' : '') + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
-    '<span class="tchip">' + clTypDot(f) + esc(typTxt(c)) + '</span>' +
+    '<span class="tchip">' + clTypDot(f) + esc(typTxt(c)) + '</span>' + (evo ? '<span class="evoChip">Entwicklung von ' + esc(P[evo.id].name) + '</span>' : '') +
     '<dl class="shStats"><dt>KP</dt><dd>' + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd>' + clWeak(f) + clAlter(c) + '</dl></div></div>' +
     (v.up ? '' : clItemNames(m)) + clHalbTxt(c) + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) +
     '<div class="clBtns"><button data-shx="1">Zurück</button>' + (all ? '' : '<button class="pri" data-take="' + j + '">' + nimm + '</button>') + '</div>';
@@ -2546,8 +2553,11 @@ function clExit() {
   clFs(false); if (clHeim) return goHome(); renderRank(); show('rank'); // zurück dorthin, wo man herkam
 }
 // f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht. Der Name steht nur im Bild (alt: Vorlesen, Bild fehlt)
+// Schild unter einer angebotenen Karte: Band mit Siegel (Farben in index.html, .t-…)
+const CL_TAG = { 'Level-Up': ['lvl', '<path d="M6 10.500 10 6.500l4 4M6 14l4-4 4 4"/>'], Upgrade: ['upg', '<path d="m10 4.600 1.600 3.500 3.800.4-2.800 2.600.8 3.800L10 13l-3.400 1.900.8-3.800-2.800-2.600 3.800-.4z" fill="#fff"/>'], Entwicklung: ['evo', '<path d="M7 5c0 5 6 5 6 10M13 5c0 5-6 5-6 10M7.800 7h4.400M7.800 13h4.400"/>'], Fusion: ['fus', '<circle cx="8" cy="10" r="3.200"/><circle cx="12" cy="10" r="3.200"/>'] };
+const clTagHtml = t => { const x = CL_TAG[t]; return x ? '<span class="clTag t-' + x[0] + '"><span class="pl"><i></i></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 .5 18.500 5v10L10 19.500 1.500 15V5z" style="fill:var(--d);stroke:var(--r);stroke-width:1.600"/><g fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + x[1] + '</g></svg><em>' + t + '</em></span>' : ''; };
 function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
-  return '<button class="clCard ' + clRar(c) + (tag === 'Upgrade' ? ' upg' : '') + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani).replace('alt=""', () => 'alt="' + esc(c.name) + '"') +
+  return '<button class="clCard ' + clRar(c) + (tag === 'Upgrade' ? ' upg' : tag === 'Entwicklung' ? ' evo' : '') + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + clTagHtml(tag) + clImg(c, shiny, false, ani).replace('alt=""', () => 'alt="' + esc(c.name) + '"') +
     '<span class="cdInfo"><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span class="cdD" role="img" aria-label="Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + '">' + CL_FL.dmg + '<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
@@ -2729,7 +2739,7 @@ function clRender() {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all, op = clPackOpen(s, r), sp = op ? clPackSp(r, P) : [];
       p = '<div class="ev pick' + (op ? ' op" style="--te:' + (clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3' + (r.only ? ' class="only"' : '') + '>' + (r.only ? r.only === 'glow' ? 'Dein Team schillert!' : r.only === 'gold' ? 'Premium-Booster!' : (r.box ? 'Booster' : 'Resealed') + ': nur ' + esc(TYPE_DE[r.only] || r.only) + '!' : all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.' + (!st && r.team.length && CL.newLevel(r) > 1 ? ' Neue Karten starten auf Level ' + CL.newLevel(r) + '.' : '')) + '</p>' + (op ? '<div class="pk"' + (sp.some(x => x.gold) ? ' style="animation:' + sp.filter(x => x.gold).map(x => 'pkBeben .55s ' + (x.t + x.d * .6).toFixed(2) + 's linear').join() + '"' : '') + '>' : '') + '<div class="clCards' + (r.offer.length < 3 ? ' wenig" style="--n:' + r.offer.length : r.offer.length > 3 ? ' vier' : '') + '">' +
-        r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(P[o.id], clOfferF(s, r, o), 'data-pick="' + i + '"', (v => v.tausch ? 'Upgrade' : v.up && v.slot >= 0 ? 'Level-Up' : '')(CL.previewPick(r, o)) ||([...r.team, ...(r.bank || [])].some(m => CL.gleicheKarte(m.id, o.id)) ? '' : [...r.team, ...(r.bank || [])].some(m => Legende.partner(m.id, o.id)) ? 'Fusion' : ''), o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''), sp, r.offer.length)).join('') + '</div>' + (op ? clPackHtml(sp, r.only, r.box) + '</div>' : '') +
+        r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(CL.mitRar(P[o.id], CL.previewPick(r, o, P).m), clOfferF(s, r, o), 'data-pick="' + i + '"', (v => v.tausch ? 'Upgrade' : v.evo ? 'Entwicklung' : v.up && v.slot >= 0 ? 'Level-Up' : '')(CL.previewPick(r, o, P)) ||([...r.team, ...(r.bank || [])].some(m => CL.gleicheKarte(m.id, o.id)) ? '' : [...r.team, ...(r.bank || [])].some(m => Legende.partner(m.id, o.id)) ? 'Fusion' : ''), o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''), sp, r.offer.length)).join('') + '</div>' + (op ? clPackHtml(sp, r.only, r.box) + '</div>' : '') +
         (!CL.canReroll(r) ? '' : '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
         (r.team.length && !st ? '<button id="clSkip" class="trainBtn">' + (r.only ? 'Keine nehmen' : 'Trainieren') + '</button>' : '') + '</div>';
@@ -2803,7 +2813,7 @@ function clRender() {
 const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung, nur am Wegekreuz (v280: nicht mehr vor Kämpfen); alle Besonderheiten und das Wetter stehen im Menü
 const clWxLine = k => { const W = k && Battle.AR.WEATHER[k]; return W ? '<p class="ar">' + W.em + ' <b>' + esc(W.l) + '</b> · ' + esc(W.d) + '</p>' : ''; }; // anhaltendes Wetter
 const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) + ' % je Kampf): ' + ar.wx.k.map(k => Battle.AR.WEATHER[k].l).join(', ') + '. Es bleibt, bis es nach einem Kampf aufhört (' + Math.round(CL.WX_END * 100) + ' %).' : 'Hier gibt es kein Wetter.') + '</li>';
-const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + esc(x) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was zerstört wird, wächst zwischen den Kämpfen zum Teil nach.</p>' : '');
+const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + /* hier brennt meist Gras und friert Wasser */ Effekte.mark(esc(x), ['brand', 'frost', 'gift']) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was zerstört wird, wächst zwischen den Kämpfen zum Teil nach.</p>' : '');
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
 $('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichnung zeigen
   const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = ClArt.eventArt(d.evart); clPopFit(); }
@@ -3467,12 +3477,15 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     if (res === 'needRelease') clPick = 0; else { clMsg = { cls: 'win', html: '✨ ' + esc(P[o.id].name) + ' ist jetzt in deinem Team.' + clAniNote(o) }; if (o.ani) clBanner('Animatic', P[o.id].name + ' lebt!', 'ani'); }
   }
   else if (d.pick != null) {
-    const o = r.offer[+d.pick], vor = CL.previewPick(r, o), res = CL.applyPick(r, o); if (vor.tausch && lv0) lv0.set(o.id, lv0.get(vor.alt));
+    const o = r.offer[+d.pick], vor = CL.previewPick(r, o, P), res = CL.applyPick(r, o, null, false, null, P); if ((vor.tausch || vor.evo) && lv0) lv0.set(o.id, lv0.get(vor.alt));
     if (o.ani && res !== 'needRelease') clBanner('Animatic', (P[o.id]?.name || '') + ' lebt!', 'ani');
     if (res === 'needRelease') clPick = +d.pick;
     else if (res === 'upgrade') {
       const nm = P[o.id].name; if (!o.ani) clBanner('Upgrade', nm + ' ist jetzt seltener!', 'upg'); clLog('Upgrade: ' + nm + ' ist jetzt eine seltenere Karte.', 'gain');
       clMsg = { cls: 'win', html: '✨ <b>Upgrade!</b> ' + esc(nm) + ' hat jetzt einen besseren Rahmen und mehr Bonus. Level ' + vor.m.level + ' bleibt.' + clAniNote(o) };
+    } else if (res === 'evolve') {
+      const von = P[vor.alt].name, nm = P[o.id].name; if (!o.ani) clBanner('Entwicklung', von + ' wird zu ' + nm + '!', 'evo'); clLog(von + ' entwickelt sich zu ' + nm + '.', 'gain');
+      clMsg = { cls: 'win', html: '✨ ' + esc(von) + ' entwickelt sich zu ' + esc(nm) + (r.trainer === 'heiko' ? ' und steigt auf Level ' + vor.m.level : '') + '!' + (vor.m.rv ? '<br>Rahmen und Bonus der alten Karte bleiben.' : '') + clAniNote(o) };
     } else if (res === 'levelup') {
       const ex = [o.shiny ? 'schillert jetzt ✨' : '', o.ani ? 'ist jetzt ' + clAniTxt('sm') : ''].filter(Boolean);
       clMsg = { html: ClArt.statIcon('lvl', 'msgIco') + ' ' + esc(P[o.id].name) + ' steigt auf Level ' + vor.m.level + (ex.length ? (ex.length > 1 ? ', ' + ex[0] + ' und ' + ex[1] : ' und ' + ex[0]) : '') + '.' + clAniNote(o) };
