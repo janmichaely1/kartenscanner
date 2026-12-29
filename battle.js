@@ -495,7 +495,7 @@
   const trigOf = (d, k) => d.dash ? DASH_TRIG + (d.dashUp || 0) : d.self && d.arch !== 'trap' ? d.r * 0.8 : (d.range || RANGE[k] || 60);
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
   const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt, friert oft kurz ein', grass: 'heilt dich um 10 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
-    dark: 'vergiftet', metal: 'Metall-Pokémon starten mit 4 s Stahlpanzer (−30 % Schaden)', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
+    dark: 'vergiftet', metal: 'Metall-Pokémon: Stahlpanzer in den ersten 4 s im Ring (−30 % erlittener Schaden)', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf: Rückstoß 30 % stärker' };
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
@@ -642,11 +642,11 @@
     if (d.cleanseOne) out.push('Befreit dich und ein anderes eigenes Pokémon von je einem Zustand');
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: Abklingzeit −' + num(d.trapCdBack) + ' s');
-    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push((d.k === 'normal' || d.k === 'fighting' ? '' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1)) out.push((d.k === 'normal' || d.k === 'fighting' || d.k === 'metal' ? '' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
     return out;
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
-  const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', metal: 'Stahlpanzer', fairy: 'heilt dich' };
+  const TYPE_SHORT = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt', grass: 'heilt dich', electric: 'lähmt', psychic: 'verwirrt', dark: 'vergiftet', fairy: 'heilt dich' };
   function brief(d, n = 3) { // n: höchstens so viele Effekte (Vergleich vor dem Ersetzen: alle)
     const s = x => num(Math.round((x || 0) * 10) / 10) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
