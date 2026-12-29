@@ -2905,13 +2905,25 @@ function clJackpot(s, r, P, e, pic) {
     back: () => { if (!X.classList.contains('jpOn')) return; X.classList.remove('elOn', 'jpOn'); const x = pop.querySelector('.evx'); if (x && !pop.hidden) clEvFx(x); }, end: fertig });
 }
 $('clJp').onclick = () => { if (Date.now() < clSlotBis - Jackpot.ms + 900) return; Jackpot.stop(); }; // Tippen überspringt, aber nicht versehentlich sofort
+// „Glücksspielsucht“: ein Pokémon für Spins abgeben. clSucht = {e: Event, id: gewähltes Pokémon oder null}
+let clSucht = null;
+const clSpins = n => n + (n === 1 ? ' Spin' : ' Spins');
+const clSuchtBtn = r => CL.suchtOk(r) ? '<button id="clSucht" class="slSu">Glücksspielsucht<small>(ein Pokémon für Spins abgeben)</small></button>' : '';
+function clSuchtScene(s, r, P) {
+  const idx = clSucht.id ? CL.idxOf(r, clSucht.id) : null, m = idx == null ? null : CL.at(r, idx), c = m && P[m.id];
+  if (!c) return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + clSlotMachine(s, r, P, { ...r.event, card: null }, false).html + '</div></div>', 'Glücksspielsucht', 'Welches Pokémon gibst du ab?', 'Es ist für immer weg. Je seltener, desto mehr Spins.', clEvTeam(s, 'data-sucht', null, x => clSpins(CL.suchtN(P[x.id]))) + clEvBtns('<button id="clSuchtNo">Zurück</button>'));
+  const n = CL.suchtN(c), I = [m.item, m.berry].filter(k => k && CL.ITEMS[k]).map(k => esc(CL.ITEMS[k].n));
+  return clEvScene('slot', '#ff4f9a', clEvFig(clImg(c, m.shiny, false, m.animatic)), 'Glücksspielsucht', esc(c.name) + ' für ' + clSpins(n) + ' abgeben?', esc(c.name) + ' (Level ' + m.level + ') ist danach für immer weg.' + (I.length ? ' Du bestimmst gleich, wer ' + I.join(' und ') + ' bekommt.' : ''),
+    '<button class="pri" data-suchtgo="' + idx + '">Für ' + clSpins(n) + ' abgeben</button>' + clEvBtns('<button id="clSucht">Anderes Pokémon</button>', '<button id="clSuchtNo">Doch nicht</button>'));
+}
 function clSlotScene(s, r, P, e) {
+  if (clSucht?.e === e && !KI.an && CL.suchtOk(r)) return clSuchtScene(s, r, P);
   const N = CL.slotN(r), left = N - (e.n || 0), idx = e.card ? CL.idxOf(r, e.card) : null; if (e.card && idx == null) { e.card = null; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2, sp = e.spin, now = !!sp && !e.spinShown && !still, info = '<button id="clSlotInfo">Symbole</button>', quit = '<button id="clNo">Aufhören</button>';
-  const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + '</span>';
+  const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N > 10 ? Math.min(10, left) : N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + (left > 10 ? '<em>+' + (left - 10) + '</em>' : '') + '</span>', plus = e.plus && ['+' + clSpins(e.plus.n) + '!', esc(P[e.plus.id]?.name || '') + ' ist weg.'];
   if (e.wahl || !e.card && !sp) { // Karte wählen
     const M = clSlotMachine(s, r, P, { ...e, spin: null, g: e.spin?.g || e.g }, false);
-    return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + M.html + '</div></div>', 'Glücksautomat', 'Welche Karte steckst du hinein?', left < N ? '' : 'Bis zu ' + N + '-mal drehen. 3 gleiche in der Mitte wirken auf die Karte.', (left < N ? '<p class="evSub slLeft">Noch ' + left + (left === 1 ? ' Drehung' : ' Drehungen') + ' ' + lamps + '</p>' : '') + clEvTeam(s, 'data-slot') + clEvBtns(info, quit));
+    return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + M.html + '</div></div>', 'Glücksautomat', 'Welche Karte steckst du hinein?', plus ? plus.join(' ') : left < N ? '' : 'Bis zu ' + N + '-mal drehen. 3 gleiche in der Mitte wirken auf die Karte.', (left < N ? '<p class="evSub slLeft">Noch ' + left + (left === 1 ? ' Drehung' : ' Drehungen') + ' ' + lamps + '</p>' : '') + clEvTeam(s, 'data-slot') + clEvBtns(info, quit) + clSuchtBtn(r));
   }
   const M = clSlotMachine(s, r, P, e, now), w = sp?.win, m = e.card ? CL.at(r, idx) : null, o = sp?.old, oc = o && P[o.id], c = m && P[m.id], pic = (x, y) => clImg({ ...x, img: Bilder.gross(x.img) }, y.shiny, false, y.animatic), f = m && clFighter(s, m);
   if (e.tm && !now && clMvVglOn('slotrepl', m)) return clMvVglScene(s, m, e.tm);
@@ -2920,8 +2932,8 @@ function clSlotScene(s, r, P, e) {
     e.spinShown = true; save(); clSlotBis = now ? Date.now() + (M.D + 0.3) * 1000 + (win ? Jackpot.ms + 60 : 0) : 0;
     if (win) { const ms = Math.max(0, M.D * 1000); setTimeout(() => { Jackpot.warm(); EvFx.warm(clJpFx(sp)[0]); }, 60); clearTimeout(clJpT); clJpT = setTimeout(() => clJackpot(s, r, P, e, pic), ms); }
   }
-  const rip = w === 'rip', card = rip && !win ? '<div class="slC rip"><div class="hl">' + pic(oc, o) + '</div><div class="hr">' + pic(oc, o) + '</div></div>' : '<div class="slC"><div>' + (win ? pic(oc, o) : pic(c, m)) + '</div></div>';
-  const res = { rip: ['Zerrissen!', esc(oc?.name || '') + ' ist weg.'], swap: ['Getauscht!', esc(c?.name || '') + ' gehört jetzt dir.'], tm: [e.tm ? 'Neue Attacke!' : sp?.nope ? 'Nicht gelernt' : 'Gelernt!', sp?.move ? esc(clMvName(sp.move)) + ' (' + esc(KEY_DE[sp.move.k] || sp.move.k) + ' ' + '★'.repeat(sp.move.tier) + ')' : ''], shiny: ['Schillernd!', 'Greift ab jetzt schneller an.'], up2: ['+2 Level!', 'Jetzt Level ' + m?.level + '.'], hp: ['+10 KP!', 'Jetzt ' + f?.maxHp + ' KP.'], dmg: ['+5 Schaden!', 'Jetzt ' + (f ? Math.round(f.dmg / Battle.DMG_SCALE) : '') + ' Schaden.'],
+  const rip = w === 'rip', card = rip && !win ? '<div class="slC rip"><div class="hl">' + pic(oc, o) + '</div><div class="hr">' + pic(oc, o) + '</div></div>' : '<div class="slC"><div>' + (win ? pic(oc, o) : c ? pic(c, m) : '') + '</div></div>';
+  const res = plus || { rip: ['Zerrissen!', esc(oc?.name || '') + ' ist weg.'], swap: ['Getauscht!', esc(c?.name || '') + ' gehört jetzt dir.'], tm: [e.tm ? 'Neue Attacke!' : sp?.nope ? 'Nicht gelernt' : 'Gelernt!', sp?.move ? esc(clMvName(sp.move)) + ' (' + esc(KEY_DE[sp.move.k] || sp.move.k) + ' ' + '★'.repeat(sp.move.tier) + ')' : ''], shiny: ['Schillernd!', 'Greift ab jetzt schneller an.'], up2: ['+2 Level!', 'Jetzt Level ' + m?.level + '.'], hp: ['+10 KP!', 'Jetzt ' + f?.maxHp + ' KP.'], dmg: ['+5 Schaden!', 'Jetzt ' + (f ? Math.round(f.dmg / Battle.DMG_SCALE) : '') + ' Schaden.'],
     item: sp ? [esc(CL.ITEMS[sp.item]?.n || 'Item') + '!', sp.nope ? 'Liegen gelassen.' : clItShort(sp.item)] : [], pack: ['Booster!', CL.offerN(r) + ' Karten, eine ist deine.'], energy: [esc(TYP_W[sp?.en] || '') + '-Energie!', 'Schaltet einen Skill frei.'], tree: ['2 Skills!', sp ? clTreeTyp(sp) : ''], gold: ['Premium!', CL.PREMIUM.lila * 100 + ' % Lila, ' + CL.goldP(cur?.cardlocke) * 100 + ' % Legendär'] }[w] || (sp ? ['Leider nichts', left ? 'Versuch es noch mal.' : 'Das war die letzte Drehung.'] : ['Zieh den Hebel!', '3 gleiche in der Mitte wirken auf diese Karte.']);
   const who = win || m && !rip ? '<p class="slWho"><b>' + esc((win ? oc : c).name) + '</b><span>Level ' + (win ? o : m).level + '</span></p>' : '';
   const hero = '<div class="slM' + (now ? ' run' : '') + (w ? ' hit h-' + w : '') + '" style="--D:' + M.D + 's">' + M.html + '<div class="slPan"><div class="slSlot">' + card + '</div><div class="slDis">' + who + '<div class="slRes ' + (w || (sp ? 'nix' : '')) + (now ? ' late' : '') + '">' + (win ? '' : '<b>' + res[0] + '</b><span>' + res[1] + '</span>') + '</div>' + lamps + '</div></div></div></div>';
@@ -2932,7 +2944,8 @@ function clSlotScene(s, r, P, e) {
     : !wieder ? '<button class="pri" id="clNext">Weiter</button>'
     : e.card ? '<button class="pri" data-lever="1">Hebel ziehen</button>' + clEvBtns('<button id="clSlotCard">Andere Karte</button>', info, quit)
     : '<button class="pri" id="clSlotCard">Andere Karte einstecken</button>' + clEvBtns(info, quit);
-  return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"');
+  const sucht = now || !e.tm && !e.ask ? clSuchtBtn(r) : '';
+  return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + sucht + '</div>').replace('class="evx"', 'class="evx slx"');
 }
 // Glücksrad (v456): Karte wählen, sie kommt in die Nabe, dann drehen (Knopf oder Wisch). Zeichnung, Winkel und Bewegung: rad.js
 const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
@@ -3201,7 +3214,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (clPackT && Date.now() - clPackT < clPackMs && $('clPop').querySelector('.pk') && !b?.dataset.now && (!b || b.dataset.pick != null)) { clPackT = 0; return clRender(); } // Tippen überspringt das Öffnen des Boosters
   if (!b || !s) return;
   const P = clPoolMap(s), d = b.dataset, lv0 = r ? CL.levelsOf(r) : null;
-  clRel = clMvAsk = null; clMsg = null; // jede Aktion ersetzt die alte Meldung
+  clRel = clMvAsk = clSucht = null; clMsg = null; // jede Aktion ersetzt die alte Meldung
   if (b.id === 'clMvBack') return clRender();
   const weg = ['tmrepl', 'repl', 'slotrepl', 'lrn'].find(k => d[k] === '0' || d[k] === '1');
   if (weg && !d.now) { clMvAsk = { a: weg, i: +d[weg] }; return clRender(); } // Attacke geht verloren: erst vergleichen; die KI und „Attacke ersetzen“ tragen data-now
@@ -3264,7 +3277,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (r.event?.type === 'wheel' && !r.event.spin && (d.wheel != null || d.dreh || b.id === 'clRadCard')) { // Glücksrad: Karte wählen, dann drehen
     if (d.dreh) clRadStart(s, r); else { r.event.card = d.wheel != null ? CL.at(r, +d.wheel)?.id || null : null; Rad.los(); }
   } else if (b.id === 'clSlotInfo') { clSheet = null; clSheetToggle('slot', 0); return; }
-  else if (r.event?.type === 'slot' && (d.lever || d.slot != null || d.slotrepl != null || d.swap != null || b.id === 'clSlotPack' || b.id === 'clSlotCard')) { // Glücksautomat
+  else if (r.event?.type === 'slot' && (b.id === 'clSucht' || b.id === 'clSuchtNo' || d.sucht != null || d.suchtgo != null)) { // Glücksspielsucht: Pokémon für Spins
+    if (Date.now() < clSlotBis) return;
+    if (d.suchtgo != null) CL.slotSucht(r, +d.suchtgo, P);
+    else if (b.id !== 'clSuchtNo') { clSucht = { e: r.event, id: d.sucht != null ? CL.at(r, +d.sucht)?.id || null : null }; return clRender(); }
+  } else if (r.event?.type === 'slot' && (d.lever || d.slot != null || d.slotrepl != null || d.swap != null || b.id === 'clSlotPack' || b.id === 'clSlotCard')) { // Glücksautomat
     if (Date.now() < clSlotBis) return;
     if (d.lever) { if (!CL.spinSlot(r, clRanked, P, Math.random)) return; }
     else if (b.id === 'clSlotPack') { if (!CL.slotPack(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)))) return; }
