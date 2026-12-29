@@ -2952,22 +2952,16 @@
           const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
     g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
   }
-  // Goldkarten im Kampf: Goldrahmen mit kurzen Dornen und Lichtschein, einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
+  // Goldkarten im Kampf: schmaler Goldrahmen ohne Ecken mit schwachem Lichtschein (Jans Wunsch), einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
   const GOLD = new Map(), GZ = 6, GR = 9;
   function goldrahmen(w, h) {
     const key = w + 'x' + h; let cv = GOLD.get(key); if (cv) return cv;
     cv = blatt((w + 2 * GR) * GZ, (h + 2 * GR) * GZ); const g = cv.getContext('2d'); g.scale(GZ, GZ); g.translate(GR, GR);
     const weg = (o, i) => { g.beginPath(); g.rect(-o, -o, w + 2 * o, h + 2 * o); g.rect(i, i, w - 2 * i, h - 2 * i); };
-    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 4 * GZ; g.fillStyle = '#ffb31f'; weg(1.4, 0); g.fill('evenodd'); g.restore(); // Lichtschein
+    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 3 * GZ; g.fillStyle = '#ffb31f'; weg(0.9, 0); g.fill('evenodd'); g.restore(); // Lichtschein
     const G = g.createLinearGradient(0, -2, 0, h + 2); [[0, '#fff3b0'], [0.3, '#ffc62e'], [0.6, '#ee9410'], [0.85, '#ffd24a'], [1, '#c97a0a']].forEach(([o, c]) => G.addColorStop(o, c));
-    g.fillStyle = '#3a1c02'; weg(2.3, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.8, 0.1); g.fill('evenodd');
-    g.fillStyle = '#fffbe0'; g.fillRect(-1.8, -1.8, w + 3.6, 0.55); g.fillRect(-1.8, -1.8, 0.55, h + 3.6);
-    g.lineWidth = 0.8; g.strokeStyle = '#3a1c02';
-    for (const [X, Y, a, b] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) { // kurzer Dorn mit Raute an jeder Ecke
-      const zug = L => { g.beginPath(); L.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.closePath(); };
-      zug([[-3.6, -3.6], [4.8, -1.8], [3, 0.3], [0.3, 3], [-1.8, 4.8]]); g.stroke(); g.fillStyle = b > 0 ? '#ffd24a' : '#f5a81c'; g.fill();
-      zug([[-0.4, -1.8], [1, -0.4], [-0.4, 1], [-1.8, -0.4]]); g.fillStyle = '#fffbe0'; g.fill();
-    }
+    g.fillStyle = '#3a1c02'; weg(1.5, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.1, 0); g.fill('evenodd');
+    g.fillStyle = '#fffbe0'; g.fillRect(-1.1, -1.1, w + 2.2, 0.35); g.fillRect(-1.1, -1.1, 0.35, h + 2.2);
     GOLD.set(key, cv); return cv;
   }
   const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
@@ -3452,12 +3446,12 @@
     }
     // Goldkarte: fertiger Rahmen, darauf läuft ein Lichtpunkt mit Schweif um die Karte (ohne Math.random, die Simulation teilt sich den Zufall)
     goldRand(x, y, w, h, t, seed) {
-      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 0.5, H = h + 0.5, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
+      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 1.1, H = h + 1.1, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(goldrahmen(w, h), x - GR, y - GR, w + 2 * GR, h + 2 * GR); ctx.imageSmoothingEnabled = sm;
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < 6; i++) {
         let q = (p - i + U) % U, X, Y; if (q < W) { X = q; Y = 0; } else if ((q -= W) < H) { X = W; Y = q; } else if ((q -= H) < W) { X = W - q; Y = H; } else { X = 0; Y = H - (q - W); }
-        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.5 + X, y - 1.5 + Y, 1.5, 1.5);
+        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.1 + X, y - 1.1 + Y, 1.1, 1.1);
       }
       ctx.globalAlpha = a0;
     }
