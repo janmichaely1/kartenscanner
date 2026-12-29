@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 653</p>
+    <p class="ver">Version 656</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1381,6 +1381,11 @@ button.mv.on{border-color:var(--acc)}
 #clx .clCard.upg{animation:upgGl 1.6s ease-in-out infinite alternate}
 #clx .clCard.upg .clTag{overflow:hidden;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px #2a0050;background:linear-gradient(100deg,#7a3cf0,#c44dff 35%,#ffcf3f 50%,#c44dff 65%,#7a3cf0) 100% 0/250% 100%;animation:upgSh 2.6s linear infinite}
 @keyframes upgGl{from{box-shadow:0 0 8px rgba(196,77,255,.45)}to{box-shadow:0 0 24px 4px rgba(196,77,255,.9)}}@keyframes upgSh{to{background-position:-150% 0}}
+/* Entwicklung eines eigenen Pokémon: Türkisgrün, anders als Gelb (Level-Up) und Lila (Upgrade) */
+#clx .clCard.evo .clTag{color:#fff;letter-spacing:.02em;text-shadow:0 1px 2px #00332b;background:linear-gradient(100deg,#0b7a68,#14a98c 50%,#0b7a68)}
+#clx:not(.wide) .vier .clCard.evo .clTag{font-size:10px;letter-spacing:0}
+#clBanner .evo b{background-image:linear-gradient(#fff,#8ff5dc 50%,#0b9a80);filter:drop-shadow(0 3px 0 #00332b) drop-shadow(0 0 26px rgba(20,200,165,.7))}
+#clx .evoChip{display:table;margin:6px 0;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:800;color:#fff;background:#0b7a68}
 #clBanner .upg b{background-image:linear-gradient(#fff,#d89bff 50%,#7a3cf0);filter:drop-shadow(0 3px 0 #1c0440) drop-shadow(0 0 26px rgba(196,77,255,.8))}
 #clx .clCards.vier .clCard.rar5:not(.ani)::before{inset:-4px;border-width:15px;border-image-width:15px}#clx .clCards.vier .clCard.rar5:not(.ani)::after{inset:-3px;padding:5px}
 #clx .clCards.vier .clCard.rar5 .cdW{zoom:.82} /* vier Karten: Zahlen bleiben neben dem breiteren Rahmen lesbar */
@@ -1537,17 +1542,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="liga.js?v=552"></script>
 <script src="skilltree.js?v=642"></script>
 <script src="skilltree-ui.js?v=642"></script>
-<script src="cardlocke.js?v=644"></script>
+<script src="cardlocke.js?v=656"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=644"></script>
+<script src="ki.js?v=656"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=654"></script>
+<script src="app.js?v=656"></script>
 </body>
 </html>

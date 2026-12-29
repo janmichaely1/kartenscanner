@@ -49,4 +49,18 @@ const wert = (P, x) => { const f = B.makeFighter({ ...P[x.id], ...CL.rarV(x), le
     const x = r.team[0]; assert.deepEqual(namen(x, r), vor); assert.deepEqual([x.id, x.level, x.item, x.berry, x.hpUp, x.dmgUp, x.kp], ['u' + i + '-9', 5, 'claw', 'berry', 20, 5, 3]); if (x.moves[0]) n++;
   } console.log('Upgrades mit festgehaltener Attacke: ' + n + ' von 120');
 }
+{ // Schild „Entwicklung“ in der Kartenauswahl: Team und Pokéball, gleiche Regel wie beim Stein
+  const P = pool(k('q-1', 'Torchic'), k('q-2', 'Combusken'), k('q-3', 'Blaziken ex'), k('w-3', 'Blaziken', { hp: 130 }), k('q-4', 'Pikachu')), r = run(m('q-4'), m('q-2')), von = id => (CL.entwicklungVon(r, id, P) || {}).id;
+  assert.equal(von('q-3'), 'q-2'); assert.equal(von('w-3'), undefined, 'anderes Set'); assert.equal(von('q-1'), undefined, 'Vorstufe'); assert.equal(von('q-4'), undefined); assert.equal(von('q-2'), undefined, 'schon da');
+  r.bank = [r.team.pop(), m('q-1')]; assert.equal(von('q-3'), 'q-2', 'im Pokéball'); r.bank.shift(); assert.equal(von('q-3'), undefined, 'keine Stufe überspringen'); assert.equal(von('q-2'), 'q-1');
+  
+  const nimm = (tm, neu, o = {}, o2 = {}) => { const r = Object.assign(run(...tm), o); r.offer = [{ id: neu, ...o2 }]; r.learnQ = [{ id: 'q-2', move: { k: 'fire', tier: 2 } }]; const vor = JSON.stringify(r), v = CL.previewPick(r, r.offer[0], P); assert.equal(JSON.stringify(r), vor, 'Vorschau ändert nichts'); return { v, e: CL.applyPick(r, r.offer[0], null, false, null, P), r }; };
+  const L = [null, { k: 'fire', tier: 3, v: 0 }]; let q = nimm([m('q-4'), m('q-2', { item: 'claw', berry: 'berry', moves: L, xp: 1 })], 'q-3'), x = q.r.team[1];
+  assert.equal(q.e, 'evolve'); assert.deepEqual([q.r.team.length, x.id, x.level, x.item, x.berry, x.xp], [2, 'q-3', 5, 'claw', 'berry', 1]); assert.deepEqual(x.moves, L); assert.deepEqual(q.v.m, x); assert.equal(q.r.bag.Fire, 5, 'kein Stein verbraucht'); assert.equal(q.r.learnQ[0].id, 'q-3'); assert.equal(q.r.phase, 'fight');
+  const V = Array.from({ length: CL.MAX_TEAM - 1 }, () => m('q-4')); q = nimm([...V, m('q-2')], 'q-3'); assert.equal(q.e, 'evolve', 'volles Team'); assert.equal(q.r.team.length, CL.MAX_TEAM);
+  assert.equal(nimm([m('q-2')], 'q-3', { trainer: 'heiko' }).r.team[0].level, 8); assert(nimm([m('q-2')], 'q-3', {}, { shiny: true }).r.team[0].shiny); assert.equal(nimm([m('q-2')], 'w-3').e, 'add', 'anderes Set'); assert.equal(nimm([m('q-2')], 'q-3', { leg: {} }).e, 'add');
+  const F = pool(k('z-1', 'Combusken', AR), k('z-2', 'Blaziken'), k('z-3', 'Blaziken ex', { hp: 300, ...DR })), art = id => { const r = run(m('z-1')); assert.equal(CL.applyPick(r, { id }, null, false, null, F), 'evolve'); return r.team[0]; };
+  assert.equal(art('z-2').rv.r, 'Illustration rare', 'lila Rahmen und Bonus bleiben'); assert(!art('z-3').rv, 'ex zählt mit eigenen Werten');
+  r.bank[0].noEvolve = true; assert.equal(von('q-2'), undefined);
+}
 console.log('Entwicklungen: alles in Ordnung');
