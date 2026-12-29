@@ -935,16 +935,16 @@
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
   // Tag-Team (Free for all): Bodenring je Paar, damit man die Partner erkennt
-  // Kampfstile (Cardlocke): Karte.style ändert nur Zielwahl und Bewegung, keine Werte. Ohne style (Ausgewogen) bleibt alles wie immer.
+  // Kampfstile (Cardlocke): Karte.style ändert nur Zielwahl und Bewegung, keine Werte. Ohne style: Ausgewogen, sucht sein Ziel meist zufällig.
   // re: Sekunden bis zur nächsten Zielwahl
   const STYLES = {
-    aggro: { n: 'Aggressiv', d: 'Geht direkt auf den nächsten Gegner los und bleibt dran. Weicht Angriffen nicht aus.', re: 4 },
-    careful: { n: 'Vorsichtig', d: 'Greift aus größter Entfernung an und weicht zurück, bis die Attacke wieder bereit ist.', re: 1 },
+    aggro: { n: 'Aggressiv', d: 'Setzt nahen Gegnern nach, am liebsten während ihre Attacke lädt. Bleibt dicht dran und weicht dort nicht aus.', re: 1.5 },
+    careful: { n: 'Vorsichtig', d: 'Greift aus größter Entfernung an und weicht zurück, wenn ihm jemand zu nahe kommt.', re: 1 },
     effect: { n: 'Effektivität', d: 'Sucht Ziele, bei denen es am meisten Schaden macht: Schwäche, bei Flächen möglichst viele Gegner.', re: 2 },
-    assassin: { n: 'Assassine', d: 'Läuft an den vorderen Gegnern vorbei zu denen, die sich hinten halten.', re: 8 },
+    assassin: { n: 'Assassine', d: 'Wartet, bis vorne gekämpft wird, und läuft dann zu den Gegnern, die sich hinten halten.', re: 0.5 },
     guard: { n: 'Beschützer', d: 'Bleibt beim schwächsten Teamkollegen und greift an, wer ihn angreift.', re: 1 },
-    finisher: { n: 'Vollstrecker', d: 'Greift immer den Gegner mit den wenigsten KP an.', re: 1.5 },
-    pack: { n: 'Rudel', d: 'Greift dasselbe Ziel an wie die Teamkollegen.', re: 1 },
+    finisher: { n: 'Vollstrecker', d: 'Jagt Gegner, die es mit den wenigsten Treffern besiegen kann.', re: 0.6 },
+    pack: { n: 'Rudel', d: 'Greift dasselbe Ziel an wie die Teamkollegen und kreist es ein.', re: 0.6 },
     gather: { n: 'Sammler', d: 'Holt sich bei wenig KP zuerst Beeren und Heilung in der Arena. Kämpft sonst ausgewogen.', re: 0 },
   };
   const PAIR_COL = ['#ff5a5a', '#3fa7ff', '#3ddc84', '#ffcc33', '#d45bff', '#ff9a3c', '#7ff0ff'];
@@ -1083,27 +1083,51 @@
       if (!foes.length) return null;
       if (a.focus) return foes.reduce((m, x) => x.hp + (x.barrier || 0) < m.hp + (m.barrier || 0) ? x : m); // Top 4 Melanie: alle zusammen auf den mit den wenigsten KP, vor Kampfstil und Klebeköder
       if (this.teams && a.style) { const g = this.styleTarget(a, foes); if (g) return g; }
-      if (this.rnd() < 0.6) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
+      if (this.rnd() < (this.teams && !this.ffa ? 0.4 : 0.6)) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       return foes[Math.floor(this.rnd() * foes.length)];
     }
     // Kampfstil: Ziel wählen (null = wie ohne Stil)
     styleTarget(a, foes) {
       const best = (L, v) => L.reduce((m, x) => { const q = v(x); return !m || q > m.q ? { x, q } : m; }, null).x, near = () => best(foes, x => -dist(x, a));
       switch (a.style) {
-        case 'aggro': case 'careful': return near();
-        case 'finisher': return best(foes, x => -(x.hp + (x.barrier || 0)) - dist(x, a) * 0.02);
+        case 'careful': return near();
+        case 'aggro': // nah dran, am liebsten einer, dessen Attacke noch lädt, wenn er ankommt; Angeschlagene etwas lieber
+          return this.goFor(a, best(foes, x => -dist(x, a) + (Math.max(x.next === Infinity ? 0 : x.next, x.holdUntil || 0) - this.t > Math.max(0, dist(x, a) - a.trig) / Math.max(8, a.mspd) ? 60 : 0) + 40 * (1 - x.hp / x.maxHp) + (x === this.goal(a) ? 12 : 0)), near());
+        case 'finisher': { // wenigste Treffer bis zum K.o., dann kurzer Weg; wen ein Teamkollege gleich besiegt, den lässt er ihm
+          const hit = (f, x) => f.dmg * (f.def.mult || 1) * (weakTo(x, f) ? 1.5 : 1) * (resists(x, f) ? 0.8 : 1), kp = x => x.hp + (x.barrier || 0);
+          const free = foes.filter(x => !this.alive().some(f => f !== a && f.team === a.team && f.tgt === x && f.next - this.t < 0.8 && dist(f, x) <= f.trig && kp(x) <= hit(f, x)));
+          return this.goFor(a, best(free.length ? free : foes, x => -45 * Math.ceil(kp(x) / Math.max(1, hit(a, x))) - Math.max(0, dist(x, a) - a.trig) - 0.1 * dist(x, a) + (x === this.goal(a) ? 15 : 0)), near());
+        }
         case 'effect': return best(foes, x => (weakTo(x, a) ? 1.5 : 1) * (resists(x, a) ? 0.8 : 1) * this.crowd(a, x, foes) * (x === this.ownTgt(a) ? 1.1 : 1) / (1 + Math.max(0, dist(x, a) - a.trig) / 200));
-        case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht; kommt es lange nicht zum Schlag, erst einmal den nächsten
-          if (this.t - Math.max(a.enterT, a.lungeT || 0) > 8) return near();
-          const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length;
-          return best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) + (x === this.ownTgt(a) ? 25 : 0));
+        case 'assassin': { // wer weit reicht und weit weg vom eigenen Team steht, abzüglich Weg; kommt es 4 s nicht zum Schlag, erst einmal den nächsten
+          const t = this.t, n = near(); if (this.waits(a) || t - Math.max(a.enterT, a.lungeT || 0) > 4) { a.goalT = null; return n; }
+          if (this.goal(a) && t < a.goalU) return this.goFor(a, a.goalT, n);
+          const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length; a.goalU = t + 5;
+          return this.goFor(a, best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) - 0.7 * Math.max(0, dist(x, a) - a.trig)), n);
         }
         case 'guard': { const w = this.ward(a); if (!w) return null; const hunt = foes.filter(x => x.tgt === w); return hunt.length ? hunt.reduce((m, x) => dist(x, w) < dist(m, w) ? x : m) : best(foes, x => -dist(x, w)); }
-        case 'pack': { // Ziel mit den meisten Teamkollegen; bei Gleichstand das bisherige, dann das nächste
-          const n = x => this.alive().filter(f => f !== a && f.team === a.team && this.ownTgt(f) === x).length; return best(foes, x => n(x) * 1000 + (x === this.ownTgt(a) ? 500 : 0) - dist(x, a));
+        case 'pack': { // Ziel mit den meisten Teamkollegen, dann kurzer Weg und Angeschlagene
+          const n = x => this.alive().filter(f => f !== a && f.team === a.team && (this.goal(f) || this.ownTgt(f)) === x).length;
+          return this.goFor(a, best(foes, x => n(x) * 60 + (x === this.goal(a) ? 40 : 0) - Math.max(0, dist(x, a) - a.trig) - 0.1 * dist(x, a) + 20 * (1 - x.hp / x.maxHp)), near());
         }
       }
       return null;
+    }
+    // goalT: eigentliches Ziel des Kampfstils. Ist die Attacke bereit und er noch unterwegs, trifft er, wer gerade in Reichweite steht, und läuft weiter
+    goal(a) { const g = a.goalT; return g && g.alive && !g.sh ? g : null; }
+    goFor(a, g, n) { a.goalT = g; return a.next <= this.t + 0.1 && dist(g, a) > a.trig && dist(n, a) <= a.trig * 0.95 ? n : g; }
+    // Assassine: höchstens 6 s warten, bis mindestens die Hälfte der Gegner mit anderen beschäftigt ist
+    waits(a) {
+      if (this.t - a.enterT > 6 || !this.alive().some(f => f !== a && f.team === a.team)) return false;
+      const fo = this.foesOf(a); return fo.filter(x => x.castN && x.tgt !== a).length < fo.length / 2;
+    }
+    // Mehrere am selben Ziel: aus verschiedenen Richtungen heran (null = geradeaus)
+    flank(f, b, trig, stop) {
+      const d = dist(f, b) || 1; if (d > trig + 60 || (this.env && (this.arena.levels || !this.env.reach(f, b)))) return null;
+      const w = Math.atan2(f.y - b.y, f.x - b.x); let p = 0;
+      for (const o of this.alive()) { if (o === f || o.team !== f.team || o.tgt !== b) continue; let q = w - Math.atan2(o.y - b.y, o.x - b.x); q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < 1.3) p += (q || (f.slot > o.slot ? 0.1 : -0.1)) > 0 ? 1 : -1; }
+      if (!p) return null; const s = Math.sign(p), far = d > stop, k = far ? 0.5 : 0.7, i = far ? 0.87 : 0;
+      return { x: -Math.cos(w) * i - Math.sin(w) * s * k, y: -Math.sin(w) * i + Math.cos(w) * s * k };
     }
     // Beschützer: der Teamkollege mit den wenigsten KP (kein anderer Beschützer, sonst warten beide aufeinander)
     ward(a) { return this.alive().filter(f => f !== a && f.team === a.team && f.style !== 'guard' && !f.sh).reduce((m, x) => !m || x.hp < m.hp ? x : m, null); }
@@ -1129,11 +1153,14 @@
     // Kampfstil: Bewegung. to/stop: wohin und bis auf welchen Abstand · vx, vy: feste Richtung (null = wie ohne Stil)
     styleMove(f, b, trig) {
       if (f.taunt) return null; // Verhöhner geht vor
-      if (f.style === 'aggro') return { to: b, stop: Math.min(trig * 0.85, 22) };
+      if (!f.focus && !(f.baitBy && f.tgt === f.baitBy) && !(f.style === 'assassin' && this.waits(f))) b = f.goalT && this.goal(f) || b; // Melanie und Klebeköder gehen vor
+      if (f.style === 'aggro' || f.style === 'pack') { const stop = f.style === 'pack' ? trig * 0.85 : trig < 60 ? Math.min(trig * 0.85, 22) : trig * 0.35; return this.flank(f, b, trig, stop) || { to: b, stop }; }
+      if (f.style === 'finisher') return { to: b, stop: trig * 0.85 };
+      if (f.style === 'assassin') return { to: b, stop: trig * (b === f.goalT ? 0.85 : 0.95) };
       if (f.style === 'careful') {
         const l = f.lastD; if (f.next === Infinity || (l && l.self && l.dur && this.t < (f.lungeT || 0) + l.dur)) return null; // Flächen, die mitlaufen, müssen am Gegner bleiben
         const d = dist(f, b), back = Math.max(0, d - trig * 0.95) / Math.max(8, f.mspd); // so lange dauert der Weg zurück in Reichweite
-        if (f.next - this.t > back + 0.15) return this.fleeDir(f);
+        if (f.next - this.t > back + 0.15 && this.foesOf(f).some(o => dist(o, f) < 45)) return this.fleeDir(f); // erst zurück, wenn ihm jemand zu nahe kommt
         return { to: b, stop: trig * 0.95 };
       }
       if (f.style === 'guard') { const w = this.ward(f); if (w && dist(b, w) > trig + 60 && dist(f, b) > trig * 0.85) return { to: w, stop: 36 }; }
@@ -1195,8 +1222,8 @@
         else if (f.trig > 60 && d < f.trig * 0.45 && !this.teams && !au) { vx = -ux * 0.5; vy = -uy * 0.5; } // im Teamkampf kein Wegrennen (sonst endloses Ausweichen 1 gegen 1)
         else { const s = Math.sin(t * 0.9 + f.slot * 1.7) > 0 ? 1 : -1; vx = -uy * 0.35 * s; vy = ux * 0.35 * s; }
       }
-      if (this.teams && f.style === 'assassin' && b && !(f.track > t)) for (const o of this.foesOf(f)) { // Assassine: im Bogen um die vorderen Gegner herum
-        if (o === f.tgt || dist(f, f.tgt) <= trig * 0.85) continue;
+      if (this.teams && f.style === 'assassin' && b && b === f.goalT && !(f.track > t)) for (const o of this.foesOf(f)) { // Assassine: im Bogen um die vorderen Gegner herum
+        if (o === b || dist(f, b) <= trig * 0.85) continue;
         const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy) || 1; if (d > 52 || dx * vx + dy * vy <= 0) continue;
         const q = (1 - d / 52) * 1.5, s = vx * dy - vy * dx > 0 ? 1 : -1; vx += dy / d * q * s; vy -= dx / d * q * s;
       }
@@ -1880,7 +1907,7 @@
         }
       }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
-      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && d.arch !== 'rings' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && !(this.teams && b.style === 'aggro') && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && d.arch !== 'rings' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && !(this.teams && b.style === 'aggro' && b.tgt && dist(b, b.tgt) <= b.trig) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
