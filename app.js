@@ -2509,7 +2509,7 @@ function clBackdrop() {
   const B = cv.width = Math.round(W * q), Z = cv.height = Math.round(H * q), g = glatt(cv), l = L * q, t = T * q, bw = w * q, bh = h * q;
   for (let i = Math.floor(-l / bw); l + i * bw < B; i++) for (let j = Math.floor(-t / bh); t + j * bh < Z; j++) { // Kacheln, jede zweite gespiegelt
     const x0 = Math.round(l + i * bw), x1 = Math.round(l + (i + 1) * bw), y0 = Math.round(t + j * bh), y1 = Math.round(t + (j + 1) * bh), fx = i % 2, fy = j % 2;
-    g.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? x1 : x0, fy ? y1 : y0); g.drawImage(bild, 0, 0, x1 - x0, y1 - y0);
+    g.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? x1 : x0, fy ? y1 : y0); g.drawImage(fy && bild.spiegel || bild, 0, 0, x1 - x0, y1 - y0); // spiegel: Fassung ohne das, was auf dem Kopf stehend auffiele
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // Schicht außerhalb der Arena: am Rand unsichtbar, nach d Bildpunkten voll da
@@ -2967,21 +2967,26 @@ function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
 }
 // Auftritt der Elite-Rivalen: läuft einmal über den ganzen Bildschirm, der Lichteffekt der Szene (evfx.js) liegt dahinter. Tippen überspringt.
 // Die Karte steht dort, wo danach die Trainerkarte liegt (--x, --y, --h). Ohne Animation: „Bewegung reduzieren“ und KI auf Tempo ×2
-let clElT = 0, clElN = 0;
+let clElT = 0, clElN = 0, clElDanach = null; // clElDanach: was nach einem Auftritt ohne Event-Szene kommt (Entwicklung)
 function clElite(cls, html, ms) {
   const el = $('clEl'), pop = $('clPop'), evx = pop.querySelector('.evx'), hero = pop.querySelector('.evHero'), X = $('clx').getBoundingClientRect();
   if (!evx || !hero || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return;
-  const h = hero.getBoundingClientRect(), c = hero.querySelector('.evCard')?.offsetHeight || h.height * 0.9, n = ++clElN, set = (k, v) => el.style.setProperty(k, Math.round(v) + 'px');
-  set('--x', h.left + h.width / 2 - X.left); set('--y', h.top + h.height / 2 - X.top); set('--h', c); set('--b', h.bottom - X.top); set('--r', h.right - X.left);
+  const h = hero.getBoundingClientRect(), c = hero.querySelector('.evCard')?.offsetHeight || h.height * 0.9;
+  clElStart(cls, html, ms, { x: h.left + h.width / 2 - X.left, y: h.top + h.height / 2 - X.top, h: c, b: h.bottom - X.top, r: h.right - X.left }, evx);
+}
+function clElStart(cls, html, ms, G, evx) {
+  const el = $('clEl'), n = ++clElN, set = (k, v) => el.style.setProperty(k, Math.round(v) + 'px');
+  for (const k in G) set('--' + k, G[k]);
   el.className = cls; el.innerHTML = html; el.hidden = false; $('clx').classList.add('elOn'); clearTimeout(clElT);
   const go = () => { // erst schwarz, bis die Bilder da sind (höchstens 1,5 s)
-    if (n !== clElN || el.hidden) return; el.classList.add('go'); EvFx.hide(); if (evx.isConnected) clEvFx(evx); clElT = setTimeout(clEliteOff, ms);
+    if (n !== clElN || el.hidden) return; el.classList.add('go'); if (evx) { EvFx.hide(); if (evx.isConnected) clEvFx(evx); } clElT = setTimeout(clEliteOff, ms);
   };
   Promise.race([Promise.all([...el.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(ok => { im.addEventListener('load', ok, { once: true }); }))), new Promise(ok => setTimeout(ok, 1500))]).then(go);
 }
 function clEliteOff() {
   const el = $('clEl'); if (el.hidden) return; clearTimeout(clElT); clElN++; el.hidden = true; el.className = ''; el.style.removeProperty('--ec'); el.style.removeProperty('--ec2'); el.innerHTML = ''; $('clx').classList.remove('elOn');
   const pop = $('clPop'); if (!pop.hidden) { pop.classList.remove('reveal'); void pop.offsetWidth; pop.classList.add('reveal'); } // danach kommt die Trainerkarte herein
+  const f = clElDanach; clElDanach = null; if (f) f();
 }
 $('clEl').onclick = clEliteOff;
 const elImg = c => '<img alt="" src="' + esc(Bilder.gross(c?.img || '')) + '">', elName = n => [...n].map((ch, i) => '<i style="--i:' + i + '">' + esc(ch) + '</i>').join('');
@@ -3008,6 +3013,21 @@ function clFusionPop(s, r, P) {
   clPopSet('<div class="ev">' + clEvScene('fusion', a, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic), '', '', 'foil'), esc(c.name), '<span class="fuTyp">' + typ + '</span>',
     'Beide Hälften sind jetzt eine Karte, <b>Level ' + m.level + '</b>' + (bank ? ', im Pokéball' : '') + '. Sie lernt Attacken beider Typen und hat beide Typ-Effekte.', '<div class="fuMv">' + f.moves.map(x => '<span class="mv"><i style="background:' + Battle.COL[x.k] + '"></i>' + esc(x.def.n) + '</span>').join('') + '</div>' + (fu.item ? '<p class="evSub">Beide trugen etwas: ' + fu.item.map(k => esc(CL.ITEMS[k].n)).join(' und ') + ' vergibst du gleich neu.</p>' : '') + clEvBtns('<button class="pri" id="clFusOk">Weiter</button>')).replace('data-col=', 'data-col2="' + b + '" data-col=') + '</div>', first);
   if (!fu.intro && !$('clPop').hidden) { fu.intro = true; save(); clFusionIntro(c, a, b); }
+}
+// Entwicklung aus der Kartenwahl, direkt über der Arena: Die alte Karte kommt aus der Auswahl in die Mitte, wird zu Licht, dreht sich immer schneller und ist dann die neue. Darüber steht nur „Entwicklung“. Tippen überspringt.
+// Das nächste Pop-up wartet so lange (clPopHold). von: Bild der gewählten Karte, danach: läuft am Ende. false = keine Animation (Bewegung reduzieren, KI auf Tempo ×2)
+const EVO_MS = 3300;
+function clEvoIntro(alt, neu, m, m0, von, danach) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return false;
+  const el = $('clEl'), X = $('clx').getBoundingClientRect(), wide = $('clx').classList.contains('wide'), h = Math.min(X.height * (wide ? 0.52 : 0.4), X.width * 0.86), x = X.width / 2, y = X.height * (wide ? 0.62 : 0.55), col = Battle.COL[Battle.TYPE_KEY[neu.type]] || '#3fdcb8', q = von?.getBoundingClientRect();
+  const bild = (c, q, k) => '<div class="evoK ' + k + '">' + clImg({ ...CL.mitRar(c, q), img: Bilder.gross(c.img) }, q.shiny, true, q.animatic) + '</div>', wirbel = Array.from({ length: 16 }, (_, i) => '<i class="evoP" style="--a:' + (i * 22.5 + Math.round(Math.random() * 16)) + 'deg;--w:' + (0.25 + i % 8 * 0.13).toFixed(2) + 's"></i>').join('');
+  const funken = Array.from({ length: 20 }, (_, i) => '<i class="fuP" style="--a:' + (i * 18 + Math.round(Math.random() * 12)) + 'deg;--d:' + (0.7 + Math.random() * 0.6).toFixed(2) + ';--hc:' + (i % 3 ? i % 2 ? '#8ff5dc' : col : '#fff') + '"></i>').join('');
+  clPopHold = Date.now() + 1500 + EVO_MS; // Bilder laden (höchstens 1,5 s) und Ablauf
+  clElDanach = () => { clPopHold = 0; if (danach) danach(); if (clOn() && !clFightOn) clRender(); };
+  clElStart('i-evo', '<div class="elC"><i class="evoG"></i>' + wirbel + '<i class="fuR"></i><i class="fuR z"></i><div class="elF"><div class="evoD">' + bild(alt, m0, 'a') + bild(neu, m, 'n') + '<b class="evoL"></b></div><b class="fuG"></b></div>' + funken + '</div><b class="evoT">Entwicklung</b>', EVO_MS, { x, y, h, t: X.height - y + h / 2 });
+  $('clx').classList.remove('elOn'); // Arena und Anzeigen bleiben sichtbar
+  el.style.setProperty('--ec', col); el.style.setProperty('--vx', q?.height ? Math.round(q.left + q.width / 2 - X.left - x) + 'px' : '0px'); el.style.setProperty('--vy', q?.height ? Math.round(q.top + q.height / 2 - X.top - y) + 'px' : '0px'); el.style.setProperty('--vs', q?.height ? (q.height / h).toFixed(3) : 0.7);
+  return true;
 }
 function clFusionIntro(c, a, b) { // beide Hälften schweben herein, kreisen, Energie springt über, dann schlagen sie zusammen
   const L = Battle.typesOf(c), blitz = [-60, 45, -10, 80, -85, 20, -40].map((x, i) => { let d = 'M' + x + ' -46'; for (let y = -30; y <= 46; y += 15) d += 'L' + Math.round(x + (Math.random() - 0.5) * 34) + ' ' + y; return '<path pathLength="1" style="--i:' + i + '" d="' + d + '"/>'; }).join('');
@@ -3502,13 +3522,14 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   else if (d.pick != null) {
     const o = r.offer[+d.pick], vor = CL.previewPick(r, o, P), res = CL.applyPick(r, o, null, false, null, P); if ((vor.tausch || vor.evo) && lv0) lv0.set(o.id, lv0.get(vor.alt));
-    if (o.ani && res !== 'needRelease') clBanner('Animatic', (P[o.id]?.name || '') + ' lebt!', 'ani');
+    if (o.ani && !['needRelease', 'evolve'].includes(res)) clBanner('Animatic', (P[o.id]?.name || '') + ' lebt!', 'ani');
     if (res === 'needRelease') clPick = +d.pick;
     else if (res === 'upgrade') {
       const nm = P[o.id].name; if (!o.ani) clBanner('Upgrade', nm + ' ist jetzt seltener!', 'upg'); clLog('Upgrade: ' + nm + ' ist jetzt eine seltenere Karte.', 'gain');
       clMsg = { cls: 'win', html: '✨ <b>Upgrade!</b> ' + esc(nm) + ' hat jetzt einen besseren Rahmen und mehr Bonus. Level ' + vor.m.level + ' bleibt.' + clAniNote(o) };
     } else if (res === 'evolve') {
-      const von = P[vor.alt].name, nm = P[o.id].name; if (!o.ani) clBanner('Entwicklung', von + ' wird zu ' + nm + '!', 'evo'); clLog(von + ' entwickelt sich zu ' + nm + '.', 'gain');
+      const von = P[vor.alt].name, nm = P[o.id].name; const lebt = o.ani ? () => clBanner('Animatic', nm + ' lebt!', 'ani') : null;
+      if (!clEvoIntro(P[vor.alt], P[o.id], vor.m, vor.evo, $('clPop').querySelector('[data-pick="' + d.pick + '"] img'), lebt)) (lebt || (() => clBanner('Entwicklung', von + ' wird zu ' + nm + '!', 'evo')))(); clLog(von + ' entwickelt sich zu ' + nm + '.', 'gain');
       clMsg = { cls: 'win', html: '✨ ' + esc(von) + ' entwickelt sich zu ' + esc(nm) + (r.trainer === 'heiko' ? ' und steigt auf Level ' + vor.m.level : '') + '!' + (vor.m.rv ? '<br>Rahmen und Bonus der alten Karte bleiben.' : '') + clAniNote(o) };
     } else if (res === 'levelup') {
       const ex = [o.shiny ? 'schillert jetzt ✨' : '', o.ani ? 'ist jetzt ' + clAniTxt('sm') : ''].filter(Boolean);

@@ -54,10 +54,10 @@
   const wimpel = (g, c, t, y, sack, e) => { const d = e ? g.hbw.dir : 1; for (let i = 0; i < PX.length - 1; i++) for (let j = 0; j < 3; j++) { const q = (j + 0.5) / 3, x = PX[i] + q * 36, n = i * 3 + j, Y = y + (g ? hub(g, x, t) : 0) + sack * 4 * q * (1 - q) + (e ? e * 3.4 * q * (1 - q) * sin(t * 6.4 + (i + 1) * 1.7) : 0), s = d * (0.8 + e * 4.4) + sin(t * (2.2 + e * 9) + n * 1.9) * (0.7 + e * 1.1), h = 7.4 - e * 1.6, k = FAHNE[n % 4]; poly(c, [x - 3, Y + 0.4, x + 3, Y + 0.4, x + s, Y + h], mix(k, '#2a2a5a', 0.16)); poly(c, [x - 3, Y + 0.4, x + 0.6, Y + 0.4, x + s, Y + h], k); } };
   const bruecke = (g, c, t, klein) => { // g = null: ruhiges Bild
     const e = g ? kraft(g, t) : 0, q = deck(klein ? 1 : 0), x0 = X0;
-    const reihe = y => PX.forEach(x => put(c, fest('hbpf', klein ? 2 : g ? sk(g) : 4, pfosten), x, y + (g ? hub(g, x, t) : 0)));
+    fuss(c); pfeilerReihe(g, c, t, Y0, klein); const reihe = y => PX.forEach(x => put(c, fest('hbpf', klein ? 2 : g ? sk(g) : 4, pfosten), x, y + (g ? hub(g, x, t) : 0)));
     if (!e) put(c, q, x0, Y0); else { const k = q.cv.width / q.w, w = g.hbw; BO.forEach(([x, b], i) => { const m = x0 + x + b / 2, y = Y0 - q.oy + e * (welle(w, m, t) + 0.34 * sin(t * 13 + i * 2.6)); if (x + b <= BL) c.drawImage(q.cv, x * k, 0, b * k, q.cv.height, x0 + x, y, b, q.h); }); }
     seil(g, c, t, Y0 - 5, 2.6, 1.4, e); seil(g, c, t, Y0 - 13, 3.4, 2, e); wimpel(g, c, t, Y0 - 13, 3.4, e); reihe(Y0 + 1);
-    seil(g, c, t, Y1 - 6, 2.6, 1.4, e); seil(g, c, t, Y1 - 13, 3.4, 2, e); reihe(Y1);
+    seil(g, c, t, Y1 - 6, 2.6, 1.4, e); seil(g, c, t, Y1 - 13, 3.4, 2, e); reihe(Y1); pfeilerReihe(g, c, t, Y1 + 1, klein);
   };
 
   // Haufenwolke aus weichen Ballen: oben Licht, unten Himmelsblau, der Fuß löst sich im Dunst auf
@@ -66,7 +66,7 @@
 
   // ======== Landschaft ========
   // Inseln [x, y, Halbmesser, Form, Dunst, Wasserfall-x, Bäume [dx, dy, Größe, Form, Farbe]]
-  const INSELN = [[60, 74, 9, 3, 0.5, 0, []], [150, 66, 7, 4, 0.55, 0, []], [-24, 84, 25, 1, 0.16, 15, [[-9, -2, 0.44, 0, 0], [5, 3, 0.34, 1, 1]]], [226, 80, 28, 2, 0.1, -17, [[8, -3, 0.5, 1, 0], [-5, 3, 0.34, 0, 2]]], [-14, 326, 31, 5, 0.2, 20, [[-11, -4, 0.56, 1, 2], [4, 5, 0.4, 0, 0]]], [236, 338, 33, 6, 0.16, -20, [[11, -5, 0.6, 0, 1], [-4, 4, 0.42, 1, 0], [19, 6, 0.36, 0, 2]]], [112, 372, 13, 7, 0.3, 0, [[0, 0, 0.3, 0, 1]]]];
+  const INSELN = [[60, 74, 9, 3, 0.5, 0, []], [150, 66, 7, 4, 0.55, 0, []], [-24, 84, 25, 1, 0.16, 15, [[-9, -2, 0.44, 0, 0], [5, 3, 0.34, 1, 1]]], [226, 80, 28, 2, 0.1, -17, [[8, -3, 0.5, 1, 0], [-5, 3, 0.34, 0, 2]]], [-24, 330, 31, 5, 0.2, 20, [[-11, -4, 0.56, 1, 2], [4, 5, 0.4, 0, 0]]], [240, 340, 33, 6, 0.16, -20, [[11, -5, 0.6, 0, 1], [-4, 4, 0.42, 1, 0], [19, 6, 0.36, 0, 2]]], [112, 372, 13, 7, 0.3, 0, [[0, 0, 0.3, 0, 1]]]];
   const faelle = INSELN.filter(q => q[5]).map(([x, y, R, , , d]) => [x + d, y + R * 0.36, R * 1.9, R * 0.1]);
   const LX = 176, LY = 6, sonne = c => { glow(c, LX, LY, 90, '#fff4c8', 0.7); glow(c, LX, LY, 34, '#ffffff', 0.8); glow(c, LX, LY, 16, '#ffffff', 1); }; // im bewegten Teil: im Hintergrundbild stünde sie oben am Bildschirmrand gespiegelt ein zweites Mal
   // ======== Himmelturm: alter Steinturm, um den sich ein Drache aus Jade windet ========
@@ -91,6 +91,18 @@
   const kranz = (c, t, e) => { for (const [x, y, , h] of ringe) { const f = e ? 0.35 + 0.65 * e * Math.max(0, sin((t * 1.3 - h * 1.5) * TAU)) : 0.22 + 0.16 * sin(t * 1.5 - h * 8); glow(c, x, y, 7 + e * 5, '#ffe070', f); }
     for (let i = 0; i < 4; i++) { const u = fr(t * 0.018 + i * 0.27 + (i % 2) * 0.1), x = TX - 62 + u * 124, y = [74, 38, 58, 12][i], a = sin(u * PI); c.save(); c.globalAlpha *= a * 0.85; for (let j = 0; j < 4; j++) put(c, ballen((i + j) % 5), x + (j - 1.5) * 8, y + h1(j, i) * 3, 0.24 + h1(i, j) * 0.12, 0.12 + h1(j, i + 4) * 0.05); c.restore(); } };
 
+  // ======== Pfeiler: rot lackiert, auf beiden Seiten der Brücke (Wunsch von Jan), mit Tragseilen; vorn reichen sie bis in die Wolken ========
+  const LACK = ['#4c0c18', '#98201c', '#dc4428', '#ff8450', '#ffd0a0'], PF = [12, 196], PH = 66;
+  const pfeiler = k => { const b = new Bau(36, 92, 18, 80, k, 0.12); zylinder(b, 0, -1, 62, 0, 5, 4.2, 0, 0, 22); zylinder(b, 0, -1, 7, 0, 6.6, 6.2, 2, 0, 22); for (const [y, q] of [[7.6, 6.2], [22, 5], [24, 5], [48, 4.6], [50, 4.6]]) for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; b.kugel(cos(a) * q, y, sin(a) * q, 0.85, 1); }
+    b.kiste(0, 60, 0, 8, 1.6, 5.6, 0, 0.03); b.kiste(0, 64.6, 0, 6, 3.2, 4.6, 2); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; b.kugel(cos(a) * 2.3, 64.6 + sin(a) * 2.3, 4.8, 0.55, 1); } b.kette([[-2.2, 64.6, 4.8, 0.45], [2.2, 64.6, 4.8, 0.45]], 1); b.kugel(0, 64.6, 5, 0.95, 1, 0.12); // Pokéball als Wappen
+    for (let i = -5; i <= 5; i++) { const u = i / 5; b.kiste(u * 11, 69.4 + u * u * 2.6, 0, 1.35, 1.3, 7.2, 2, 0.04); b.kiste(u * 11, 71.4 + u * u * 2.6, 0, 1.35, 0.8, 8, 1); } b.kugel(0, 73.6, 0, 1.7, 1); return b.bild([{ P: LACK, rau: 0.14 }, { P: GOLD }, { P: ['#1c1c38', '#34385c', '#5c6488', '#98a0bc', '#dce4f4'], rau: 0.14 }], 19); };
+  const fuss = c => { for (const x of PF) { c.fillStyle = lin(c, x - 6, 0, x + 6, 0, [0, LACK[1]], [0.3, LACK[3]], [0.6, LACK[2]], [1, LACK[0]]); c.fillRect(x - 5.6, Y1, 11.2, 66); for (const y of [276, 296]) { c.fillStyle = lin(c, x - 7, 0, x + 7, 0, [0, GOLD[1]], [0.3, GOLD[3]], [1, GOLD[0]]); c.beginPath(); c.roundRect(x - 6.6, y, 13.2, 2.6, 1); c.fill(); } mist(c, x, Y1 + 9, 16, 11, '#1c0c20', 0.7); mist(c, x, 316, 20, 14, '#e4f0fc', 0.95); for (let i = 0; i < 13; i++) { const u = h1(i, x) * 2 - 1; put(c, ballen(i % 5), x + u * 27, 319 + abs(u) * 6 + h1(i, 96) * 7, 0.3 + h1(i, 97) * 0.22, 0.26 + h1(i, 97) * 0.18); } } };
+  // Tragseil über die Pfeilerspitzen, F = Fußlinie der Seite, u = Oberkante des Geländers
+  const trag = (g, c, t, F) => { const h = x => g ? hub(g, x, t) : 0, e = g ? kraft(g, t) : 0, O = F - PH * 0.88 + 1, U = F - 14, [a, b] = PF, Yk = x => { const u = x < a ? (a - x) / (b - a) * 2 : x > b ? (x - b) / (b - a) * 2 : 1 - abs((x - a) / (b - a) * 2 - 1); return O + (U - 3 - O) * (1 - (1 - Math.min(1, u)) ** 2); };
+    for (let x = a - 87; x < X0 + BL; x += 11.5) { const y = Yk(x) + h(x); if (PF.some(q => abs(x - q) < 8) || y > U - 4) continue; line(c, '#4c2c20', 1.3, x + 0.35, y, x + 0.35, U + h(x)); line(c, '#f0c878', 0.7, x, y, x, U + h(x)); }
+    const P = []; for (let x = X0; x <= X0 + BL; x += 5) P.push(x, Yk(x) + h(x) + e * sin(t * 5 + x * 0.05) * 0.6); const v = o => P.map((q, i) => i % 2 ? q + o : q); c.lineJoin = 'round'; line(c, '#4a2418', 3.2, ...v(0.7)); line(c, '#d89c48', 2.3, ...P); line(c, '#fff0b8', 0.7, ...v(-0.6)); };
+  const pfeilerReihe = (g, c, t, F, klein) => { trag(g, c, t, F); for (const x of PF) put(c, fest('hbpf2', klein ? 2 : g ? sk(g) : 4, pfeiler), x, F + (g ? hub(g, x, t) * 0.6 : 0)); };
+
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, YU = V.y + V.h;
     { const P = hexes(HIMMEL); field(c, V.x, V.y, V.w, HOR + 14 - V.y, klein ? 2 : 0.8, (x, y) => { const v = (y - V.y) / (HOR + 10 - V.y), l = Math.exp(-(((x - LX) / 90) ** 2 + ((y - LY) / 60) ** 2)), s = cl((rausch(x / 36 + y / 30, y / 6 + 20) - 0.5) * 3); return ramp(P, 0.04 + v * 0.74 + l * (klein ? 0.4 : 0.24) + s * 0.2); }); }
@@ -110,19 +122,19 @@
       for (const [a, b, s, f, l] of B) { mist(c, x + a + 6 * s, y + b + 2 * s, 20 * s, 9 * s, '#0a2a2a', 0.6); put(c, fest('hbb' + f + l, BS, k => WALD.eiche(k, f, l, 0, 0)), x + a, y + b, s, s); }
       if (dunst) { c.save(); mist(c, x, y + R * 0.9, R * 1.6, R * 1.9, '#b4d8f8', dunst); c.restore(); } mist(c, x, y + R * 1.75, R * 1.1, R * 0.42, '#ffffff', 0.75);
     }
-    if (klein) { bruecke(null, c, 0, true); const Z = []; for (const o of C.obst) if (o.kind === 'lantern') Z.push([o.y, () => { oval(c, o.x + 2, o.y + 1, 8, 3, SM + '0.4)'); if (o.kind === 'lantern') { put(c, fest('hbm0', BS, k => mast(k, 0)), o.x, o.y); glow(c, o.x + 11, o.y - 14, 18, '#ffb84a', 0.5); put(c, fest('hbl', BS, lampion), o.x + 11.4, o.y - 27); } }]); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f(); }
     turmBild(c, BS);
+    if (klein) { bruecke(null, c, 0, true); const Z = []; for (const o of C.obst) if (o.kind === 'lantern') Z.push([o.y, () => { oval(c, o.x + 2, o.y + 1, 8, 3, SM + '0.4)'); if (o.kind === 'lantern') { put(c, fest('hbm0', BS, k => mast(k, 0)), o.x, o.y); glow(c, o.x + 11, o.y - 14, 18, '#ffb84a', 0.5); put(c, fest('hbl', BS, lampion), o.x + 11.4, o.y - 27); } }]); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f(); }
     vignette(c, V, '#143c84', 0.24);
   });
   // Bild für die Fortsetzung am Bildschirmrand (app.js, clBackdrop): dort gehört die Brücke dazu
-  K.RAND = K.RAND || {}; K.RAND[ID] = a => { const cv = document.createElement('canvas'), V = a.view; cv.width = a.bg.width; cv.height = a.bg.height; const c = cv.getContext('2d'); c.drawImage(a.bg, 0, 0); c.scale(cv.width / V.w, cv.height / V.h); c.translate(-V.x, -V.y);
+  K.RAND = K.RAND || {}; K.RAND[ID] = a => { const mal = ohne => { const cv = document.createElement('canvas'), V = a.view; cv.width = a.bg.width; cv.height = a.bg.height; const c = cv.getContext('2d'); c.drawImage(a.bg, 0, 0); c.scale(cv.width / V.w, cv.height / V.h); c.translate(-V.x, -V.y);
     // Turm hier überdecken: sonst stünde er über dem oberen Bildschirmrand gespiegelt auf dem Kopf
-    { const k = cv.width / V.w, w = 84, h = 74, q = document.createElement('canvas'); q.width = Math.ceil(w * k); q.height = Math.ceil(h * k); const d = q.getContext('2d'); d.drawImage(a.bg, (-26 - V.x) * k, 0, w * k, h * k, 0, 0, q.width, q.height); d.globalCompositeOperation = 'destination-in'; d.fillStyle = lin(d, 0, 0, q.width, 0, [0, 'rgba(0,0,0,0)'], [0.12, '#000'], [0.88, '#000'], [1, 'rgba(0,0,0,0)']); d.fillRect(0, 0, q.width, q.height); c.drawImage(q, TX - w / 2, V.y, w, h); }
-    bruecke(null, c, 0); return cv; };
+    if (ohne) { const k = cv.width / V.w, w = 84, h = 74, l = TX - w / 2, m = TX + w / 2, sp = (x, S) => { const q = document.createElement('canvas'), d = q.getContext('2d'); q.width = Math.ceil(w * k); q.height = Math.ceil(h * k); d.translate(q.width, 0); d.scale(-1, 1); d.drawImage(a.bg, (x - V.x) * k, 0, w * k, h * k, 0, 0, q.width, q.height); if (S) { d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'destination-in'; d.fillStyle = lin(d, 0, 0, q.width, 0, [0.2, 'rgba(0,0,0,0)'], [0.8, '#000']); d.fillRect(0, 0, q.width, q.height); } c.drawImage(q, l, V.y, w, h); }; sp(l - w, 0); sp(m, 1); }
+    bruecke(null, c, 0); return cv; }, B = mal(false); B.spiegel = mal(true); return B; };
 
   // ======== Objekte ========
   ersetze(ID, { lantern(g, c, o, x, y, t) { const e = kraft(g, t), st = stufe(o), w = sin(t * 1.9 + o.x) * 0.07 + (e ? e * (g.hbw.dir * -0.34 + 0.2 * sin(t * 6 + o.x)) : 0); oval(c, x + 6, y + 2, 11, 3.2, SM + '0.26)'); oval(c, x + 1, y + 0.6, 6, 2.6, SM + '0.4)'); put(c, fest('hbm' + st, sk(g), k => mast(k, st)), x, y); glow(c, x + 11.4 - sin(w) * 11, y - 15, 21, '#ffb84a', 0.5 + 0.08 * sin(t * 7 + o.x)); put(c, fest('hbl', sk(g), lampion), x + 11.4, y - 27, 1, 1, w); if (st) riss(c, x, y - 2, 16, 0.7); return 34; } });
-  { const alt = K.KLAPPE[ID]; K.KLAPPE[ID] = (g, c, k, t) => { const d = K.WANK[ID](g, k.x, t); alt(g, c, d ? { ...k, y: k.y + d } : k, t); }; }
+  { const alt = K.KLAPPE[ID]; K.KLAPPE[ID] = (g, c, k, t) => { const d = K.WANK[ID](g, k.x, t); alt(g, c, d ? { ...k, y: k.y + d } : k, t); for (const x of PF) if (abs(k.x - x) < 24 && k.y > Y1 - PH - 16) put(c, fest('hbpf2', sk(g), pfeiler), x, Y1 + 1 + hub(g, x, t) * 0.6); }; } // der vordere Pfeiler steht vor dem losen Brett
   K.SPLITTER[ID] = i => spr('hbsp' + i, 14, 14, 7, 7, c => { const s = 2 + (i % 3) * 0.8; poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s, s * 0.4], HOLZ[1]); poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s * 0.4, s * 0.1], HOLZ[3]); });
 
   // ======== bewegter Teil unter den Karten ========
@@ -135,7 +147,7 @@
     for (const [i, [x, y, h, w]] of faelle.entries()) for (let j = 0; j < (g.lite ? 3 : 6); j++) { const p = fr(up(t) * 0.8 + j / 6 + i * 0.3), a = x + (h1(j, i) - 0.5) * w * 2; line(c, 'rgba(255,255,255,' + (0.8 * (1 - p)).toFixed(2) + ')', 0.7, a, y + p * h * 0.8, a, y + p * h * 0.8 + 5); }
     // Wolken ziehen unter der Brücke hindurch, mit der Böe schneller
     g.hbx = (g.hbx || 0) + cl(t - (g.hbt == null ? t : g.hbt), 0, 0.1) * (1 + e * 9) * (e ? g.hbw.dir : 1); g.hbt = t;
-    for (let i = 0; i < (g.lite ? 3 : 6); i++) { const w = V.w + 170, u = (((g.hbx * (4 + i * 1.1) + i * 97) % w) + w) % w, x = V.x - 85 + u, y = 104 + (i * 53) % 270, s = 34 + (i % 3) * 14; put(c, spr('hbw' + i % 3, s * 3.4, s, s * 1.7, s / 2, c => { for (let j = 0; j < 7; j++) mist(c, (h1(j, i) - 0.5) * s * 1.8, (h1(i, j) - 0.5) * s * 0.3, s * (0.4 + h1(j, 5) * 0.4), s * 0.26, '#ffffff', 0.5); }), x, y); }
+    for (let i = 0; i < (g.lite ? 3 : 6); i++) { const w = V.w + 170, u = (((g.hbx * (4 + i * 1.1) + i * 97) % w) + w) % w, x = V.x - 85 + u, y = 104 + (i * 53) % 270, s = 34 + (i % 3) * 14; c.save(); c.globalAlpha *= cl((Math.min(x - V.x, V.x + V.w - x) - s * 0.9) / 45); put(c, spr('hbw' + i % 3, s * 3.4, s, s * 1.7, s / 2, c => { for (let j = 0; j < 7; j++) mist(c, (h1(j, i) - 0.5) * s * 1.8, (h1(i, j) - 0.5) * s * 0.3, s * (0.4 + h1(j, 5) * 0.4), s * 0.26, '#ffffff', 0.5); }), x, y); c.restore(); }
     kranz(c, t, e); bruecke(g, c, t);
     for (const o of g.sim.rocks) if (o.hp > 0 && o.kind === 'lantern') glow(c, o.x + 8, o.y + 1 + hub(g, o.x, t), 20, '#ffa83a', 0.24, 12);
   };
