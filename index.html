@@ -614,7 +614,7 @@ button.mv.on{border-color:var(--acc)}
 
 /* Oben: Stufen-Lineal, darunter Schaden von Team und Gegner und die Trainerkarte */
 #clTop{position:absolute;z-index:3;left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"cmp cmp cmp" "team foe tr";gap:22px 9px}
-#clx #clCompass{border:0;border-image:none;padding:3px 20px;background:none;isolation:isolate}#clx #clCompass::after{content:none}
+#clx #clCompass{border:0;border-image:none;padding:3px 9px 3px 17px;background:none;isolation:isolate}#clx #clCompass::after{content:none}
 #clCompass::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid transparent;border-image:var(--leiste) 0 20 fill/0 20px stretch} /* ein Stück: Linien laufen ohne Naht in die Spitzen */
 #clCompass{grid-area:cmp;height:42px;display:flex;align-items:stretch;text-align:left}
 #clLives{display:flex;align-items:center;gap:3px;padding:0 9px 0 8px;border-right:1px solid var(--li2);margin:6px 0}
