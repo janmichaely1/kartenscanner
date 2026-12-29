@@ -1866,7 +1866,7 @@ function clTmFacts(mv) {
 }
 // TM lernen (Event und Traineritem): Scheibe, Name und Tabelle, darunter die Auswahl. Keine Trainerkarte. wer: Name des Pokémon, dann steht im Kopf nur die Frage zum Vergleich
 const clTmScene = (mv, body, wer) => { const col = Battle.COL[mv.k] || '#9d7bff'; return '<div class="evx tmx" data-ev="attack" data-fx="' + mv.k + '" data-col="' + col + '" style="--ec:' + col + '"><div class="tmHead">' + clBoostIcon({ k: 'tm', move: mv }, 'tmDisc') + (wer ? '<div><h3>Attacke ersetzen?</h3><p>' + esc(wer) + '</p></div>' : '<div><h3>' + esc(clMvName(mv)) + '</h3><p>' + esc(KEY_DE[mv.k] || mv.k) + ' ' + '★'.repeat(mv.tier) + '</p></div>' + clTmFacts(mv)) + '</div><div class="evBody">' + body + '</div></div>'; };
-function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
+function clTmReplace(s, m, attr, back) { const P = clPoolMap(s); return '<p class="evKey">Welche Attacke von <b>' + esc(P[m.id]?.name || '') + '</b> weicht dafür?</p><div class="evMoves">' + m.moves.map((mv, i) => i === 0 && CL.festMove(s.cardlocke, P[m.id]) ? '' : '<button ' + attr + '="' + i + '">' + esc(mv ? clMvName(mv) : clFighter(s, { ...m, moves: [null] })?.def.n || '') + '</button>').join('') + '</div>' + back; }
 // Vergleich vor dem Ersetzen (v483): links die alte, rechts die neue Attacke, mit den Werten dieses Pokémon. Kommt immer, bevor eine Attacke verschwindet. Die KI wird nicht gefragt
 let clMvAsk = null; // {a: 'tmrepl' | 'repl' | 'slotrepl' | 'lrn', i: Platz der alten Attacke}
 const clMvVglOn = (a, m) => !!m && clMvAsk?.a === a && (m.moves?.length || 1) > clMvAsk.i;
@@ -2513,7 +2513,7 @@ function clLearnPop(s, r, P) {
   if (clMvVglOn('lrn', m) && cur2.length > 1) return clPopSet('<h3>Attacke ersetzen?</h3><p class="mvVw">' + esc(c.name) + '</p>' + clMvVgl(s, m, clMvAsk.i, q.move), false, '<div class="clBtns">' + clMvVglBtns() + '</div>');
   let foot;
   if (cur2.length < 2) foot = '<div class="clBtns"><button class="pri" data-lrn="add">Lernen</button><button data-lrn="-1">Nicht lernen</button></div>';
-  else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
+  else foot = '<p style="text-align:center;margin:0 0 6px">' + esc(c.name) + ' kann schon 2 Attacken. Welche vergisst sie dafür?</p><div class="clBtns">' + cur2.map((mv, i) => i === 0 && CL.festMove(r, c) ? '' : '<button data-lrn="' + i + '">' + esc(name(mv)) + '</button>').join('') + '</div><button data-lrn="-1" style="margin-top:8px">Nicht lernen</button>';
   if (first) { q.seen = true; save(); }
   return clPopSet(p, first, foot);
 }
@@ -2570,7 +2570,7 @@ function clRender() {
   if (clMsg && clMsg !== clMsgDone) { clMsgDone = clMsg; clLogHtml(clMsg.html, clMsg.cls); } // Meldungen landen im Kampflog
   const evo = r && r.phase !== 'over' && !clFightOn && CL.trainerEvolve(r, clLoadDone ? clRanked : null); // Angler: Karpador wird zu Garados, Flo: Mampfaxo zu Relaxo
   if (evo) { const c = P[evo.id]; const von = r.trainer === 'flo' ? 'Mampfaxo' : 'Karpador', zu = c?.name || (r.trainer === 'flo' ? 'Relaxo' : 'Garados'); clLog(von + ' entwickelt sich zu ' + zu + '!', 'gain'); clBanner('Entwicklung', von + ' wird zu ' + zu + '!', 'win'); save(); }
-  if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
+  if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(x.fest ? P[x.id].name + ' kann jetzt ' + x.neu + ' statt ' + x.alt + '.' : P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   clHud();
   if (clFightOn) return clPopSet('');
@@ -3293,7 +3293,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (d.exit) return clExit();
   if (b.id === 'clFusOk') { if (r) CL.fuseOk(r); save(); return clRender(); }
   if (d.lrn != null && r?.learnQ?.length) { // neue Attacke: lernen, ersetzen oder ablehnen
-    const q = r.learnQ[0], nm = P[q.id]?.name || '', mn = clMvName(q.move), ok = CL.answerLearn(r, d.lrn === 'add' ? null : +d.lrn);
+    const q = r.learnQ[0], nm = P[q.id]?.name || '', mn = clMvName(q.move), ok = CL.answerLearn(r, d.lrn === 'add' ? null : +d.lrn, P);
     clMsg = ok ? { cls: 'win', html: '📜 ' + esc(nm) + ' lernt ' + esc(mn) + '!' } : { html: esc(nm) + ' lernt ' + esc(mn) + ' nicht.' };
     save(); return clRender();
   }

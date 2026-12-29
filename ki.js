@@ -101,7 +101,7 @@
   // Attacke lernen: jede erlaubte Karte und jede Ersetzung ausprobieren
   async function lernen(x, mv, ziele, pflicht) {
     const r = x.run, opts = [{ v: 0, j: null }]; const list = [{ own: own(r, x.P) }];
-    for (const j of ziele) for (const i of ((CL.at(r, j).moves || [null]).length < 2 ? [null] : [0, 1])) { const R = clone(r); CL.learn(R, j, mv, i, x.P); opts.push({ j, i }); list.push({ own: own(R, x.P, mitKarte(R, j)) }); }
+    for (const j of ziele) for (const i of ((CL.at(r, j).moves || [null]).length < 2 ? [null] : CL.festMove(r, x.P[CL.at(r, j).id]) ? [1] : [0, 1])) { const R = clone(r); CL.learn(R, j, mv, i, x.P); opts.push({ j, i }); list.push({ own: own(R, x.P, mitKarte(R, j)) }); }
     const q = await werte(x, list); q.res.forEach((e, i) => { opts[i].v = e.w; opts[i].n = i; });
     const b = best(pflicht ? opts.slice(1) : opts.map((o, i) => (i ? { ...o, v: o.v - 0.004 } : o))); return { ...b, q };
   }
