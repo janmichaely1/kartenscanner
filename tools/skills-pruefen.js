@@ -1,4 +1,4 @@
-// Prüft die 12 Skills ab v611: node tools/skills-pruefen.js [alter Stand als Ordner]. Mit altem Stand: Kämpfe ohne Skills und Bäume ohne Knospe müssen gleich geblieben sein
+// Prüft die 12 Skills ab v613: node tools/skills-pruefen.js [alter Stand als Ordner]. Mit altem Stand: Kämpfe ohne Skills und Bäume ohne Knospe müssen gleich geblieben sein
 const path = require('path'), W = path.join(__dirname, '..'), B = require(W + '/battle.js'), SK = require(W + '/skills.js'), ST = require(W + '/skilltree.js');
 const alt = process.argv[2] && path.resolve(process.argv[2]); let n = 0, falsch = 0;
 const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } }, nah = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
