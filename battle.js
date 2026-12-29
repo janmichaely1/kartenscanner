@@ -295,7 +295,7 @@
     auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 27.27, delay: 1.0, speed: 150, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.4 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück.
     // Kugel und Explosion wachsen in 10 Stufen je 10 % der max. KP an Schaden in der Zeit, vor der Abschwächung durch cut gerechnet (ball: Radius, boom: Explosionsradius, je kleinste und größte Stufe)
-    magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 170, hold: 3.5, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [30, 50], speed: 150, mult: 1.05, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
+    magSalve: { k: 'metal', n: 'Magnetsalve', arch: 'magsalve', range: 170, hold: 3.5, field: 0.33, cut: 0.4, ball: [7.7, 25], boom: [30, 50], speed: 150, mult: 0.9, flat: true, knock: 16, vis: 'magBoom', shake: 0.3, cdFix: 10 },
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
     mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 60, bounce: 1.5, bounceMax: 5, mult: 0.75, knock: 8, cdFix: 8 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
