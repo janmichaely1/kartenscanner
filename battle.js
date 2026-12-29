@@ -916,7 +916,7 @@
     const lv = Math.max(1, c.level || 1), k = kindOf(c);
     // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), ex, V, VMAX und VSTAR −10 % (v206, vorher nur ex −20 %), dazu +5 % pro Level
     const d0 = effDmg(c);
-    const mul = rarMul(c) * exMul(c) * (1 + LEVEL_BONUS * (lv - 1)); // Seltenheit = Basiswert, dann ex und Level
+    const mul = rarMul(c) * exMul(c) * (1 + LEVEL_BONUS * (Math.max(lv, c.lvTo || 0) - 1)); // lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann ex und Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
@@ -1296,6 +1296,7 @@
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
+        if (f.hideAt && !f.hid && f.hp < f.maxHp * f.hideAt) this.hide(f); // Lola
         if (this.skOn) { this.skStep(f); if (!f.alive) continue; }
         if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
@@ -2020,7 +2021,14 @@
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
-    surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
+    surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); if (s.lola) { this.clearSt(f); this.ready(f); } this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
+    // Lola: Pokémon mit wenig KP verschwindet einmal pro Kampf kurz im Schatten (f.sh wie bei Traumfresser) und kommt ohne Zustände und mit bereiten Attacken zurück. Gerade in der Luft oder gefangen: sobald es wieder steht
+    hide(f) {
+      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || f.flyUntil > t || (f.liftUntil > t && !(f.floatUntil > t))) return;
+      f.hid = true; this.clearSt(f); f.sh = { t0: t, until: t + f.hideT, x: f.x, y: f.y, heal: 0, lola: true }; f.moving = false; this.events.push({ e: 'hide', f, x: f.x, y: f.y, t });
+    }
+    clearSt(f) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.tired = q.frost = q.iced = 0; q.conf = false; f.taunt = null; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; }
+    ready(f) { const t = this.t; f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); } // alle Attacken sofort bereit
     // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
     zipTo(z, g) {
       const t = this.t, { a, def: d } = z, dl = this.dolls.length && this.dollOn(a, z.x, z.y, g.x, g.y), mr = !dl && this.fields(a, 'mir').find(f => ell(g.x, g.y, f.x, f.y) <= f.mir.r && this.outside(f, z.x, z.y));
@@ -2202,6 +2210,7 @@
       if (!o.self && def.confuse && b.alive && !this.magOn(b)) b.st.conf = true; // Sanftkuss: verwirrt immer
       if (!o.self && def.gifts && def.arch !== 'trap' && b.alive && !this.magOn(b)) for (let q = 0; q < def.gifts; q++) this.addPoison(a, b); // Giftzahn
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
+      if (a.floatDuo && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fld', b) && this.alive().some(f => f.team === a.team && f.duoN && f.duoN !== a.duoN)) { this.float(b, a.floatDuo); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Ben & Svenja: Lunastein und Sonnfel, solange beide stehen
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
       if (a.chainP && !o.self && !o.pop && a !== b && !def.bonusChain && a.alive && a.chainCast !== a.castN && rnd() < a.chainP) { // Volkner: höchstens ein Kettenblitz pro Attacke
@@ -2694,6 +2703,7 @@
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d) / (b.windT > this.t && (kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind)) ? STAND : 1); // Konter; mit Standfest zählt der Schaden vor dem Halbieren
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
       this.nibble(b);
+      if (b.hideAt && !b.hid && b.hp > 0 && b.hp < b.maxHp * b.hideAt) this.hide(b); // Lola
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
@@ -2734,11 +2744,12 @@
     // Beeren: eigener Beerenplatz (berry); auf dem Itemplatz (item) nur noch in älteren Runs. Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
     nibble(f) {
       if (!f.item && !f.berry) return;
-      for (const s of ['item', 'berry']) {
+      for (const s of ['item', 'berry', 'berry2']) { // berry2: Trainer Pepper
         const k = f[s], I = k && ITEMS[k]; if (!I || !I.berry || !f.alive || !(f.hp > 0)) continue;
         if (!(f.eatAt && f.hp < f.maxHp * f.eatAt) && (I.min ? f.hp >= f.maxHp * I.min : !this.ill(f))) continue; // eatAt: Trainer Flo
         f[s] = null; this.eat(f, k);
       }
+      if (!f.berry && f.berry2) { f.berry = f.berry2; f.berry2 = null; }
     }
     ill(f) { const t = this.t, st = f.st; return !!((st.burn && st.burn.until > t) || (st.poison && st.poison.until > t) || st.para > t || st.conf || st.frost > t); } // Zustand, den die Prunusbeere heilt
     eat(f, k) { // Wirkung einer Beere, ohne Bedingung (auch direkt vom Boden, wenn der Beerenplatz schon voll ist)
@@ -2750,7 +2761,7 @@
       else if (k === 'liechi') st.power = { until: t + 8, mul: 1.3 };
       else if (k === 'salac') st.haste = Math.max(st.haste || 0, t + 6);
       else if (k === 'lansat') f.vtN = 3;
-      else if (k === 'leppa') { f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); }
+      else if (k === 'leppa') this.ready(f);
     }
     heal(a, h, by, all) { // by: wer heilt (sonst das Pokémon selbst) · all: gilt schon dem ganzen Team
       if (this.skOn && h > 0 && by && by.sk && !all) a = this.skHealTo(a, by);
@@ -3038,6 +3049,7 @@
         } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
+        } else if (ev.e === 'hide') { this.burst(ev.x, ev.y - 6, 22, ['#150820', '#6a2ec8', '#c98aff', '#ff9ad8'], 45, 0.6, -20, 2); this.num(ev.x, ev.y - 34, 'VERSCHWUNDEN', '#d8bcff'); // Lola
         } else if (ev.e === 'rise') {
           this.burst(ev.x, ev.y, 22, ['#150820', '#2b1240', '#6a2ec8', '#8a4dff'], 45, 0.6, 30, 2);
         } else if (ev.e === 'dreamDrain') { // Traumfunken fliegen vom Ziel zu Darkrai
