@@ -27,7 +27,16 @@ $('lockForm').onsubmit = async e => {
 let db = { sessions: [] };
 try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch (e) { }
 if (!Array.isArray(db.sessions)) db.sessions = [];
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { } }
+// Spielstand sichern. Ist der Speicher voll, weicht der Kartenspeicher (.pool): Der lässt sich neu laden, ein Run nicht. Geht es auch dann nicht, steht das groß auf dem Bildschirm
+function save() {
+  let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
+  try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
+}
+function saveWarnung(an) {
+  let b = $('saveWarn'); if (!an) return b?.remove(); if (b) return;
+  b = document.createElement('div'); b.id = 'saveWarn'; b.setAttribute('role', 'alert'); b.textContent = 'Dein Spielstand lässt sich gerade nicht speichern. Lade die Seite nicht neu und mach auf dem Gerät Speicher frei.';
+  b.style.cssText = 'position:fixed;z-index:99999;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));padding:10px 14px;border-radius:12px;background:#8c1d1d;color:#fff;font:600 14px/1.35 system-ui,sans-serif;pointer-events:none'; document.body.append(b);
+}
 try { navigator.storage?.persist?.(); } catch (e) { }
 let cur = null; // aktuelle Session
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1556,7 +1565,17 @@ $('btEnd').onclick = e => {
 const POOL_KEY = KEY + '.pool';
 let clPool = (() => { try { return JSON.parse(localStorage.getItem(POOL_KEY) || '{}') || {}; } catch (e) { return {}; } })();
 let clActiveFor = null; // Session, für die der Lader gerade laufen darf (Cardlocke-Bildschirm offen)
-function savePool() { try { localStorage.setItem(POOL_KEY, JSON.stringify(clPool)); } catch (e) { } }
+// Mindestens POOL_FREI Zeichen bleiben für den Spielstand frei. Passt nicht alles hinein, wird nur ein Teil der Karten gespeichert, der Rest beim nächsten Mal neu geladen
+const POOL_FREI = 3e5; let poolTeil = 1;
+function savePool() {
+  for (; poolTeil > .05; poolTeil *= .8) {
+    try {
+      const P = poolTeil === 1 ? clPool : Object.fromEntries(Object.entries(clPool).map(([l, K]) => { const L = Object.entries(K); return [l, Object.fromEntries(L.slice(0, Math.floor(L.length * poolTeil)))]; }));
+      localStorage.setItem(POOL_KEY, JSON.stringify(P)); localStorage.setItem(KEY + '.probe', 'x'.repeat(POOL_FREI)); localStorage.removeItem(KEY + '.probe'); return;
+    } catch (e) { }
+  }
+  try { localStorage.removeItem(POOL_KEY); } catch (e) { }
+}
 async function clPoolIds(s) {
   const [sets, all] = await Promise.all([getSets(s.lang), getAllCards(s.lang)]);
   let ids = new Set(expandSets(setsOf(s).map(x => x.id), sets));

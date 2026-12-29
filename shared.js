@@ -12,18 +12,21 @@
   };
   const BASE = 'https://www.gstatic.com/firebasejs/10.14.1/';
   let ready = null, S = null, db = null, uid = null;
+  const ZEIT = 14000, frist = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), ZEIT))]); // stockt das Netz: aufgeben, damit der nächste Versuch neu anfängt
 
   function init() {
     if (!ready) ready = (async () => {
-      const [app, auth, store] = await Promise.all([
-        import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-firestore.js')]);
+      // Erst mit Zeitgrenze holen, dann aus dem Zwischenspeicher einbinden: Ein hängendes import() ließe sich bis zum Neustart der App nicht wiederholen
+      const D = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
+      await frist(Promise.all(D.map(f => fetch(BASE + f, AbortSignal.timeout ? { signal: AbortSignal.timeout(ZEIT + 500) } : {}).then(r => { if (!r.ok) throw { code: 'HTTP ' + r.status }; return r.arrayBuffer(); }))));
+      const [app, auth, store] = await frist(Promise.all(D.map(f => import(BASE + f))));
       const a = app.initializeApp(CFG);
       try {
         // Offline-Speicher: Scans ohne Netz werden später automatisch hochgeladen
         db = store.initializeFirestore(a, { localCache: store.persistentLocalCache({ tabManager: store.persistentMultipleTabManager() }) });
       } catch (e) { db = store.getFirestore(a); }
       const au = auth.getAuth(a);
-      uid = au.currentUser?.uid || (await auth.signInAnonymously(au)).user.uid;
+      uid = au.currentUser?.uid || (await frist(auth.signInAnonymously(au))).user.uid;
       S = store;
     })().catch(e => { ready = null; throw e; });
     return ready;
