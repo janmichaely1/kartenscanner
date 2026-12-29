@@ -20,6 +20,7 @@ const lauf = (x = {}) => ({ ...CL.newRun('normal'), stage: 30, wins: 29, phase: 
   for (const n of ['Charmander', 'Bulbasaur', 'Zapdos ex', 'Kangaskhan ex', 'Miraidon ex', "Erika's Oddish", 'Alolan Vulpix', 'Lapras V', 'Reshiram & Zekrom GX']) assert(u(n), n);
   assert(u('Omanyte', { stage: 'Stage1', evolveFrom: 'Mysterious Fossil' }), 'Fossil');
   for (const n of ['Charmeleon', 'Charizard ex', 'Charizard-GX', 'Dark Charizard', "Team Rocket's Arbok", 'Alolan Raichu', 'Lapras VMAX', 'Arceus VSTAR', 'M Kangaskhan-EX', 'Reshiram & Charizard GX', 'Ho-Oh LEGEND', 'Pikachu', 'Snorlax']) assert(!u(n), n); }
+{ const a = CL.eiSchlupf(lauf(), ranked, R).level; assert.equal(CL.eiSchlupf(lauf({ neuLv: 2 }), ranked, R).level, a + 2, 'Neue Karten +1 Level'); }
 { // belegt einen Platz im Pokéball
   const M = id => ({ id, level: 5, moves: [null], kos: 0, item: 'claw' }), T5 = ['x0-0', 'x0-1', 'x0-2', 'x0-3', 'x1-0'], ei = () => ({ type: 'find', ei: true });
   let r = lauf({ team: T5.map(M), bank: [M('x1-1'), M('x1-2')], event: ei() }); assert.equal(CL.maxBank(r), 3); assert(CL.takeEgg(r, R)); assert.equal(CL.maxBank(r), 2); assert.equal(CL.bankPlatz(r), 3); assert(!CL.toBank(r, 0), 'Pokéball ist voll');
