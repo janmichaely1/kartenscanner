@@ -100,7 +100,7 @@
       obst: [o(22, 172, 7, 'palm', 110, { loot: 'berry' }), o(194, 210, 7, 'palm', 110, { loot: 'berry' }), o(40, 250, 7, 'palm', 110, { loot: 'berry' }), o(180, 136, 7, 'palm', 110, { loot: 'berry' }), o(92, 256, 7, 'rock', 160), o(124, 134, 7, 'rock', 160), o(108, 196, 7, 'clam', 110, { loot: 'power' })],
       geys: [{ x: 76, y: 200, r: 16, kind: 'water', T: 12, off: 5 }, { x: 160, y: 190, r: 16, kind: 'water', T: 12, off: 11 }],
       ev: ['tide', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Flut, Wasserfontänen, Palmen',
-      feat: ['Bei Flut steht der Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Fontänen schleudern hoch und löschen Verbrennungen.', 'In der Riesenmuschel steckt eine Lydzibeere.', 'Zerstörte Palmen lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft.', 'Wer über den Rand gestoßen wird, versinkt im Meer.'] },
+      feat: ['Bei Flut steht der äußere Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Fontänen schleudern hoch und löschen Verbrennungen.', 'In der Riesenmuschel steckt eine Lydzibeere.', 'Zerstörte Palmen lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft.', 'Wer über den Rand gestoßen wird, versinkt im Meer. Wasser-Pokémon schwimmen einfach zurück an Land.'] },
     cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: BIG, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
       haz: [{ k: 'shallow', x: 162, y: 268, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 122, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(196, 134, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
@@ -227,6 +227,8 @@
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
+  ARENAS.island.swim = growShape(ARENAS.island.feet, 17); // so weit treiben Wasser-Pokémon höchstens hinaus, dann schwimmen sie zurück (sie gehen nicht unter)
+  const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
   const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun']);
@@ -772,7 +774,7 @@
     fallIn(f) { const S = this.sim, t = S.t, [x, y] = S.randomSpot(24); f.kb = null; f.dash = null; f.hole = { t0: t, t1: t + 0.9, x0: f.x, y0: f.y, x, y }; f.liftUntil = Math.max(f.liftUntil || 0, t + 0.9); this.stun(f, 1.3); this.ev('fallin', { x: f.x, y: f.y }); }
     // Umgebung schiebt: nie über den Rand, nie durch Mauern
     shift(f, dx, dy) { const S = this.sim, [ox, oy] = [f.x, f.y]; f.x += dx; f.y += dy; S.clamp(f); this.walls(f, ox, oy); }
-    inTide(x, y) { if (!this._in) this._in = growShape(this.A.feet, -32); return !inShape(this._in, x, y) && inShape(this.A.feet, x, y); }
+    inTide(x, y) { if (!this._in) this._in = growShape(this.A.feet, -FLUT_W); return !inShape(this._in, x, y) && inShape(this.A.feet, x, y); }
 
     // ---- Bewegung ----
     // Ziel über Umwege: Treppen (Ebenen) oder Tor, wenn der Weg dadurch deutlich kürzer wird
@@ -883,6 +885,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
