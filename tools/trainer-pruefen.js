@@ -9,7 +9,7 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const mim = (id, o) => k(id, 'Psychic', { name: 'Mimigma', en: 'Mimikyu', ...o }), start = (P, rnd) => { const r = CL.newRun('normal', 'lola'), o = CL.makeOffer(r, CL.rank(P), rnd); assert.equal(o.length, 1); assert.equal(CL.applyPick(r, o[0]), 'add'); assert.equal(r.team[0].level, 3); assert.equal(r.phase, 'fight'); return o[0].id; };
   const extra = CL.TRAINERS.lola.extra.map(c => c.id), ids = new Set();
   wdh(80, rnd => { assert.equal(start(pool(mim('m1', { hp: 60, dmg: 20 })), rnd), 'm1'); ids.add(start(pool(), rnd)); assert(extra.includes(start(pool(mim('m2', { hp: 300, dmg: 300 })), rnd)), 'zu stark'); assert(extra.includes(start(pool(mim('m3', { en: 'Mimikyu ex', ex: true })), rnd)), 'ex'); });
-  assert.equal(ids.size, 4); assert(CL.FREE_TRAINERS.includes('lola'));
+  assert.equal(ids.size, 4);
 }
 { // Flo: Mampfaxo wird erst nach 5 gegessenen Beeren zu Relaxo
   const r = CL.newRun('normal', 'flo'), R = CL.rank(pool()); CL.applyPick(r, CL.makeOffer(r, R, ST.rng(1))[0]); const m = r.team[0], alt = m.id;
@@ -78,6 +78,12 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const r = CL.newRun('normal'); r.gym = { type: 'Psychic', who: 'bensvenja', n: 2, pick: [] }; assert.equal(CL.gymOf(r.gym).name, 'Ben & Svenja'); assert.equal(CL.foeTrainer(r), 'bensvenja');
   const X = CL.GYMS2.bensvenja.extra, mk = (c, team) => ({ ...c, ...CL.trainerMods({ trainer: 'bensvenja' }, c, 0), team }), s = new B.Sim([mk(X[0], 'e'), mk(X[3], 'e'), { ...k('b', 'Metal', { hp: 900 }), team: 'p' }], ST.rng(5), { teams: true }), [L, S, b] = [CL.isLunatone, CL.isSolrock, c => c.team === 'p'].map(f => s.slots.find(f));
   const d = { k: 'psychic', tier: 1, arch: 'proj' }; L.castN = 1; s.hitUnit(L, b, 1, d, {}); assert(Math.abs(b.floatUntil - s.t - 1) < 0.01); assert.equal(b.hp < b.maxHp, true); b.floatUntil = b.liftUntil = 0; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'je Attacke und Ziel einmal'); s.hurt(S, 9999, 'hit', b); L.castN = 2; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'nur zu zweit');
+}
+{ // Freischalten: am Anfang nur Christoph, Henri und Flo, alle anderen erst nach einem Sieg gegen sie als Rivale
+  const alle = Object.keys(CL.TRAINERS), zu = CL.lockedTrainers([]), frei = [], R = CL.rank(pool()), rnd = ST.rng(4); assert.deepEqual(alle.filter(x => !zu.includes(x)).sort(), ['christoph', 'flo', 'henri']);
+  for (const x of zu) assert(CL.TRAINERS[x].rival !== false && CL.RIVAL_TALK[x], x);
+  while (CL.lockedTrainers(frei).length) { const r = CL.newRun('normal'); r.stage = 12; const L = CL.lockedTrainers(frei), e = CL.rivalEvent(r, R, rnd, L); assert(L.includes(e.tr) && e.team.length, e.tr); assert(CL.unlockTrainer(frei, e.tr)); assert(!CL.unlockTrainer(frei, e.tr)); }
+  assert.deepEqual([...frei].sort(), [...zu].sort());
 }
 { // Rivalen und Sprüche
   const P = pool(k('g1', 'Psychic', { name: 'Nebulak', en: 'Gastly' })), R = CL.rank(P); for (const tr of ['achromas', 'lola', 'pepper', 'heiko']) { assert(CL.RIVAL_TALK[tr].q && CL.RIVAL_TALK[tr].win && CL.RIVAL_TALK[tr].lose); wdh(40, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 3; const t = CL.rivalTeam(r, R, tr, rnd); assert(t.length >= 2); if (tr === 'pepper') assert(t.every(e => CL.ITEMS[e.berry].berry)); if (tr === 'lola') assert(CL.isMimikyu(CL.TRAINERS.lola.extra.find(c => c.id === t[0].id))); }); }
