@@ -2984,8 +2984,36 @@ function clSlotMachine(s, r, P, e, now) {
   const en = sp?.en || CL.evEnergy(r, Math.random), cell = k => '<span>' + ClArt.slotSym(k, item, en) + '</span>'; // Energietyp steht vor dem ersten Dreh fest
   const reels = g.map((c, i) => { const L = now ? [...c, ...Array.from({ length: 13 + i * 6 + (hot && i === 2 ? 10 : 0) }, rnd), ...(sp.from || SLOT_REST)[i]] : c; return '<div class="slR' + (hot && i === 2 ? ' hot' : '') + '"><div class="slS' + (now ? ' go' : '') + '" style="--n:' + (L.length - 3) + ';--d:' + D[i] + 's">' + L.map(cell).join('') + '</div></div>'; }).join('');
   return { D: D[2] + 0.35, html: '<div class="slBox"><div class="slTop"><b>Glücksautomat</b>' + '<i></i>'.repeat(12) + '</div><div class="slWin">' + reels + '<i class="slLine' + (sp?.win ? ' win' : '') + '"></i></div>' +
-    '<button class="slLev' + (now ? ' pull' : '') + '" data-lever="1" aria-label="Hebel ziehen"' + (e.card && !e.wahl && !e.tm && !e.ask && !e.pack && (e.n || 0) < CL.slotN(r) ? '' : ' disabled') + '><i class="stk"><i></i></i><i class="hub"></i></button>' };
+    '<button class="slLev' + (now ? ' pull' + (clZug != null ? ' zug" style="--z:' + clZug : '') : '') + '" data-lever="1" aria-label="Hebel ziehen"' + (e.card && !e.wahl && !e.tm && !e.ask && !e.pack && (e.n || 0) < CL.slotN(r) ? '' : ' disabled') + '><i class="stk"></i><i class="hub"></i><i class="kug"></i></button>' };
 }
+// Hebel mit dem Finger ziehen: Die Kugel folgt dem Finger, unten rastet er ein und die Walzen laufen. --z = Stellung (1 oben, HEB_U unten)
+const HEB_U = -0.64, HEB_WEG = 29.75 / 58; // Länge des Hebels als Anteil der Knopfhöhe
+let clZug = null, clHebG = null, clHebZu = 0; // clZug: Stellung beim Auslösen, clHebG: laufender Griff, clHebZu: bis dahin zählt ein Tippen nicht (gehört noch zum Zug)
+const clHebel = () => $('clPop').querySelector('.slLev:not(:disabled)');
+$('clPop').addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.slLev'); if (!el || el.disabled || e.button || clHebG || KI.an || Date.now() < clSlotBis) return;
+  clHebZu = 0; clHebG = { id: e.pointerId, y: e.clientY, weg: el.getBoundingClientRect().height * HEB_WEG, z: 1, zieht: false, raste: 0 };
+});
+function clHebLos() { // auslösen wie der Knopf, der Hebel federt von seiner jetzigen Stellung zurück
+  const z = clHebG.z, el = clHebel(); clHebG = null; clHebZu = Date.now() + 500; if (!el) return;
+  navigator.vibrate?.(35); clZug = z.toFixed(3); try { el.click(); } finally { clZug = null; }
+}
+addEventListener('pointermove', e => {
+  const g = clHebG; if (!g || e.pointerId !== g.id) return;
+  const el = clHebel(), dy = e.clientY - g.y; if (!el) { clHebG = null; return; }
+  if (!g.zieht) { if (Math.abs(dy) < 6) return; g.zieht = true; }
+  g.z = Math.max(HEB_U, Math.min(1, 1 - dy / g.weg)); el.classList.remove('heim'); el.classList.add('zieh'); el.style.setProperty('--z', g.z.toFixed(3));
+  const ra = Math.floor((1 - g.z) / (1 - HEB_U) * 5); if (ra > g.raste) navigator.vibrate?.(6); g.raste = ra;
+  if (g.z <= HEB_U) clHebLos();
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+  const g = clHebG; if (!g) { if (Date.now() < clHebZu) clHebZu = Date.now() + 350; return; }
+  if (e.pointerId !== g.id) return; if (!g.zieht) { clHebG = null; return; } // nur getippt: Der Klick löst aus
+  if (ev === 'pointerup' && g.z < 0) return clHebLos(); // weit genug gezogen
+  clHebG = null; clHebZu = Date.now() + 350; const el = clHebel(); if (!el) return; // zu wenig: federt zurück
+  el.classList.replace('zieh', 'heim'); el.style.setProperty('--z', 1); setTimeout(() => el.classList.remove('heim'), 400);
+});
+$('clPop').addEventListener('click', e => { if (e.isTrusted && Date.now() < clHebZu) { e.stopPropagation(); e.preventDefault(); } }, true);
 // Gewinn-Auftritt: Hintergrund, Farbe und Text je Symbol, abgespielt von jackpot.js
 let clJpT = 0;
 const clTreeTyp = sp => (sp.sk || []).map(([t]) => esc(TYPE_DE[t] || t)).join(' und '); // Zweige der 2 Skills aus dem Automaten
@@ -3038,7 +3066,7 @@ function clSlotScene(s, r, P, e) {
   }
   const rip = w === 'rip', card = rip && !win ? '<div class="slC rip"><div class="hl">' + pic(oc, o) + '</div><div class="hr">' + pic(oc, o) + '</div></div>' : '<div class="slC"><div>' + (win ? pic(oc, o) : c ? pic(c, m) : '') + '</div></div>';
   const res = plus || { rip: ['Zerrissen!', esc(oc?.name || '') + ' ist weg.'], swap: ['Getauscht!', esc(c?.name || '') + ' gehört jetzt dir.'], tm: [e.tm ? 'Neue Attacke!' : sp?.nope ? 'Nicht gelernt' : 'Gelernt!', sp?.move ? esc(clMvName(sp.move)) + ' (' + esc(KEY_DE[sp.move.k] || sp.move.k) + ' ' + '★'.repeat(sp.move.tier) + ')' : ''], shiny: ['Schillernd!', 'Greift ab jetzt schneller an.'], up2: ['+2 Level!', 'Jetzt Level ' + m?.level + '.'], hp: ['+10 KP!', 'Jetzt ' + f?.maxHp + ' KP.'], dmg: ['+5 Schaden!', 'Jetzt ' + (f ? Math.round(f.dmg / Battle.DMG_SCALE) : '') + ' Schaden.'],
-    item: sp ? [esc(CL.ITEMS[sp.item]?.n || 'Item') + '!', sp.nope ? 'Liegen gelassen.' : clItShort(sp.item)] : [], pack: ['Booster!', CL.offerN(r) + ' Karten, eine ist deine.'], energy: [esc(TYP_W[sp?.en] || '') + '-Energie!', 'Schaltet einen Skill frei.'], tree: ['2 Skills!', sp ? clTreeTyp(sp) : ''], gold: ['Premium!', CL.PREMIUM.lila * 100 + ' % Lila, ' + CL.goldP(cur?.cardlocke) * 100 + ' % Legendär'] }[w] || (sp ? ['Leider nichts', left ? 'Versuch es noch mal.' : 'Das war die letzte Drehung.'] : left ? ['Zieh den Hebel!', '3 gleiche in der Mitte wirken auf diese Karte.'] : ['Keine Spins mehr', 'Alle Drehungen sind verbraucht.']);
+    item: sp ? [esc(CL.ITEMS[sp.item]?.n || 'Item') + '!', sp.nope ? 'Liegen gelassen.' : clItShort(sp.item)] : [], pack: ['Booster!', CL.offerN(r) + ' Karten, eine ist deine.'], energy: [esc(TYP_W[sp?.en] || '') + '-Energie!', 'Schaltet einen Skill frei.'], tree: ['2 Skills!', sp ? clTreeTyp(sp) : ''], gold: ['Premium!', CL.PREMIUM.lila * 100 + ' % Lila, ' + CL.goldP(cur?.cardlocke) * 100 + ' % Legendär'] }[w] || (sp ? ['Leider nichts', left ? 'Versuch es noch mal.' : 'Das war die letzte Drehung.'] : left ? ['Zieh den Hebel runter!', '3 gleiche in der Mitte wirken auf diese Karte.'] : ['Keine Spins mehr', 'Alle Drehungen sind verbraucht.']);
   const who = win || m && !rip ? '<p class="slWho"><b>' + esc((win ? oc : c).name) + '</b><span>Level ' + (win ? o : m).level + '</span></p>' : '';
   const hero = '<div class="slM' + (now ? ' run' : '') + (w ? ' hit h-' + w : '') + '" style="--D:' + M.D + 's">' + M.html + '<div class="slPan"><div class="slSlot">' + card + '</div><div class="slDis">' + who + '<div class="slRes ' + (w || (sp ? 'nix' : '')) + (now ? ' late' : '') + '">' + (win ? '' : '<b>' + res[0] + '</b><span>' + res[1] + '</span>') + '</div>' + lamps + '</div></div></div></div>';
   const wieder = left > 0, body = e.ask && !now ? clSwapAskHtml(P, m, e.ask, sp.item) : e.tm && !now ? clTmReplace(s, m, 'data-slotrepl', '<button data-slotrepl="-1">Nicht lernen</button>')
