@@ -118,8 +118,7 @@
     for (const f of SW) f(); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
     glow(c, SX, SY - 11, 15, '#5af0b8', 0.4);
 
-    // Vordergrund: Gras am unteren Rand, Laubdach oben, Sonnenlicht
-    for (let i = 0; i < 46; i++) { const x = V.x + i * 6 + r() * 4; if (x > 132 && x < 164) continue; c.save(); c.translate(x, 334 + r() * 4); c.scale(1.1, 1.1); clump(c, TG[ID], i * 7, 13); c.restore(); }
+    // Vordergrund: Laubdach oben, Sonnenlicht (unten keine Grasreihe, sie spiegelt sich sonst in der Fortsetzung am Rand, clBackdrop)
     for (const [x, y, a, f, s] of [[52, -44, 1, 0, 0.9], [172, -45, 0, 0, 0.94], [16, -34, 0, 2, 1.1], [208, -34, 1, 2, 1.1], [-22, -20, 0, 0, 1.3], [244, -20, 1, 0, 1.3]]) put(c, fest('wlk' + a + f, BS, k => krone(k, a, f)), x, y, s, s);
     c.save(); c.globalCompositeOperation = 'lighter'; for (const [x, w, z, a] of [[70, 16, 60, 0.09], [104, 24, 70, 0.11]]) { c.fillStyle = lin(c, 0, V.y, 0, 250, [0, A('#fff6a8', a)], [1, 'rgba(255,246,168,0)']); poly(c, [x, V.y, x + w, V.y, x + w * 2.2 + z, 250, x + z - w * 0.6, 250], c.fillStyle); } glow(c, 122, 186, 120, '#fff49a', 0.1, 96); c.restore(); vignette(c, V, '#04382e', 0.24);
   });
