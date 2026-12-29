@@ -121,18 +121,18 @@
   }
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Elektro-Pokémon haben bei Treffern 10 % Chance, zusätzlich Kettenblitz einzusetzen.' },
+      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Treffer deiner Elektro-Pokémon lösen zu 10 % zusätzlich Kettenblitz aus.' },
     lee: { n: 'Schwarzgurt-Lee', img: TCG + 'de/hgss/hgss4/85/high.webp', start: { type: 'Fighting', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Kampf-Attacken haben 5 % Chance, Gegner wegzuschleudern. Kampf-Pokémon haben 10 % mehr maximale KP.' },
+      s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Deine Kampf-Attacken haben 5 % Chance auf Wegschleudern. Deine Kampf-Pokémon haben 10 % mehr KP.' },
     marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Wasser-Pokémon.', d: 'Deine Wasser-Attacken sind größer und mächtiger.' },
     breeder: { n: 'Züchter', img: TCG + 'de/sm/sm3.5/63/high.webp', start: { all: true, level: 1 },
       s: 'Du beginnst mit 3 verschiedenen Pokémon auf Level 1.', d: 'Karten, die du besitzt, kommen in der Kartenauswahl doppelt so oft vor.' },
     duo: { n: 'Larry & Jarry', img: TCG + 'de/swsh/swsh5/135/high.webp', start: { picks: 2, level: 2 },
-      s: 'Du beginnst mit 2 Pokémon auf Level 2.', d: 'Larry (Teamplatz 1) macht 20 % mehr Schaden. Jarry (Teamplatz 2) nimmt 20 % weniger Schaden.' },
+      s: 'Du beginnst mit 2 Pokémon auf Level 2.', d: 'Larry (Teamplatz 1) macht 20 % mehr Schaden. Jarry (Teamplatz 2) erleidet 20 % weniger Schaden.' },
     christoph: { n: 'Christoph', img: 'christoph.webp',
       fixed: { level: 5, shiny: true, noEvolve: true, card: { id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
-      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Alle Flemmli-, Jungglut- und Lohgock-Karten haben 100 % mehr KP und 50 % mehr Schaden.' }
+      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Deine Flemmli, Jungglut und Lohgock haben 100 % mehr KP und machen 50 % mehr Schaden.' }
   };
   // Henri: Famieps und Pummeluff. extra: mitgelieferte Karten, falls die Sets der Session weniger als 3 passende haben. Die Famieps-Karte in ihrer Hand legt das Stylesheet hinter das Loch im Bild (index.html)
   const henriCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stage, evolveFrom) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Psychic' ? 'Metal' : 'Fighting'], resist: [], rarEn, stage, evolveFrom, stars: 0, ex: false });
@@ -179,7 +179,7 @@
     fire: { n: 'Feuerspucker', img: TCG + 'de/me/me02/089/high.webp', ...typStart('Fire', 'Feuer'), d: 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten Gegner über.' },
     erika: { n: 'Erika', img: TCG + 'de/sm/sm12/191/high.webp', ...typStart('Grass', 'Pflanzen'), d: 'Deine Pflanzen-Pokémon haben 30 % mehr KP.' },
     sabrina: { n: 'Sabrina', img: TCG + 'de/sm/sm9/154/high.webp', ...typStart('Psychic', 'Psycho'), d: 'Attacken deiner Psycho-Pokémon lassen getroffene Gegner zu 10 % für 1,5 s schweben.' },
-    grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Angriffe, die verlangsamen, frieren den Gegner zu 33 % stattdessen für 1,5 s ein.' },
+    grusha: { n: 'Grusha', img: TCG + 'de/sv/sv02/184/high.webp', start: { flt: 'ice', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Wasser-Pokémon mit Eis-Attacke.', d: 'Attacken, die verlangsamen, frieren Gegner stattdessen zu 33 % für 1,5 s ein.' },
     janina: { n: 'Janina', img: TCG + 'de/sv/sv06.5/059/high.webp', ...typStart('Darkness', 'Finsternis'), d: 'Dein Gift macht 100 % mehr Schaden.' },
     jasmin: { n: 'Jasmin', img: TCG + 'de/sm/sm9/145/high.webp', ...typStart('Metal', 'Metall'), d: 'Der erste Treffer im Kampf prallt an jedem deiner Metall-Pokémon ab.' },
     siegfried: { n: 'Siegfried', img: TCG + 'de/swsh/swsh12/159/high.webp', ...typStart('Dragon', 'Drachen'), d: 'Effekte wie Betäubung, Lähmung oder Gift halten bei deinen Drachen-Pokémon nur halb so lang.' },
@@ -190,12 +190,12 @@
     angler: { n: 'Angler', img: TCG + 'de/sm/sm7/130/high.webp', start: { picks: 1, level: START_LEVEL },
       fixed: { level: 1, evo: { level: 10, card: { id: 'sv03.5-130', name: 'Garados', en: 'Gyarados', img: TCG + 'de/sv/sv03.5/130/low.webp', type: 'Water', hp: 190, dmg: 200, atk: 'Hyper Beam', retreat: 4, weak: ['Lightning'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Magikarp', stars: 0, ex: false } },
         card: { id: 'sv03.5-129', name: 'Karpador', en: 'Magikarp', img: TCG + 'de/sv/sv03.5/129/low.webp', type: 'Water', hp: 30, dmg: 0, atk: '', retreat: 1, weak: ['Lightning'], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false } },
-      s: 'Karpador auf Level 1, dazu wählst du 1 von 3 Karten.', d: 'Karpador steigt nach jeder gewonnenen Stufe ein Level und wird auf Level 10 zu Garados. Deine Garados haben 50 % mehr KP und Schaden.' },
+      s: 'Karpador auf Level 1, dazu wählst du 1 von 3 Karten.', d: 'Karpador steigt nach jeder gewonnenen Stufe ein Level und wird auf Level 10 zu Garados. Deine Garados haben 50 % mehr KP und machen 50 % mehr Schaden.' },
     hiker: { n: 'Wanderer', img: TCG + 'de/sm/sm7/133/high.webp', start: { flt: 'heavy', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Rückzug 2 oder mehr.', d: 'Deine Pokémon haben 5 KP mehr pro Rückzugspunkt.' },
-    collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern 3-mal so oft.' },
+    collector: { n: 'Sammler', img: TCG + 'de/hgss/hgss1/97/high.webp', start: { picks: 1, level: START_LEVEL, shiny: true }, s: 'Wähle 1 von 3 schillernden Karten.', d: 'Karten schillern dreimal so oft.' },
     oak: { n: 'Prof. Eich', img: TCG + 'de/sm/sm12/201/high.webp', ...normStart, d: 'Neue Pokémon starten auf höheren Leveln: ab Stufe 10 auf Level 2, ab Stufe 20 auf Level 3 und so weiter.' },
     giovanni: { n: 'Giovanni', img: TCG + 'de/sv/sv03.5/161/high.webp', start: { picks: 1, level: START_LEVEL, item: true }, s: 'Wähle 1 von 3 Karten. Sie trägt ein zufälliges Item.', d: 'Nach jeder gewonnenen Stufe bekommst du zu 7,5 % ein Item. Team Rocket überfällt dich nicht.' },
-    bromley: { n: 'Bromley', img: TCG + 'de/sm/sm3/115/high.webp', ...normStart, d: 'Dein letztes stehendes Pokémon macht 30 % mehr Schaden und ist 30 % schneller.' },
+    bromley: { n: 'Bromley', img: TCG + 'de/sm/sm3/115/high.webp', ...normStart, d: 'Dein letztes stehendes Pokémon macht 30 % mehr Schaden und läuft 30 % schneller.' },
     rocko: { n: 'Rocko', img: TCG + 'de/sv/sv09/146/high.webp', start: { flt: 'bubble', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon mit Projektilschild.', d: 'Deine Projektilschilde blocken 2 Angriffe statt 1.' },
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' },
     // Vierte Runde (29.12.2026), nach echten Karten, vom Nutzer ausgesucht
@@ -681,21 +681,37 @@
   }
   // Karten eines Typs. Haben die Sets zu wenige: dazu alle, die in den Spielen diesen Typ haben (Fee, Drache …), notfalls irgendwelche. real: dieser Typ aus den Spielen zuerst (Boden, Geist, Flug)
   const echt = (c, t) => TY.von(c.en || c.name, B.fitKey).includes(t), arten = L => new Set(L.map(x => B.fitKey(x.en || x.name))).size;
+  const spielTyp = type => { const k = B.TYPE_KEY[type]; return k === 'metal' ? 'steel' : k; }; // so heißt der Typ in den Spielen (typen.js)
   function typPool(ranked, type, min, real) {
     const kt = ranked.filter(c => c.type === type), l = real ? kt.filter(c => echt(c, real)) : []; if (l.length && arten(l) >= min * 3) return l; // genug Auswahl, sonst wäre das Team zu schwach
     if (arten(kt) >= min) return kt;
-    const k = B.TYPE_KEY[type], t = k === 'metal' ? 'steel' : k, mehr = [...kt, ...ranked.filter(c => c.type !== type && echt(c, t))];
+    const t = spielTyp(type), mehr = [...kt, ...ranked.filter(c => c.type !== type && echt(c, t))];
     return mehr.length >= min ? mehr : ranked;
   }
   // Top 4: 5 verschiedene Pokémon ihres Typs, stärker als beim Arenaleiter, immer mit zweiter Attacke
   const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
+  // Erste Runde (Jan, 29.12.2026): Solange im Run noch kein Champion besiegt ist, bringen sie keine legendären Pokémon und keine der stärksten 10 % aller Karten der Sets mit, damit nicht ein einzelnes alles besiegt.
+  // Das Team soll dabei so stark bleiben wie sonst: Gelost wird aus so vielen der stärksten übrigen, dass ihr Schnitt dem sonstigen entspricht (mindestens TOP_MIN).
+  // Reicht der Typ dafür nicht (oft Drache, Metall), kommen Pokémon dazu, die ihn in den Spielen haben
+  const TOP_RANK1 = 0.9, TOP_MIN = 7, topErst = run => !((run && run.champs) || []).length, topFrei = x => x.rank <= TOP_RANK1 && !OR.legendOf(x.en || x.name);
+  const staerke = L => L.reduce((a, x) => a + Math.log(Math.max(1, x.power)), 0) / Math.max(1, L.length);
   function topTeam(run, ranked, rnd) {
-    const g = TOP4[run.gym.top], c = curve(run.stage), pool = typPool(ranked, g.type, TOP_N, g.real), art = x => B.fitKey(x.en || x.name);
-    const auf = pool.filter(x => cardOpen(x, run.stage, GATE_FOE)), best = L => { const da = new Set(); return [...L].sort((x, y) => y.power - x.power).filter(x => !da.has(art(x)) && da.add(art(x))); };
-    let L = best(auf.filter(x => !(x.stars > 0))); if (L.length < TOP_N) L = best(auf); // je Pokémon die stärkste Karte, die auf dieser Stufe schon vorkommt (Art Rares nur, wenn es sonst nicht reicht)
-    const got = mix(L.slice(0, Math.max(TOP_POOL, Math.ceil(L.length / 2))), rnd).slice(0, TOP_N); // zufällige 5 aus den stärksten
+    const g = TOP4[run.gym.top], c = curve(run.stage), pool = typPool(ranked, g.type, TOP_N, g.real), art = x => B.fitKey(x.en || x.name), offen = L => L.filter(x => cardOpen(x, run.stage, GATE_FOE));
+    const auf = offen(pool), best = L => { const da = new Set(); return [...L].sort((x, y) => y.power - x.power).filter(x => !da.has(art(x)) && da.add(art(x))); };
+    const beste = auf => { const L = best(auf.filter(x => !(x.stars > 0))); return L.length < TOP_N ? best(auf) : L; }; // je Pokémon die stärkste Karte, die auf dieser Stufe schon vorkommt (Art Rares nur, wenn es sonst nicht reicht)
+    let L = beste(auf); L = L.slice(0, Math.max(TOP_POOL, Math.ceil(L.length / 2)));
+    if (topErst(run)) L = topMild(L, [auf, offen(ranked.filter(x => x.type === g.type)), offen(ranked.filter(x => x.type === g.type || echt(x, spielTyp(g.type))))].map(l => beste(l.filter(topFrei))), art);
+    const got = mix(L, rnd).slice(0, TOP_N); // zufällige 5 aus den stärksten
     for (let i = 0; got.length < TOP_N && i < 50; i++) got.push(pickOne(auf.length ? auf : pool, rnd)); // sehr kleine Sets: Pokémon doppelt
     return got.map(x => { const mv = animaticMove(x, rnd, run); return { id: x.id, level: ligaLevel(c.lvl, TOP_LV[0] + rnd() * (TOP_LV[1] - TOP_LV[0])), moves: mv ? [null, mv] : null }; });
+  }
+  // sonst: Auswahl ohne die Regel der ersten Runde · stufen: erlaubte Karten, von eng (nur Typ) bis weit
+  function topMild(sonst, stufen, art) {
+    const ziel = staerke(sonst), kopf = L => L.length < TOP_N ? -1 : staerke(L.slice(0, TOP_MIN)); let W = stufen[0];
+    for (const L of stufen) { if (kopf(W) >= ziel) break; if (kopf(L) > kopf(W)) W = L; }
+    if (W.length < TOP_N) { const da = new Set(W.map(art)); return [...W, ...sonst.filter(x => !da.has(art(x))).reverse().slice(0, TOP_N - W.length)]; } // immer noch zu wenige: die schwächsten der ausgeschlossenen füllen auf
+    let n = Math.min(TOP_MIN, W.length); while (n < W.length && staerke(W.slice(0, n + 1)) >= ziel) n++;
+    return W.slice(0, n);
   }
   // Champion: sein Pokémon aus ace (zufällige Karte, Animatic, egal welche Sets), dazu die stärksten seiner Lieblinge aus den Sets, jedes einmal, alle schillernd
   const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja) unabhängig von den Sets mitbringt
@@ -1515,12 +1531,12 @@
   const BOOSTS = {
     energy: { n: 'Energie', d: 'Schaltet einen Skill im Skilltree frei.' },
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
-    pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben −25 % Abklingzeit.', once: true },
+    pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben 25 % weniger Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
     toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
     share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
-    potion: { n: 'Supertrank', d: 'Fällt eins deiner Pokémon unter 25 % KP, heilt der Trank es einmal um 50 % KP. Danach ist er leer, bis du im Pokémon-Center warst.', once: true },
-    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 Sekunden eins deiner Pokémon von allen Zuständen. Hat 5 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
+    potion: { n: 'Supertrank', d: 'Fällt eins deiner Pokémon unter 25 % KP, heilt der Trank es einmal um 50 % der max. KP. Danach ist er leer, bis du im Pokémon-Center warst.', once: true },
+    cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 s eins deiner Pokémon von allen Zuständen. Hat 5 Aufladungen, das Pokémon-Center füllt sie wieder auf.', once: true },
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
