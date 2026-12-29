@@ -76,6 +76,13 @@
     return c => { if (!c.en) return false; const A = info(c.en); return (namen.has(A.n) && !lvx(c)) || (!!A.sp && [...(arten.get(A.sp) || new Map()).values()].some(Z => regOk(A, Z))); };
   }
   const entwickelt = c => !!c.evolveFrom || (!!c.stage && !/^basic$/i.test(c.stage) && VON.has(info(c.en).sp)); // ist die Karte selbst eine Entwicklung?
-  const api = { zu, pruefer, entwickelt, info, VON };
+  // Unterste Form ihrer Reihe (oder ganz ohne Reihe)? Es zählt die echte Reihe, nicht der Aufdruck: Glurak-ex ist als Basis-Karte trotzdem eine Entwicklung. Pokémon aus Fossilien zählen als unterste Form.
+  // VMAX, VSTAR, M-EX, BREAK und LV.X stammen immer aus einer anderen Karte, Hälften einer LEGENDE und V-UNION sind keine ganzen Pokémon. Bei „A & B“ müssen beide passen
+  function unterste(c) {
+    if (!c || !c.en) return false; const Z = info(c.en), duo = /&/.test(c.en); if (nurDaraus(c, Z) || (!Z.sp && !duo) || /\bLEGEND$/.test(c.en)) return false;
+    if ((duo ? c.en.split('&').map(x => info(x.trim()).sp) : [Z.sp]).some(n => VON.has(n))) return false;
+    return !(c.evolveFrom && !/fossil|amber/i.test(c.evolveFrom)); // neue Pokémon, die noch in keiner Reihe stehen
+  }
+  const api = { zu, pruefer, entwickelt, unterste, info, VON };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Evo = api;
 })(typeof self !== 'undefined' ? self : this);
