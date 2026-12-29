@@ -349,6 +349,24 @@
       else for (let i = 0; i < 13; i++) { const q = fr(t * 1.5 + i / 13), x = START + q * L, r = 1.7 + h1(i, 7) * 2.7; if (x < tail || x > head) continue; const y = sin(i * 2.1 + t * 7) * (3 + q * s.w * 0.75); if (q > 0.93) { al(g, (1 - q) / 0.07, () => star(g, x, y, r * 2, P[5], i, 6, 0.3)); continue; } bubble(g, x, y, r * Math.min(1, q * 7), heal && i % 3 === 0 ? RAMP.grass : P); }
       if (p > 0.12 && p < 0.85) { const m = sin((p - 0.12) / 0.73 * Math.PI); for (let i = 0; i < (big ? 9 : 5); i++) { const a = (i / (big ? 8 : 4) - 0.5) * 3.6, r = (big ? 15 : 8) * (0.45 + fr(t * 4 + i * 0.31) * 0.85); dropShape(g, head + cos(a) * r * 0.6, sin(a) * r, (big ? 2.2 : 1.4) * m, a, P); } dot(g, head, 0, W * 0.9 * m, P[4], W * 1.2 * m); dot(g, head, 0, W * 0.5 * m, P[5], W * 0.75 * m); } // spritzt am Ziel auseinander
     }),
+    bubbles: (A, s, t, p) => along(A.ctx, s, L => { // Blubbstrahl: ein dichter Schwarm Blasen fliegt nach vorn und zerplatzt am Ende der Strecke, kein Wasserstrahl
+      const g = A.ctx, P = C(s.k), v = (s.def && s.def.glide) || 190, now = p * s.dur, W = s.w || 11, N = 52, OUT = 0.32, POP = 0.16, B = [];
+      for (let i = 0; i < N; i++) { // jede Blase: Start, Bahn, Größe; vorn die großen, hinten kleine Nachzügler
+        const k = i / N, a = now - k * OUT, big = i % 4 === 0, r = (big ? 4.6 + 1.8 * h1(i, s.seed) : 1.7 + 2.1 * h1(i, s.seed)) * (1 - k * 0.25); if (a <= 0) continue;
+        const side = ((i * 0.618) % 1 * 2 - 1) * Math.max(1, W - r * 0.6), end = L - (big ? 0 : 9 * h1(i, 5)), x = START * 0.6 + a * v * (0.94 + 0.06 * h1(i, 9)), q = cl(x / 34), y = side * ease(q) + sin(a * 13 + i * 1.7) * 1.5 * q;
+        B.push([x, y, r * (0.45 + 0.55 * cl(x / 26)), i, (x - end) / v, end]);
+      }
+      const fly = B.filter(b => b[4] <= 0), pop = B.filter(b => b[4] > 0 && b[4] < POP);
+      if (fly.length) { const x0 = Math.min(...fly.map(b => b[0])), x1 = Math.max(...fly.map(b => b[0])); glow(g, (x0 + x1) / 2, 0, (x1 - x0) / 2 + 9, P[2], 0.32, W * 1.7); }
+      for (const [x, y, r, i] of fly.sort((a, b) => a[2] - b[2])) { // dunkler Rand, durchsichtiger Bauch, heller Saum, Glanzbogen und Lichtpunkt
+        const w = r > 3 ? sin(t * 17 + i) * 0.07 : 0, rx = r * (1 + w), ry = r * (1 - w);
+        al(g, 0.42, () => dot(g, x, y, rx, P[i % 3 ? 2 : 3], ry)); ring(g, x, y, rx + 0.35, ry + 0.35, Math.max(0.8, r * 0.3), P[1]); ring(g, x, y, rx, ry, Math.max(0.5, r * 0.15), P[4]);
+        if (r > 2.2) { g.strokeStyle = P[3]; g.lineWidth = r * 0.16; g.beginPath(); g.arc(x, y, r * 0.68, 0.3, 1.5); g.stroke(); }
+        dot(g, x - r * 0.36, y - r * 0.4, Math.max(0.5, r * 0.24), P[5]); if (r > 3) dot(g, x - r * 0.02, y - r * 0.62, r * 0.11, P[5]);
+      }
+      for (const [, y, r, i, a, end] of pop) { const q = a / POP, R = r * (1.1 + q * 0.9); al(g, 1 - q, () => { ring(g, end, y, R, R, Math.max(0.3, r * 0.3 * (1 - q)), P[4]); if (r > 2.4) for (let j = 0; j < 5; j++) { const b = j / 5 * TAU + i; dot(g, end + cos(b) * R * 1.35, y + sin(b) * R * 1.35 + q * q * 3, r * 0.17, P[j % 2 ? 3 : 5]); } }); } // zerplatzt: Ring und Tröpfchen
+      if (now < OUT + 0.06) { const m = 1 - now / (OUT + 0.06); al(g, 0.8 * m, () => ring(g, START * 0.7, 0, 3 + 5 * (1 - m), 5 + 7 * (1 - m), 1.4 * m, P[4])); }
+    }),
     wave: (A, s, t, p) => { // Welle: Rücken, Stirn, rollender Schaumkamm, Gischt
       const g = A.ctx, P = C(s.k), L = Math.hypot(s.x2 - s.x, s.y2 - s.y), ux = s.ux, uy = s.uy, big = s.w > 26, H = big ? 40 : 23, D = big ? 24 : 15, up = Math.min(1, p / 0.16, (1 - p) / 0.14), cx = s.x + ux * L * p, cy = s.y + uy * L * p, w = s.w, N = 26;
       const base = (q, b = 0) => { const k = b - q * q * w * 0.24; return [cx - uy * w * q + ux * k, cy + ux * w * q + uy * k]; }, hgt = q => H * up * (1 - Math.pow(Math.abs(q), 3.2) * 0.5) * (1 + 0.09 * sin(q * 7 + t * 13) + 0.05 * sin(q * 17 - t * 9)), top = q => { const [x, y] = base(q, 5); return [x, y - hgt(q)]; };
