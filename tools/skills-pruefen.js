@@ -9,7 +9,7 @@ module.exports = { karte, TY, NAMEN };
 if (require.main !== module) return;
 
 // 1. Bäume
-const neu = Object.keys(SK.LIST).filter(k => /^(Fe|W[fg]|P[ef]|Ye|K[ef]|De|Me|Cf)$/.test(k)); ok(neu.length === 11, '11 neue Skills in der Liste, da sind ' + neu.length);
+const neu = Object.keys(SK.LIST).filter(k => /^(Fe|W[fg]|P[ef]|Ye|K[ef]|De|M[ef]|Cf)$/.test(k)); ok(neu.length === 12, '12 neue Skills in der Liste, da sind ' + neu.length);
 const zahl = {}; for (let s = 0; s < 3000; s++) {
   const seed = s * 7919 + 13, T0 = ST.build(seed), T = ST.build(seed, 1); let kn = 0;
   for (const t of TY) {
@@ -62,6 +62,12 @@ const team = (sk, i, m = 4) => { const s = kampf([...Array.from({ length: m }, (
   if (z) { b.x = z.x; b.y = z.y; b.st.root = b.st.stun = s.t + 3; const E = lauf(s, 1.02).filter(e => e.e === 'hit' && e.b === b); ok(E.length === 2 && b.st.burn, 'Brandfleck: alle 0,5 s ein Treffer und Brand, waren ' + E.length); }
   const q = paar({ Fe: 1 }, {}, { i: 0, hp: 900 }, { hp: 900 }), fm = SK.def({ ...B.SIG.fireMane }, 'fire', { sk: { Fe: 1 } }); q.s.launch(q.a, q.b, fm); let mx = 0, H = []; for (let i = 0; i < 110; i++) { q.b.x = q.a.x; q.b.y = q.a.y; q.s.step(0.05); H.push(...q.s.events.filter(e => e.e === 'hit' && e.b === q.b).map(() => q.s.t)); q.s.events.length = 0; mx = Math.max(mx, q.s.zones.filter(z => z.def.spur).length); } ok(mx > 0, 'Flammenspur: Boden brennt'); ok(H.length >= 18 && H.length <= 23, 'Flammenspur: 5 s mit Mähne und Spur etwa 20 Treffer, waren ' + H.length); ok(SK.def({ ...B.SIG.fireMane }, 'fire', { sk: {} }).mult === B.SIG.fireMane.mult && fm.mult === B.SIG.fireMane.mult, 'Flammenmähne bleibt gleich');
   lauf(q.s, 3.5); ok(!q.s.zones.some(z => z.def.spur), 'Flammenspur: nach 3 s aus'); ok(SK.def({ ...B.SIG.crows }, 'dark', { sk: { De: 1 } }).hunt, 'Krähenschwarm verfolgt');
+}
+{ // Wandelnde Festung
+  const EF = B.moveNamed('Eisenfestung'), auf = sk => { const q = paar(sk, {}, { i: 7, hp: 900, moves: [EF] }, { hp: 900 }), { s, a, b } = q; s.launch(a, b, a.def); for (let i = 0; i < 60 && !s.fortOn(a); i++) s.step(0.05); return q; };
+  const { s, a, b } = auf({ Mf: 1 }), alt = auf({}); ok(nah(s.bladeSpeed(a), 1.4) && nah(alt.s.bladeSpeed(alt.a), 0.5), 'Wandelnde Festung: 1,4-faches Tempo, ohne Skill halbes');
+  const zahl = q => { let n = 0; for (let i = 0; i < 41; i++) { q.b.x = q.a.x + 15; q.b.y = q.a.y; q.s.step(0.05); n += q.s.events.filter(e => e.e === 'hit' && e.b === q.b).length; q.s.events.length = 0; } return n; }, m = zahl({ s, a, b }), o = zahl(alt); ok(m - o === 4 || m - o === 5, 'Wandelnde Festung: rammt 2 s lang alle 0,5 s, waren ' + m + ', ohne Skill ' + o);
+  lauf(s, 4); s.events.length = 0; ok(!s.fortOn(a) && nah(s.bladeSpeed(a), 1), 'Wandelnde Festung: endet mit der Kuppel'); ok(B.atk(EF.k, EF.tier, EF.v).fort.slow === 0.5, 'Eisenfestung ohne Skill bleibt gleich');
 }
 // 4. Alle Skills eines Zweigs auf einmal, quer durch die Attacken: keine Fehler, kein endloser Kampf
 let t0 = Date.now(), lang = 0; for (let s = 0; s < 400; s++) { const R = ST.rng(s + 99), C = Array.from({ length: 8 }, (_, i) => { const q = Math.floor(R() * 11), sk = {}; for (const k in SK.LIST) if (SK.LIST[k].t === TY[q]) sk[k] = 1; sk.S5 = 2; return karte(q, i < 4 ? 'p' : 'e', { id: 'v' + s + i, sk, elite: i === 7 && s % 5 === 0 }); }); const q = B.simulate(C, ST.rng(s), { teams: true }); if (!q.done) ok(false, 'Kampf ' + s + ' endet nicht'); for (const f of q.slots) if (f && !isFinite(f.hp + f.x + f.y)) ok(false, 'Kampf ' + s + ': kaputte Werte'); lang = Math.max(lang, q.t); }
