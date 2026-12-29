@@ -1924,7 +1924,7 @@ const clDmgLast = (r, side) => { const L = (side === 'e' ? r?.lastDmg?.foes : r?
 function clDmgDraw() { clDmgFeld('p'); clDmgFeld('e'); }
 function clDmgFeld(side) {
   const el = $(side === 'e' ? 'clDmgE' : 'clDmgP'), s = cur, r = s?.cardlocke, live = clFightOn && !!arena && !arena.opts.idle;
-  const L = live ? clDmgLiveList(side).map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive })) : clFightOn ? [] : clDmgLast(r, side);
+  const L = live ? clDmgLiveList(side).map(({ f, d }) => ({ id: f.cid, n: f.name, d, ko: !f.alive && !f.carried })) : clFightOn ? [] : clDmgLast(r, side);
   const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
@@ -1968,7 +1968,8 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
     const hold = (f.item || '') + '|' + (f.berry || '') + (f.berry2 ? '|' + f.berry2 : ''); // Beere eingesammelt oder gegessen: Symbole am Porträt tauschen
     if (e.hold != null && e.hold !== hold) {
       const [i0, ...B0] = e.hold.split('|'), da = [f.berry, f.berry2].filter(Boolean), weg = B0.filter(k => { const i = da.indexOf(k); if (i >= 0) da.splice(i, 1); return k && i < 0; }); // da: neu eingesammelt, weg: gegessen
-      if (i0 && !f.item) weg.unshift(i0);
+      if (i0 && f.spent === i0) clLog((i0 === 'focus' ? 'Das Fokusband rettet ' + f.name : 'Die Luxusbombe von ' + f.name + ' explodiert') + '. Das Item ist verbraucht.', 'gain');
+      else if (i0 && !f.item) weg.unshift(i0);
       for (const k of weg) clLog('🫐 ' + f.name + ' isst ' + CL.ITEMS[k].n + '.', 'gain');
       for (const k of da) clLog('🫐 ' + f.name + ' sammelt ' + CL.ITEMS[k].n + ' ein.', 'gain');
       e.pfr.querySelectorAll('.itemBadge').forEach(x => x.remove()); e.pfr.insertAdjacentHTML('beforeend', clItemBadge(f) + clBerryBadge(f) + clZweiBadge(f));
@@ -1985,7 +1986,7 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
       const v = (f.alive && nx < Infinity ? Math.max(0, Math.min(1, 1 - (nx - t) / (e.dur[i] || m.cd || 1))) : 0).toFixed(3); if (e.cv[i] !== v) e.ch[i].style.transform = 'scaleX(' + (e.cv[i] = v) + ')'; // strecken statt Breite ändern: kein neues Layout je Bild
       e.nx[i] = nx;
     });
-    if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (nuz ? '💀' : 'K.O.') + '</span>'); }
+    if (!f.alive && !e.dead) { e.dead = true; e.root.classList.add('dead'); e.pfr.insertAdjacentHTML('beforeend', '<span class="ko">' + (f.carried ? 'BANK' : nuz ? '💀' : 'K.O.') + '</span>'); }
   }
 }
 
@@ -2136,7 +2137,7 @@ function clDmgLiveHtml(P, side) {
   const L = clDmgLiveList(side), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
   return '<div class="dmgLive"><h3>' + clDmgTitel(side) + ' <span class="liveDot" aria-hidden="true"></span></h3><p class="muted" style="text-align:center">Laufender Kampf · gesamt <span data-ldsum>' + sum.toLocaleString('de-DE') + '</span></p>' +
     L.map(({ f, d }, i) => { const c = P[f.cid] || { name: f.name };
-      return '<div class="dmgRow' + clDmgCls(side) + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : ' K.O.') + '</span>' +
+      return '<div class="dmgRow' + clDmgCls(side) + (f.alive ? '' : ' out') + '" data-ld="' + i + '">' + clImg(c, false, true) + '<div class="g"><div><b>' + esc(c.name) + '</b><span class="muted" data-ldko>' + (f.alive ? '' : f.carried ? ' Bank' : ' K.O.') + '</span>' +
         '<b class="n" data-ldn>' + d.toLocaleString('de-DE') + '</b></div><i data-ldw style="width:' + Math.round(d / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
 }
 function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Reihenfolge, Fenster neu zeichnen
@@ -2145,13 +2146,13 @@ function clDmgLiveTick() { // Zahlen und Balken nachziehen; ändert sich die Rei
   const mx = Math.max(1, ...L.map(x => x.d)); el.querySelector('[data-ldsum]').textContent = L.reduce((a, x) => a + x.d, 0).toLocaleString('de-DE');
   L.forEach(({ f, d }, i) => { const row = el.querySelector('[data-ld="' + i + '"]'); if (!row) return;
     row.querySelector('[data-ldn]').textContent = d.toLocaleString('de-DE'); row.querySelector('[data-ldw]').style.width = Math.round(d / mx * 100) + '%';
-    if (!f.alive && !row.classList.contains('out')) { row.classList.add('out'); row.querySelector('[data-ldko]').textContent = ' K.O.'; } });
+    if (!f.alive && !row.classList.contains('out')) { row.classList.add('out'); row.querySelector('[data-ldko]').textContent = f.carried ? ' Bank' : ' K.O.'; } });
 }
 // Kämpfer einer Karte im laufenden Kampf (Team über das Porträt, Pokéball-Karte im Arenakampf über die Karten-ID)
 const clLiveOf = (m, j, bank) => !clFightOn ? null : !bank ? clFightMap.get(j) : (arena?.sim?.slots || []).find(f => f && f.team === 'p' && f.cid === m.id && !f.hud) || null;
 // Item oder Beere in den Karteninfos. Außerhalb des Kampfs antippen: an ein anderes Pokémon geben (clSheet.give), hat es schon eins, tauschen beide
 const clItemLine = (r, slot, k, f) => { if (!k || !CL.ITEMS[k]) return ''; const los = !clFightOn && CL.canMove(r) && r.team.length + (r.bank || []).length > 1, t = los ? 'button' : 'div';
-  return '<' + t + (los ? ' data-give="' + slot + '"' : '') + ' class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + (slot !== 'item' ? ' <span class="muted">(einmalig)</span>' : '') + '<br><span class="muted">' + clItD(k, f) + '</span></span>' + (los ? '<i class="itGo" aria-hidden="true">' + CL_SWAP + '</i>' : '') + '</' + t + '>'; };
+  return '<' + t + (los ? ' data-give="' + slot + '"' : '') + ' class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b>' + (slot !== 'item' || CL.ITEMS[k].weg ? ' <span class="muted">(einmalig)</span>' : '') + '<br><span class="muted">' + clItD(k, f) + '</span></span>' + (los ? '<i class="itGo" aria-hidden="true">' + CL_SWAP + '</i>' : '') + '</' + t + '>'; };
 const clShIdx = r => clSheet.k === 'bcard' ? -1 - clSheet.j : clSheet.k === 'duel' && clSheet.j >= r.team.length ? r.team.length - 1 - clSheet.j : clSheet.j; // Karte im Info-Fenster als Index: Team 0, 1, … oder Pokéball −1, −2, …
 function clShGive(s, r, P) {
   const slot = clSheet.give, j0 = clShIdx(r), m = CL.at(r, j0), k = m?.[slot]; if (clFightOn || !k || !CL.ITEMS[k]) return null;
@@ -2702,10 +2703,10 @@ const EV_FX = { delion: ['arena', '#ffd98a'], fusion: ['clash', '#ffffff'], cham
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_FELD = { dice: ['diced', 'Keine Attacke trifft mehrmals.'], scope: ['weit', 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.'], wide: ['gross', 'Keine Attacke ist eine Fläche oder Zone.'], glass: ['fokus', 'Keine Attacke ist ein Strahl.'] }; // Feld an der Attacke, wenn das Item wirkt, und der Grund, wenn nicht
-const clNutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k][0]] || x.def.metronome) : true); // Evolith, Gezinkter Würfel, Fernglas, Großlinse, Brennglas: bringt das Item diesem Pokémon etwas?
-const clItD = (k, f) => esc(CL.ITEMS[k].d) + (clNutzt(k, f) ? '' : '. <b>Wirkt gerade nicht:</b> ' + (k === 'evolith' ? 'Es kann sich nicht weiterentwickeln.' : IT_FELD[k][1]));
-const IT_SHORT = { wide: 'Flächen und Zonen sind 20 % größer', glass: 'Strahlen: +50 % Schaden, 20 % breiter, laden doppelt so lange', choice: '+40 % Schaden, aber nur die erste Attacke', dice: '2 Treffer mehr bei Mehrfach-Attacken', evolith: '+25 % KP, wenn es sich noch entwickeln kann', vest: '−25 % Schaden durch Geschosse und Strahlen', shell: 'Heilt 5 % des verursachten Schadens', doll: 'Setzt unter 30 % KP eine Puppe vor sich', armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: '+1 Erfahrung je K.o.', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern, bei Flächen 25 %', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
-const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) ? ' <em>einmalig</em>' : '');
+const clNutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : k === 'valor' ? !Battle.isRegel(f) : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k][0]] || x.def.metronome) : true); // Evolith, Reif der Tapferkeit, Gezinkter Würfel, Fernglas, Großlinse, Brennglas: bringt das Item diesem Pokémon etwas?
+const clItD = (k, f) => esc(CL.ITEMS[k].d) + (clNutzt(k, f) ? '' : '. <b>Wirkt gerade nicht:</b> ' + (k === 'evolith' ? 'Es kann sich nicht weiterentwickeln.' : k === 'valor' ? 'Der Träger ist selbst ex, GX oder V.' : IT_FELD[k][1]));
+const IT_SHORT = { valor: '+30 % Schaden gegen ex, GX und V', luxbomb: 'Explodiert beim ersten Nahkampftreffer', stretcher: 'Bringt es bei 10 % KP auf die Bank', wide: 'Flächen und Zonen sind 20 % größer', glass: 'Strahlen: +50 % Schaden, 20 % breiter, laden doppelt so lange', choice: '+40 % Schaden, aber nur die erste Attacke', dice: '2 Treffer mehr bei Mehrfach-Attacken', evolith: '+25 % KP, wenn es sich noch entwickeln kann', vest: '−25 % Schaden durch Geschosse und Strahlen', shell: 'Heilt 5 % des verursachten Schadens', doll: 'Setzt unter 30 % KP eine Puppe vor sich', armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 25 % bei wenig KP', sitrus: 'Heilt 40 % unter halben KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: 'Schild unter halben KP', liechi: '+30 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: '+1 Erfahrung je K.o.', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern, bei Flächen 25 %', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
+const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) || CL.ITEMS[k].weg ? ' <em>einmalig</em>' : '');
 const clEvCard = (path, type) => '<img alt="" data-evart="' + type + '" src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
 function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während des Events gleich
   const L = EV_CARDS[type] || []; if (!L.length) return ClArt.eventArt(type);
@@ -2907,13 +2908,25 @@ function clJackpot(s, r, P, e, pic) {
     back: () => { if (!X.classList.contains('jpOn')) return; X.classList.remove('elOn', 'jpOn'); const x = pop.querySelector('.evx'); if (x && !pop.hidden) clEvFx(x); }, end: fertig });
 }
 $('clJp').onclick = () => { if (Date.now() < clSlotBis - Jackpot.ms + 900) return; Jackpot.stop(); }; // Tippen überspringt, aber nicht versehentlich sofort
+// „Glücksspielsucht“: ein Pokémon für Spins abgeben. clSucht = {e: Event, id: gewähltes Pokémon oder null}
+let clSucht = null;
+const clSpins = n => n + (n === 1 ? ' Spin' : ' Spins');
+const clSuchtBtn = r => CL.suchtOk(r) ? '<button id="clSucht" class="slSu">Glücksspielsucht<small>(ein Pokémon für Spins abgeben)</small></button>' : '';
+function clSuchtScene(s, r, P) {
+  const idx = clSucht.id ? CL.idxOf(r, clSucht.id) : null, m = idx == null ? null : CL.at(r, idx), c = m && P[m.id];
+  if (!c) return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + clSlotMachine(s, r, P, { ...r.event, card: null }, false).html + '</div></div>', 'Glücksspielsucht', 'Welches Pokémon gibst du ab?', 'Es ist für immer weg. Je seltener, desto mehr Spins.', clEvTeam(s, 'data-sucht', null, x => clSpins(CL.suchtN(P[x.id]))) + clEvBtns('<button id="clSuchtNo">Zurück</button>'));
+  const n = CL.suchtN(c), I = [m.item, m.berry].filter(k => k && CL.ITEMS[k]).map(k => esc(CL.ITEMS[k].n));
+  return clEvScene('slot', '#ff4f9a', clEvFig(clImg(c, m.shiny, false, m.animatic)), 'Glücksspielsucht', esc(c.name) + ' für ' + clSpins(n) + ' abgeben?', esc(c.name) + ' (Level ' + m.level + ') ist danach für immer weg.' + (I.length ? ' Du bestimmst gleich, wer ' + I.join(' und ') + ' bekommt.' : ''),
+    '<button class="pri" data-suchtgo="' + idx + '">Für ' + clSpins(n) + ' abgeben</button>' + clEvBtns('<button id="clSucht">Anderes Pokémon</button>', '<button id="clSuchtNo">Doch nicht</button>'));
+}
 function clSlotScene(s, r, P, e) {
+  if (clSucht?.e === e && !KI.an && CL.suchtOk(r)) return clSuchtScene(s, r, P);
   const N = CL.slotN(r), left = N - (e.n || 0), idx = e.card ? CL.idxOf(r, e.card) : null; if (e.card && idx == null) { e.card = null; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2, sp = e.spin, now = !!sp && !e.spinShown && !still, info = '<button id="clSlotInfo">Symbole</button>', quit = '<button id="clNo">Aufhören</button>';
-  const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + '</span>';
+  const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N > 10 ? Math.min(10, left) : N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + (left > 10 ? '<em>+' + (left - 10) + '</em>' : '') + '</span>', plus = e.plus && ['+' + clSpins(e.plus.n) + '!', esc(P[e.plus.id]?.name || '') + ' ist weg.'];
   if (e.wahl || !e.card && !sp) { // Karte wählen
     const M = clSlotMachine(s, r, P, { ...e, spin: null, g: e.spin?.g || e.g }, false);
-    return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + M.html + '</div></div>', 'Glücksautomat', 'Welche Karte steckst du hinein?', left < N ? '' : 'Bis zu ' + N + '-mal drehen. 3 gleiche in der Mitte wirken auf die Karte.', (left < N ? '<p class="evSub slLeft">Noch ' + left + (left === 1 ? ' Drehung' : ' Drehungen') + ' ' + lamps + '</p>' : '') + clEvTeam(s, 'data-slot') + clEvBtns(info, quit));
+    return clEvScene('slot', '#ff4f9a', '<div class="slM slim">' + M.html + '</div></div>', 'Glücksautomat', 'Welche Karte steckst du hinein?', plus ? plus.join(' ') : left < N ? '' : 'Bis zu ' + N + '-mal drehen. 3 gleiche in der Mitte wirken auf die Karte.', (left < N ? '<p class="evSub slLeft">Noch ' + left + (left === 1 ? ' Drehung' : ' Drehungen') + ' ' + lamps + '</p>' : '') + clEvTeam(s, 'data-slot') + clEvBtns(info, quit) + clSuchtBtn(r));
   }
   const M = clSlotMachine(s, r, P, e, now), w = sp?.win, m = e.card ? CL.at(r, idx) : null, o = sp?.old, oc = o && P[o.id], c = m && P[m.id], pic = (x, y) => clImg({ ...x, img: Bilder.gross(x.img) }, y.shiny, false, y.animatic), f = m && clFighter(s, m);
   if (e.tm && !now && clMvVglOn('slotrepl', m)) return clMvVglScene(s, m, e.tm);
@@ -2922,8 +2935,8 @@ function clSlotScene(s, r, P, e) {
     e.spinShown = true; save(); clSlotBis = now ? Date.now() + (M.D + 0.3) * 1000 + (win ? Jackpot.ms + 60 : 0) : 0;
     if (win) { const ms = Math.max(0, M.D * 1000); setTimeout(() => { Jackpot.warm(); EvFx.warm(clJpFx(sp)[0]); }, 60); clearTimeout(clJpT); clJpT = setTimeout(() => clJackpot(s, r, P, e, pic), ms); }
   }
-  const rip = w === 'rip', card = rip && !win ? '<div class="slC rip"><div class="hl">' + pic(oc, o) + '</div><div class="hr">' + pic(oc, o) + '</div></div>' : '<div class="slC"><div>' + (win ? pic(oc, o) : pic(c, m)) + '</div></div>';
-  const res = { rip: ['Zerrissen!', esc(oc?.name || '') + ' ist weg.'], swap: ['Getauscht!', esc(c?.name || '') + ' gehört jetzt dir.'], tm: [e.tm ? 'Neue Attacke!' : sp?.nope ? 'Nicht gelernt' : 'Gelernt!', sp?.move ? esc(clMvName(sp.move)) + ' (' + esc(KEY_DE[sp.move.k] || sp.move.k) + ' ' + '★'.repeat(sp.move.tier) + ')' : ''], shiny: ['Schillernd!', 'Greift ab jetzt schneller an.'], up2: ['+2 Level!', 'Jetzt Level ' + m?.level + '.'], hp: ['+10 KP!', 'Jetzt ' + f?.maxHp + ' KP.'], dmg: ['+5 Schaden!', 'Jetzt ' + (f ? Math.round(f.dmg / Battle.DMG_SCALE) : '') + ' Schaden.'],
+  const rip = w === 'rip', card = rip && !win ? '<div class="slC rip"><div class="hl">' + pic(oc, o) + '</div><div class="hr">' + pic(oc, o) + '</div></div>' : '<div class="slC"><div>' + (win ? pic(oc, o) : c ? pic(c, m) : '') + '</div></div>';
+  const res = plus || { rip: ['Zerrissen!', esc(oc?.name || '') + ' ist weg.'], swap: ['Getauscht!', esc(c?.name || '') + ' gehört jetzt dir.'], tm: [e.tm ? 'Neue Attacke!' : sp?.nope ? 'Nicht gelernt' : 'Gelernt!', sp?.move ? esc(clMvName(sp.move)) + ' (' + esc(KEY_DE[sp.move.k] || sp.move.k) + ' ' + '★'.repeat(sp.move.tier) + ')' : ''], shiny: ['Schillernd!', 'Greift ab jetzt schneller an.'], up2: ['+2 Level!', 'Jetzt Level ' + m?.level + '.'], hp: ['+10 KP!', 'Jetzt ' + f?.maxHp + ' KP.'], dmg: ['+5 Schaden!', 'Jetzt ' + (f ? Math.round(f.dmg / Battle.DMG_SCALE) : '') + ' Schaden.'],
     item: sp ? [esc(CL.ITEMS[sp.item]?.n || 'Item') + '!', sp.nope ? 'Liegen gelassen.' : clItShort(sp.item)] : [], pack: ['Booster!', CL.offerN(r) + ' Karten, eine ist deine.'], energy: [esc(TYP_W[sp?.en] || '') + '-Energie!', 'Schaltet einen Skill frei.'], tree: ['2 Skills!', sp ? clTreeTyp(sp) : ''], gold: ['Premium!', CL.PREMIUM.lila * 100 + ' % Lila, ' + CL.goldP(cur?.cardlocke) * 100 + ' % Legendär'] }[w] || (sp ? ['Leider nichts', left ? 'Versuch es noch mal.' : 'Das war die letzte Drehung.'] : ['Zieh den Hebel!', '3 gleiche in der Mitte wirken auf diese Karte.']);
   const who = win || m && !rip ? '<p class="slWho"><b>' + esc((win ? oc : c).name) + '</b><span>Level ' + (win ? o : m).level + '</span></p>' : '';
   const hero = '<div class="slM' + (now ? ' run' : '') + (w ? ' hit h-' + w : '') + '" style="--D:' + M.D + 's">' + M.html + '<div class="slPan"><div class="slSlot">' + card + '</div><div class="slDis">' + who + '<div class="slRes ' + (w || (sp ? 'nix' : '')) + (now ? ' late' : '') + '">' + (win ? '' : '<b>' + res[0] + '</b><span>' + res[1] + '</span>') + '</div>' + lamps + '</div></div></div></div>';
@@ -2934,7 +2947,8 @@ function clSlotScene(s, r, P, e) {
     : !wieder ? '<button class="pri" id="clNext">Weiter</button>'
     : e.card ? '<button class="pri" data-lever="1">Hebel ziehen</button>' + clEvBtns('<button id="clSlotCard">Andere Karte</button>', info, quit)
     : '<button class="pri" id="clSlotCard">Andere Karte einstecken</button>' + clEvBtns(info, quit);
-  return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"');
+  const sucht = now || !e.tm && !e.ask ? clSuchtBtn(r) : '';
+  return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + sucht + '</div>').replace('class="evx"', 'class="evx slx"');
 }
 // Glücksrad (v456): Karte wählen, sie kommt in die Nabe, dann drehen (Knopf oder Wisch). Zeichnung, Winkel und Bewegung: rad.js
 const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
@@ -3100,6 +3114,7 @@ function clStartFight() {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else clLog(txt, 'ko');
     },
+    onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
     ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
   });
@@ -3140,12 +3155,12 @@ function clFightEnd(s, sm) {
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten
   if (r.trainer === 'flo') for (const f of mine) if (f.ate && CL.isMunchlax(f)) { const n = [...r.team, ...(r.bank || [])].find(m => m.id === f.cid)?.fed || 0; if (n < CL.FLO_FED) clLog('🫐 ' + f.name + ' hat ' + n + ' von ' + CL.FLO_FED + ' Beeren gegessen.', 'gain'); }
-  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive })).sort((a, b) => b.d - a.d);
+  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive && !f.carried })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden, geheilte KP
   halleZaehlen(s, r.lastDmg.list);
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRocket(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
@@ -3156,7 +3171,7 @@ function clFightEnd(s, sm) {
   }
   if (r.rival) { // Rivalenkampf: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), t = CL.rivalOf(r.rival.tr), tk = CL.RIVAL_TALK[r.rival.tr], el = CL.eliteOf(r);
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterRival(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
@@ -3169,7 +3184,7 @@ function clFightEnd(s, sm) {
   }
   if (sm.winTeam === 'p') {
     const kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
-    const lost = mine.filter(f => !f.alive).map(f => f.cid);
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     halleTot(s, lost, stage, geg);
     const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
@@ -3203,7 +3218,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (clPackT && Date.now() - clPackT < clPackMs && $('clPop').querySelector('.pk') && !b?.dataset.now && (!b || b.dataset.pick != null)) { clPackT = 0; return clRender(); } // Tippen überspringt das Öffnen des Boosters
   if (!b || !s) return;
   const P = clPoolMap(s), d = b.dataset, lv0 = r ? CL.levelsOf(r) : null;
-  clRel = clMvAsk = null; clMsg = null; // jede Aktion ersetzt die alte Meldung
+  clRel = clMvAsk = clSucht = null; clMsg = null; // jede Aktion ersetzt die alte Meldung
   if (b.id === 'clMvBack') return clRender();
   const weg = ['tmrepl', 'repl', 'slotrepl', 'lrn'].find(k => d[k] === '0' || d[k] === '1');
   if (weg && !d.now) { clMvAsk = { a: weg, i: +d[weg] }; return clRender(); } // Attacke geht verloren: erst vergleichen; die KI und „Attacke ersetzen“ tragen data-now
@@ -3266,7 +3281,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (r.event?.type === 'wheel' && !r.event.spin && (d.wheel != null || d.dreh || b.id === 'clRadCard')) { // Glücksrad: Karte wählen, dann drehen
     if (d.dreh) clRadStart(s, r); else { r.event.card = d.wheel != null ? CL.at(r, +d.wheel)?.id || null : null; Rad.los(); }
   } else if (b.id === 'clSlotInfo') { clSheet = null; clSheetToggle('slot', 0); return; }
-  else if (r.event?.type === 'slot' && (d.lever || d.slot != null || d.slotrepl != null || d.swap != null || b.id === 'clSlotPack' || b.id === 'clSlotCard')) { // Glücksautomat
+  else if (r.event?.type === 'slot' && (b.id === 'clSucht' || b.id === 'clSuchtNo' || d.sucht != null || d.suchtgo != null)) { // Glücksspielsucht: Pokémon für Spins
+    if (Date.now() < clSlotBis) return;
+    if (d.suchtgo != null) CL.slotSucht(r, +d.suchtgo, P);
+    else if (b.id !== 'clSuchtNo') { clSucht = { e: r.event, id: d.sucht != null ? CL.at(r, +d.sucht)?.id || null : null }; return clRender(); }
+  } else if (r.event?.type === 'slot' && (d.lever || d.slot != null || d.slotrepl != null || d.swap != null || b.id === 'clSlotPack' || b.id === 'clSlotCard')) { // Glücksautomat
     if (Date.now() < clSlotBis) return;
     if (d.lever) { if (!CL.spinSlot(r, clRanked, P, Math.random)) return; }
     else if (b.id === 'clSlotPack') { if (!CL.slotPack(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean)))) return; }
