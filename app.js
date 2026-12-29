@@ -2488,29 +2488,43 @@ function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
 // Legendäre (Goldrahmen, legendäre Pokémon ab gelbem Rahmen) und Animatic bleiben erst verdeckt liegen und drehen sich danach einzeln mit eigenem Auftritt um
-const PACK_SP0 = 1.8, PACK_SP = 1.45; // s: Beginn und Dauer je Auftritt
+// Lila Karten (ohne eigenen Auftritt) drehen sich nur langsamer um und leuchten dabei leicht. Goldkarten: großer Auftritt in der Mitte (Risse, Gold, Explosion, keine Drehung), Goldkarten mit Animatic behalten den Animatic-Auftritt
+const PACK_SP0 = 1.8, PACK_SP = 1.45, PACK_GOLD = 3.1, PACK_LILA = 1.15; // s: Beginn und Dauer je Auftritt, Goldkarten; so viel länger brauchen lila Karten
 const clPackLeg = c => { const t = c ? CL.rarTier(c.rarEn || c.rarity) : 0; return t >= 5 || t >= 3 && !!Orden.legendOf(c.en); }; // graue, grüne und blaue Karten nie
-const clPackSp = (r, P) => r.offer.map((o, i) => ({ i, leg: clPackLeg(P[o.id]), ani: !!o.ani })).filter(x => x.leg || x.ani).sort((a, b) => a.ani - b.ani || a.i - b.i); // Animatic zuletzt
+const clPackSp = (r, P) => { // Reihenfolge: legendäre Pokémon, Goldkarten, Animatic. t, d: Beginn und Dauer in s; sp.end: Ende von allem
+  const tier = o => { const c = P[o.id]; return c ? CL.rarTier(c.rarEn || c.rarity) : 0; }, sp = r.offer.map((o, i) => ({ i, leg: clPackLeg(P[o.id]), ani: !!o.ani, gold: tier(o) >= 5 && !o.ani })).filter(x => x.leg || x.ani).sort((a, b) => a.ani - b.ani || a.gold - b.gold || a.i - b.i);
+  const extra = r.offer.some((o, i) => tier(o) === 4 && !sp.some(x => x.i === i)) ? PACK_LILA : 0; let t = sp.t0 = PACK_SP0 + extra;
+  for (const x of sp) { x.t = t; t += x.d = x.gold ? PACK_GOLD : PACK_SP; }
+  sp.end = sp.length ? t + .15 : PACK_MS / 1000 + extra; return sp;
+};
 function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem neuen Angebot, sobald das Pop-up wirklich zu sehen ist
   const key = r.stage + ':' + (r.rerolls || 0) + ':' + r.offer.map(o => o.id).join();
   if (r.pack !== key) {
     if (clPopHold > Date.now()) return false;
-    const n = clPackSp(r, clPoolMap(s)).length, ms = clPackMs = n ? (PACK_SP0 + n * PACK_SP + .15) * 1000 : PACK_MS;
+    const ms = clPackMs = clPackSp(r, clPoolMap(s)).end * 1000;
     r.pack = key; clPackT = clPackNo || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2 ? 0 : Date.now(); clPackNo = false; save();
-    if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= ms) { k.querySelectorAll('.pkP,.pkBk,.pkD,.fx').forEach(x => x.remove()); k.querySelectorAll('.pkC,.pkF').forEach(x => { x.style.animation = 'none'; }); k.className = ''; k.parentElement.classList.remove('op'); } }, ms + 40); // fertig: Tüte, Rückseiten und Effekte weg
+    if (clPackT) setTimeout(() => { const k = $('clPop').querySelector('.pk'); if (k && Date.now() - clPackT >= ms) { k.querySelectorAll('.pkP,.pkBk,.pkD,.fx').forEach(x => x.remove()); k.querySelectorAll('.pkC,.pkF').forEach(x => { x.style.animation = 'none'; }); k.className = ''; k.style.animation = 'none'; k.parentElement.classList.remove('op'); } }, ms + 40); // fertig: Tüte, Rückseiten und Effekte weg
   }
   return !!clPackT && Date.now() - clPackT < clPackMs;
 }
 const clPackBits = n => Array.from({ length: n }, (_, i) => '<b style="--a:' + Math.round(i * 360 / n + (i * 37 % 17) - 8) + 'deg;--d:' + (62 + i * 29 % 48) + 'px;--z:' + (7 + i * 5 % 7) + 'px;--h:' + i * 360 / n + '"></b>').join('');
+// Goldkarte: Risse auf der Rückseite, Blitze um die Karte (jeder Strich doppelt: g = breiter Schein darunter)
+const PACK_RISS = '<svg viewBox="0 0 100 140" preserveAspectRatio="none"><g><path pathLength="1" d="M50 70L41 58 45 47 31 36 27 21 14 12 9 0"/><path pathLength="1" d="M50 70L62 61 60 46 74 37 78 20 92 9"/><path pathLength="1" d="M50 70L38 77 34 92 19 99 13 116 0 124"/><path pathLength="1" d="M50 70L59 82 57 97 71 108 73 126 84 140"/><path pathLength="1" d="M41 58L24 60 12 52 0 55M62 61L80 65 100 57"/><path pathLength="1" d="M57 97L45 111 48 127 40 140M71 108L88 104 100 111"/></g><path pathLength="1" d="M50 70L41 58 45 47 31 36 27 21 14 12 9 0"/><path pathLength="1" d="M50 70L62 61 60 46 74 37 78 20 92 9"/><path pathLength="1" d="M50 70L38 77 34 92 19 99 13 116 0 124"/><path pathLength="1" d="M50 70L59 82 57 97 71 108 73 126 84 140"/><path pathLength="1" d="M41 58L24 60 12 52 0 55M62 61L80 65 100 57"/><path pathLength="1" d="M57 97L45 111 48 127 40 140M71 108L88 104 100 111"/></svg>',
+  PACK_BLITZ = '<svg viewBox="-100 -100 200 200"><g><path d="M-30-38L-52-50-44-60-72-74-64-82-90-98"/><path d="M34-30L54-46 50-56 78-64 74-76 98-84"/><path d="M-34 32L-56 40-52 54-78 62-74 76-96 88"/><path d="M30 38L48 56 58 50 66 76 78 72 88 97"/></g><path d="M-30-38L-52-50-44-60-72-74-64-82-90-98"/><path d="M34-30L54-46 50-56 78-64 74-76 98-84"/><path d="M-34 32L-56 40-52 54-78 62-74 76-96 88"/><path d="M30 38L48 56 58 50 66 76 78 72 88 97"/></svg>';
+function clPackGold(pos, x, n, h, back) { // --s0: so groß wird die Karte in der Mitte (flache Bildschirme: höchstens 1,25)
+  return '<span class="pkC sp gd" style="' + pos + ';--t:' + x.t.toFixed(2) + 's;--D:' + x.d + 's;--c:#ffcf3f;--s0:' + (n > 3 ? 2.1 : n > 2 ? 1.75 : 1.3) + '"><span class="fx fxR"></span><span class="fx fxI">' + clPackBits(20) + '</span><span class="fx fxZ">' + PACK_BLITZ + '</span>' +
+    '<span class="pkF">' + h + '<span class="fx fxS"></span>' + back + '<span class="fx fxC">' + PACK_RISS + '</span><span class="fx fxG"></span></span><span class="fx fxX"></span><span class="fx fxW"></span><span class="fx fxW w2"></span><span class="fx fxP">' + clPackBits(34) + '</span></span>';
+}
 function clPackCard(op, i, c, h, sp, n) {
   if (!op) return h;
-  const k = sp.findIndex(x => x.i === i), x = sp[k], pos = '--i:' + i + ';--x:' + ((n - 1) / 2 - i) * 108 + '%', back = ClArt.cardBack();
-  if (!x) return '<span class="pkC' + (CL.rarTier(c.rarEn || c.rarity) >= 4 ? ' hot' : '') + '" style="' + pos + '">' + h + back + '</span>';
+  const x = sp.find(x => x.i === i), pos = '--i:' + i + ';--x:' + ((n - 1) / 2 - i) * 108 + '%', back = ClArt.cardBack();
+  if (!x) return '<span class="pkC' + (CL.rarTier(c.rarEn || c.rarity) === 4 ? ' lila' : '') + '" style="' + pos + '">' + h + back + '</span>';
+  if (x.gold) return clPackGold(pos, x, n, h, back);
   const gold = CL.rarTier(c.rarEn || c.rarity) >= 5, col = gold ? '#ffcf3f' : Battle.COL[Battle.TYPE_KEY[c.type]] || '#ffcf3f'; // Goldkarten golden, sonst in der Farbe des Typs
-  return '<span class="pkC sp' + (x.leg ? ' leg' : '') + (x.ani ? ' ani' : '') + '" style="' + pos + ';--t:' + (PACK_SP0 + k * PACK_SP).toFixed(2) + 's;--c:' + col + '"><span class="fx fxR"></span>' + (x.leg ? '<span class="fx fxB"></span>' : '') +
+  return '<span class="pkC sp' + (x.leg ? ' leg' : '') + (x.ani ? ' ani' : '') + '" style="' + pos + ';--t:' + x.t.toFixed(2) + 's;--c:' + col + '"><span class="fx fxR"></span>' + (x.leg ? '<span class="fx fxB"></span>' : '') +
     '<span class="pkF">' + h + (x.leg ? '<span class="fx fxS"></span>' : '') + back + '</span><span class="fx fxW"></span>' + (x.leg && x.ani ? '<span class="fx fxW w2"></span>' : '') + '<span class="fx fxP">' + clPackBits(x.ani ? 18 : 14) + '</span></span>';
 }
-const clPackHtml = (sp, only, box) => (sp.length ? '<div class="pkD" style="--n:' + (sp.length * PACK_SP).toFixed(2) + 's"></div>' : '') + '<div class="pkP' + (only === 'glow' || only === 'gold' ? ' glow' : '') + '" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop(only === 'gold') + '</div><div class="pkB">' + ClArt.packBody(!!only && only !== 'glow' && !box, only === 'gold') + '</div></div>';
+const clPackHtml = (sp, only, box) => (sp.length ? '<div class="pkD" style="--n:' + (sp.end - .15 - sp.t0).toFixed(2) + 's;--d0:' + (sp.t0 - .15).toFixed(2) + 's"></div>' : '') + '<div class="pkP' + (only === 'glow' || only === 'gold' ? ' glow' : '') + '" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop(only === 'gold') + '</div><div class="pkB">' + ClArt.packBody(!!only && only !== 'glow' && !box, only === 'gold') + '</div></div>';
 // Auswahl-Liste: erst das Team, danach die Pokémon im Pokéball (Index −1, −2, …); teamOnly z. B. beim Abgeben fürs volle Team
 function clTeamList(s, attr, filter, teamOnly) {
   const P = clPoolMap(s), r = s.cardlocke;
@@ -2649,7 +2663,7 @@ function clRender() {
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all, op = clPackOpen(s, r), sp = op ? clPackSp(r, P) : [];
-      p = '<div class="ev pick' + (op ? ' op" style="--te:' + (clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3' + (r.only ? ' class="only"' : '') + '>' + (r.only ? r.only === 'glow' ? 'Dein Team schillert!' : r.only === 'gold' ? 'Premium-Booster!' : (r.box ? 'Booster' : 'Resealed') + ': nur ' + esc(TYPE_DE[r.only] || r.only) + '!' : all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.' + (!st && r.team.length && CL.newLevel(r) > 1 ? ' Neue Karten starten auf Level ' + CL.newLevel(r) + '.' : '')) + '</p>' + (op ? '<div class="pk">' : '') + '<div class="clCards' + (r.offer.length < 3 ? ' wenig" style="--n:' + r.offer.length : r.offer.length > 3 ? ' vier' : '') + '">' +
+      p = '<div class="ev pick' + (op ? ' op" style="--te:' + (clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3' + (r.only ? ' class="only"' : '') + '>' + (r.only ? r.only === 'glow' ? 'Dein Team schillert!' : r.only === 'gold' ? 'Premium-Booster!' : (r.box ? 'Booster' : 'Resealed') + ': nur ' + esc(TYPE_DE[r.only] || r.only) + '!' : all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.' + (!st && r.team.length && CL.newLevel(r) > 1 ? ' Neue Karten starten auf Level ' + CL.newLevel(r) + '.' : '')) + '</p>' + (op ? '<div class="pk"' + (sp.some(x => x.gold) ? ' style="animation:' + sp.filter(x => x.gold).map(x => 'pkBeben .55s ' + (x.t + x.d * .6).toFixed(2) + 's linear').join() + '"' : '') + '>' : '') + '<div class="clCards' + (r.offer.length < 3 ? ' wenig" style="--n:' + r.offer.length : r.offer.length > 3 ? ' vier' : '') + '">' +
         r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(P[o.id], clOfferF(s, r, o), 'data-pick="' + i + '"', (v => v.tausch ? 'Upgrade' : v.up && v.slot >= 0 ? 'Level-Up' : '')(CL.previewPick(r, o)) ||([...r.team, ...(r.bank || [])].some(m => CL.gleicheKarte(m.id, o.id)) ? '' : [...r.team, ...(r.bank || [])].some(m => Legende.partner(m.id, o.id)) ? 'Fusion' : ''), o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''), sp, r.offer.length)).join('') + '</div>' + (op ? clPackHtml(sp, r.only, r.box) + '</div>' : '') +
         (!CL.canReroll(r) ? '' : '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
