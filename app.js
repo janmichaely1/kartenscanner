@@ -2436,9 +2436,9 @@ function clLayout() {
     const y0 = comp.bottom + 8, y1 = bot.top - 10;
     let w = Math.min(W, Math.max(120, y1 - y0) * 0.75);
     // Das begehbare Feld (samt Karten am Rand) muss zwischen Schaden/Trainerkarte und Leiste passen: sonst rauszoomen und nach unten rücken
-    const b = clArenaBox(), pT = clTopAus ? eye.bottom + 3 : Math.max(...['clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3;
-    w = Math.max(w * 0.6, Math.min(w, (bot.top - 3 - pT) / (b.y1 - b.y0) * b.vw));
-    const h = w / 0.75, t = Math.max(y1 - h, pT - b.y0 * w / b.vw);
+    const b = clArenaBox(), pT = clTopAus ? eye.bottom + 3 : Math.max(...['clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect().bottom)) + 3, luft = clTopAus ? 0 : 12; // luft: so viel Arena bleibt über dem Feld immer zu sehen
+    w = Math.max(w * 0.6, Math.min(w, (bot.top - 3 - pT - luft) / (b.y1 - b.y0) * b.vw));
+    const h = w / 0.75, z = w / b.vw, t = Math.max(Math.min(Math.max(y1 - h + 14, pT + luft * 2.5 - b.y0 * z), bot.top - 3 - b.y1 * z), y1 - h, pT - b.y0 * z); // etwas tiefer als mittig, damit oben mehr frei ist, das Feld aber nie unter die Leiste
     st = { l: (W - w) / 2, t, w, h };
     X.style.setProperty('--fT', Math.round((clTopAus ? eye : dmg).bottom + 18) + 'px'); X.style.setProperty('--fB', Math.round(H - bot.top + 18) + 'px');
     clGeo = { wide: false };

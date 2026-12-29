@@ -333,9 +333,9 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    // v666: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
-    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
-    // v666: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
+    // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
+    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
+    // v691: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
     spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
@@ -531,7 +531,7 @@
       melee: d.back ? 'Rast auf ein Ziel zu, trifft es im Nahkampf und fliegt sofort zurück' : d.blink ? 'Taucht hinter dem Ziel auf, dann Nahkampf' : d.dash ? 'Stürmt auf ein Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag: trifft alle Gegner vor dir' : 'Kurzer Kegel: trifft alle Gegner vor dir',
-      beam: d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
+      beam: d.rend && !d.flood ? 'Strahl: geht durch Hindernisse und trifft alle Gegner in einer Linie' : d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.hops ? d.hops + ' Hüpfer fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
       bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
@@ -959,7 +959,7 @@
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: 50 % mehr KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, ck2: kind2(c), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -2404,7 +2404,7 @@
         if (d.warp && hd > 0 && f.alive && this.rnd() < d.warp) this.warp(f);
       }
       if (d.crush) this.crush(p, front);
-      if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag schneidet durch Hindernisse
+      if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag und Zeitenlärm gehen durch Hindernisse und beschädigen sie dabei
       if (d.glide && q >= 1) this.glideEnd(p);
       a.k = k;
       if (q < 1) this.pending.push({ ...p, at: t });
@@ -2540,8 +2540,8 @@
         }
         case 'beam': {
           const pk = p.k || a.k, base = p.base ?? a.dmg * (d.shieldUp && (a.st.shield > t || a.st.steel > t || a.st.bubble > t) ? 1 + d.shieldUp : 1); let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len, late = []; // Hindernisse stoppen den Strahl
-          if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
-          const dl = this.dolls.length && !d.flood && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
+          if (!d.flood && !d.rend) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
+          const dl = this.dolls.length && !d.flood && !d.rend && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env && !d.crush) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
@@ -2952,22 +2952,16 @@
           const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
     g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
   }
-  // Goldkarten im Kampf: Goldrahmen mit kurzen Dornen und Lichtschein, einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
+  // Goldkarten im Kampf: schmaler Goldrahmen ohne Ecken mit schwachem Lichtschein (Jans Wunsch), einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
   const GOLD = new Map(), GZ = 6, GR = 9;
   function goldrahmen(w, h) {
     const key = w + 'x' + h; let cv = GOLD.get(key); if (cv) return cv;
     cv = blatt((w + 2 * GR) * GZ, (h + 2 * GR) * GZ); const g = cv.getContext('2d'); g.scale(GZ, GZ); g.translate(GR, GR);
     const weg = (o, i) => { g.beginPath(); g.rect(-o, -o, w + 2 * o, h + 2 * o); g.rect(i, i, w - 2 * i, h - 2 * i); };
-    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 4 * GZ; g.fillStyle = '#ffb31f'; weg(1.4, 0); g.fill('evenodd'); g.restore(); // Lichtschein
+    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 3 * GZ; g.fillStyle = '#ffb31f'; weg(0.9, 0); g.fill('evenodd'); g.restore(); // Lichtschein
     const G = g.createLinearGradient(0, -2, 0, h + 2); [[0, '#fff3b0'], [0.3, '#ffc62e'], [0.6, '#ee9410'], [0.85, '#ffd24a'], [1, '#c97a0a']].forEach(([o, c]) => G.addColorStop(o, c));
-    g.fillStyle = '#3a1c02'; weg(2.3, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.8, 0.1); g.fill('evenodd');
-    g.fillStyle = '#fffbe0'; g.fillRect(-1.8, -1.8, w + 3.6, 0.55); g.fillRect(-1.8, -1.8, 0.55, h + 3.6);
-    g.lineWidth = 0.8; g.strokeStyle = '#3a1c02';
-    for (const [X, Y, a, b] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) { // kurzer Dorn mit Raute an jeder Ecke
-      const zug = L => { g.beginPath(); L.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.closePath(); };
-      zug([[-3.6, -3.6], [4.8, -1.8], [3, 0.3], [0.3, 3], [-1.8, 4.8]]); g.stroke(); g.fillStyle = b > 0 ? '#ffd24a' : '#f5a81c'; g.fill();
-      zug([[-0.4, -1.8], [1, -0.4], [-0.4, 1], [-1.8, -0.4]]); g.fillStyle = '#fffbe0'; g.fill();
-    }
+    g.fillStyle = '#3a1c02'; weg(1.5, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.1, 0); g.fill('evenodd');
+    g.fillStyle = '#fffbe0'; g.fillRect(-1.1, -1.1, w + 2.2, 0.35); g.fillRect(-1.1, -1.1, 0.35, h + 2.2);
     GOLD.set(key, cv); return cv;
   }
   const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
@@ -3452,12 +3446,12 @@
     }
     // Goldkarte: fertiger Rahmen, darauf läuft ein Lichtpunkt mit Schweif um die Karte (ohne Math.random, die Simulation teilt sich den Zufall)
     goldRand(x, y, w, h, t, seed) {
-      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 0.5, H = h + 0.5, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
+      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 1.1, H = h + 1.1, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(goldrahmen(w, h), x - GR, y - GR, w + 2 * GR, h + 2 * GR); ctx.imageSmoothingEnabled = sm;
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < 6; i++) {
         let q = (p - i + U) % U, X, Y; if (q < W) { X = q; Y = 0; } else if ((q -= W) < H) { X = W; Y = q; } else if ((q -= H) < W) { X = W - q; Y = H; } else { X = 0; Y = H - (q - W); }
-        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.5 + X, y - 1.5 + Y, 1.5, 1.5);
+        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.1 + X, y - 1.1 + Y, 1.1, 1.1);
       }
       ctx.globalAlpha = a0;
     }
