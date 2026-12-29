@@ -35,4 +35,18 @@ const wert = (P, x) => { const f = B.makeFighter({ ...P[x.id], ...CL.rarV(x), le
   const a = run(m('sv03.5-129')); a.trainer = 'angler'; CL.applyPick(a, { id: 'mk' }); assert.equal(a.team[0].id, 'sv03.5-129'); assert.equal(a.team[0].level, 6);
   const h = run(m('c')); h.trainer = 'heiko'; CL.useStone(h, 'Fire', 0, 'b', P); assert.equal(h.team[0].level, 8);
 }
+{ // nur im gleichen Set; dieselbe Karte (Name, KP, Attacken) verbindet Sets, zum Beispiel Trainer-Galerie
+  const A = (id, o) => k(id, 'Combusken', o), Z = (id, o) => k(id, 'Blaziken', { ak: 'tritt 90', atk: 'Tritt', dmg: 90, ...o });
+  const P = pool(A('s1-1'), Z('s1-2'), A('s2-1', { ak: 'pick 30', dmg: 30 }), Z('s2-2', { hp: 150 }), A('s9tg-TG01', AR), A('s9tg-TG02', { ...AR, ak: 'fremd 50' }), A('s3-1', { hp: 90 }), k('s4-1', 'Blaziken ex', { hp: 300, ...DR }));
+  const z = id => CL.stoneTargets(run(m(id)), 0, P).sort();
+  assert.deepEqual(z('s1-1'), ['s1-2']); assert.deepEqual(z('s2-1'), ['s2-2']); assert.deepEqual(z('s9tg-TG01'), ['s1-2'], 'gleiche Attacken: darf ins andere Set'); assert.deepEqual(z('s9tg-TG02'), []); assert.deepEqual(z('s3-1'), []);
+  for (const id in P) if (/Combusken/.test(P[id].en)) assert.equal(!!P[id].canEvo, z(id).length > 0, id);
+}
+{ // Upgrade: eigene Attacke, gelernte Attacke, Item, Beere und Automaten-Werte bleiben
+  let n = 0; for (let i = 0; i < 60; i++) for (const p of [0, 1]) {
+    const P = pool(k('u' + i + '-1', 'Combusken'), k('u' + i + '-9', 'Combusken', AR)), a = m('u' + i + '-1', { item: 'claw', berry: 'berry', hpUp: 20, dmgUp: 5, kp: 3, moves: i % 2 ? [null, { k: 'fire', tier: 3, v: 0 }] : [null] }), r = { ...run(a), atk: { [a.id]: p } };
+    const namen = (x, r) => B.makeFighter({ ...P[x.id], pick: r.atk[x.id], level: x.level, moves: x.moves }).moves.map(q => q.def.n), vor = namen(a, r), v = CL.previewPick(r, { id: 'u' + i + '-9' }); assert.deepEqual(namen(v.m, r), vor); assert.equal(CL.applyPick(r, { id: 'u' + i + '-9' }), 'upgrade');
+    const x = r.team[0]; assert.deepEqual(namen(x, r), vor); assert.deepEqual([x.id, x.level, x.item, x.berry, x.hpUp, x.dmgUp, x.kp], ['u' + i + '-9', 5, 'claw', 'berry', 20, 5, 3]); if (x.moves[0]) n++;
+  } console.log('Upgrades mit festgehaltener Attacke: ' + n + ' von 120');
+}
 console.log('Entwicklungen: alles in Ordnung');
