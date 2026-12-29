@@ -31,9 +31,13 @@ if (!Array.isArray(db.sessions)) db.sessions = [];
 // Spielstand sichern. Ist der Speicher voll, weicht der Kartenspeicher (.pool): Der lässt sich neu laden, ein Run nicht. Geht es auch dann nicht, steht das groß auf dem Bildschirm
 // Zwei offene Tabs: Jeder hält den ganzen Spielstand im Speicher. Damit ein alter Tab keinen neueren Stand überschreibt, bekommt jedes Speichern eine Nummer. Steht dort eine fremde, war ein anderer Tab schneller: Dieser hier speichert nicht mehr und muss neu laden
 const NR_KEY = KEY + '.nr', nrLesen = () => { try { return localStorage.getItem(NR_KEY); } catch (e) { return standNr; } };
-let standNr = null, tabAlt = false; standNr = nrLesen();
+// In .nr stehen die letzten Nummern, neueste zuerst. Der Browser zeigt einem Tab das Speichern eines anderen erst nach einigen Millisekunden. Schreibt ein alter Tab genau dann dazwischen, fehlt die Nummer des neueren Standes in seiner Liste: Der überschriebene Tab merkt das und stellt seinen Stand wieder her
+let standNr = null, tabAlt = false, standT = 0, wachBis = 0, spaeter = 0; standNr = nrLesen(); // standT: hier zuletzt gespeichert, wachBis: so lange nach dem Aufwachen noch nicht speichern
+const TAB = Date.now(), tabVon = nr => parseInt(String(nr || '').split('-')[0], 36) || 0; // jede Nummer beginnt mit der Zeit, zu der ihr Tab geladen wurde. Wiederherstellen darf nur der später geladene, sonst könnten sich zwei Tabs endlos abwechseln
+const ueberschrieben = nr => standT && Date.now() - standT < 3000 && nr && TAB > tabVon(nr) && !(nr || '').split(',').includes((standNr || '').split(',')[0]);
 function tabVeraltet() {
-  if (!tabAlt && nrLesen() !== standNr) {
+  const nr = nrLesen(); if (!tabAlt && nr !== standNr) {
+    if (ueberschrieben(nr)) return false; // dieser Stand ist der neuere: weiter speichern
     tabAlt = true; const b = document.createElement('div'); b.id = 'tabAlt'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Spielstand in einem anderen Tab');
     b.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-content:center;gap:16px;padding:24px;background:rgba(8,6,16,.94);color:#fff;font:600 17px/1.45 system-ui,sans-serif;text-align:center';
     b.innerHTML = '<p style="margin:0;max-width:32ch">Du hast in einem anderen Tab weitergespielt. Lade diesen Tab neu, dann siehst du den neuesten Stand.</p><button type="button" class="pri">Neu laden</button>';
@@ -41,12 +45,15 @@ function tabVeraltet() {
   }
   return tabAlt;
 }
-const standNeu = () => { try { standNr = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem(NR_KEY, standNr); } catch (e) { standNr = nrLesen(); } };
-addEventListener('storage', e => { if (e.key === NR_KEY) tabVeraltet(); });
+const standNeu = () => { try { standNr = [TAB.toString(36) + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ...(nrLesen() || '').split(',')].slice(0, 20).join(','); localStorage.setItem(NR_KEY, standNr); standT = Date.now(); } catch (e) { standNr = nrLesen(); } };
+addEventListener('storage', e => { if (e.key === NR_KEY && !tabVeraltet() && nrLesen() !== standNr) save(); });
+// Aufgewacht (eingefrorener Tab): erst nachsehen, was andere Tabs gespeichert haben, dann speichern
+for (const ev of ['resume', 'freeze']) document.addEventListener(ev, () => { wachBis = ev === 'freeze' ? Infinity : Date.now() + 500; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tabVeraltet(); });
 addEventListener('pageshow', () => tabVeraltet());
 function save() {
   if (tabVeraltet()) return;
+  if (Date.now() < wachBis) { clearTimeout(spaeter); spaeter = setTimeout(save, 550); return; }
   let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); standNeu(); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
   try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); standNeu(); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
 }
