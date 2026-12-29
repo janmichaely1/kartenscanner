@@ -41,7 +41,8 @@
     if (rnd() < 0.6) A.part(a.x + (rnd() - 0.5) * 40, a.y + 4, 0, -30 - rnd() * 30, 0.5, [Z[3], Z[4], GO[2]][fl(rnd() * 3)], 1);
   }
   F.strike.beamTime = (A, s, t) => along(A.ctx, s, L => { // Strahl: schießt mit gezackter Spitze nach vorn und bleibt dann stehen; innen rasen Zahnräder, goldene Zeitfäden winden sich darum
-    const g = A.ctx, W = (s.w || 28) * 0.72, S = 13, u = t - s.t0, T = L / s.def.glide, z = cl((u - T) / 0.95), da = u >= T, head = S + (L - S) * cl(u / T), shut = Math.pow(cl((z - 0.5) / 0.5), 0.9), f = 1 - shut, n = Math.ceil((head - S) / 30), k0 = fl(t * 24), SP = da ? 14 : Math.min(44, (head - S) * 0.6 + 1); if (f <= 0) return; // SP: Länge der Spitze
+    const g = A.ctx, S = 13, u = t - s.t0, T = L / s.def.glide, v0 = u - T, W = (s.w || 28) * 0.72 * (1 + 0.2 * sin(cl((v0 - 0.42) / 0.3) * PI)), z = cl((v0 - 0.675) / 0.475), // steht 0,675 s voll da, schwillt kurz vor dem Ende noch einmal an und läuft dann aus
+      da = u >= T, head = S + (L - S) * cl(u / T), shut = Math.pow(z, 0.9), f = 1 - shut, n = Math.ceil((head - S) / 30), k0 = fl(t * 24), SP = da ? 14 : Math.min(44, (head - S) * 0.6 + 1); if (f <= 0) return; // SP: Länge der Spitze
     A.darkUntil = Math.max(A.darkUntil, t + 0.3 * f);
     for (let i = 0; i <= n; i++) glow(g, S + (head - S) * i / Math.max(1, n), 0, W * 2.6 + 8, Z[2], 0.42 * f);
     const jet = (w, c, o, sd) => { const T = [], B = [], N = Math.max(4, Math.ceil((head - S) / 5)); for (let i = 0; i <= N; i++) { const x = S + (head - S) * i / N, j = (h1(i, k0 + sd) - 0.5) * 3.6 * (w / W), u = Math.min(1, 0.35 + (x - S) / 26) * (x > head - SP ? Math.pow(cl((head - x) / SP, 0.02, 1), da ? 0.5 : 0.75) : 1), h = Math.max(0.2, w * f * u + (sin(x * 0.21 - t * 44 + sd) * 1.3 + j) * f); T.push(x, o - h); B.unshift(x, o + h); } poly(g, [...T, ...B], c); };
