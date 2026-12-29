@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -179,9 +179,9 @@
     const O = [], L = [], basis = r.team.length ? 0 : null; if (basis === 0) { const R = clone(r); CL.skipPick(R); O.push({ v: 0 }); L.push({ own: own(R, P) }); } // ohne Karte: trainieren
     const T = r.team.length >= CL.MAX_TEAM ? (await sortiert(x, r.team.map((m, i) => [m, i]))).reverse() : [];
     r.offer.forEach((o, i) => {
-      const plus = (o.ani ? 0.05 : 0) + (o.shiny ? 0.01 : 0), hat = [...r.team, ...bk, ...CL.careMembers(r)].some(m => m.id === o.id);
+      const plus = (o.ani ? 0.05 : 0) + (o.shiny ? 0.01 : 0), hat = [...r.team, ...bk, ...CL.careMembers(r)].some(m => CL.gleicheKarte(m.id, o.id));
       const add = (rel, bank, extra, info) => { const R = clone(r); CL.applyPick(R, o, rel, bank); O.push({ i, id: o.id, rel, bank, extra: extra + plus, ...info }); L.push({ own: own(R, P) }); };
-      if (hat) add(null, false, 0.012, { up: true });
+      if (hat) add(null, false, 0.012, { up: true, sel: CL.previewPick(r, o).tausch });
       else if (r.start || r.team.length < CL.MAX_TEAM) add(null, false, r.team.length && !r.start ? 0.05 : 0, {}); // mehr Köpfe im Team lohnen sich fast immer
       else { for (const w of T.slice(0, 2)) add(w.j, false, bk.length < CL.maxBank(r) ? 0.006 : 0, { statt: w.m.id }); if (bk.length < CL.maxBank(r)) add(null, true, 0.004, {}); }
     });
@@ -191,7 +191,7 @@
     if (CL.canReroll(r) && basis === 0 && b.v - O[0].v < 0.02) return { sel: '#clReroll', txt: 'Zieht neue Karten (' + r.rerolls + ' übrig)', why: 'Keine der Karten macht das Team in den Probekämpfen spürbar stärker.' };
     if (b.i == null) return { sel: '#clSkip', txt: r.only ? 'Nimmt keine Karte' : 'Trainiert, statt eine Karte zu nehmen', why: 'Keine der Karten macht das Team besser.' + (r.only ? '' : ' Alle bekommen 1 Erfahrung.') };
     plan.ziel = b; const nm = name(x, b.id), erste = basis == null;
-    return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + ': ein Level mehr' : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen: ' : '') + vergleich(q, b.n, erste ? null : 0) };
+    return { sel: '[data-pick="' + b.i + '"]', txt: b.up ? 'Nimmt ' + nm + (b.sel ? ': ein Upgrade' : ': ein Level mehr') : 'Nimmt ' + nm + (b.bank ? ' als Reserve' : b.statt ? ' für ' + name(x, b.statt) : ' ins Team'), why: b.bank ? 'Fürs Team gerade nicht stärker, aber gut als Reserve für Arenakämpfe.' : (erste ? 'Am besten von allen: ' : '') + vergleich(q, b.n, erste ? null : 0) };
   }
 
   async function booster(x) {
@@ -350,7 +350,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'skills', 'battle', 'liga', 'legende', 'skilltree', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'skills', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
