@@ -66,7 +66,7 @@
       feat: ['Feuer lässt das Sumpfgas explodieren, Eis friert den Sumpf ein.', 'Zerbrochene Gräber lassen einen Geist frei. Er jagt die Gegner dessen, der das Grab zerstört hat.', 'Zwei Geisterportale verbinden oben und unten.', 'In der Gruft liegt ein Schatz.'] },
     // Routen wie in den klassischen Spielen: Grasweg mit hohem Gras, Inselroute im Meer, Felsenhöhle
     route: { n: 'Grasweg', em: '🌾', fall: false, view: BIG, feet: { p: [[26, 52], [190, 52], [222, 92], [222, 262], [196, 300], [20, 300], [-6, 262], [-6, 92]] },
-      grass: [{ x: 38, y: 256, rx: 32, ry: 16 }, { x: 180, y: 162, rx: 30, ry: 16 }, { x: 50, y: 108, rx: 28, ry: 14 }, { x: 166, y: 264, rx: 26, ry: 13 }], // hohes Gras: verdeckt die Karten unten
+      grass: [{ x: 38, y: 256, rx: 32, ry: 16 }, { x: 180, y: 162, rx: 30, ry: 16 }, { x: 50, y: 108, rx: 28, ry: 14 }, { x: 166, y: 264, rx: 26, ry: 13 }, { x: 52, y: 206, rx: 26, ry: 13 }, { x: 158, y: 116, rx: 22, ry: 11 }, { x: 206, y: 226, rx: 20, ry: 12 }, { x: 20, y: 74, rx: 22, ry: 11 }], // hohes Gras: verdeckt die Karten unten
       obst: [o(108, 176, 7, 'berrybush', 80, { loot: 'berry' }), o(30, 182, 7, 'bush', 80), o(200, 218, 7, 'bush', 80, { loot: 'haste' }), o(166, 96, 7, 'bush', 80), o(84, 282, 7, 'berrybush', 80, { loot: 'berry' }), o(128, 72, 7, 'bush', 80), o(136, 232, 6, 'sign', 100), o(66, 150, 8, 'boulder', 200), o(12, 140, 8, 'tree', 130), o(196, 118, 9, 'crackwall', 110, { secret: 'loot', only: ['fighting', 'metal', 'dragon', 'normal'] })],
       ev: ['sunbeam', 'wind'], wx: { p: 0.1, k: ['rain', 'sun', 'storm', 'fog'] }, tags: 'hohes Gras, Beeren, versteckte Höhle',
       feat: ['Hohes Gras versteckt und brennt. Das Feuer springt auf Nachbarbüschel über.', 'Zerstörte Beerenbüsche lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft. In einem Busch steckt ein Tempo-Samen.', 'Die rissige Felswand verbirgt eine Höhle mit Schatz (Kampf, Metall, Drache, Farblos).', 'Lichtstrahlen heilen, wer darin steht.'] },
@@ -608,7 +608,7 @@
         this.later(t + 1, () => { this.ev('arrowfly', { y, dir }); for (const g of S.alive()) if (Math.abs(g.y - y) < 9 && (!a || this.foe(a, g))) { this.hurt(g, 0.07, 'arrow', a); S.knock(g, dir, 0, 8, null); } }); }
     }
     totem(a) { const S = this.sim, t = S.t, foes = S.foesOf(a).sort((f, g) => ell(f.x, f.y, a.x, a.y) - ell(g.x, g.y, a.x, a.y)).slice(0, 3); this.ev('totem', { x: a.x, y: a.y });
-      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const sx = f.x < 108 ? 36 : 180; this.ev('zap', { x0: sx, y0: 128, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
+      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const sx = f.x < 108 ? 63 : 153; this.ev('zap', { x0: sx, y0: 128, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
 
     // ---- je Rechenschritt ----
     step(dt) {
