@@ -20,7 +20,7 @@
   const LAUB = [EICHE, LINDE, ERLE, BIRKE], INNEN = [['#04201c', '#083022', '#104828', '#1a6030', '#2a7a38'], ['#08280e', '#123c12', '#1e5618', '#2e701e', '#428a28'], ['#041e1c', '#082e26', '#0e4430', '#165c3c', '#227448'], ['#183810', '#285014', '#3c6a18', '#54841e', '#709c28']];
   const WEISS = ['#4c544c', '#98a08e', '#d0d4be', '#f2f2de', '#ffffff'], HOLZ = ['#241610', '#543622', '#8a5e3a', '#ba8a58', '#e8c490'], ROT = ['#5c0814', '#a8141e', '#e43428', '#ff7450', '#ffc8a0'], PURPUR = ['#5a1050', '#a02484', '#e04cb0', '#ff94d4', '#ffe2f4'], ORB = ['#1f9a78', '#4cdcaa', '#8cffd4', '#d0fff0', '#ffffff'];
   TG[ID] = ['#0a4c34', '#167a30', '#3aa838', '#8ed848', '#eafa94'];
-  const HALM = ['#14602c', '#2c8c30', '#74c23e', '#c4ea62'], STEINF = [{ P: FELS, rau: 0.5, moos: 0.8, mo: MOOS }];
+  const HALM = ['#14602c', '#2c8c30', '#74c23e', '#c4ea62'], STEINF = [{ P: FELS, rau: 0.2, moos: 0.8, mo: MOOS }];
 
   // ======== Modelle ========
   // Bäume. Kronen: Ballen [x, y, z, r]. 0 Eiche, 1 Linde, 2 Birke (weißer Stamm, lichte Krone)
@@ -68,14 +68,15 @@
   const BAEUME = [[-18, 66, 0, 0, 1], [14, 58, 1, 2, 0.84], [130, 58, 2, 3, 0.86], [214, 62, 1, 1, 0.92], [240, 76, 0, 0, 1.05], [146, 48, 0, 2, 0.68], [-28, 152, 0, 2, 1.12], [245, 138, 1, 0, 1.08], [-27, 204, 1, 1, 1.1], [247, 198, 0, 1, 1.1], [-23, 260, 0, 0, 1.16], [242, 258, 1, 2, 1.14], [-10, 310, 1, 2, 1.18], [228, 312, 0, 0, 1.18], [32, 338, 0, 1, 1.12], [190, 340, 1, 1, 1.12], [-12, 178, 2, 3, 0.92], [246, 232, 2, 3, 0.94], [70, 348, 2, 3, 0.9], [34, 52, 2, 3, 0.74]];
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.8 : 0.5, w1 = zuKurve(PFAD), w2 = zuKurve(NEBEN), w3 = zuKurve(BACH), dW = raster(V, (x, y) => Math.min(w1(x, y), w2(x, y)), 2), dB = raster(V, (x, y) => Math.min(w3(x, y), (hyp((x - FX) / 20, (y - FY - 5) / 9.4) - 1) * 10), 2), q = cells(17), B = { x: V.x, y: HOR, w: V.w, h: V.y + V.h - HOR }, ell = (x, y) => hyp((x - EX) / RX, (y - EY) / RY);
+    const welle = (x, y) => 0.5 + 0.24 * sin(x / 21 + 1.4 * sin(y / 25 + 0.6)) + 0.2 * sin(y / 15 + 1.5 * sin(x / 29 + 2)); // sanfte Bodenwellen ohne Körnung (Jan: „etwas glatter“)
     karte(c, B, res, (x, y, o) => {
-      const g = rausch(x / 26, y / 20), k = rausch(x / 7, y / 5.6), f = rausch(x / 1.6, y / 1.4), b = dB(x, y) + (k - 0.5) * 3, e = ell(x, y) + (k - 0.5) * 0.09, innen = cl((1.07 - e) / 0.13);
-      if (b < 0) { const [d] = q(x / 9 + g, y / 5 + k), t = cl(-b / 6); o.m = 2; o.h = -3 + (k - 0.5) * 1.6; o.z = -2; o.v = 0.1 - t * 0.14 + (f - 0.5) * 0.08 + cl(1 - d / 0.1) * 0.13 + cl(1 + b / 0.9) * 0.22; return; }
-      const w = dW(x, y) + (rausch(x / 5 + 40, y / 4.4) - 0.5) * 6 + (f - 0.5) * 1.8, sonne = Math.exp(-((x - 118) ** 2 / 5200 + (y - 188) ** 2 / 4600)), fleck = cl((rausch(x / 11 + 90, y / 8.6) - 0.56) / 0.12);
-      o.m = 0; o.m2 = 1; o.f = 1 - innen; o.h = (g - 0.5) * 8 + (k - 0.5) * 1.6 + (f - 0.5) * 1.1 + (1 - innen) * 3.4 + cl(b / 3) * 1.6; o.z = (1 - innen) * 3; o.v = (g - 0.5) * 0.34 + (k - 0.5) * 0.24 + (f - 0.5) * 0.3 + sonne * 0.1 - 0.05 + fleck * (0.05 + (1 - innen) * 0.1);
-      const mo = cl((rausch(x / 15 + 30, y / 12 + 8) - 0.57 + (f - 0.5) * 0.1) / 0.07) * innen; if (mo > 0) { o.m2 = 3; o.f = Math.max(o.f, mo * 0.75); o.h += mo * 1.1; }
+      const g = welle(x, y), k = rausch(x / 7, y / 5.6), f = rausch(x / 1.6, y / 1.4), b = dB(x, y) + (k - 0.5) * 3, e = ell(x, y) + (k - 0.5) * 0.09, innen = cl((1.07 - e) / 0.13);
+      if (b < 0) { const [d] = q(x / 9 + g, y / 5 + k), t = cl(-b / 6); o.m = 2; o.h = -3 + (k - 0.5) * 0.5; o.z = -2; o.v = 0.12 - t * 0.14 + cl(1 - d / 0.1) * 0.13 + cl(1 + b / 0.9) * 0.22; return; }
+      const w = dW(x, y) + (rausch(x / 5 + 40, y / 4.4) - 0.5) * 5 + (f - 0.5) * 0.4, sonne = Math.exp(-((x - 118) ** 2 / 5200 + (y - 188) ** 2 / 4600)), fleck = cl((rausch(x / 11 + 90, y / 8.6) - 0.5) / 0.3);
+      o.m = 0; o.m2 = 1; o.f = 1 - innen; o.h = (g - 0.5) * 7 + (k - 0.5) * 0.22 + (1 - innen) * 3.4 + cl(b / 3) * 1.6; o.z = (1 - innen) * 3; o.v = (g - 0.5) * 0.26 + (k - 0.5) * 0.14 + (f - 0.5) * 0.05 + sonne * 0.1 - 0.05 + fleck * (0.05 + (1 - innen) * 0.1);
+      const mo = cl((rausch(x / 15 + 30, y / 12 + 8) - 0.54) / 0.2) * innen; if (mo > 0) { o.m2 = 3; o.f = Math.max(o.f, mo * 0.5); }
       if (b < 5) { const p = cl((4 - b) / 3); o.m2 = 4; o.f = p * 0.85; o.v -= p * 0.12; }
-      if (w < 4) { const p = cl((2 - w) / 2.6), [d, id] = q(x / 2.4 + 9, y / 2); o.m2 = 4; o.f = p; o.h -= p * (1.8 + cl(-w / 8) * 0.6); o.h -= p * (f - 0.5) * 0.5; if (p > 0.4) { o.v = (g - 0.5) * 0.24 + (k - 0.5) * 0.28 + (f - 0.5) * 0.2 + sonne * 0.1 + 0.03; if (id > 0.86 && d > 0.16) { o.h += 0.9 * Math.min(1, (d - 0.16) * 5); o.v += 0.13; } } }
+      if (w < 4) { const p = cl((2 - w) / 2.6), [d, id] = q(x / 2.4 + 9, y / 2); o.m2 = 4; o.f = p; o.h -= p * (1.8 + cl(-w / 8) * 0.6); if (p > 0.4) { o.v = (g - 0.5) * 0.24 + (k - 0.5) * 0.16 + (f - 0.5) * 0.05 + sonne * 0.1 + 0.03; if (id > 0.93 && d > 0.16) { o.h += 0.9 * Math.min(1, (d - 0.16) * 5); o.v += 0.13; } } }
     }, [WIESE, GRUND, SEE, MOOS, ERDE], { amb: [1, 1.02, 0.96], key: 1.04, lang: 14, sch: 0.4 });
 
     // Tiefe des Waldes: warmes Licht in der Mitte, Stämme und Laub in drei Ebenen, nach vorn dunkler
@@ -86,7 +87,7 @@
 
     const Z = [], SW = [], stell = (x, y, s, sch, bf, rot = 0, dy = 0) => { if (sch) SW.push(() => { c.save(); c.translate(x, y); c.scale(s, s); sch(c); c.restore(); }); Z.push([y + dy, () => put(c, bf(), x, y, s, s, rot)]); }, fleck = (w, h, a = 0.36) => c => { oval(c, w * 0.36, h * 0.36, w * 1.1, h, SM + a + ')'); oval(c, 1, 0.6, w * 0.8, h * 0.8, SM + a * 0.7 + ')'); };
     // Wasserfall mit Felswand, davor das Becken; Schrein auf seinem Platz
-    stell(FX, FY - 4, 0.78, c => poly(c, [-46, 2, 40, 6, 74, 10, 78, -6, 50, -22], SM + '0.36)'), () => fest('wlw', BS, wand)); Z.push([FY - 3.9, () => {
+    stell(FX, FY - 4, 0.78, c => oval(c, 22, 1, 50, 9, SM + '0.36)'), () => fest('wlw', BS, wand)); Z.push([FY - 3.9, () => {
       const x = FX, o0 = 25, u = FY + 2, rd = (y, n) => (rausch(y / 4 + n * 30, n * 9) - 0.5) * 3.4, br = y => 4.6 + 3.8 * ((y - o0) / (u - o0)) ** 1.6;
       for (const [k, f] of [[1.22, 'rgba(16,70,80,0.6)'], [1, lin(c, x - 8, 0, x + 8, 0, [0, '#3496a8'], [0.28, '#a8e4e4'], [0.5, '#6cc8d0'], [0.78, '#d8f8f4'], [1, '#3c9cac'])]]) { c.fillStyle = f; c.beginPath(); c.moveTo(x - br(o0) * k, o0 + 1); c.quadraticCurveTo(x, o0 - 4, x + br(o0) * k, o0 + 1); for (let y = o0 + 2; y <= u; y += 1.5) c.lineTo(x + br(y) * k + rd(y, 1), y); for (let y = u; y >= o0 + 2; y -= 1.5) c.lineTo(x - br(y) * k + rd(y, 2), y); c.closePath(); c.fill(); }
       for (let i = 0; i < (klein ? 10 : 46); i++) { const a = (r() - 0.5) * 1.7, y = o0 + r() * (u - o0 - 9), y2 = Math.min(u, y + 5 + r() * 13); line(c, r() < 0.6 ? 'rgba(255,255,255,0.62)' : 'rgba(24,120,140,0.4)', 0.3 + r() * 0.6, x + a * br(y), y, x + a * br(y2), y2); } for (let i = 0; i < 9; i++) mist(c, x + (i - 4) * 2.6, u + 0.6, 5.4, 3.4, '#ffffff', 0.6); }]);
@@ -99,8 +100,8 @@
 
     // Bewuchs: Halme, Büschel, Klee, Blumeninseln
     const frei = (x, y, m = 2.4) => y > HOR + 8 && dW(x, y) > m && dB(x, y) > 4 && !(abs(x - FX) < 52 && y < FY + 8) && !(abs(x - SX) < 16 && y < SY + 9);
-    if (!klein) for (let i = 0; i < 3000; i++) { const x = V.x + r() * V.w, y = HOR + 6 + r() * (V.y + V.h - HOR); if (frei(x, y)) lf(c, x, y, 1.5 + r() * 2.2, -PI / 2 + (r() - 0.5) * 1.3, 0.36, r() < 0.5 ? 'rgba(10,84,44,0.5)' : 'rgba(222,246,120,0.46)'); }
-    for (let i = 0; i < (klein ? 80 : 520); i++) { const x = V.x + r() * V.w, y = HOR + 8 + r() * 300; if (frei(x, y)) bueschel(c, x, y, 3 + r() * 3.8, r, HALM); }
+    if (!klein) for (let i = 0; i < 900; i++) { const x = V.x + r() * V.w, y = HOR + 6 + r() * (V.y + V.h - HOR); if (frei(x, y)) lf(c, x, y, 1.5 + r() * 2.2, -PI / 2 + (r() - 0.5) * 1.3, 0.36, r() < 0.5 ? 'rgba(10,84,44,0.5)' : 'rgba(222,246,120,0.46)'); }
+    for (let i = 0; i < (klein ? 50 : 230); i++) { const x = V.x + r() * V.w, y = HOR + 8 + r() * 300; if (frei(x, y)) bueschel(c, x, y, 3 + r() * 3.8, r, HALM); }
     for (const L of [PFAD, BACH]) for (let i = 0; i < L.length * (klein ? 0.5 : 2.6); i++) { const p = L[fl(r() * L.length)], a = r() * TAU, d = p[2] + (L === BACH ? 4.4 : 1.2) + r() * 2.6, x = p[0] + cos(a) * d, y = p[1] + sin(a) * d; if (dW(x, y) > 0.6 && dB(x, y) > 1.4) bueschel(c, x, y, 3.4 + r() * 3.2, r, HALM); }
     if (!klein) for (let j = 0; j < 16; j++) { const X = V.x + r() * V.w, Y = 100 + r() * 210; for (let i = 0; i < 26; i++) { const x = X + (r() + r() - 1) * 17, y = Y + (r() + r() - 1) * 9; if (!frei(x, y)) continue; const s = 0.7 + r() * 0.5, a = r() * TAU; for (let n = 0; n < 3; n++) oval(c, x + cos(a + n * 2.1) * s * 0.8, y + sin(a + n * 2.1) * s * 0.6, s * 0.72, s * 0.56, ['#1c7a34', '#2c9438', '#4cb040'][(i + n) % 3]); } } // Klee
     for (const [x, y, k, m] of [[22, 176, '#ffffff', 9], [196, 160, '#ff9cd4', 9], [106, 302, '#ffd83c', 10], [186, 280, '#ffffff', 9], [134, 172, '#7cb8ff', 9], [30, 250, '#ff9cd4', 9], [120, 146, '#ffffff', 8], [84, 238, '#ffd83c', 8], [160, 204, '#ffffff', 9], [206, 236, '#7cb8ff', 8], [78, 292, '#ff9cd4', 8], [64, 186, '#7cb8ff', 7], [138, 90, '#ffffff', 6]]) for (let j = 0; j < m; j++) { const u = x + (r() + r() - 1) * 15, v = y + (r() + r() - 1) * 8; if (!frei(u, v, 1)) continue; bueschel(c, u, v + 1.6, 2.6, r, HALM); blume(c, u, v, 1.6 + r() * 0.6, k, r); }
