@@ -4,8 +4,28 @@
 (function (root) {
   const AR = root.Arenas, H = root.ArenaHD, H3 = root.ArenaHD3, mycel = g => g.sim.arenaId === 'mycel';
   // höchstens zwei große Hintergründe im Speicher (je rund 6 MB), Vorschaubilder klein und dauerhaft
-  const BIG = new Map(), SMALL = {};
-  function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else b = H.bg(id); BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
+  const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
+  function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
+  // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
+  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
+  const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
+  function vor(id) {
+    if (da(id)) return Promise.resolve(true); if (aus || !AR.ARENAS[id]) return Promise.resolve(false);
+    if (JOBS.has(id)) return JOBS.get(id).p;
+    const j = {}; j.p = new Promise(ok => { j.ok = ok; }); j.to = setTimeout(() => { aus = true; ende(); }, 15000); JOBS.set(id, j); clearTimeout(ruhe);
+    try {
+      if (!W) {
+        const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
+        W = new Worker('arena-worker.js?v=1'); W.onerror = () => { aus = true; ende(); };
+        W.onmessage = e => { const { id, bild } = e.data, q = JOBS.get(id); if (!q) return; JOBS.delete(id); clearTimeout(q.to);
+          if (bild && !da(id)) { VOR.set(id, bild); if (VOR.size > 2) VOR.delete(VOR.keys().next().value); } q.ok(!!bild); if (!JOBS.size) ruhe = setTimeout(ende, 20000); };
+        W.postMessage({ load: DATEIEN.map(src) });
+      }
+      W.postMessage({ id });
+    } catch (e) { aus = true; ende(); }
+    return j.p;
+  }
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
   function under(g, t) { if (!g.sim.env || g.sim.arenaId === 'classic') return H3.classic(g, t); /* Steinring hat nur mit festem Wetter eine Umgebung */ if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
   // über den Karten: Ausbrüche, Geister, Fundstücke, Wetter, Ereignisname
@@ -97,5 +117,5 @@
       case 'haunt': g.burst(x, y - 12, 20, ['#e8e0ff', '#9a8aff', '#ff5aa0'], 50, 0.5, 0, 2); g.num(x, y - 34, 'BUH!', '#c8b8ff'); break;
     }
   }
-  root.ArenaArt = { bg, under, over, object: H.object, event };
+  root.ArenaArt = { bg, vor, da, under, over, object: H.object, event };
 })(typeof self !== 'undefined' ? self : this);
