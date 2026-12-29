@@ -2823,6 +2823,23 @@
           const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
     g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
   }
+  // Goldkarten im Kampf: Goldrahmen mit Dornen und Lichtschein, einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
+  const GOLD = new Map(), GZ = 6, GR = 9;
+  function goldrahmen(w, h) {
+    const key = w + 'x' + h; let cv = GOLD.get(key); if (cv) return cv;
+    cv = blatt((w + 2 * GR) * GZ, (h + 2 * GR) * GZ); const g = cv.getContext('2d'); g.scale(GZ, GZ); g.translate(GR, GR);
+    const weg = (o, i) => { g.beginPath(); g.rect(-o, -o, w + 2 * o, h + 2 * o); g.rect(i, i, w - 2 * i, h - 2 * i); };
+    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 5 * GZ; g.fillStyle = '#ffb31f'; for (let k = 0; k < 2; k++) { weg(1.5, 0); g.fill('evenodd'); } g.restore(); // Lichtschein
+    const G = g.createLinearGradient(0, -2, 0, h + 2); [[0, '#fff3b0'], [0.3, '#ffc62e'], [0.6, '#ee9410'], [0.85, '#ffd24a'], [1, '#c97a0a']].forEach(([o, c]) => G.addColorStop(o, c));
+    g.fillStyle = '#3a1c02'; weg(2.6, 0); g.fill('evenodd'); g.fillStyle = G; weg(2.1, 0.2); g.fill('evenodd');
+    g.fillStyle = '#fffbe0'; g.fillRect(-2.1, -2.1, w + 4.2, 0.6); g.fillRect(-2.1, -2.1, 0.6, h + 4.2);
+    g.lineJoin = 'miter'; g.lineWidth = 0.9; g.strokeStyle = '#3a1c02';
+    for (const [X, Y, a, b] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) { // Dorn an jeder Ecke
+      g.beginPath(); [[-5.5, -5.5], [7, -2.1], [4.5, 0.6], [0.6, 4.5], [-2.1, 7]].forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.closePath(); g.stroke(); g.fillStyle = b > 0 ? '#ffd24a' : '#f5a81c'; g.fill();
+      g.fillStyle = '#fffbe0'; g.beginPath(); [[-0.3, -2], [1.4, -0.3], [-0.3, 1.4], [-2, -0.3]].forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.fill();
+    }
+    GOLD.set(key, cv); return cv;
+  }
   const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
   // Farbpaletten je Typ: hell → dunkel
   const PAL = {
@@ -3285,6 +3302,17 @@
       ctx.globalAlpha = 1;
       if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, pal ? pick2(pal.dots) : Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
     }
+    // Goldkarte: fertiger Rahmen, darauf läuft ein Lichtpunkt mit Schweif um die Karte (ohne Math.random, die Simulation teilt sich den Zufall)
+    goldRand(x, y, w, h, t, seed) {
+      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 2, H = h + 2, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(goldrahmen(w, h), x - GR, y - GR, w + 2 * GR, h + 2 * GR); ctx.imageSmoothingEnabled = sm;
+      ctx.fillStyle = '#ffffff';
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) {
+        let q = (p + k * U / 2 - i + U) % U, X, Y; if (q < W) { X = q; Y = 0; } else if ((q -= W) < H) { X = W; Y = q; } else if ((q -= H) < W) { X = W - q; Y = H; } else { X = 0; Y = H - (q - W); }
+        ctx.globalAlpha = a0 * (1 - i / 7); ctx.fillRect(x - 2 + X, y - 2 + Y, 2, 2);
+      }
+      ctx.globalAlpha = a0;
+    }
     // Animatic: Bildausschnitt atmet (Zoom und Schwenk) und wogt in feinen Streifen, darüber wandert ein Polarlicht-Schimmer
     drawAlive(B, sx, sy, sw, sh, dx, dy, dw, dh, t, seed) {
       const ctx = this.ctx, s = seed || 0, z = 0.95 + 0.03 * Math.sin(t * 1.1 + s), w = sw * z, h = sh * z;
@@ -3477,6 +3505,7 @@
         else this.karte(im, F, FK, x + 1, y + 1, IW, IH);
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
+      if (f.alive && !f.elite && (f.gold ?? (f.gold = rarTier(f.rar || f.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
