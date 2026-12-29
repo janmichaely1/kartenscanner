@@ -418,9 +418,9 @@
     K.KLAPPE[ID] = (g, c, k, t) => { const r = k.r, R = r * 0.75; put(c, schacht(k), k.x, k.y); if (k.st === 'hole') return;
       const sh = k.st === 'crack' ? sin(t * 60) * 0.7 : 0; put(c, tuerblatt(k), k.x + sh, k.y); const wear = k.st === 'crack' ? 1 : Math.min(1, k.load / 1.3); if (wear > 0.15) for (let i = 0; i < Math.ceil(wear * 5); i++) { const x = k.x + sh - r + (i + 0.6) * r * 0.4, o = i % 2 ? 1 : -1, L = [x, k.y - o * (R - 0.6)]; for (let j = 1; j < 6; j++) L.push(x + (h1(i, j) - 0.5) * 3.4, k.y - o * (R - 0.6 - j * R * (0.14 + wear * 0.18))); line(c, '#050408', 0.3 + wear * 0.6, ...L); } if (k.st === 'crack' && rnd() < 0.7) g.part(k.x + (rnd() - 0.5) * r * 2, k.y + 4, (rnd() - 0.5) * 16, -14, 0.5, '#6e4e32', 1, 90); };
     K.WARM[ID] = () => [...C.haz.map(h => () => grube(h)), ...C.crumb.flatMap(k => [() => schacht(k), () => tuerblatt(k)])]; // im Voraus rechnen, damit der Kampf ohne Ruckler beginnt
-    // Schalter: runde Trittplatte aus dem Pflaster, genau im Sechseck des Bannkreises. Aus der Fuge und der Pfeilrune (Pfeilfallen) dringt dasselbe Licht wie aus dem Kreis; gedrückt sinkt sie ein und leuchtet grün
+    // Schalter: runde Trittplatte aus dem Pflaster, genau im Sechseck des Bannkreises. Aus der Fuge und der Bogenrune (Pfeilfallen) dringt dasselbe Licht wie aus dem Kreis; gedrückt sinkt sie ein und leuchtet grün
     const TR = 11.8, KY = 0.775, strich = (x, y, a, b, c, d) => { const p = c - a, q = d - b, k = cl(((x - a) * p + (y - b) * q) / (p * p + q * q)); return hyp(x - a - p * k, y - b - q * k); };
-    const RUNE = (u, w) => Math.min(strich(u, w, 0, -4.6, 0, 4.6), strich(abs(u), w, 0, -4.6, 3.3, -0.4));
+    const ZUG = [[-2.6, -4.6, -2.6, 4.6], [-2.6, -4.6, 2.2, -2], [2.2, -2, 2.2, 2], [2.2, 2, -2.6, 4.6], [-4.6, 0.9, 4.6, -0.9]], RUNE = (u, w) => { let m = 9; for (const z of ZUG) m = Math.min(m, strich(u, w, ...z)); return m; }; // eigene Rune: kantiger Bogen mit Sehne, quer darüber der Schaft
     const tritt = (s, on) => fleck('vltr' + (on ? 1 : 0), s.x, s.y, TR + 0.6, (TR + 0.6) * KY, (u, v, o, x, y) => {
       const w = v / KY, d = hyp(u, w), f = rausch(x / 1.5, y / 1.4), k = rausch(x / 5, y / 4.4), e = d + (rausch(x / 2.2, y / 2) - 0.5) * 0.5; o.g = 0; if (e > TR) return; o.f = 0;
       if (e > TR - 1.1) { o.m = 1; o.z = -3; o.h = -2.6; o.v = -0.2; return; }
