@@ -1999,8 +1999,15 @@ const clStilIco = k => '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' +
 const clStilBadge = m => clStil(m.style) ? '<span class="stBadge" title="Kampfstil: ' + esc(clStilN(m.style)) + '">' + clStilIco(m.style) + '</span>' : '';
 const clStilLine = k => '<p class="stLine">' + clStilIco(k) + '<span><b>' + esc(clStilN(k)) + '</b><br><span class="muted">' + esc(clStilD(k)) + '</span></span></p>';
 function clStilWahl(m, idx) { // idx: Teamplatz oder −1, −2 … für den Pokéball. Im Kampf nur ansehen
-  const k = clStil(m.style); if (clFightOn) return '<h4>Kampfstil</h4>' + clStilLine(k);
-  return '<div class="stBox"><h4>Kampfstil</h4><div class="stGrid" role="group" aria-label="Kampfstil">' + ['', ...Object.keys(Battle.STYLES)].map(x => '<button data-stil="' + idx + ':' + x + '" class="' + (x === k ? 'on' : '') + '" aria-pressed="' + (x === k) + '">' + clStilIco(x) + '<span>' + esc(clStilN(x)) + '</span></button>').join('') + '</div><p class="stTxt" aria-live="polite">' + esc(clStilD(k)) + '</p></div>';
+  const k = clStil(m.style); if (clFightOn) return '<h4>Kampfstil</h4>' + clStilLine(k) + clWardWahl(m, idx);
+  return '<div class="stBox"><h4>Kampfstil</h4><div class="stGrid" role="group" aria-label="Kampfstil">' + ['', ...Object.keys(Battle.STYLES)].map(x => '<button data-stil="' + idx + ':' + x + '" class="' + (x === k ? 'on' : '') + '" aria-pressed="' + (x === k) + '">' + clStilIco(x) + '<span>' + esc(clStilN(x)) + '</span></button>').join('') + '</div><p class="stTxt" aria-live="polite">' + esc(clStilD(k)) + '</p>' + clWardWahl(m, idx) + '</div>';
+}
+function clWardWahl(m, idx) { // Beschützer: wen er beschützt. Im Kampf nur ansehen
+  if (m.style !== 'guard') return ''; const r = cur.cardlocke, P = clPoolMap(cur), w = CL.wardOf(r, m), n = x => esc(P[x.id]?.name || x.id), da = w && r.team.includes(w);
+  if (clFightOn) return '<p class="stTxt">Schützt: <b>' + (da ? n(w) : 'den Schwächsten') + '</b></p>';
+  const b = (j, x, on, pic, t) => '<button data-ward="' + idx + ':' + j + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '">' + pic + '<span>' + t + '</span></button>';
+  return '<h4>Wen beschützen?</h4><div class="stGrid stWard" role="group" aria-label="Schützling">' + b('', null, !da, clStilIco('guard'), 'Schwächster') + r.team.map((x, j) => x === m ? '' : b(j, x, x === w, '<i class="wPic">' + (P[x.id]?.img ? '<img alt="" src="' + esc(P[x.id].img) + '" style="' + picCss(P[x.id], 1) + '">' : '') + '</i>', n(x))).join('') + '</div>' +
+    '<p class="stTxt">' + (w && !da ? n(w) + ' ist im Pokéball. Solange beschützt es den Schwächsten.' : da ? 'Geht ' + n(w) + ' K.o., beschützt es den Schwächsten.' : 'Immer das Pokémon mit den wenigsten KP.') + '</p>';
 }
 // Arenaorden als Symbol, Top 4 und Champion als Karte. Antippen zeigt kurz den Namen (data-tip, in Cardlocke und in der Ruhmeshalle)
 const badgeBtn = (k, n = 1) => '<button type="button" class="bdg" data-tip="' + esc(CL.GYMS[k].badge) + '" aria-label="' + esc(CL.GYMS[k].badge + (n > 1 ? ', ' + n + '-mal' : '')) + '">' + ClArt.badge(k) + (n > 1 ? '<span class="mal">×' + n + '</span>' : '') + '</button>';
@@ -2302,7 +2309,7 @@ function clFoeTeam(r) {
 }
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, ...CL.skillsFor(r, P[m.id], P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
+  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, P[m.id], P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
 function clIdle() {
@@ -3312,6 +3319,7 @@ $('clSheet').onclick = e => {
     halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = clRel = clMvAsk = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
   if (!r || clFightOn) return;
+  if (d.ward != null) { const [i, j] = d.ward.split(':'); if (!CL.setWard(r, +i, j === '' ? null : +j)) return; save(); clSheetDraw(); $('clSheet').querySelector('[data-ward="' + d.ward + '"]')?.focus({ preventScroll: true }); return; }
   if (d.stil != null) { const [i, k] = d.stil.split(':'); if (!CL.setStyle(r, +i, k)) return; save(); clParty(); clSheetDraw(); $('clSheet').querySelector('[data-stil="' + d.stil + '"]')?.focus({ preventScroll: true }); return; }
   const P = clPoolMap(s);
   if (d.give != null) { if (d.give) clSheet.give = d.give; else delete clSheet.give; clSheetDraw(); $('clSheet').querySelector('.scr').scrollTop = 0; return; } // Item angetippt: Wer bekommt es?

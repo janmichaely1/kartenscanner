@@ -959,7 +959,7 @@
     careful: { n: 'Vorsichtig', d: 'Greift aus größter Entfernung an und weicht zurück, wenn ihm jemand zu nahe kommt.', re: 1 },
     effect: { n: 'Effektivität', d: 'Sucht Ziele, bei denen es am meisten Schaden macht: Schwäche, bei Flächen möglichst viele Gegner.', re: 2 },
     assassin: { n: 'Assassine', d: 'Wartet, bis vorne gekämpft wird, und läuft dann zu den Gegnern, die sich hinten halten.', re: 0.5 },
-    guard: { n: 'Beschützer', d: 'Bleibt beim schwächsten Teamkollegen und greift an, wer ihn angreift.', re: 1 },
+    guard: { n: 'Beschützer', d: 'Bleibt bei seinem Schützling, stellt sich vor ihn und greift an, wer ihn angreift.', re: 0.6 },
     finisher: { n: 'Vollstrecker', d: 'Jagt Gegner, die es mit den wenigsten Treffern besiegen kann.', re: 0.6 },
     pack: { n: 'Rudel', d: 'Greift dasselbe Ziel an wie die Teamkollegen und kreist es ein.', re: 0.6 },
     gather: { n: 'Sammler', d: 'Holt sich bei wenig KP zuerst Beeren und Heilung in der Arena. Kämpft sonst ausgewogen.', re: 0 },
@@ -1122,7 +1122,10 @@
           const own = this.alive().filter(f => f.team === a.team), cx = own.reduce((s, f) => s + f.x, 0) / own.length, cy = own.reduce((s, f) => s + f.y, 0) / own.length; a.goalU = t + 5;
           return this.goFor(a, best(foes, x => Math.min(150, x.trig) + 0.6 * Math.hypot(x.x - cx, x.y - cy) - 0.7 * Math.max(0, dist(x, a) - a.trig)), n);
         }
-        case 'guard': { const w = this.ward(a); if (!w) return null; const hunt = foes.filter(x => x.tgt === w); return hunt.length ? hunt.reduce((m, x) => dist(x, w) < dist(m, w) ? x : m) : best(foes, x => -dist(x, w)); }
+        case 'guard': { // erst wer den Schützling angreift, sonst wer ihm am nächsten ist; unterwegs trifft er jeden in Reichweite
+          const w = this.ward(a); a.goalT = null; if (!w) return null; const hunt = foes.filter(x => x.tgt === w), L = hunt.length ? hunt : foes;
+          return this.goFor(a, best(L, x => -dist(x, w) - Math.max(0, dist(x, a) - a.trig) + (x === this.goal(a) ? 12 : 0)), near());
+        }
         case 'pack': { // Ziel mit den meisten Teamkollegen, dann kurzer Weg und Angeschlagene
           const n = x => this.alive().filter(f => f !== a && f.team === a.team && (this.goal(f) || this.ownTgt(f)) === x).length;
           return this.goFor(a, best(foes, x => n(x) * 60 + (x === this.goal(a) ? 40 : 0) - Math.max(0, dist(x, a) - a.trig) - 0.1 * dist(x, a) + 20 * (1 - x.hp / x.maxHp)), near());
@@ -1146,8 +1149,9 @@
       if (!p) return null; const s = Math.sign(p), far = d > stop, k = far ? 0.5 : 0.7, i = far ? 0.87 : 0;
       return { x: -Math.cos(w) * i - Math.sin(w) * s * k, y: -Math.sin(w) * i + Math.cos(w) * s * k };
     }
-    // Beschützer: der Teamkollege mit den wenigsten KP (kein anderer Beschützer, sonst warten beide aufeinander)
-    ward(a) { return this.alive().filter(f => f !== a && f.team === a.team && f.style !== 'guard' && !f.sh).reduce((m, x) => !m || x.hp < m.hp ? x : m, null); }
+    // Beschützer: der gewählte Teamkollege (a.ward = wid der Karte). Ohne Wahl, oder wenn er fehlt oder K.o. ist: der mit den wenigsten KP (kein anderer Beschützer, sonst warten beide aufeinander)
+    ward(a) { const c = a.ward && this.alive().find(f => f !== a && f.team === a.team && f.wid === a.ward && !f.sh); if (c) return c;
+      return this.alive().filter(f => f !== a && f.team === a.team && f.style !== 'guard' && !f.sh).reduce((m, x) => !m || x.hp < m.hp ? x : m, null); }
     // Wie viele Gegner träfe die Attacke ungefähr, wenn sie auf x geht? (weitere Gegner zählen etwas weniger, sie laufen weg)
     crowd(a, x, foes) {
       const d = a.def, line = d.arch === 'beam' || d.arch === 'dashline' || d.arch === 'cone', r = d.r || 0; if (!line && !r) return 1;
@@ -1180,7 +1184,11 @@
         if (f.next - this.t > back + 0.15 && this.foesOf(f).some(o => dist(o, f) < 45)) return this.fleeDir(f); // erst zurück, wenn ihm jemand zu nahe kommt
         return { to: b, stop: trig * 0.95 };
       }
-      if (f.style === 'guard') { const w = this.ward(f); if (w && dist(b, w) > trig + 60 && dist(f, b) > trig * 0.85) return { to: w, stop: 36 }; }
+      if (f.style === 'guard') { // zu weit weg vom Schützling: vor ihn stellen, zwischen ihn und den Gegner
+        const w = this.ward(f), d = w ? dist(b, w) : 0;
+        if (w && w.style !== 'guard' && d > trig + 120 && dist(f, b) > trig * 0.85) { const k = Math.min(0.5, 30 / d); return { to: { x: w.x + (b.x - w.x) * k, y: w.y + (b.y - w.y) * k }, stop: 8 }; }
+        return { to: b, stop: trig * 0.85 };
+      }
       return null;
     }
     // Felsbrocken: niemand läuft hindurch
