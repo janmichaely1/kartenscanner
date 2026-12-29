@@ -68,7 +68,7 @@
   // Inseln [x, y, Halbmesser, Form, Dunst, Wasserfall-x, Bäume [dx, dy, Größe, Form, Farbe]]
   const INSELN = [[96, 74, 9, 3, 0.5, 0, []], [150, 66, 7, 4, 0.55, 0, []], [-24, 84, 25, 1, 0.16, 15, [[-9, -2, 0.44, 0, 0], [5, 3, 0.34, 1, 1]]], [226, 80, 28, 2, 0.1, -17, [[8, -3, 0.5, 1, 0], [-5, 3, 0.34, 0, 2]]], [-14, 326, 31, 5, 0.2, 20, [[-11, -4, 0.56, 1, 2], [4, 5, 0.4, 0, 0]]], [236, 338, 33, 6, 0.16, -20, [[11, -5, 0.6, 0, 1], [-4, 4, 0.42, 1, 0], [19, 6, 0.36, 0, 2]]], [112, 372, 13, 7, 0.3, 0, [[0, 0, 0.3, 0, 1]]]];
   const faelle = INSELN.filter(q => q[5]).map(([x, y, R, , , d]) => [x + d, y + R * 0.36, R * 1.9, R * 0.1]);
-  const LX = 176, LY = 6, sonne = c => { glow(c, LX, LY, 90, '#fff4c8', 0.7); glow(c, LX, LY, 34, '#ffffff', 0.8); oval(c, LX, LY, 10, 10, '#fffdf0'); }; // im bewegten Teil: im Hintergrundbild stünde sie oben am Bildschirmrand gespiegelt ein zweites Mal
+  const LX = 176, LY = 6, sonne = c => { glow(c, LX, LY, 90, '#fff4c8', 0.7); glow(c, LX, LY, 34, '#ffffff', 0.8); glow(c, LX, LY, 16, '#ffffff', 1); }; // im bewegten Teil: im Hintergrundbild stünde sie oben am Bildschirmrand gespiegelt ein zweites Mal
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, YU = V.y + V.h;
     { const P = hexes(HIMMEL); field(c, V.x, V.y, V.w, HOR + 14 - V.y, klein ? 2 : 0.8, (x, y) => { const v = (y - V.y) / (HOR + 10 - V.y), l = Math.exp(-(((x - LX) / 90) ** 2 + ((y - LY) / 60) ** 2)), s = cl((rausch(x / 36 + y / 30, y / 6 + 20) - 0.5) * 3); return ramp(P, 0.04 + v * 0.74 + l * (klein ? 0.4 : 0.24) + s * 0.2); }); }
