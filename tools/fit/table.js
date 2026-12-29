@@ -45,7 +45,7 @@ water: [
   ['jawWater', 4.3, /bite|crunch|\bfang|rend|jaw|knirscher|biss|zahn/, x => req(x.bite && (x.fish || x.bigjaw), 1.2 * n(x.bigjaw))],
   ['razorShell', 5.4, /razor shell|slash|blade|kalkklinge|klinge|schlitzer|schnitt/, x => req(x.shellblade)],
   ['crab', 7, /crabhammer|vice grip|pincer|krabbhammer|klammer/, x => req(x.crab)],
-  ['spaceRend', NO]
+  ['spaceRend', NO], ['splash', 9, /splash|platscher/, x => req(x.id === 'magikarp')]
 ],
 ice: [
   ['s1', 3.4, /powder snow|frost breath|icy wind|breath|pulverschnee|eisesodem|eissturm|odem|hauch/, x => 1.1 * n(x.small) + .6 * n(x.baby) + .4 * n(x.quad || x.bite)],
@@ -167,7 +167,7 @@ metal: [
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
   ['magSalve', 7, /magnet|gear|lock on|magnet|getriebe/, x => req(/^(magnemite|magneton|magnezone|nosepass|probopass|beldum|metang|metagross|klink|klang|klinklang)$/.test(x.id))],
-  ['timeRoar', NO]
+  ['timeRoar', NO], ['splash', 9, /splash|platscher/, x => req(x.id === 'magikarp')]
 ],
 dragon: [
   ['s1', 3.2, /dragon breath|twister|dragon rage|breath|feuerodem|drachenwut|odem/, x => 1.3 * n(x.small) - .5 * n(x.legend)],
