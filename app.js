@@ -2406,6 +2406,7 @@ function clLayout() {
   }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
+  if (arena?.sim.arenaId === (cur?.cardlocke?.arena || 'classic')) clBackdrop();
   clSheetPlace(); clSheetFit(); clPopFit();
 }
 let clLayoutTO = 0;
@@ -2449,11 +2450,37 @@ function clIdle() {
   arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame });
   arena.start(); clIdleKey = key; clBackdrop();
 }
-function clBackdrop() { // verschwommene Arena als Hintergrund des ganzen Bildschirms
-  const a = arena, cv = $('clBack'); if (!a?.bg || cv.dataset.id === a.sim.arenaId) return;
-  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(a.bg, 0, 0, cv.width, cv.height); cv.dataset.id = a.sim.arenaId;
+// Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
+// allmählich unscharf und dunkler. So hat keine Map eine sichtbare Kante. Wird nur bei neuer Arena oder neuer Anordnung gemalt, kostet im Kampf nichts.
+function clBackdrop() {
+  const a = arena, cv = $('clBack'), X = $('clx'), W = X.clientWidth, H = X.clientHeight, s = $('clStage').style, L = parseFloat(s.left), T = parseFloat(s.top), w = parseFloat(s.width), h = parseFloat(s.height); if (!a?.bg || !W || !(w > 0)) return;
+  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id;
+  const q = Math.min(1.5, window.devicePixelRatio || 1), neu = (b, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(b)), height: Math.max(1, Math.ceil(h)) }), glatt = c => { c = c.getContext('2d'); c.imageSmoothingQuality = 'high'; return c; };
+  const B = cv.width = Math.round(W * q), Z = cv.height = Math.round(H * q), g = glatt(cv), l = L * q, t = T * q, bw = w * q, bh = h * q;
+  for (let i = Math.floor(-l / bw); l + i * bw < B; i++) for (let j = Math.floor(-t / bh); t + j * bh < Z; j++) { // Kacheln, jede zweite gespiegelt
+    const x0 = Math.round(l + i * bw), x1 = Math.round(l + (i + 1) * bw), y0 = Math.round(t + j * bh), y1 = Math.round(t + (j + 1) * bh), fx = i % 2, fy = j % 2;
+    g.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? x1 : x0, fy ? y1 : y0); g.drawImage(a.bg, 0, 0, x1 - x0, y1 - y0);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  // Schicht außerhalb der Arena: am Rand unsichtbar, nach d Bildpunkten voll da
+  const aussen = (c, d) => {
+    const m = neu(B / 4, Z / 4), k = m.getContext('2d'), lauf = (x0, y0, x1, y1, n) => { const v = k.createLinearGradient(x0, y0, x1, y1), e = d / n; for (let i = 0; i <= 8; i++) { const p = i / 8, o = p * p * (3 - 2 * p); v.addColorStop(p * e, `rgba(0,0,0,${o})`); v.addColorStop(1 - p * e, `rgba(0,0,0,${o})`); } k.fillStyle = v; k.fillRect(0, 0, B, Z); };
+    k.scale(m.width / B, m.height / Z); lauf(l - d, 0, l + bw + d, 0, bw + 2 * d); k.globalCompositeOperation = 'destination-in'; lauf(0, t - d, 0, t + bh + d, bh + 2 * d);
+    const o = c.getContext('2d'); o.globalCompositeOperation = 'destination-out'; o.drawImage(m, 0, 0, B, Z); g.drawImage(c, 0, 0);
+  };
+  const P = [cv]; for (let i = 1; i < 6; i++) { const v = P[i - 1], c = neu(v.width / 2, v.height / 2); glatt(c).drawImage(v, 0, 0, c.width, c.height); P.push(c); } // stufenweise verkleinern und wieder vergrößern = weiche Unschärfe
+  const unscharf = n => { let v = P[n]; for (let i = n - 1; i >= 0; i--) { const c = neu(P[i].width, P[i].height); glatt(c).drawImage(v, 0, 0, c.width, c.height); v = c; } return v; };
+  [[2, 14], [3, 34], [5, 80]].map(([n, d]) => [unscharf(n), d]).forEach(([c, d]) => aussen(c, d * q));
+  const dk = neu(B, Z), o = dk.getContext('2d'); o.fillStyle = 'rgba(11,9,8,.5)'; o.fillRect(0, 0, B, Z); aussen(dk, 150 * q);
+}
+// Lichtblitz, Verdunkelung und das Wetter Dunkelheit der Arena liegen auch auf ihrer Fortsetzung (gleiche Werte wie in Arena.draw), sonst zeichnet sich der Rand ab. Nur Deckkraft, kein Neumalen
+function clTon() {
+  const a = arena, t = a.sim.t, w = a.sim.env?.wx, n = w?.k === 'dark' ? 0.74 * Math.max(0, Math.min(1, (t - w.t0) / 0.8, (w.until - t) / 0.8)) : 0, z = t < a.darkUntil ? Math.min(a.focus && t < a.focus.t1 + 0.2 ? 0.7 : 0.55, (a.darkUntil - t) * 1.5) : 0, d = 1 - (1 - n) * (1 - z), h = t < a.flashUntil ? 0.35 : 0, D = $('clDunkel'), F = $('clBlitz');
+  if (h && F.dataset.c !== a.flashCol) F.style.backgroundColor = F.dataset.c = a.flashCol || '#fffbe0';
+  for (const [el, v] of [[D, d.toFixed(2)], [F, h.toFixed(2)]]) if (el.dataset.v !== v) el.style.opacity = el.dataset.v = v;
 }
 function clFrame(sm) {
+  if (arena) clTon();
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
   const now = performance.now(); if (now - clTickT < 90) return; clTickT = now;
   clTimeDraw(sm);
