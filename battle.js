@@ -794,9 +794,9 @@
   const DMG_RATIO = 0.45, TIER_DMG = [1, 1, 1.05, 1.1, 1.15, 1.2];
   function effDmg(c) {
     const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
-    return (d < exp * 0.6 ? exp : d) * ALTER.mul(c); // Altersbonus zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
+    return ((d < exp * 0.6 ? exp : d) + ALTER.plus(c)) * ALTER.mul(c); // Altersbonus (feste Punkte vor 2010, dann Prozent) zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
-  const effHp = c => (c.hp > 0 ? c.hp : 60) * ALTER.mul(c); // KP der Karte mit Altersbonus
+  const effHp = c => ((c.hp > 0 ? c.hp : 60) + ALTER.plus(c)) * ALTER.mul(c); // KP der Karte mit Altersbonus
   const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.cid || c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach Karten-ID, denn sarFix überschreibt die Seltenheit; v638: cid, weil Kämpfer in Cardlocke „p0:30th-R“ heißen)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
@@ -938,7 +938,7 @@
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     const lv = Math.max(1, c.level || 1), k = kindOf(c);
-    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v696, vorher −10 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (1 + LEVEL_BONUS * (Math.max(lv, c.lvTo || 0) - 1)); // lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);

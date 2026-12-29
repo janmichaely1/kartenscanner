@@ -21,7 +21,7 @@ for (const id of GS) {
 }
 ok(B.rarMul(K('ex15-4', 'Rare')) === 1 && B.rarMul(K('ex16-103', 'Rare')) === 1, 'andere Karten der EX-Ära: kein Bonus');
 ok(B.rarMul(CL.TRAINERS.christoph.fixed.card) === 1.66, 'Christophs Flemmli ★: +66 %')
-// Kein Abzug mehr für ex- und V-Karten (v696, vorher −10 % KP und Schaden)
+// Kein Abzug mehr für ex- und V-Karten (v699, vorher −10 % KP und Schaden)
 for (const o of [{ ex: true, name: 'Test-ex', en: 'Test ex' }, { name: 'Test V', en: 'Test V' }, { name: 'Test VMAX', en: 'Test VMAX' }]) {
   const c = K('test-6', 'Double rare', o), v = K('test-7', 'Rare', { name: 'Test', en: 'Test' }), a = kampf(c), b = kampf(v);
   ok(nah(a.maxHp / b.maxHp, B.effHp(c) / B.effHp(v)) && nah(a.dmg / b.dmg, B.effDmg(c) / B.effDmg(v)), o.en + ': normale KP und normaler Schaden');
