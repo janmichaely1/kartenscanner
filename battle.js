@@ -234,7 +234,7 @@
     normal: [
       { n: 'Fürsorge', arch: 'proj', mult: 0.25, allyHeal: 0.1, cdFix: 1.7 },
       { n: 'Schutzschild', arch: 'proj', mult: 0.7, bubble: 8, cdMul: 1.21 },
-      { n: 'Lähmblick', arch: 'aoe', range: 90, r: 22, delay: 0.5, mult: 0.5, para: 1, from: 'proj', vis: 'sound' },
+      { n: 'Lähmblick', arch: 'aoe', range: 90, r: 22, delay: 0.5, mult: 0.5, para: 1, cdAdd: -0.5, from: 'proj', vis: 'sound' },
       { n: 'Überschallknall', arch: 'boom', self: true, r: 50, delay: 0.5, waves: 3, lastR: 2, gap: 0.4, grow: 0.45, mult: 0.35, knock: 40, from: 'self', vis: 'sound', cdFix: 8.61 }, // v342 (ersetzt Krawall): 3 Schallringe laufen nacheinander nach außen und treffen, wenn sie den Gegner erreichen; nur der letzte stößt weg
       { n: 'Riesenstampfer', quake: true, arch: 'aoe', range: 70, r: 34, delay: 1.0, mult: 1.3, knock: 28, from: 'leap', leap: true, vis: 'quake', shake: 0.5, flash: true, cdMul: 1.5, cdAdd: -0.5, trCd: 0.904 }
     ],
@@ -291,7 +291,7 @@
     psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdFix: 9, shake: 0.35, flash: true },
     dreamMist: { k: 'psychic', n: 'Traumnebel', cdFix: 4.6, arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, sleep: SLEEP_T, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 31.8, delay: 0.4, mult: 0.9, knock: 26, cdFix: 3, full: 0.2, from: 'self', vis: 'spinKick' },
-    pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 33.45, delay: 1.0, mult: 1.5, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdFix: 5, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
+    pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 36.18, delay: 1.0, mult: 1.4, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdFix: 5, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
     auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 27.27, delay: 1.0, speed: 150, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.4 },
     // v275: Magnetsalve: steht 4 s still, zieht gegnerische Geschosse, Kugeln, Strahlen und Ketten im Radius auf sich (−40 % Schaden, keine Zustände) und schleudert dann eine Kugel zurück. v636: Dreifachsalve, 3 Kugeln auf 3 Gegner mit je 60 % (balls, share; mult ist schon je Kugel).
@@ -300,7 +300,7 @@
     // v275: Spiegelblase: 3 s lang prallen gegnerische Geschosse, Kugeln und Strahlen im echten Winkel ab und gehören dann dir; am Ende platzt sie
     mirrorBubble: { k: 'psychic', n: 'Spiegelblase', arch: 'mirror', range: 110, dur: 4, rad: 60, bounce: 1.5, bounceMax: 5, mult: 0.75, knock: 8, cdFix: 8 },
     // v276: Konter: 3,5 s aufladen (halbes Lauftempo), dann Schlag vor sich: 50 % + alle KP, die in der Zeit verloren gingen
-    counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 48, len: 60, ang: 0.8, wind: 3, windSlow: 0.7, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 6 },
+    counter: { k: 'fighting', n: 'Konter', arch: 'cone', range: 48, len: 60, ang: 0.8, wind: 3, windSlow: 0.7, mult: 0.5, knock: 24, vis: 'counterHit', shake: 0.3, cdFix: 5.5 },
     // v275: Verhöhner: alle Gegner im Radius 40 greifen 3 s lang nur dich an und bekommen 2 Gift; du bist solange viel schneller und weichst oft aus
     taunt: { k: 'dark', n: 'Verhöhner', arch: 'taunt', self: true, r: 59.1, dur: 3, swift: 2.5, evadeP: 0.33, poison: 2, typeP: 0, cdFix: 6 },
     // v283: Bärenfalle, nur Flunschlik (alle Kartentypen): Falle, 10 % Chance auf 50 % der max. KP (bigP, big); mawP: ganz selten verschlingt ein riesiges Maul das Ziel (steht auf Wunsch in keiner Beschreibung)
@@ -354,7 +354,7 @@
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', cdFix: 3.96, arch: 'dashline', range: 110, len: 113, w: 13, delay: 0.35, mult: 0.9, knock: 16, vis: 'ramDash', selfShield: 2 }, // v338: Reichweite 110 (vorher 75, Strecke wächst mit), nach einem Treffer 2 s −30 % erlittener Schaden
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.67, full: 0.2, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 0, vis: 'triSlash' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.37, full: 0.2, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.3, knock: 0, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', cdFix: 3.6, arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
