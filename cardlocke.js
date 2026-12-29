@@ -9,9 +9,10 @@
   const EV = typeof module !== 'undefined' && module.exports ? require('./evo.js') : root.Evo; // echte Entwicklungsreihen
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
-  const STAR_CHANCE = [1, 0.3, 1 / 6]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2,5 %)
+  const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
+  const MEGA_ATK_CHANCE = 0.35; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v707 40 %, Wunsch des Nutzers)
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
   // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
   // RGB-Mew (Rot, Grün, Blau): halb so oft wie andere Super Art Rares, ebenfalls überall (v638)
@@ -21,6 +22,7 @@
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
+    if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
