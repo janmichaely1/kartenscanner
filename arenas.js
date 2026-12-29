@@ -12,6 +12,10 @@
     const [cx, cy] = shapeCenter(sh); return { p: sh.p.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / l * g, y + (y - cy) / l * g]; }) };
   };
 
+  // Herbstschlucht: Strom zwischen zwei Ufern (y0 … y1), zwei Hängebrücken (x0 … x1). Kanten liegen auf dem 8-px-Wegenetz. Über dem Strom = Mauer: niemand läuft hinein
+  const STROM = { y0: 168, y1: 248, br: [{ x0: 16, x1: 72 }, { x0: 144, x1: 200 }] };
+  const imStrom = (x, y) => y > STROM.y0 && y < STROM.y1 && !STROM.br.some(b => x >= b.x0 && x <= b.x1);
+
   // ---- Arenen ----
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
@@ -209,6 +213,15 @@
       ports: [{ a: [-58, 58], b: [274, 376], c: 'cherry', fix: true }],
       ev: ['petals', 'sunbeam', 'wind'], wx: { p: 0.1, k: ['rain', 'fog', 'sun'] }, tags: 'große Karte, drei Höhen, zerstörbare Zäune und Mauern, Kirschblüten-Teleporter',
       feat: ['Drei Höhen: See, Garten und zwei Felsplateaus. Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Drei Brücken führen zum runden Platz mit der Fuchsstatue, ein Steg über den Graben und ein umgestürzter Baumstamm über den Bach.', 'Zäune und Mauern sind zerstörbar. Wer gegen einen Zaun gestoßen wird, beschädigt ihn. Ist er weg, geht es ins Wasser.', 'Wer in den See gestoßen wird, nimmt Schaden und ist kurz betäubt. Verbrennungen löscht das Wasser. Im Wasser läuft man langsamer, über Steintreppen geht es wieder hinauf.', 'Elektro setzt einen Teil des Sees unter Strom, Eis friert ihn ein.', 'Zwei Kirschblüten-Teleporter verbinden die Ecken links oben und rechts unten. Pokémon nutzen sie für lange Wege.', 'Kirschbäume kippen um und treffen alle darunter. In zwei Bäumen hängen heilende Beeren.', 'Steinlaternen gehen in Flammen auf, Farn versteckt und brennt.', 'Blütensturm: 6 Sekunden lang gehen Geschosse öfter daneben.', 'Am Steinaltar unter dem roten Torbogen liegen Beeren (Pflanze, Fee, Wasser oder Kampf öffnet ihn).'] },
+    // Herbstschlucht (Wunsch von Jan): zwei kurze Ufer, dazwischen ein reißender Strom, darüber zwei Hängebrücken mit Seilen. Alles punktgespiegelt um (108, 208). Grafik: arena-schlucht.js
+    schlucht: { n: 'Herbstschlucht', em: '🍁', from: 100, fall: false, maze: true, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[-24, 88], [240, 88], [240, 328], [-24, 328]] }, levels: [], strom: STROM, zone: (x, y) => imStrom(x, y) ? { w: true, z: 0 } : { z: 0 },
+      spots: [[[16, 104], [52, 112], [88, 102], [128, 102], [164, 112], [200, 104]], [[16, 298], [52, 290], [88, 300], [128, 300], [164, 290], [200, 298]]], // oben, unten
+      obst: [...[[-10, 108, 0, 'heal'], [232, 112, 1], [108, 98, 2]].flatMap(([x, y, v, loot]) => [o(x, y, 7, 'maple', 90, { topple: true, fix: true, v, ...(loot ? { loot } : {}) }), o(216 - x, 416 - y, 7, 'maple', 90, { topple: true, fix: true, v: (v + 1) % 3, ...(loot ? { loot } : {}) })]),
+        o(108, 148, 8, 'hstone', 200, { fix: true, v: 0 }), o(108, 268, 8, 'hstone', 200, { fix: true, v: 1 }),
+        o(-2, 152, 5, 'slamp', 80, { boom: 'fire', small: true }), o(218, 264, 5, 'slamp', 80, { boom: 'fire', small: true }), o(218, 152, 5, 'slamp', 80, { boom: 'fire', small: true }), o(-2, 264, 5, 'slamp', 80, { boom: 'fire', small: true })],
+      grass: [{ x: 172, y: 134, rx: 22, ry: 10 }, { x: 44, y: 282, rx: 22, ry: 10 }, { x: 60, y: 134, rx: 20, ry: 10 }, { x: 156, y: 282, rx: 20, ry: 10 }],
+      ev: ['leaves', 'wind', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'fog', 'storm'] }, tags: 'zwei Hängebrücken über einem reißenden Strom, Seile reißen und brennen',
+      feat: ['Zwei Ufer, dazwischen ein reißender Strom. Hinüber geht es nur über die beiden Hängebrücken.', 'Wer in den Strom gestoßen wird, ist sofort K.o., auch Wasser-Pokémon.', 'Seile am Brückenrand fangen leichte Stöße ab. Wer mit voller Wucht dagegen kracht, reißt sie durch und stürzt.', 'Feuer verbrennt die Seile, die Flammen springen weiter. Auch andere Treffer zerreißen sie mit der Zeit. Wo sie fehlen, hält einen nichts mehr. Im nächsten Kampf hängen neue Seile.', 'Wasser und Eis löschen brennende Seile, Regen auch.', 'Ahornbäume kippen um und treffen alle darunter. Feuer zündet sie an. In zwei Bäumen hängen heilende Beeren.', 'Steinlaternen gehen in Flammen auf und stecken nahe Seile an.', 'Hohes Gras versteckt und brennt.', 'Laubsturm: 6 Sekunden lang gehen Geschosse öfter daneben.'] },
     // Burghof (v457): Hof in der Mitte, ringsum ein begehbarer Wehrgang. Grafik: arena-burg.js
     castle: { n: 'Burghof', em: '🏰', from: 100, fall: false, maze: true, view: HOF, feet: { p: [[-48, 66], [264, 66], [264, 410], [-48, 410]] }, levels: [], pit: { x0: -16, y0: 106, x1: 232, y1: 378, h: 22 }, // Kanten liegen mittig zwischen den Zellen des Wegenetzes (8 px ab der Ecke der Fläche), sonst laufen Pokémon an den Treppen fest
       stairs: [{ x0: 96, y0: 106, x1: 120, y1: 130, d: 's', lo: 0, hi: 1, gate: 1 }, { x0: -16, y0: 242, x1: 0, y1: 266, d: 'e', lo: 0, hi: 1 }, { x0: 216, y0: 242, x1: 232, y1: 266, d: 'w', lo: 0, hi: 1 }], // vorn keine Treppe: dort liegt das Burgtor
@@ -230,7 +243,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -240,7 +253,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', drake: 'DRACHENFEUER!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -254,6 +267,8 @@
   const twistAt = (A, w, t) => { const q = Math.max(0, Math.min(1, (t - w.t0 - TW_WARN) / TW_RUN)), a = w.a + w.dir * q * Math.PI * 2; return { x: A.twist.x + Math.cos(a) * A.twist.rx, y: A.twist.y + Math.sin(a) * A.twist.ry, q, a }; };
   // Drachenhain: Zeit bis zum ersten Feuer und Pause (je mit Zufall), Ausholen, Flugzeit eines Feuerballs, Abstand dazwischen, Pause nach einem Treffer mit Feuer oder Drache, gelöschtes Maul, Blütensturm
   const DR_FIRST = [3.5, 2], DR_GAP = [8.5, 3], DR_ROAR = 0.8, DR_FLY = 1, DR_STEP = 0.28, DR_CD = 14, DR_WET = 9, DR_R = 19, PETAL_DUR = 6;
+  // Herbstschlucht: Seile. KP je Stück, ab dieser Wucht (Weg des Stoßes in Pixeln) reißt es sofort, Brenndauer, so viel nehmen Treffer mit
+  const SEIL_N = 4, SEIL_HP = 90, SEIL_HALT = 22, SEIL_BRAND = 2.4, SEIL_TREFFER = 8;
   const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
@@ -410,6 +425,7 @@
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
       this.drake = sim.rocks.find(o => o.kind === 'dragon') || null; if (this.drake) this.drake.next = DR_FIRST[0] + sim.rnd() * DR_FIRST[1]; this.petal = null; // Drachenhain
       this.maze = A.maze ? new Maze(sim) : null; this.rub = []; this.well = sim.rocks.find(o => o.kind === 'well') || null; if (this.well) this.well.st = 'still'; // Ruinendorf: Umwege, Schutt, Brunnen
+      this.seile = A.strom ? A.strom.br.flatMap((b, i) => [-1, 1].flatMap(s => Array.from({ length: SEIL_N }, (_, j) => { const h = (A.strom.y1 - A.strom.y0) / SEIL_N; return { b: i, s, j, x: s < 0 ? b.x0 : b.x1, y0: A.strom.y0 + j * h, y1: A.strom.y0 + (j + 1) * h, hp: SEIL_HP, st: 'ok', t0: -9, hitT: -9 }; }))) : []; // Herbstschlucht
       if (this.baseWx) this.weather(this.baseWx, Infinity, quiet);
       if (sim.teams && !sim.ffa && BERRY_MIX[sim.arenaId] && !quiet && sim.rnd() < BERRY_P) { // Cardlocke: eine Beere liegt schon da, am liebsten neben einem Busch oder einer Palme
         const B = (A.obst || []).filter(o => o.loot === 'berry'), o = B[Math.floor(sim.rnd() * B.length)], [x, y] = o ? [o.x + (o.x < 108 ? 16 : -16), o.y + 8] : sim.randomSpot(30);
@@ -452,6 +468,7 @@
         else if (k === 'grass' && g.st === 'ash') { g.st = 'norm'; g.until = 0; this.ev('grow', { x: g.x, y: g.y }); }
       }
       if (k === 'fire') for (const n of this.nets) if (n.st !== 'ash' && ell(n.x, n.y, x, y) <= r + n.r) { n.st = 'ash'; n.t0 = t; this.ev('ignite', { x: n.x, y: n.y, small: true }); }
+      for (const s of this.seile) if (s.st !== 'weg' && ell(s.x, Math.max(s.y0, Math.min(s.y1, y)), x, y) <= r + 3) this.seilTreffer(s, k, a, heavy);
       for (const m of this.moon) if (ell(m.x, m.y, x, y) <= r + 12) { if ((k === 'water' || k === 'grass') && m.st !== 'open') this.bloom(m, 'open', 5); else if (k === 'fire' && m.st !== 'wilt') this.bloom(m, 'wilt', 9); }
       if (k === 'fire' || k === 'water') for (const o of this.sim.rocks) if (o.hp > 0 && FLAME.has(o.kind) && ell(o.x, o.y, x, y) <= r + o.r + 2) { if (k === 'fire') this.burnObst(o, a); else if (o.burn) { o.burn = 0; this.ev('douse', { x: o.x, y: o.y }); } }
       for (const o of [...this.sim.rocks]) { const dd = ell(o.x, o.y, x, y); if (dd <= r + o.r + 6) this.device(o, k, a); else if (o.secret && o.hp > 0 && o.only.includes(k) && dd <= r + o.r + 46) this.sim.hitObst(o, 30, a, k); } // passende Attacken lassen versteckte Eingänge auch aus der Nähe bröckeln
@@ -459,6 +476,29 @@
       if (heavy && A.roof && a && this.roofT <= t) { this.roofT = t + ROOF_CD; const [ix, iy] = this.sim.clampXY(x + (this.sim.rnd() - 0.5) * 56, y + (this.sim.rnd() - 0.5) * 42, 0.96); this.icicle(ix, iy, a); }
       if (heavy) for (const c of this.crumb) if (c.st === 'ok' && ell(c.x, c.y, x, y) <= r + c.r) c.load += 0.7;
       if (this.tide && t < this.tide.until && k === 'electric' && this.inTide(x, y) && !(this.tide.ch > t)) { this.tide.ch = t + 2; this.tide.a = a; this.ev('charge', { x, y }); }
+    }
+    // ---- Herbstschlucht: Seile und Strom ----
+    seilTreffer(s, k, a, heavy) {
+      const t = this.sim.t; if (k === 'fire') { this.seilBrand(s, a); return; }
+      if (k === 'water' || k === 'ice') { if (s.st === 'burn') { s.st = 'ok'; this.ev('douse', { x: s.x, y: (s.y0 + s.y1) / 2 }); } return; }
+      if (s.cd > t) return; s.cd = t + 0.25; s.hitT = t; s.hp -= heavy ? SEIL_TREFFER * 2.5 : SEIL_TREFFER; if (s.hp <= 0) this.seilWeg(s);
+    }
+    seilBrand(s, a) { if (s.st !== 'ok' || (this.wx && this.wx.k === 'rain')) return; const t = this.sim.t; s.st = 'burn'; s.t0 = t; s.until = t + SEIL_BRAND; s.a = a || null; s.next = t + SEIL_BRAND * 0.6; this.ev('ignite', { x: s.x, y: (s.y0 + s.y1) / 2, small: true }); }
+    seilWeg(s) { if (s.st === 'weg') return; const br = s.st === 'burn'; s.st = 'weg'; s.t0 = this.sim.t; this.ev('seilweg', { x: s.x, y: (s.y0 + s.y1) / 2, br }); }
+    seilStep(t) {
+      for (const s of this.seile) { if (s.st !== 'burn') continue; if (this.wx && this.wx.k === 'rain') { s.st = 'ok'; continue; }
+        if (s.next && s.next <= t) { s.next = 0; for (const n of this.seile) if (n.b === s.b && n.s === s.s && Math.abs(n.j - s.j) === 1 && this.sim.rnd() < 0.35) this.seilBrand(n, s.a); }
+        if (s.until <= t) this.seilWeg(s); }
+    }
+    // nächste trockene Stelle: Ufer oder Brücke
+    ufer(x, y) { const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
+    // Stoß über die Kante: Auf der Brücke fängt das Seil leichte Stöße ab, volle Wucht reißt es. Ohne Seil und am Ufer geht es in den Strom
+    kante(f, ox, oy) {
+      const A = this.A, t = this.sim.t, S = A.strom; if (!cellAt(A, f.x, f.y).w || cellAt(A, ox, oy).w) return; const src = f.kb && f.kb.src;
+      if (oy > S.y0 && oy < S.y1) { const l = f.x < ox ? -1 : 1, s = this.seile.find(s => s.s === l && ox >= S.br[s.b].x0 && ox <= S.br[s.b].x1 && oy >= s.y0 && oy <= s.y1);
+        if (s && s.st !== 'weg') { const k = f.kb ? Math.abs(f.kb.vx) * 0.28 : 0;
+          if (k < SEIL_HALT) { f.x = ox; f.y = oy; f.kb = null; s.hitT = t; s.hp -= k; this.ev('seil', { x: s.x, y: oy }); if (s.hp <= 0) this.seilWeg(s); return; } this.seilWeg(s); } }
+      f.strom = true; this.ev('strom', { x: f.x, y: f.y }); this.sim.ringOut(f, src);
     }
     // Eiszapfen von der Decke: Schaden, kurz fest, dann langsamer
     icicle(x, y, a) { const S = this.sim; this.warn(x, y, 13, 1, 'icicle', L => { for (const f of L) { this.hurt(f, 0.06, 'icefall', a); if (f.alive) { f.st.root = Math.max(f.st.root || 0, S.t + 0.6); f.st.slow = Math.max(f.st.slow || 0, S.t + 2); } } this.smash(x, y, 13, 'ice'); }); }
@@ -590,7 +630,7 @@
     berry() { const M = BERRY_MIX[this.sim.arenaId]; return !this.carry() || !M ? 'heal' : this.roll(M); }
     carry() { return !!this.sim.teams && !this.sim.ffa; } // nur Cardlocke hat Beeren zum Mitnehmen
     roll(M) { let x = this.sim.rnd() * Object.values(M).reduce((a, w) => a + w, 0); for (const k in M) if ((x -= M[k]) < 0) return k; return 'berry'; }
-    drop(k, x, y) { const t = this.sim.t; if (LOOT_MIX[k]) { if (this.carry()) k = this.roll(LOOT_MIX[k]); else if (k === 'mix') k = LOOT_OLD[Math.floor(this.sim.rnd() * 4)]; } [x, y] = this.sim.clampXY(x, y, 0.95); this.picks.push({ k, x, y, t0: t, until: t + (BERRY_COL[k] ? 25 : 14) }); }
+    drop(k, x, y) { const t = this.sim.t; if (LOOT_MIX[k]) { if (this.carry()) k = this.roll(LOOT_MIX[k]); else if (k === 'mix') k = LOOT_OLD[Math.floor(this.sim.rnd() * 4)]; } [x, y] = this.sim.clampXY(x, y, 0.95); if (this.A.strom) [x, y] = this.ufer(x, y); this.picks.push({ k, x, y, t0: t, until: t + (BERRY_COL[k] ? 25 : 14) }); }
     // Beerenplatz voll: die nächste wird sofort gegessen, auch ohne Nutzen. Gezielt hinlaufen lohnt dann nur, wenn sie gerade etwas bringt
     wants(f, k) { if (!BERRY_COL[k] || !this.full(f, k)) return true; return k === 'berry' || k === 'sitrus' ? f.hp < f.maxHp * 0.9 : k === 'lum' ? this.sim.ill(f) : true; }
     full(f, k) { return !!f.berry && (!f.twoB || !!f.berry2 || f.berry === k); } // twoB: Trainer Pepper, zwei Beerenplätze, nie zweimal die gleiche Beere
@@ -610,7 +650,7 @@
         this.arms.push({ y, x1, t0: S.t, at, s: i }); this.danger.push({ row: true, x: x1 / 2, x1, y, r: 10, t0: S.t, t1: at, kind: 'arm' });
         this.later(at, () => { this.ev('slam', { x: x1, y }); for (const f of S.alive()) if (!f.sh && Math.abs(f.y - y) < 11 && f.x < x1 + 4 && !(f.flyUntil > S.t) && !(f.floatUntil > S.t)) { this.hurt(f, 0.08, 'stomp'); if (f.alive) S.knock(f, 0.3, f.y < y ? -1 : 1, 14, null); } for (const o of [...S.rocks]) if (o.hp > 0 && Math.abs(o.y - y) < o.r + 6 && o.x < x1 + 4) S.hitObst(o, 40, null, null); }); }); }
       else if (k === 'twister') this.twist = { t0: t, a: Math.floor(rnd() * 8) * Math.PI / 4, dir: rnd() < 0.5 ? -1 : 1, hit: new Map() };
-      else if (k === 'petals') this.petal = { t0: t, until: t + PETAL_DUR, dir: rnd() < 0.5 ? -1 : 1 };
+      else if (k === 'petals' || k === 'leaves') this.petal = { t0: t, until: t + PETAL_DUR, dir: rnd() < 0.5 ? -1 : 1 };
       else if (k === 'coldwave') this.wave = { t0: t, dir: rnd() < 0.5 ? -1 : 1, hit: new Set() };
       else if (k === 'quake') {
         this.quakeT = t; for (const f of S.alive()) f.st.slow = Math.max(f.st.slow || 0, t + 1.6);
@@ -685,7 +725,7 @@
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
       if (this.twist) this.twistStep(t, al);
       if (this.drake && al.length) this.drakeStep(this.drake, t); if (this.petal && this.petal.until <= t) this.petal = null;
-      if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al); if (A.zone) this.garten(t, al);
+      if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al); if (A.tief) this.garten(t, al); if (this.seile.length) this.seilStep(t);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
       for (let i = this.haz.length - 1; i >= 0; i--) {
         const h = this.haz[i]; if (h.die && h.die <= t) { this.haz.splice(i, 1); continue; }
@@ -766,7 +806,8 @@
         if (f.hop) { const h = f.hop, q = Math.min(1, (t - h.t0) / (h.t1 - h.t0)); f.x = h.x0 + (h.x - h.x0) * q; f.y = h.y0 + (h.y - h.y0) * q; if (q >= 1) f.hop = null; }
         else for (const p of this.pads) if (t - p.t0 > PAD_CD && !(f.padT > t) && t - f.enterT > 1 && ell(f.x, f.y, p.x, p.y) < p.r) { // Eisenkugel und Elite sind zu schwer, Schwebende und Springende berühren ihn nicht
           if (f.elite || f.item === 'heavy') { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
-        if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
+        if (A.strom) { f.z = 0; if (!f.slip && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t) && !f.hop && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.flyUntil > t) && cellAt(A, f.x, f.y).w) { const [x, y] = this.ufer(f.x, f.y); if (Math.hypot(x - f.x, y - f.y) < 5) { f.x = x; f.y = y; } else f.slip = { x0: f.x, y0: f.y, x, y, t0: t }; } } // nach einem Sprung über dem Strom: ans nächste Ufer. Hinein fällt nur, wer gestoßen wird
+        else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
     take(f, k) { const t = this.sim.t; if (BERRY_COL[k] && this.full(f, k)) { (f.snack = f.snack || []).push(k); this.sim.eat(f, k); return; } this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f[f.berry ? 'berry2' : 'berry'] = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
@@ -837,6 +878,7 @@
         let q = null, qd = 62; for (const o of this.sim.rocks) { const p = lee(o, wd), d = p ? Math.hypot(p.x - f.x, p.y - f.y) : 99; if (d < qd && inShape(this.A.feet, p.x, p.y)) { qd = d; q = p; } }
         if (q) { const w = this.maze && this.maze.way(f, q.x, q.y) || [q.x, q.y], d = Math.hypot(w[0] - f.x, w[1] - f.y) || 1; return [vx * 0.2 + (w[0] - f.x) / d * 1.2, vy * 0.2 + (w[1] - f.y) / d * 1.2]; }
       }
+      if (this.A.strom) { const S = this.A.strom; if (f.y > S.y0 && f.y < S.y1) { const b = S.br.find(b => f.x >= b.x0 && f.x <= b.x1), d = b ? f.x - (b.x0 + b.x1) / 2 : 0; if (Math.abs(d) > 15) vx -= Math.sign(d) * 0.7; } else if (!S.br.some(b => f.x > b.x0 - 6 && f.x < b.x1 + 6)) { if (f.y <= S.y0 && f.y > S.y0 - 13) vy -= 0.8; else if (f.y >= S.y1 && f.y < S.y1 + 13) vy += 0.8; } } // Abstand zur Kante
       const low = f.hp < f.maxHp * 0.6;
       let g = null; const S = this.sim, wide1 = low && S.teams && f.style === 'gather' && !(f.gatherNo > t); // Sammler: bei wenig KP zählt die ganze Arena
       let gd = wide1 ? 400 : low ? 70 : 34; for (const p of this.picks) { if (!this.wants(f, p.k)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] && !this.full(f, p.k) ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
@@ -866,7 +908,7 @@
     walls(f, ox, oy) { const A = this.A; if (!A.levels || f.track > this.sim.t || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
     // Rückstoß: von oben nach unten fällt man, von unten prallt man ab
     kbWalls(f, ox, oy) {
-      const A = this.A, t = this.sim.t; if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;
+      const A = this.A, t = this.sim.t; if (A.strom) return this.kante(f, ox, oy); if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;
       const a = cellAt(A, ox, oy), b = cellAt(A, f.x, f.y), za = Math.ceil(a.z), zb = Math.floor(b.z);
       if (zb < za && !a.w) { if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
       else { f.x = ox; f.y = oy; f.kb = null; }
@@ -884,6 +926,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

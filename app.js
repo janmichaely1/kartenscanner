@@ -28,9 +28,26 @@ let db = { sessions: [] };
 try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch (e) { }
 if (!Array.isArray(db.sessions)) db.sessions = [];
 // Spielstand sichern. Ist der Speicher voll, weicht der Kartenspeicher (.pool): Der lässt sich neu laden, ein Run nicht. Geht es auch dann nicht, steht das groß auf dem Bildschirm
+// Zwei offene Tabs: Jeder hält den ganzen Spielstand im Speicher. Damit ein alter Tab keinen neueren Stand überschreibt, bekommt jedes Speichern eine Nummer. Steht dort eine fremde, war ein anderer Tab schneller: Dieser hier speichert nicht mehr und muss neu laden
+const NR_KEY = KEY + '.nr', nrLesen = () => { try { return localStorage.getItem(NR_KEY); } catch (e) { return standNr; } };
+let standNr = null, tabAlt = false; standNr = nrLesen();
+function tabVeraltet() {
+  if (!tabAlt && nrLesen() !== standNr) {
+    tabAlt = true; const b = document.createElement('div'); b.id = 'tabAlt'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Spielstand in einem anderen Tab');
+    b.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-content:center;gap:16px;padding:24px;background:rgba(8,6,16,.94);color:#fff;font:600 17px/1.45 system-ui,sans-serif;text-align:center';
+    b.innerHTML = '<p style="margin:0;max-width:32ch">Du hast in einem anderen Tab weitergespielt. Lade diesen Tab neu, dann siehst du den neuesten Stand.</p><button type="button" class="pri">Neu laden</button>';
+    b.querySelector('button').onclick = () => location.reload(); (document.fullscreenElement || document.body).append(b); window.KI?.ende();
+  }
+  return tabAlt;
+}
+const standNeu = () => { try { standNr = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem(NR_KEY, standNr); } catch (e) { standNr = nrLesen(); } };
+addEventListener('storage', e => { if (e.key === NR_KEY) tabVeraltet(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tabVeraltet(); });
+addEventListener('pageshow', () => tabVeraltet());
 function save() {
-  let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
-  try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
+  if (tabVeraltet()) return;
+  let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); standNeu(); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
+  try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); standNeu(); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
 }
 function saveWarnung(an) {
   let b = $('saveWarn'); if (!an) return b?.remove(); if (b) return;
@@ -98,11 +115,12 @@ function dropScan(id) {
 }
 // Ganzes Set auf einmal: alle Scans tragen dieselbe Kennung `bulk`, damit Rückgängig sie zusammen entfernt
 function pushBulk(scans) {
+  if (tabVeraltet()) return false;
   const s = cur, vorher = s.scans.length, neu = scans.map(x => x.cardId).filter(id => !s.cards[id].full && !s.scans.some(y => y.cardId === id));
   if (isShared(s)) for (const x of scans) x.player = s.shared.me;
   s.scans.push(...scans);
   try { // Speicher des Browsers ist begrenzt: vorher prüfen, ob auch die Kartenwerte (etwa 900 Zeichen je Karte) noch passen
-    localStorage.setItem(KEY + '.probe', 'x'.repeat(neu.length * 900)); localStorage.setItem(KEY, JSON.stringify(db));
+    localStorage.setItem(KEY + '.probe', 'x'.repeat(neu.length * 900)); localStorage.setItem(KEY, JSON.stringify(db)); standNeu();
   } catch (e) {
     s.scans.length = vorher; for (const id of neu) delete s.cards[id];
     try { localStorage.removeItem(KEY + '.probe'); } catch (e2) { } save(); return false;
@@ -2851,7 +2869,8 @@ const EV_CARDS = {
   daycare: ['sm/sm3.5/73', 'swsh/swsh3/188'], // Pokémon-Züchterin, Fürsorgliche Pokémon-Züchter
   rocket: ['sm/sm115/68'], // Jessie & James
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
-  trader: ['base/base1/77'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
+  trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
+  legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'] // nur für die Auswahl der Urlauberin
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
 const TR_FULL = { achromas: 'bw/bw8/135', lola: 'sm/sm3/142', pepper: 'sv/sv01/235', heiko: 'xy/xy6/107', bromley: 'sm/sm3/143', rocko: 'sv/sv09/179', volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
@@ -2867,7 +2886,7 @@ const clNutzt = CL.nutzt; // bringt das Item diesem Pokémon etwas?
 const clItD = (k, f) => esc(CL.ITEMS[k].d) + (clNutzt(k, f) ? '' : '. <b>Wirkt gerade nicht:</b> ' + IT_GRUND[k]);
 const IT_SHORT = { valor: '+30 % Schaden gegen ex, GX und V', luxbomb: 'Explodiert beim ersten Nahkampftreffer', stretcher: 'Bringt es bei 10 % KP auf die Bank', wide: 'Flächen und Zonen sind 20 % größer', glass: 'Strahlen: +50 % Schaden, 20 % breiter, laden doppelt so lange', choice: '+40 % Schaden, aber nur die erste Attacke', dice: '2 Treffer mehr bei Mehrfach-Attacken', evolith: '+25 % KP, wenn es sich noch entwickeln kann', vest: '−25 % Schaden durch Geschosse und Strahlen', shell: 'Heilt 5 % des verursachten Schadens', doll: 'Setzt unter 30 % KP eine Puppe vor sich', armor: 'Startet mit einem Schild', leftovers: 'Heilt jede Sekunde 2 % KP', heart: 'Ein Leben mehr', focus: 'Übersteht einen tödlichen Treffer', berry: 'Heilt 20 % bei wenig KP', sitrus: 'Heilt 30 % unter 40 % KP', lum: 'Entfernt Gift, Brand und Co.', ganlon: '3 s halber Schaden unter halben KP', liechi: '5 s +50 % Schaden bei wenig KP', salac: 'Doppelt so schnell bei wenig KP', lansat: '3 Volltreffer bei wenig KP', leppa: 'Alle Attacken sofort bereit bei wenig KP', lifeorb: '+20 % Schaden, kostet etwas KP', belt: '+20 % Schaden bei Typvorteil', luckyegg: '+1 Erfahrung je K.o.', helmet: 'Nahkämpfer verletzen sich', heavy: 'Kein Rückstoß', barb: '50 % Chance auf Gift bei Treffern, bei Flächen 25 %', cloak: '10 % Chance auszuweichen', metronome: '+5 % Schaden je Attacke', lens: '5 % Volltreffer-Chance, Strahlen 10 %', areaguard: '−33 % Flächenschaden', boots: 'Doppelt so schnell, nie verlangsamt', bigroot: '+30 % Heilung', bomb: '10 % Chance auf Explosion bei Treffern', hammer: '+20 % Schaden mit Hammer-Attacken', plate: '−20 % erlittener Schaden, aber 10 % langsamer', eject: 'Springt bei wenig KP einmal weit weg', souldew: 'Jedes K.o. heilt 15 % KP', glove: '+20 % Schaden mit Schlag-Attacken', smoke: 'Wird 3,5 Sekunden nicht angegriffen', bond: '−10 % Schaden für dein nächstes Pokémon daneben', bait: 'Lockt Gegner an, verlangsamt Nahkämpfer' };
 const clItShort = k => esc((IT_SHORT[k] || CL.ITEMS[k].d).replace(/(\d) %/g, '$1\u00a0%')) + (/beere$/.test(CL.ITEMS[k].n) || CL.ITEMS[k].weg ? ' <em>einmalig</em>' : '');
-const clEvCard = (path, type) => '<img alt="" data-evart="' + type + '" src="https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + path + '/high.webp">';
+const clEvCard = (path, type) => '<img alt="" data-evart="' + type + '" src="https://assets.tcgdex.net/' + (/^base/.test(path) ? 'en' : cur?.lang || 'de') + '/' + path + '/high.webp">'; // das Base Set gibt es dort nur englisch: gleich das große Bild nehmen
 function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während des Events gleich
   const L = EV_CARDS[type] || []; if (!L.length) return ClArt.eventArt(type);
   if (!L.includes(e.card)) { if (e.type !== type) return clEvCard(L[0], type); e.card = L[Math.floor(Math.random() * L.length)]; save(); }
@@ -3192,7 +3211,7 @@ function clEventHtml(s, r, P) {
     if (!e.offer) { e.offer = CL.trader(r, clRanked, Math.random); save(); }
     const o = e.offer; if (!o || !r.team[o.give]) { CL.endEvent(r); save(); return '<p class="muted">Der Händler ist weitergezogen.</p>' + next; }
     const m = r.team[o.give], give = P[m.id], get = P[o.get];
-    return clEvScene('trader', '#d9a441', clEvPoke(give, { ...m, level: o.level }, 'Du gibst') + '<span class="evArr" aria-hidden="true">' + CL_SWAP + '</span>' + clEvPoke(get, { level: o.level }, 'Du bekommst'), 'Pokémon-Händler',
+    return clEvScene('trader', '#d9a441', '<div class="evHd">' + art() + clEvPoke(give, { ...m, level: o.level }, 'Du gibst') + '<span class="evArr" aria-hidden="true">' + CL_SWAP + '</span>' + clEvPoke(get, { level: o.level }, 'Du bekommst') + '</div>', 'Pokémon-Händler',
       'Tauschen? Beide sind <b>Level ' + o.level + '</b>.', '', clEvBtns('<button class="pri" id="clYes">Tauschen</button>', no('Ablehnen')));
   }
   if (e.type === 'stone') {
@@ -3791,7 +3810,7 @@ function halleHoch(ms) {
   clearTimeout(halleTimer); halleWann = wann; halleTimer = setTimeout(halleSenden, ms);
 }
 async function halleSenden() {
-  halleWann = Infinity; if (halleLauf) { halleNoch = true; return; }
+  halleWann = Infinity; if (tabVeraltet()) return; if (halleLauf) { halleNoch = true; return; }
   halleLauf = true; halleNoch = false;
   try {
     for (const e of (db.halle || []).filter(e => e.neu && e.name)) {
