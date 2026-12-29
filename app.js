@@ -1491,7 +1491,7 @@ const ffaDl = rows => rows.map(([n, v, k]) => '<div><dt>' + n + '</dt><dd' + (k 
 const ffaMoves = f => '<div class="fMvs">' + f.moves.map(m => '<div class="fMv" style="--c:' + Battle.COL[m.k] + '"><p><b>' + esc(m.def.n) + '</b><span>' + esc(m.def.metronome ? 'Abklingzeit je nach Attacke' : (KEY_DE[m.k] || m.k) + ' · ' + m.cd.toFixed(1).replace('.', ',') + ' s Abklingzeit') + '</span></p><p>' +
   Battle.describe(m.def).map(x => '<span class="fE">' + eff(x) + '</span>').join(' · ') + '</p></div>').join('') + '</div>';
 const promoDe = f => f.stars > 1 ? 'Super Art Rare' : f.stars ? 'Art Rare' : Battle.promoRar(f.id).replace('Double rare', 'Doppelselten').replace('Uncommon', 'Nicht so häufig').replace('Common', 'Häufig').replace(/^Rare$/, 'Selten');
-const ffaRar = f => Battle.isCc30(f.id) ? 'Classic Collection' : Battle.promoRar(f.id) ? 'Promo · ' + promoDe(f) : Battle.isGallery(f) ? (f.stars > 1 ? 'Super Art Rare (' : 'Art Rare (') + (/-GG/i.test(f.id) ? 'Galar' : 'Trainer') + '-Galerie)' : cur?.cards[f.id]?.rarity || f.rar || '';
+const ffaRar = f => Battle.isCc30(f.id) ? 'Classic Collection' : Battle.isGoldStar(f.id) ? 'Goldstar' : Battle.promoRar(f.id) ? 'Promo · ' + promoDe(f) : Battle.isGallery(f) ? (f.stars > 1 ? 'Super Art Rare (' : 'Art Rare (') + (/-GG/i.test(f.id) ? 'Galar' : 'Trainer') + '-Galerie)' : cur?.cards[f.id]?.rarity || f.rar || '';
 // Kleines Kartenbild in einem Rahmen (Porträt, Ranglisten): Ausschnitt mit dem Gesicht, wie im Kampf (fokus.js). asp = Breite : Höhe des Rahmens
 const picCss = (c, asp) => Fokus.css(c, c.fullArt ?? ((c.stars || 0) > 0 || Battle.rarTier(c.rarEn || c.rar || c.rarity) >= 4), asp);
 // Angetipptes Pokémon: Werte und Attacken stehen unter der Arena, an der Stelle der Live-Rangliste (null = Rangliste)
@@ -2422,6 +2422,7 @@ function clEyeTap() {
   if (clTopAus && ['menu', 'log', 'dmg', 'trainer'].includes(clSheet?.k)) clSheetClose(); // ihr Knopf ist jetzt weg
   clLayout(); if (!clFightOn) clIdle();
 }
+let clAnsY = 0; // Unterkante der oberen Anzeigen in Breiten der Arena: darunter stehen die Ansagen im Kampf
 function clLayout() {
   const X = $('clx'); if (!clOn()) return;
   const W = X.clientWidth, H = X.clientHeight, wide = W > H * 1.05;
@@ -2451,6 +2452,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
+  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + 23); /* 23: Platz für die Kampfzeit unter dem Lineal */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   if (arena?.sim.arenaId === (cur?.cardlocke?.arena || 'classic')) clBackdrop();
@@ -2494,7 +2496,7 @@ function clIdle() {
   clLayout();
   const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id, off, wx, wxQuiet: true }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
-  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame });
+  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame, ansY: () => clAnsY });
   arena.start(); clIdleKey = key; clBackdrop();
 }
 // Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
@@ -3350,7 +3352,7 @@ function clStartFight() {
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
   clRender(); // Porträts mit Ladebalken, Pop-up weg
   arena = new Battle.Arena($('clCanvas'), sim, {
-    onFrame: clFrame,
+    onFrame: clFrame, ansY: () => clAnsY,
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else clLog(txt, 'ko');
