@@ -2713,7 +2713,7 @@
           if (d.blades) { z.left = d.blades; z.on = Array(d.blades).fill(true); z.last = new Map(); z.cd = a.bladeCd || { cd: a.cd, m: a.cur }; } // Klingenwirbel
           if (d.trees) for (let i = 0; i < d.trees; i++) { // Urwald: Bäume wachsen aus dem Boden und bleiben stehen (ein Treffer fällt sie)
             const ang = (i / d.trees) * Math.PI * 2 + this.rnd() * 1.2, [tx, ty] = clampShape(this.arena.feet, z.x + Math.cos(ang) * d.r * 0.7, z.y + Math.sin(ang) * d.r * 0.45, 0.9);
-            this.rocks.push({ x: tx, y: ty, r: 8, kind: 'tree', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, grow: true });
+            this.rocks.push({ x: tx, y: ty, r: 8, kind: 'tree', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, grow: true, art: i });
           }
           return;
         }
@@ -3920,7 +3920,7 @@
     drawCast(c, t) { if (c.def.arch === 'phantom') { if (FX() && c.a.alive && t <= c.t1) FX().tear(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); return; } PT().cast(this, c, t); this.ctx.globalAlpha = 1; } // Ausholen
     // Hindernisse der Arenen (Baum, Basalt, Statue, Säule, Kristall, Laterne, Grabstein): wackeln bei Treffern, Risse ab halber Kraft
     drawObstacle(o, t) {
-      const pe = o.kind === 'tree' && 'grow' in o && root.Pflanzen && root.Pflanzen.ready && root.Pflanzen; if (pe) return pe.tree(this.ctx, o.x, o.y, Math.round(o.x), Math.sin(t * 1.2 + o.x) * 0.018); // Bäume aus Urwald
+      const pe = o.kind === 'tree' && 'grow' in o && root.Pflanzen && root.Pflanzen.ready && root.Pflanzen; if (pe) return pe.tree(this.ctx, o.x, o.y, o.art || 0, Math.sin(t * 1.2 + o.x) * 0.018); // Bäume aus Urwald
       root.ArenaArt.object(this, o, t); // gemalt in arena-hd3.js (Leuchtpilzwald: arena-hd.js)
     }
     // Poképuppe: Plüschbär aus clart.js, so groß wie eine Karte. Plumpst herunter, wackelt bei Treffern, wird am Ende blass

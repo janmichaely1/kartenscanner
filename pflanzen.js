@@ -40,7 +40,7 @@
 
   // kleiner gezeichnete Bilder kommen aus schrittweise halbierten Fassungen, sonst werden feine Adern krisselig
   const klein = (g, im, w) => { let K = im.stufen; if (!K) { K = im.stufen = [im]; for (let i = 0; i < 4; i++) { const v = K[i], c = cv(Math.ceil(v.width / 2), Math.ceil(v.height / 2)), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(v, 0, 0, c.width, c.height); K.push(c); } } const m = g.getTransform(), px = w * Math.hypot(m.a, m.b); let i = 0; while (i < 4 && K[i].width > px * 1.7) i++; return K[i]; };
-  const L = {}, B = {}, M = {}, BL = {}, ST = []; let bett = null, kreis = null, baeume = [], teile = 0, alles = 1;
+  const L = {}, B = {}, M = {}, BL = {}, ST = []; let bett = null, kreis = null, baeume = [], busch = [], teile = 0, alles = 1;
   // ======== kleine Blüte, schräg gesehen: zwei Lagen Blätter und Mitte ========
   const BS = 72, blueteBild = (n1, n2, mi, a0) => { const c = cv(BS, BS), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.translate(BS / 2, BS / 2); g.scale(1, 0.84);
     for (const [n, k, q, off] of [[6, 1, n1, 0], [5, 0.66, n2, 0.5]]) { const F = Array.from({ length: n }, (_, i) => a0 + off + i / n * TAU).sort((a, b) => sin(a) - sin(b)); for (const a of F) { const l = BS * 0.47 * k; g.save(); g.rotate(a); g.drawImage(klein(g, B[q][0], l), 0, -l * 0.42, l, l * 0.84); g.restore(); } } g.drawImage(M[mi], -BS * 0.15, -BS * 0.16, BS * 0.3, BS * 0.3); return c; };
@@ -85,23 +85,43 @@
       g.lineWidth = 1.8; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 6; g.beginPath(); g.moveTo(m + cos(a) * m * 0.7, m + sin(a) * m * 0.7); g.quadraticCurveTo(m + cos(a + 0.5) * m * 0.1, m + sin(a + 0.5) * m * 0.1, m + cos(b) * m * 0.7, m + sin(b) * m * 0.7); g.stroke(); } };
     g.strokeStyle = 'rgba(120,255,110,0.9)'; g.shadowColor = '#7dff6a'; g.shadowBlur = 14; zeichne(); g.shadowBlur = 0; g.strokeStyle = 'rgba(236,255,200,0.75)'; g.globalAlpha = 0.6; zeichne(); return c; };
 
-  // ======== Baum aus Urwald: dicker Stamm mit Brettwurzeln, Lianen, dichte Krone mit Blüten ========
-  const KRONE = [[[0, 33, 0, 8.6], [-10, 29, 2, 7.2], [10.4, 29.6, 1.4, 7.4], [-5, 38, -3, 6.6], [6, 38.4, -3, 6.4], [0, 27, 8, 6.4], [-15.6, 25, 1, 4.6], [15.8, 25.6, 1, 4.8], [0.6, 43, -2, 4.6]], [[1.6, 34, 0, 8.4], [-9, 31, 1.6, 7.2], [11.6, 28, 2, 7], [-3, 40, -3, 6.4], [7.6, 38, -4, 5.8], [-1.6, 26.4, 8, 6], [-15, 25.4, 2, 5], [16.8, 23.4, 2, 4.2], [-9.6, 23, 7, 4.2]]];
-  const baumBild = (A, v) => { const b = new A.Bau(56, 66, 28, 56, SK, v * 0.5), W = KRONE[v];
-    for (let i = 0; i < 7; i++) { const a = i * 0.9 + v, l = 7.5 + h1(i, v) * 3.4; b.kette([[cos(a) * 1.2, 7, sin(a) * 1.2, 1.7], [cos(a) * l * 0.45, 2.4, sin(a) * l * 0.45, 1.5], [cos(a) * l * 0.8, 0.6, sin(a) * l * 0.8, 1], [cos(a + 0.2) * l * 1.15, -0.4, sin(a + 0.2) * l * 1.15, 0.35]], 0, 0, 0.3); }
-    b.kette([[0, 0, 0, 3.7], [0.8, 8, 0, 3], [-0.4, 15, 0, 2.7], [0.3, 24, 0, 2.2]], 0, 0, 0.3); W.forEach(([x, y, z, q], i) => { b.kette([[0.2, 15 + i % 3 * 2, 0, 1.6], [x * 0.55, y * 0.72 + 3, z * 0.6, 1.1], [x, y - 1, z, 0.5]], 0); b.kugel(x, y, z, q * 0.8, 1, -0.04); });
-    const R = []; for (let i = 0; i <= 26; i++) { const u = i / 26, w = u * 9 + v; R.push([0.3 + cos(w) * 3.4 * (1 - u * 0.25), 1 + u * 21, sin(w) * 3.4 * (1 - u * 0.25), 0.72]); } b.kette(R, 3, 0.04, 0.4); // Liane um den Stamm
-    for (let i = 2; i < 26; i += 4) { const [x, y, z] = R[i]; b.laub(x * 1.4, y, z * 1.4 + 0.6, 1.9, -0.3, 0.6, 0.6, 2, 0.08, i * 1.9, 0.5); }
-    for (const p of A.streu(W, v * 13 + 91, 2.7, 1.7, 1)) b.laub(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[9] < 0.1 ? 4 : 2, p[7], p[8], 0.54);
-    const I = b.bild([{ P: HOLZ, rau: 0.5, moos: 0.93, mo: MOOS }, { P: ['#05180f', '#0a2c18', '#124824', '#1c6430', '#2c8440'] }, { P: LAUB.gruen }, { P: RANKE }, { P: LAUB.gold }], v + 3), g = I.cv.getContext('2d');
-    for (const [i, x, y, z, r] of v ? [[2, -9, 30, 9, 5.6], [0, 9, 35, 5, 5.2]] : [[0, -10, 29, 9, 5.6], [1, 7, 37, 5, 5.2], [0, 11, 27, 8, 4.6]]) { const p = b.pkt(x, y, z), S = r * SK; g.drawImage(klein(g, BL[i], S), (p[0] + I.ox) * SK - S / 2, (p[1] + I.oy) * SK - S / 2, S, S); } return I; };
+  // ======== gewölbte Blattfläche für Palmwedel, Farne und Bananenblätter ========
+  // Fuß x|y|z, Richtung az, Steigung el(u), Länge len, halbe Breite w(u, s), Wölbung cup, val(u, s) = Helligkeit oder null (Lücke)
+  function flaeche(b, x, y, z, az, len, w, el, f, val, cup = 0.3) {
+    const k = b.k, nu = Math.ceil(len * k * 1.2), mw = Math.max(...[0.15, 0.3, 0.5, 0.7, 0.85].map(w)), nv = Math.ceil(mw * 2 * k * 1.2), ca = cos(az), sa = sin(az), C = []; let R = 0, Y = 0; for (let i = 0; i <= nu + 1; i++) { const e = el(i / nu); C.push([R, Y, e]); R += cos(e) * len / nu; Y += sin(e) * len / nu; }
+    for (let i = 0; i <= nu; i++) { const u = i / nu, [r, h, e] = C[i], W = w(u); for (let j = 0; j <= nv; j++) { const s = j / nv * 2 - 1, v = val(u, s); if (v === null) continue; const l = cup * s * s * W, rr = r - sin(e) * l, q = s * W, t = 2 * cup * s, n0 = -sin(e), n1 = cos(e); let N = b.nrm((ca * n0 + sa * t) / Math.hypot(1, t), n1 / Math.hypot(1, t), (sa * n0 - ca * t) / Math.hypot(1, t)); if (N[2] < 0) N = [-N[0], -N[1], -N[2]];
+      const [X, V, D] = b.pkt(x + ca * rr - sa * q, y + h + cos(e) * l, z + sa * rr + ca * q), px = Math.floor((X + b.ox) * k), py = Math.floor((V + b.oy) * k); for (let a = 0; a < 4; a++) { const qx = px + (a & 1), qy = py + (a >> 1), m = qy * b.W + qx; if (qx >= 0 && qy >= 0 && qx < b.W && qy < b.H && D - a * 0.02 > b.Z[m]) b.set(m, D - a * 0.02, N[0], N[1], N[2], f, v); } } }
+  }
+  const wedel = (b, x, y, z, az, len, br, e0, fall, f) => flaeche(b, x, y, z, az, len, u => br * Math.pow(sin(PI * cl(0.06 + u * 0.92)), 0.6), u => e0 - fall * u * u, f, (u, s) => { const a = abs(s), q = fr(u * len * 0.62 - a * 1.5); if (a < 0.07) return 0.2; if (q > 0.66 - 0.36 * a) return null; return 0.02 + 0.12 * (q < 0.16 ? 1 : 0) - 0.1 * a; }, 0.42); // gefiedert: Palme, Farn
+  const banane = (b, x, y, z, az, len, br, e0, fall, f) => flaeche(b, x, y, z, az, len, u => br * Math.pow(sin(PI * Math.pow(cl(u, 0.001, 0.999), 0.7)), 0.6), u => e0 - fall * u * u, f, (u, s) => { const a = abs(s), q = fr(u * 9 - a * 0.9); if (a < 0.08) return 0.24; if (a > 0.55 && q < 0.13 && h1(Math.floor(u * 9 - a * 0.9), s > 0 ? 1 : 2) > 0.45) return null; return 0.03 + (q > 0.86 ? 0.12 : 0) - 0.06 * a; }, 0.34); // breit, am Rand eingerissen
+
+  // ======== Bäume aus Urwald: Riese mit Brettwurzeln und Lianen, Würgefeige mit Luftwurzeln, Palme ========
+  const SCHIRM = [[[0, 47, 0, 7.4], [-9.5, 45, 2, 6.4], [9.6, 45.6, 1, 6.6], [-16.5, 41.6, 1, 4.6], [17, 42.4, 0, 4.8], [0, 44, 9, 5.6], [-7, 49, -5, 5.2], [7, 49.4, -5, 5.2], [-12.4, 31, 5, 4.4], [12.8, 28.4, 4, 4]], [[0, 38, 0, 8], [-10, 35, 3, 7], [10.6, 36, 2, 7.2], [-5, 43, -4, 6.2], [6.4, 43, -4, 6], [0, 33.6, 9, 6], [-17, 31, 1, 4.8], [17.6, 32, 1, 4.6]]];
+  const TM = [{ P: HOLZ, rau: 0.5, moos: 0.8, mo: MOOS }, { P: ['#04150d', '#082818', '#0f4024', '#185a2e', '#267a3a'] }, { P: ['#07281a', '#0f5230', '#23843a', '#62c048', '#c4f284'] }, { P: RANKE }, { P: LAUB.gold }, { P: ['#08301c', '#127038', '#34a844', '#8adc50', '#e2fca0'] }];
+  const baumBild = (A, v) => { const b = new A.Bau(60, 72, 30, 62, SK, 0), g2 = [];
+    const farnkranz = (x, y, z, n, l) => { for (let i = 0; i < n; i++) wedel(b, x, y, z, i / n * TAU + v, l * (0.85 + 0.3 * h1(i, v)), l * 0.24, 0.85, 1.7, 5); };
+    if (v === 2) { // Palme: geschwungener, geringelter Stamm, große Wedel, Kokosnüsse
+      const S = []; for (let i = 0; i <= 22; i++) { const u = i / 22; S.push([-5 + 9 * u * u + 1.5 * sin(u * 3), u * 37, 0, 2.9 - 1.3 * u + (i % 2 ? 0.28 : 0) + (u < 0.1 ? 1 : 0)]); } b.kette(S, 0, 0, 0.3); const T = S[22]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.kette([[-5 + cos(a) * 2, 2, sin(a) * 2, 1.1], [-5 + cos(a) * 6, -0.3, sin(a) * 6, 0.35]], 0); }
+      for (let i = 0; i < 4; i++) b.kugel(T[0] + cos(i * 1.7 + 0.4) * 2.4, T[1] - 1.6, sin(i * 1.7 + 0.4) * 2.4, 1.7, 0, 0.05); for (let i = 0; i < 13; i++) wedel(b, T[0], T[1], 0, i * 2.39996, 21 + 4 * h1(i, 4), 4.6, i < 5 ? 1.05 : 0.55, i < 5 ? 1.7 : 2, i % 3 ? 5 : 2); farnkranz(-5, 0, 3, 7, 10); g2.push([0, 2, 5, 9, 5]);
+    } else { const W = SCHIRM[v], hoch = v ? 27 : 38;
+      if (v) { for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, P = []; for (let j = 0; j <= 12; j++) { const u = j / 12, w = a + sin(u * 4 + i) * 0.55 + u * 1.6, R = 5.6 * Math.pow(1 - u, 1.6) + 2.3; P.push([cos(w) * R, u * hoch, sin(w) * R, 1.25 - 0.3 * u]); } b.kette(P, 0, (i % 3 - 1) * 0.05, 0.3); } b.kette([[0, 0, 0, 2.6], [0, hoch, 0, 2.2]], 0, -0.2);
+        for (const [x, z, h] of [[-13, 2, 31], [12.6, 3, 32], [-7, 8, 30], [16.6, 0, 29]]) b.kette([[x, h, z, 0.6], [x + 0.8, h * 0.5, z + 0.6, 0.55], [x - 0.3, -0.5, z + 0.4, 0.8]], 0, 0.02, 0.4); }
+      else { for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4; for (let j = 0; j < 26; j++) { const q = j / 25, h = 15 * Math.pow(1 - q, 1.7), R = 1.6 + q * 9; b.kette([[cos(a) * R, h, sin(a) * R, 0.95], [cos(a) * R, -0.3, sin(a) * R, 1.05]], 0, 0, 0.4); } } b.kette([[0, 0, 0, 3.6], [0.7, 14, 0, 2.7], [-0.5, 26, 0, 2.2], [0, hoch, 0, 1.9]], 0, 0, 0.3); }
+      W.forEach(([x, y, z, q], i) => { b.kette([[0, hoch * (0.62 + 0.05 * (i % 4)), 0, 1.5], [x * 0.5, y * 0.8 + 2, z * 0.5, 1.05], [x, y - 1, z, 0.5]], 0); b.kugel(x, y, z, q * 0.78, 1, -0.02); });
+      for (const p of A.streu(W.map(([x, y, z, q]) => [x, y, z, q]), v * 13 + 91, 2.5, 1.8, 1.1)) b.laub(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[9] < 0.06 ? 4 : 2, p[7], p[8], 0.5);
+      for (let i = 0; i < (v ? 5 : 8); i++) { const [x, y, z, q] = W[(i * 3 + 1) % W.length], X = x + (h1(i, 2) - 0.5) * q, l = 9 + 15 * h1(i, 6), Z = z + q * 0.5, K = []; for (let j = 0; j <= 8; j++) { const u = j / 8; K.push([X + sin(u * 3 + i) * 1.1, y - q * 0.5 - l * u, Z, 0.42]); } b.kette(K, 3, 0.05, 0.5); for (let j = 1; j <= 8; j++) b.laub(K[j][0] + (j % 2 ? 1.2 : -1.2), K[j][1], Z + 0.6, 1.5, -0.3, 0.6, 0.6, j % 3 ? 2 : 5, 0.1, j % 2 ? 0.7 : 2.4, 0.5); } // hängende Lianen
+      farnkranz(v ? 5 : -4, 0, 6, 6, 9); if (!v) { farnkranz(1.4, 21, 2.4, 6, 6); } for (let i = 0; i < 4; i++) banane(b, v ? -6 : 7, 0, 5, 0.4 + i * 0.85 + v, 12, 2.6, 1.35, 1.6, 5); g2.push([v ? 2 : 0, v ? -6 : 8, v ? 34 : 45, 10, 5], [1, v ? 11 : -9, v ? 37 : 46, 8, 4.6]);
+    }
+    const I = b.bild(TM, v + 3), g = I.cv.getContext('2d'); for (const [i, x, y, z, r] of g2) { const p = b.pkt(x, y, z), S = r * SK; g.drawImage(klein(g, BL[i], S), (p[0] + I.ox) * SK - S / 2, (p[1] + I.oy) * SK - S / 2, S, S); } return I; };
+  // Unterholz: Farnbüschel und Bananenstaude
+  const buschBild = (A, v) => { const b = new A.Bau(34, 30, 17, 23, SK, 0); if (v) for (let i = 0; i < 7; i++) banane(b, 0, 0, 0, i * 2.4 + 0.5, 14 + 3 * h1(i, 2), 3.1, 1.45 - 0.09 * i, 1.7, i % 2 ? 5 : 2); else for (let i = 0; i < 12; i++) wedel(b, 0, 0, 0, i * 2.4, 13 + 3 * h1(i, 3), 2.9, i < 5 ? 1.25 : 0.75, 1.75, i % 3 ? 5 : 2); return b.bild(TM, v + 11); };
 
   if (typeof document !== 'undefined') { // in kleinen Häppchen rechnen, damit beim Start nichts hakt
     const jobs = [], A = root.ArenaHD && root.ArenaHD.kit.BAU, GOLD = ['#7a4206', '#c47c10', '#f2b42e', '#ffe272', '#fffbe0'];
     for (const k in LAUB) for (const a of [0, 1]) jobs.push(() => { (L[k] = L[k] || [])[a] = blattBild(LAUB[k], a); });
     for (const k in BLATT) for (const s of [0, 1]) jobs.push(() => { (B[k] = B[k] || [])[s] = bluetenblatt(BLATT[k], s * 2.3); });
     jobs.push(() => { M.gold = mitteBild(GOLD, BLATT.pink); }, () => { M.gruen = mitteBild(GOLD, BLATT.lind); }, () => { BL[0] = blueteBild('pink', 'rosa', 'gold', 0.3); }, () => { BL[1] = blueteBild('lila', 'rosa', 'gold', 0.9); }, () => { BL[2] = blueteBild('apri', 'gold', 'gold', 0.5); }, () => { kreis = kreisBild(); });
-    if (A) { for (let v = 0; v < ART.length; v++) for (let f = SF - 1; f >= 0; f--) jobs.push(() => { (ST[v] = ST[v] || [])[f] = stueck(A, v, (f + 1) / SF); }); jobs.push(() => { bett = bettBild(A); }); for (const v of [0, 1]) jobs.push(() => { baeume[v] = baumBild(A, v); }); }
+    if (A) { for (let v = 0; v < ART.length; v++) for (let f = SF - 1; f >= 0; f--) jobs.push(() => { (ST[v] = ST[v] || [])[f] = stueck(A, v, (f + 1) / SF); }); jobs.push(() => { bett = bettBild(A); }); for (const v of [0, 1, 2]) jobs.push(() => { baeume[v] = baumBild(A, v); }); for (const v of [0, 1]) jobs.push(() => { busch[v] = buschBild(A, v); }); }
     alles = A ? jobs.length : 1e9; const go = () => { const t0 = performance.now(); while (teile < jobs.length && performance.now() - t0 < 6) jobs[teile++](); if (teile < jobs.length) setTimeout(go, 12); }; setTimeout(go, 90);
   }
 
@@ -125,6 +145,7 @@
     if (mo > 0.02) { const m = r * 0.27 * mo, H = R[R.length - 1][3] + r * 0.05; weich(g, () => { g.translate(x, y - H * mo); g.scale(1, 0.66); g.rotate(dreh * 1.4); g.drawImage(klein(g, M[mitte], m * 2), -m, -m, m * 2, m * 2); }); }
   }
   // Baum aus Urwald: Fuß bei x|y
-  function tree(g, x, y, v, rot = 0) { const I = baeume[v & 1]; weich(g, () => { g.translate(x, y); g.fillStyle = 'rgba(6,26,16,0.4)'; g.beginPath(); g.ellipse(3, 1, 14, 5.2, 0, 0, TAU); g.fill(); g.rotate(rot); g.scale(0.92, 0.92); g.drawImage(I.cv, -I.ox, -I.oy, I.w, I.h); }); return 46; }
-  root.Pflanzen = { get ready() { return teile >= alles; }, leaf, petal, flower, vine, bed, circle, bloom, tree, pop, sheets: () => ({ L, B, M, BL, ST, bett, kreis, baeume }) };
+  function tree(g, x, y, v, rot = 0) { const I = baeume[v % 3]; weich(g, () => { g.translate(x, y); g.fillStyle = 'rgba(6,26,16,0.4)'; g.beginPath(); g.ellipse(3, 1, 14, 5.2, 0, 0, TAU); g.fill(); g.rotate(rot); g.scale(0.92, 0.92); g.drawImage(I.cv, -I.ox, -I.oy, I.w, I.h); }); return 50; }
+  const under = (g, x, y, v, wuchs, s, m, wind) => { if (wuchs <= 0.03) return; const I = busch[v & 1]; weich(g, () => { g.transform(m * s * wuchs, 0, wind, s * wuchs, x, y); g.drawImage(I.cv, -I.ox, -I.oy, I.w, I.h); }); }; // Farn oder Bananenstaude
+  root.Pflanzen = { get ready() { return teile >= alles; }, leaf, petal, flower, vine, bed, circle, bloom, tree, under, pop, sheets: () => ({ L, B, M, BL, ST, bett, kreis, baeume, busch }) };
 })(typeof self !== 'undefined' ? self : this);

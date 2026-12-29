@@ -321,9 +321,11 @@
     glow(g, x, y, r * 1.35 * auf, '#4be04a', (0.2 + 0.1 * puls + 0.5 * neu) * weg, r * 0.8 * auf); if (!li) pe.circle(g, x, y, r * 1.12 * auf, (0.42 + 0.2 * puls + 0.4 * neu) * weg, t * 0.25);
     pe.bed(g, x, y, r, auf, weg);
     const L = []; for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, q = Math.sqrt((i + 0.7) / n), R = r * 0.9 * q; L.push([x + cos(a) * R, y + sin(a) * R * 0.58, 0, i, q, cos(a)]); }
-    const m = gross ? 8 : 4; for (let i = 0; i < m; i++) { const a = i * 2.39996 + sd + 1.3, q = Math.sqrt((i + 0.5) / m), R = r * 0.94 * q; L.push([x + cos(a) * R, y + sin(a) * R * 0.58, 1, i, q, cos(a)]); } L.sort((a, b) => a[1] - b[1]);
+    if (gross) for (let i = 0; i < (li ? 4 : 9); i++) { const a = i * 2.39996 + sd + 0.6, q = Math.sqrt((i + 1.2) / 10), R = r * 0.96 * q; L.push([x + cos(a) * R, y + sin(a) * R * 0.58, 2, i, q, cos(a)]); } // Farne und Bananenstauden
+    const m = gross ? 6 : 4; for (let i = 0; i < m; i++) { const a = i * 2.39996 + sd + 1.3, q = Math.sqrt((i + 0.5) / m), R = r * 0.94 * q; L.push([x + cos(a) * R, y + sin(a) * R * 0.58, 1, i, q, cos(a)]); } L.sort((a, b) => a[1] - b[1]);
     al(g, weg * 1.5, () => { for (const [X, Y, k, i, q, c] of L) {
       const w = pe.pop((age - 0.08 - q * 0.32 - 0.12 * h1(i, sd)) / 0.5) * Math.min(1, weg * 1.3); if (w <= 0.03) continue;
+      if (k === 2) { shade(g, X + 1, Y, 11, '#041008', 0.6 * w, 5); pe.under(g, X, Y, i, w, 0.72 + 0.25 * h1(i, 3), h1(i, 8) < 0.5 ? -1 : 1, sin(t * 1.6 + i) * 0.05); continue; }
       if (k) { const R = (gross ? 3.7 : 3) * (0.8 + 0.5 * h1(i, 5)) * w; for (const e of [-0.5, 2.5, 3.9]) pe.leaf(g, X + cos(e + i) * R * 0.95, Y + sin(e + i) * R * 0.6, R * 0.8, e + i, 'tief', 0.8, 1); pe.flower(g, X, Y - R * 0.35, R, i % 3, i); if (h1(i, Math.floor(t * 1.5)) > 0.8) star(g, X + R * 0.4, Y - R * 0.7, 3 * sin(fr(t * 1.5) * PI), '#ffffff', 0, 4, 0.16); continue; }
       const v = gross && i % 5 === 0 ? 3 : gross && i % 5 === 2 ? 2 : [0, 4, 1, 2, 4, 1, 0][i % 7], S = s * (0.85 + 0.3 * h1(i, 3)), dx = (h1(i, 7) < 0.5 ? -1 : 1); shade(g, X + 2, Y, 9 * S, '#041008', 0.6 * w, 4 * S); pe.vine(g, X, Y, v, w, S, dx, sin(t * 1.9 + i * 1.7) * 0.055 + c * 0.05);
     } });
