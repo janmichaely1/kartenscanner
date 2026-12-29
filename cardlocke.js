@@ -1095,6 +1095,7 @@
       const m = [...run.team, ...(run.bank || [])].find(x => x.id === f.cid); if (!m) continue;
       if (run.trainer === 'flo' && f.ate && isMunchlax(f)) m.fed = (m.fed || 0) + f.ate; // zählt auch bei Niederlagen und eingesammelten Beeren
       if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
+      if (f.spent && m.item === f.spent) m.item = null; // Fokusband, Luxusbombe: ausgelöst und damit weg
       if (f.berry) m.berry = f.berry; else if (m.berry && neutral(run, 'Nbe') && rnd() < 0.5) neu.push(m.id); else delete m.berry;
     }
     fixBerries(run); return neu;
