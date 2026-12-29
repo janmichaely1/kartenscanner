@@ -25,11 +25,11 @@
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
-  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50; bis v575 lag die Grenze bei 30], Summe je 100 (v443: Glücksrad gibt 5 an den Glücksautomaten ab). Es zählt die Stufe, die gerade angezeigt wird
-  const EVENT_LATE = 50;
-  const EVENT_PCT = { shop: [15, 20], stone: [20, 0], attack: [5, 15], wonder: [5, 5], trader: [5, 5], wheel: [7.5, 7.5], slot: [7.5, 7.5], daycare: [5, 5], booster: [5, 5], rocket: [5, 5], flunschlik: [1, 1], legend: [2, 7], berries: [5, 5], find: [5, 5], plant: [7, 7] };
+  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
+  const EVENT_LATE = 50, EVENT_END = 100;
+  const EVENT_PCT = { shop: [15, 17.5, 20], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 1], legend: [2, 4.5, 7], berries: [5, 5, 5], find: [5, 5, 5], plant: [7, 7, 7] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
-  const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_LATE ? 1 : 0];
+  const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
     const mehr = M.reduce((a, k) => a + mul[k] * w(k), 0), rest = sum - M.reduce((a, k) => a + w(k), 0), f = M.length && rest > 0 && mehr < sum ? (sum - mehr) / rest : 1, g = k => f === 1 ? w(k) : M.includes(k) ? mul[k] * w(k) : f * w(k);
