@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -51,8 +51,8 @@
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
-    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods(rv, c, i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, c, i) : {};
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const off = (r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : CL.curWx(r), out = [];
@@ -68,7 +68,7 @@
   }
   // Stärke der eigenen Karten: jede einzeln gegen dieselben Gegner; gemerkt, bis sich Karte oder Stufe ändern
   async function staerken(x, ms) {
-    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
+    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.berry2 || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
     const C = x.merk.st = x.merk.st || {}, neu = ms.filter(m => x.P[m.id] && C[key(m)] == null);
     if (neu.length) {
       const mitte = ms.filter(m => !neu.includes(m)); if (mitte.length) neu.push(...mitte); // alle zusammen messen, sonst sind die Werte nicht vergleichbar
@@ -233,8 +233,8 @@
       plan.ziel = { id: o.id, rel: w.j }; return ja(vergleich(q, 1, 0));
     }
     if (e.type === 'berries') { // stärkste Pokémon ohne Beere zuerst
-      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), t = T.find(t => t.j >= 0 && !t.m.berry) || T.find(t => !t.m.berry); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Alle Pokémon haben schon eine Beere.' };
-      return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon ohne Beere.', quick: (e.given || []).some(Boolean) };
+      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), frei = m => !m.berry || (CL.twoB(r) && !m.berry2), t = T.find(t => t.j >= 0 && frei(t.m)) || T.find(t => frei(t.m)); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
+      return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon mit freiem Beerenplatz.', quick: (e.given || []).some(Boolean) };
     }
     if (e.type === 'trader') {
       const o = e.offer; if (!o || !r.team[o.give]) return weiter;
@@ -271,7 +271,7 @@
       const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×2 ohne Animation
       if (e.spin && e.spin.ask) { // gewonnenes Item gegen das alte?
         const l = A.find(l => l[0].id === e.spin.id); if (!l) return { sel: '[data-swap="0"]', txt: 'Behält das alte Item', why: '', min, eilig };
-        const R = clone(r); CL.putItem(CL.at(R, l[1]), e.spin.item); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w;
+        const R = clone(r); CL.putItem(CL.at(R, l[1]), e.spin.item, R); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w;
         return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.spin.ask].n : 'Behält ' + CL.ITEMS[e.spin.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig };
       }
       if (e.spin) return { ...weiter, min, eilig };
@@ -281,11 +281,11 @@
       return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 12 Feldern bringen Level, 4 eine Energie, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
-      const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !t.m[CL.slotOf(k)]); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
-      const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k); return { own: own(R, P) }; };
+      const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !CL.heldFor(r, t.j, k)); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
+      const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k, R); return { own: own(R, P) }; };
       if (e.pick) {
         const js = plan.item === e.pick && plan.itemJ != null && r.team[plan.itemJ] ? [plan.itemJ] : await traeger(e.pick), q = await werte(x, [{ own: own(r, P) }, ...js.map(j => mit(e.pick, j))]), i = js.length > 1 && q.res[2].w > q.res[1].w ? 1 : 0, j = js[i];
-        if ((e.rocket || e.found || e.type === 'find') && CL.at(r, j)[CL.slotOf(e.pick)] && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: e.found === 'erbe' ? 'Wirft ' + CL.ITEMS[e.pick].n + ' weg' : 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
+        if ((e.rocket || e.found || e.type === 'find') && CL.heldFor(r, j, e.pick) && q.res[i + 1].w < q.res[0].w) return { sel: '#clNo', txt: e.found === 'erbe' ? 'Wirft ' + CL.ITEMS[e.pick].n + ' weg' : 'Lässt das Item liegen', why: 'Alle Karten tragen schon etwas Besseres.' };
         return { sel: '[data-buy="' + j + '"]', txt: name(x, r.team[j].id) + ' trägt: ' + CL.ITEMS[e.pick].n, why: vergleich(q, i + 1, 0), quick: plan.item === e.pick };
       }
       const O = [], L = [{ own: own(r, P) }];
