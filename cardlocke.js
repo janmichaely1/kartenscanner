@@ -897,7 +897,7 @@
     if (ELITE_RIVALS[e.tr] && ELITE_RIVALS[e.tr].drag) { const m = zerrIn(run, rnd || Math.random); if (m) run.rival.zerr = m.id; }
     return true;
   }
-  // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt zu 33 % sein Team an, statt des normalen Kampfs der Stufe.
+  // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt zu 33 % sein Team an (Platz 1 immer, siehe geistEins in app.js), statt des normalen Kampfs der Stufe.
   // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
   const GEIST_RATE = 0.33, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
   const geistTr = e => Object.keys(TRAINERS).find(k => TRAINERS[k].n === e.tr) || null;

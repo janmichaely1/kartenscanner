@@ -2580,7 +2580,7 @@ function clRender() {
     const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
     if (first) { du.seen = true; save(); }
     if (r.geist) {
-      const g = r.geist; clPopSet('<div class="ev">' + clVersus(s, { ev: 'geist', col: GEIST_COL, kick: 'Ruhmeshalle, Stufe ' + g.stufe, img: clGeistBild(g), name: g.name, quote: 'Hier endete mein Weg. Endet hier auch deiner?', n: g.team.length, tag: lvs(g.team) }) + '</div>', first);
+      const g = r.geist; clPopSet('<div class="ev">' + clVersus(s, { ev: 'geist', col: GEIST_COL, kick: 'Ruhmeshalle, ' + (g.eins ? 'Platz 1, ' : '') + 'Stufe ' + g.stufe, img: clGeistBild(g), name: g.name, quote: 'Hier endete mein Weg. Endet hier auch deiner?', n: g.team.length, tag: lvs(g.team) }) + '</div>', first);
       if (!g.intro && !$('clPop').hidden) { g.intro = true; save(); clGeistIntro(g); }
       return;
     }
@@ -2805,15 +2805,18 @@ function clGeistIntro(g) { // seine Pokémon steigen als Schemen aus dem Nebel, 
 // Kommt auf dieser Stufe ein Geist? Es zählen beendete Runs aus dem Gesamtranking (alle Geräte). Je Run der Ruhmeshalle wird einmal gewürfelt (r.gst), r.gstJa = Treffer, dessen Karten noch laden.
 // true = Karten laden gerade, so lange warten. Ohne Netz kommt der normale Kampf
 const geistKarten = new Map(), geistAus = new Set(); let clGeistLaedt = false;
-const geistRuns = (r, bis = 0) => halleNetz.L.filter(e => e.ende && e.stufe >= r.stage && e.stufe <= r.stage + bis && e.id !== r.halle && e.team.length && !(r.gst || []).includes(e.id));
+// Platz 1 (bester beendeter Run): sein Geist kommt immer (Wunsch des Nutzers), auch wenn man die Stufe nach einer Niederlage noch mal erreicht
+const geistEins = e => e === halleNetz.L.find(x => x.ende);
+const geistRuns = (r, bis = 0) => halleNetz.L.filter(e => e.ende && e.stufe >= r.stage && e.stufe <= r.stage + bis && e.id !== r.halle && e.team.length && (geistEins(e) || !(r.gst || []).includes(e.id)));
 function clGeistKommt(s, r) {
   clGeistLaedt = false; if (CL.duel(r) || r.foes?.length || r.arenaChoice) return false;
   for (const e of geistRuns(r)) {
-    if (geistAus.has(e.id)) continue;
-    const weiter = () => { (r.gst = r.gst || []).push(e.id); delete r.gstJa; save(); };
-    if (r.gstJa !== e.id) { if (Math.random() >= CL.GEIST_RATE) { weiter(); continue; } r.gstJa = e.id; save(); }
+    const eins = geistEins(e); if (geistAus.has(e.id) && !(eins && r.gstNeu !== r.stage)) continue;
+    if (eins) r.gstNeu = r.stage; // Platz 1: Laden auf dieser Stufe auf jeden Fall noch einmal versuchen
+    const weiter = () => { r.gst = [...new Set([...(r.gst || []), e.id])]; delete r.gstJa; save(); };
+    if (r.gstJa !== e.id) { if (!eins && Math.random() >= CL.GEIST_RATE) { weiter(); continue; } r.gstJa = e.id; save(); }
     const K = geistLade(s, e);
-    if (K.cards) { const ok = CL.startGeist(r, e, K.cards); weiter(); if (ok) { clLog(r.geist.name + ' steigt aus dem Nebel.', 'lose'); return false; } continue; }
+    if (K.cards) { const ok = CL.startGeist(r, e, K.cards); weiter(); if (ok) { if (eins) r.geist.eins = true; clLog(r.geist.name + ' steigt aus dem Nebel.', 'lose'); return false; } continue; }
     K.p.finally(() => { if (cur === s && s.cardlocke === r && clOn() && !clFightOn && r.phase === 'fight') clRender(); });
     return clGeistLaedt = true;
   }
@@ -3079,7 +3082,7 @@ function clAbbruch(s) { // der letzte Kampf wurde nicht zu Ende gespielt
   const r = s.cardlocke, P = clPoolMap(s), stage = r.stage, L = r.live, tot = r.mode === 'nuzlocke' ? [...new Set(L.ko)] : [], names = tot.map(id => P[id]?.name).filter(Boolean);
   const geg = halleGegner(s, r, r.foes?.find(e => e.elite)?.id);
   if (tot.length < L.n || r.rival || r.rocket) halleTot(s, tot, stage, geg); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
-  const a = CL.abortFight(r); if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg }; }
+  const ge = r.geist, a = CL.abortFight(r); if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg, ...(ge?.eins ? { u: ge.id } : {}) }; }
   const t = a.over ? 'Der Run ist vorbei' : a.down ? 'Alle verlieren 1 Level' : 'Level 1 geht nicht tiefer';
   clMsg = { cls: 'lose', html: '<b>Kampf abgebrochen.</b><br>' + (a.over ? 'Alle deine Kämpfer waren schon besiegt. Der Run ist vorbei.' : t + (a.down ? ', auch im Pokéball.' : '.')) + (!a.over && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
   clBanner('Abgebrochen', t, 'lose'); halleMerken(s); save();
@@ -3162,7 +3165,7 @@ function clFightEnd(s, sm) {
       (arNew && out !== 'over' ? '<br>' + arNew.em + ' Arenawechsel! Nächster Kampf in: ' + esc(arNew.n) + '.' : '') + (cross ? '<br>Arenawechsel! Am Wegekreuz wählst du die nächste Arena.' : '') + (out === 'over' ? '<br>Der Run ist vorbei.' : '<br>Zurück auf Stufe ' + r.stage + '. Noch ' + (CL.maxLosses(r) - r.losses) + (CL.maxLosses(r) - r.losses === 1 ? ' Niederlage' : ' Niederlagen') + ' bis zum Ende.') + ep };
     clBanner('Niederlage', out === 'over' ? 'Der Run ist vorbei' : 'Zurück auf Stufe ' + r.stage, 'lose');
   }
-  if (r.phase === 'over') { r.ende = Date.now(); if (!r.sieg) r.tod = { st: stage, g: geg }; }
+  if (r.phase === 'over') { r.ende = Date.now(); if (!r.sieg) r.tod = { st: stage, g: geg, ...(ge?.eins ? { u: ge.id } : {}) }; } // u: verloren gegen Platz 1, bleibt für immer unter diesem Run
   halleMerken(s); save(); halleStill(s);
   clRender();
 }
@@ -3453,7 +3456,13 @@ $('btnDel').onclick = () => {
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
 const HALLE_MAX = 12, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
 // Aufheben: die besten 12, dazu alle laufenden und alles, was noch hochgeladen werden muss
-const halleKurz = L => L.sort(halleSort).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
+const halleKurz = L => halleOrdne(L).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
+// Reihenfolge: Stufe, Siege, Zeit. Wer gegen den Geist von Platz 1 verloren hat (tod.u), steht immer unter ihm, auch mit mehr Siegen und wenn der nicht mehr Erster ist
+function halleOrdne(L) {
+  const rest = [...L].sort(halleSort), out = [], offen = new Set(rest.map(e => e.id));
+  while (rest.length) { const i = Math.max(0, rest.findIndex(e => !e.tod?.u || e.tod.u === e.id || !offen.has(e.tod.u))), [e] = rest.splice(i, 1); offen.delete(e.id); out.push(e); }
+  return out;
+}
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
 function halleKarte(s, m) {
   const c = clPoolMap(s)[m.id], f = c && clFighter(s, m), set = setIdOf(m.id);
@@ -3549,7 +3558,7 @@ function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
   const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
-  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g) } : null,
+  const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g), u: x(o.tod.u, 40) } : null,
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
   return e.id && e.name && e.stufe ? e : null;
@@ -3560,12 +3569,12 @@ try { halleNetz.L = JSON.parse(localStorage.getItem(KEY + '.halleAlle') || '[]')
 function halleListe() {
   if (halleTab === 'hier') return (db.halle || []).filter((e, i) => i < HALLE_MAX || !e.name); // ohne Namen immer zeigen, sonst könnte man keinen eintragen
   const lauf = halleTab === 'lauf', m = new Map((lauf ? halleLive : halleNetz).L.map(e => [e.id, e])); for (const e of db.halle || []) if (e.name) m.set(e.id, e); // eigene Runs sind hier am neuesten
-  return [...m.values()].filter(e => !lauf || halleLaeuft(e)).sort(halleSort).slice(0, lauf ? LAUF_MAX : HALLE_MAX);
+  return halleOrdne([...m.values()].filter(e => !lauf || halleLaeuft(e))).slice(0, lauf ? LAUF_MAX : HALLE_MAX);
 }
 const halleOffen = () => $('halle').classList.contains('on');
 function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
 async function halleHolen(lauf) {
-  const L = (await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))).sort(halleSort).slice(0, HALLE_MAX);
+  const L = halleOrdne((await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(30), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e)))).slice(0, HALLE_MAX);
   (lauf ? halleLive : halleNetz).L = L; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
 }
 // Cardlocke braucht das Gesamtranking für die Geister: beim Öffnen und danach höchstens alle 10 Minuten neu, still im Hintergrund
