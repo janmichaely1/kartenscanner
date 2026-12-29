@@ -1,9 +1,9 @@
-// Inselroute (neu gemalt): Sandinsel in einer türkisen Lagune, in der Mitte ein alter Steinkreis mit Wellenrelief, ringsum Riff, versunkene Säulen und Felsnadeln, hinten eine Vulkaninsel und der Leuchtturm.
-// Gleicher Stil wie Kanto-Garten und Geisterfriedhof: gerechnetes Gelände mit Licht und Schatten, Palmen, Säulen und Felsen als kleine 3D-Modelle. Hell, Blick etwas steiler von oben, keine Tiere und keine Riesenmuschel (Wünsche von Jan). Regeln in arenas.js.
+// Inselroute (neu gemalt): Sandinsel mit Wiese in einer türkisen Lagune, zwei Tümpel, Palmen, ringsum Riff, hinten eine Vulkaninsel und der Leuchtturm.
+// Gleicher Stil wie Kanto-Garten und Geisterfriedhof: gerechnetes Gelände mit Licht und Schatten, Palmen und Felsen als kleine 3D-Modelle. Wünsche von Jan: hell, Blick etwas steiler von oben, weiche Schatten, keine Tiere, keine Riesenmuschel, kein Steinkreis, keine Quellen, keine Säulen im Meer. Regeln in arenas.js.
 (function (root) {
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, lin, rad, oval, glow, mist, spr, put, al, bolt } = K;
   const D = root.ArenaHD2, { TG, field, ramp, hexes, fbm, cells, vignette, arena, poly, lf, inP } = D, { line, ring } = K.DORF, W = K.WFX, { Bau: Bau0, brocken, neu, RINDE, GLUT } = K.BAU;
-  const { WALD, karte, rausch, raster, fest, ersetze, stufe, sk, riss, zylinder, reif, ziegel, bueschel, blume, wiegen, geheim } = K.BIOM;
+  const { WALD, karte, rausch, raster, fest, ersetze, stufe, sk, riss, zylinder, reif, bueschel, blume, wiegen } = K.BIOM;
   const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, rnd = Math.random, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'island', C = ARENAS[ID], F = C.feet.p, SM = 'rgba(16,20,34,', HOR = 4;
   // Modelle dieser Karte: Blick steiler von oben als sonst (KIPP in arena-drache.js: 0,5)
   const KT = cos(0.76), ST = sin(0.76);
@@ -13,7 +13,7 @@
   }
   // ======== Farben ========
   const SEE = ['#0e4a68', '#1a7694', '#2fa6b4', '#74d4cc', '#d8f6e8'], RIFF = ['#185264', '#2e7c80', '#5aa498', '#96ccb0', '#d8eccc'], SAND = ['#7a5a3e', '#b28e60', '#dcbc88', '#f4deac', '#fff6d8'], NASS = ['#6a523e', '#947454', '#c2a078', '#e0c498', '#f4e4c0'], GRAS = ['#204824', '#3a6c2c', '#5e9236', '#94ba4c', '#d6e488'], SCHAUM = ['#8ab4b8', '#bcd8d6', '#e0eeea', '#f6fbf8', '#ffffff'];
-  const PLATTE = ['#4a4c4c', '#7a7a72', '#aaa698', '#d4ceb8', '#f8f2de'], FUGE = ['#2a2620', '#4e4636', '#766a4e', '#a08e68', '#c8b68c'], MOO = ['#16280f', '#2c481a', '#4e7428', '#84a03c', '#c4d668'], FELS = ['#343c42', '#606a6c', '#929a94', '#c4c8b8', '#f2f0dc'], LAUB = ['#143c20', '#24682e', '#449a3a', '#8cc84a', '#dcf080'], STAMM = ['#231810', '#4c3824', '#7c6040', '#ae8e62', '#dcc296'], HOLZ = ['#1c120c', '#46301e', '#785638', '#aa8258', '#dcb888'], GOLD = ['#5c3a0c', '#a06c1c', '#dca83a', '#ffe07a', '#fff8d0'];
+  const MOO = ['#16280f', '#2c481a', '#4e7428', '#84a03c', '#c4d668'], FELS = ['#343c42', '#606a6c', '#929a94', '#c4c8b8', '#f2f0dc'], LAUB = ['#143c20', '#24682e', '#449a3a', '#8cc84a', '#dcf080'], STAMM = ['#231810', '#4c3824', '#7c6040', '#ae8e62', '#dcc296'], HOLZ = ['#1c120c', '#46301e', '#785638', '#aa8258', '#dcb888'], GOLD = ['#5c3a0c', '#a06c1c', '#dca83a', '#ffe07a', '#fff8d0'];
   TG[ID] = ['#1c4a1e', '#2f6e26', '#56992e', '#97c044', '#e2ea88'];
   const STEINF = [{ P: FELS, rau: 0.5, moos: 0.94, mo: MOO }];
 
@@ -26,7 +26,7 @@
   const LINIEN = {}, linie = s => LINIEN[s] || (LINIEN[s] = Array.from({ length: 120 }, (_, i) => { const a = i / 120 * TAU, u = cos(a), v = sin(a); let lo = 40, hi = 190; for (let j = 0; j < 14; j++) { const m = (lo + hi) / 2; if (saum(108 + u * m, 196 + v * m) > s) lo = m; else hi = m; } return [108 + u * lo, 196 + v * lo]; }));
   const zug = (c, P) => { P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % P.length]; i ? c.quadraticCurveTo(x, y, (x + a) / 2, (y + b) / 2) : c.moveTo((x + a) / 2, (y + b) / 2); }); const [x, y] = P[0], [a, b] = P[1]; c.quadraticCurveTo(x, y, (x + a) / 2, (y + b) / 2); c.closePath(); };
   // Rasenflächen: Mitte [x, y, rx, ry]
-  const RASEN = [[112, 192, 54, 44], [66, 214, 30, 22], [146, 152, 26, 24], [150, 222, 24, 16], [14, 182, 17, 12], [200, 220, 15, 11], [38, 262, 17, 10], [186, 146, 16, 10], [84, 150, 18, 12]], KX = 108, KY = 198, KR = 35, KQ = 0.84; // Steinkreis: Mitte, Radius, Stauchung
+  const RASEN = [[112, 192, 54, 44], [66, 214, 30, 22], [146, 152, 26, 24], [150, 222, 24, 16], [14, 182, 17, 12], [200, 220, 15, 11], [38, 262, 17, 10], [186, 146, 16, 10], [84, 150, 18, 12]];
 
   // ======== Modelle ========
   // Palme: gebogener Stamm mit Ringen, Wedel in zwei Lagen, Kokosnüsse. st 1 = zerzaust, 2 = Stumpf
@@ -35,18 +35,15 @@
     for (let i = 0; i < (st === 2 ? 1 : 4); i++) for (let j = 0; j < 9; j++) { const q = j / 9, a = S[i], e = S[i + 1]; b.kugel(a[0] + (e[0] - a[0]) * q, a[1] + (e[1] - a[1]) * q, 0, (a[3] + (e[3] - a[3]) * q) * (j % 2 ? 1.06 : 0.92), 0, j % 2 ? 0.06 : -0.08); }
     if (st === 2) { b.klotz(s * 1.2, 7.4, 0, brocken(v + 4, 2.4, { h: 0.5 }), 3.4, 4, -0.05); return b.bild(M, v + 5); }
     const T = S[4]; for (let i = 0; i < 12; i++) { if (st && i % 3 === 0) continue; const a = i / 12 * TAU + v * 0.4; WALD.wedel(b, T[0], T[1] + 1, T[2], a, 20 + h1(i, v) * 6, (st ? 4 : 8) + h1(i, v + 2) * 4, 1, 14, 3.4); } for (let i = 0; i < 5; i++) WALD.wedel(b, T[0], T[1] + 2, T[2], i * 1.26 + 0.5, 15, st ? 8 : 13, 3, 12, 2.8); for (let i = 0; i < (st ? 2 : 6); i++) b.kugel(T[0] + cos(i * 1.05) * 2.4, T[1] - 1.2, T[2] + sin(i * 1.05) * 2.4, 1.75, 2); return b.bild(M, v + 5); };
-  const palmSch = (c, v, a = 0.4) => WALD.palmS(c, v, a);
-  // Quelltopf: Steinring, bemoost, darin das Wasser
-  const quelltopf = k => { const b = new Bau(48, 34, 24, 18, k, 0); for (let j = 0; j < 2; j++) for (let i = 0; i < 13; i++) { const a = (i + j * 0.5) / 13 * TAU, R = j ? 11 : 13.4; b.klotz(cos(a) * R, j ? 3 : 1.2, sin(a) * R * 0.94, brocken(i + j * 20 + 3, 3.2 + h1(i, j) * 0.7, { h: 0.8 }), 4.6, 0, (h1(i, j + 4) - 0.5) * 0.14); } return b.bild(STEINF, 61); };
-  // versunkene Säule: hoch, schief, bewachsen. n = Zahl der Trommeln
-  const saeule = (k, n, kap) => { const b = new Bau(34, 70, 17, 58, k, 0.2); for (let j = 0; j < n; j++) { const y = j * 5.8, o = (h1(j, n) - 0.5) * 0.9; zylinder(b, o, y, y + 5.4, 0, 4.7 - j * 0.1, 4.6 - j * 0.1, 0, (h1(j, 5) - 0.5) * 0.12, 16); for (let i = 0; i < 8; i++) { const a = i / 8 * PI + 0.2; b.kette([[o + cos(a) * 4.6, y + 0.6, sin(a) * 4.6, 0.45], [o + cos(a) * 4.5, y + 5, sin(a) * 4.5, 0.4]], 0, 0.07, 0.3); } } const h = n * 5.8; if (kap) { reif(b, h, 4.8, 0.9, 0, 0.05); b.kiste(0, h + 2, 0, 6.6, 1.2, 6, 0, 0.05); b.kiste(0, h + 4, 0, 7.4, 0.9, 6.8, 0, 0.08); } else b.klotz(0.6, h, 0, brocken(n + 12, 4.6, { h: 0.7 }), 6.4, 0); for (let i = 0; i < 40; i++) { const q = i / 40, a = q * 7 + n, y = h - q * 14 + 2; if (sin(a) < -0.3) continue; b.laub(cos(a) * 5, y, sin(a) * 5, 1.5 + h1(i, 3), cos(a) * 0.6, 0.4, sin(a) * 0.6, 1, (h1(i, 5) - 0.5) * 0.2, h1(i, 7) * TAU); } return b.bild([{ P: PLATTE, rau: 0.5, moos: 0.92, mo: MOO }, { P: LAUB }], 71 + n); };
+  const weich = (c, f, a, w = 2.6, n = 18) => { for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n) * w, z = i * 2.4; c.save(); c.translate(cos(z) * q, sin(z) * q * 0.75); f(c, a / n); c.restore(); } }; // verschwommen: viele versetzte, blasse Lagen
+  const palmSch = (c, v) => { weich(c, (c, a) => WALD.palmS(c, v, a), 0.72, 2.8, 20); mist(c, 0.6, 1, 8, 4, '#101422', 0.3); };
   // Leuchtturm: gemauerter Turm mit roten Bändern, Galerie, Laterne
   const turm = k => { const b = new Bau(44, 84, 22, 70, k, 0); for (let i = 0; i < 9; i++) b.klotz((i - 4) * 3.6, 1 + (4 - abs(i - 4)) * 0.8, (i % 3) * 2.4 - 1, brocken(i + 60, 5), 7, 3); for (let j = 0; j < 6; j++) zylinder(b, 0, 5 + j * 7.4, 5 + j * 7.4 + 7.4, 0, 6.6 - j * 0.42, 6.2 - j * 0.42, j % 2 ? 1 : 0, 0, 24); zylinder(b, 0, 49.4, 51, 0, 6, 6, 2, 0, 20); reif(b, 54, 5.6, 0.35, 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; b.kette([[cos(a) * 5.6, 51, sin(a) * 5.6, 0.3], [cos(a) * 5.6, 54, sin(a) * 5.6, 0.3]], 2); } zylinder(b, 0, 51, 58, 0, 3.3, 3.3, 4, 0, 10); zylinder(b, 0, 57.4, 63.6, 0, 5.2, 0.7, 1, 0, 18); b.kugel(0, 64.4, 0, 1, 5); for (const [y, z] of [[16, 6.2], [32, 5.2]]) b.kiste(0.4, y, z, 1, 1.9, 0.6, 2); return b.bild([{ P: ['#6a6258', '#a49a8a', '#d4cab4', '#f2ead6', '#fffdf2'], rau: 0.16 }, { P: ['#54120e', '#8e2a20', '#c04a34', '#e47c58', '#ffc0a0'], rau: 0.16 }, { P: ['#14181c', '#2c343a', '#505a60', '#889296', '#ccd4d4'] }, STEINF[0], { P: GLUT, glut: true }, { P: GOLD }], 5); };
   // Ruderboot, vom Bug her leicht gedreht
   const boot = k => { const b = new Bau(56, 34, 28, 20, k, 0.32), n = 14, R = q => { const w = sin(PI * Math.min(1, q * 0.86 + 0.14)) ** 0.6; return [-19 + q * 38, w * 7.6, 3 + (q - 0.5) ** 2 * 11]; }; for (let j = 0; j < 4; j++) for (const s of [-1, 1]) { const P = []; for (let i = 0; i <= n; i++) { const [x, w, y] = R(i / n); P.push([x, y * (0.3 + j * 0.24) - 0.4 + j * 0.5, s * w * (0.5 + j * 0.17), 1.1]); } b.kette(P, j === 3 ? 1 : 0, (j % 2) * 0.08 - 0.03, 0.3); } for (let i = 1; i < n; i++) { const [x, w] = R(i / n); b.kette([[x, 0.4, -w * 0.5, 0.8], [x, 0.4, w * 0.5, 0.8]], 2, i % 2 ? 0.05 : -0.05); } for (const q of [0.3, 0.55, 0.78]) { const [x, w] = R(q); b.kiste(x, 3.4, 0, 1.6, 0.5, w * 0.9, 0, 0.12); } b.kette([[-12, 5.4, 9, 0.5], [12, 5, -8, 0.5]], 0, 0.14); return b.bild([{ P: HOLZ, rau: 0.3 }, { P: ['#0c3438', '#1c646a', '#3c9a98', '#84ccc0', '#dcf4e4'], rau: 0.2 }, { P: HOLZ.map(q => mix(q, '#201410', 0.35)) }], 9); };
 
   // ======== Landschaft ========
-  const NADELN = [[-15, 116, 0.62, 0], [240, 112, 0.7, 1], [-19, 298, 0.8, 2], [234, 290, 0.72, 0], [70, 319, 0.6, 1], [176, 66, 0.44, 2], [44, 58, 0.46, 1]], SAEULEN = [[214, 82, 0.8, 6, 1, 0.03], [231, 88, 0.76, 3, 0, -0.08], [198, 74, 0.7, 4, 0, 0.1], [-14, 78, 0.72, 4, 0, -0.06], [4, 324, 0.86, 3, 0, 0.1]], BOOT = [201, 308], TURM = [212, 25];
+  const NADELN = [[-14, 112, 0.66, 0], [70, 319, 0.6, 1]], BOOT = [201, 308], TURM = [212, 25];
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.7 : 0.5, S = raster(V, saum, 2), q = cells(23), qk = cells(41), B = { x: V.x, y: HOR, w: V.w, h: V.y + V.h - HOR };
     const ras = raster(V, (x, y) => { let m = -9; for (const [a, b, rx, ry] of RASEN) m = Math.max(m, (1 - hyp((x - a) / rx, (y - b) / ry)) * Math.min(rx, ry)); return m; }, 2);
@@ -55,16 +52,11 @@
       if (s < 0) { // Meer: hell am Strand, Riffe, dann tiefes Wasser. Nach hinten werden die Wellen flacher
         const p = cl((y - HOR) / 60, 0.12, 1), tief = cl(-s / 58) * 0.8 + cl((50 - y) / 60) * 0.3, Y = tiefe(y), w = rausch(x / 13, Y), w2 = rausch(x / 3.6 + 50, Y * 2.1), riff = cl((rausch(x / 17 + 80, y / 13) - 0.54) / 0.08) * cl(-s / 9) * cl((64 + s) / 24) * p, [d] = q(x / 15 + (k - 0.5) * 0.7, Y * 0.48 + (k - 0.5) * 0.7);
         o.m = 0; o.h = (w - 0.5) * 2.6 * p + (w2 - 0.5) * 0.7; o.z = 0; o.v = 0.24 - tief * 0.6 + (g - 0.5) * 0.12 + (w2 - 0.5) * 0.08 + cl(1 - d / 0.11) * 0.14 * (1 - tief) * p; if (riff > 0) { const [e, id] = qk(x / 5.2, y / 4); o.m2 = 1; o.f = riff * 0.6; o.v += riff * (-0.1 + (id - 0.5) * 0.12 + (w2 - 0.5) * 0.3 - cl(0.2 - e) * 0.2); }
-        const sch = cl(1 + s / 2.6) + cl(1 - abs(s + 7 + (k - 0.5) * 5) / 0.9) * cl((f - 0.34) / 0.2) * 0.75; if (sch > 0) { o.m2 = 5; o.f = cl(sch * (0.6 + f * 0.7)); o.v += sch * 0.2; } return; }
-      const rand = ras(x, y) + (k - 0.5) * 7 + (f - 0.5) * 2.4, u = (x - KX) / KR, v = (y - KY) / KR / KQ, R = hyp(u, v);
-      // Steinkreis
-      if (R < 1.06 + (k - 0.5) * 0.12) {
-        const n = R > 0.8 ? 26 : 16, i = R > 0.8 ? 2 : R > 0.52 ? 1 : 0, r0 = [0, 0.52, 0.8][i], r1 = [0.52, 0.8, 1.02][i], a = Math.atan2(v, u) / TAU + 0.5 + i * 0.021, j = fl(a * n), t = a * n - j, dd = (i ? Math.min(Math.min(t, 1 - t) * TAU / n * R, R - r0, r1 - R) : r1 - R) * KR, id = i ? h1(j + i * 40, 7) : 0.6, fehlt = i === 2 && id < 0.2 || R > 1.02, fu = cl((1.05 - dd) / 0.9);
-        if (!fehlt) { let rel = 0; if (i === 1) { const w = (R - 0.52) / 0.28, z = fr(a * 12), dx = (z - 0.56) * 1.25, dy = w - 0.46, d = hyp(dx, dy), th = Math.atan2(dy, dx); rel = d < 0.44 ? cl((sin(th + d * 15) + 0.2) * 1.6) : cl(1 - abs(w - 0.12 - z * 0.12) / 0.09); } else if (!i) rel = R > 0.46 ? 0 : R > 0.4 ? cl(1 - abs(R - 0.43) / 0.018) : cl((sin(Math.atan2(v, u) + R * 40) + 0.15) * 1.7) * cl((0.39 - R) / 0.03); // Mittelstein: eine große Spirale // Wellenband: eine Spirale nach der anderen
-          const mo = cl((rausch(x / 8 + 20, y / 7) - 0.56 + fu * 0.12) / 0.1); o.m = 3; o.m2 = fu > 0.4 ? 6 : 7; o.f = Math.max(fu * 0.85, mo * 0.75); o.h = 3.4 - fu * 1.7 + (id - 0.5) * 0.7 - rel * 1.3 + (f - 0.5) * 0.45; o.v = (id - 0.5) * 0.16 + (k - 0.5) * 0.14 + (f - 0.5) * 0.1 - rel * 0.2; o.z = 3; return; } }
-      if (rand > 0) { const p = cl(rand / 1.6), kahl = cl((rausch(x / 13 + 60, y / 10) - 0.6) / 0.1) * 0.7; o.m = 4; o.m2 = 2; o.f = kahl; o.h = 5 + p * 1.7 + (g - 0.5) * 5 + (k - 0.5) * 1.2 + (f - 0.5) * 0.9; o.v = (g - 0.5) * 0.3 + (k - 0.5) * 0.24 + (f - 0.5) * 0.24 - 0.02 - (1 - p) * 0.12; return; }
-      const nass = cl((8 - s + (k - 0.5) * 5) / 3), rip = sin(y * 1.15 + sin(x * 0.06) * 4 + g * 16) * 0.5 + 0.5; o.m = 2; o.m2 = 8; o.f = nass; o.h = cl(s / 22) * 6 + (g - 0.5) * 6 + (k - 0.5) * 1.5 * (1 - nass) + (f - 0.5) * 0.5 + rip * 0.42 * (1 - nass) * cl((g - 0.36) * 6); o.v = (g - 0.5) * 0.16 + (k - 0.5) * 0.08 + (f - 0.5) * 0.12 + 0.02 - nass * 0.02; if (rand > -1.8) o.v -= 0.1 * (1 + rand / 1.8); if (s < 1.4) { o.m2 = 5; o.f = cl(1 - s / 1.4) * 0.8; }
-    }, [SEE, RIFF, SAND, PLATTE, GRAS, SCHAUM, FUGE, MOO, NASS], { amb: [1.05, 1.03, 0.98], key: 0.99, lang: 14, sch: 0.32 });
+        const sch = cl(1 + s / 2.6) + cl(1 - abs(s + 7 + (k - 0.5) * 5) / 0.9) * cl((f - 0.34) / 0.2) * 0.75; if (sch > 0) { o.m2 = 4; o.f = cl(sch * (0.6 + f * 0.7)); o.v += sch * 0.2; } return; }
+      const rand = ras(x, y) + (k - 0.5) * 7 + (f - 0.5) * 2.4;
+      if (rand > 0) { const p = cl(rand / 1.6), kahl = cl((rausch(x / 13 + 60, y / 10) - 0.6) / 0.1) * 0.7 * cl((hyp(x - 108, (y - 196) * 1.2) - 44) / 10); o.m = 3; o.m2 = 2; o.f = kahl; o.h = 5 + p * 1.7 + (g - 0.5) * 5 + (k - 0.5) * 1.2 + (f - 0.5) * 0.9; o.v = (g - 0.5) * 0.3 + (k - 0.5) * 0.24 + (f - 0.5) * 0.24 - 0.02 - (1 - p) * 0.12; return; }
+      const nass = cl((8 - s + (k - 0.5) * 5) / 3), rip = sin(y * 1.15 + sin(x * 0.06) * 4 + g * 16) * 0.5 + 0.5; o.m = 2; o.m2 = 5; o.f = nass; o.h = cl(s / 22) * 6 + (g - 0.5) * 6 + (k - 0.5) * 1.5 * (1 - nass) + (f - 0.5) * 0.5 + rip * 0.42 * (1 - nass) * cl((g - 0.36) * 6); o.v = (g - 0.5) * 0.16 + (k - 0.5) * 0.08 + (f - 0.5) * 0.12 + 0.02 - nass * 0.02; if (rand > -1.8) o.v -= 0.1 * (1 + rand / 1.8); if (s < 1.4) { o.m2 = 4; o.f = cl(1 - s / 1.4) * 0.8; }
+    }, [SEE, RIFF, SAND, GRAS, SCHAUM, NASS], { amb: [1.05, 1.03, 0.98], key: 0.99, lang: 11, sch: 0.22 });
 
     // Himmel: Sonne hinter Wolkentürmen, links die Vulkaninsel, rechts der Leuchtturm
     { const MX = 128, MY = -12, HI = hexes(['#4a98cc', '#7cc0e0', '#b4e0e8', '#ececd4', '#fff4dc']), WO = hexes(['#7890a4', '#a8b4ba', '#d8d4cc', '#fbf0dc', '#ffffff']); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, HOR - V.y); c.clip();
@@ -82,11 +74,11 @@
     const nass = (x, y, w, h) => { mist(c, x + 2, y + 3, w * 1.5, h * 2, '#06262e', 0.5); for (const [k, a] of [[1.34, 0.28], [1.1, 0.8]]) { c.strokeStyle = 'rgba(236,250,246,' + a + ')'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * TAU, j = 1 + (h1(i % 26, x) - 0.5) * 0.18; c.lineTo(x + cos(t) * w * k * j, y + sin(t) * h * k * j); } c.stroke(); } };
     // Dinge im Wasser: erst Schaum, dann das Modell, der Fuß verschwindet im Wasser
     const imWasser = (x, y, w, h, bf, s, rot = 0) => { SW.push(() => nass(x, y, w, h)); Z.push([y, () => { put(c, bf(), x, y, s, s, rot); mist(c, x, y + h * 0.9, w * 1.1, h * 0.7, '#5cb4ae', 0.62); }]); };
-    imWasser(TURM[0], TURM[1] + 5, 15, 2.4, () => fest('itu', BS, turm), 0.68); for (const [x, y, s, i] of NADELN) imWasser(x, y, 14 * s, 6 * s, () => WALD.fels(BS, i, 0, STEINF, 'in'), s); for (const [x, y, s, n, kp, n2] of SAEULEN) imWasser(x, y, 7 * s, 3.4 * s, () => fest('isl' + n + kp, BS, k => saeule(k, n, kp)), s, n2);
+    imWasser(TURM[0], TURM[1] + 5, 15, 2.4, () => fest('itu', BS, turm), 0.68); for (const [x, y, s, i] of NADELN) imWasser(x, y, 14 * s, 6 * s, () => WALD.fels(BS, i, 0, STEINF, 'in'), s);
     imWasser(BOOT[0], BOOT[1], 17, 6, () => fest('ibt', BS, boot), 0.9);
 
     // Bewuchs: Halme, Farn, Hibiskus, Muscheln, Treibholz
-    const frei = (x, y) => S(x, y) > 5 && hyp((x - KX) / (KR + 2), (y - KY) / (KR + 2) / KQ) > 1 && !C.haz.some(h => hyp((x - h.x) / (h.rx + 5), (y - h.y) / (h.ry + 5)) < 1) && !C.geys.some(h => hyp(x - h.x, (y - h.y) / 0.6) < 17), HALM = ['#1f4a22', '#3f7430', '#86a848', '#c0cc74'];
+    const frei = (x, y) => S(x, y) > 5 && !C.haz.some(h => hyp((x - h.x) / (h.rx + 5), (y - h.y) / (h.ry + 5)) < 1), HALM = ['#1f4a22', '#3f7430', '#86a848', '#c0cc74'];
     if (!klein) for (let i = 0; i < 1500; i++) { const x = V.x + r() * V.w, y = 90 + r() * 215; if (frei(x, y) && ras(x, y) > 0) lf(c, x, y, 1.5 + r() * 2, -PI / 2 + (r() - 0.5) * 1.2, 0.35, r() < 0.5 ? 'rgba(20,50,24,0.5)' : 'rgba(196,212,120,0.42)'); }
     for (let i = 0; i < (klein ? 60 : 340); i++) { const x = V.x + r() * V.w, y = 90 + r() * 215, g = ras(x, y); if (frei(x, y) && g > -2 && (g < 3 || r() < 0.3)) bueschel(c, x, y, 3 + r() * 3.6, r, HALM); }
     for (const [x, y, k] of [[134, 162, '#f0605c'], [68, 226, '#f8c05c'], [152, 228, '#f0605c'], [58, 206, '#fff0dc'], [148, 142, '#f8a0a8'], [92, 160, '#fff0dc'], [44, 262, '#f0605c']]) for (let j = 0; j < 6; j++) { const u = x + (r() - 0.5) * 14, v = y + (r() - 0.5) * 8; if (frei(u, v)) blume(c, u, v, 1.6 + r() * 0.6, k, r); }
@@ -98,7 +90,7 @@
     for (const [x, y, s, i] of [[132, 126, 0.24, 1], [78, 264, 0.22, 2], [196, 200, 0.2, 0], [34, 180, 0.22, 1]]) stell(x, y, s, c => oval(c, 4, 2, 15, 6, SM + '0.5)'), () => WALD.fels(BS, i, 0, STEINF, 'in'));
 
     if (klein) for (const o of C.obst) { const v = o.x < 108 ? 0 : 1, f = { palm: () => fest('ipa' + v + '0', BS, k => palme(k, v, 0)), rock: () => WALD.fels(BS, 0, 0, STEINF, 'in') }[o.kind]; stell(o.x, o.y, o.kind === 'rock' ? 0.8 : 1, o.kind === 'palm' ? c => palmSch(c, v) : c => oval(c, 3, 1, 13, 5, SM + '0.4)'), f); }
-    if (klein) { for (const h of C.haz) put(c, K.UFER[ID](h, 'norm'), h.x, h.y); for (const h of C.geys) K.GEYS[ID].quelle({ S: BS }, c, { ...h, off: 0 }, 1); }
+    if (klein) { for (const h of C.haz) put(c, K.UFER[ID](h, 'norm'), h.x, h.y); }
     for (const f of SW) f(); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
     glow(c, TURM[0], TURM[1] - 29.5, 9, '#ffe0a0', 0.45); glow(c, V.x + 20, V.y + 80, 190, '#fff0c8', 0.14, 200); vignette(c, V, '#0c3c58', 0.16);
   });
@@ -112,18 +104,6 @@
     c.restore(); S(0.985); c.strokeStyle = 'rgba(236,250,244,0.6)'; c.lineWidth = 0.7; c.stroke();
     const Z = []; for (let j = 0; j < 13; j++) { const a = (j + r() * 0.6) / 13 * TAU, s = 0.14 + r() * 0.17, x = cos(a) * rx * 1.1, y = sin(a) * ry * 1.14 + 1.4; Z.push([y, () => { oval(c, x + 1, y + 0.6, 15 * s, 6 * s, SM + '0.5)'); put(c, WALD.fels(4, j % 3, 0, STEINF, 'in'), x, y, s, s); }]); if (j % 3 === 0) Z.push([y + 1, () => bueschel(c, cos(a) * rx * 1.2, sin(a) * ry * 1.28 + 2, 5 + r() * 4, r, ['#1f4a22', '#3f7430', '#86a848'])]); } for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
   });
-
-  // ======== Quellen und Fontänen ========
-  K.GEYS[ID] = {
-    quelle(g, c, q, t) { const s = AR.geyAt(q, t), k = s.st === 'warn' ? s.q : 0; oval(c, q.x + 3, q.y + 2.4, 18, 8.4, SM + '0.4)'); put(c, fest('iqu', sk(g), quelltopf), q.x, q.y); oval(c, q.x, q.y - 1.6, 9.4, 4.6, rad(c, q.x, q.y - 1.6, 0, q.x, q.y - 1.6, 9.4, [0, k ? '#f0fff8' : '#a4e0d4'], [0.45, '#3c9ea0'], [1, '#0c4458']));
-      for (let i = 0; i < 3; i++) { const p = fr(up(t) * (0.4 + k) + i / 3); ring(c, q.x, q.y - 1.6, 1 + p * 8, 0.5 + p * 3.8, 'rgba(236,252,246,' + (0.6 * (1 - p)).toFixed(2) + ')', 0.6); }
-      if (k) { const a = 0.5 + 0.4 * sin(t * 18); oval(c, q.x, q.y, q.r, q.r * 0.75, A('#5ad0e0', 0.16)); ring(c, q.x, q.y, q.r, q.r * 0.75, A('#8aeaf0', Math.round(a * 20) / 20), 1.1); ring(c, q.x, q.y, q.r * k, q.r * 0.75 * k, 'rgba(255,255,255,0.8)', 0.8); if (rnd() < 0.7) g.part(q.x + (rnd() - 0.5) * 11, q.y - 3, (rnd() - 0.5) * 14, -18 - 24 * k, 0.5, '#e4fbf6', 1, 60); } else for (let i = 0; i < 2; i++) { const p = fr(up(t) * 0.3 + i / 2 + q.x); mist(c, q.x + sin(i * 3 + t) * 2, q.y - 3 - p * 14, 5 + p * 5, 3 + p * 4, '#ffffff', 0.3 * sin(p * PI)); } },
-    strahl(g, c, q, t, s) { const hh = 66 * sin(Math.min(1, s * 1.15) * PI), y0 = q.y - 2; if (hh < 2) return; mist(c, q.x, y0 - hh * 0.55, 22, hh * 0.7, '#d8f4f0', 0.4);
-      for (const [w, k, a] of [[7.4, '#2c8c9c', 0.55], [5.4, '#7accc8', 0.7], [3, '#e4fbf4', 0.85]]) { c.fillStyle = A(k, a); c.beginPath(); c.moveTo(q.x - w * 1.15, y0); for (let i = 0; i <= 14; i++) { const u = i / 14; c.lineTo(q.x - w * (1 - u * 0.45) - sin(t * 24 + u * 15) * 0.9, y0 - hh * u); } for (let i = 14; i >= 0; i--) { const u = i / 14; c.lineTo(q.x + w * (1 - u * 0.45) + sin(t * 27 + u * 13 + 2) * 0.9, y0 - hh * u); } c.closePath(); c.fill(); }
-      for (let i = 0; i < 12; i++) { const p = fr(up(t) * 2.4 + h1(i, 3)), x = q.x + (h1(i, 4) - 0.5) * 9; lf(c, x, y0 - p * hh * 0.8, 9 + h1(i, 5) * 9, -PI / 2, 0.7, i % 3 ? 'rgba(255,255,255,0.85)' : 'rgba(28,112,130,0.5)'); }
-      for (let i = 0; i < (g.lite ? 14 : 36); i++) { const p = fr(up(t) * (1.1 + h1(i, 6) * 0.6) + h1(i, 7)), a = h1(i, 8) * TAU, d = p * (12 + h1(i, 9) * 14), x = q.x + cos(a) * d, y = y0 - hh + sin(a) * d * 0.4 - sin(Math.min(1, p * 1.4) * PI) * 7 + p * p * hh * 0.9, z = (1.9 - p * 1.1) * (0.7 + h1(i, 2) * 0.6); oval(c, x, y, z, z * 1.2, i % 4 ? 'rgba(244,255,252,' + (0.95 - p * 0.6).toFixed(2) + ')' : 'rgba(110,196,200,' + (0.9 - p * 0.6).toFixed(2) + ')'); }
-      for (let i = 0; i < 7; i++) mist(c, q.x + cos(i * 0.9 + t * 3) * 6, y0 - hh + sin(i * 1.7) * 3, 6, 5, '#ffffff', 0.7); for (let i = 0; i < 2; i++) { const p = fr(up(t) * 1.7 + i / 2); ring(c, q.x, q.y, 9 + p * 13, 5 + p * 7, 'rgba(236,252,246,' + (0.8 * (1 - p)).toFixed(2) + ')', 1.1); } }
-  };
 
   // ======== Flut: läuft nur noch über den äußeren Strand (AR.FLUT_W) ========
   let FI = null; const flutLinie = k => { if (!FI) { FI = []; for (let i = 0; i < 9; i++) { const P = AR.growShape(C.feet, -AR.FLUT_W * i / 8).p, L = []; P.forEach(([x, y], j) => { const [a, b] = P[(j + 1) % P.length]; for (let n = 0; n < 12; n++) L.push([x + (a - x) * n / 12, y + (b - y) * n / 12]); }); for (let q = 0; q < 5; q++) { const M = L.map(p => p.slice()), n = L.length; L.forEach((p, j) => { for (const e of [0, 1]) p[e] = (M[(j + n - 2) % n][e] + M[(j + n - 1) % n][e] + M[j][e] + M[(j + 1) % n][e] + M[(j + 2) % n][e]) / 5; }); } FI.push(L.map(([x, y]) => { const l = hyp(x - 108, y - 196) || 1, w = (rausch(x / 11, y / 9) - 0.5) * 7; return [x + (x - 108) / l * w, y + (y - 196) / l * w]; })); } } const u = k * 8, i = Math.min(7, fl(u)), f = u - i; return FI[i].map(([x, y], j) => [x + (FI[i + 1][j][0] - x) * f, y + (FI[i + 1][j][1] - y) * f]); };
@@ -150,7 +130,7 @@
   } return false; };
 
   // ======== bewegter Teil, ohne Tiere ========
-  const schatten = q => spr('ios' + q, 96, 48, 34, 18, c => { if (q === 'palm0' || q === 'palm1') { oval(c, 0.6, 0.6, 5.4, 2.6, SM + '0.4)'); palmSch(c, +q[4], 0.36); } else { oval(c, 1, 1, 11, 5, SM + '0.45)'); poly(c, [-8, 2, 8, -3, 21, 6, 10, 8], SM + '0.34)'); } });
+  const schatten = q => spr('ios' + q, 96, 48, 34, 18, c => { if (q === 'palm0' || q === 'palm1') palmSch(c, +q[4]); else { mist(c, 5, 2.4, 22, 9, '#101422', 0.5); mist(c, 1, 1, 14, 6.5, '#101422', 0.4); } });
   const imMeer = [[0, 0]].slice(1); for (let i = 0; i < 300 && imMeer.length < 70; i++) { const x = -27 + h1(i, 12) * 270, y = HOR + 8 + h1(i, 13) * 318; if (saum(x, y) < -12) imMeer.push([x, y]); }
   K.AMB[ID] = (g, c, t, V) => {
     neu(); const S = g.sim, R = S.rocks, li = g.lite;
