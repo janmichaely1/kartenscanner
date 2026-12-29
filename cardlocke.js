@@ -1340,12 +1340,16 @@
   const animaticRate = run => ANIMATIC_RATE * (hasBoost(run, 'pin') ? ANIMATIC_PIN_MUL : 1) * (neutral(run, 'Nan') ? 2 : 1);
   // Event Kraftwerk: Strom einschalten, dann gehört einem eine Energie (e.t = Typ). Sie passt immer zu einem Pokémon im Team, jeder Typ im Team ist gleich wahrscheinlich (Wunsch des Nutzers, v579).
   // Nur wenn die Zweige aller Typen im Team fertig sind, ist sie Zufall
-  function teamEnergy(run, rnd, P) {
-    const da = [...new Set(run.team.flatMap(m => B.typesOf((P || {})[m.id])))].filter(t => ST.TYPES.includes(t) && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : energyType(run, rnd);
+  // In 20 % der Fälle kommt eine zweite Energie eines anderen Typs dazu (e.t2, Wunsch des Nutzers, v609): auch sie passt zum Team, solange es dort einen zweiten offenen Typ gibt, sonst Zufall
+  const PLANT_TWO = 0.2;
+  function teamEnergy(run, rnd, P, no) { // no = dieser Typ nicht
+    const da = [...new Set(run.team.flatMap(m => B.typesOf((P || {})[m.id])))].filter(t => t !== no && ST.TYPES.includes(t) && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : energyType(run, rnd, no);
   }
   function plantOn(run, rnd, poolMap) {
     const e = run.event; if (!e || e.type !== 'plant' || e.t) return false;
-    e.t = teamEnergy(run, rnd, poolMap) || 'Colorless'; giveEnergy(run, e.t); delete e.seen; return true;
+    e.t = teamEnergy(run, rnd, poolMap) || 'Colorless'; giveEnergy(run, e.t);
+    const t2 = rnd() < PLANT_TWO ? teamEnergy(run, rnd, poolMap, e.t) : null; if (t2) { e.t2 = t2; giveEnergy(run, t2); }
+    delete e.seen; return true;
   }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
@@ -1416,8 +1420,8 @@
   const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpts(run, t).length); // Energien, für die gerade eine Wahl offen ist
   const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
   const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
-  function energyType(run, rnd) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
-    const da = ST.TYPES.filter(t => energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : null;
+  function energyType(run, rnd, no) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
+    const da = ST.TYPES.filter(t => t !== no && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : null;
   }
   function giveEnergy(run, t) { if (!t) return; const f = skillOf(run).f; f[t] = (f[t] || 0) + 1; }
   function evEnergy(run, rnd) { const e = run.event; if (!e) return energyType(run, rnd); return e.en = e.en || energyType(run, rnd) || 'Colorless'; } // Glücksautomat: welche Energie es hier gibt, steht vor dem ersten Dreh fest
@@ -1487,7 +1491,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
