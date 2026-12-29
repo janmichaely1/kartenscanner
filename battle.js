@@ -330,10 +330,10 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    // v656: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). kreis: solange er lädt und feuert, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
-    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 190, w: 28, glide: 420, kreis: { r: 66, slow: 0.5 }, chargeT: 2, delay: 0.8, mult: 2, knock: 30, cdPlus: 3, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
+    // v656: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). Reichweite 80 % der Arenabreite (arenaR; rng0: Grundwert, damit Scope & Co. weiter dazuzählen). kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
+    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 190, rng0: 190, arenaR: 0.8, w: 28, glide: 420, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
     // v656: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
-    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 250, w: 30, delay: 0.9, mult: 1.5, knock: 16, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
+    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 250, w: 27, delay: 1.2, mult: 1.1, full: 0.4, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, vis: 'claws', cdFix: 6 },
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
@@ -605,7 +605,7 @@
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
-    if (d.kreis) out.push('Uhr um den Anwender, solange er lädt und feuert: Alle anderen darin laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch das eigene Team');
+    if (d.kreis) out.push('Uhr um den Anwender, solange er lädt: Alle anderen darin laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch das eigene Team');
     if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
@@ -1542,7 +1542,7 @@
       for (const o of [...this.rocks]) if (o.hp > 0 && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + d.pop.r) this.hitObst(o, B * m, s.a, s.k);
       for (const f of this.foesOf(s.a)) if ((s.on && s.on.has(f)) || ell(f.x, f.y, s.x, s.y) <= d.pop.r) this.hitUnit(s.a, f, B * m, d, { fx: 0.5, area: true });
     }
-    trigOf(d, k) { return d.arenaR ? d.arenaR * this.arenaWidth() : trigOf(d, k); }
+    trigOf(d, k) { return d.arenaR ? d.arenaR * this.arenaWidth() + (d.rng0 ? d.range - d.rng0 : 0) : trigOf(d, k); }
     arenaWidth() { const e = this.arena.feet; if (e.e) return e.e[2] * 2; const x = e.p.map(q => q[0]); return Math.max(...x) - Math.min(...x); }
     // Spukball: trifft jeden Gegner im Weg genau einmal und betäubt ihn
     pierceHits(s, d) {
@@ -1879,7 +1879,7 @@
         const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
         a.holdUntil = hold; a.busyUntil = t + d.chargeT;
         if (d.hover) { a.hovT0 = t; a.holdUntil = a.hovT1 = a.flyUntil = t + d.chargeT + d.delay; a.kb = null; a.dash = null; } // Himmelssturz: hoch in der Luft, kein Rückstoß
-        if (d.kreis) { a.kreis = { ...d.kreis, t0: t, until: hold + d.range / d.glide + 0.9 }; this.kreisT = Math.max(this.kreisT || 0, a.kreis.until); }
+        if (d.kreis) { a.kreis = { ...d.kreis, t0: t, until: hold }; this.kreisT = Math.max(this.kreisT || 0, a.kreis.until); }
         this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + d.chargeT });
         this.pending.push({ chargeEnd: true, at: t + d.chargeT, a, b, def: d, k: a.k });
         return;
@@ -2350,6 +2350,7 @@
       for (const f of this.foesOf(a)) {
         const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy; if (p.met.has(f) || along < Math.max(0, front - (d.glide ? 45 : 20)) || along > Math.min(p.len, front + 6) || Math.abs(rx * p.uy - ry * p.ux) > d.w) continue;
         p.met.add(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
+        if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.dash = null; } // Zeitenlärm: betäubt kurz
       }
       if (d.crush) this.crush(p, front);
       if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag schneidet durch Hindernisse
@@ -2487,7 +2488,7 @@
           break;
         }
         case 'beam': {
-          const pk = p.k || a.k, base = p.base ?? a.dmg * (d.shieldUp && (a.st.shield > t || a.st.steel > t || a.st.bubble > t) ? 1 + d.shieldUp : 1); let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len, late = []; // Hindernisse stoppen den Strahl
+          const pk = p.k || a.k, base = p.base ?? a.dmg * (d.shieldUp && (a.st.shield > t || a.st.steel > t || a.st.bubble > t) ? 1 + d.shieldUp : 1); let len = p.len ?? (d.arenaR ? this.trigOf(d) : d.range) * (this.env ? this.env.night(a) : 1); const full = len, late = []; // Hindernisse stoppen den Strahl
           if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
           const dl = this.dolls.length && !d.flood && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück

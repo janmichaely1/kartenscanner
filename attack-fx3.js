@@ -23,7 +23,7 @@
   const zeiger = q => -PI / 2 - Math.pow(q, 2.4) * TAU * 5;
   // Aufladen am Boden (unter den Karten): große Uhr unter Dialga, Wellen laufen nach innen
   function timeGround(A, a, t) { // der Zahnkranz (r * 1,13) ist genau der Kreis, in dem alle langsamer laufen
-    const g = A.ctx, k = a.kreis, u = t - k.t0, T = k.until - k.t0, q = cl(u / (T - 1.3)), e = ease(cl(u / 0.5)) * cl((k.until - t) / 0.4), r = k.r / 1.13 * (0.25 + 0.75 * ease(cl(u / 0.5))), x = a.x, y = a.y;
+    const g = A.ctx, k = a.kreis, u = t - k.t0, T = k.until - k.t0, q = cl(u / T), e = ease(cl(u / 0.5)) * cl((k.until + 0.3 - t) / 0.3), r = k.r / 1.13 * (0.25 + 0.75 * ease(cl(u / 0.5))), x = a.x, y = a.y;
     shade(g, x, y, r * 1.6, Z[0], 0.85 * e, r * 0.9); glow(g, x, y, r * 1.4, Z[2], 0.55 * e, r * 0.75);
     uhr(g, x, y, r, 0.52, -t * (0.6 + 3 * q * q), zeiger(q), zeiger(q) / 12 - 1.2, 0.95 * e);
     for (let i = 0; i < 3; i++) { const v = fr(u * 1.8 + i / 3), Q = r * (1.13 - 0.8 * v); al(g, 0.6 * sin(v * PI) * e, () => ring(g, x, y, Q, Q * 0.52, 1.6 * (1 - v) + 0.4, Z[3])); }
@@ -75,19 +75,26 @@
   const setz = (g, B, dx, dy) => g.drawImage(B.K, 0, 0, B.w, B.h, B.x + dx, B.y + dy, B.W, B.H);
   const pfad = (g, o, offen) => { g.beginPath(); for (let i = 0; i < o.length; i += 2) i ? g.lineTo(o[i], o[i + 1]) : g.moveTo(o[0], o[1]); if (!offen) g.closePath(); };
   // Schneise (unter den Karten): der Boden wabert in versetzten Streifen (ohne Riss, Jans Wunsch). Schließt sich von hinten
-  function rendTrack(A, s, t) {
-    const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w, sd = s.seed, N = Math.ceil(L / 6), REST = s.dur - T, sm = g.imageSmoothingEnabled, P = (a, o) => [s.x + ux * a + nx * o, s.y + uy * a + ny * o];
-    const auf = v => { const age = u - v * T; return age <= 0 ? 0 : Math.min(ease(cl(age / 0.16)), cl((REST - 0.15 - age) / 0.6)); }; // wie weit der Raum an dieser Stelle offen ist
-    const breit = v => w * Math.min(1, 0.3 + v * 5) * (0.9 + 0.1 * sin(v * 40 + sd));
-    const hi = q * L, lo = Math.max(0, (u - (REST - 0.15)) / T) * L; if (hi - lo < 4) return;
-    const E = [P(lo, -w), P(lo, w), P(hi, -w), P(hi, w)], xs = E.map(e => e[0]), ys = E.map(e => e[1]), B = kopie(A, Math.min(...xs) - 12, Math.min(...ys) - 12, Math.max(...xs) + 12, Math.max(...ys) + 12); if (!B) return;
-    g.imageSmoothingEnabled = false; const st = F.lite ? 2 : 1, k0 = fl(t * 9);
-    for (let i = 0; i < N; i += st) { // Streifen quer zur Bahn, jeder anders verschoben
-      const v0 = i / N, v1 = Math.min(1, (i + st) / N), o = auf(v0); if (o < 0.03 || v0 > q) continue; const h = breit(v0) * (0.5 + 0.5 * o), riss = h1(i, k0) > 0.86 ? (h1(i, k0 + 1) - 0.5) * 24 : 0, d = (sin(i * 0.5 - t * 7.5) * 6.2 + sin(i * 1.7 + t * 4) * 2 + riss) * o, z = sin(i * 0.45 + t * 5) * 4.5 * o, m = 0.9 * L / N; // z: vor und zurück
-      g.save(); pfad(g, [...P(v0 * L - 0.4, -h), ...P(v1 * L + 0.4, -h), ...P(v1 * L + 0.4, h), ...P(v0 * L - 0.4, h)]); g.clip(); setz(g, B, nx * d + ux * z, ny * d + uy * z);
-      g.globalAlpha = 0.17 * o; g.fillStyle = riss ? R[2] : i % 4 < 2 ? R[1] : KALT; g.fill(); g.restore();
+  // wabern: Streifen von a0 bis a1 entlang der Flugrichtung; offen(a) = wie stark (0–1), breit(a) = halbe Breite
+  function wabern(A, t, x, y, ux, uy, a0, a1, W, offen, breit) {
+    const g = A.ctx, nx = -uy, ny = ux, P = (a, o) => [x + ux * a + nx * o, y + uy * a + ny * o]; if (a1 - a0 < 4) return;
+    const E = [P(a0, -W), P(a0, W), P(a1, -W), P(a1, W)], xs = E.map(e => e[0]), ys = E.map(e => e[1]), B = kopie(A, Math.min(...xs) - 12, Math.min(...ys) - 12, Math.max(...xs) + 12, Math.max(...ys) + 12); if (!B) return;
+    const sm = g.imageSmoothingEnabled, st = F.lite ? 2 : 1, k0 = fl(t * 9), S = 6; g.imageSmoothingEnabled = false;
+    for (let i = fl(a0 / S); i * S < a1; i += st) { // Streifen quer zur Bahn, jeder anders verschoben
+      const b0 = Math.max(a0, i * S), b1 = Math.min(a1, (i + st) * S), o = offen(b0), h = breit(b0) * (0.5 + 0.5 * o); if (o < 0.03 || h < 1 || b1 <= b0) continue; const riss = h1(i + 9, k0) > 0.86 ? (h1(i + 9, k0 + 1) - 0.5) * 24 : 0, d = (sin(i * 0.5 - t * 7.5) * 6.2 + sin(i * 1.7 + t * 4) * 2 + riss) * o, z = sin(i * 0.45 + t * 5) * 4.5 * o; // z: vor und zurück
+      g.save(); pfad(g, [...P(b0 - 0.4, -h), ...P(b1 + 0.4, -h), ...P(b1 + 0.4, h), ...P(b0 - 0.4, h)]); g.clip(); setz(g, B, nx * d + ux * z, ny * d + uy * z);
+      g.globalAlpha = 0.17 * o; g.fillStyle = riss ? R[2] : (i + 40) % 4 < 2 ? R[1] : KALT; g.fill(); g.restore();
     }
     g.imageSmoothingEnabled = sm;
+  }
+  const VOR = 34, rund = (a, W) => a >= 0 ? W : W * Math.sqrt(Math.max(0, 1 - a * a / (VOR * VOR))); // hinter dem Anwender läuft das Wabern rund aus
+  function rendTrack(A, s, t) { // etwas breiter als die Attacke, beginnt schon hinter dem Anwender
+    const { u, L, T, q } = lauf(s, t), REST = s.dur - T, W = s.w * 1.3;
+    wabern(A, t, s.x, s.y, s.ux, s.uy, -VOR, q >= 1 ? L : Math.max(VOR, q * L), W, a => { const age = u - Math.max(0, a) / L * T; return Math.min(a <= VOR ? 1 : ease(cl(age / 0.16)), cl((REST - 0.15 - age) / 0.6)); }, a => rund(a, W) * (0.95 + 0.05 * sin(a * 0.2 + s.seed)));
+  }
+  function rendGround(A, c, t) { // schon beim Ausholen wabert der Raum rund um den Anwender
+    const a = c.a, p = cl((t - c.t0) / (c.t1 - c.t0 || 1)), W = c.def.w * 1.3; if (!a.alive || t > c.t1) return;
+    wabern(A, t, a.x, a.y, c.ux, c.uy, -VOR, VOR, W, () => ease(cl(p * 1.6)), x => rund(-Math.abs(x), W));
   }
   F.strike.spaceRend = (A, s, t) => { // die Sichel selbst, über allem: verzerrt auch, was sie gerade durchquert
     const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w * 1.12, x = s.x + ux * L * q, y = s.y + uy * L * q - 9, out = cl((u - T) / 0.25), auf = ease(cl(u / 0.14)); if (out >= 1) return;
@@ -116,6 +123,6 @@
     if (p > 0.85) star(g, x, y, 30 * (p - 0.85) / 0.15, '#ffffff', 0, 4, 0.1);
   }
   // Alles, was unter den Karten liegt
-  F.paint.legendUnder = (A, t) => { if (A.sim.kreisT > t) for (const a of A.sim.slots) if (a && a.alive && a.kreis && a.kreis.until > t) timeGround(A, a, t); for (const s of A.strikes) if (s.vis === 'spaceRend') rendTrack(A, s, t); };
+  F.paint.legendUnder = (A, t) => { if (A.sim.kreisT > t - 0.3) for (const a of A.sim.slots) if (a && a.alive && a.kreis && a.kreis.until > t - 0.3) timeGround(A, a, t); for (const c of A.casts) if (c.def.vis === 'spaceRend') rendGround(A, c, t); for (const s of A.strikes) if (s.vis === 'spaceRend') rendTrack(A, s, t); };
   F.paint.timeCharge = timeCharge; F.paint.rendCast = rendCast;
 })(typeof self !== 'undefined' ? self : this);
