@@ -316,7 +316,7 @@
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 5.4 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 3.4, tick: 0.4, mult: 1.7, pull: -22, move: 20, from: 'proj', delay: 0.4, vis: 'zFeathers', cdAdd: 1.2 }, // v330: 1 s länger (je Treffer so stark wie vorher: 120 % auf 2,4 s = 170 % auf 3,4 s), folgt dem Ziel, +1 s Abklingzeit
     ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.5, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.4 },
-    // v679: Platscher (nur Karpador, Wasser- und Metall-Karten): absichtlich schwach, immer 1 Stern (tier). Hüpft hops-mal fast auf der Stelle; jedes Aufkommen trifft alle, die nah dran sind. flat: überall im Radius gleich viel Schaden
+    // v682: Platscher (nur Karpador, Wasser- und Metall-Karten): absichtlich schwach, immer 1 Stern (tier). Hüpft hops-mal fast auf der Stelle; jedes Aufkommen trifft alle, die nah dran sind. flat: überall im Radius gleich viel Schaden
     splash: { k: 'water', n: 'Platscher', tier: 1, arch: 'aoe', self: true, hops: 3, r: 42, delay: 0.3, mult: 0.1, flat: true, knock: 8, typeP: 0, from: 'hop', vis: 'splash', cdFix: 1.5, cdAbs: true },
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
     bugBite: { k: 'grass', n: 'Käferbiss', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 0, vis: 'jaws' },
