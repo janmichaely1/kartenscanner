@@ -3899,7 +3899,7 @@
       this.drawCone(o.x + sx, o.y, h, t, heat, B);
       const top = o.y - h * B - 2;
       if (heat > 0.2 && Math.random() < 0.5) this.part(o.x + (Math.random() - 0.5) * 6, top, (Math.random() - 0.5) * 30, -40 - Math.random() * 50, 0.6, ['#ffb02e', '#ff6a1f', '#fff36b'][Math.floor(Math.random() * 3)], 1, 120);
-      if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.5 ? '#4a4048' : '#6a6070', 2, -4); // Rauch
+      if (Math.random() < 0.35) this.part(o.x + (Math.random() - 0.5) * 8, top - 2, (Math.random() - 0.5) * 8, -14 - Math.random() * 10, 1.4, Math.random() < 0.25 ? '#4a4048' : '#e8480f', 2, -4); // Glut, kaum Rauch
       if (age < 0.25) { const g = this.ctx; g.globalAlpha = 0.6 * (1 - age / 0.25); this.disc(o.x, top, 10, '#fff36b', 6); g.globalAlpha = 1; }
     }
     drawLavaBomb(d, q, t) { PT().lavaBomb(this, d, q, t); }
