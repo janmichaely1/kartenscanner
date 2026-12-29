@@ -38,7 +38,7 @@
       Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin erleiden von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'],
       Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 2 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
     ...L('Lightning', {
-      E1: ['Lähmt zu 40 statt 33 %'], E2: ['Lähmung hält 7 statt 5 s'], E3: ['In den ersten 3 s des Kampfes +30 % Lauftempo'], E4: ['+10 % Schaden gegen Gelähmte'], E5: ['Nahkämpfer werden zu 25 % gelähmt'], E6: ['Jede Elektro-Attacke im Ring: −0,2 s Abklingzeit auf deine Elektro-Attacken'],
+      E1: ['Lähmt zu 40 statt 33 %'], E2: ['Lähmung hält 5 statt 3 s'], E3: ['In den ersten 3 s des Kampfes +30 % Lauftempo'], E4: ['+10 % Schaden gegen Gelähmte'], E5: ['Nahkämpfer werden zu 25 % gelähmt'], E6: ['Jede Elektro-Attacke im Ring: −0,2 s Abklingzeit auf deine Elektro-Attacken'],
       E7: ['+10 % Volltrefferchance gegen Gelähmte'], E8: ['Jedes K.o. löst einen Kettenblitz aus'], E9: ['Kettenblitz kann zu getroffenen Gegnern zurückspringen', 'Kettenblitz'],
       Ea: ['Donnerwelle springt auf 2 weitere Gegner über und lähmt sie', 'Donnerwelle'], Eb: ['Lähmfeld: +50 % Schaden gegen Gelähmte', 'Lähmfeld'], Ec: ['Gewittersturm: 5 Blitze mehr', 'Gewittersturm'], Ed: ['Spannungsfalle: Der Strom springt auf alle Gegner in der Nähe über', 'Spannungsfalle'] }),
     ...L('Psychic', {

@@ -12,4 +12,18 @@ for (const id of ['30th-R', '30th-G', '30th-B']) {
 }
 ok(B.rarMul(ar) === 1.5 && nah(kampf(ar).maxHp / kampf(com).maxHp, 1.5), 'Art Rare: +50 %'); ok(B.rarTier(ar.rar) === 4, 'Art Rare: Rahmen lila');
 ok(B.rarMul(sar) === 1.66 && B.rarMul(K('test-4', 'Black White Rare')) === 1.66, 'Super Art Rare und Black White: +66 %'); ok(B.rarMul(K('30th-066', 'Double rare')) === 1, 'anderes Mew: kein Bonus');
+// Goldstar-Karten der EX-Ära (v687): im Datensatz nur „Rare“
+const FK = require('../fokus.js'), GS = 'ex7-107 ex7-108 ex7-109 ex8-105 ex8-106 ex8-107 ex10-113 ex10-114 ex10-115 ex11-111 ex11-112 ex11-113 ex12-90 ex12-91 ex12-92 ex13-102 ex13-103 ex13-104 ex14-99 ex14-100 ex15-100 ex15-101 ex16-100 ex16-101 ex16-102 pop5-16 pop5-17'.split(' ');
+for (const id of GS) {
+  const c = K(id, 'Rare', { name: 'Test ☆', en: 'Test ☆', stars: 0 }), v = K('test-5', 'Rare', { name: 'Test', en: 'Test', stars: 0 }), a = kampf(c), b = kampf(v);
+  ok(B.isGoldStar(id) && B.rarTier(c.rar) === 5, id + ': Goldrahmen'); ok(nah(a.maxHp / b.maxHp / (B.effHp(c) / B.effHp(v)), 1.66) && nah(a.dmg / b.dmg / (B.effDmg(c) / B.effDmg(v)), 1.66), id + ': +66 % KP und Schaden');
+  ok(CL.cardChance(c) === CL.cardChance(sar), id + ': so selten wie Super Art Rare'); ok(FK.von(id, FK.art(c, true)).art === 'norm', id + ': normaler Bildausschnitt');
+}
+ok(B.rarMul(K('ex15-4', 'Rare')) === 1 && B.rarMul(K('ex16-103', 'Rare')) === 1, 'andere Karten der EX-Ära: kein Bonus');
+ok(B.rarMul(CL.TRAINERS.christoph.fixed.card) === 1.66, 'Christophs Flemmli ★: +66 %')
+// Kein Abzug mehr für ex- und V-Karten (v699, vorher −10 % KP und Schaden)
+for (const o of [{ ex: true, name: 'Test-ex', en: 'Test ex' }, { name: 'Test V', en: 'Test V' }, { name: 'Test VMAX', en: 'Test VMAX' }]) {
+  const c = K('test-6', 'Double rare', o), v = K('test-7', 'Rare', { name: 'Test', en: 'Test' }), a = kampf(c), b = kampf(v);
+  ok(nah(a.maxHp / b.maxHp, B.effHp(c) / B.effHp(v)) && nah(a.dmg / b.dmg, B.effDmg(c) / B.effDmg(v)), o.en + ': normale KP und normaler Schaden');
+}
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);

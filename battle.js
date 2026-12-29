@@ -6,7 +6,7 @@
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
   const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05, EX_MALUS = 0.9;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
@@ -150,7 +150,7 @@
 
   // Zweite Variante je Typ und Stufe (zusammen 10 Angriffe pro Typ). Jede Karte hat fest eine der beiden (varOf).
   // allyHeal: heilt dein nächstes anderes Pokémon (nie sich selbst) um diesen Anteil seiner max. KP · bubble: Projektilschild (s), blockt den nächsten Angriff ganz und platzt (50 % Schaden an Gegnern in der Nähe)
-  // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (5 s: 30 % langsamer, 30 % längere Abklingzeit)
+  // trap: Stachelfalle, löst einmal beim ersten Gegner aus (Dauer, Schaden, Reichweite: siehe v241) · para: Lähmungschance (3 s: 30 % langsamer, 30 % längere Abklingzeit)
   const VAR = {
     fire: [
       { n: 'Glutfalle', arch: 'trap', cdFix: 8.5, range: 80, r: 18.18, dur: 7, mult: 0.8, from: 'proj' },
@@ -267,7 +267,7 @@
   // Bäume (Laubbaum, Tanne, Palme): wenn sie zerstört werden, kippen sie zur Seite um
   const TREES = new Set(['tree', 'pine', 'palm', 'deadtree']), TREE_FALL = 0.35, TREE_LEN = 38, TREE_DMG = 0.2, TREE_STUN = 0.5, TOWER_FALL = 0.8, TOWER_LEN = 54; // Glockenturm (Ruinendorf): fällt langsamer und reicht weiter
   const CURE_EVERY = 3; // Hyperheiler: Sekunden zwischen zwei Heilungen
-  const PARA_DUR = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, SLOW_TEMPO = 0.55, SLOW_CD = 1.4, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 5 s (v387, vorher 10); Projektilschild platzt mit 50 % Schaden
+  const PARA_DUR = 3, PARA_LONG = 5, PARA_SLOW = 0.7, PARA_CD = 1.3, SLOW_TEMPO = 0.5, POP_MUL = 0.5, POP_R = 30; // Lähmung ohne Zeitangabe 3 s (v701, vorher 5), mit Skill E2 5 s; Verlangsamung bremst nur das Laufen (v701); Projektilschild platzt mit 50 % Schaden
   // Temposchub (`boost: 1` bei einer Attacke): danach 1 s lang 75 % mehr Lauftempo (bis v418: 2 s, 25 %); erneuert sich, stapelt nicht mit sich selbst, wirkt zusätzlich zu anderem Tempo
   // Schild −30 % Schaden, Stahlpanzer (Typ-Effekt Metall) −15 %; beide zusammen: nur der stärkere zählt
   const steelCut = f => f.sk && f.sk.M1 ? STEEL_M1 : STEEL_CUT, schildCut = (f, t) => f.st.lingan > t ? 0.5 : f.st.shield > t ? 0.3 : 0, shieldCut = (f, t) => STEEL_ADD ? 1 - schildCut(f, t) - (f.st.steel > t ? steelCut(f) : 0) : f.st.shield > t ? 1 - schildCut(f, t) : f.st.steel > t ? 1 - steelCut(f) : 1;
@@ -333,9 +333,9 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    // v666: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
-    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
-    // v666: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
+    // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
+    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
+    // v691: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
     spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
@@ -531,7 +531,7 @@
       melee: d.back ? 'Rast auf ein Ziel zu, trifft es im Nahkampf und fliegt sofort zurück' : d.blink ? 'Taucht hinter dem Ziel auf, dann Nahkampf' : d.dash ? 'Stürmt auf ein Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag: trifft alle Gegner vor dir' : 'Kurzer Kegel: trifft alle Gegner vor dir',
-      beam: d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
+      beam: d.rend && !d.flood ? 'Strahl: geht durch Hindernisse und trifft alle Gegner in einer Linie' : d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.hops ? d.hops + ' Hüpfer fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
       bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
@@ -726,6 +726,9 @@
     swsh12: [177, 181, 184, 186] // Silberne Sturmwinde
   };
   const SAR_SET = new Set(Object.entries(SAR_ALT).flatMap(([s, l]) => l.map(n => s + '-' + String(n).toUpperCase())));
+  // Goldstar-Karten der EX-Ära (Pokémon ☆, alle 27): zählen wie Super Art Rares, also Goldrahmen, +66 % und genauso selten (v687, Wunsch des Nutzers). TCGdex führt sie nur als „Rare“
+  const GOLDSTAR = { ex7: [107, 108, 109], ex8: [105, 106, 107], ex10: [113, 114, 115], ex11: [111, 112, 113], ex12: [90, 91, 92], ex13: [102, 103, 104], ex14: [99, 100], ex15: [100, 101], ex16: [100, 101, 102], pop5: [16, 17] };
+  const GOLDSTAR_SET = new Set(Object.entries(GOLDSTAR).flatMap(([s, l]) => l.map(n => s + '-' + n))), isGoldStar = id => GOLDSTAR_SET.has(String(id || ''));
   const SAR_RAR = 'Special Illustration Rare';
   function isSarId(id) {
     id = String(id || ''); const i = id.lastIndexOf('-'); if (i < 0) return false;
@@ -765,18 +768,17 @@
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
     if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
-    if (!c || !(galSar || isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
+    if (!c || !(galSar || isSarId(c.id) || isGoldStar(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic und Black White Rare +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
-  // ex, V, VMAX, VSTAR, V-UNION: Abschlag auf KP und Schaden (Icognito V ist nur ein Buchstabe)
+  // V, VMAX, VSTAR, V-UNION (Icognito V ist nur ein Buchstabe)
   const isV = c => { const n = String(c.en || c.name || '').trim(); return /[\s-](V|VMAX|VSTAR|V-UNION)$/.test(n) && !/^(unown|icognito)\b/i.test(n); };
-  const exMul = c => c.ex || isV(c) ? EX_MALUS : 1;
   const isRegel = c => !!c.ex || isV(c) || /[\s-](ex|EX|GX)$/.test(String(c.en || c.name || '').trim()); // Reif der Tapferkeit: ex, GX und alle Arten von V
   function rarMul(c) {
     const r = String((c && (c.rar || c.rarEn || c.rarity)) || '').toLowerCase(), st = (c && c.stars) || 0;
@@ -792,9 +794,9 @@
   const DMG_RATIO = 0.45, TIER_DMG = [1, 1, 1.05, 1.1, 1.15, 1.2];
   function effDmg(c) {
     const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
-    return (d < exp * 0.6 ? exp : d) * ALTER.mul(c); // Altersbonus zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
+    return ((d < exp * 0.6 ? exp : d) + ALTER.plus(c)) * ALTER.mul(c); // Altersbonus (feste Punkte vor 2010, dann Prozent) zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
-  const effHp = c => (c.hp > 0 ? c.hp : 60) * ALTER.mul(c); // KP der Karte mit Altersbonus
+  const effHp = c => ((c.hp > 0 ? c.hp : 60) + ALTER.plus(c)) * ALTER.mul(c); // KP der Karte mit Altersbonus
   const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.cid || c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach Karten-ID, denn sarFix überschreibt die Seltenheit; v638: cid, weil Kämpfer in Cardlocke „p0:30th-R“ heißen)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
@@ -936,9 +938,9 @@
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     const lv = Math.max(1, c.level || 1), k = kindOf(c);
-    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), ex, V, VMAX und VSTAR −10 % (v206, vorher nur ex −20 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
     const d0 = effDmg(c);
-    const mul = rarMul(c) * exMul(c) * (1 + LEVEL_BONUS * (Math.max(lv, c.lvTo || 0) - 1)); // lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann ex und Level
+    const mul = rarMul(c) * (1 + LEVEL_BONUS * (Math.max(lv, c.lvTo || 0) - 1)); // lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
@@ -956,7 +958,7 @@
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: doppelte KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: 50 % mehr KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck: k, ck2: kind2(c), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
   }
@@ -1004,6 +1006,7 @@
       this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
+      if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.env = this.arenaId !== 'classic' || (opts.wxFix && opts.wx) ? new AR.Env(this, opts.wx === undefined ? AR.rollWx(this.arenaId, rnd) : opts.wx, opts.wxQuiet, opts.wxFix) : null; this.haz = this.env ? this.env.haz : (this.arena.haz || []); // lebendige Umgebung (Steinring: keine)
       this.queue = cards.map(makeFighter);
@@ -1268,7 +1271,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
         const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { this.swimIn(f); if (!this.arena.fall || f.swim) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
-        if (kb.fling && f.alive && f.dropT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
+        if (kb.fling && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
@@ -1773,7 +1776,7 @@
         this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward, z.a);
       }
       if (z.left > 0 || !a.alive) return;
-      const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? SLOW_CD : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
+      const { cd, m } = z.cd, nx = t + cd * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
     }
     // friert fest ein: keine Bewegung, kein Angriff
@@ -1825,7 +1828,7 @@
       const free = f => !f.hand && !f.handIn && !f.sh, L = this.alive().filter(f => f !== a && f.team === a.team), near = L.filter(f => dist(f, a) <= d.range * (this.env ? this.env.rng(a) : 1));
       const val = f => f.dmg * (f.def.mult || 1) + Math.min(f.maxHp - f.hp, f.maxHp * d.handHeal), b = near.length ? near.filter(free).sort((f, g) => val(g) - val(f))[0] : free(a) ? a : null;
       if (!b) return;
-      m.next = t + m.cd * (a.st.slow > t ? SLOW_CD : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
+      m.next = t + m.cd * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       a.castN = (a.castN || 0) + 1; a.lungeT = t; a.lungeX = Math.sign(b.x - a.x); a.lungeY = 0; a.busyUntil = t + 0.45; // danach erst die nächste Attacke
       b.handIn = { t0: t, t1: t + 0.45 + dist(a, b) / 160, x: a.x, y: a.y }; this.pending.push({ hand: true, at: b.handIn.t1, a, b, def: d });
       this.events.push({ e: 'hand', a, f: b, t });
@@ -1855,7 +1858,7 @@
       let b = a.tgt; a.lastD = a.def;
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
-      a.next = t + (a.cd + more) * (a.sk ? this.skCd(a) : 1) * (a.st.slow > t ? SLOW_CD : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
+      a.next = t + (a.cd + more) * (a.sk ? this.skCd(a) : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
       a.keepMove = false;
       if (d.charges && !(a.mew && (!a.cur || a.cur.own))) { // Aufladungen: gespeicherte Einsätze, jede lädt für sich nach (tat = Zeitpunkt, an dem alle wieder voll sind)
         const cd = a.next - t, T = a.tat = a.tat || {}; T[d.n] = Math.max(t, T[d.n] || 0) + cd; a.next = Math.max(t + CHARGE_GAP, T[d.n] - cd * (d.charges - 1)); a.keepMove = a.next < t + CHARGE_GAP + 0.01; // Free for all: die zweite Aufladung folgt direkt
@@ -2204,6 +2207,7 @@
       }
       if (!o.self && a !== b && b.st.evade && b.st.evade.until > t && rnd() < b.st.evade.p) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // ausgewichen: kein Schaden
       const ge = !o.self && a !== b && this.gloomAt(b); if (ge && rnd() < ge.def.gloomEvade) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Finsternis
+      if (!o.self && a !== b && this.env && this.env.imDunkeln(b) && rnd() < 0.2) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Melanies Finsternis im Stadion
       if (b.item === 'cloak' && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Düsterumhang
       if (b.sk && !o.self && a !== b && this.skEvade(b)) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); this.skEvaded(b); return 0; } // Skilltree
       if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
@@ -2326,7 +2330,7 @@
       f.next += dt; if (f.mirNext) f.mirNext += dt; if (f.tat) for (const k in f.tat) f.tat[k] += dt;
       for (const m of f.moves) if (m.next != null) m.next += dt;
     }
-    paralyze(b, dur, by) { const t = this.t; dur = dur ?? (by && by.sk && by.sk.E2 ? 7 : PARA_DUR); if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
+    paralyze(b, dur, by) { const t = this.t; dur = dur ?? (by && by.sk && by.sk.E2 ? PARA_LONG : PARA_DUR); if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
     allyHeal(a, pct, d) {
       const al = this.alive().filter(f => f !== a && (this.sides ? f.team === a.team : false));
@@ -2399,7 +2403,7 @@
         if (d.warp && hd > 0 && f.alive && this.rnd() < d.warp) this.warp(f);
       }
       if (d.crush) this.crush(p, front);
-      if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag schneidet durch Hindernisse
+      if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag und Zeitenlärm gehen durch Hindernisse und beschädigen sie dabei
       if (d.glide && q >= 1) this.glideEnd(p);
       a.k = k;
       if (q < 1) this.pending.push({ ...p, at: t });
@@ -2535,8 +2539,8 @@
         }
         case 'beam': {
           const pk = p.k || a.k, base = p.base ?? a.dmg * (d.shieldUp && (a.st.shield > t || a.st.steel > t || a.st.bubble > t) ? 1 + d.shieldUp : 1); let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len, late = []; // Hindernisse stoppen den Strahl
-          if (!d.flood) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
-          const dl = this.dolls.length && !d.flood && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
+          if (!d.flood && !d.rend) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
+          const dl = this.dolls.length && !d.flood && !d.rend && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
           if (this.env && !d.crush) for (let q = 12; q <= len; q += 16) this.env.touch(d.k || a.k, p.ax + p.ux * q, p.ay + p.uy * q, d.w || 8, a, d);
@@ -2819,6 +2823,15 @@
       const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
       this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
+    // Geisterstadion (Top 4 Antonia): ihre bisher Besiegten stehen wieder auf, wo sie gefallen sind. Wer auf die Bank getragen wurde, bleibt dort. Plätze für Einwechsler bleiben frei
+    weckeAlle(pct, wer) {
+      for (const f of this.ko.filter(f => !f.carried && wer.includes(f))) {
+        const frei = this.slots.map((s, i) => i).filter(i => !this.slots[i] || !this.slots[i].alive); if (frei.length <= this.queue.length) break;
+        const i = this.slots[f.slot] === f ? f.slot : frei[frei.length - 1]; this.refill = this.refill.filter(r => r.slot !== i); if (this.queue.length && !this.refill.length) this.refill.push({ slot: frei.find(j => j !== i), at: this.t + 0.5 });
+        this.ko.splice(this.ko.indexOf(f), 1); this.slots[i] = f; f.slot = i; f.alive = true; f.hp = Math.max(1, Math.round(f.maxHp * pct)); f.ringSum = (f.ringSum || 0) + (f.enterT == null ? 0 : f.koT - f.enterT); f.enterT = this.t; f.koT = null; f.killer = null; f.st = newSt(f, this); f.kb = f.dash = f.mag = f.mir = f.ctr = f.late = f.iceBy = f.exec = f.hole = f.slip = f.fallT = null; f.floatUntil = f.liftUntil = f.flyUntil = f.holdUntil = f.busyUntil = 0; f.tgt = null; f.retgt = 0; f.invulnUntil = this.t + 1;
+        f.next = Math.max(f.next || 0, this.t + 0.8); f.tick = this.t + 1; [f.x, f.y] = this.clampXY(f.x, f.y, 0.94); this.events.push({ e: 'revive', f, x: f.x, y: f.y, t: this.t });
+      }
+    }
     // Nachttrage: verlässt den Kampf, ohne besiegt zu sein (carried). Nur, solange noch ein anderes eigenes Pokémon kämpft, sonst wäre der Kampf sofort verloren
     carry(f) {
       if (!this.teams || ![...this.alive(), ...this.queue].some(o => o !== f && o.team === f.team)) return false;
@@ -2938,22 +2951,16 @@
           const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
     g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
   }
-  // Goldkarten im Kampf: Goldrahmen mit kurzen Dornen und Lichtschein, einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
+  // Goldkarten im Kampf: schmaler Goldrahmen ohne Ecken mit schwachem Lichtschein (Jans Wunsch), einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
   const GOLD = new Map(), GZ = 6, GR = 9;
   function goldrahmen(w, h) {
     const key = w + 'x' + h; let cv = GOLD.get(key); if (cv) return cv;
     cv = blatt((w + 2 * GR) * GZ, (h + 2 * GR) * GZ); const g = cv.getContext('2d'); g.scale(GZ, GZ); g.translate(GR, GR);
     const weg = (o, i) => { g.beginPath(); g.rect(-o, -o, w + 2 * o, h + 2 * o); g.rect(i, i, w - 2 * i, h - 2 * i); };
-    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 4 * GZ; g.fillStyle = '#ffb31f'; weg(1.4, 0); g.fill('evenodd'); g.restore(); // Lichtschein
+    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 3 * GZ; g.fillStyle = '#ffb31f'; weg(0.9, 0); g.fill('evenodd'); g.restore(); // Lichtschein
     const G = g.createLinearGradient(0, -2, 0, h + 2); [[0, '#fff3b0'], [0.3, '#ffc62e'], [0.6, '#ee9410'], [0.85, '#ffd24a'], [1, '#c97a0a']].forEach(([o, c]) => G.addColorStop(o, c));
-    g.fillStyle = '#3a1c02'; weg(2.3, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.8, 0.1); g.fill('evenodd');
-    g.fillStyle = '#fffbe0'; g.fillRect(-1.8, -1.8, w + 3.6, 0.55); g.fillRect(-1.8, -1.8, 0.55, h + 3.6);
-    g.lineWidth = 0.8; g.strokeStyle = '#3a1c02';
-    for (const [X, Y, a, b] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) { // kurzer Dorn mit Raute an jeder Ecke
-      const zug = L => { g.beginPath(); L.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.closePath(); };
-      zug([[-3.6, -3.6], [4.8, -1.8], [3, 0.3], [0.3, 3], [-1.8, 4.8]]); g.stroke(); g.fillStyle = b > 0 ? '#ffd24a' : '#f5a81c'; g.fill();
-      zug([[-0.4, -1.8], [1, -0.4], [-0.4, 1], [-1.8, -0.4]]); g.fillStyle = '#fffbe0'; g.fill();
-    }
+    g.fillStyle = '#3a1c02'; weg(1.5, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.1, 0); g.fill('evenodd');
+    g.fillStyle = '#fffbe0'; g.fillRect(-1.1, -1.1, w + 2.2, 0.35); g.fillRect(-1.1, -1.1, 0.35, h + 2.2);
     GOLD.set(key, cv); return cv;
   }
   const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
@@ -2976,6 +2983,8 @@
   const FX = () => root.AttackFX; // gemalte Attacken-Effekte (attack-fx.js, attack-fx2.js)
   const NIX = new Proxy({}, { get: () => () => {} }), PT = () => (root.AttackFX && root.AttackFX.paint) || NIX; // fehlt eine Datei, läuft der Kampf ohne diese Bilder weiter
   const VIS = (art, name) => { const F = root.AttackFX; return F && F[art] && F[art][name]; };
+  const TITEL = { css: 'italic 700 $px Kanit,Arial,sans-serif', ls: 0.02 }; let titelDa = false; // Schrift der Ansagen oben im Kampf (hud.css); zwischengespeichert wird erst, wenn sie geladen ist
+  if (root.document && document.fonts) document.fonts.load('italic 700 20px Kanit').catch(() => { }).then(() => { titelDa = true; }); else titelDa = true;
   const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   class Arena {
     constructor(canvas, sim, opts = {}) {
@@ -3148,7 +3157,7 @@
         } else if (ev.e === 'lifted') { this.burst(ev.x, ev.y - 6, 14, ['#f5a3ff', '#d45bff', '#ffffff'], 26, 0.7, -40); this.num(ev.x, ev.y - 34, 'SCHWEBT', '#f5a3ff');
         } else if (ev.e === 'rescue') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 20, ['#ff9ac8', '#ffffff', '#6dff7a'], 34, 0.8, -40); this.num(A.x, A.y - 26, 'ERSTE HILFE!', '#ff9ac8');
         } else if (ev.e === 'tonic') { const A = this.center(ev.f), po = ev.k === 'potion'; this.burst(A.x, A.y - 4, 20, po ? ['#ffb36a', '#ffffff', '#6dff7a'] : ['#ffe27a', '#ffffff', '#9af0d0'], 34, 0.8, -40); this.num(A.x, A.y - (po ? 26 : 44), po ? 'SUPERTRANK!' : 'HYPERHEILER!', po ? '#ffb36a' : '#ffe27a');
-        } else if (ev.e === 'revive') { this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
+        } else if (ev.e === 'revive') { this.opts.onRevive?.(ev); this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
         } else if (ev.e === 'burnJump') { // Funken fliegen vom besiegten zum nächsten Gegner
           for (let i = 0; i < 12; i++) { const T = 0.25 + Math.random() * 0.2, sx = ev.x0 + (Math.random() - 0.5) * 12, sy = ev.y0 - 12 + (Math.random() - 0.5) * 12; this.part(sx, sy, (ev.x - sx) / T, (ev.y - 12 - sy) / T, T, ['#ff9a3c', '#ffd04d', '#ff5a1a'][i % 3], i % 3 ? 2 : 1); }
           this.burst(ev.x, ev.y - 10, 12, ['#ff9a3c', '#ffd04d', '#ffffff'], 30, 0.6, -20);
@@ -3436,12 +3445,12 @@
     }
     // Goldkarte: fertiger Rahmen, darauf läuft ein Lichtpunkt mit Schweif um die Karte (ohne Math.random, die Simulation teilt sich den Zufall)
     goldRand(x, y, w, h, t, seed) {
-      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 0.5, H = h + 0.5, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
+      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 1.1, H = h + 1.1, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(goldrahmen(w, h), x - GR, y - GR, w + 2 * GR, h + 2 * GR); ctx.imageSmoothingEnabled = sm;
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < 6; i++) {
         let q = (p - i + U) % U, X, Y; if (q < W) { X = q; Y = 0; } else if ((q -= W) < H) { X = W; Y = q; } else if ((q -= H) < W) { X = W - q; Y = H; } else { X = 0; Y = H - (q - W); }
-        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.5 + X, y - 1.5 + Y, 1.5, 1.5);
+        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.1 + X, y - 1.1 + Y, 1.1, 1.1);
       }
       ctx.globalAlpha = a0;
     }
@@ -3783,12 +3792,29 @@
       this.ctx.drawImage(cv, Math.round(x), Math.round(y), cv.width * sc, cv.height * sc);
       return cv.width * sc;
     }
+    // Ansagen oben (Attacke, Ereignis): richtige Schrift in Bildschirmauflösung, fertig gemalt zwischengespeichert. x links oder Mitte, y Mitte der Großbuchstaben, maxW: längere Namen werden kleiner
+    titel(s, x, y, h, col, maxW, mitte) {
+      s = String(s).toUpperCase(); const F = TITEL, key = s + '|' + col + '|' + h + '|' + maxW; let b = this._bt.get(key);
+      if (!b) {
+        const cv = document.createElement('canvas'), g = cv.getContext('2d'), S = this.S, font = p => { g.font = F.css.replace('$', p); if ('letterSpacing' in g) g.letterSpacing = F.ls * p + 'px'; };
+        font(100); const m = g.measureText(s), cap = g.measureText('H').actualBoundingBoxAscent; let px = h * S / cap * 100; const w0 = m.width * px / 100; if (w0 > maxW * S) px *= maxW * S / w0;
+        const w = m.width * px / 100, H = cap * px / 100, r = px * 0.16; cv.width = Math.ceil(w + r * 4); cv.height = Math.ceil(px * 1.5 + r * 2); font(px);
+        const by = cv.height * 0.72; g.lineJoin = 'round'; g.shadowColor = '#000'; g.shadowBlur = r; g.shadowOffsetY = r * 0.5; g.lineWidth = r; g.strokeStyle = '#0a0610'; g.strokeText(s, r * 2, by); g.shadowColor = 'transparent'; g.fillStyle = col; g.fillText(s, r * 2, by);
+        b = { cv, w: w / S, dx: r * 2 / S, dy: (by - H / 2) / S }; if (this._bt.size > 60) this._bt.clear(); if (titelDa) this._bt.set(key, b);
+      }
+      const g = this.ctx, o = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(b.cv, x - b.dx - (mitte ? b.w / 2 : 0), y - b.dy, b.cv.width / this.S, b.cv.height / this.S); g.imageSmoothingEnabled = o;
+      return b.w;
+    }
+    titelW(s, h, maxW) { const g = this.ctx; g.save(); g.font = TITEL.css.replace('$', 100); if ('letterSpacing' in g) g.letterSpacing = TITEL.ls * 100 + 'px'; const w = g.measureText(String(s).toUpperCase()).width / g.measureText('H').actualBoundingBoxAscent * h; g.restore(); return Math.min(w, maxW); }
+    ansY(q) { const V = this.view, o = this.opts.ansY ? this.opts.ansY() * V.w : 0; return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten)
+    cutY() { return this.ansY(0.07) + 3; }
+    titelY() { const y = this.ansY(0.16) + 9; return this.cutins.length ? Math.max(y, this.cutY() + 42) : y; } // Ereignis: weicht dem Attackennamen aus
     drawCutins(now) { // Einblendung quer übers Bild: Kartenbild und Name der Attacke
       this.cutins = this.cutins.filter(c => now - c.t0 < c.dur);
       const g = this.ctx, V = this.view;
       for (const c of this.cutins) {
         const q = (now - c.t0) / c.dur, P = this.P(c.k), inn = Math.min(1, q / 0.12), out = q > 0.82 ? (q - 0.82) / 0.18 : 0;
-        const off = (1 - inn) * (1 - inn) * -V.w + out * out * V.w * 1.1, bh = 30, by = Math.round(V.y + V.h * 0.07), bx = V.x + off;
+        const off = (1 - inn) * (1 - inn) * -V.w + out * out * V.w * 1.1, bh = 30, by = this.cutY(), bx = V.x + off;
         g.globalAlpha = 0.82; g.fillStyle = '#07040c'; g.fillRect(bx, by, V.w, bh);
         g.globalAlpha = 0.55; g.fillStyle = P[2]; // schräge Streifen, die durchlaufen
         for (let i = -2; i < 14; i++) { const sx = bx + ((i * 18 + now * 0.08) % (V.w + 36)) - 18; g.beginPath(); g.moveTo(sx, by + bh); g.lineTo(sx + 8, by + bh); g.lineTo(sx + 18, by); g.lineTo(sx + 10, by); g.closePath(); g.fill(); }
@@ -3797,8 +3823,7 @@
         g.fillStyle = P[0]; g.fillRect(px - 1, py - 1, 46, bh - 2);
         if (im && im.complete && im.naturalWidth && c.f.fokus) root.Fokus.malen(g, im, c.f.fokus, px, py, 44, bh - 4);
         else { g.fillStyle = COL[c.k] || '#888'; g.fillRect(px, py, 44, bh - 4); }
-        const sc = textW(c.s) * 2 + 2 > V.w - 64 ? 1 : 2, tx = px + 52, ty = by + Math.round((bh - 7 * sc) / 2);
-        this.bigText(c.s, tx + 1, ty + 1, '#000000', sc); this.bigText(c.s, tx, ty, Math.floor(now / 70) % 2 ? P[0] : '#ffffff', sc);
+        this.titel(c.s, px + 53, by + bh / 2, 12, Math.floor(now / 70) % 2 ? P[0] : '#ffffff', V.w - 70);
       }
     }
     drawImpactFrame(now) { // 1–2 Bilder Negativ, dann kurz Schwarz-Weiß: der „Impact-Frame“ aus Anime-Kämpfen
@@ -4173,8 +4198,8 @@
   }
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
-  const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, slowCd: SLOW_CD, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

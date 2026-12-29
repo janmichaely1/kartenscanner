@@ -9,7 +9,7 @@
   const T_MAX = 60; // wie im echten Kampf (FIGHT_MAX in cardlocke.js): danach zählen Pokémon, dann KP
   function kampf(own, foes, x, seed) {
     const rnd = rng(seed), mk = c => ({ ...c, pick: c.pick == null ? (rnd() < 0.5 ? 0 : 1) : c.pick }); // Attacke noch unbekannt: auslosen
-    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], wx: x.wx || null, wxFix: !!x.wxFix, limit: T_MAX });
+    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], deko: x.deko || 0, wx: x.wx || null, wxFix: !!x.wxFix, limit: T_MAX });
     while (!s.done && s.t < T_MAX + 1) { s.step(0.05); s.events.length = 0; }
     let hp = 0, lebt = 0, fhp = foes.length;
     for (const f of s.alive()) if (f.team === 'p') { hp += f.hp / f.maxHp; lebt++; }
@@ -55,8 +55,8 @@
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
-    const off = (r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : CL.curWx(r), out = [];
-    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: r.arena || 'classic', off, wx, wxFix }); }
+    const st = art === 'gym' && r.gym && r.gym.top, off = (!st && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st ? null : CL.curWx(r), out = [];
+    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: st ? 'stadion-' + st : r.arena || 'classic', deko: st ? r.gym.deko || 0 : 0, off, wx, wxFix }); }
     return out;
   }
   async function werte(x, opts, o = {}) {
@@ -224,8 +224,10 @@
     }
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
-    if (e.type === 'legend' || e.type === 'snatch') { // auch die Beute des Superballs
-      const o = e.leg; if (!o) return null; if (e.type === 'snatch' && !P[o.id]) return weiter;
+    if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
+    if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
+    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+      const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
       if ((r.bank || []).length < CL.maxBank(r)) { const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); plan.ziel = { id: o.id, rel: w.j }; const R = clone(r); CL.takeLegend(R); CL.applyPick(R, o, w.j); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]); if (q.res[1].w > q.res[0].w) return ja(vergleich(q, 1, 0)); plan.ziel = { id: o.id, bank: true }; return ja('Als Reserve für den Pokéball.'); }
@@ -279,7 +281,7 @@
       if (e.card) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
       if (A.length < 3) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
       const w = (await sortiert(x, A)).pop();
-      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 12 Feldern bringen Level, 4 eine Energie, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
+      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 13 Feldern bringen Level, 4 eine Energie, eins ein Ei, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
       const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !CL.heldFor(r, t.j, k)); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
