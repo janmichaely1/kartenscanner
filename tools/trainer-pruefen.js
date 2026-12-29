@@ -32,12 +32,16 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   r = run([null, { ...BP }]); CL.uniqMoves(r, P); assert.notEqual(nm(r.team[0])[1], 'Bauchplatscher'); assert.equal(r.team[0].moves[0], null);
   wdh(60, rnd => assert.notEqual(B.atk(...Object.values(CL.animaticMove(P[rel[0].id], rnd, r))).n, 'Bauchplatscher'));
 }
-{ // Lola: verschwindet einmal unter 25 % KP für 2 s, ohne Zustände und mit bereiten Attacken zurück
+{ // Lola: das erste eigene Pokémon unter 25 % KP verschwindet für 2 s, ohne Zustände und mit bereiten Attacken zurück
   const s = new B.Sim([{ ...k('a', 'Psychic'), ...CL.trainerMods({ trainer: 'lola' }, k('a', 'Psychic'), 0), team: 'p' }, { ...k('b', 'Metal'), team: 'e' }], ST.rng(3), { teams: true }), f = s.slots.find(x => x.team === 'p'), e = s.slots.find(x => x.team === 'e');
   s.step(0.05); f.next = 99; e.next = 99; e.mspd = f.mspd = 0; f.st.para = s.t + 9; s.addPoison(e, f); s.hurt(f, Math.ceil(f.maxHp * 0.7), 'hit', e); assert(!f.sh); s.hurt(f, Math.ceil(f.maxHp * 0.1), 'hit', e); assert(f.sh, 'weg');
   const hp = f.hp, t0 = s.t; s.hurt(f, 5, 'hit', e); assert.equal(f.hp, hp); assert(!s.foesOf(e).includes(f)); e.next = 99;
   while (f.sh) s.step(0.05); assert(Math.abs(s.t - t0 - 2) < 0.11, 'Dauer ' + (s.t - t0)); assert(!f.st.poison && !(f.st.para > s.t)); assert(f.next <= s.t + 0.01 || f.next > s.t + 0.5 && f.next < 90, 'bereit'); s.hurt(f, 1, 'hit', e); assert(!f.sh, 'nur einmal');
   const g = new B.Sim([{ ...k('a', 'Psychic'), team: 'p' }, { ...k('b', 'Metal'), team: 'e' }], ST.rng(3), { teams: true }), h = g.slots.find(x => x.team === 'p'); g.hurt(h, Math.ceil(h.maxHp * 0.8), 'hit', null); assert(!h.sh);
+  // nur das erste je Team und Kampf, das andere Team hat seinen eigenen Effekt
+  const L = (id, t, team) => ({ ...k(id, t), ...CL.trainerMods({ trainer: 'lola' }, k(id, t), 0), team }), z = new B.Sim([L('a', 'Psychic', 'p'), L('b', 'Metal', 'p'), L('c', 'Fire', 'p'), L('d', 'Water', 'e')], ST.rng(3), { teams: true }), [a, b, c] = z.slots.filter(x => x.team === 'p'), d = z.slots.find(x => x.team === 'e'), tief = x => z.hurt(x, Math.ceil(x.maxHp * 0.8), 'hit', null);
+  z.step(0.05); for (const x of z.slots) { x.next = 99; x.mspd = 0; } tief(b); tief(a); assert(b.sh && !a.sh, 'nur das erste'); tief(d); assert(d.sh, 'Gegner für sich');
+  while (b.sh) { for (const x of z.slots) x.next = 99; z.step(0.05); } tief(c); z.step(0.05); assert(a.alive && c.alive && !a.sh && !c.sh, 'auch später keins mehr');
 }
 { // Pepper: jedes neue Pokémon mit Beere, zwei Plätze, erst die dritte Beere fragt
   const P = pool(), R = CL.rank(P), arten = new Set();

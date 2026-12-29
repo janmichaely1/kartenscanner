@@ -9,9 +9,10 @@
   const EV = typeof module !== 'undefined' && module.exports ? require('./evo.js') : root.Evo; // echte Entwicklungsreihen
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
-  const STAR_CHANCE = [1, 0.3, 1 / 6]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2,5 %)
+  const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
   const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
+  const MEGA_ATK_CHANCE = 0.35; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v707 40 %, Wunsch des Nutzers)
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
   // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
   // RGB-Mew (Rot, Grün, Blau): halb so oft wie andere Super Art Rares, ebenfalls überall (v638)
@@ -21,6 +22,7 @@
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
+    if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
@@ -164,7 +166,7 @@
   const LOLA_RANK = 0.1, isMimikyu = c => /\b(mimikyu|mimigma)\b/i.test(nameOf(c)) && !/&/.test(nameOf(c));
   const lolaCard = (id, path, dmg, atk, atkEn, weak, rarEn) => ({ id, name: 'Mimigma', en: 'Mimikyu', img: TCG + 'de/' + path + '/low.webp', type: 'Psychic', hp: 70, dmg, atk, atkEn, retreat: 1, weak, resist: weak[0] === 'Darkness' ? ['Fighting'] : [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
   TRAINERS.lola = { n: 'Lola', img: TCG + 'de/sm/sm3/112/high.webp', start: { flt: 'lola', picks: 1, auto: true, level: START_LEVEL },
-    s: 'Du bekommst ein zufälliges Mimigma.', d: 'Fällt eins deiner Pokémon unter 25 % KP, verschwindet es einmal pro Kampf für 2 s. Danach ist es frei von allen Zuständen und alle seine Attacken sind bereit.',
+    s: 'Du bekommst ein zufälliges Mimigma.', d: 'Das erste deiner Pokémon, das im Kampf unter 25 % KP fällt, verschwindet für 2 s. Danach ist es frei von allen Zuständen und alle seine Attacken sind bereit.',
     extra: [
       lolaCard('me02-042', 'me/me02/042', 20, 'Kratzer', 'Scratch', ['Metal'], 'Common'),
       lolaCard('sm12-97', 'sm/sm12/97', 20, 'Schweiftrick', 'Tail Trickery', [], 'Rare'),
@@ -355,7 +357,7 @@
   // Kurzer Hinweis in den Karteninfos, wenn der Trainer genau dieser Karte etwas gibt
   function trainerNote(run, c, slot) {
     const m = trainerMods(run, c, slot), T = trainerOf(run);
-    const neu = { lee: B.hasType(c, 'Fighting') ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: 'Effekte halten nur halb so lang', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0), achromas: 'kämpft so stark wie auf Level ' + m.lvTo, lola: 'verschwindet unter 25 % KP einmal pro Kampf für 2 s' }[run && run.trainer];
+    const neu = { lee: B.hasType(c, 'Fighting') ? '10 % mehr KP' : '', henri: 'zweite Attacke ist Rechte Hand', erika: '30 % mehr KP', sabrina: 'Attacken lassen Gegner zu 10 % schweben', jasmin: 'der erste Treffer im Kampf prallt ab', siegfried: 'Effekte halten nur halb so lang', norman: '20 % mehr Schaden', nio: 'steht einmal pro Kampf wieder auf', angler: '50 % mehr KP und Schaden', hiker: '+' + 5 * (c.retreat || 0) + ' KP durch Rückzug ' + (c.retreat || 0), achromas: 'kämpft so stark wie auf Level ' + m.lvTo, lola: 'verschwindet für 2 s, wenn es im Kampf als erstes unter 25 % KP fällt' }[run && run.trainer];
     if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 50 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? ', kann immer ' + FLO_MV : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
     if (run && run.trainer === 'heiko') return c.canEvo ? 'Heiko: steigt beim Entwickeln um ' + HEIKO_UP + ' Level' : '';
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
