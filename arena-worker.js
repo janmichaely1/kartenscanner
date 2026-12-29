@@ -1,4 +1,4 @@
-// Malt Arena-Hintergründe im Voraus, während die Seite flüssig weiterläuft (v609). Lädt dieselben Dateien wie die Seite; das Ergebnis geht fertig an arena-art.js.
+// Malt Arena-Hintergründe im Voraus, während die Seite flüssig weiterläuft (v610). Lädt dieselben Dateien wie die Seite; das Ergebnis geht fertig an arena-art.js.
 self.document = { createElement: () => new OffscreenCanvas(1, 1) };
 self.onmessage = e => {
   const d = e.data;

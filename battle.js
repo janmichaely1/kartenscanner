@@ -2743,7 +2743,7 @@
   };
   const NM = new Map(), norm = s => { let n = NM.get(s); if (n === undefined) { if (NM.size > 2000) NM.clear(); NM.set(s, n = String(s).toUpperCase().replace(/ß/g, 'SS').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); } return n; };
   function textW(s) { return norm(s).length * 4 - 1; }
-  // Bilderblätter (v609): Schrift, Sterne, Glanz und Regenbogenrand liegen fertig gemalt bereit (1 Bildpunkt je Spielpixel) und werden nur noch kopiert, statt je Bild aus Tausenden Rechtecken neu zu entstehen
+  // Bilderblätter (v610): Schrift, Sterne, Glanz und Regenbogenrand liegen fertig gemalt bereit (1 Bildpunkt je Spielpixel) und werden nur noch kopiert, statt je Bild aus Tausenden Rechtecken neu zu entstehen
   const blatt = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
   const scharf = (ctx, cv, sx, sy, sw, sh, x, y) => { const o = ctx.imageSmoothingEnabled; if (o) ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, sx, sy, sw, sh, x, y, sw, sh); if (o) ctx.imageSmoothingEnabled = true; };
   const GI = new Map(Object.keys(G).map((k, i) => [k, i])), GB = new Map(); // je Farbe ein Blatt mit allen Zeichen, Feld 7×9: 1 frei, Kontur und Zeichen 5×7, 1 frei
