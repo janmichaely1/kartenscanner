@@ -726,6 +726,9 @@
     swsh12: [177, 181, 184, 186] // Silberne Sturmwinde
   };
   const SAR_SET = new Set(Object.entries(SAR_ALT).flatMap(([s, l]) => l.map(n => s + '-' + String(n).toUpperCase())));
+  // Goldstar-Karten der EX-Ära (Pokémon ☆, alle 27): zählen wie Super Art Rares, also Goldrahmen, +66 % und genauso selten (v687, Wunsch des Nutzers). TCGdex führt sie nur als „Rare“
+  const GOLDSTAR = { ex7: [107, 108, 109], ex8: [105, 106, 107], ex10: [113, 114, 115], ex11: [111, 112, 113], ex12: [90, 91, 92], ex13: [102, 103, 104], ex14: [99, 100], ex15: [100, 101], ex16: [100, 101, 102], pop5: [16, 17] };
+  const GOLDSTAR_SET = new Set(Object.entries(GOLDSTAR).flatMap(([s, l]) => l.map(n => s + '-' + n))), isGoldStar = id => GOLDSTAR_SET.has(String(id || ''));
   const SAR_RAR = 'Special Illustration Rare';
   function isSarId(id) {
     id = String(id || ''); const i = id.lastIndexOf('-'); if (i < 0) return false;
@@ -765,13 +768,13 @@
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
     if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
-    if (!c || !(galSar || isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
+    if (!c || !(galSar || isSarId(c.id) || isGoldStar(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic und Black White Rare +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
   // ex, V, VMAX, VSTAR, V-UNION: Abschlag auf KP und Schaden (Icognito V ist nur ein Buchstabe)
@@ -4192,7 +4195,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, slowCd: SLOW_CD, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
