@@ -333,9 +333,9 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    // v683: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
+    // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
     timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
-    // v683: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
+    // v691: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
     spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
@@ -726,6 +726,9 @@
     swsh12: [177, 181, 184, 186] // Silberne Sturmwinde
   };
   const SAR_SET = new Set(Object.entries(SAR_ALT).flatMap(([s, l]) => l.map(n => s + '-' + String(n).toUpperCase())));
+  // Goldstar-Karten der EX-Ära (Pokémon ☆, alle 27): zählen wie Super Art Rares, also Goldrahmen, +66 % und genauso selten (v687, Wunsch des Nutzers). TCGdex führt sie nur als „Rare“
+  const GOLDSTAR = { ex7: [107, 108, 109], ex8: [105, 106, 107], ex10: [113, 114, 115], ex11: [111, 112, 113], ex12: [90, 91, 92], ex13: [102, 103, 104], ex14: [99, 100], ex15: [100, 101], ex16: [100, 101, 102], pop5: [16, 17] };
+  const GOLDSTAR_SET = new Set(Object.entries(GOLDSTAR).flatMap(([s, l]) => l.map(n => s + '-' + n))), isGoldStar = id => GOLDSTAR_SET.has(String(id || ''));
   const SAR_RAR = 'Special Illustration Rare';
   function isSarId(id) {
     id = String(id || ''); const i = id.lastIndexOf('-'); if (i < 0) return false;
@@ -765,13 +768,13 @@
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
     if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
-    if (!c || !(galSar || isSarId(c.id) || isSarRar(c.rarEn || c.rar))) return c;
+    if (!c || !(galSar || isSarId(c.id) || isGoldStar(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
     if ('rar' in c) c.rar = SAR_RAR;
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic und Black White Rare +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
   // ex, V, VMAX, VSTAR, V-UNION: Abschlag auf KP und Schaden (Icognito V ist nur ein Buchstabe)
@@ -1004,6 +1007,7 @@
       this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
+      if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.env = this.arenaId !== 'classic' || (opts.wxFix && opts.wx) ? new AR.Env(this, opts.wx === undefined ? AR.rollWx(this.arenaId, rnd) : opts.wx, opts.wxQuiet, opts.wxFix) : null; this.haz = this.env ? this.env.haz : (this.arena.haz || []); // lebendige Umgebung (Steinring: keine)
       this.queue = cards.map(makeFighter);
@@ -1268,7 +1272,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
         const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { this.swimIn(f); if (!this.arena.fall || f.swim) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
-        if (kb.fling && f.alive && f.dropT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
+        if (kb.fling && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
@@ -2204,6 +2208,7 @@
       }
       if (!o.self && a !== b && b.st.evade && b.st.evade.until > t && rnd() < b.st.evade.p) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // ausgewichen: kein Schaden
       const ge = !o.self && a !== b && this.gloomAt(b); if (ge && rnd() < ge.def.gloomEvade) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Finsternis
+      if (!o.self && a !== b && this.env && this.env.imDunkeln(b) && rnd() < 0.2) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Melanies Finsternis im Stadion
       if (b.item === 'cloak' && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Düsterumhang
       if (b.sk && !o.self && a !== b && this.skEvade(b)) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); this.skEvaded(b); return 0; } // Skilltree
       if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
@@ -2819,6 +2824,15 @@
       const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
       this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
+    // Geisterstadion (Top 4 Antonia): ihre bisher Besiegten stehen wieder auf, wo sie gefallen sind. Wer auf die Bank getragen wurde, bleibt dort. Plätze für Einwechsler bleiben frei
+    weckeAlle(pct, wer) {
+      for (const f of this.ko.filter(f => !f.carried && wer.includes(f))) {
+        const frei = this.slots.map((s, i) => i).filter(i => !this.slots[i] || !this.slots[i].alive); if (frei.length <= this.queue.length) break;
+        const i = this.slots[f.slot] === f ? f.slot : frei[frei.length - 1]; this.refill = this.refill.filter(r => r.slot !== i); if (this.queue.length && !this.refill.length) this.refill.push({ slot: frei.find(j => j !== i), at: this.t + 0.5 });
+        this.ko.splice(this.ko.indexOf(f), 1); this.slots[i] = f; f.slot = i; f.alive = true; f.hp = Math.max(1, Math.round(f.maxHp * pct)); f.ringSum = (f.ringSum || 0) + (f.enterT == null ? 0 : f.koT - f.enterT); f.enterT = this.t; f.koT = null; f.killer = null; f.st = newSt(f, this); f.kb = f.dash = f.mag = f.mir = f.ctr = f.late = f.iceBy = f.exec = f.hole = f.slip = f.fallT = null; f.floatUntil = f.liftUntil = f.flyUntil = f.holdUntil = f.busyUntil = 0; f.tgt = null; f.retgt = 0; f.invulnUntil = this.t + 1;
+        f.next = Math.max(f.next || 0, this.t + 0.8); f.tick = this.t + 1; [f.x, f.y] = this.clampXY(f.x, f.y, 0.94); this.events.push({ e: 'revive', f, x: f.x, y: f.y, t: this.t });
+      }
+    }
     // Nachttrage: verlässt den Kampf, ohne besiegt zu sein (carried). Nur, solange noch ein anderes eigenes Pokémon kämpft, sonst wäre der Kampf sofort verloren
     carry(f) {
       if (!this.teams || ![...this.alive(), ...this.queue].some(o => o !== f && o.team === f.team)) return false;
@@ -2976,6 +2990,8 @@
   const FX = () => root.AttackFX; // gemalte Attacken-Effekte (attack-fx.js, attack-fx2.js)
   const NIX = new Proxy({}, { get: () => () => {} }), PT = () => (root.AttackFX && root.AttackFX.paint) || NIX; // fehlt eine Datei, läuft der Kampf ohne diese Bilder weiter
   const VIS = (art, name) => { const F = root.AttackFX; return F && F[art] && F[art][name]; };
+  const TITEL = { css: 'italic 700 $px Kanit,Arial,sans-serif', ls: 0.02 }; let titelDa = false; // Schrift der Ansagen oben im Kampf (hud.css); zwischengespeichert wird erst, wenn sie geladen ist
+  if (root.document && document.fonts) document.fonts.load('italic 700 20px Kanit').catch(() => { }).then(() => { titelDa = true; }); else titelDa = true;
   const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   class Arena {
     constructor(canvas, sim, opts = {}) {
@@ -3148,7 +3164,7 @@
         } else if (ev.e === 'lifted') { this.burst(ev.x, ev.y - 6, 14, ['#f5a3ff', '#d45bff', '#ffffff'], 26, 0.7, -40); this.num(ev.x, ev.y - 34, 'SCHWEBT', '#f5a3ff');
         } else if (ev.e === 'rescue') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 20, ['#ff9ac8', '#ffffff', '#6dff7a'], 34, 0.8, -40); this.num(A.x, A.y - 26, 'ERSTE HILFE!', '#ff9ac8');
         } else if (ev.e === 'tonic') { const A = this.center(ev.f), po = ev.k === 'potion'; this.burst(A.x, A.y - 4, 20, po ? ['#ffb36a', '#ffffff', '#6dff7a'] : ['#ffe27a', '#ffffff', '#9af0d0'], 34, 0.8, -40); this.num(A.x, A.y - (po ? 26 : 44), po ? 'SUPERTRANK!' : 'HYPERHEILER!', po ? '#ffb36a' : '#ffe27a');
-        } else if (ev.e === 'revive') { this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
+        } else if (ev.e === 'revive') { this.opts.onRevive?.(ev); this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
         } else if (ev.e === 'burnJump') { // Funken fliegen vom besiegten zum nächsten Gegner
           for (let i = 0; i < 12; i++) { const T = 0.25 + Math.random() * 0.2, sx = ev.x0 + (Math.random() - 0.5) * 12, sy = ev.y0 - 12 + (Math.random() - 0.5) * 12; this.part(sx, sy, (ev.x - sx) / T, (ev.y - 12 - sy) / T, T, ['#ff9a3c', '#ffd04d', '#ff5a1a'][i % 3], i % 3 ? 2 : 1); }
           this.burst(ev.x, ev.y - 10, 12, ['#ff9a3c', '#ffd04d', '#ffffff'], 30, 0.6, -20);
@@ -3783,12 +3799,29 @@
       this.ctx.drawImage(cv, Math.round(x), Math.round(y), cv.width * sc, cv.height * sc);
       return cv.width * sc;
     }
+    // Ansagen oben (Attacke, Ereignis): richtige Schrift in Bildschirmauflösung, fertig gemalt zwischengespeichert. x links oder Mitte, y Mitte der Großbuchstaben, maxW: längere Namen werden kleiner
+    titel(s, x, y, h, col, maxW, mitte) {
+      s = String(s).toUpperCase(); const F = TITEL, key = s + '|' + col + '|' + h + '|' + maxW; let b = this._bt.get(key);
+      if (!b) {
+        const cv = document.createElement('canvas'), g = cv.getContext('2d'), S = this.S, font = p => { g.font = F.css.replace('$', p); if ('letterSpacing' in g) g.letterSpacing = F.ls * p + 'px'; };
+        font(100); const m = g.measureText(s), cap = g.measureText('H').actualBoundingBoxAscent; let px = h * S / cap * 100; const w0 = m.width * px / 100; if (w0 > maxW * S) px *= maxW * S / w0;
+        const w = m.width * px / 100, H = cap * px / 100, r = px * 0.16; cv.width = Math.ceil(w + r * 4); cv.height = Math.ceil(px * 1.5 + r * 2); font(px);
+        const by = cv.height * 0.72; g.lineJoin = 'round'; g.shadowColor = '#000'; g.shadowBlur = r; g.shadowOffsetY = r * 0.5; g.lineWidth = r; g.strokeStyle = '#0a0610'; g.strokeText(s, r * 2, by); g.shadowColor = 'transparent'; g.fillStyle = col; g.fillText(s, r * 2, by);
+        b = { cv, w: w / S, dx: r * 2 / S, dy: (by - H / 2) / S }; if (this._bt.size > 60) this._bt.clear(); if (titelDa) this._bt.set(key, b);
+      }
+      const g = this.ctx, o = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(b.cv, x - b.dx - (mitte ? b.w / 2 : 0), y - b.dy, b.cv.width / this.S, b.cv.height / this.S); g.imageSmoothingEnabled = o;
+      return b.w;
+    }
+    titelW(s, h, maxW) { const g = this.ctx; g.save(); g.font = TITEL.css.replace('$', 100); if ('letterSpacing' in g) g.letterSpacing = TITEL.ls * 100 + 'px'; const w = g.measureText(String(s).toUpperCase()).width / g.measureText('H').actualBoundingBoxAscent * h; g.restore(); return Math.min(w, maxW); }
+    ansY(q) { const V = this.view, o = this.opts.ansY ? this.opts.ansY() * V.w : 0; return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten)
+    cutY() { return this.ansY(0.07) + 3; }
+    titelY() { const y = this.ansY(0.16) + 9; return this.cutins.length ? Math.max(y, this.cutY() + 42) : y; } // Ereignis: weicht dem Attackennamen aus
     drawCutins(now) { // Einblendung quer übers Bild: Kartenbild und Name der Attacke
       this.cutins = this.cutins.filter(c => now - c.t0 < c.dur);
       const g = this.ctx, V = this.view;
       for (const c of this.cutins) {
         const q = (now - c.t0) / c.dur, P = this.P(c.k), inn = Math.min(1, q / 0.12), out = q > 0.82 ? (q - 0.82) / 0.18 : 0;
-        const off = (1 - inn) * (1 - inn) * -V.w + out * out * V.w * 1.1, bh = 30, by = Math.round(V.y + V.h * 0.07), bx = V.x + off;
+        const off = (1 - inn) * (1 - inn) * -V.w + out * out * V.w * 1.1, bh = 30, by = this.cutY(), bx = V.x + off;
         g.globalAlpha = 0.82; g.fillStyle = '#07040c'; g.fillRect(bx, by, V.w, bh);
         g.globalAlpha = 0.55; g.fillStyle = P[2]; // schräge Streifen, die durchlaufen
         for (let i = -2; i < 14; i++) { const sx = bx + ((i * 18 + now * 0.08) % (V.w + 36)) - 18; g.beginPath(); g.moveTo(sx, by + bh); g.lineTo(sx + 8, by + bh); g.lineTo(sx + 18, by); g.lineTo(sx + 10, by); g.closePath(); g.fill(); }
@@ -3797,8 +3830,7 @@
         g.fillStyle = P[0]; g.fillRect(px - 1, py - 1, 46, bh - 2);
         if (im && im.complete && im.naturalWidth && c.f.fokus) root.Fokus.malen(g, im, c.f.fokus, px, py, 44, bh - 4);
         else { g.fillStyle = COL[c.k] || '#888'; g.fillRect(px, py, 44, bh - 4); }
-        const sc = textW(c.s) * 2 + 2 > V.w - 64 ? 1 : 2, tx = px + 52, ty = by + Math.round((bh - 7 * sc) / 2);
-        this.bigText(c.s, tx + 1, ty + 1, '#000000', sc); this.bigText(c.s, tx, ty, Math.floor(now / 70) % 2 ? P[0] : '#ffffff', sc);
+        this.titel(c.s, px + 53, by + bh / 2, 12, Math.floor(now / 70) % 2 ? P[0] : '#ffffff', V.w - 70);
       }
     }
     drawImpactFrame(now) { // 1–2 Bilder Negativ, dann kurz Schwarz-Weiß: der „Impact-Frame“ aus Anime-Kämpfen
@@ -4174,7 +4206,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, slowCd: SLOW_CD, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isCc30, isGallery, exMul, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

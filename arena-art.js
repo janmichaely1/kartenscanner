@@ -7,7 +7,7 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-insel', 'arena-strand', 'arena-schlucht', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-stadion', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
@@ -34,7 +34,7 @@
   function over(g, t) {
     const E = g.sim.env, V = g.view, ctx = g.ctx; if (!E) return; H3.over(g, t); if (mycel(g)) H.over(g, t);
     if (E.wx && !H.weather(g, E.wx, t, V)) H3.weather(g, E.wx, t, V); if (E.gust) H3.weather(g, E.gust, t, V);
-    if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.tw(s) * 2, x = V.x + V.w / 2, y = V.y + V.h * 0.19, k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) { ctx.save(); ctx.globalAlpha = fo; ctx.translate(Math.round(x - w / 2), Math.round(y)); ctx.scale(2, 2); g.txt(s, 0, 0, '#ffffff'); ctx.restore(); } }
+    if (g.title && t - g.title.t0 < 2) { const q = (t - g.title.t0) / 2, s = g.title.s, w = g.titelW(s, 11, V.w - 40), x = V.x + V.w / 2, y = g.titelY(), k = Math.min(1, q * 8), fo = Math.min(1, (1 - q) * 6), hw = (w / 2 + 14) * k; al(g, 0.72 * fo, () => { g.R('#0c0814', x - hw, y - 5, hw * 2, 20); g.R(g.title.c, x - hw, y - 6, hw * 2, 1); g.R(g.title.c, x - hw, y + 15, hw * 2, 1); }); if (k > 0.9) al(g, fo, () => g.titel(s, x, y + 5, 11, '#ffffff', V.w - 40, true)); }
   }
   const al = (g, v, fn) => { const o = g.ctx.globalAlpha; g.ctx.globalAlpha = o * v; fn(); g.ctx.globalAlpha = o; };
   const smoke = (g, x, y, n, c = ['#d8d4e0', '#a8a4b4']) => { for (let i = 0; i < n; i++) g.part(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, -8 - Math.random() * 22, 0.7 + Math.random() * 0.5, c[i % c.length], 2); };
@@ -42,7 +42,7 @@
   const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], cherry: ['#fff0f4', '#ffb4cc', '#f06a9c', '#8a2450'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4', leaves: '#ffb04a' };
+  const TITLE_C = { finale: '#ffe28a', meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4', leaves: '#ffb04a' };
   const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const FX = H.kit.FX[g.sim.arenaId]; if (FX && FX(g, ev)) return; // Arena mit eigenen Effekten
