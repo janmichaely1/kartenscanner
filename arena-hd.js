@@ -217,7 +217,7 @@
     if (!g.lite) pts.forEach(([x, y, i, k, s], j) => { if (j % 2) put(c, tuftSpr(i), x, y, k * s, k, Math.sin(t * 1.5 + x * 0.21) * 0.05 * w); });
     if (q.st !== 'burn') { for (let i = 0; i < 4; i++) { const p = (up(t) * 0.25 + i / 4) % 1; glow(c, pts[i * 3][0] + Math.sin(t + i) * 3, pts[i * 3][1] - 6 - p * 14, 2.4, '#b4ffdc', 0.8 * Math.sin(p * Math.PI)); } return; }
     const k = Math.min(1, (t - q.t0) / 0.6); mist(c, q.x, q.y, q.rx * 1.2, q.ry * 1.3, '#2a0c06', 0.6 * k); for (let i = 0; i < 13; i++) flame(c, q.x + (pts[i][0] - q.x) * k, q.y + (pts[i][1] - q.y) * k, 10 + h1(i, 7) * 8, t + i * 0.37);
-    if (Math.random() < 0.6) g.part(q.x + (Math.random() - 0.5) * q.rx * 1.6, q.y - 8, (Math.random() - 0.5) * 8, -22 - Math.random() * 18, 1, Math.random() < 0.6 ? '#ffb02e' : '#ff6a1f', 1);
+    if (Math.random() < 0.6) g.part(q.x + (Math.random() - 0.5) * q.rx * 1.6, q.y - 8, (Math.random() - 0.5) * 8, -22 - Math.random() * 18, 1, Math.random() < 0.6 ? '#ffb02e' : '#ff6a1f', 1, 0, true);
   }
   // Farnspitzen vor der unteren Kartenkante
   function grassOver(g, x, yb, w, t, seed) { if (g.sim.arenaId !== 'mycel') return root.ArenaHD3.grassOver(g, x, yb, w, t, seed); smooth(g, c => { for (let i = 0; i < 6; i++) { const q = (i + 0.5) / 6; put(c, frondSpr((i + (seed || 0)) % 3), x + q * w, yb + 4, (i % 2 ? 1 : -1) * 0.62, 0.62, Math.sin(t * 2 + i + (seed || 0)) * 0.09); } }); }
