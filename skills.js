@@ -23,16 +23,19 @@
     ...L('Fire', {
       F1: ['Verbrennt öfter (40 statt 33 %)'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
       F7: ['Verbrennung macht mehr Schaden (7,5 statt 5 % KP pro Sekunde)'], F8: ['Unter 20 % KP: löst einmal Glutschild aus'], F9: ['Feuersturm und Feuerwirbel bewegen sich 50 % schneller', 'Feuersturm, Feuerwirbel'],
-      Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle: Eine zweite, 50 % größere Welle mit halbem Schaden folgt', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'] }),
+      Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle: Eine zweite, 50 % größere Welle mit halbem Schaden folgt', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'],
+      Fe: ['Flammenspur: Mit Flammenmähne brennt der Boden unter dem Pokémon 3 s lang nach', 'Flammenmähne', 2] }),
     ...L('Water', {
       W1: ['Verlangsamt öfter (40 statt 33 %)'], W2: ['Rückstoß und Sog sind 25 % stärker'], W3: ['Kann nicht verbrannt werden'], W4: ['+10 % Schaden gegen Verlangsamte oder Eingefrorene'], W5: ['Regenmacher: Kämpfe beginnen zu 20 % mit Regen'], W6: ['Strahlen und Wellen sind 15 % breiter'],
       W7: ['Jede 4. Attacke verlangsamt alle Gegner für 2 s'], W8: ['Treffer auf Verlangsamte frieren zu 10 % für 1 s ein'], W9: ['Aquaknarre und Hydrokanone prallen auf einen zweiten Gegner ab', 'Aquaknarre, Hydrokanone'],
       Wa: ['Hydropumpe: +20 % Schaden je Gegner, den sie durchschlägt', 'Hydropumpe'], Wb: ['Surfer startet mit 2 Aufladungen', 'Surfer'], Wc: ['Krabbhammer trifft alle Gegner ringsum mit 60 % Schaden', 'Krabbhammer'], Wd: ['Hagelschauer: 3 Einschläge mehr, und er folgt den Gegnern', 'Hagelschauer'],
-      We: ['Siedewasser: Wasser-Attacken verbrennen Gegner zu 33 % für 3 s', '', 2] }),
+      We: ['Siedewasser: Wasser-Attacken verbrennen Gegner zu 33 % für 3 s', '', 2],
+      Wf: ['Splittereis: Endet das Einfrieren, erleidet der Gegner 10 % seiner KP als Schaden', '', 2], Wg: ['Strömung: Jeder Treffer mit einer Wasser-Attacke verlängert die Abklingzeit des Gegners um 0,3 s', '', 2] }),
     ...L('Grass', {
       P1: ['Heilt sich stärker (15 statt 10 % des Schadens)'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer nehmen 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
       P7: ['Zu viel Heilung wird zum Schild (bis 25 % KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % KP pro Sekunde und heilen dich'],
-      Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin nehmen von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'] }),
+      Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin nehmen von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'],
+      Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 3 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
     ...L('Lightning', {
       E1: ['Lähmt öfter (40 statt 33 %)'], E2: ['Lähmung hält 7 statt 5 s'], E3: ['In den ersten 3 s des Kampfes 30 % schneller'], E4: ['+10 % Schaden gegen Gelähmte'], E5: ['Nahkämpfer werden zu 25 % gelähmt'], E6: ['Jede Elektro-Attacke im Ring: −0,2 s Abklingzeit auf deine Elektro-Attacken'],
       E7: ['+10 % Volltrefferchance gegen Gelähmte'], E8: ['Jedes K.o. löst einen Kettenblitz aus'], E9: ['Kettenblitz kann zu getroffenen Gegnern zurückspringen', 'Kettenblitz'],
@@ -40,19 +43,23 @@
     ...L('Psychic', {
       Y1: ['Verwirrt öfter (40 statt 33 %)'], Y2: ['Schweben dauert 25 % länger'], Y3: ['Zustände haben zu 25 % keinen Effekt'], Y4: ['+10 % Schaden gegen Verwirrte oder Schwebende'], Y5: ['Verwirrte treffen sich öfter selbst (65 statt 50 %)'], Y6: ['Nach einem K.o. mit einer Psycho-Attacke ist sie sofort wieder bereit'],
       Y7: ['Gedankenkontrolle: Verwirrte treffen statt sich selbst einen Teamkollegen'], Y8: ['Unter 20 % KP: springt einmal weg und bekommt einen Projektilschild'], Y9: ['Nachhall: Psycho-Attacken treffen zu 30 % nach 5 s noch einmal mit 50 % Schaden'],
-      Ya: ['Psystrahl teilt sich in 3 Strahlen, die äußeren machen halben Schaden', 'Psystrahl'], Yb: ['Gedankenwelle verwirrt sicher und ist 25 % größer', 'Gedankenwelle'], Yc: ['Schwebebann: Der Absturz trifft auch Gegner in der Nähe', 'Schwebebann'], Yd: ['Barriere wirft den geblockten Angriff zurück', 'Barriere'] }),
+      Ya: ['Psystrahl teilt sich in 3 Strahlen, die äußeren machen halben Schaden', 'Psystrahl'], Yb: ['Gedankenwelle verwirrt sicher und ist 25 % größer', 'Gedankenwelle'], Yc: ['Schwebebann: Der Absturz trifft auch Gegner in der Nähe', 'Schwebebann'], Yd: ['Barriere wirft den geblockten Angriff zurück', 'Barriere'],
+      Ye: ['Gedankenband: Wer von einer Psycho-Attacke geheilt wird, bekommt einen Projektilschild (höchstens alle 8 s)', '', 2] }),
     ...L('Fighting', {
       K1: ['Stärkerer Rückstoß (+40 statt +30 %)'], K2: ['Betäubung dauert 25 % länger'], K3: ['+20 Reichweite mit Ansturm'], K4: ['+10 % Schaden gegen Betäubte oder Festgehaltene'], K5: ['+1 KP pro Level'], K6: ['Unter 30 % KP: einmal Temposchub'],
       K7: ['Volltreffer machen +75 statt +50 % Schaden'], K8: ['Die erste Kampf-Attacke macht 50 % mehr Schaden und betäubt 1,5 s'], K9: ['Kampfgeist: Jeder erlittene Treffer gibt +3 % Schaden (bis 45 %)'],
-      Ka: ['Steinwurf zerspringt und trifft Gegner ringsum mit 60 % Schaden', 'Steinwurf'], Kb: ['Wirbeltritt dreht sich dreimal, weitere Tritte mit halbem Schaden', 'Wirbeltritt'], Kc: ['Pfeilerschlag: Die Säule ist 30 % größer, kippt nach 2 s um und macht 50 % mehr Schaden', 'Pfeilerschlag'], Kd: ['Spitzsteine treffen alle Gegner in der Nähe', 'Spitzsteine'] }),
+      Ka: ['Steinwurf zerspringt und trifft Gegner ringsum mit 60 % Schaden', 'Steinwurf'], Kb: ['Wirbeltritt dreht sich dreimal, weitere Tritte mit halbem Schaden', 'Wirbeltritt'], Kc: ['Pfeilerschlag: Die Säule ist 30 % größer, kippt nach 2 s um und macht 50 % mehr Schaden', 'Pfeilerschlag'], Kd: ['Spitzsteine treffen alle Gegner in der Nähe', 'Spitzsteine'],
+      Ke: ['Kampfrausch: Bis zum ersten eigenen Schaden 20 % schneller und ein Schild mit 10 % der KP', '', 2], Kf: ['Standfest: Beim Ausholen 50 % weniger Schaden', '', 2] }),
     ...L('Darkness', {
       D1: ['Vergiftet öfter (40 statt 33 %)'], D2: ['Gift hält den gesamten Kampf'], D3: ['In den ersten 2 s des Kampfes +50 % Ausweichchance'], D4: ['+10 % Schaden gegen Vergiftete'], D5: ['Vergiftete Gegner sind verlangsamt'], D6: ['+20 % Schaden gegen Gegner unter 30 % KP'],
       D7: ['Nach dem Ausweichen: Temposchub'], D8: ['Flächen und Zonen machen +10 % Schaden, Zonen liegen 10 % länger'], D9: ['Stirbt ein Verbündeter: 3 s lang +10 % Ausweichchance (stapelbar)'],
-      Da: ['Schattenklaue: −50 % Abklingzeit', 'Schattenklaue'], Db: ['Giftspitzen hinterlassen 3 s lang eine Giftwolke', 'Giftspitzen'], Dc: ['Abgrundriss besiegt Gegner schon unter 20 % KP', 'Abgrundriss'], Dd: ['Finsterpuls pulsiert nach 1 s noch einmal mit halbem Schaden', 'Finsterpuls'] }),
+      Da: ['Schattenklaue: −50 % Abklingzeit', 'Schattenklaue'], Db: ['Giftspitzen hinterlassen 3 s lang eine Giftwolke', 'Giftspitzen'], Dc: ['Abgrundriss besiegt Gegner schon unter 20 % KP', 'Abgrundriss'], Dd: ['Finsterpuls pulsiert nach 1 s noch einmal mit halbem Schaden', 'Finsterpuls'],
+      De: ['Krähenschwarm verfolgt die Gegner', 'Krähenschwarm', 2] }),
     ...L('Metal', {
       M1: ['Stahlpanzer senkt den Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe laufen 25 % langsamer'], M6: ['Volltreffer geben Stahlpanzer'],
       M7: ['+20 % Volltrefferchance mit Stahlpanzer'], M8: ['Fällt es zum ersten Mal unter 20 % KP: 3 s Stahlpanzer'], M9: ['Splitterpanzer: Endet ein Schild, fliegen Splitter (60 % Schaden ringsum)'],
-      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'] }),
+      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'],
+      Me: ['Rückstau: 30 % des erlittenen Schadens kommen erst nach 3 s', '', 2] }),
     ...L('Dragon', {
       R1: ['+8 % Volltrefferchance mit Drachen-Attacken'], R2: ['Drachenhaut: −15 % erlittener Schaden über 70 % KP'], R3: ['Nach jedem K.o.: Temposchub'], R4: ['Letzter Drache: +25 % Schaden, wenn es allein im Ring steht'], R5: ['+15 % Schaden gegen Gegner über 70 % KP'], R6: ['Nach einem K.o. haben Gegner in der Nähe 1 s Angst'],
       R7: ['Drachentanz: Jede Drachen-Attacke gibt +2 % Tempo und +2 % Schaden'], R8: ['Draco Meteor hat einen Einschlag mehr', 'Draco Meteor'], R9: ['Drachenwut: Fällt ein Teamkollege, +15 % Schaden und −10 % Abklingzeit (stapelbar)'],
@@ -61,12 +68,15 @@
       C1: ['Farblos-Attacken lösen zu 5 % noch einmal aus'], C2: ['+50 % Erfahrung'], C3: ['+20 % Schaden mit Attacken anderer Typen'], C4: ['Anpassung: Nach einem Treffer 5 s lang −15 % Schaden durch diesen Typ'], C5: ['+30 % Schaden gegen die eigene Schwäche'], C6: ['+1 KP je Farblos-Pokémon im Team, alle 10 Stufen'],
       C7: ['Farblose Nahkampf- und Dash-Attacken starten mit 2 Aufladungen'], C8: ['+3 % Schaden und KP je anderem begonnenen Zweig'], C9: ['Wirbelwind und Orkanfedern sind 35 % größer und heben Gegner zu 40 % für 1 s hoch', 'Wirbelwind, Orkanfedern'],
       Ca: ['Lähmblick ist 50 % größer, Gelähmte bekommen +0,5 s Abklingzeit', 'Lähmblick'], Cb: ['Schallwelle: Eine zweite Welle folgt mit 60 % Schaden', 'Schallwelle'], Cc: ['Riesenstampfer betäubt alle Getroffenen 1 s', 'Riesenstampfer'], Cd: ['Kratzfurie trifft 5- bis 8-mal', 'Kratzfurie'],
-      Ce: ['Riesiger Bauchplatscher: Auf den Aufprall folgt zu 33 % ein Erdbeben', 'Bauchplatscher', 2] }),
+      Ce: ['Riesiger Bauchplatscher: Auf den Aufprall folgt zu 33 % ein Erdbeben', 'Bauchplatscher', 2],
+      Cf: ['Fürsorge heilt 3 Pokémon statt 1', 'Fürsorge', 2] }),
     ...L('Fairy', {
       A1: ['Heilt sich stärker (7 statt 5 % KP je Treffer)'], A2: ['Heilende Attacken heilen 20 % mehr'], A3: ['Heilung geht immer an dein Pokémon mit den wenigsten KP'], A4: ['Feenlicht: Wer geheilt wird, macht 3 s lang +10 % Schaden'], A5: ['Nahkämpfer werden zu 20 % verwirrt'], A6: ['Eigene Flächen und Zonen entfernen gegnerische zu 50 %'],
       A7: ['Zu Kampfbeginn: Projektilschild für einen Verbündeten'], A8: ['Alle 5 s: heilt alle deine Pokémon um 1 % KP je Fee und entfernt Zustände'], A9: ['Überfließende Heilung trifft den nächsten Gegner'],
       Aa: ['Sternenregen: Dein Team darin bekommt +50 statt +25 % Volltrefferchance', 'Sternenregen'], Ab: ['Feenstaub bleibt 3 s liegen, Gegner darin nehmen 15 % mehr Schaden', 'Feenstaub'], Ac: ['Herzschuss fliegt durch bis zu 3 Gegner', 'Herzschuss'], Ad: ['Mondsegen heilt dein ganzes Team um 8 % KP, wenn er trifft', 'Mondsegen'] })
   };
+  // Mutationsknospe: ein Skill, der selbst nichts bewirkt. Dahinter liegen genau 2 verborgene Skills, die er sofort mit freischaltet (skilltree.js: knospen)
+  const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
   const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : '';
@@ -91,28 +101,30 @@
     if (q('F3') && FLAECHE.has(d.arch)) grow(1.1);
     if (q('F9')) { if (N === 'Feuersturm') d.wander *= 1.5; if (N === 'Feuerwirbel') d.move = 25; }
     if (q('Fa') && N === 'Glut') d.sx = 'splash'; if (q('Fb') && N === 'Flammenwurf') d.sweep = 0.45;
-    if (q('Fc') && N === 'Hitzewelle') d.echo = { n: 1, gap: 0.35, r: 1.5, m: 0.5 }; if (q('Fd') && N === 'Glutfalle') d.sx = 'teppich';
+    if (q('Fc') && N === 'Hitzewelle') d.echo = { n: 1, gap: 0.35, r: 1.5, m: 0.5 }; if (q('Fd') && N === 'Glutfalle') d.sx = 'teppich'; if (q('Fe') && N === 'Flammenmähne') d.sx = 'spur';
     if (q('W2')) { if (d.knock) d.knock *= 1.25; if (d.pull) d.pull *= 1.25; if (d.final && d.final.knock) d.final = { ...d.final, knock: d.final.knock * 1.25 }; }
     if (q('W6') && d.arch === 'beam') d.w *= 1.15; if (q('W9') && (N === 'Aquaknarre' || N === 'Hydrokanone')) d.sx = 'prall';
     if (q('Wa') && N === 'Hydropumpe') d.pileUp = 0.2; if (q('Wb') && N === 'Surfer') d.startN = 2; if (q('Wc') && N === 'Krabbhammer') d.sx = 'krabbe'; if (q('Wd') && N === 'Hagelschauer') { d.cnt += 3; d.hunt = true; }
     if (q('P2')) { if (typeof d.root === 'number') d.root *= 1.25; else if (d.root) d.rootT = 0.75; } if (q('P6') && zone) longer(1);
-    if (q('Pa') && N === 'Riesenblüte') d.sx = 'bloom'; if (q('Pb') && N === 'Käfergebrumm') d.cdPlus = 1.5; if (q('Pc') && N === 'Silberhauch') d.sx = 'dust'; if (q('Pd') && N === 'Dornensaat') d.zwei = true;
+    if (q('Pa') && N === 'Riesenblüte') d.sx = 'bloom'; if (q('Pb') && N === 'Käfergebrumm') d.cdPlus = 1.5; if (q('Pc') && N === 'Silberhauch') d.sx = 'dust'; if (q('Pd') && N === 'Dornensaat') d.zwei = true; if (q('Pf') && N === 'Solarstrahl') d.sx = 'fleck';
     if (q('E9') && N === 'Kettenblitz') d.zurueck = true; if (q('Ea') && N === 'Donnerwelle') d.sx = 'ueber'; if (q('Eb') && N === 'Lähmfeld') d.vsPara = 1.5; if (q('Ec') && N === 'Gewittersturm') d.tick *= 0.75; if (q('Ed') && N === 'Spannungsfalle') d.sx = 'kurz';
     if (q('Y2')) { if (d.floatFor) d.floatFor *= 1.25; if (d.levitate) d.levitate *= 1.25; }
     if (q('Ya') && N === 'Psystrahl') d.prism = 0.4; if (q('Yb') && N === 'Gedankenwelle') { d.typeP = 1; d.r = R(d.r, 1.25); } if (q('Yc') && N === 'Schwebebann') d.slamR = 45; if (q('Yd') && N === 'Barriere') d.bubMir = true;
     if (q('K1') && k === 'fighting' && d.knock > 0) d.knock *= 1.4 / 1.3; if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
-    if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 };
+    if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
     if (q('Ma') && N === 'Schwertregen') { d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
     if (q('C7') && k === 'normal' && melee(d)) d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
-    if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8]; if (q('Ce') && N === 'Bauchplatscher') d.sx = 'beben';
+    if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8]; if (q('Ce') && N === 'Bauchplatscher') d.sx = 'beben'; if (q('Cf') && N === 'Fürsorge') d.allyN = 3;
     if (q('A2')) for (const f of ['heal', 'healPer', 'allyHeal', 'teamHeal']) if (d[f]) d[f] *= 1.2;
     if (q('Aa') && N === 'Sternenregen') d.starLuck *= 2; if (q('Ab') && N === 'Feenstaub') d.glitz = true; if (q('Ac') && N === 'Herzschuss') d.sx = 'herz'; if (q('Ad') && N === 'Mondsegen') d.moon = 0.08;
     return d;
   }
 
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
+  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen
+  const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;
   function install(Sim, H) {
     const { dist, ell, BOOST, boosted, atk, fxDur, CHAIN } = H, P = Sim.prototype;
@@ -145,7 +157,11 @@
       skStep(f) {
         const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
         if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
+        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
+        if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
+        if (s.Ke && !f.ke) { f.ke = 1; f.rausch = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + f.rausch; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); }
+        if (s.Pe && t - f.enterT >= WACHS_T * ((f.wachsN || 0) + 1)) { f.wachsN = (f.wachsN || 0) + 1; const w = f.wachs || 0; f.wachs = Math.min(WACHS_MAX, w + (this.env && this.env.wx && this.env.wx.k === 'sun' ? 0.1 : 0.05)); if (f.wachs > w) this.events.push({ e: 'wachs', f, x: f.x, y: f.y, p: f.wachs, t }); }
         if (s.P3 && !(f.p3 > t)) { f.p3 = t + 1; this.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
         if (s.F8 && !f.f8 && q < 0.2 && !f.sh) { const b = this.foesOf(f).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (b) { f.f8 = true; this.skCastX(f, b, def({ tier: 3, k: 'fire', ...atk('fire', 3, 1) }, 'fire', f)); } }
         if (s.K6 && !f.k6 && q < 0.3) { f.k6 = true; this.skShove(f); }
@@ -156,7 +172,7 @@
       // zusätzliche Attacke, ohne die Abklingzeit zu ändern
       skCastX(a, b, d) { const k = a.k; a.k = d.k || a.k; this.launch(a, b, d); a.k = k; },
       skSpeed(f) {
-        const t = this.t; let m = 1; if (has(f, 'E3') && t - f.enterT < 3) m *= 1.3; if (f.r7) m *= 1 + 0.02 * f.r7;
+        const t = this.t; let m = 1; if (has(f, 'E3') && t - f.enterT < 3) m *= 1.3; if (f.r7) m *= 1 + 0.02 * f.r7; if (f.ke === 1) m *= 1.2;
         if (this.slots.some(a => a && a.alive && a.sk && a.sk.M5 && this.isFoe(a, f) && dist(a, f) <= 35)) m *= 0.75; return m;
       },
       skCd(a) { const t = this.t; let m = 1; if (has(a, 'F6') && this.foesOf(a).some(f => f.st.burn && f.st.burn.until > t)) m *= 0.9; if (a.r9) m *= Math.max(0.5, Math.pow(0.9, a.r9)); return m; },
@@ -167,6 +183,7 @@
         if (p && !d.vt && this.rnd() < p) d = { ...d, vt: true };
         if (s.K8 && !a.k8 && k === 'fighting') { a.k8 = true; d = { ...d, first: true }; }
         if (d.sx === 'bloom' && a.bloomUp) d = { ...d, r: d.r * (1 + a.bloomUp), mult: d.mult * (1 + a.bloomUp) };
+        if (a.wachs && k === 'grass') { const w = 1 + a.wachs; d = { ...d }; for (const f of ['r', 'sr', 'lr', 'spread', 'w']) if (typeof d[f] === 'number') d[f] *= w; if (d.final) d.final = { ...d.final, r: d.final.r * w }; } // Wachstum: Größe je Einsatz, Stärke in skDmg
         if (s.R7 && k === 'dragon') a.r7 = (a.r7 || 0) + 1;
         if (s.W7 && !((a.w7 = (a.w7 || 0) + 1) % 4)) for (const f of this.foesOf(a)) this.slow(a, f, 2);
         if (s.C1 && k === 'normal' && !d.blades && !d.wind && !d.aura && !['magsalve', 'mirror', 'hand', 'taunt'].includes(d.arch) && this.rnd() < 0.05) this.pending.push({ sk: 'again', at: t + 0.45, a, b, def: d });
@@ -193,7 +210,7 @@
         if (!s) return m; const root = q.root > t || q.stun > t, hp = b.hp / b.maxHp;
         if (s.F4 && q.burn && q.burn.until > t) m *= 1.1; if (s.W4 && (q.slow > t || q.frost > t || q.iced > t)) m *= 1.1; if (s.P4 && root) m *= 1.1; if (s.K4 && root) m *= 1.1; if (s.E4 && q.para > t) m *= 1.1; if (s.Y4 && (q.conf || b.floatUntil > t)) m *= 1.1;
         if (s.D4 && q.poison && q.poison.until > t) m *= 1.1; if (s.D6 && hp < 0.3) m *= 1.2; if (s.D8 && o.area) m *= 1.1; if (s.M4 && (a.st.steel > t || a.st.shield > t || a.st.bubble > t)) m *= 1.1;
-        if (s.R4 && this.sides && !this.slots.some(f => f && f !== a && f.alive && f.team === a.team)) m *= 1.25; if (s.R5 && hp > 0.7) m *= 1.15; if (a.r7) m *= 1 + 0.02 * a.r7; if (a.r9) m *= 1 + 0.15 * a.r9;
+        if (s.R4 && this.sides && !this.slots.some(f => f && f !== a && f.alive && f.team === a.team)) m *= 1.25; if (s.R5 && hp > 0.7) m *= 1.15; if (a.wachs && k === 'grass') m *= 1 + a.wachs; if (a.r7) m *= 1 + 0.02 * a.r7; if (a.r9) m *= 1 + 0.15 * a.r9;
         if (s.C3 && k !== 'normal') m *= 1.2; if (s.C5 && a.weak && a.weak.includes(b.type)) m *= 1.3; if (a.k9) m *= 1 + 0.03 * a.k9; if (d.first) m *= 1.5; if (d.vsPara && q.para > t) m *= d.vsPara;
         return m;
       },
@@ -210,6 +227,7 @@
         if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && !(b.st.burn && b.st.burn.until > t) && this.rnd() < 0.33) this.burnUp(b, a, true); // Siedewasser: gewürfelt je Treffer. Brennt 3 s, weitere Treffer verlängern nicht (v591)
         if (s.W8 && b.alive && (b.st.slow > t) && this.once(a, 'w8x', b) && this.rnd() < 0.1) this.iceUp(b, 1);
         if (s.Y9 && k === 'psychic' && b.alive && this.once(a, 'y9x', b) && this.rnd() < 0.3) this.pending.push({ sk: 'hall', at: t + 5, a, b, dmg: d * 0.5, def: { n: 'Nachhall', k: 'psychic', tier: 2, arch: 'echo', typeP: 0 } });
+        if (s.Wg && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b)) { const still = b.flowT > t; if (!still) b.flowT = t + 0.6; this.delayAll(b, 0.3, still); } // Strömung: jeder Treffer, die Zahl steht höchstens alle 0,6 s da
         if (s.M6 && D.vt) this.skSteel(a); if (D.first) stun(this, b, 1.5);
         switch (D.sx) {
           case 'splash': for (const f of near(this, a, b.x, b.y, 50, b).slice(0, 2)) x(f, 0.6, { fx: 1 }); break;
@@ -234,6 +252,23 @@
         else if (d.sx === 'mine') for (const g of near(this, a, x, y, 45, f)) hit(g, 1);
         else if (d.sx === 'kurz') for (const g of near(this, a, x, y, 55, f)) if (hit(g, 0.6) > 0 && g.alive) this.paralyze(g, undefined, a);
       },
+      // Flammenspur: solange Flammenmähne läuft, kommt alle SPUR_D ein Stück dazu; wer steht, hält das letzte am Brennen
+      skSpur(z) {
+        const t = this.t, a = z.a, l = a.spur; if (l && l.until > t && ell(z.x, z.y, l.x, l.y) < SPUR_D) { l.until = t + FLAMMEN.dur; return; }
+        this.skZone(a, { ...FLAMMEN, n: 'Flammenspur', spur: true, tick: 0.1 }, z.x, z.y, SPUR_R); a.spur = this.zones[this.zones.length - 1]; if (this.env) this.env.touch('fire', z.x, z.y, SPUR_R * 0.8, a);
+      },
+      // Schaden der Spur: überlappende Stücke zählen je Gegner nur einmal alle 0,5 s
+      skSpurHit(z, foes) {
+        const t = this.t, a = z.a, d = z.def, M = a.spurM = a.spurM || new Map();
+        for (const f of foes) if (!(M.get(f) > t) && f.alive && !f.sh && ell(f.x, f.y, z.x, z.y) <= z.r) { M.set(f, t + 0.5 - 1e-6); if (this.hitUnit(a, f, a.dmg * d.mult, d, { fx: 0.25, small: true, quiet: true, area: true }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); }
+        if (this.env && t >= (z.lit || z.t0 + 0.5)) { z.lit = t + 0.5; this.env.touch('fire', z.x, z.y, z.r * 0.8, a); }
+      },
+      // Rückstau: Teil des Schadens, der erst später kommt. Bruchteile sammeln sich an
+      skLate(b, d, a) { const q = (b.lateQ || 0) + d * LATE, s = Math.min(d, Math.floor(q + 1e-9)); b.lateQ = q - s; if (s > 0) (b.late = b.late || []).push({ at: this.t + LATE_T, d: s, a }); return d - s; },
+      // Kampfrausch endet mit dem ersten Schaden, den es selbst verursacht
+      skCalm(a) { a.ke = 2; if (a.rausch > 0) a.barrier = Math.max(0, a.barrier - a.rausch); a.rausch = 0; },
+      // Gedankenband
+      skBand(f, by) { const t = this.t; if (!has(by, 'Ye') || f.bandT > t) return; f.bandT = t + 8; f.st.bubN = Math.max(f.st.bubble > t ? f.st.bubN || 1 : 1, 1); f.st.bubble = Math.max(f.st.bubble || 0, t + 8 * (1 + 0.2 * has(by, 'S5'))); this.events.push({ e: 'bubble', f, t }); },
       skZone(a, d, x, y, r) { const t = this.t, z = { def: d, a, x, y, r, t0: t, until: t + d.dur, next: t + 0.05 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); this.skWipe(a, x, y, r); },
       skWipe(a, x, y, r) { if (!has(a, 'A6')) return; for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; if (!this.isFoe(a, z.a) || z.attach || z.def.blades || ell(z.x, z.y, x, y) > r) continue; const S = z.wiped = z.wiped || new Map(); if (S.has(a) && S.get(a) === a.castN) continue; S.set(a, a.castN); if (this.rnd() < 0.5) { this.zones.splice(i, 1); this.events.push({ e: 'wiped', x: z.x, y: z.y, r: z.r, t: this.t }); } } },
       // Fläche hat getroffen (n Gegner)
@@ -241,6 +276,7 @@
         const t = this.t; if (d.echo && !p.echo) for (let i = 1; i <= d.echo.n; i++) this.pending.push({ ...p, echo: i, at: t + d.echo.gap * i, def: { ...d, echo: null, first: false, r: d.r * d.echo.r, mult: d.mult * d.echo.m } });
         if (d.sx === 'bloom') a.bloomUp = Math.min(0.5, 0.1 * n);
         if (d.sx === 'beben' && this.rnd() < 0.33) this.pending.push({ sk: 'beben', at: t + 0.15, a, b, def: d }); // Riesiger Bauchplatscher: auch wenn er niemanden trifft
+        if (d.sx === 'fleck') this.skZone(a, { ...FLAMMEN, n: 'Brandfleck' }, x, y, d.r);
         if (d.glitz) this.skZone(a, { n: d.n, k: 'fairy', tier: 2, arch: 'zone', dustOnly: true, dur: 3, tick: 0.5, mult: 0, vis: 'zScent' }, x, y, d.r);
         if (d.moon && n && a.alive) for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) this.heal(f, Math.round(f.maxHp * d.moon), a, true);
       },
@@ -250,7 +286,8 @@
         const { a, def: d } = p, t = this.t; let x = p.x, y = p.y; const L = this.foesOf(a).filter(f => dist(f, a) <= d.range * 1.4);
         if (d.seek && L.length) { const f = L.sort((u, v) => (u.slot - v.slot))[p.i % L.length]; [x, y] = this.clampXY(f.x + (f.vx || 0) * d.fall * 0.8 + (this.rnd() - 0.5) * 10, f.y + (f.vy || 0) * d.fall * 0.8 + (this.rnd() - 0.5) * 8, 0.98); }
         else {
-          const c = p.c; if (d.hunt && L.length) { const mx = L.reduce((s, f) => s + f.x, 0) / L.length, my = L.reduce((s, f) => s + f.y, 0) / L.length, l = Math.hypot(mx - c.x, my - c.y) || 1, q = Math.min(l, 26 * d.gap); c.x += (mx - c.x) / l * q; c.y += (my - c.y) / l * q; }
+          const c = p.c; if (d.hunt === 'ziel' && L.length) { const f = L.reduce((m, f) => ell(f.x, f.y, c.x, c.y) < ell(m.x, m.y, c.x, c.y) ? f : m), mx = f.x + (f.vx || 0) * d.fall * 0.8, my = f.y + (f.vy || 0) * d.fall * 0.8, l = Math.hypot(mx - c.x, my - c.y) || 1, q = Math.min(l, 110 * d.gap); c.x += (mx - c.x) / l * q; c.y += (my - c.y) / l * q; } // Krähenschwarm: bleibt am nächsten Gegner dran, auch wenn einer fällt
+          else if (d.hunt && L.length) { const mx = L.reduce((s, f) => s + f.x, 0) / L.length, my = L.reduce((s, f) => s + f.y, 0) / L.length, l = Math.hypot(mx - c.x, my - c.y) || 1, q = Math.min(l, 26 * d.gap); c.x += (mx - c.x) / l * q; c.y += (my - c.y) / l * q; }
           const w = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r; x = c.x + Math.cos(w) * rr; y = c.y + Math.sin(w) * rr * 0.75;
         }
         this.events.push({ e: 'drop', def: d, k: p.k, drop: d.drop, x, y, t0: t, t1: t + d.fall });
@@ -288,6 +325,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);
