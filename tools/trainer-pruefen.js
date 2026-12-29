@@ -11,6 +11,12 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   wdh(80, rnd => { assert.equal(start(pool(mim('m1', { hp: 60, dmg: 20 })), rnd), 'm1'); ids.add(start(pool(), rnd)); assert(extra.includes(start(pool(mim('m2', { hp: 300, dmg: 300 })), rnd)), 'zu stark'); assert(extra.includes(start(pool(mim('m3', { en: 'Mimikyu ex', ex: true })), rnd)), 'ex'); });
   assert.equal(ids.size, 4); assert(CL.FREE_TRAINERS.includes('lola'));
 }
+{ // Flo: Mampfaxo wird erst nach 5 gegessenen Beeren zu Relaxo
+  const r = CL.newRun('normal', 'flo'), R = CL.rank(pool()); CL.applyPick(r, CL.makeOffer(r, R, ST.rng(1))[0]); const m = r.team[0], alt = m.id;
+  for (let i = 1; i <= 5; i++) { assert.equal(CL.trainerEvolve(r, R, ST.rng(i)), null, 'zu früh'); CL.keepBerries(r, [{ cid: alt, ate: 1, name: 'Mampfaxo', en: 'Munchlax' }]); assert.equal(m.fed, i); }
+  assert.equal(CL.trainerEvolve(r, R, ST.rng(1)), m); assert.notEqual(m.id, alt); assert(CL.isSnorlax(CL.TRAINERS.flo.extra.find(c => c.id === m.id))); assert.equal(m.fed, undefined);
+  assert(CL.TRAINERS.flo.d.includes('5 Beeren'));
+}
 { // Lola: verschwindet einmal unter 25 % KP für 2 s, ohne Zustände und mit bereiten Attacken zurück
   const s = new B.Sim([{ ...k('a', 'Psychic'), ...CL.trainerMods({ trainer: 'lola' }, k('a', 'Psychic'), 0), team: 'p' }, { ...k('b', 'Metal'), team: 'e' }], ST.rng(3), { teams: true }), f = s.slots.find(x => x.team === 'p'), e = s.slots.find(x => x.team === 'e');
   s.step(0.05); f.next = 99; e.next = 99; e.mspd = f.mspd = 0; f.st.para = s.t + 9; s.addPoison(e, f); s.hurt(f, Math.ceil(f.maxHp * 0.7), 'hit', e); assert(!f.sh); s.hurt(f, Math.ceil(f.maxHp * 0.1), 'hit', e); assert(f.sh, 'weg');
