@@ -42,6 +42,8 @@
   // Ruderboot, vom Bug her leicht gedreht
   const boot = k => { const b = new Bau(56, 34, 28, 20, k, 0.32), n = 14, R = q => { const w = sin(PI * Math.min(1, q * 0.86 + 0.14)) ** 0.6; return [-19 + q * 38, w * 7.6, 3 + (q - 0.5) ** 2 * 11]; }; for (let j = 0; j < 4; j++) for (const s of [-1, 1]) { const P = []; for (let i = 0; i <= n; i++) { const [x, w, y] = R(i / n); P.push([x, y * (0.3 + j * 0.24) - 0.4 + j * 0.5, s * w * (0.5 + j * 0.17), 1.1]); } b.kette(P, j === 3 ? 1 : 0, (j % 2) * 0.08 - 0.03, 0.3); } for (let i = 1; i < n; i++) { const [x, w] = R(i / n); b.kette([[x, 0.4, -w * 0.5, 0.8], [x, 0.4, w * 0.5, 0.8]], 2, i % 2 ? 0.05 : -0.05); } for (const q of [0.3, 0.55, 0.78]) { const [x, w] = R(q); b.kiste(x, 3.4, 0, 1.6, 0.5, w * 0.9, 0, 0.12); } b.kette([[-12, 5.4, 9, 0.5], [12, 5, -8, 0.5]], 0, 0.14); return b.bild([{ P: HOLZ, rau: 0.3 }, { P: ['#0c3438', '#1c646a', '#3c9a98', '#84ccc0', '#dcf4e4'], rau: 0.2 }, { P: HOLZ.map(q => mix(q, '#201410', 0.35)) }], 9); };
 
+  K.INSEL = { Bau, palme, palmSch }; // auch für arena-strand.js
+
   // ======== Landschaft ========
   const NADELN = [[-14, 112, 0.66, 0], [70, 319, 0.6, 1]], BOOT = [201, 308], TURM = [212, 25];
   arena(ID, (c, V, r, BS) => {
