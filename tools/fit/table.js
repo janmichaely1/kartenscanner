@@ -45,6 +45,7 @@ water: [
   ['jawWater', 4.3, /bite|crunch|\bfang|rend|jaw|knirscher|biss|zahn/, x => req(x.bite && (x.fish || x.bigjaw), 1.2 * n(x.bigjaw))],
   ['razorShell', 5.4, /razor shell|slash|blade|kalkklinge|klinge|schlitzer|schnitt/, x => req(x.shellblade)],
   ['crab', 7, /crabhammer|vice grip|pincer|krabbhammer|klammer/, x => req(x.crab)],
+  ['spaceRend', NO]
 ],
 ice: [
   ['s1', 3.4, /powder snow|frost breath|icy wind|breath|pulverschnee|eisesodem|eissturm|odem|hauch/, x => 1.1 * n(x.small) + .6 * n(x.baby) + .4 * n(x.quad || x.bite)],
@@ -166,6 +167,7 @@ metal: [
   ['steelWing', 4.8, /steel wing|wing|feather|fly\b|peck|stahlflügel|flügel|feder/, x => req(x.bird || x.steelbird)],
   ['steelBite', 5, /bite|crunch|\bfang|jaw|biss|knirscher|kiefer/, x => req(x.steeljaw)],
   ['magSalve', 7, /magnet|gear|lock on|magnet|getriebe/, x => req(/^(magnemite|magneton|magnezone|nosepass|probopass|beldum|metang|metagross|klink|klang|klinklang)$/.test(x.id))],
+  ['timeRoar', NO]
 ],
 dragon: [
   ['s1', 3.2, /dragon breath|twister|dragon rage|breath|feuerodem|drachenwut|odem/, x => 1.3 * n(x.small) - .5 * n(x.legend)],
@@ -180,6 +182,7 @@ dragon: [
   ['v5', 2.8, /outrage|rage|thrash|fury|wutanfall|raserei|zorn/, x => .7 * n(x.claw) + .4 * n(x.bite)],
   ['tailSweep', 4.6, /dragon tail|tail|slam|sweep|drachenrute|schweif/, x => req(x.tail && !x.snake || x.snake && x.heavy)],
   ['phantomRift', NO], ['skyDive', 4.8, /fly\b|dive|sky|dragon ascent|dual wingbeat|flug|sturz|zenit/, x => req(x.wing)],
+  ['timeRoar', NO], ['spaceRend', NO]
 ],
 normal: [
   ['s1', 3.2, /swift|star|sterne|stern/, x => 1.2 * n(x.small) + n(x.baby) + 1.4 * n(x.fairy) + .8 * n(x.lunar)],
