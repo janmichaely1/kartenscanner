@@ -233,7 +233,7 @@
       plan.ziel = { id: o.id, rel: w.j }; return ja(vergleich(q, 1, 0));
     }
     if (e.type === 'berries') { // stärkste Pokémon ohne Beere zuerst
-      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), frei = m => !m.berry || (CL.twoB(r) && !m.berry2), t = T.find(t => t.j >= 0 && frei(t.m)) || T.find(t => frei(t.m)); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
+      const T = (await sortiert(x, A.filter(l => CL.berryFree(r, l[1])))), bk = (e.berries || [])[e.sel || 0], frei = t => !CL.heldFor(r, t.j, bk), t = T.find(t => t.j >= 0 && frei(t)) || T.find(frei); if (!t || !e.berries) return { sel: '#clNo', txt: 'Lässt den Rest hängen', why: 'Auf den Beerenplätzen ist nichts mehr frei.' };
       return { sel: '[data-beer="' + t.j + '"]', txt: 'Gibt ' + name(x, t.m.id) + ' ' + CL.ITEMS[e.berries[e.sel || 0]].n, why: 'Das stärkste Pokémon mit freiem Beerenplatz.', quick: (e.given || []).some(Boolean) };
     }
     if (e.type === 'trader') {

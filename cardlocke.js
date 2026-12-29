@@ -198,7 +198,7 @@
     tourist: { n: 'Urlauberin', img: TCG + 'de/sm/sm8/189/high.webp', ...normStart, d: 'Bei jedem Event wählst du zwischen 2 Events.' },
     // Vierte Runde (29.12.2026), nach echten Karten, vom Nutzer ausgesucht
     achromas: { n: 'Achromas', img: TCG + 'de/bw/bw8/118/high.webp', ...normStart, d: 'Das Pokémon mit dem niedrigsten Level in deinem Team kämpft so stark, als hätte es das Level deines höchsten.' },
-    pepper: { n: 'Pepper', img: TCG + 'de/sv/sv01/166/high.webp', ...normStart, d: 'Jedes deiner Pokémon kann 2 Beeren tragen und kommt mit einer zufälligen Beere ins Team.' },
+    pepper: { n: 'Pepper', img: TCG + 'de/sv/sv01/166/high.webp', ...normStart, d: 'Jedes deiner Pokémon kann 2 verschiedene Beeren tragen und kommt mit einer zufälligen Beere ins Team.' },
     heiko: { n: 'Heiko', img: TCG + 'de/xy/xy6/94/high.webp', start: { flt: 'evo', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon, die sich entwickeln können.', d: 'Entwickelt sich eins deiner Pokémon, steigt es dabei um 3 Level.' }
   });
   // Freischalten pro Session (free = Liste der freigeschalteten): Christoph, Henri, Flo und Lola sind immer frei, alle anderen besiegt man als Rivalen
@@ -568,7 +568,7 @@
   const pickLevel = run => newLevel(run) + (neutral(run, 'Nlv') ? 5 : 0); // nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
   const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
-  function neuDabei(run, m, rnd = Math.random) { if (twoB(run)) putItem(m, pickItem(berryKeys(), rnd), run); else delete m.berry2; return m; }
+  function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
   function makeAnimatic(m, mv) {
     m.animatic = true; m.moves = m.moves && m.moves.length ? m.moves : [null];
@@ -1089,14 +1089,14 @@
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
-  // „Glücksspielsucht“ (Wunsch des Nutzers): ein Pokémon für immer abgeben, dafür gibt es je nach Seltenheit 1 bis 5 Spins (grau und grün 1, blau 2, gelb 3, lila 4, gold 5). So oft man will, eins muss bleiben. Item und Beere darf man behalten (erben)
+  // „Glücksspielsucht“ (Wunsch des Nutzers): ein Pokémon für immer abgeben, dafür gibt es je nach Seltenheit 1 bis 5 Spins (grau und grün 1, blau 2, gelb 3, lila 4, gold 5). Erst wenn alle Spins verbraucht sind, dann so oft man will, eins muss bleiben. Item und Beere darf man behalten (erben)
   const suchtN = c => Math.max(1, rarTier(c && (c.rarEn || c.rar || c.rarity)));
-  const suchtOk = run => { const e = run.event; return !!e && e.type === 'slot' && !e.tm && !e.ask && run.team.length + (run.bank || []).length > 1; };
+  const suchtOk = run => { const e = run.event; return !!e && e.type === 'slot' && !e.tm && !e.ask && !e.pack && (e.n || 0) >= slotN(run) && run.team.length + (run.bank || []).length > 1; };
   function slotSucht(run, idx, poolMap) {
     const e = run.event, m = suchtOk(run) ? at(run, idx) : null; if (!m) return 0;
     const n = suchtN(poolMap[m.id]); erben(run, m); dropAt(run, idx); if (!run.team.length) run.team.push(run.bank.shift());
-    if (e.card === m.id) e.card = null; if (e.spin && !e.pack) { e.g = e.spin.g; e.spin = null; } // ein gewonnenes Booster wartet weiter
-    e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; popFind(run); return n;
+    if (e.card === m.id) e.card = null; if (e.spin) { e.g = e.spin.g; e.spin = null; }
+    e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap) {
     const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2 };
@@ -1129,7 +1129,7 @@
   function slotPack(run, ranked, rnd, boost) { // gewonnenes Booster öffnen: Kartenwahl, danach geht es am Automaten weiter (nach der letzten Drehung ist das Event vorbei)
     const e = run.event; if (!e || e.type !== 'slot' || !e.pack) return false;
     const ts = packTypes(run, ranked), gold = e.pack === 'gold' || !ts.length;
-    e.pack = null; if (e.spin) e.g = e.spin.g; e.spin = null; if ((e.n || 0) >= slotN(run)) run.event = null;
+    e.pack = null; if (e.spin) e.g = e.spin.g; e.spin = null; if ((e.n || 0) >= slotN(run) && !suchtOk(run)) run.event = null; // sonst kommt danach noch „Glücksspielsucht“
     run.offer = null; run.only = gold ? 'gold' : pickOne(ts, rnd); run.box = true; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return true;
   }
   function slotSwap(run, ja) { // gewonnenes Item gegen das alte tauschen oder verfallen lassen
@@ -1148,19 +1148,23 @@
   function pickItem(keys, rnd) { const w = k => ITEMS[k].w || 1; let x = rnd() * keys.reduce((a, k) => a + w(k), 0); for (const k of keys) if ((x -= w(k)) < 0) return k; return keys[keys.length - 1]; }
   // Beeren kommen immer auf den eigenen Beerenplatz (links neben dem Item), alles andere auf den Itemplatz. Beides ersetzt nur dort das Alte
   const slotOf = k => ITEMS[k] && ITEMS[k].berry ? 'berry' : 'item';
-  // Pepper: zwei Beerenplätze (berry, berry2). berry2 ist nur belegt, wenn berry es auch ist
+  // Pepper: zwei Beerenplätze (berry, berry2). berry2 ist nur belegt, wenn berry es auch ist. Nie zweimal die gleiche Beere (Jan, 29.12.2026)
   const twoB = run => !!run && run.trainer === 'pepper', berryKeys = () => Object.keys(ITEMS).filter(k => ITEMS[k].berry);
-  const platz = (run, m, s) => s === 'item' || !twoB(run) ? s.replace('2', '') : !m.berry ? 'berry' : !m.berry2 ? 'berry2' : 'berry'; // wohin etwas Neues kommt
+  const platz = (run, m, k) => slotOf(k) === 'item' ? 'item' : !twoB(run) || !m.berry || m.berry === k ? 'berry' : !m.berry2 || m.berry2 === k ? 'berry2' : 'berry'; // wohin k kommt: Trägt es die gleiche Beere schon, auf deren Platz
   const rueck = m => { if (!m.berry && m.berry2) m.berry = m.berry2, delete m.berry2; };
-  function putItem(m, k, run) { m[platz(run, m, slotOf(k))] = k; }
+  function putItem(m, k, run) { m[platz(run, m, k)] = k; }
   // Was für das neue Item weichen müsste (null = Platz frei)
-  const heldFor = (run, idx, k) => { const m = at(run, idx), o = m && m[platz(run, m, slotOf(k))]; return o && ITEMS[o] ? o : null; };
-  const heldAt = (run, m, k) => m[platz(run, m, slotOf(k))] || null;
+  const heldFor = (run, idx, k) => { const m = at(run, idx), o = m && m[platz(run, m, k)]; return o && ITEMS[o] ? o : null; };
+  const heldAt = (run, m, k) => m[platz(run, m, k)] || null;
   // Item oder Beere (slot) an ein anderes eigenes Pokémon geben. Trägt es schon eins, tauschen beide. Nicht, solange eine Tauschfrage offen ist
   const canMove = run => !(run.event && (run.event.ask || run.event.spin && run.event.spin.ask));
+  const canGive = (run, zu, k) => { const b = at(run, zu); return !!b && !(twoB(run) && slotOf(k) === 'berry' && (b.berry === k || b.berry2 === k)); }; // Pepper: gleiche Beere schon da
+  // Platz beim Empfänger. Sind beide Beerenplätze voll, kommt die Beere zurück, die der Geber nicht selbst schon trägt
+  const zuPlatz = (run, a, b, slot) => { const p = platz(run, b, a[slot]); return p !== 'item' && b.berry && b.berry2 && b.berry === a[slot === 'berry' ? 'berry2' : 'berry'] ? 'berry2' : p; };
+  const moveAlt = (run, von, zu, slot) => { const a = at(run, von), b = at(run, zu), o = a && b && ITEMS[a[slot]] && b[zuPlatz(run, a, b, slot)]; return o && ITEMS[o] ? o : null; }; // was dafür zurückkommt
   function moveItem(run, von, zu, slot) {
-    const a = at(run, von), b = at(run, zu), k = a && a[slot]; if (!b || a === b || !ITEMS[k] || !canMove(run)) return false;
-    const zs = platz(run, b, slot), alt = b[zs]; b[zs] = k; if (alt) a[slot] = alt; else delete a[slot]; rueck(a);
+    const a = at(run, von), b = at(run, zu), k = a && a[slot]; if (!b || a === b || !ITEMS[k] || !canMove(run) || !canGive(run, zu, k)) return false;
+    const zs = zuPlatz(run, a, b, slot), alt = b[zs]; b[zs] = k; if (alt) a[slot] = alt; else delete a[slot]; rueck(a);
     if (slot === 'item') for (const q of [run.rocket, run.event]) if (q && q.loot && q.loot.kind === 'item') { if (q.loot.id === a.id && q.loot.key === k) q.loot.id = b.id; else if (q.loot.id === b.id && q.loot.key === alt) q.loot.id = a.id; } // Team Rocket will genau dieses Item
     return true;
   }
@@ -1175,7 +1179,7 @@
       if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
       if (f.spent && m.item === f.spent) m.item = null; // Fokusband, Luxusbombe: ausgelöst und damit weg
       const L = [f.berry, f.berry2].filter(Boolean), da = [...L], weg = [m.berry, m.berry2].filter(k => { const i = da.indexOf(k); if (i >= 0) da.splice(i, 1); return k && i < 0; }); // weg: gegessen
-      for (const k of weg) if (L.length < (twoB(run) ? 2 : 1) && neutral(run, 'Nbe') && rnd() < 0.5) { L.push(k); if (!neu.includes(m.id)) neu.push(m.id); }
+      for (const k of weg) if (L.length < (twoB(run) ? 2 : 1) && !L.includes(k) && neutral(run, 'Nbe') && rnd() < 0.5) { L.push(k); if (!neu.includes(m.id)) neu.push(m.id); }
       delete m.berry; delete m.berry2; if (L[0]) m.berry = L[0]; if (L[1] && twoB(run)) m.berry2 = L[1];
     }
     fixBerries(run); return neu;
@@ -1576,7 +1580,7 @@
     BOOSTS, hasBoost, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;

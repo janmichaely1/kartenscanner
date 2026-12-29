@@ -591,8 +591,8 @@
     roll(M) { let x = this.sim.rnd() * Object.values(M).reduce((a, w) => a + w, 0); for (const k in M) if ((x -= M[k]) < 0) return k; return 'berry'; }
     drop(k, x, y) { const t = this.sim.t; if (LOOT_MIX[k]) { if (this.carry()) k = this.roll(LOOT_MIX[k]); else if (k === 'mix') k = LOOT_OLD[Math.floor(this.sim.rnd() * 4)]; } [x, y] = this.sim.clampXY(x, y, 0.95); this.picks.push({ k, x, y, t0: t, until: t + (BERRY_COL[k] ? 25 : 14) }); }
     // Beerenplatz voll: die nächste wird sofort gegessen, auch ohne Nutzen. Gezielt hinlaufen lohnt dann nur, wenn sie gerade etwas bringt
-    wants(f, k) { if (!BERRY_COL[k] || !this.full(f)) return true; return k === 'berry' || k === 'sitrus' ? f.hp < f.maxHp * 0.9 : k === 'lum' ? this.sim.ill(f) : true; }
-    full(f) { return !!f.berry && (!f.twoB || !!f.berry2); } // twoB: Trainer Pepper, zwei Beerenplätze
+    wants(f, k) { if (!BERRY_COL[k] || !this.full(f, k)) return true; return k === 'berry' || k === 'sitrus' ? f.hp < f.maxHp * 0.9 : k === 'lum' ? this.sim.ill(f) : true; }
+    full(f, k) { return !!f.berry && (!f.twoB || !!f.berry2 || f.berry === k); } // twoB: Trainer Pepper, zwei Beerenplätze, nie zweimal die gleiche Beere
     ghost(x, y, a) { const t = this.sim.t; this.ghosts.push({ x, y, a: a || null, t0: t, until: t + 7 }); this.ev('ghost', { x, y }); }
 
     // ---- Ereignisse ----
@@ -768,7 +768,7 @@
         if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
-    take(f, k) { const t = this.sim.t; if (BERRY_COL[k] && this.full(f)) { (f.snack = f.snack || []).push(k); this.sim.eat(f, k); return; } this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f[f.berry ? 'berry2' : 'berry'] = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
+    take(f, k) { const t = this.sim.t; if (BERRY_COL[k] && this.full(f, k)) { (f.snack = f.snack || []).push(k); this.sim.eat(f, k); return; } this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f[f.berry ? 'berry2' : 'berry'] = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
     fallIn(f) { const S = this.sim, t = S.t, [x, y] = S.randomSpot(24); f.kb = null; f.dash = null; f.hole = { t0: t, t1: t + 0.9, x0: f.x, y0: f.y, x, y }; f.liftUntil = Math.max(f.liftUntil || 0, t + 0.9); this.stun(f, 1.3); this.ev('fallin', { x: f.x, y: f.y }); }
     // Umgebung schiebt: nie über den Rand, nie durch Mauern
     shift(f, dx, dy) { const S = this.sim, [ox, oy] = [f.x, f.y]; f.x += dx; f.y += dy; S.clamp(f); this.walls(f, ox, oy); }
@@ -838,7 +838,7 @@
       }
       const low = f.hp < f.maxHp * 0.6;
       let g = null; const S = this.sim, wide1 = low && S.teams && f.style === 'gather' && !(f.gatherNo > t); // Sammler: bei wenig KP zählt die ganze Arena
-      let gd = wide1 ? 400 : low ? 70 : 34; for (const p of this.picks) { if (!this.wants(f, p.k)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] && !this.full(f) ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
+      let gd = wide1 ? 400 : low ? 70 : 34; for (const p of this.picks) { if (!this.wants(f, p.k)) continue; const d = Math.hypot(p.x - f.x, p.y - f.y) * (BERRY_COL[p.k] && !this.full(f, p.k) ? (low ? 0.65 : 0.32) : 1); if (d < gd) { gd = d; g = p; } }
       for (const w of this.wisps) { const p = wispAt(w, t), d = Math.hypot(p.x - f.x, p.y - f.y); if (d < Math.min(gd, 40)) { gd = d; g = p; } }
       if (!g && low) for (const m of this.moon) if (m.st === 'open' && m.until > t + 1) { const d = Math.hypot(m.x - f.x, m.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = m; }
       if (!g && low) for (const h of this.haz) if (h.k === 'spring') { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < (wide1 ? 400 : 80) && d > 8) g = h; }
