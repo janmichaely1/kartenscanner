@@ -236,6 +236,39 @@
       ev: ['siege', 'farrows', 'ram'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Wehrgang mit Treppen, Pechkessel, Brunnen, Schmiede, Belagerung',
       feat: ['Rings um den Hof läuft ein Wehrgang. Hinauf geht es über drei Treppen, hinten, links und rechts. Fernkämpfer starten oben, Nahkämpfer im Hof.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger. Wer hinuntergestoßen wird, nimmt Schaden und ist kurz betäubt. Nach außen halten die Zinnen.', 'Zerbricht ein Pechkessel, läuft Pech in den Hof und bremst. Feuer zündet es an.', 'Burgfahne: Wer 3 Sekunden allein dort steht, bekommt mit seinem Team einen Schild.', 'Brunnen: Wasser füllt ihn, dann heilt er. Finsternis vergiftet ihn, Elektro setzt ihn unter Strom.', 'Amboss: Attacken oder Pokémon mit Feuer oder Metall lassen ihn 8 Sekunden glühen. Wer dann daneben steht, macht 20 % mehr Schaden.', 'Alarmglocke: Wer sie trifft, ruft die Bogenschützen der Burg auf seine Gegner.', 'Ritterstatuen kippen um und treffen alle darunter. Sperren aus Pfählen halten Geschosse auf.', 'Wer auf die Winde tritt, lässt für 7 Sekunden das Fallgitter an der hinteren Treppe herunter.', 'Rüstkammer (vergittert, goldenes Schloss): Kampf, Metall, Feuer und Farblos brechen sie auf, darin liegt ein Schatz. Beeren stecken auch in Kisten, Truhe, Krügen, Marktstand und Waffenständer.', 'Belagerung: Katapultsteine, Brandpfeile (zünden Heu, Holz und Pech an) und ein Rammbock am Burgtor: Er wirft alle auf der vorderen Mauer um, beim dritten Stoß fliegen Splitter in den Hof.'] }
   };
+  // Stadion der Top 4 (Wunsch von Jan): nur für Kämpfe gegen die Top 4, darum nicht aufzählbar: nie ausgelost, nicht im Wegekreuz, nicht im Free for all. Grafik: arena-stadion.js
+  // Je Mitglied ein eigener Boden: id = 'stadion-' + Schlüssel aus TOP4 (liga.js). deko = was an den vier Punkten steht, punktgespiegelt um (108, 212). Kein Wetter, keine Ereignisse
+  // Was passiert, sobald alle vier Gegenstände zerstört sind (Ideen von Jan): [Titel, Erklärung]. Wen es trifft, steht in der Erklärung.
+  const FINALE = {
+    bruno: ['RING FREI!', 'Ein Boxring erscheint und schleudert alle Pokémon hinein. Wer gegen die Seile geschleudert wird, prallt ab und verliert 6 % KP'],
+    herbaro: ['DER BODEN ERBLÜHT!', 'Der Boden glüht grün und heilt Herbaros Pokémon jede Sekunde um 1 %'], teresa: ['SANDSTURM AM BODEN!', 'Sand fegt über den Boden, alle Pokémon verlieren jede Sekunde 3 % KP (nicht Kampf und Metall)'],
+    ignaz: ['DIE RISSE GLÜHEN!', 'Die Risse im Boden glühen, deine Pokémon verlieren jede Sekunde 1 % KP (nicht Feuer)'], lucian: ['DER BODEN SCHWEBT!', 'Bodenstücke schweben und heben deine Pokémon kurz in die Luft'],
+    narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben Finsternis-Pokémon 20 % Ausweichchance'],
+    poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
+    kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe']
+  };
+  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15;
+  const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
+  const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
+  const STADION = {
+    herbaro: ['Wiesenstadion', '🌳', 'Bäume', 'Grüne Wiese. Die vier Bäume kippen um und treffen alle darunter, Feuer zündet sie an.'], teresa: ['Wüstenstadion', '🏜️', 'Sandsteinsäulen', 'Festgetretener Sand mit Säulen aus Sandstein.'],
+    ignaz: ['Vulkanstadion', '🔥', 'Feuerschalen', 'Schwarzer Lavaboden mit glühenden Rissen und vier Feuerschalen.'], lucian: ['Psychostadion', '🔮', 'Kristalle', 'Große violette Steinplatten mit schwebenden Kristallen.'],
+    bruno: ['Dojostadion', '🥊', 'Trainingspfähle', 'Holzboden wie im Dojo mit vier Trainingspfählen.'], narcisse: ['Wasserstadion', '🌊', 'Korallen', 'Flaches Wasser mit Sandufer, dazu vier Korallenfelsen.'],
+    melanie: ['Nachtstadion', '🌙', 'Obelisken', 'Dunkler Boden im Mondlicht mit vier schwarzen Obelisken.'], poppy: ['Stahlstadion', '⚙️', 'Stahlpfeiler', 'Gebürsteter Stahl mit vier Stahlpfeilern.'],
+    levy: ['Drachenstadion', '🐉', 'Drachenhörner', 'Steinschuppen mit Goldrand und vier Paar Drachenhörnern.'], tara: ['Feenstadion', '🧚', 'Riesenpilze', 'Rosa Blütenwiese mit vier Gruppen von Riesenpilzen.'],
+    kahili: ['Gipfelstadion', '🪶', 'Marmorsäulen', 'Felsplateau hoch in den Bergen mit vier Marmorsäulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.']
+  };
+  for (const k in STADION) { const [n, em, was, boden] = STADION[k], baum = k === 'herbaro', fin = FINALE[k];
+    Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
+      obst: [[32, 158], [184, 158], [32, 266], [184, 266]].map(([x, y], v) => o(x, y, 7, baum ? 'sbaum' : 'sdeko', 25, { fix: true, v, ...(baum ? { topple: true } : {}) })),
+      tags: 'Stadion der Top 4', feat: ['Das Stadion der Top 4. Hier kämpfst du nur gegen sie.', boden, was + ' lassen sich zerstören und stehen im nächsten Kampf wieder.', ...(fin ? ['Sind alle vier zerstört: ' + fin[1] + '.'] : [])] } }); }
+  // Wo die vier Gegenstände im Stadion stehen (Wunsch von Jan): jedes Mal woanders, aber immer als Quadrat oder Raute und nicht weit auseinander. Dieselbe Zahl = dieselben Plätze, damit sie vor und im Kampf gleich stehen
+  function aufstellung(zahl) {
+    let q = (zahl >>> 0) || 1; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const mx = 108 + (r() - 0.5) * 56, my = 212 + (r() - 0.5) * 60, n = v => Math.round(v * 10) / 10;
+    if (r() < 0.5) { const a = 34 + r() * 12, b = a * 0.9; return [[-a, -b], [a, -b], [-a, b], [a, b]].map(([x, y]) => [n(mx + x), n(my + y)]); } // Quadrat
+    const a = 48 + r() * 14, b = 46 + r() * 12; return [[0, -b], [a, 0], [-a, 0], [0, b]].map(([x, y]) => [n(mx + x), n(my + y)]); // Raute
+  }
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
@@ -243,7 +276,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -601,6 +634,7 @@
     obstMul(o, k) { return o.only && k && !o.only.includes(k) ? 0.12 : EIS.has(o.kind) ? (k === 'fire' ? 1.8 : k === 'ice' ? 0.5 : 1) : 1; } // Eis: Feuer schmilzt es, Eis schadet ihm kaum
     broken(o, a, k0) {
       const t = this.sim.t, rnd = this.sim.rnd;
+      if (this.A.stadion && !this.fin && FINALE[this.A.stadion] && !this.sim.rocks.some(q => q.fix && q.hp > 0)) this.finale(this.A.stadion);
       if (o.boom) {
         const k = o.boom, sp = k === 'spore', r = o.br || (o.small ? 20 : sp ? 28 : 32), pct = sp ? 0.05 : o.small ? 0.05 : 0.09; this.ev(sp ? 'puff' : 'boom', { x: o.x, y: o.y, r, k });
         for (const f of this.near(o.x, o.y, r)) { this.hurt(f, pct, sp ? 'spore' : 'blast', a); this.push(f, o.x, o.y, o.small ? 8 : 16, a); if (!f.alive) continue; if (sp) f.st.conf = true; else if (k === 'fire') f.st.burn = { until: t + 3.2, src: a || null }; else if (k === 'ice') f.st.root = Math.max(f.st.root || 0, t + 1); else this.sim.paralyze(f, 2); }
@@ -624,6 +658,29 @@
         const [sx, sy] = this.sim.clampXY(o.x, o.y + 6, 0.93); this.ev('reveal', { x: o.x, y: o.y, s: o.secret, kind: o.kind });
         if (o.secret === 'spring') this.haz.push({ k: 'spring', x: sx, y: sy, rx: 20, ry: 12, dps: 0, st: 'norm', base: 'norm', until: 0, cd: 0, die: t + 14, off: true });
         else { this.drop('heal', sx - 10, sy + 4); this.drop('power', sx + 10, sy + 4); this.drop('shield', sx, sy + 12); }
+      }
+    }
+    // Stadion der Top 4: alle vier Gegenstände sind zerstört. L = Strudel, Nebel, Wirbelwinde oder schwebende Stücke
+    finale(k) {
+      const S = this.sim, t = S.t, L = [], w0 = S.rnd() * 6.28, platz = (n, r) => { for (let i = 0; i < n; i++) { const a = w0 + (S.rnd() - 0.5) * 2.4 / n + i * 6.28 / n; L.push({ x: 108 + Math.cos(a) * r, y: 212 + Math.sin(a) * r * 0.95, a: S.rnd() * 6.28, dir: S.rnd() < 0.5 ? -1 : 1, i }); } };
+      this.fin = { k, t0: t, next: t + 1, L, n: S.t }; if (k === 'narcisse') platz(3, 62); else if (k === 'tara') platz(3, 56); else if (k === 'kahili') platz(3, 88); else if (k === 'lucian') platz(6, 64);
+      this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
+    }
+    finStep(t, dt, al) {
+      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (t < F.t0 + 1) return;
+      const takt = F.next <= t; if (takt) F.next = t + 1;
+      if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
+      else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
+      else if (k === 'levy') { if (takt) { F.next = t + 2; const [x, y] = S.randomSpot(8); this.warn(x, y, KOMET_R, 1, 'komet', H => { for (const f of H) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); } }); } }
+      else if (k === 'ignaz') { if (takt) for (const f of L) if (!typ(f, 'fire') && !luft(f)) this.hurt(f, 0.01, 'lava'); }
+      else if (k === 'poppy') { for (const f of al) if (f.alive && !luft(f) && !fest(f)) this.shift(f, bahn(f.y) * BAHN_V * dt, 0); }
+      else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }
+      else for (const q of F.L) {
+        if (k === 'kahili') { let b = null, bd = 1e9; for (const f of L) { const d = ell(f.x, f.y, q.x, q.y) + (q.last === f && q.cd > t ? 200 : 0) + F.L.filter(p => p !== q && p.z === f).length * 45; if (d < bd) { bd = d; b = f; } } q.z = b; if (!b) continue; const d = Math.hypot(b.x - q.x, b.y - q.y) || 1; if (!(q.cd > t && q.last === b)) { q.x += (b.x - q.x) / d * 9 * dt; q.y += (b.y - q.y) / d * 9 * dt; }
+          for (const f of L) if (f.alive && !(f.windT2 > t) && !luft(f) && ell(f.x, f.y, q.x, q.y) < WIND_R) { f.windT2 = t + 3.5; q.last = f; q.cd = t + 2.5; this.ev('whirl', { x: f.x, y: f.y }); this.hurt(f, 0.04, 'crash'); if (f.alive && !fest(f)) S.float(f, 0.8, true); } continue; }
+        q.a += dt * 0.35 * q.dir; const v = k === 'tara' ? 9 : 5; q.x += Math.cos(q.a) * v * dt; q.y += Math.sin(q.a) * v * dt; if (Math.abs(q.x - 108) > 74) { q.x = 108 + Math.sign(q.x - 108) * 74; q.a = Math.PI - q.a; } if (Math.abs(q.y - 212) > 92) { q.y = 212 + Math.sign(q.y - 212) * 92; q.a = -q.a; }
+        if (k === 'tara') { if (takt) for (const f of al) if (f.alive && !typ(f, 'psychic') && !typ(f, 'fairy') && !f.st.conf && !(f.nebT > t) && !S.magOn(f) && ell(f.x, f.y, q.x, q.y) < NEBEL_R) { f.nebT = t + 3; f.st.conf = true; } }
+        else for (const f of al) { if (!f.alive || typ(f, 'water') || luft(f)) continue; const d = ell(f.x, f.y, q.x, q.y); if (d > STRUDEL_R) continue; if (d > 3 && !fest(f)) { const u = 15 * (1 - d / STRUDEL_R * 0.5) * dt / d; this.shift(f, (q.x - f.x) * u - (q.y - f.y) * u * 0.7, (q.y - f.y) * u + (q.x - f.x) * u * 0.5); } if (takt && d < STRUDEL_R * 0.7) this.hurt(f, 0.02, 'lake'); }
       }
     }
     // Cardlocke: eine Beere zum Mitnehmen (Mischung je Arena); Free for all: Beere, die sofort heilt
@@ -724,6 +781,7 @@
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
       if (this.twist) this.twistStep(t, al);
+      if (this.fin) this.finStep(t, dt, al); else if (A.stadion && FINALE[A.stadion] && !((this.reibT || 0) > t)) { this.reibT = t + 0.5; for (const o of [...S.rocks]) if (o.fix && o.hp > 0) for (const f of al) if (o.hp > 0 && f.hitT > t - 0.5 && ell(f.x, f.y, o.x, o.y) < 40) S.hitObst(o, 9, null, null); } // wird direkt daneben gekämpft, gehen die Gegenstände schnell kaputt (Wunsch von Jan)
       if (this.drake && al.length) this.drakeStep(this.drake, t); if (this.petal && this.petal.until <= t) this.petal = null;
       if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al); if (A.tief) this.garten(t, al); if (this.seile.length) this.seilStep(t);
       // Flächen: Zustände laufen ab, Strom und kaltes Wasser wirken
@@ -858,6 +916,7 @@
     reach(f, b) { if (this.solid.length && !f.shut && !clearLine(this.solid, f.x, f.y, b.x, b.y, -1)) return false; /* feste Mauer: auch Fernkämpfer brauchen freie Sicht */ if (this.maze) return f.trig > 60 || (this.A.levels && !lineWalk(this.A, f.x, f.y, b.x, b.y) ? false : f.shut) || (!this.A.levels || lineWalk(this.A, f.x, f.y, b.x, b.y)) && clearLine(this.sim.rocks, f.x, f.y, b.x, b.y, -3); return !this.A.levels || f.trig > 60 || lineWalk(this.A, f.x, f.y, b.x, b.y); }
     night(f) { return this.wx && this.wx.k === 'dark' && typ(f, 'dark') ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
     rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
+    imDunkeln(f) { return !!this.fin && this.fin.k === 'melanie' && typ(f, 'dark') && this.sim.t > this.fin.t0 + 1 && !imMond(f.x, f.y, this.sim.t); } // Melanies Finsternis: 20 % Ausweichchance
     speed(f) { const W = this.wx && WEATHER[this.wx.k]; return (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4) && !(this.maze && this.sim.rocks.some(o => ell(x, y, o.x, o.y) < o.r + 9)); }
@@ -872,6 +931,7 @@
       for (const c of this.clouds) out(c.x, c.y, c.r + 5, c.r * 0.75 + 4, 0.9);
       for (const o of this.sim.rocks) if (o.burn) out(o.x, o.y, o.r + 16, o.r + 12, 1.1);
       if (this.twist) { const w = this.twist; for (const d of [0, 0.35, 0.7]) { const p = twistAt(this.A, w, t + d); if (t > w.t0 + 0.4) out(p.x, p.y, TW_R + 10, (TW_R + 10) * 0.8, 1.5); } } // Windhose: ihr und der Stelle davor ausweichen
+      if (this.fin) for (const q of this.fin.L) { const k = this.fin.k; if (k === 'narcisse' ? !typ(f, 'water') : k === 'tara' ? !typ(f, 'psychic') && !typ(f, 'fairy') : k !== 'antonia' && f.team === 'p' && k !== 'lucian') { const r = (k === 'narcisse' ? STRUDEL_R : k === 'tara' ? NEBEL_R * 0.8 : WIND_R) + 6; out(q.x, q.y, r, r * 0.78, 0.8); } } // Stadion: Strudel, Nebel und Wirbelwinde halb ausweichen
       if (this.A.geys) for (const g of this.A.geys) if (geyAt(g, t).st === 'warn') out(g.x, g.y, g.r + 6, g.r * 0.75 + 5, 1.5);
       const woge = this.surf || this.wave, wd = this.surf ? 1 : this.wave && this.wave.dir; // vor Kältewelle und Brandung hinter die nächste Deckung
       if (woge && !typ(f, this.surf ? 'water' : 'ice') && !woge.hit.has(f) && !(this.surf ? t > woge.t0 + SURF_WARN + SURF_RUN || f.x > SURF_X || this.drySpot(f) : this.sheltered(f, wd))) {
@@ -907,7 +967,24 @@
     // nach dem Laufen: Mauern und Treppenseiten sind zu, sonst an der Kante entlanggleiten
     walls(f, ox, oy) { const A = this.A; if (!A.levels || f.track > this.sim.t || canStep(A, ox, oy, f.x, f.y)) return; const { x, y } = f; if (canStep(A, ox, oy, x, oy)) f.y = oy; else if (canStep(A, ox, oy, ox, y)) f.x = ox; else { f.x = ox; f.y = oy; } }
     // Rückstoß: von oben nach unten fällt man, von unten prallt man ab
+    // Brunos Boxring (Wunsch von Jan): alle fliegen im hohen Bogen hinein, sobald er erscheint, und keiner kommt mehr hinaus. Die Aufstellung bleibt, nur enger. Wer gräbt, fliegt oder eingewechselt wird, kommt nach
+    inRing(F, t, al) {
+      const X = RING_X - 3, Y = RING_Y - 3; for (const f of al) {
+        if (!f.alive || t - f.enterT < 0.5 || f.hole || f.sh || f.hop || f.flyUntil > t || (!f.imRing && (f.liftUntil > t || f.floatUntil > t || f.holdUntil > t))) continue;
+        const u = Math.max(-X, Math.min(X, f.x - 108)), v = Math.max(-Y, Math.min(Y, f.y - 212)), weg = Math.hypot(f.x - 108 - u, f.y - 212 - v); if (!weg) { f.imRing = true; continue; }
+        if (f.imRing && (weg < 14 || (f.dash && f.dash.until > t) || f.liftUntil > t || f.floatUntil > t || f.holdUntil > t)) { f.x = 108 + u; f.y = 212 + v; continue; }
+        const x = 108 + Math.max(-1, Math.min(1, (f.x - 108) / 100)) * (RING_X - 16), y = 212 + Math.max(-1, Math.min(1, (f.y - 212) / 120)) * (RING_Y - 14);
+        f.kb = null; f.dash = null; f.hop = { t0: t, t1: t + HOP, x0: f.x, y0: f.y, x, y }; f.flyUntil = Math.max(f.flyUntil || 0, t + HOP); f.busyUntil = Math.max(f.busyUntil || 0, t + HOP); this.ev('wurf', { x: f.x, y: f.y });
+      }
+    }
+    // Brunos Boxring: Rückstoß über die Seile prallt zurück
+    ringSeil(f, ox, oy) {
+      const t = this.sim.t, kb = f.kb, drin = (x, y) => Math.abs(x - 108) < RING_X && Math.abs(y - 212) < RING_Y; if (!kb || t < this.fin.t0 + 1 || drin(ox, oy) === drin(f.x, f.y)) return;
+      const quer = (Math.abs(ox - 108) < RING_X) !== (Math.abs(f.x - 108) < RING_X), s = quer ? Math.sign(f.x - 108) : Math.sign(f.y - 212); this.ev('seil', { x: quer ? 108 + s * RING_X : f.x, y: quer ? f.y : 212 + s * RING_Y, quer, s, dir: Math.sign(quer ? kb.vx : kb.vy) });
+      f.x = ox; f.y = oy; f.kb = { vx: quer ? -kb.vx : kb.vx, vy: quer ? kb.vy : -kb.vy, until: Math.max(kb.until, t + 0.2), src: kb.src }; f.seilT = t; if (!(f.seilWeh > t)) { f.seilWeh = t + 1; this.hurt(f, 0.06, 'crash', kb.src); }
+    }
     kbWalls(f, ox, oy) {
+      if (this.fin && this.fin.k === 'bruno') return this.ringSeil(f, ox, oy);
       const A = this.A, t = this.sim.t; if (A.strom) return this.kante(f, ox, oy); if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;
       const a = cellAt(A, ox, oy), b = cellAt(A, f.x, f.y), za = Math.ceil(a.z), zb = Math.floor(b.z);
       if (zb < za && !a.w) { if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
@@ -926,6 +1003,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STROM, imStrom, SEIL_HP, SEIL_BRAND };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

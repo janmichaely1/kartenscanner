@@ -1,6 +1,6 @@
 // Altersbonus: je Jahr seit dem Erscheinen des Sets +1 % KP und Schaden, direkt auf die Werte der Karte (battle.js: effHp, effDmg).
 // Gezählt wird nach Kalenderjahr (2026: Set von 2000 = +26 %), an Neujahr steigt also alles um 1 %.
-// Karten vor 2010 bekommen vorher noch feste Punkte auf KP und Schaden (plus), der Prozentbonus rechnet darauf. Im Spiel steht das absichtlich nirgends (v688, Wunsch des Nutzers).
+// Karten vor 2010 bekommen vorher noch feste Punkte auf KP und Schaden (plus), der Prozentbonus rechnet darauf. Im Spiel steht das absichtlich nirgends (v698, Wunsch des Nutzers).
 (function (root) {
   // Erscheinungsjahr → Set-IDs (TCGdex, releaseDate). Promos zählen ab dem Start ihrer Reihe. Neue Sets hier nachtragen, ohne Eintrag gibt es keinen Bonus.
   const JAHRE = {

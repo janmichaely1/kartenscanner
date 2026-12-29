@@ -1,4 +1,4 @@
-// Prüft die festen Zusatzpunkte für Karten vor 2010 (v688): node tools/alter-pruefen.js
+// Prüft die festen Zusatzpunkte für Karten vor 2010 (v698): node tools/alter-pruefen.js
 const A = require('../alter.js'), B = require('../battle.js');
 let n = 0, bad = 0; const ok = (x, t) => { n++; if (!x) { bad++; console.log('FEHLER ' + t); } }, nah = (a, b) => Math.abs(a - b) < 1e-9;
 const K = (id, o = {}) => ({ id, name: 'Test', en: 'Test', type: 'Fire', hp: 100, dmg: 60, rar: 'Common', ...o });
