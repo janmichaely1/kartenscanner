@@ -260,6 +260,16 @@
 #halle .hName .pri,#halleInfo button{border-radius:0;padding:0 16px;font:800 15px/1 var(--cin);color:#2c1a03;background:linear-gradient(#ffeaa8,#e8b648 48%,#ad7621);border:1px solid #4a3008;box-shadow:inset 0 1px 0 #fff8d8,0 3px 10px #0008}
 @media (max-width:374px){#halle .tabs button{font-size:12.500px}.haSo b{font-size:13px}#haPod>:nth-child(1) .haSo b{font-size:15px}#haPod{margin-top:46px}}
 #haPod .haSo b.lang{font-size:12px;hyphens:auto}#haPod>:nth-child(1) .haSo b.lang{font-size:14px}@media (max-width:374px){#haPod>:not(:nth-child(1)) .haSo b.lang{font-size:10.500px}}
+/* Laufende Runs: Treppe statt Podest, gleich hoch, damit die Reiter darunter nicht springen. halle.js malt die Treppe und stellt die Knöpfe neben ihre Stufe */
+#haWeg{position:relative;height:278px}#haWeg[hidden],#haPod[hidden]{display:none}@media (max-width:374px){#haWeg{height:290px}}
+#haWeg>button{position:absolute;display:flex;flex-direction:row-reverse;align-items:center;gap:8px;width:min(136px,50vw - 69px);height:66px;min-height:0;padding:0;text-align:right;border-radius:0;background:none}
+#haWeg>.re{flex-direction:row;text-align:left}
+#haWeg .haB{flex:none;width:44px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 2px #8b9096,0 4px 10px #000a}#haWeg [aria-pressed=true] .haB{box-shadow:0 0 0 2.500px #ffd65c,0 0 16px #ffc83cb0,0 4px 10px #000a}
+#haWeg .haB :is(img,.back){display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border:0;border-radius:0}#haWeg .haB .back{background:linear-gradient(135deg,#2c2750,#14102a)}
+#haWeg .haT{white-space:nowrap;min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.15;color:#f5ecd6;text-shadow:0 1px 2px #000,0 0 5px #0a0620,0 0 9px #0a0620}
+#haWeg .haT b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 14.500px/1.2 var(--cin)}#haWeg .haT span{font-size:14px;font-weight:700;color:#ffe08a}#haWeg .haT small{font-size:12px;font-weight:600;color:#ece6ff}
+@media (max-width:374px){#haWeg>button{gap:6px}#haWeg .haB{width:38px}#haWeg .haT b{font-size:13px}#haWeg .haT span{font-size:13px}#haWeg .haT small{font-size:11.500px}}
+#halle .hRun.lauf .hTop{padding-left:14px}
 @media (prefers-reduced-motion:reduce){#halle *,#halle *::after{animation:none!important;transition:none!important}}
 
 /* ---------- Orden ---------- */
