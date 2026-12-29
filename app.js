@@ -28,9 +28,26 @@ let db = { sessions: [] };
 try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch (e) { }
 if (!Array.isArray(db.sessions)) db.sessions = [];
 // Spielstand sichern. Ist der Speicher voll, weicht der Kartenspeicher (.pool): Der lässt sich neu laden, ein Run nicht. Geht es auch dann nicht, steht das groß auf dem Bildschirm
+// Zwei offene Tabs: Jeder hält den ganzen Spielstand im Speicher. Damit ein alter Tab keinen neueren Stand überschreibt, bekommt jedes Speichern eine Nummer. Steht dort eine fremde, war ein anderer Tab schneller: Dieser hier speichert nicht mehr und muss neu laden
+const NR_KEY = KEY + '.nr', nrLesen = () => { try { return localStorage.getItem(NR_KEY); } catch (e) { return standNr; } };
+let standNr = null, tabAlt = false; standNr = nrLesen();
+function tabVeraltet() {
+  if (!tabAlt && nrLesen() !== standNr) {
+    tabAlt = true; const b = document.createElement('div'); b.id = 'tabAlt'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Spielstand in einem anderen Tab');
+    b.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-content:center;gap:16px;padding:24px;background:rgba(8,6,16,.94);color:#fff;font:600 17px/1.45 system-ui,sans-serif;text-align:center';
+    b.innerHTML = '<p style="margin:0;max-width:32ch">Du hast in einem anderen Tab weitergespielt. Lade diesen Tab neu, dann siehst du den neuesten Stand.</p><button type="button" class="pri">Neu laden</button>';
+    b.querySelector('button').onclick = () => location.reload(); (document.fullscreenElement || document.body).append(b); window.KI?.ende();
+  }
+  return tabAlt;
+}
+const standNeu = () => { try { standNr = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem(NR_KEY, standNr); } catch (e) { standNr = nrLesen(); } };
+addEventListener('storage', e => { if (e.key === NR_KEY) tabVeraltet(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tabVeraltet(); });
+addEventListener('pageshow', () => tabVeraltet());
 function save() {
-  let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
-  try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
+  if (tabVeraltet()) return;
+  let t = ''; try { t = JSON.stringify(db); localStorage.setItem(KEY, t); standNeu(); return saveWarnung(false); } catch (e) { console.warn('Speichern ging nicht', e); }
+  try { localStorage.removeItem(KEY + '.pool'); localStorage.setItem(KEY, t); standNeu(); saveWarnung(false); setTimeout(savePool, 0); } catch (e) { saveWarnung(true); }
 }
 function saveWarnung(an) {
   let b = $('saveWarn'); if (!an) return b?.remove(); if (b) return;
@@ -98,11 +115,12 @@ function dropScan(id) {
 }
 // Ganzes Set auf einmal: alle Scans tragen dieselbe Kennung `bulk`, damit Rückgängig sie zusammen entfernt
 function pushBulk(scans) {
+  if (tabVeraltet()) return false;
   const s = cur, vorher = s.scans.length, neu = scans.map(x => x.cardId).filter(id => !s.cards[id].full && !s.scans.some(y => y.cardId === id));
   if (isShared(s)) for (const x of scans) x.player = s.shared.me;
   s.scans.push(...scans);
   try { // Speicher des Browsers ist begrenzt: vorher prüfen, ob auch die Kartenwerte (etwa 900 Zeichen je Karte) noch passen
-    localStorage.setItem(KEY + '.probe', 'x'.repeat(neu.length * 900)); localStorage.setItem(KEY, JSON.stringify(db));
+    localStorage.setItem(KEY + '.probe', 'x'.repeat(neu.length * 900)); localStorage.setItem(KEY, JSON.stringify(db)); standNeu();
   } catch (e) {
     s.scans.length = vorher; for (const id of neu) delete s.cards[id];
     try { localStorage.removeItem(KEY + '.probe'); } catch (e2) { } save(); return false;
@@ -3786,7 +3804,7 @@ function halleHoch(ms) {
   clearTimeout(halleTimer); halleWann = wann; halleTimer = setTimeout(halleSenden, ms);
 }
 async function halleSenden() {
-  halleWann = Infinity; if (halleLauf) { halleNoch = true; return; }
+  halleWann = Infinity; if (tabVeraltet()) return; if (halleLauf) { halleNoch = true; return; }
   halleLauf = true; halleNoch = false;
   try {
     for (const e of (db.halle || []).filter(e => e.neu && e.name)) {
