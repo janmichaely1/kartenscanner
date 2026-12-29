@@ -14,10 +14,28 @@ const neu = (id, o) => new B.Sim(karten(), Math.random, { arena: id, ...o });
     p.hp = k === 'berry' || k === 'sitrus' ? Math.round(p.maxHp * 0.4) : p.maxHp; const hp = p.hp; p.st.haste = p.st.shield = 0; p.st.power = null; p.st.para = k === 'lum' ? t + 5 : 0;
     s.env.take(p, k);
     if (p.berry !== 'salac') f(k + ': getragene Beere ist weg'); if (p.ate !== 1 || p.snack.join() !== k) f(k + ': nicht sofort gegessen');
-    const ok = { berry: () => p.hp > hp, sitrus: () => p.hp > hp, lum: () => !(p.st.para > t), ganlon: () => p.st.shield > t, liechi: () => p.st.power.mul === 1.3, salac: () => p.st.haste > t, lansat: () => p.vtN === 3, leppa: () => p.moves.every(m => !(m.next < Infinity) || m.next <= t) }[k]();
+    const ok = { berry: () => p.hp > hp, sitrus: () => p.hp > hp, lum: () => !(p.st.para > t), ganlon: () => p.st.shield > t, liechi: () => p.st.power.mul === 1.5, salac: () => p.st.haste > t, lansat: () => p.vtN === 3, leppa: () => p.moves.every(m => !(m.next < Infinity) || m.next <= t) }[k]();
     if (!ok) f(k + ': wirkt nicht');
     p.hp = p.maxHp; s.env.take(p, 'berry'); if (p.ate !== 2 || p.berry !== 'salac') f('ohne Nutzen: nicht gegessen'); // volle KP
   }
+}
+{ // Werte der Beeren (v627): Schwelle, Heilung, Schild, Schaden
+  for (const [k, ab, heilt] of [['berry', 0.3, 0.2], ['sitrus', 0.4, 0.3]]) {
+    const s = neu('classic', { teams: true }), p = s.alive()[0]; p.item = null; p.maxHp = 1000; p.berry = k;
+    p.hp = ab * 1000; s.nibble(p); if (p.berry !== k || p.hp !== ab * 1000) f(k + ': wirkt schon bei ' + ab * 100 + ' % KP');
+    p.hp = ab * 1000 - 1; s.nibble(p); if (p.berry || p.hp !== ab * 1000 - 1 + heilt * 1000) f(k + ': heilt falsch, KP ' + p.hp);
+    if (!B.ITEMS[k].d.startsWith('Unter ' + ab * 100 + ' % KP: heilt ' + heilt * 100 + ' %')) f(k + ': Beschreibung passt nicht');
+  }
+  const DEF = { n: 'Test', k: 'normal', arch: 'proj', tier: 1, mult: 1 };
+  const schaden = (vor, nach = 0) => { // Schaden eines Treffers, nach Sekunden seit dem Essen, im Verhältnis zu ohne Beere
+    const mess = mit => { let sum = 0; for (let i = 0; i < 300; i++) { const s = new B.Sim([0, 1].map(j => ({ id: 'x' + j, name: 'X', type: 'Colorless', hp: 100, dmg: 50, team: j ? 'e' : 'p' })), Math.random, { arena: 'classic', teams: true }), a = s.slots.find(q => q && q.team === 'p'), b = s.slots.find(q => q && q.team === 'e'); s.t = 5; a.item = b.item = null; b.hp = b.maxHp = 1e6; if (mit) vor(s, a, b); s.t += nach; s.rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(i + 1); s.hitUnit(a, b, 1000, DEF, {}); sum += 1e6 - b.hp; } return sum; };
+    return mess(true) / mess(false);
+  };
+  const gleich = (n, ist, soll) => { if (Math.abs(ist - soll) > 0.01) f(n + ': ' + ist.toFixed(3) + ' statt ' + soll); };
+  const lin = (s, a, b) => s.eat(b, 'ganlon'), lyd = (s, a) => s.eat(a, 'liechi');
+  gleich('Lingan', schaden(lin, 2.9), 0.5); gleich('Lingan danach', schaden(lin, 3.1), 1); gleich('anderer Schild', schaden((s, a, b) => { b.st.shield = s.t + 6; }), 0.7);
+  gleich('Lingan, dann anderer Schild', schaden((s, a, b) => { b.st.shield = s.t + 6; s.eat(b, 'ganlon'); }, 3.1), 0.7);
+  gleich('Lydzi', schaden(lyd, 4.9), 1.5); gleich('Lydzi danach', schaden(lyd, 5.1), 1);
 }
 let ges = 0, sofort = 0, kampf = 0;
 for (const [id] of Object.entries(AR.ARENAS)) for (const ffa of [false, true]) { // Cardlocke: nur Beeren. Turnier: nur die alten Objekte
