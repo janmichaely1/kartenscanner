@@ -2486,7 +2486,7 @@ function clRender() {
     else if (r && r.phase === 'over') p += '<div class="enc"><p class="k">Run vorbei</p><p class="h">Stufe ' + r.stage + '</p><p class="muted">' + r.wins + ' Kämpfe gewonnen · Rekord Stufe ' + (s.clBest || 0) + '</p></div>';
     p += '<h3>Neuer Run</h3><div class="clList">' +
       '<button data-mode="nuzlocke"><span><b>Nuzlocke</b><br><span class="muted" style="font-size:12px">K.o.-Karten sind für immer weg. Eine Niederlage beendet den Run.</span></span></button>' +
-      '<button data-mode="normal"><span><b>Modus für Anfänger</b><br><span class="muted" style="font-size:12px">Wenn du neu bist oder generell 0 Skill hast, ist das der Modus für dich. K.o. gilt nur für den Kampf. 2 Niederlagen werfen dich auf die letzte Zehnerstufe zurück, die 3. beendet den Run. Besiegst du den Champion, hast du gewonnen.</span></span></button></div>';
+      '<button data-mode="normal"><span><b>Modus für Anfänger</b><br><span class="muted" style="font-size:12px">Wenn du neu bist oder generell 0 Skill hast, ist das der Modus für dich. Besiegst du den Champion, hast du gewonnen.</span></span></button></div>';
     return clPopSet(p);
   }
   if (!clReady()) {
