@@ -1,4 +1,4 @@
-// Prüft Reif der Tapferkeit, Luxusbombe, Fokusband und Nachttrage (v619): node tools/items-pruefen.js
+// Prüft Reif der Tapferkeit, Luxusbombe, Fokusband und Nachttrage (v620): node tools/items-pruefen.js
 // Stärke messen: node tools/items-pruefen.js messen [Kämpfe] [Item …], ein ganzes Team trägt das Item, das andere keins
 const B = require('../battle.js'), CL = require('../cardlocke.js'), ST = require('../skilltree.js'), { karte } = require('./skills-pruefen.js');
 if (process.argv[2] === 'messen') {
