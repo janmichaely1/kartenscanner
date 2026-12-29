@@ -1,4 +1,4 @@
-// Attacken-Effekte, Teil 3 (ab v659): eigene Attacken legendärer Pokémon. Zeitenlärm (Dialga) und Raumschlag (Palkia).
+// Attacken-Effekte, Teil 3 (ab v665): eigene Attacken legendärer Pokémon. Zeitenlärm (Dialga) und Raumschlag (Palkia).
 // Gleicher Stil und dieselben Bausteine wie Teil 1 und 2, alles selbst gemalt. Ideen (nichts kopiert) aus Vorschauen auf itch.io: „Pixel Art VFX - Slashes“ (Frostwindz: breite Sicheln mit gestaffelten Rändern),
 // „Warped Shooting Fx“ (ansimuz: Strahlen mit Ringen) und „Sci-Fi AOE Pack“ (Eyon Studio: Runenscheiben am Boden).
 (function (root) {
