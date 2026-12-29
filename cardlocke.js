@@ -713,13 +713,42 @@
     const l = typPool(ranked, G.type, 3).filter(x => !fest(x)), n = Math.max(0, (g.n || 2) - 2);
     return [...zwei, ...(n ? pickIn(l.length ? l : ranked, lo, hi, n, rnd, null, true, null, run.stage, GATE_FOE) : [])].map(x => gymMon(run, x, rnd));
   }
+  // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
+  // Welche Pokémon, lost der Zufall. Jedes Item höchstens einmal je Team und nur, wenn es dem Träger etwas bringt
+  const FOE_ITEMS = 6, FOE_NO = new Set(['luckyegg', 'stretcher']), foeItemN = run => Math.min(FOE_ITEMS, ((run && run.champs) || []).length); // Glücks-Ei: Gegner sammeln keine Erfahrung · Nachttrage: das Getragene gälte nicht als besiegt
+  const IT_FELD = { dice: 'diced', scope: 'weit', wide: 'gross', glass: 'fokus' }; // Feld an der Attacke, wenn das Item wirkt
+  // Bringt Item k diesem Kämpfer (mit k gebaut) etwas? Auch für die Anzeige „ohne Wirkung“
+  const nutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : k === 'valor' ? !B.isRegel(f) : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k]] || x.def.metronome) : true);
+  function foeItemOk(k, f, n) { // strenger als nutzt: f = Kämpfer mit Item k, n = Pokémon im Team
+    const mv = f.moves, name = re => mv.some(x => re.test(x.def.n || ''));
+    if (!nutzt(k, f) || f.item2 === k) return false; // item2: Flos Überreste
+    if (k === 'hammer') return name(/hammer/i);
+    if (k === 'glove') return name(/schlag|fäust/i);
+    if (k === 'bond') return n > 1;
+    if (k === 'bigroot') return !!f.regen || mv.some(x => x.k === 'grass' || x.k === 'fairy' || ['heal', 'healHit', 'healPer', 'teamHeal', 'drain', 'wash'].some(q => x.def[q]));
+    return true;
+  }
+  function giveFoeItems(run, cards, team, tr, rnd) {
+    const n = Math.min(foeItemN(run), team.length); if (!n) return team;
+    const wer = new Set(mix(team.map((_, i) => i), rnd).slice(0, n)), keys = Object.keys(ITEMS).filter(k => !ITEMS[k].berry && !ITEMS[k].life && !FOE_NO.has(k)), da = new Set();
+    return team.map((e, i) => {
+      const c = wer.has(i) && cards.find(x => x.id === e.id); if (!c) return e;
+      const zwei = isMew(c) || B.isArceus(c) || (e.moves || []).length > 1, bau = k => B.makeFighter({ ...c, ...trainerMods({ trainer: tr, team }, c, i), mew: isMew(c), level: e.level, moves: e.moves || null, pick: atkPick(run, e.id, rnd), item: k });
+      const L = keys.filter(k => !da.has(k) && !(k === 'choice' && (zwei || bau(null).moves.length > 1)) && foeItemOk(k, bau(k), team.length)); if (!L.length) return e; // Wahlband: nähme die zweite Attacke weg
+      const item = pickItem(L, rnd); da.add(item); return { ...e, item };
+    });
+  }
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    if (g.champ) return g.team = giveStyles(run, [...ranked, ...champCards(run)], champTeam(run, ranked, rnd), rnd);
-    if (g.top) return g.team = giveStyles(run, ranked, topTeam(run, ranked, rnd), rnd);
-    if (GYMS2[g.who]) return g.team = giveStyles(run, [...ranked, ...champCards(run)], pairTeam(run, ranked, rnd), rnd);
+    return g.team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+  }
+  function gymMons(run, ranked, rnd) {
+    const g = run.gym;
+    if (g.champ) return giveStyles(run, [...ranked, ...champCards(run)], champTeam(run, ranked, rnd), rnd);
+    if (g.top) return giveStyles(run, ranked, topTeam(run, ranked, rnd), rnd);
+    if (GYMS2[g.who]) return giveStyles(run, [...ranked, ...champCards(run)], pairTeam(run, ranked, rnd), rnd);
     const c = curve(run.stage), kt = ranked.filter(x => x.type === g.type), list = kt.length >= 3 ? kt : typPool(ranked, g.type, 3);
-    return g.team = giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => gymMon(run, x, rnd)), rnd);
+    return giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => gymMon(run, x, rnd)), rnd);
   }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage);
@@ -903,7 +932,7 @@
     delete run.zerr; return { id: z.m.id, bank };
   }
   // Rivalenkampf (Event): ein zufälliger Trainer aus der Trainerwahl mit Team passend zu Stufe und Trainer
-  const rivalTeam = (run, ranked, tr, rnd) => giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr);
+  const rivalTeam = (run, ranked, tr, rnd) => giveFoeItems(run, [...ranked, ...trainerCards(tr)], giveStyles(run, ranked, (ELITE_RIVALS[tr] ? eliteMons : rivalMons)(run, ranked, tr, rnd), rnd, tr), tr, rnd);
   // Team eines Elite-Rivalen: zuerst sein Animatic-Pokémon, dann die bevorzugten, dann ähnliche. Kein Pokémon doppelt, solange die Sets genug hergeben
   function eliteMons(run, ranked, tr, rnd) {
     const E = ELITE_RIVALS[tr], c = curve(run.stage), lv = c.lvl + ELITE_RIVAL_LV, frei = E.drag ? run.team.length + (run.bank || []).length - 1 : 9, n = Math.max(E.n0[0], Math.min(E.n0[1], frei || E.n0[1], E.n0[0] + Math.floor(rnd() * (E.n0[1] - E.n0[0] + 1)))), // Zyrus: nicht mehr, als man selbst danach noch hat (mindestens 4)
@@ -1655,7 +1684,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, legendPool, legendMeet, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
