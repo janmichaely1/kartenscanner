@@ -21,10 +21,11 @@ const wert = (P, x) => { const f = B.makeFighter({ ...P[x.id], ...CL.rarV(x), le
   const n2 = { c: 0 }; for (let i = 0; i < 4000; i++) { const id = CL.stonePick(run(m('a')), 0, P, Math.random); n2[id] = (n2[id] || 0) + 1; } console.log('Lohgock aus 4000 Steinen: normal ' + n2.n + ', ex ' + n2.x + ', Art Rare ' + n2.l + ', Super Art Rare ' + n2.s); assert(n2.n > n2.x && n2.x > n2.l && n2.l > n2.s);
 }
 { // gleiche Karte
-  const P = pool(k('n', 'Pikachu'), k('a', 'Pikachu', AR), k('s', 'Pikachu', SAR), k('and', 'Pikachu', { ak: 'anderes 50' }), k('hp', 'Pikachu', { hp: 90 }), k('alt', 'Pikachu', { ak: undefined }));
+  const P = pool(k('n', 'Pikachu'), k('a', 'Pikachu', AR), k('s', 'Pikachu', SAR), k('h', 'Pikachu', { rarEn: 'Hyper rare' }), k('and', 'Pikachu', { ak: 'anderes 50' }), k('hp', 'Pikachu', { hp: 90 }), k('alt', 'Pikachu', { ak: undefined }));
   const nimm = (hat, neu) => { const r = run(hat); r.learnQ = [{ id: hat.id, move: { k: 'fire', tier: 2 } }]; const v = CL.previewPick(r, { id: neu }), e = CL.applyPick(r, { id: neu }); return { e, v, r, x: r.team[0], n: r.team.length }; };
-  let q = nimm(m('n', { item: 'claw' }), 'a'); assert.equal(q.e, 'levelup'); assert.equal(q.x.id, 'a'); assert.equal(q.x.level, 6); assert.equal(q.x.item, 'claw'); assert.equal(q.n, 1); assert(q.v.tausch && q.v.m.id === 'a'); assert.equal(q.r.learnQ[0].id, 'a');
-  for (const [a, b] of [['a', 'n'], ['a', 's'], ['s', 'a'], ['n', 'alt']]) { q = nimm(m(a), b); assert.equal(q.e, 'levelup', a + b); assert.equal(q.x.id, a); assert.equal(q.x.level, 6); assert(!q.v.tausch); }
+  let q = nimm(m('n', { item: 'claw' }), 'a'); assert.equal(q.e, 'upgrade'); assert.equal(q.x.id, 'a'); assert.equal(q.x.level, 5, 'Upgrade gibt kein Level'); assert.equal(q.x.item, 'claw'); assert.equal(q.n, 1); assert(q.v.tausch && q.v.m.id === 'a'); assert.equal(q.r.learnQ[0].id, 'a');
+  q = nimm(m('a'), 's'); assert(q.x.id === 's' && q.x.level === 5 && q.v.tausch, 'Gold ersetzt Lila');
+  for (const [a, b] of [['a', 'n'], ['s', 'a'], ['s', 'h'], ['h', 's'], ['n', 'alt']]) { q = nimm(m(a), b); assert.equal(q.e, 'levelup', a + b); assert.equal(q.x.id, a); assert.equal(q.x.level, 6); assert(!q.v.tausch); }
   for (const b of ['and', 'hp']) { q = nimm(m('n'), b); assert.equal(q.e, 'add'); assert.equal(q.n, 2); }
   q = nimm(m('n', { rv: { r: 'Special Illustration Rare', s: 2, f: false } }), 'a'); assert(q.x.id === 'a' && q.x.rv.s === 2 && q.x.rv.f, 'stärkerer geerbter Bonus bleibt');
 }

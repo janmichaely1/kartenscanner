@@ -600,7 +600,7 @@
       return 'add';
     }
     const da = m => gleicheKarte(m.id, pick.id), have = run.team.find(da) || run.bank.find(da) || careMembers(run).find(da); // auch Bank- und Pensions-Karten steigen auf
-    if (have) { have.level++; if (ersetzt(run, have, pick.id)) aufwerten(run, have, pick.id); if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return 'levelup'; }
+    if (have) { const up = ersetzt(run, have, pick.id); if (up) aufwerten(run, have, pick.id); else have.level++; if (pick.shiny) have.shiny = true; if (pick.ani) makeAnimatic(have, pick.mv); nextPhase(run); return up ? 'upgrade' : 'levelup'; }
     if (run.team.length < MAX_TEAM) { run.team.push(neuDabei(run, fromPick(pick, pick.level || (run.team.length || run.wins ? pickLevel(run) : START_LEVEL)))); nextPhase(run); return 'add'; } // Startkarte beginnt auf Level 3
     if (releaseBankIdx != null && run.bank[releaseBankIdx]) { erben(run, run.bank[releaseBankIdx]); run.bank[releaseBankIdx] = neuDabei(run, fromPick(pick, pick.level || pickLevel(run))); nextPhase(run); return 'replacedBank'; } // Bank-Karte abgeben, neue kommt in den Pokéball
     if (toBankNew && run.bank.length < maxBank(run)) { run.bank.push(neuDabei(run, fromPick(pick, pick.level || pickLevel(run)))); nextPhase(run); return 'bank'; }
@@ -613,7 +613,7 @@
   function previewPick(run, pick) {
     const all = [...run.team, ...(run.bank || []), ...careMembers(run)], have = run.start ? null : all.find(m => gleicheKarte(m.id, pick.id));
     if (!have) return { m: fromPick(pick, pick.level ? pick.level : run.start ? run.start.level : run.team.length || run.wins ? pickLevel(run) : START_LEVEL), up: false, slot: run.team.length < MAX_TEAM ? run.team.length : -1 };
-    const m = JSON.parse(JSON.stringify(have)), tausch = ersetzt(run, have, pick.id); m.level++; if (tausch) aufwerten({ atk: run.atk }, m, pick.id); if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv);
+    const m = JSON.parse(JSON.stringify(have)), tausch = ersetzt(run, have, pick.id); if (tausch) aufwerten({ atk: run.atk }, m, pick.id); else m.level++; if (pick.shiny) m.shiny = true; if (pick.ani) makeAnimatic(m, pick.mv);
     return { m, up: true, tausch, alt: have.id, slot: run.team.indexOf(have) };
   }
   function takeStart(run) { // Züchter: alle Karten des ersten Angebots
@@ -1231,7 +1231,7 @@
 
   // ---- Gleiche Karte in anderer Seltenheit (Wunsch des Nutzers, 29.12.2026) ----
   // Gleicher Name, gleiche KP und gleiche Attacken = dieselbe Karte, egal aus welchem Set. Sie steigt auf, statt doppelt im Team zu sein.
-  // Unter Lila ersetzt die seltenere Version die alte. Lila, Gold und Super Art Rare stehen auf einer Stufe und ersetzen sich nicht.
+  // Die höhere Rahmenfarbe ersetzt die niedrigere, auch Gold die lila Karte. Bei gleicher Farbe (auch Gold und Super Art Rare) oder niedrigerer bleibt die alte und steigt ein Level auf. Beim Ersetzen („Upgrade“) bleibt das Level, wie es ist.
   // KENN: Karten-ID → Merkmale (feste Angaben der Karte, kein Spielstand), gefüllt von markEvo bei jedem Kartenpool
   const KENN = new Map(), GRUPPE = new Map();
   function kenne(c) {
@@ -1252,7 +1252,7 @@
   // Ersetzt die neue Karte die alte? Nie den festen Starter eines Trainers (Karpador des Anglers, Flemmli ★)
   function ersetzt(run, m, id) {
     const A = KENN.get(m.id), Z = KENN.get(id), T = trainerOf(run); if (!A || !Z || m.id === id || m.noEvolve || (T && T.fixed && T.fixed.card.id === m.id)) return false;
-    return A.t < 4 && Z.t > A.t;
+    return Z.t > A.t;
   }
   // Rahmen und Bonus einer früheren Entwicklungsstufe: m.rv = { r: Seltenheit, s: Sterne, f: Ist das Bild der jetzigen Karte ein Full Art? }
   const rarV = m => m && m.rv ? { rarEn: m.rv.r, stars: m.rv.s, fullArt: !!m.rv.f } : {};

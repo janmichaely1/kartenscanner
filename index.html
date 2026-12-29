@@ -1343,6 +1343,11 @@ button.mv.on{border-color:var(--acc)}
 #clx .clCard.rar5:not(.ani)::before,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::before,#clx .lrnCard:has(>img.rar5,>.shineWrap>img.rar5)::before{content:"";position:absolute;inset:-7px;z-index:2;pointer-events:none;border:20px solid transparent;border-image:var(--goldR) 26/20px}
 #clx .clCard.rar5:not(.ani)::after,#clx .shCard .big:has(>img.rar5,>.shineWrap>img.rar5)::after{content:"";position:absolute;inset:-5px;z-index:3;pointer-events:none;padding:6px;mix-blend-mode:screen;background:conic-gradient(from var(--aa),#fff0 0 72%,#fff4 86%,#fffc 95%,#fff0 98%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:aniTurn 6s steps(120) infinite}
 #clx .clCard.rar5 .clTag{z-index:4}
+/* Upgrade: dieselbe Karte in höherer Seltenheit. Kommt selten vor, darf auffallen */
+#clx .clCard.upg{animation:upgGl 1.6s ease-in-out infinite alternate}
+#clx .clCard.upg .clTag{overflow:hidden;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px #2a0050;background:linear-gradient(100deg,#7a3cf0,#c44dff 35%,#ffcf3f 50%,#c44dff 65%,#7a3cf0) 100% 0/250% 100%;animation:upgSh 2.6s linear infinite}
+@keyframes upgGl{from{box-shadow:0 0 8px rgba(196,77,255,.45)}to{box-shadow:0 0 24px 4px rgba(196,77,255,.9)}}@keyframes upgSh{to{background-position:-150% 0}}
+#clBanner .upg b{background-image:linear-gradient(#fff,#d89bff 50%,#7a3cf0);filter:drop-shadow(0 3px 0 #1c0440) drop-shadow(0 0 26px rgba(196,77,255,.8))}
 #clx .clCards.vier .clCard.rar5:not(.ani)::before{inset:-4px;border-width:15px;border-image-width:15px}#clx .clCards.vier .clCard.rar5:not(.ani)::after{inset:-3px;padding:5px}
 #clx .clCards.vier .clCard.rar5 .cdW{zoom:.82} /* vier Karten: Zahlen bleiben neben dem breiteren Rahmen lesbar */
 #clx .shCard .big{position:relative}
