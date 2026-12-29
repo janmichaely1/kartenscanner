@@ -46,7 +46,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up5', 'energy', 'item', 'up2', 'energy', 'up3', 'energy']; // Glücksrad: 12 gleich große Felder (Reihenfolge wie SEG in rad.js)
+  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up5', 'energy', 'item', 'up2', 'energy', 'up3', 'energy', 'egg']; // Glücksrad: 13 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
 
@@ -586,6 +586,7 @@
     const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (!teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run) } }; }
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
+    if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
     return !!run.event;
   }
   const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
@@ -1128,17 +1129,19 @@
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
-    const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null;
+    const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null, voll = false;
     if (res === 'up1') m.level += 1; else if (res === 'up2') m.level += 2; else if (res === 'up3') m.level += 3; else if (res === 'up5') m.level += 5;
     else if (res === 'energy') giveEnergy(run, en);
     else if (res === 'item') { const ks = Object.keys(ITEMS).filter(k => !ITEMS[k].life); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item, run); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
+    else if (res === 'egg') voll = !winEgg(run, rnd);
     else dropAt(run, idx);
-    return { res, seg, id: m.id, level: m.level, item, ...(en ? { en } : {}), ...(ask ? { ask } : {}) };
+    return { res, seg, id: m.id, level: m.level, item, ...(en ? { en } : {}), ...(voll ? { voll } : {}), ...(ask ? { ask } : {}) };
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
   // energy gibt eine Energie für den Skilltree (Typ steht vorher fest: evEnergy). tree schaltet sofort 2 zufällige aufgedeckte Skills frei, in zwei verschiedenen Zweigen, ohne Energie. pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
-  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
+  // egg (Jan, 29.12.2026): ein Ei wie das vom Wegesrand, wirkt nicht auf die Karte (winEgg)
+  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
@@ -1152,7 +1155,7 @@
     e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2 };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */ };
     return SLOT.filter(k => !no[k]);
   }
   function slotWin(run, syms, rnd) { // welches Symbol gewinnt
@@ -1177,6 +1180,7 @@
     else if (win === 'item') { const o = heldFor(run, idx, item); if (o && o !== item) { sp.prev = o; e.ask = o; } else putItem(m, item, run); } // Platz belegt: erst fragen
     else if (win === 'energy') { sp.en = evEnergy(run, rnd); giveEnergy(run, sp.en); }
     else if (win === 'tree') sp.sk = freeSkills(run, 2, rnd);
+    else if (win === 'egg') sp.voll = !winEgg(run, rnd);
     else if (win === 'pack' || win === 'gold') e.pack = win; // wartet, bis man es öffnet
     e.n = (e.n || 0) + 1; e.spin = sp; e.spinShown = false; delete e.plus; return sp;
   }
@@ -1279,8 +1283,11 @@
   function takeEgg(run, rnd, idx) {
     const e = run.event; if (!e || !e.ei) return false; const bank = run.bank = run.bank || [];
     if (bank.length >= maxBank(run)) { if (idx == null || !bank[idx]) return false; const m = bank.splice(idx, 1)[0]; if (run.team.length < MAX_TEAM) run.team.push(m); else erben(run, m); }
-    (run.eier = run.eier || []).push((run.wins || 0) + EI_MIN + Math.floor(rnd() * (EI_MAX - EI_MIN + 1))); endEvent(run); return true;
+    legEi(run, rnd); endEvent(run); return true;
   }
+  function legEi(run, rnd) { (run.eier = run.eier || []).push((run.wins || 0) + EI_MIN + Math.floor(rnd() * (EI_MAX - EI_MIN + 1))); }
+  // Ei von Glücksrad oder Glücksautomat: kommt gleich in den Pokéball. Ist er voll, wartet es (run.eiDa) und popFind fragt nach dem Event, wer Platz macht
+  function winEgg(run, rnd) { if ((run.bank || []).length < maxBank(run)) { legEi(run, rnd); return true; } run.eiDa = (run.eiDa || 0) + 1; return false; }
   const eiRest = run => (run && run.eier || []).map(n => Math.max(0, n - (run.wins || 0))).sort((a, b) => a - b); // so viele Siege fehlen noch
   function eiReif(run) { const i = (run.eier || []).findIndex(n => n <= (run.wins || 0)); if (i < 0) return false; run.eier.splice(i, 1); if (!run.eier.length) delete run.eier; return true; }
   function eiSchlupf(run, ranked, rnd) {
