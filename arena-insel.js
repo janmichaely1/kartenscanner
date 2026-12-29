@@ -1,13 +1,19 @@
 // Inselroute (neu gemalt): Sandinsel in einer türkisen Lagune, in der Mitte ein alter Steinkreis mit Wellenrelief, ringsum Riff, versunkene Säulen und Felsnadeln, hinten eine Vulkaninsel und der Leuchtturm.
-// Gleicher Stil wie Kanto-Garten und Geisterfriedhof: gerechnetes Gelände mit Licht und Schatten, Palmen, Muschel und Felsen als kleine 3D-Modelle. Keine Tiere (Wunsch von Jan). Regeln in arenas.js.
+// Gleicher Stil wie Kanto-Garten und Geisterfriedhof: gerechnetes Gelände mit Licht und Schatten, Palmen, Säulen und Felsen als kleine 3D-Modelle. Hell, Blick etwas steiler von oben, keine Tiere und keine Riesenmuschel (Wünsche von Jan). Regeln in arenas.js.
 (function (root) {
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, lin, rad, oval, glow, mist, spr, put, al, bolt } = K;
-  const D = root.ArenaHD2, { TG, field, ramp, hexes, fbm, cells, vignette, arena, poly, lf, inP } = D, { line, ring } = K.DORF, W = K.WFX, { Bau, brocken, neu, RINDE, GLUT } = K.BAU;
+  const D = root.ArenaHD2, { TG, field, ramp, hexes, fbm, cells, vignette, arena, poly, lf, inP } = D, { line, ring } = K.DORF, W = K.WFX, { Bau: Bau0, brocken, neu, RINDE, GLUT } = K.BAU;
   const { WALD, karte, rausch, raster, fest, ersetze, stufe, sk, riss, zylinder, reif, ziegel, bueschel, blume, wiegen, geheim } = K.BIOM;
-  const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, rnd = Math.random, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'island', C = ARENAS[ID], F = C.feet.p, SM = 'rgba(16,20,34,', HOR = 38;
+  const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, rnd = Math.random, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'island', C = ARENAS[ID], F = C.feet.p, SM = 'rgba(16,20,34,', HOR = 4;
+  // Modelle dieser Karte: Blick steiler von oben als sonst (KIPP in arena-drache.js: 0,5)
+  const KT = cos(0.76), ST = sin(0.76);
+  class Bau extends Bau0 {
+    pkt(x, y, z) { const X = x * this.cy + z * this.sy, Q = z * this.cy - x * this.sy; return [X, Q * ST - y * KT, Q * KT + y * ST]; }
+    nrm(x, y, z) { const X = x * this.cy + z * this.sy, Q = z * this.cy - x * this.sy; return [X, y * KT - Q * ST, Q * KT + y * ST]; }
+  }
   // ======== Farben ========
-  const SEE = ['#06202f', '#0c3f55', '#176f80', '#43aaa6', '#b6e4d0'], RIFF = ['#0a2a34', '#1c4a4c', '#42706a', '#7ea48c', '#c4d8b4'], SAND = ['#5c4230', '#94714c', '#c6a272', '#e8cc98', '#fbeeca'], NASS = ['#3a2c26', '#664e3c', '#94765a', '#bc9e7a', '#dcc8a4'], GRAS = ['#16301c', '#2c5426', '#4c7a30', '#82a444', '#c8d47c'], SCHAUM = ['#8ab4b8', '#bcd8d6', '#e0eeea', '#f6fbf8', '#ffffff'];
-  const PLATTE = ['#2c3034', '#565a58', '#86867c', '#b8b4a2', '#e8e2cc'], FUGE = ['#2a2620', '#4e4636', '#766a4e', '#a08e68', '#c8b68c'], MOO = ['#16280f', '#2c481a', '#4e7428', '#84a03c', '#c4d668'], FELS = ['#20262c', '#444c50', '#727a78', '#a8aca0', '#e0dec8'], LAUB = ['#0c2618', '#184a28', '#2f7634', '#6ca640', '#c4dc70'], STAMM = ['#231810', '#4c3824', '#7c6040', '#ae8e62', '#dcc296'], HOLZ = ['#1c120c', '#46301e', '#785638', '#aa8258', '#dcb888'], GOLD = ['#5c3a0c', '#a06c1c', '#dca83a', '#ffe07a', '#fff8d0'];
+  const SEE = ['#0e4a68', '#1a7694', '#2fa6b4', '#74d4cc', '#d8f6e8'], RIFF = ['#185264', '#2e7c80', '#5aa498', '#96ccb0', '#d8eccc'], SAND = ['#7a5a3e', '#b28e60', '#dcbc88', '#f4deac', '#fff6d8'], NASS = ['#6a523e', '#947454', '#c2a078', '#e0c498', '#f4e4c0'], GRAS = ['#204824', '#3a6c2c', '#5e9236', '#94ba4c', '#d6e488'], SCHAUM = ['#8ab4b8', '#bcd8d6', '#e0eeea', '#f6fbf8', '#ffffff'];
+  const PLATTE = ['#4a4c4c', '#7a7a72', '#aaa698', '#d4ceb8', '#f8f2de'], FUGE = ['#2a2620', '#4e4636', '#766a4e', '#a08e68', '#c8b68c'], MOO = ['#16280f', '#2c481a', '#4e7428', '#84a03c', '#c4d668'], FELS = ['#343c42', '#606a6c', '#929a94', '#c4c8b8', '#f2f0dc'], LAUB = ['#143c20', '#24682e', '#449a3a', '#8cc84a', '#dcf080'], STAMM = ['#231810', '#4c3824', '#7c6040', '#ae8e62', '#dcc296'], HOLZ = ['#1c120c', '#46301e', '#785638', '#aa8258', '#dcb888'], GOLD = ['#5c3a0c', '#a06c1c', '#dca83a', '#ffe07a', '#fff8d0'];
   TG[ID] = ['#1c4a1e', '#2f6e26', '#56992e', '#97c044', '#e2ea88'];
   const STEINF = [{ P: FELS, rau: 0.5, moos: 0.94, mo: MOO }];
 
@@ -20,7 +26,7 @@
   const LINIEN = {}, linie = s => LINIEN[s] || (LINIEN[s] = Array.from({ length: 120 }, (_, i) => { const a = i / 120 * TAU, u = cos(a), v = sin(a); let lo = 40, hi = 190; for (let j = 0; j < 14; j++) { const m = (lo + hi) / 2; if (saum(108 + u * m, 196 + v * m) > s) lo = m; else hi = m; } return [108 + u * lo, 196 + v * lo]; }));
   const zug = (c, P) => { P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % P.length]; i ? c.quadraticCurveTo(x, y, (x + a) / 2, (y + b) / 2) : c.moveTo((x + a) / 2, (y + b) / 2); }); const [x, y] = P[0], [a, b] = P[1]; c.quadraticCurveTo(x, y, (x + a) / 2, (y + b) / 2); c.closePath(); };
   // Rasenflächen: Mitte [x, y, rx, ry]
-  const RASEN = [[112, 192, 54, 44], [66, 214, 30, 22], [146, 152, 26, 24], [150, 222, 24, 16], [14, 182, 17, 12], [200, 220, 15, 11], [38, 262, 17, 10], [186, 146, 16, 10], [84, 150, 18, 12]], KX = 108, KY = 198, KR = 35, KQ = 0.74; // Steinkreis: Mitte, Radius, Stauchung
+  const RASEN = [[112, 192, 54, 44], [66, 214, 30, 22], [146, 152, 26, 24], [150, 222, 24, 16], [14, 182, 17, 12], [200, 220, 15, 11], [38, 262, 17, 10], [186, 146, 16, 10], [84, 150, 18, 12]], KX = 108, KY = 198, KR = 35, KQ = 0.84; // Steinkreis: Mitte, Radius, Stauchung
 
   // ======== Modelle ========
   // Palme: gebogener Stamm mit Ringen, Wedel in zwei Lagen, Kokosnüsse. st 1 = zerzaust, 2 = Stumpf
@@ -30,14 +36,6 @@
     if (st === 2) { b.klotz(s * 1.2, 7.4, 0, brocken(v + 4, 2.4, { h: 0.5 }), 3.4, 4, -0.05); return b.bild(M, v + 5); }
     const T = S[4]; for (let i = 0; i < 12; i++) { if (st && i % 3 === 0) continue; const a = i / 12 * TAU + v * 0.4; WALD.wedel(b, T[0], T[1] + 1, T[2], a, 20 + h1(i, v) * 6, (st ? 4 : 8) + h1(i, v + 2) * 4, 1, 14, 3.4); } for (let i = 0; i < 5; i++) WALD.wedel(b, T[0], T[1] + 2, T[2], i * 1.26 + 0.5, 15, st ? 8 : 13, 3, 12, 2.8); for (let i = 0; i < (st ? 2 : 6); i++) b.kugel(T[0] + cos(i * 1.05) * 2.4, T[1] - 1.2, T[2] + sin(i * 1.05) * 2.4, 1.75, 2); return b.bild(M, v + 5); };
   const palmSch = (c, v, a = 0.4) => WALD.palmS(c, v, a);
-  // Riesenmuschel: untere Schale als Schüssel, obere aufgeklappt, beide mit Rippen und gewelltem Rand
-  const muschel = (k, st) => { const b = new Bau(48, 46, 24, 33, k, 0), n = 9;
-    zylinder(b, 0, -1, 2, 1, 12.6, 11.4, 5, 0, 11);
-    for (let i = 0; i <= n * 10; i++) { const q = i / (n * 10), a = q * PI, w = abs(cos(q * n * PI)), r = 1.3 + w * 0.7, e = st && q > 0.62 && q < 0.8 ? 0.7 : 1, X = cos(a) * 14, Z = sin(a) * 10 - 2; b.kette([[X * 0.12, 3, -5, 1.6], [X * 0.62, 2.2, Z * 0.6, r + 0.5], [X * 0.92, 4.4, Z * 0.94, r], [X * 1.02, 6.4 + w * 1.4, Z, r * 0.7]], 0, w * 0.2 - 0.12, 0.16); // unten
-      const Y = 9 + sin(a) * 15 * e, ZZ = -7 - sin(a) * 3.4, XX = cos(a) * 14.4 * (0.92 + 0.08 * e); b.kette([[X * 0.12, 5, -6, 1.8], [XX * 0.6, 5 + (Y - 5) * 0.62, ZZ - 2, r + 0.5], [XX, Y, ZZ, r * 0.8]], 1, w * 0.22 - 0.16, 0.16); b.kugel(XX * 1.03, Y * 1.03, ZZ + 0.3, r * 0.75, 0, 0.05); }
-    for (let i = 0; i < 60; i++) { const q = Math.sqrt((i + 0.5) / 60), a = i * 2.4; b.kugel(cos(a) * q * 10.6, 4 + q * q * 1.6, sin(a) * q * 6.4 - 0.4, 2, 2, (h1(i, 3) - 0.5) * 0.12); } for (let i = 0; i <= 40; i++) { const a = i / 40 * PI; b.kugel(cos(a) * 12.2, 6.6 + sin(i * 1.3) * 0.5, sin(a) * 8 - 1.6, 1.15, 3, i % 2 ? 0.1 : -0.06); }
-    b.kugel(0, 8.6, 1, 3.9, 4, 0.02);
-    return b.bild([{ P: ['#4a2c38', '#8c5a64', '#c8908c', '#f0c8b4', '#fff4e4'], rau: 0.2 }, { P: ['#4c3458', '#8c6490', '#cc9cbc', '#f4d0dc', '#fff6f4'] }, { P: ['#3c1838', '#6c3060', '#a85488', '#dc8cae', '#fccfd8'] }, { P: ['#0c3c5c', '#1c749c', '#46b4c8', '#a0e8e0', '#f0fff8'] }, { P: ['#8a86a0', '#bcb8d0', '#e4e0ee', '#faf8ff', '#ffffff'] }, { P: FELS, rau: 0.4, moos: 0.9, mo: MOO }], 47); };
   // Quelltopf: Steinring, bemoost, darin das Wasser
   const quelltopf = k => { const b = new Bau(48, 34, 24, 18, k, 0); for (let j = 0; j < 2; j++) for (let i = 0; i < 13; i++) { const a = (i + j * 0.5) / 13 * TAU, R = j ? 11 : 13.4; b.klotz(cos(a) * R, j ? 3 : 1.2, sin(a) * R * 0.94, brocken(i + j * 20 + 3, 3.2 + h1(i, j) * 0.7, { h: 0.8 }), 4.6, 0, (h1(i, j + 4) - 0.5) * 0.14); } return b.bild(STEINF, 61); };
   // versunkene Säule: hoch, schief, bewachsen. n = Zahl der Trommeln
@@ -48,35 +46,35 @@
   const boot = k => { const b = new Bau(56, 34, 28, 20, k, 0.32), n = 14, R = q => { const w = sin(PI * Math.min(1, q * 0.86 + 0.14)) ** 0.6; return [-19 + q * 38, w * 7.6, 3 + (q - 0.5) ** 2 * 11]; }; for (let j = 0; j < 4; j++) for (const s of [-1, 1]) { const P = []; for (let i = 0; i <= n; i++) { const [x, w, y] = R(i / n); P.push([x, y * (0.3 + j * 0.24) - 0.4 + j * 0.5, s * w * (0.5 + j * 0.17), 1.1]); } b.kette(P, j === 3 ? 1 : 0, (j % 2) * 0.08 - 0.03, 0.3); } for (let i = 1; i < n; i++) { const [x, w] = R(i / n); b.kette([[x, 0.4, -w * 0.5, 0.8], [x, 0.4, w * 0.5, 0.8]], 2, i % 2 ? 0.05 : -0.05); } for (const q of [0.3, 0.55, 0.78]) { const [x, w] = R(q); b.kiste(x, 3.4, 0, 1.6, 0.5, w * 0.9, 0, 0.12); } b.kette([[-12, 5.4, 9, 0.5], [12, 5, -8, 0.5]], 0, 0.14); return b.bild([{ P: HOLZ, rau: 0.3 }, { P: ['#0c3438', '#1c646a', '#3c9a98', '#84ccc0', '#dcf4e4'], rau: 0.2 }, { P: HOLZ.map(q => mix(q, '#201410', 0.35)) }], 9); };
 
   // ======== Landschaft ========
-  const NADELN = [[-15, 116, 0.62, 0], [240, 112, 0.7, 1], [-19, 298, 0.8, 2], [234, 290, 0.72, 0], [70, 319, 0.6, 1], [178, 75, 0.44, 2], [42, 76, 0.5, 1]], SAEULEN = [[214, 82, 0.8, 6, 1, 0.03], [231, 88, 0.76, 3, 0, -0.08], [198, 74, 0.7, 4, 0, 0.1], [-14, 78, 0.72, 4, 0, -0.06], [4, 324, 0.86, 3, 0, 0.1]], BOOT = [201, 308], TURM = [212, 41];
+  const NADELN = [[-15, 116, 0.62, 0], [240, 112, 0.7, 1], [-19, 298, 0.8, 2], [234, 290, 0.72, 0], [70, 319, 0.6, 1], [176, 66, 0.44, 2], [44, 58, 0.46, 1]], SAEULEN = [[214, 82, 0.8, 6, 1, 0.03], [231, 88, 0.76, 3, 0, -0.08], [198, 74, 0.7, 4, 0, 0.1], [-14, 78, 0.72, 4, 0, -0.06], [4, 324, 0.86, 3, 0, 0.1]], BOOT = [201, 308], TURM = [212, 25];
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.7 : 0.5, S = raster(V, saum, 2), q = cells(23), qk = cells(41), B = { x: V.x, y: HOR, w: V.w, h: V.y + V.h - HOR };
     const ras = raster(V, (x, y) => { let m = -9; for (const [a, b, rx, ry] of RASEN) m = Math.max(m, (1 - hyp((x - a) / rx, (y - b) / ry)) * Math.min(rx, ry)); return m; }, 2);
     karte(c, B, res, (x, y, o) => {
       const g = rausch(x / 26, y / 20), k = rausch(x / 7, y / 5.6), f = rausch(x / 1.6, y / 1.4), s = S(x, y);
       if (s < 0) { // Meer: hell am Strand, Riffe, dann tiefes Wasser. Nach hinten werden die Wellen flacher
-        const p = cl((y - HOR) / 60, 0.12, 1), tief = cl(-s / 58) * 0.8 + cl((80 - y) / 60) * 0.35, Y = tiefe(y), w = rausch(x / 13, Y), w2 = rausch(x / 3.6 + 50, Y * 2.1), riff = cl((rausch(x / 17 + 80, y / 13) - 0.54) / 0.08) * cl(-s / 9) * cl((64 + s) / 24) * p, [d] = q(x / 15 + (k - 0.5) * 0.7, Y * 0.48 + (k - 0.5) * 0.7);
-        o.m = 0; o.h = (w - 0.5) * 2.6 * p + (w2 - 0.5) * 0.7; o.z = 0; o.v = 0.24 - tief * 0.72 + (g - 0.5) * 0.12 + (w2 - 0.5) * 0.08 + cl(1 - d / 0.11) * 0.14 * (1 - tief) * p; if (riff > 0) { const [e, id] = qk(x / 5.2, y / 4); o.m2 = 1; o.f = riff * 0.6; o.v += riff * (-0.1 + (id - 0.5) * 0.12 + (w2 - 0.5) * 0.3 - cl(0.2 - e) * 0.2); }
+        const p = cl((y - HOR) / 60, 0.12, 1), tief = cl(-s / 58) * 0.8 + cl((50 - y) / 60) * 0.3, Y = tiefe(y), w = rausch(x / 13, Y), w2 = rausch(x / 3.6 + 50, Y * 2.1), riff = cl((rausch(x / 17 + 80, y / 13) - 0.54) / 0.08) * cl(-s / 9) * cl((64 + s) / 24) * p, [d] = q(x / 15 + (k - 0.5) * 0.7, Y * 0.48 + (k - 0.5) * 0.7);
+        o.m = 0; o.h = (w - 0.5) * 2.6 * p + (w2 - 0.5) * 0.7; o.z = 0; o.v = 0.24 - tief * 0.6 + (g - 0.5) * 0.12 + (w2 - 0.5) * 0.08 + cl(1 - d / 0.11) * 0.14 * (1 - tief) * p; if (riff > 0) { const [e, id] = qk(x / 5.2, y / 4); o.m2 = 1; o.f = riff * 0.6; o.v += riff * (-0.1 + (id - 0.5) * 0.12 + (w2 - 0.5) * 0.3 - cl(0.2 - e) * 0.2); }
         const sch = cl(1 + s / 2.6) + cl(1 - abs(s + 7 + (k - 0.5) * 5) / 0.9) * cl((f - 0.34) / 0.2) * 0.75; if (sch > 0) { o.m2 = 5; o.f = cl(sch * (0.6 + f * 0.7)); o.v += sch * 0.2; } return; }
       const rand = ras(x, y) + (k - 0.5) * 7 + (f - 0.5) * 2.4, u = (x - KX) / KR, v = (y - KY) / KR / KQ, R = hyp(u, v);
       // Steinkreis
       if (R < 1.06 + (k - 0.5) * 0.12) {
-        const n = R > 0.8 ? 26 : R > 0.52 ? 16 : 10, i = R > 0.8 ? 2 : R > 0.52 ? 1 : 0, r0 = [0, 0.52, 0.8][i], r1 = [0.52, 0.8, 1.02][i], a = Math.atan2(v, u) / TAU + 0.5 + i * 0.021, j = fl(a * n), t = a * n - j, dd = Math.min(Math.min(t, 1 - t) * TAU / n * R, R - r0, r1 - R) * KR, id = h1(j + i * 40, 7), fehlt = i === 2 && id < 0.2 || R > 1.02, fu = cl((1.05 - dd) / 0.9);
-        if (!fehlt) { let rel = 0; if (i === 1) { const w = (R - 0.52) / 0.28, z = fr(a * 12), dx = (z - 0.56) * 1.25, dy = w - 0.46, d = hyp(dx, dy), th = Math.atan2(dy, dx); rel = d < 0.44 ? cl((sin(th + d * 15) + 0.2) * 1.6) : cl(1 - abs(w - 0.12 - z * 0.12) / 0.09); } // Wellenband: eine Spirale nach der anderen
+        const n = R > 0.8 ? 26 : 16, i = R > 0.8 ? 2 : R > 0.52 ? 1 : 0, r0 = [0, 0.52, 0.8][i], r1 = [0.52, 0.8, 1.02][i], a = Math.atan2(v, u) / TAU + 0.5 + i * 0.021, j = fl(a * n), t = a * n - j, dd = (i ? Math.min(Math.min(t, 1 - t) * TAU / n * R, R - r0, r1 - R) : r1 - R) * KR, id = i ? h1(j + i * 40, 7) : 0.6, fehlt = i === 2 && id < 0.2 || R > 1.02, fu = cl((1.05 - dd) / 0.9);
+        if (!fehlt) { let rel = 0; if (i === 1) { const w = (R - 0.52) / 0.28, z = fr(a * 12), dx = (z - 0.56) * 1.25, dy = w - 0.46, d = hyp(dx, dy), th = Math.atan2(dy, dx); rel = d < 0.44 ? cl((sin(th + d * 15) + 0.2) * 1.6) : cl(1 - abs(w - 0.12 - z * 0.12) / 0.09); } else if (!i) rel = R > 0.46 ? 0 : R > 0.4 ? cl(1 - abs(R - 0.43) / 0.018) : cl((sin(Math.atan2(v, u) + R * 40) + 0.15) * 1.7) * cl((0.39 - R) / 0.03); // Mittelstein: eine große Spirale // Wellenband: eine Spirale nach der anderen
           const mo = cl((rausch(x / 8 + 20, y / 7) - 0.56 + fu * 0.12) / 0.1); o.m = 3; o.m2 = fu > 0.4 ? 6 : 7; o.f = Math.max(fu * 0.85, mo * 0.75); o.h = 3.4 - fu * 1.7 + (id - 0.5) * 0.7 - rel * 1.3 + (f - 0.5) * 0.45; o.v = (id - 0.5) * 0.16 + (k - 0.5) * 0.14 + (f - 0.5) * 0.1 - rel * 0.2; o.z = 3; return; } }
       if (rand > 0) { const p = cl(rand / 1.6), kahl = cl((rausch(x / 13 + 60, y / 10) - 0.6) / 0.1) * 0.7; o.m = 4; o.m2 = 2; o.f = kahl; o.h = 5 + p * 1.7 + (g - 0.5) * 5 + (k - 0.5) * 1.2 + (f - 0.5) * 0.9; o.v = (g - 0.5) * 0.3 + (k - 0.5) * 0.24 + (f - 0.5) * 0.24 - 0.02 - (1 - p) * 0.12; return; }
       const nass = cl((8 - s + (k - 0.5) * 5) / 3), rip = sin(y * 1.15 + sin(x * 0.06) * 4 + g * 16) * 0.5 + 0.5; o.m = 2; o.m2 = 8; o.f = nass; o.h = cl(s / 22) * 6 + (g - 0.5) * 6 + (k - 0.5) * 1.5 * (1 - nass) + (f - 0.5) * 0.5 + rip * 0.42 * (1 - nass) * cl((g - 0.36) * 6); o.v = (g - 0.5) * 0.16 + (k - 0.5) * 0.08 + (f - 0.5) * 0.12 + 0.02 - nass * 0.02; if (rand > -1.8) o.v -= 0.1 * (1 + rand / 1.8); if (s < 1.4) { o.m2 = 5; o.f = cl(1 - s / 1.4) * 0.8; }
-    }, [SEE, RIFF, SAND, PLATTE, GRAS, SCHAUM, FUGE, MOO, NASS], { amb: [1.02, 1, 0.95], key: 0.98, lang: 20, sch: 0.4 });
+    }, [SEE, RIFF, SAND, PLATTE, GRAS, SCHAUM, FUGE, MOO, NASS], { amb: [1.05, 1.03, 0.98], key: 0.99, lang: 14, sch: 0.32 });
 
     // Himmel: Sonne hinter Wolkentürmen, links die Vulkaninsel, rechts der Leuchtturm
-    { const MX = 128, MY = 20, HI = hexes(['#2c6a98', '#5a9cbc', '#9cc8cc', '#e0dcc0', '#ffeccc']), WO = hexes(['#7890a4', '#a8b4ba', '#d8d4cc', '#fbf0dc', '#ffffff']); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, HOR - V.y); c.clip();
+    { const MX = 128, MY = -12, HI = hexes(['#4a98cc', '#7cc0e0', '#b4e0e8', '#ececd4', '#fff4dc']), WO = hexes(['#7890a4', '#a8b4ba', '#d8d4cc', '#fbf0dc', '#ffffff']); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, HOR - V.y); c.clip();
       const wn = (x, y) => rausch(x / 30 + 11, y / 17 + 4) * 0.58 + rausch(x / 11 + 3, y / 8) * 0.28 + rausch(x / 4, y / 3.4) * 0.14;
       field(c, V.x, V.y, V.w, HOR - V.y + 1, klein ? 1.6 : 0.6, (x, y) => { const h = cl((y - V.y) / (HOR - V.y)), l = Math.exp(-hyp(x - MX, (y - MY) * 1.3) / 46), z = ramp(HI, 0.05 + h * 0.62 + l * 0.42), n = wn(x, y), w = cl((n - 0.5 - (1 - h) * 0.05) / 0.07); if (w <= 0) return z; const e = ramp(WO, 0.6 + (n - wn(x - 2.4, y - 2.8)) * 4.4 + l * 0.25 - cl((n - 0.62) * 1.4)); return z.map((a, i) => a + (e[i] - a) * w * 0.94); });
-      glow(c, MX, MY, 60, '#fff0c8', 0.45);
+      glow(c, MX, MY, 46, '#fff0c8', 0.4);
       // Vulkaninsel: Hänge mit Rippen, unten Dschungel, Wasserfall
       const berg = (x0, x1, sp, hh, seed, P, dunst) => { const H0 = x => { const t = (x - x0) / (x1 - x0); if (t <= 0 || t >= 1) return 0; const m = (sp - x0) / (x1 - x0), a = t < m ? t / m : (1 - t) / (1 - m); return hh * (a ** 1.5 * 0.86 + 0.14 * Math.min(1, a * 5)) + (rausch(x / 6 + seed, seed) - 0.5) * 5 * Math.min(1, a * 4); }, R = hexes(P), GR = hexes(GRAS); field(c, x0, HOR - hh - 5, x1 - x0, hh + 5, klein ? 1.2 : 0.4, (x, y) => { let h = H0(x); if (abs(x - sp) < 5) h = Math.min(h, hh * 0.9 + (rausch(x, seed) - 0.5) * 2); const t = HOR - y; if (t > h) return [0, 0, 0, 0]; const wx = x + (x - sp) * (1 - t / hh) * 0.2, n = rausch(wx / 3.2 + seed, y / 9) - 0.5, n2 = rausch(x / 1.1, y / 0.9) - 0.5, li = (rausch((wx - 1.4) / 3.2 + seed, y / 9) - 0.5 - n) * -2.6, wald = cl((0.6 - t / hh + n * 0.5) / 0.12); const b1 = rausch(x / 2.6 + seed, y / 2) - rausch((x - 0.9) / 2.6 + seed, (y - 0.9) / 2), z = ramp(R, 0.5 - (x > sp ? 0.14 : -0.08) + li * 0.8 + n2 * 0.12), g2 = ramp(GR, 0.34 - (x > sp ? 0.12 : -0.06) + li * 0.3 - b1 * 1.5 + n2 * 0.2), D0 = [168, 200, 204]; return z.map((a, i) => { const b = a + (g2[i] - a) * wald; return b + (D0[i] - b) * (dunst + (1 - t / hh) * 0.12); }).concat(cl((h - t) / 0.7)); }); };
-      berg(56, 150, 92, 15, 7, ['#3c4c54', '#5c6c70', '#8c9890', '#bcc0ac', '#e4e0c8'], 0.6); berg(-60, 88, 6, 48, 3, ['#28262c', '#4a4446', '#78706a', '#aea28e', '#e0d2b4'], 0.24);
-      for (let i = 0; i < 5; i++) mist(c, 7 + i * 4 + h1(i, 3) * 3, -14 - i * 5, 7 + i * 2.6, 4 + i, '#e8e0d4', 0.4); mist(c, 16, HOR - 1, 80, 4, '#dcece8', 0.6); mist(c, 108, HOR, 160, 3.4, '#f0ead4', 0.6); c.restore(); }
+      berg(50, 116, 78, 8, 7, ['#3c4c54', '#5c6c70', '#8c9890', '#bcc0ac', '#e4e0c8'], 0.6); berg(-60, 62, 2, 25, 3, ['#44444c', '#6a6466', '#968e86', '#c4b8a4', '#ece0c4'], 0.24);
+      for (let i = 0; i < 5; i++) mist(c, 3 + i * 3 + h1(i, 3) * 2, -22 - i * 2, 5 + i * 1.6, 2.4 + i * 0.5, '#e8e0d4', 0.4); mist(c, 16, HOR - 1, 80, 4, '#dcece8', 0.6); mist(c, 108, HOR, 160, 3.4, '#f0ead4', 0.6); c.restore(); }
     // Horizont weich, Sonnenstraße auf dem Wasser
     c.fillStyle = 'rgba(240,236,214,0.5)'; c.fillRect(V.x, HOR - 0.4, V.w, 0.8); mist(c, 108, HOR + 3, 170, 6, '#bcd8d4', 0.5); for (let i = 0; i < (klein ? 20 : 90); i++) { const y = HOR + 1 + r() * r() * 44, w = 3 + (y - HOR) * 0.5; oval(c, 128 + (r() - 0.5) * w * 2, y, 1 + r() * 3.4, 0.25 + r() * 0.3, 'rgba(255,244,212,' + (0.7 - (y - HOR) / 74).toFixed(2) + ')'); }
 
@@ -99,10 +97,10 @@
     for (const [x, y, l, w] of [[162, 112, 15, 0.16], [22, 226, 13, -0.4], [176, 268, 12, 0.5]]) { c.save(); c.translate(x, y); c.rotate(w); c.lineCap = 'round'; line(c, SM + '0.4)', 3, -l / 2 + 1.4, 1.8, l / 2 + 1.4, 1.8); line(c, '#5e4c3c', 2.9, -l / 2, 0, l / 2, 0); line(c, '#a8947a', 1.7, -l / 2, -0.5, l / 2, -0.5); line(c, '#dccbb0', 0.6, -l / 2 + 1, -0.9, l / 2 - 2, -0.9); line(c, '#8c7860', 1.2, l * 0.12, -0.6, l * 0.3, -4); c.restore(); }
     for (const [x, y, s, i] of [[132, 126, 0.24, 1], [78, 264, 0.22, 2], [196, 200, 0.2, 0], [34, 180, 0.22, 1]]) stell(x, y, s, c => oval(c, 4, 2, 15, 6, SM + '0.5)'), () => WALD.fels(BS, i, 0, STEINF, 'in'));
 
-    if (klein) for (const o of C.obst) { const v = o.x < 108 ? 0 : 1, f = { palm: () => fest('ipa' + v + '0', BS, k => palme(k, v, 0)), clam: () => fest('imu0', BS, k => muschel(k, 0)), rock: () => WALD.fels(BS, 0, 0, STEINF, 'in') }[o.kind]; stell(o.x, o.y, o.kind === 'rock' ? 0.8 : 1, o.kind === 'palm' ? c => palmSch(c, v) : c => oval(c, 3, 1, 13, 5, SM + '0.4)'), f); }
+    if (klein) for (const o of C.obst) { const v = o.x < 108 ? 0 : 1, f = { palm: () => fest('ipa' + v + '0', BS, k => palme(k, v, 0)), rock: () => WALD.fels(BS, 0, 0, STEINF, 'in') }[o.kind]; stell(o.x, o.y, o.kind === 'rock' ? 0.8 : 1, o.kind === 'palm' ? c => palmSch(c, v) : c => oval(c, 3, 1, 13, 5, SM + '0.4)'), f); }
     if (klein) { for (const h of C.haz) put(c, K.UFER[ID](h, 'norm'), h.x, h.y); for (const h of C.geys) K.GEYS[ID].quelle({ S: BS }, c, { ...h, off: 0 }, 1); }
     for (const f of SW) f(); for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
-    glow(c, TURM[0], TURM[1] - 29.5, 9, '#ffe0a0', 0.45); glow(c, V.x + 20, V.y + 80, 190, '#fff0c8', 0.14, 200); vignette(c, V, '#041a2c', 0.42);
+    glow(c, TURM[0], TURM[1] - 29.5, 9, '#ffe0a0', 0.45); glow(c, V.x + 20, V.y + 80, 190, '#fff0c8', 0.14, 200); vignette(c, V, '#0c3c58', 0.16);
   });
 
   // ======== Lagunentümpel ========
@@ -140,21 +138,20 @@
 
   // ======== Objekte ========
   ersetze(ID, {
-    palm(g, c, o, x, y, t) { const f = o.hitT === null && o.hp === 1, v = o.x < 108 ? 0 : 1, st = f ? 0 : stufe(o); put(c, fest('ipa' + v + st, sk(g), k => palme(k, v, st)), x, y, 1, 1, f ? 0 : wiegen(g, o, t) * 0.022); return 46; },
-    clam(g, c, o, x, y, t) { const st = stufe(o), p = 0.5 + 0.5 * sin(t * 1.1); put(c, fest('imu' + st, sk(g), k => muschel(k, st)), x, y); glow(c, x, y - 8, 12, '#e8f0ff', 0.34 + 0.26 * p); geheim(c, x - 1, y - 9, t, '#ffffff'); if (st) riss(c, x + 7, y - 9, 10, 0.7); return 30; },
+    palm(g, c, o, x, y, t) { const f = o.hitT === null && o.hp === 1, v = o.x < 108 ? 0 : 1, st = f ? 0 : stufe(o); put(c, fest('ipa' + v + st, sk(g), k => palme(k, v, st)), x, y, 1, 1, f ? 0 : wiegen(g, o, t) * 0.022); return 39; },
     rock(g, c, o, x, y) { const v = abs(Math.round(o.x)) % 3, st = stufe(o); put(c, WALD.fels(sk(g), v, st, STEINF, 'in'), x, y, 0.8, 0.76); if (st) riss(c, x, y, 9, 0.8); return 15; }
   });
-  K.LI[ID] = [[TURM[0], TURM[1] - 29.5, 14, '#ffd890', 0.3], [108, 188, 24, '#d8f0ff', 0.16]];
+  K.LI[ID] = [[TURM[0], TURM[1] - 29.5, 14, '#ffd890', 0.3]];
   K.SPLITTER[ID] = i => spr('isp' + i, 14, 14, 7, 7, c => { const s = 2 + (i % 3) * 0.8, P = [FELS, STAMM, ['#4a2c38', '#8c5a64', '#c8908c', '#f0c8b4'], LAUB][i % 4]; poly(c, [-s, s * 0.6, -s * 0.3, -s, s, -s * 0.2, s * 0.5, s * 0.8], P[1]); poly(c, [-s, s * 0.6, -s * 0.3, -s, s * 0.3, -s * 0.1, 0, s * 0.7], P[3]); });
   K.FX[ID] = (g, ev) => { const { x, y } = ev; switch (ev.v) { // true = hier fertig
     case 'swim': W.fx(g, 'krone', x, y, 15); g.burst(x, y - 4, 18, ['#ffffff', '#c4ece4', '#4cacac'], 60, 0.6, 120, 2); g.num(x, y - 34, 'PLATSCH!', '#bff4ee'); return true;
     case 'treeland': W.wackel(g, 0.25, 4); for (const u of [-18, 0, 18]) W.fx(g, 'staub', x + u, y + 3, 11, 0, SAND.slice(1)); return true;
-    case 'break': if (ev.boom || !['palm', 'clam', 'rock'].includes(ev.kind)) return false; if (K.truemmer) K.truemmer(g, x, y, 13, 1.1, 'stein'); W.fx(g, 'staub', x, y + 1, 12, 0, SAND.slice(1)); return ev.kind !== 'palm';
+    case 'break': if (ev.boom || !['palm', 'rock'].includes(ev.kind)) return false; if (K.truemmer) K.truemmer(g, x, y, 13, 1.1, 'stein'); W.fx(g, 'staub', x, y + 1, 12, 0, SAND.slice(1)); return ev.kind !== 'palm';
   } return false; };
 
   // ======== bewegter Teil, ohne Tiere ========
-  const schatten = q => spr('ios' + q, 96, 48, 34, 18, c => { if (q === 'palm0' || q === 'palm1') { oval(c, 0.6, 0.6, 5.4, 2.6, SM + '0.4)'); palmSch(c, +q[4], 0.36); } else if (q === 'clam') { oval(c, 2, 2, 16, 8, SM + '0.4)'); poly(c, [-12, 0, 14, 0, 26, 8, 12, 9], SM + '0.3)'); } else { oval(c, 1, 1, 11, 5, SM + '0.45)'); poly(c, [-8, 2, 8, -3, 21, 6, 10, 8], SM + '0.34)'); } });
-  const imMeer = [[0, 0]].slice(1); for (let i = 0; i < 300 && imMeer.length < 70; i++) { const x = -27 + h1(i, 12) * 270, y = 46 + h1(i, 13) * 280; if (saum(x, y) < -12) imMeer.push([x, y]); }
+  const schatten = q => spr('ios' + q, 96, 48, 34, 18, c => { if (q === 'palm0' || q === 'palm1') { oval(c, 0.6, 0.6, 5.4, 2.6, SM + '0.4)'); palmSch(c, +q[4], 0.36); } else { oval(c, 1, 1, 11, 5, SM + '0.45)'); poly(c, [-8, 2, 8, -3, 21, 6, 10, 8], SM + '0.34)'); } });
+  const imMeer = [[0, 0]].slice(1); for (let i = 0; i < 300 && imMeer.length < 70; i++) { const x = -27 + h1(i, 12) * 270, y = HOR + 8 + h1(i, 13) * 318; if (saum(x, y) < -12) imMeer.push([x, y]); }
   K.AMB[ID] = (g, c, t, V) => {
     neu(); const S = g.sim, R = S.rocks, li = g.lite;
     // Dünung: kurze helle Kämme, Glitzern
@@ -165,7 +162,7 @@
     // Lichtkegel des Leuchtturms
     { const a = t * 0.5, w = cos(a), x = TURM[0], y = TURM[1] - 31; if (sin(a) > -0.2) al(c, 0.22 * abs(w), () => { c.fillStyle = lin(c, x, 0, x + w * 120, 0, [0, 'rgba(255,240,190,0.9)'], [1, 'rgba(255,240,190,0)']); poly(c, [x, y - 0.8, x + w * 120, y - 9, x + w * 120, y + 9, x, y + 0.8], c.fillStyle); }); }
     for (const o of S.arena.obst) if (o.kind === 'palm' && !R.some(q => q.key === o.key && q.hp > 0) && S.lost && [...S.lost].includes(o.key)) put(c, fest('ipa' + (o.x < 108 ? 0 : 1) + '2', sk(g), k => palme(k, o.x < 108 ? 0 : 1, 2)), o.x, o.y);
-    for (const o of R) if (o.hp > 0 && ['palm', 'clam', 'rock'].includes(o.kind)) put(c, schatten(o.kind + (o.kind === 'palm' ? (o.x < 108 ? 0 : 1) : '')), o.x, o.y);
+    for (const o of R) if (o.hp > 0 && ['palm', 'rock'].includes(o.kind)) put(c, schatten(o.kind + (o.kind === 'palm' ? (o.x < 108 ? 0 : 1) : '')), o.x, o.y);
     if (S.env) for (const f of S.alive()) if (f.swim || S.env.tide && S.env.inTide(f.x, f.y)) for (let i = 0; i < 2; i++) { const p = fr(up(t) * 0.8 + i / 2 + f.x * 0.01); ring(c, f.x, f.y + 2, 10 + p * 11, 4.8 + p * 5, 'rgba(240,254,250,' + (0.7 * (1 - p)).toFixed(2) + ')', 0.9); }
   };
   K.OBER[ID] = (g, c, t, V) => {
