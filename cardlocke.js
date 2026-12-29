@@ -142,12 +142,12 @@
       henriCard('sv03.5-039', 'sv/sv03.5/039', 'Pummeluff', 'Jigglypuff', 'Colorless', 70, 20, 'Hopphopphurra', 'Stompy Stomp', 'Common', 'Basic', ''),
       henriCard('sv02-083', 'sv/sv02/083', 'Pummeluff', 'Jigglypuff', 'Psychic', 70, 20, 'Gesang', 'Sing', 'Common', 'Basic', '')
     ] };
-  // Flo (28.12.2026, vom Nutzer): Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat (m.fed). Karten aus den Sets gehen vor, extra springt nur ein, wenn sie fehlen
+  // Flo (28.12.2026, vom Nutzer): Mampfaxo wird zu Relaxo, sobald es 5 Beeren gegessen hat (m.fed, bis v625 waren es 3). Karten aus den Sets gehen vor, extra springt nur ein, wenn sie fehlen
   // Keine Wahl: Das Mampfaxo ist zufällig (start.auto). Als Rivale kommt Flo vorerst nicht (rival: false)
-  const FLO_FED = 3, FLO_EAT = 0.6, nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
+  const FLO_FED = 5, FLO_EAT = 0.6, nameOf = c => (c?.en || '') + ' ' + (c?.name || ''), isMunchlax = c => /\b(munchlax|mampfaxo)\b/i.test(nameOf(c)), isSnorlax = c => /\b(snorlax|relaxo)\b/i.test(nameOf(c));
   const floCard = (id, path, name, en, hp, dmg, atk, atkEn, retreat, rarEn) => ({ id, name, en, img: TCG + (/^(dp|pl)\//.test(path) ? 'en/' : 'de/') + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: retreat ? ['Fighting'] : [], /* dp und pl gibt es bei TCGdex nicht mit deutschem Bild */ resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
   TRAINERS.flo = { n: 'Flo', img: 'flo.webp', rival: false, start: { flt: 'flo', picks: 1, auto: true, level: START_LEVEL, berry: 'berry' }, // Bild: Die Karten in den Rahmen legt clTrImg (app.js) dahinter
-    s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es 3 Beeren gegessen hat. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
+    s: 'Du bekommst ein zufälliges Mampfaxo mit einer Sinelbeere.', d: 'Mampfaxo wird zu Relaxo, sobald es ' + FLO_FED + ' Beeren gegessen hat. Deine Mampfaxo und Relaxo haben 100 % mehr KP, essen Beeren schon unter 60 % KP und tragen immer Überreste, dazu ein zweites Item und eine Beere.',
     extra: [
       floCard('dp1-33', 'dp/dp1/33', 'Mampfaxo', 'Munchlax', 60, 30, 'Hochheben', 'Heave', 2, 'Rare'),
       floCard('dp5-68', 'dp/dp5/68', 'Mampfaxo', 'Munchlax', 60, 20, 'Schlecker', 'Lick', 2, 'Common'),
@@ -843,7 +843,7 @@
   }
   function chooseEvent(run, i) { const e = run.event; if (!e || e.type !== 'choice' || !e.opts[i]) return false; run.event = { type: e.opts[i] }; return true; }
   // Angler: Karpador wird auf Level 10 zu Garados (nicht, wenn man genau diese Garados-Karte schon hat)
-  // Flo: Mampfaxo wird nach 3 gegessenen Beeren zu Relaxo. Zuerst eines aus den Sets, das auf dieser Stufe schon vorkommen darf (Seltenheit zählt wie bei der Kartenwahl), sonst ein mitgeliefertes
+  // Flo: Mampfaxo wird nach 5 gegessenen Beeren zu Relaxo. Zuerst eines aus den Sets, das auf dieser Stufe schon vorkommen darf (Seltenheit zählt wie bei der Kartenwahl), sonst ein mitgeliefertes
   function floEvolve(run, ranked, rnd) {
     const all = [...run.team, ...(run.bank || [])], ids = teamIds(run), da = id => [...(ranked || []), ...TRAINERS.flo.extra].find(c => c.id === id);
     const m = all.find(m => (m.fed || 0) >= FLO_FED && isMunchlax(da(m.id))); if (!m || !ranked) return null; // ranked fehlt: Sets laden noch
