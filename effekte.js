@@ -1,4 +1,4 @@
-// Effekte zum Antippen (Jans Wunsch, v661): Wörter wie „verbrennt“ oder „lähmt“ sind in den Texten dezent unterstrichen, ein Tipp erklärt sie in einem kleinen Fenster.
+// Effekte zum Antippen (Jans Wunsch, v663): Wörter wie „verbrennt“ oder „lähmt“ sind in den Texten dezent unterstrichen, ein Tipp erklärt sie in einem kleinen Fenster.
 // mark(html) bekommt fertig maskierten Text (esc) und umschließt je Text das erste Wort jedes Effekts. Zahlen kommen aus battle.js (WERTE).
 (function (root) {
   const W = (typeof module !== 'undefined' && module.exports ? require('./battle.js') : root.Battle).WERTE;
