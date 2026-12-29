@@ -13,7 +13,8 @@
   const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
   // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
-  const CLASSIC_CHANCE = 0.4, classicMul = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || '') ? CLASSIC_CHANCE : 1;
+  // RGB-Mew (Rot, Grün, Blau): halb so oft wie andere Super Art Rares, ebenfalls überall (v638)
+  const CLASSIC_CHANCE = 0.4, RGB_CHANCE = 0.5, classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || '') ? CLASSIC_CHANCE : 1;
   const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
