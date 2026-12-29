@@ -32,4 +32,15 @@ for (const stage of [6, 150]) { let g = 0; const N = 20000; for (let i = 0; i < 
 { const alt = CL.rank(karten([0, 1, 2])); for (let i = 0; i < 500; i++) assert(/^x2/.test(CL.eiSchlupf(lauf(), alt, R).id), 'altes Set: seltenste Karte'); assert.equal(CL.eiSchlupf(lauf(), [], R), null); }
 { // wie oft: Runs ohne Kampf bis Stufe 100
   for (const tr of [null, 'giovanni']) { let f = 0, e = 0, gi = 0; const N = 3000; for (let i = 0; i < N; i++) { const r = { ...CL.newRun('nuzlocke', tr), start: null, team: [{ id: 'x0-0', level: 5, moves: [null], kos: 0 }], phase: 'fight' }; while (r.stage <= 100) { r.phase = 'fight'; r.event = r.gym = null; r.gymNext = false; CL.afterWin(r, { ko: [] }, R); gi += (r.finds || []).length; r.finds = []; if (r.event && r.event.type === 'find') { f++; CL.findRoll(r, R); if (r.event.ei) e++; } } } console.log((tr || 'ohne Trainer') + ': je 100 Stufen ' + (f / N).toFixed(2) + ' Funde, davon ' + (e / N).toFixed(2) + ' Eier' + (tr ? ', dazu ' + (gi / N).toFixed(1) + ' Items von Giovanni' : '')); if (tr) nah(gi / N, 15, 0.4, 'Giovanni'); } }
+{ // Ei am Glücksrad und am Glücksautomaten: liegt gleich im Pokéball, ist er voll, fragt das Spiel danach, wer Platz macht
+  const M = id => ({ id, level: 5, moves: [null], kos: 0 }), voll = () => [M('x1-1'), M('x1-2'), M('x1-3')], T = () => ['x0-0', 'x0-1', 'x0-2', 'x0-3', 'x1-0'].map(M);
+  const feld = CL.WHEEL.indexOf('egg'); assert.equal(CL.WHEEL.filter(k => k === 'egg').length, 1); const treff = () => (feld + 0.5) / CL.WHEEL.length;
+  let r = lauf({ event: { type: 'wheel' } }), vor = JSON.stringify(r.team), s = CL.spinWheel(r, 0, treff); assert.equal(s.res, 'egg'); assert(!s.voll); assert.equal(r.eier.length, 1); assert.equal(JSON.stringify(r.team), vor, 'Karte bleibt, wie sie ist'); r.event.spin = s; CL.endEvent(r); assert(!r.event && r.phase === 'fight');
+  r = lauf({ team: T(), bank: voll(), event: { type: 'wheel' } }); s = CL.spinWheel(r, 0, treff); assert(s.voll && !r.eier && r.eiDa === 1); r.event.spin = s; CL.endEvent(r); assert(r.event.type === 'find' && r.event.ei && r.phase === 'event' && !r.eiDa); assert(!CL.findRoll(r, R)); assert(CL.takeEgg(r, R, 0)); assert.equal(r.eier.length, 1); assert.equal(r.bank.length, 2); assert(!r.event);
+  r = lauf({ team: T(), bank: voll(), event: { type: 'wheel' } }); CL.spinWheel(r, 0, treff); CL.endEvent(r); CL.endEvent(r); assert(!r.event && !r.eier && !r.eiDa, 'liegen gelassen');
+  const dreh = x => { for (let i = 0; i < 2000; i++) { const r = lauf({ team: T(), event: { type: 'slot', card: 'x0-0' }, ...JSON.parse(JSON.stringify(x)) }), sp = CL.spinSlot(r, ranked, P, R); if (sp.win === 'egg') return [r, sp]; } return []; };
+  { const [r, sp] = dreh({}); assert(r && !sp.voll && r.eier.length === 1 && r.event.n === 1); CL.endEvent(r); assert(!r.event); }
+  { const [r, sp] = dreh({ bank: voll() }); assert(sp.voll && r.eiDa === 1 && r.event.type === 'slot'); CL.endEvent(r); assert(r.event.ei); }
+  assert(!dreh({ eier: [90, 91, 92] })[0], 'nur Eier im Pokéball: kein Gewinn');
+}
 console.log('Alles richtig');

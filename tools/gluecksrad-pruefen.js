@@ -13,5 +13,6 @@ for (let i = 0; i < 200000; i++) { // Startwinkel, Schwung und Richtung wie im S
   if (Math.sign(F.rot(1) - F.rot(0)) !== Math.sign(v)) f('dreht gegen den Wisch');
 }
 const z = {}; for (let i = 0; i < 90000; i++) { const r = { team: [{ id: 'a', level: 5 }], bank: [] }, s = CL.spinWheel(r, 0, Math.random); if (Rad.SEG[s.seg] !== s.res) f('Feld und Ergebnis verschieden'); z[s.res] = (z[s.res] || 0) + 1; }
+for (let n = 8; n <= 24; n++) for (const k of new Set(Rad.SEG)) { const { r, b, s } = Rad.sitz(k, 360 / n); if (!(s > 0.3) || b * s > 2 * (r + 2) * Math.tan(Math.PI / n) - 3.9) f(k + ' passt bei ' + n + ' Feldern nicht'); } // Zahlen und Symbole bleiben im Feld
 console.log(n + ' Läufe, kleinster Abstand zur Feldgrenze ' + knapp.toFixed(1) + '°, Dauer ' + kurz.toFixed(1) + ' bis ' + lang.toFixed(1) + ' s'); console.log('Anteile in %:', Object.fromEntries(Object.entries(z).map(([k, v]) => [k, +(v / 900).toFixed(1)])));
 console.log(fehler ? fehler + ' Fehler' : 'Alles richtig'); process.exit(fehler ? 1 : 0);
