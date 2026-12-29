@@ -1,4 +1,4 @@
-// Kanto-Garten (v611): großer Garten am See. Drei Höhen (Wasser, Garten, Felsplateaus), drei Brücken zum runden Platz mit der Fuchsstatue, Steg, Baumstamm, Kirschbäume.
+// Kanto-Garten (v613): großer Garten am See. Drei Höhen (Wasser, Garten, Felsplateaus), drei Brücken zum runden Platz mit der Fuchsstatue, Steg, Baumstamm, Kirschbäume.
 // Vorlage des Nutzers: Bildschirmfoto einer Karte von oben. Nur Aufbau und Stimmung übernommen, nichts kopiert, alles selbst gerechnet und gemalt. Regeln und Umrisse in arenas.js (GARTEN).
 // Das Gelände ist ein Höhenfeld: Ein Punkt (x, y) in Höhe z liegt im Bild bei y - z. Licht, Schlagschatten und dunkle Ecken werden je Bildpunkt gerechnet.
 (function (root) {
