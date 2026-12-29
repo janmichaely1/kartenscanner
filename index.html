@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 602</p>
+    <p class="ver">Version 603</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -625,6 +625,14 @@ button.mv.on{border-color:var(--acc)}
 #clTrack em{position:absolute;top:46%;transform:translate(-50%,-50%);font:700 15px/1 Cinzel,Georgia,serif;font-style:normal;color:#d8d5cd;text-shadow:0 1px 0 #000,0 0 6px #000}
 #clTrack em.x{color:#ecd08a}
 #clTrack .rec{position:absolute;top:3px;width:9px;height:9px;margin-left:-4.5px;background:#ecc665;clip-path:polygon(0 100%,0 20%,25% 55%,50% 0,75% 55%,100% 20%,100% 100%);filter:drop-shadow(0 0 3px #000)}
+/* Geister der Ruhmeshalle: stehen auf der Stufe, auf der ihr Run endete */
+#clTrack .gst{position:absolute;top:1px;width:0;display:flex;flex-direction:column;align-items:center;transition:opacity .5s}
+#clTrack .gst svg{flex:none;width:17px;height:19px;overflow:visible;filter:drop-shadow(0 0 4px #54cfc0);animation:clGst 2.6s ease-in-out infinite alternate}
+#clTrack .gst path{fill:#c9fff5;fill-opacity:.88}#clTrack .gst ellipse{fill:#0d2b2a}
+#clTrack .gst b{flex:none;box-sizing:border-box;padding:0 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 10px/12px Archivo,system-ui,sans-serif;color:#b9fff2;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000}
+#clTrack .gst.alt{opacity:.45}#clTrack .gst.hier svg{width:32px;height:35px}#clTrack .gst.hier b{display:none}
+#clStageNo.gst{background:none;color:#fff3c4;text-shadow:0 0 3px #000,0 0 4px #000,0 0 7px #000,0 1px 1px #000}
+@keyframes clGst{from{transform:translateY(1px)}to{transform:translateY(-1px)}}@media (prefers-reduced-motion:reduce){#clTrack .gst svg{animation:none}}
 #clCompass .tri{position:absolute;left:50%;width:16px;height:10px;margin-left:-8px;z-index:2;background:no-repeat center/contain}
 #clCompass .tri.up{top:-1px;background-image:var(--triD)}
 #clCompass .tri.dn{bottom:-1px;background-image:var(--triU)}
@@ -1461,6 +1469,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=584"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=597"></script>
+<script src="app.js?v=603"></script>
 </body>
 </html>

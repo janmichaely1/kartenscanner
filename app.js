@@ -1877,18 +1877,27 @@ function clLogDraw(flash) {
 // Oben: Stufen-Lineal. Rutscht bei jedem Sieg eine Stufe weiter; Zehnerstufen golden, Krone = Rekord
 const clHeart = full => '<svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 13C3 9 .9 6.7.9 4.3.9 2.3 2.4.9 4.3.9c1.6 0 2.9 1 3.7 2.2C8.8 1.9 10.1.9 11.7.9c1.9 0 3.4 1.4 3.4 3.4 0 2.4-2.1 4.7-7.1 8.7Z" fill="' + (full ? 'url(#clgHeart)' : '#2b211d') + '" stroke="' + (full ? '#3a0608' : '#6d5d52') + '" stroke-width="1"/>' + (full ? '<path d="M3.3 3.3c.8-.8 2-.7 2.7.1" stroke="#ffd6d6" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".85"/>' : '') + '</svg>';
 const CL_SKULL = '<svg viewBox="0 0 16 16" aria-hidden="true" style="width:17px;height:17px"><path d="M8 1.2c3.6 0 6 2.4 6 5.6 0 1.9-.9 3.2-2.2 4v2.3c0 .6-.4 1-1 1H5.2c-.6 0-1-.4-1-1v-2.3C2.9 10 2 8.7 2 6.8 2 3.6 4.4 1.2 8 1.2Z" fill="#e9e2d2" stroke="#1a1410"/><circle cx="5.6" cy="7.3" r="1.6" fill="#1a1410"/><circle cx="10.4" cy="7.3" r="1.6" fill="#1a1410"/><path d="M8 9.2 7.2 10.6h1.6Z" fill="#1a1410"/><path d="M6.6 12.2v1.6M9.4 12.2v1.6" stroke="#1a1410"/></svg>';
+// Geister auf dem Lineal: wo die beendeten Runs aus dem Gesamtranking endeten. Ein Geist je Stufe, bessere Plätze bekommen ihren Namen zuerst, zu nahe Nachbarn keinen
+const CL_GEIST = '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1C5 1 2 4.700 2 9.500V20.500L4.700 18.300 7.300 20.700 10 18.300 12.700 20.700 15.300 18.300 18 20.500V9.500C18 4.700 15 1 10 1Z"/><ellipse cx="7" cy="9" rx="1.500" ry="2.100"/><ellipse cx="13" cy="9" rx="1.500" ry="2.100"/></svg>';
+function clGeister(n) {
+  const M = new Map(); for (const e of halleNetz.L) if (e.ende && e.stufe <= n) M.set(e.stufe, [...(M.get(e.stufe) || []), e.name]);
+  const mit = []; return [...M].map(([st, N]) => { const d = Math.min(3, ...mit.map(x => Math.abs(x - st))), nm = d > 1; if (nm) mit.push(st); return { st, name: nm ? N[0] + (N.length > 1 ? ' +' + (N.length - 1) : '') : '', w: d * CL_SP - 3 }; });
+}
 function clCompass() {
   const s = cur, r = s?.cardlocke, st = r ? r.stage : 1, best = Math.max(s?.clBest || 0, r?.best || 0);
-  const n = Math.max(st, best) + 18, tr = $('clTrack'), sig = n + ':' + best;
+  const n = Math.max(st, best) + 18, tr = $('clTrack'), G = clGeister(n), sig = n + ':' + best + JSON.stringify(G);
   if (tr.dataset.sig !== sig) {
     let h = '';
     for (let i = 1; i <= n; i++) {
       const x = i * CL_SP, ten = i % 10 === 0, five = i % 5 === 0;
-      h += '<i class="' + (ten ? 'x' : five ? 'm' : '') + '" style="left:' + x + 'px"></i>' + (five ? '<em class="' + (ten ? 'x' : '') + '" style="left:' + x + 'px">' + i + '</em>' : '');
+      h += (G.some(g => g.name && Math.abs(g.st - i) < 2) ? '' : '<i class="' + (ten ? 'x' : five ? 'm' : '') + '" style="left:' + x + 'px"></i>') + (five && !G.some(g => Math.abs(g.st - i) < 2) ? '<em class="' + (ten ? 'x' : '') + '" style="left:' + x + 'px">' + i + '</em>' : '');
     }
     if (best > 1) h += '<span class="rec" style="left:' + best * CL_SP + 'px"></span>';
+    for (const g of G) h += '<span class="gst" data-st="' + g.st + '" style="left:' + g.st * CL_SP + 'px">' + CL_GEIST + (g.name ? '<b style="max-width:' + g.w + 'px">' + esc(g.name) + '</b>' : '') + '</span>';
     tr.innerHTML = h; tr.dataset.sig = sig;
   }
+  for (const e of tr.querySelectorAll('.gst')) { e.classList.toggle('hier', +e.dataset.st === st); e.classList.toggle('alt', +e.dataset.st < st); }
+  $('clStageNo').classList.toggle('gst', G.some(g => g.st === st)); // hier endete ein Run: Geist hinter der Zahl
   const tf = 'translateX(' + (-st * CL_SP) + 'px)';
   if (!clTrackInit) { tr.style.transition = 'none'; tr.style.transform = tf; void tr.offsetWidth; tr.style.transition = ''; clTrackInit = true; } else tr.style.transform = tf;
   $('clStageNo').textContent = r ? st : '–';
@@ -3563,7 +3572,7 @@ async function halleHolen(lauf) {
 let halleStillT = 0;
 function halleStill(s) {
   if (Date.now() - halleStillT < 6e5) return; halleStillT = Date.now();
-  halleHolen().then(() => { if (cur === s && clOn() && !clFightOn && s.cardlocke?.phase === 'fight') clRender(); }).catch(err => { halleStillT = Date.now() - 54e4; console.warn('Geister: Gesamtranking lädt nicht', err); }); // Fehler: in 1 Minute wieder
+  halleHolen().then(() => { if (cur === s && clOn()) clCompass(); if (cur === s && clOn() && !clFightOn && s.cardlocke?.phase === 'fight') clRender(); }).catch(err => { halleStillT = Date.now() - 54e4; console.warn('Geister: Gesamtranking lädt nicht', err); }); // Fehler: in 1 Minute wieder
 }
 async function halleLaden() {
   const lauf = halleTab === 'lauf', N = lauf ? halleLive : halleNetz; if (N.st === 'lädt') return;
