@@ -3804,6 +3804,12 @@ function halleGegner(s, r, elite) {
   if (r.gym) return (r.gym.champ ? 'Champion ' : '') + (CL.gymOf(r.gym)?.name || '');
   return elite ? 'Elite-' + (clPoolMap(s)[elite]?.name || 'Pokémon') : '';
 }
+// Skilltree für die Ruhmeshalle: Startwert und freigeschaltete Skills, daraus entsteht derselbe Baum wieder (skilltree.js). null: noch keine Skills
+const halleSkill = r => { const { s, v = 0, h } = CL.skillOf(r); return CL.skillN(r) ? { s, v, h: Object.fromEntries(Object.entries(h).filter(([, l]) => l.length).map(([t, l]) => [t, [...l]])) } : null; };
+// Runs von vor dieser Funktion: Skilltree nachtragen, solange der Run noch in seiner Session steht. Die Zeit des Eintrags bleibt, sonst sähen alte Runs wie laufende aus
+function halleSkillNach(s) {
+  try { const r = s.cardlocke, e = r?.halle && (db.halle || []).find(x => x.id === r.halle), k = e && !e.skill && halleSkill(r); if (k) { e.skill = k; e.neu = uid(); } } catch (err) { console.warn('Ruhmeshalle', err); }
+}
 const halleTod = (st, g) => 'Gestorben auf Stufe ' + st + (g ? ' (gegen ' + esc(g) + ')' : '');
 const TOT_MAX = 60; // die letzten 60, damit der Eintrag klein bleibt
 function halleTot(s, ids, stage, g) { // g: Gegner (halleGegner)
@@ -3821,6 +3827,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     const r = s?.cardlocke; if (r?.mode !== 'nuzlocke' || !(r.wins > 0)) return;
     r.halle = r.halle || uid();
     const L = db.halle = db.halle || [], alt = L.find(x => x.id === r.halle), over = r.phase === 'over', e = alt || { id: r.halle, team: [], bank: [] };
+    halleSkillNach(s);
     if (alt?.ende || (!alt && r.halleZu)) return; // halleZu: beendet und schon gemerkt, auch wenn er nicht mehr unter den besten 15 ist
     if (over) r.halleZu = true;
     if (alt && !e.seit) e.seit = e.t; // Einträge von vor v615: Zeit der letzten Änderung, genauer ist es nicht bekannt
@@ -3829,6 +3836,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     Object.assign(e, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {}, over && r.tod ? { tod: { ...r.tod } } : {});
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
+      const sk = halleSkill(r); if (sk) e.skill = sk;
       Object.assign(e, { stark: [...(r.stark || [])], tote: [...(r.tote || [])], toteN: r.toteN || 0, s: s.name, lang: s.lang, sets: chosen.length ? chosen.map(x => ({ id: x.id, n: x.name })) : ids.map(id => ({ id, n: setsCache[s.lang]?.[id]?.name || '' })),
         tr: CL.trainerOf(r)?.n || '', orden: CL.badgesOf(r), tops: (r.tops || []).slice(-99), champs: (r.champs || []).slice(-99), boosts: [...clBoostGroups(r).filter(x => x.b.k !== 'tm').map(x => ({ b: x.b, n: x.n })), ...Object.entries(CL.skillOf(r).h).map(([t, l]) => ({ b: { k: 'energy', t }, n: l.length }))] }); // Energien: so viele Skills je Zweig; // TMs stehen schon als Attacke beim Pokémon
       // Nur die eigenen Karten nachschlagen: geht schnell und auch, wenn die Session noch nicht offen war
@@ -3854,7 +3862,8 @@ async function halleSenden() {
   try {
     for (const e of (db.halle || []).filter(e => e.neu && e.name)) {
       const { neu, s, ...rest } = e; // der Name der Session bleibt auf dem Gerät
-      await Shared.halleSetzen(rest); if (e.neu === neu) delete e.neu;
+      try { await Shared.halleSetzen(rest); } catch (err) { if (err?.code !== 'permission-denied') throw err; console.warn('Ruhmeshalle: Eintrag gehört einem anderen Gerät', e.id); continue; } // ein gesperrter Eintrag hält die anderen nicht auf
+      if (e.neu === neu) delete e.neu;
     }
     db.halle = halleKurz(db.halle || []); save();
   } catch (err) { console.warn('Ruhmeshalle: Hochladen ging nicht', err); halleNoch = false; }
@@ -3868,6 +3877,7 @@ function halleRein(o) {
   const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), seit: z(o.seit, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g), u: x(o.tod.u, 40) } : null,
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t }, n: z(v.n, 999) })) };
+  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)) };
   return e.id && e.name && e.stufe ? e : null;
 }
 let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
@@ -3907,12 +3917,13 @@ function openHalle() {
   save(); halleTab = 'alle'; halleAuf = null; renderHalle(); show('halle'); halleLaden(); halleNamen();
 }
 const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
-const halleItem = (k, zusatz) => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + (zusatz || '') + '</span>' : '';
+const halleItem = k => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + '</span>' : '';
+const halleItems = k => { const h = halleItem(k.beere) + halleItem(k.beere2) + halleItem(k.item); return h && '<div class="hIts">' + h + '</div>'; };
 const hallePic = k => k.img ? '<img alt="" loading="lazy" src="' + esc(k.img) + '">' : '<span class="back"></span>';
 const halleMon = (e, k, tot = '', mehr = '') => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' + tot +
   (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + (k.kos || 0) + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
   mehr + (k.mv?.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
-  halleItem(k.beere, ' (einmalig)') + halleItem(k.beere2, ' (einmalig)') + halleItem(k.item) + (k.set ? '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p>' : '') + '</div></li>';
+  halleItems(k) + (k.set ? '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p>' : '') + '</div></li>';
 // Gestorbene: kleine Karten, Antippen klappt darunter alle Werte auf. Für Tode von vor v578 gibt es sie nur bei den 5 stärksten (stark)
 const halleTotL = e => [...(e.tote || [])].reverse(), zahl = n => n.toLocaleString('de-DE');
 const halleTotKachel = (k, i) => '<li><button type="button" data-tot="' + i + '" aria-expanded="false">' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span><span>Stufe ' + k.st + '</span>' + (k.g ? '<span>gegen ' + esc(k.g) + '</span>' : '') + '</button></li>';
@@ -3927,6 +3938,29 @@ function halleMvpBox(e) {
   const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? halleTod(m.st, m.g) + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
   return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
 }
+// Traineritems: nur Symbole mit Anzahl, Antippen zeigt darunter Name und Wirkung. Energien stehen im Skilltree, nur ältere Runs ohne gespeicherten Baum zeigen sie hier
+const halleTi = e => e.boosts.filter(x => x.b.k !== 'tm' && !(e.skill && x.b.k === 'energy')), halleTiN = x => clBoostName(x.b) + (x.n > 1 ? ' ×' + x.n : '');
+function halleTiBox(e) {
+  const L = halleTi(e); if (!L.length) return '';
+  return '<section class="hBo"><h3>Traineritems (' + L.reduce((a, x) => a + x.n, 0) + ')</h3><div class="hBoR">' + L.map((x, i) => '<button type="button" data-ti="' + i + '" aria-pressed="false" aria-label="' + esc(halleTiN(x)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</div><p aria-live="polite">Tippe auf ein Item, um zu sehen, was es kann.</p></section>';
+}
+// Skilltree eines Runs ansehen: dasselbe Fenster wie im Spiel, nur ohne Freischalten
+const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0);
+const halleSktBtn = e => halleSkillN(e) ? '<button type="button" class="hSkt" data-skt="' + esc(e.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14L6 9.500M12 14l6-4.500M12 14V6.500"/><circle cx="5" cy="8" r="2.300"/><circle cx="19" cy="8" r="2.300"/><circle cx="12" cy="4.500" r="2.300"/></svg>Skilltree ansehen<small>' + halleSkillN(e) + (halleSkillN(e) === 1 ? ' Skill' : ' Skills') + '</small></button>' : e.boosts.some(x => x.b.k === 'energy') ? '<p class="hSktN">Der Skilltree wurde bei diesem Run noch nicht gespeichert.</p>' : '';
+function halleSkt(e, von) {
+  const tree = Skilltree.build(e.skill.s, e.skill.v), have = {}, W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', ');
+  // fremde Daten: nur Skills, die im Baum wirklich erreichbar sind
+  for (let neu = true; neu;) { neu = false; for (const t of Skilltree.TYPES) for (const i of e.skill.h[t] || []) if (tree[t][i] && !Skilltree.hat(have, t, i) && Skilltree.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+  SkilltreeUI.open($('haSkt'), {
+    schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree, have: () => JSON.parse(JSON.stringify(have)), frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    wer(k, t) {
+      if (k === 'Qm') return ['Gibt zwei Skills auf einmal', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true];
+      const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).includes(TYPE_DE[t]) && (!at || m.mv.some(x => at.includes(x.n))));
+      return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + '-Pokémon im Team', false];
+    },
+    zu() { if (von?.isConnected) von.focus({ preventScroll: true }); }
+  });
+}
 const halleLaeuft = e => !e.ende && Date.now() - e.t < LAUF_ZEIT;
 // „vor 5 Minuten“, ab 1 Stunde „vor 2 Stunden“, ab 1 Tag „vor 3 Tagen“: seit wann ein laufender Run auf seiner Stufe steht (ohne seit: letzte Änderung)
 function halleVor(e) {
@@ -3935,19 +3969,19 @@ function halleVor(e) {
 }
 const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
-  const tk = halleTr(e), ti = e.boosts.filter(x => x.b.k !== 'tm'), tiN = ti.reduce((a, x) => a + x.n, 0); // ältere Einträge enthalten noch TMs
+  const tk = halleTr(e);
   const auf = e.id === halleAuf, zeile = (t, h) => h ? '<dt>' + t + '</dt><dd>' + h + '</dd>' : '';
   const unter = [halleTab === 'hier' ? esc(e.s) : '', e.tr ? 'mit ' + esc(e.tr) : 'ohne Trainer', halleLaeuft(e) ? 'läuft\u00a0noch\u00a0<i>' + halleVor(e) + '</i>' : e.t ? fmtDate(e.t) : ''].filter(Boolean).join(', ');
   return '<li class="hRun' + (halleTab === 'lauf' ? ' lauf' : i < 3 ? ' p' + (i + 1) : '') + '"><button type="button" class="hTop" data-run="' + esc(e.id) + '" aria-expanded="' + auf + '">' + (halleTab === 'lauf' ? '' : '<span class="pos">' + (i + 1) + '</span>') + '<span class="grow"><b' + (e.name ? '>' + esc(e.name) : ' class="ohne">Name fehlt') + '</b><span>' + unter + '</span>' + '</span><span class="hSt"><b>' + e.stufe + '</b><span>Stufe</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' + (e.ende ? '<p class="hTd' + (e.tod ? '' : ' alt') + '">' + (e.tod ? halleTod(e.tod.st, e.tod.g) : 'Zu Ende auf Stufe ' + e.stufe) + '</p>' : '') +
     (e.name ? '' : '<form class="hName" data-id="' + esc(e.id) + '"><input name="n" autocomplete="off" maxlength="20" aria-label="Name für diesen Run" placeholder="Wer hat gespielt?" required><button class="pri">Eintragen</button></form>') +
-    (auf ? '<div class="hBody">' + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
-      '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
+    (auf ? '<div class="hBody">' + halleSktBtn(e) + halleMvpBox(e) + '<ul class="hMons">' + e.team.map(k => halleMon(e, k)).join('') + '</ul>' + (e.bank.length ? '<h3>Im Pokéball</h3><ul class="hMons">' + e.bank.map(k => halleMon(e, k)).join('') + '</ul>' : '') +
+      halleTiBox(e) + '<dl>' + zeile('Siege', String(e.siege)) + zeile('Trainer', esc(e.tr || 'ohne')) +
       zeile('Sets', e.sets.map(x => esc(halleSet(e, x.id, x.n))).join(', ')) + '</dl>' +
       (e.tote?.length ? '<details class="hTi"><summary>Gestorben (' + Math.max(e.toteN || 0, e.tote.length) + ')</summary><ul class="hTot">' + halleTotL(e).map(halleTotKachel).join('') + '</ul></details>' : '') +
       (e.orden.length ? '<details class="hTi"><summary>Arenaorden (' + e.orden.length + ')</summary><div class="bdgR">' + zaehle(e.orden).map(([k, n]) => CL.GYMS[k] ? badgeBtn(k, n) : '').join('') + '</div></details>' : '') +
       (e.tops?.length ? '<details class="hTi"><summary>Top 4 besiegt (' + e.tops.length + ')</summary><div class="hLg">' + zaehle(e.tops).map(([k, n]) => CL.TOP4[k] ? ligaCard(CL.TOP4[k], n) : '').join('') + '</div></details>' : '') +
       (e.champs?.length ? '<details class="hTi"><summary>Champion besiegt (' + e.champs.length + ')</summary><div class="hLg">' + zaehle(e.champs).map(([k, n]) => CL.CHAMPS[k] ? ligaCard(CL.CHAMPS[k], n) : '').join('') + '</div></details>' : '') +
-      (ti.length ? '<details class="hTi"><summary>Traineritems (' + tiN + ')</summary>' + ti.map(x => '<span class="hIt">' + clBoostIcon(x.b) + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</span>').join('') + '</details>' : '') + '</div>'
+      '</div>'
       : '<div class="hStrip" aria-hidden="true">' + e.team.map(k => '<span>' + hallePic(k) + '<b>' + k.lv + '</b></span>').join('') + (tk ? '<span class="hTr">' + clTrImg(tk, CL.TRAINERS[tk].img.replace('/high.', '/low.')) + '</span>' : '') + '</div>') + '</li>';
 }
 // Siegerpodest: die besten drei der gewählten Liste mit ihrem MVP (sonst dem höchsten Level), Antippen klappt den Run auf
@@ -3979,6 +4013,11 @@ $('halleList').onsubmit = ev => {
   nameMerken(n); save(); halleHoch(0); document.activeElement?.blur?.(); renderHalle();
 };
 $('halleList').onclick = e => {
+  const sb = e.target.closest('[data-skt]'); if (sb) { const run = halleListe().find(x => x.id === sb.dataset.skt); if (run) halleSkt(run, sb); return; }
+  const ib = e.target.closest('[data-ti]'); if (ib) {
+    const box = ib.closest('.hBo'), run = halleListe().find(x => x.id === halleAuf), x = run && halleTi(run)[+ib.dataset.ti]; if (!x) return;
+    for (const b of box.querySelectorAll('[data-ti]')) b.setAttribute('aria-pressed', String(b === ib)); box.querySelector('p').innerHTML = '<b>' + esc(halleTiN(x)) + '</b> ' + eff(clBoostDesc(x.b)); return;
+  }
   const t = e.target.closest('[data-tot]'); if (t) { // Werte eines Gestorbenen unter seiner Reihe, immer nur eins offen
     const ul = t.closest('.hTot'), auf = t.getAttribute('aria-expanded') === 'true', run = halleListe().find(x => x.id === halleAuf), k = run && halleTotL(run)[+t.dataset.tot];
     ul.querySelector('.hTotI')?.remove(); for (const b of ul.querySelectorAll('[aria-expanded=true]')) b.setAttribute('aria-expanded', 'false');
@@ -3994,6 +4033,7 @@ $('haPod').onclick = e => {
   const id = e.target.closest('[data-pod]')?.dataset.pod; if (!id) return; halleAuf = id; renderHalle();
   [...$('halleList').querySelectorAll('[data-run]')].find(x => x.dataset.run === id)?.closest('.hRun').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
+for (const s of db.sessions) halleSkillNach(s); // Skilltrees älterer Runs nachtragen, damit auch andere sie sehen
 if (db.halle?.some(e => e.neu && e.name)) halleHoch(4000); // vom letzten Mal übrig, z. B. ohne Netz gespielt
 $('btnHalle').onclick = openHalle;
 

@@ -125,7 +125,7 @@ function draw(now) {
   for (let i = 0; i < 12; i++) { const u = (t * .03 + h1(i, 12)) % 1; glow(c, h1(i, 14) * W + sin(t * .4 + i) * 7, by + 14 - u * by, 1.4 + h1(i, 6) * 1.6, '#cdd6ff', sin(u * Math.PI) * .55); }
 }
 let bereit = false, sicht = true, letzt = 0, raf = 0, takt = 32, teuer = 0, gr = '';
-const offen = () => $('halle').classList.contains('on'), an = () => bereit && sicht && !document.hidden && offen() && !document.querySelector('.ov.on');
+const offen = () => $('halle').classList.contains('on'), an = () => bereit && sicht && !document.hidden && offen() && !document.querySelector('.ov.on') && !root.SkilltreeUI.an;
 function loop(now) { raf = 0; if (!offen()) return; raf = requestAnimationFrame(loop); if (!an() || now - letzt < takt) return; letzt = now; const a = performance.now(); draw(now); teuer += (performance.now() - a - teuer) * .1; takt = teuer > 26 ? 90 : teuer > 14 ? 48 : 32; }
 function lay() { if (!offen()) return; bereit = scene(); if (!bereit) return; draw(performance.now()); if (!raf && !ruhig()) raf = requestAnimationFrame(loop); }
 new ResizeObserver(() => { const r = $('haStage').getBoundingClientRect(), g = Math.round(r.width) + 'x' + Math.round(r.height); if (!r.width) return; if (g !== gr) { gr = g; lay(); } else if (!raf && bereit && !ruhig()) raf = requestAnimationFrame(loop); }).observe($('haStage'));
