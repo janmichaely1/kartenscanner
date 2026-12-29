@@ -1056,11 +1056,13 @@
       let [x, y] = clampShape(sh, cx + Math.cos(ang) * rx * rr, cy + Math.sin(ang) * ry * rr, 0.92);
       if (this.arena.pit) { // Burghof: Fernkämpfer starten auf dem Wehrgang, Nahkämpfer im Hof
         const p = this.arena.pit, n = this.spawnN = (this.spawnN || 0) + 1, s = Math.sin(ang) > 0, u = Math.cos(ang), mx = (p.x0 + p.x1) / 2; if (f && this.trigOf(f.def, f.k) > 60) { const w = Math.abs(u); x = u < 0 ? p.x0 - 18 - (n % 2) * 6 : p.x1 + 18 + (n % 2) * 6; y = (p.y0 + p.h + p.y1) / 2 + (s ? 1 : -1) * (46 + (1 - w) * 84); /* links und rechts oben, je Team auf seiner Hälfte: gleich weit zu den Seitentreppen (vorn gibt es keine) */ } else { x = mx + u * 92; y = s ? p.y1 - 32 - (n % 2) * 24 : p.y0 + p.h + 34 + (n % 2) * 24; if (Math.abs(x - mx) < 24) x = mx + (x < mx ? -24 : 24); }
+      } else if (this.arena.spots) { // Kanto-Garten: feste Startplätze am Nord- und Südufer
+        const L = this.arena.spots[Math.sin(ang) > 0 ? 1 : 0], n = this.spawnN = (this.spawnN || 0) + 1; [x, y] = L[Math.min(L.length - 1, Math.floor((Math.cos(ang) + 1) / 2 * L.length))]; x += (n % 3 - 1) * 5; y += (n % 2) * 14;
       } else if (this.arena.start) { // Schiffswrack: Fernkämpfer auf dem Deck ihrer Hälfte, Nahkämpfer davor auf dem Sand
         const s = this.arena.start[Math.sin(ang) > 0 ? 1 : 0], n = this.spawnN = (this.spawnN || 0) + 1, u = Math.cos(ang); if (f && this.trigOf(f.def, f.k) > 60) { x = s.deck[0] + u * 46; y = s.deck[1] + (n % 2 ? 9 : -9); } else { x = s.sand[0] + u * 104; y = s.sand[1] + (n % 2) * s.sand[2]; }
       } else if (this.arena.levels) { const ys = sh.p.map(q => q[1]), n = this.spawnN = (this.spawnN || 0) + 1; y = Math.sin(ang) > 0 ? Math.max(...ys) - 22 - (n % 2) * 20 : Math.min(...ys) + 12 + (n % 2) * 16; } // Ebenen: beide Teams starten unten auf dem Boden
       for (let k = 0; k < 40; k++) {
-        const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = this.haz.find(h => Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) || (this.env && this.env.crumb.find(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
+        const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = this.haz.find(h => !h.in && Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) || (this.env && this.env.crumb.find(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
         if (!o && !h) break;
         const c = o || h, dx = x - c.x || 0.5, dy = y - c.y || 0.5, l = Math.hypot(dx, dy) || 1; x += dx / l * 3; y += dy / l * 3; [x, y] = clampShape(sh, x, y, 0.95);
       }
@@ -1271,7 +1273,7 @@
         else if (d === 0) vx += this.rnd() - 0.5;
       }
       for (const h of this.haz) { // Gefahrenzonen meiden: hinaus laufen, nicht hinein
-        if (h.off) continue; // erstarrt, gefroren, eingefahren: harmlos
+        if (h.off || h.in) continue; // erstarrt, gefroren, eingefahren: harmlos
         const hx = (f.x - h.x) / (h.rx + 8), hy = (f.y - h.y) / (h.ry + 8), hd = Math.hypot(hx, hy) || 0.01, nx = hx / hd, ny = hy / hd;
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
@@ -1866,7 +1868,7 @@
     trapSpot(x, y, r, b) {
       const l = [...this.zones.filter(z => z.trap), ...this.pending.filter(p => p.def && p.def.arch === 'trap').map(p => ({ x: p.x, y: p.y, r: p.def.r }))];
       if (!this.trapHits(x, y, r, l).length) return [x, y];
-      const sh = this.arena.feet, bad = (px, py) => !inShape(sh, px, py) || this.rocks.some(o => ell(px, py, o.x, o.y) < o.r) || this.haz.some(h => Math.hypot((px - h.x) / h.rx, (py - h.y) / h.ry) < 1) || (this.env && this.env.crumb.some(c => ell(px, py, c.x, c.y) < c.r));
+      const sh = this.arena.feet, bad = (px, py) => !inShape(sh, px, py) || this.rocks.some(o => ell(px, py, o.x, o.y) < o.r) || this.haz.some(h => inHaz(h, px, py)) || (this.env && this.env.crumb.some(c => ell(px, py, c.x, c.y) < c.r));
       for (let q = 2, w0 = this.rnd() * 6.28; q < 220; q += 2) {
         let best = null, bs = -Infinity;
         for (let i = 0; i < 24; i++) {
@@ -2823,6 +2825,24 @@
           const c = T[Math.round((i * 360 / per + s * 360 / BS) % 360)], p = ((Y + y) * B + X + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } } }
     g.putImageData(D, 0, 0); BOGEN.set(key, q = { cv, cw, ch }); return q;
   }
+  // Goldkarten im Kampf: Goldrahmen mit kurzen Dornen und Lichtschein, einmal gemalt (GZ-fach fein), danach nur noch als Bild aufgelegt
+  const GOLD = new Map(), GZ = 6, GR = 9;
+  function goldrahmen(w, h) {
+    const key = w + 'x' + h; let cv = GOLD.get(key); if (cv) return cv;
+    cv = blatt((w + 2 * GR) * GZ, (h + 2 * GR) * GZ); const g = cv.getContext('2d'); g.scale(GZ, GZ); g.translate(GR, GR);
+    const weg = (o, i) => { g.beginPath(); g.rect(-o, -o, w + 2 * o, h + 2 * o); g.rect(i, i, w - 2 * i, h - 2 * i); };
+    g.save(); g.shadowColor = '#ff9a10'; g.shadowBlur = 4 * GZ; g.fillStyle = '#ffb31f'; weg(1.4, 0); g.fill('evenodd'); g.restore(); // Lichtschein
+    const G = g.createLinearGradient(0, -2, 0, h + 2); [[0, '#fff3b0'], [0.3, '#ffc62e'], [0.6, '#ee9410'], [0.85, '#ffd24a'], [1, '#c97a0a']].forEach(([o, c]) => G.addColorStop(o, c));
+    g.fillStyle = '#3a1c02'; weg(2.3, 0); g.fill('evenodd'); g.fillStyle = G; weg(1.8, 0.1); g.fill('evenodd');
+    g.fillStyle = '#fffbe0'; g.fillRect(-1.8, -1.8, w + 3.6, 0.55); g.fillRect(-1.8, -1.8, 0.55, h + 3.6);
+    g.lineWidth = 0.8; g.strokeStyle = '#3a1c02';
+    for (const [X, Y, a, b] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) { // kurzer Dorn mit Raute an jeder Ecke
+      const zug = L => { g.beginPath(); L.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + a * p, Y + b * q)); g.closePath(); };
+      zug([[-3.6, -3.6], [4.8, -1.8], [3, 0.3], [0.3, 3], [-1.8, 4.8]]); g.stroke(); g.fillStyle = b > 0 ? '#ffd24a' : '#f5a81c'; g.fill();
+      zug([[-0.4, -1.8], [1, -0.4], [-0.4, 1], [-1.8, -0.4]]); g.fillStyle = '#fffbe0'; g.fill();
+    }
+    GOLD.set(key, cv); return cv;
+  }
   const BILD = new Map(), KARTEN = new WeakMap(); // Kartenbilder je Adresse und ihre fertigen Ausschnitte
   // Farbpaletten je Typ: hell → dunkel
   const PAL = {
@@ -3292,6 +3312,17 @@
       ctx.globalAlpha = 1;
       if (Math.random() < 0.3) this.part(x + Math.random() * w, y + Math.random() * h, 0, -8, 0.5, pal ? pick2(pal.dots) : Math.random() < 0.5 ? '#ffffff' : '#ffe98a', 1);
     }
+    // Goldkarte: fertiger Rahmen, darauf läuft ein Lichtpunkt mit Schweif um die Karte (ohne Math.random, die Simulation teilt sich den Zufall)
+    goldRand(x, y, w, h, t, seed) {
+      const ctx = this.ctx, sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, W = w + 0.5, H = h + 0.5, U = 2 * (W + H), p = (t * 34 + (seed || 0) * 41) % U;
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(goldrahmen(w, h), x - GR, y - GR, w + 2 * GR, h + 2 * GR); ctx.imageSmoothingEnabled = sm;
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 6; i++) {
+        let q = (p - i + U) % U, X, Y; if (q < W) { X = q; Y = 0; } else if ((q -= W) < H) { X = W; Y = q; } else if ((q -= H) < W) { X = W - q; Y = H; } else { X = 0; Y = H - (q - W); }
+        ctx.globalAlpha = a0 * 0.85 * (1 - i / 6); ctx.fillRect(x - 1.5 + X, y - 1.5 + Y, 1.5, 1.5);
+      }
+      ctx.globalAlpha = a0;
+    }
     // Animatic: Bildausschnitt atmet (Zoom und Schwenk) und wogt in feinen Streifen, darüber wandert ein Polarlicht-Schimmer
     drawAlive(B, sx, sy, sw, sh, dx, dy, dw, dh, t, seed) {
       const ctx = this.ctx, s = seed || 0, z = 0.95 + 0.03 * Math.sin(t * 1.1 + s), w = sw * z, h = sh * z;
@@ -3484,6 +3515,7 @@
         else this.karte(im, F, FK, x + 1, y + 1, IW, IH);
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
+      if (f.alive && !f.elite && (f.gold ?? (f.gold = rarTier(f.rar || f.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
