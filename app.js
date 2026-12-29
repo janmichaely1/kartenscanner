@@ -1578,7 +1578,16 @@ function poolRec(id, b, E) {
     stage: E.stage || '', evolveFrom: E.evolveFrom || '', stars: artStars(E.rarity), ex: /(^|[\s-])ex$|(^|[\s-])EX(\s|$)/.test(en.trim())
   };
 }
-// Fehlende Kartenwerte laden (4 gleichzeitig), solange clDarf(s); liefert alle Pool-IDs. Läuft für s schon ein Lader (runVor), hängt sich der Aufruf dort an
+// Werte eines ganzen Sets mit einer Anfrage (GraphQL von TCGdex): {Karten-ID: Karte}. Karten mit fehlerhaften Attacken fehlen darin, clLade holt sie einzeln
+const CL_SET_Q = 'query($i:ID){cards(filters:{id:$i},pagination:{page:1,itemsPerPage:1000}){id category name hp types stage evolveFrom rarity retreat image attacks{name damage} weaknesses{type} resistances{type}}}';
+async function clSetWerte(set) {
+  const r = await fetch(API + 'graphql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: CL_SET_Q, variables: { i: set + '-' } }), ...frist(3e4) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const out = {}, ganz = l => !(l || []).includes(null);
+  for (const c of (await r.json()).data?.cards || []) if (c && ganz(c.attacks) && ganz(c.weaknesses) && ganz(c.resistances)) out[c.id] = c;
+  return out;
+}
+// Fehlende Kartenwerte laden (erst setweise, dann einzeln, je 4 gleichzeitig), solange clDarf(s); liefert alle Pool-IDs. Läuft für s schon ein Lader (runVor), hängt sich der Aufruf dort an
 let clLauf = null; // laufender Lader: { s, k, an, hoer: Fortschritts-Empfänger, letzt: letzter Fortschritt, fehler: nicht geladene Karten, p }
 const clLaufAn = L => { if (L.an && !clDarf(L.s)) L.an = false; return L.an; };
 function clLoad(s, onProg) {
@@ -1593,11 +1602,22 @@ function clLoad(s, onProg) {
 async function clLade(L) {
   const s = L.s, onProg = (...a) => { L.letzt = a; for (const f of L.hoer) f(...a); };
   const P = (clPool[s.lang] = clPool[s.lang] || {});
-  const brief = await clPoolIds(s), ids = [...brief.keys()], todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
+  const brief = await clPoolIds(s), ids = [...brief.keys()]; let todo = ids.filter(id => !P[id] || (P[id].skip && P[id].v !== 2 && brief.get(id)?.ersatz)); // früher ohne Bild aussortiert: neu prüfen
   const eigen = new Set(clRunIds(s)); todo.sort((a, b) => eigen.has(b) - eigen.has(a)); // Karten des Runs zuerst
   clPoolIdCache.set(s, ids); clPoolC = null;
   let i = 0, done = ids.length - todo.length, dirty = 0;
   onProg(done, ids.length);
+  const jeSet = new Map(); for (const id of todo) { const k = setIdOf(id); if (!jeSet.has(k)) jeSet.set(k, []); jeSet.get(k).push(id); }
+  const setTodo = [...jeSet].filter(x => x[1].length > 3); let j = 0; // einzelne Nachzügler lohnen keine Set-Anfrage
+  const setWorker = async () => {
+    while (j < setTodo.length && clLaufAn(L)) {
+      const [set, L2] = setTodo[j++];
+      try { const W = await clSetWerte(set); for (const id of L2) if (W[id]) { P[id] = poolRec(id, brief.get(id), W[id]); done++; } } catch (e) { continue; } // klappt es nicht, kommen die Karten unten einzeln
+      clPoolC = null; savePool(); onProg(done, ids.length);
+    }
+  };
+  await Promise.all([setWorker(), setWorker(), setWorker(), setWorker()]);
+  todo = todo.filter(id => !P[id] || (P[id].skip && P[id].v !== 2));
   const worker = async () => {
     while (i < todo.length && clLaufAn(L)) {
       const id = todo[i++];
@@ -1621,6 +1641,7 @@ const IMG_RETRY = 3 * 864e5;
 async function clCheckImgs(L, P, ids, onProg) {
   const now = Date.now(), todo = ids.filter(id => { const c = P[id]; return c && !c.skip && (c.ik == null || (c.ik === -1 && (c.ikv !== 2 || now - (c.ikT || 0) > IMG_RETRY))); });
   if (!todo.length) return;
+  const eigen = new Set(clRunIds(L.s)), pl = new Map(todo.map((id, n) => [id, eigen.has(id) ? -1 : n * 0.618034 % 1])); todo.sort((a, b) => pl.get(a) - pl.get(b)); // Karten des Runs zuerst, dann quer durch alle Sets: so passt die Mischung auch, wenn der Run schon offen ist
   let i = 0, done = 0, dirty = 0;
   onProg(0, todo.length, 'Prüfe Kartenbilder');
   const worker = async () => {
@@ -1663,10 +1684,10 @@ const runVorKey = s => s.lang + '|' + (setsOf(s).map(x => x.id).join(',') || s.s
 const runVorOrt = () => { const at = hudAt(); return at === 'home' || at === 'battle'; }; // nur hier lädt es im Hintergrund, nicht beim Scannen oder in Kämpfen
 const clDarf = s => clActiveFor === s || (runVorZ?.s === s && runVorZ.st !== 'fehler' && runVorOrt());
 const clRunIds = s => { const r = homeRun(s); return r ? [...r.team, ...(r.bank || []), ...(r.offer || []), ...(r.foes || [])].map(m => m?.id).filter(Boolean) : []; };
-// Genug da, um den Run zu zeigen? Gleiche Grenze wie clReady, dazu die Karten des Runs selbst (sonst fehlen sie kurz oder das Angebot wird neu gezogen)
+// Genug da, um den Run zu zeigen? Strenger als clReady, dazu die Karten des Runs selbst (sonst fehlen sie kurz oder das Angebot wird neu gezogen)
 function runVorDa(s) {
   const P = clPool[s.lang] || {}, ids = new Set(clPoolIdCache.get(s) || []); if (!ids.size || clRunIds(s).some(id => ids.has(id) && !P[id])) return false;
-  const R = clRank(s); return R.length >= 30 && CL.startReady(s.cardlocke, R);
+  const R = clRank(s); return R.length >= 120 && CL.startReady(s.cardlocke, R); // 120: genug Auswahl für Gegner und Angebote, der Rest lädt weiter
 }
 const runVorSt = s => homeRun(s) ? (runVorZ?.s === s ? runVorZ.st : 'laedt') : 'bereit';
 const runVorZu = s => runVorSt(s) !== 'bereit';
@@ -2446,10 +2467,10 @@ function clExit() {
   KI.ende();
   clFs(false); if (clHeim) return goHome(); renderRank(); show('rank'); // zurück dorthin, wo man herkam
 }
-// f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht
+// f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht. Der Name steht nur im Bild (alt: Vorlesen, Bild fehlt)
 function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
-  return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani) +
-    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span class="cdD" role="img" aria-label="Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + '">' + CL_FL.dmg + '<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
+  return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani).replace('alt=""', () => 'alt="' + esc(c.name) + '"') +
+    '<span class="cdInfo"><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span class="cdD" role="img" aria-label="Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + '">' + CL_FL.dmg + '<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
