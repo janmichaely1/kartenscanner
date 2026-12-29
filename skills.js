@@ -59,7 +59,8 @@
       M1: ['Stahlpanzer senkt den Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe laufen 25 % langsamer'], M6: ['Volltreffer geben Stahlpanzer'],
       M7: ['+20 % Volltrefferchance mit Stahlpanzer'], M8: ['Fällt es zum ersten Mal unter 20 % KP: 3 s Stahlpanzer'], M9: ['Splitterpanzer: Endet ein Schild, fliegen Splitter (60 % Schaden ringsum)'],
       Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'],
-      Me: ['Rückstau: 30 % des erlittenen Schadens kommen erst nach 3 s', '', 2] }),
+      Me: ['Rückstau: 30 % des erlittenen Schadens kommen erst nach 3 s', '', 2],
+      Mf: ['Wandelnde Festung: Mit Eisenfestung 40 % schneller statt langsamer, rammt Gegner', 'Eisenfestung', 2] }),
     ...L('Dragon', {
       R1: ['+8 % Volltrefferchance mit Drachen-Attacken'], R2: ['Drachenhaut: −15 % erlittener Schaden über 70 % KP'], R3: ['Nach jedem K.o.: Temposchub'], R4: ['Letzter Drache: +25 % Schaden, wenn es allein im Ring steht'], R5: ['+15 % Schaden gegen Gegner über 70 % KP'], R6: ['Nach einem K.o. haben Gegner in der Nähe 1 s Angst'],
       R7: ['Drachentanz: Jede Drachen-Attacke gibt +2 % Tempo und +2 % Schaden'], R8: ['Draco Meteor hat einen Einschlag mehr', 'Draco Meteor'], R9: ['Drachenwut: Fällt ein Teamkollege, +15 % Schaden und −10 % Abklingzeit (stapelbar)'],
@@ -114,6 +115,7 @@
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
     if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
     if (q('Ma') && N === 'Schwertregen') { d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
+    if (q('Mf') && d.fort) d.fort = { ...d.fort, slow: -0.4, ram: 0.35 }; // Wandelnde Festung: läuft 40 % schneller, rammt in skStep
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
     if (q('C7') && k === 'normal' && melee(d)) d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
     if (q('Ca') && N === 'Lähmblick') { d.r = R(d.r, 1.5); d.sx = 'blick'; } if (q('Cb') && N === 'Schallwelle') d.echo = { n: 1, gap: 0.5, r: 1, m: 0.6 }; if (q('Cc') && N === 'Riesenstampfer') d.stun = 1; if (q('Cd') && N === 'Kratzfurie') d.claw = [5, 8]; if (q('Ce') && N === 'Bauchplatscher') d.sx = 'beben'; if (q('Cf') && N === 'Fürsorge') d.allyN = 3;
@@ -123,7 +125,8 @@
   }
 
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
-  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen; Brandfleck brennt nur 2 s (v632)
+  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleicher Brand, gleiches Aussehen; Brandfleck brennt nur 2 s (v633)
+  const RAM = { n: 'Wandelnde Festung', k: 'metal', tier: 2, arch: 'aoe', knock: 10, typeP: 0 }, RAM_T = 0.5, RAM_R = 30; // alle 0,5 s jeder Gegner, der so nah ist
   const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;
   function install(Sim, H) {
@@ -164,6 +167,7 @@
         if (s.Pe && t - f.enterT >= WACHS_T * ((f.wachsN || 0) + 1)) { f.wachsN = (f.wachsN || 0) + 1; const w = f.wachs || 0; f.wachs = Math.min(WACHS_MAX, w + (this.env && this.env.wx && this.env.wx.k === 'sun' ? 0.1 : 0.05)); if (f.wachs > w) this.events.push({ e: 'wachs', f, x: f.x, y: f.y, p: f.wachs, t }); }
         if (s.P3 && !(f.p3 > t)) { f.p3 = t + 1; this.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
         if (s.F8 && !f.f8 && q < 0.2 && !f.sh) { const b = this.foesOf(f).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (b) { f.f8 = true; this.skCastX(f, b, def({ tier: 3, k: 'fire', ...atk('fire', 3, 1) }, 'fire', f)); } }
+        if (s.Mf && !(f.ramT > t)) { const fo = this.fortOn(f); if (fo && fo.ram) { f.ramT = t + RAM_T; for (const g of near(this, f, f.x, f.y, RAM_R)) if (this.hitUnit(f, g, f.dmg * fo.ram, RAM, { small: true, area: true, xs: true }) > 0) this.events.push({ e: 'mirHit', f, x: (f.x + g.x) / 2, y: (f.y + g.y) / 2, t, fort: true }); } }
         if (s.K6 && !f.k6 && q < 0.3) { f.k6 = true; this.skShove(f); }
         if (s.M8 && !f.m8 && q < 0.2) { f.m8 = true; this.skSteel(f, 3); }
         if (s.Y8 && !f.y8 && q < 0.2) { const e = f.ejected; f.ejected = false; this.eject(f); if (f.ejected) { f.y8 = true; f.st.bubble = t + 8 * (1 + 0.2 * (s.S5 || 0)); f.st.bubN = 1; this.events.push({ e: 'bubble', f, t }); } f.ejected = e || false; }
