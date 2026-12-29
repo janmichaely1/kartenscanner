@@ -261,7 +261,7 @@
     });
   }
   function flut(g, c, E, t) { // Flut: nasser Ring schwappt über den Strand
-    const T = E.tide, k = Math.min(1, (t - T.t0) / 1.2, (T.until - t) / 1.2); if (k <= 0) return; const F = g.sim.arena.feet, inn = round(growShape(F, -32 * k + sin(t * 1.4) * 1.6).p, 2), out = round(growShape(F, 12).p, 2), ch = T.ch > t, pfad = (p, r) => (r ? [...p].reverse() : p).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.beginPath(); pfad(out); c.closePath(); pfad(inn, true); c.closePath(); c.fillStyle = ch ? 'rgba(216,220,80,0.5)' : 'rgba(36,190,240,0.62)'; c.fill('evenodd');
+    const T = E.tide, k = Math.min(1, (t - T.t0) / 1.2, (T.until - t) / 1.2); if (k <= 0) return; if (K.FLUT[g.sim.arenaId]) return K.FLUT[g.sim.arenaId](g, c, T, t, k); const F = g.sim.arena.feet, inn = round(growShape(F, -AR.FLUT_W * k + sin(t * 1.4) * 1.6).p, 2), out = round(growShape(F, 12).p, 2), ch = T.ch > t, pfad = (p, r) => (r ? [...p].reverse() : p).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.beginPath(); pfad(out); c.closePath(); pfad(inn, true); c.closePath(); c.fillStyle = ch ? 'rgba(216,220,80,0.5)' : 'rgba(36,190,240,0.62)'; c.fill('evenodd');
     for (const [w, a, d] of [[3.4, 0.35, 2.4], [1.8, 0.95, 0]]) { c.beginPath(); inn.forEach(([x, y], i) => { const q = 1 + (sin(i * 0.9 + t * 2.4) * 1.4 + d) / 100, u = 108 + (x - 108) * q, v = 196 + (y - 196) * q; i ? c.lineTo(u, v) : c.moveTo(u, v); }); c.closePath(); c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.lineWidth = w; c.stroke(); } if (ch) for (let i = 0; i < 5; i++) { const q = inn[fl(rnd() * inn.length)], o = out[fl(rnd() * out.length)]; bolt(c, q[0], q[1], (q[0] + o[0]) / 2 + (rnd() - 0.5) * 30, (q[1] + o[1]) / 2); }
   }
 
