@@ -242,7 +242,7 @@
       { n: 'Sanftkuss', cdFix: 2.64, arch: 'proj', mult: 0.3, confuse: 1, allyHeal: 0.1 },
       { n: 'Glitzerblase', arch: 'proj', mult: 0.55, bubble: 8, bubbleAlly: 1, cdFix: 6 }, // bubbleAlly: das nächste eigene Pokémon bekommt den Projektilschild auch
       { n: 'Glücksduft', arch: 'zone', self: true, r: 68.2, dur: 4, tick: 1, mult: 0.35, luck: 0.1, charm: 0.5, delay: 0.4, from: 'self', vis: 'zScent', cdFix: 9.6 }, // v406 (ersetzt Feenfalle): duftender Glitzernebel, bleibt am Startpunkt liegen; luck: Volltrefferchance für eigene Pokémon darin, charm: Chance je Gegner (ein Wurf je Einsatz) auf verwirrt und gelähmt
-      { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 74.55, dur: 3, tick: 1, perTick: true, mult: 0.2, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 9 }, // v295: Zone um dich, 3 Schläge (1 je s): Gegner 20 %, eigene Pokémon (auch du) +5 % der max. KP
+      { n: 'Heilglocke', arch: 'zone', self: true, attach: true, r: 74.55, dur: 3, tick: 1, perTick: true, mult: 0.1, teamHeal: 0.05, delay: 0.4, from: 'self', vis: 'zBell', cdFix: 9 }, // v295: Zone um dich, 3 Schläge (1 je s): Gegner 10 %, eigene Pokémon (auch du) +5 % der max. KP
       { n: 'Mondsegen', arch: 'aoe', range: 130, r: 45.45, delay: 0.5, mult: 1, cleanseAll: true, from: 'sky', vis: 'moonRay', shake: 0.35, flash: true, cdFix: 6.5 }
     ]
   };
@@ -315,7 +315,7 @@
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, arenaR: 0.9, r: 36.36, chargeT: 2, hover: true, plunge: true, delay: 0.45, mult: 2.2, stun: 0.75, knock: 26, from: 'leap', vis: 'diveCrash', shake: 0.5, cdFix: 7.8, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt sich selbst auf das Ziel (plunge, v430); Reichweite 90 % der Arenabreite (arenaR) · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 5.4 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
     featherGale: { k: 'normal', n: 'Orkanfedern', arch: 'zone', range: 100, r: 24, dur: 3.4, tick: 0.4, mult: 1.7, pull: -22, move: 20, from: 'proj', delay: 0.4, vis: 'zFeathers', cdAdd: 1.2 }, // v330: 1 s länger (je Treffer so stark wie vorher: 120 % auf 2,4 s = 170 % auf 3,4 s), folgt dem Ziel, +1 s Abklingzeit
-    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.5, perTick: true, mult: 0.4, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.4 },
+    ribbons: { k: 'fairy', n: 'Schleifenband', arch: 'zone', self: true, attach: true, lash: true, r: 36.4, dur: 3, tick: 0.5, perTick: true, mult: 0.3, delay: 0.25, from: 'self', vis: 'zRibbons', cdFix: 8.4 },
     // v682: Platscher (nur Karpador, Wasser- und Metall-Karten): absichtlich schwach, immer 1 Stern (tier). Hüpft hops-mal fast auf der Stelle; jedes Aufkommen trifft alle, die nah dran sind. flat: überall im Radius gleich viel Schaden
     splash: { k: 'water', n: 'Platscher', tier: 1, arch: 'aoe', self: true, hops: 3, r: 42, delay: 0.3, mult: 0.1, flat: true, knock: 8, typeP: 0, from: 'hop', vis: 'splash', cdFix: 1.5, cdAbs: true },
     // v177: Lücken geschlossen: Käfer, Gift, Geister, Feen (Psycho) und Beißer/Kratzer hatten keine Attacke, die zu ihrem Körper passt
@@ -856,7 +856,7 @@
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
-  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.05, POISON_DMG = 2; // Verbrennung 5 % max. KP/s; Gift 2 pro Stapel/s
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
@@ -2355,7 +2355,7 @@
       if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && (a.sk.F1 || a.sk.W1 || a.sk.E1 || a.sk.Y1 || a.sk.D1) && p !== 0 ? 0.07 : 0)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
-        case 'fire': if (b.alive) this.burnUp(b, a); break; // Verbrennung: 5 % max. KP pro Sekunde, erneut = nur länger
+        case 'fire': if (b.alive) this.burnUp(b, a); break; // Verbrennung: 4 % max. KP pro Sekunde, erneut = nur länger
         case 'water': this.slow(a, b, 4); break;
         case 'ice': this.slow(a, b, 4); if (b.alive && rnd() < 0.6) { b.st.root = Math.max(b.st.root || 0, t + 0.4); b.st.frost = Math.max(b.st.frost || 0, t + 0.4); } break; // kann kurz einfrieren (0,4 s)
         case 'grass': { const q = (a.sap || 0) + d * (a.sk && a.sk.P1 ? GRASS_P1 : GRASS_HEAL), h = Math.floor(q + 1e-9); a.sap = q - h; if (h) this.heal(a, h); break; } // Bruchteile kleiner Treffer sammeln sich an

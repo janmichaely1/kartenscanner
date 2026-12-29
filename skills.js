@@ -23,7 +23,7 @@
   const LIST = {
     ...L('Fire', {
       F1: ['Verbrennt zu 40 statt 33 %'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
-      F7: ['Verbrennung kostet 7,5 statt 5 % der max. KP pro Sekunde'], F8: ['Unter 20 % KP: einmal Glutschild'], F9: ['Feuersturm und Feuerwirbel bewegen sich 50 % schneller', 'Feuersturm, Feuerwirbel'],
+      F7: ['Verbrennung kostet 6 statt 4 % der max. KP pro Sekunde'], F8: ['Unter 20 % KP: einmal Glutschild'], F9: ['Feuersturm und Feuerwirbel bewegen sich 50 % schneller', 'Feuersturm, Feuerwirbel'],
       Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle: Eine zweite, 50 % größere Welle mit halbem Schaden folgt', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'],
       Fe: ['Flammenspur: Mit Flammenmähne brennt der Boden unter dem Pokémon 3 s lang nach', 'Flammenmähne', 2] }),
     ...L('Water', {
@@ -90,7 +90,7 @@
     const z = 1 + 0.03 * (q('C8') ? v.zweige || 0 : 0);
     mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.05 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
     const add = (q('K5') ? Math.max(1, c.level || 1) : 0) + (q('C6') ? (v.farblos || 1) * Math.floor((v.stufe || 0) / 10) : 0); if (add) x.hpAdd = (x.hpAdd || 0) + add;
-    if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.075);
+    if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.06);
     return x;
   }
   // Attacke anpassen (einmal je Kampf). k = Typ der Attacke
