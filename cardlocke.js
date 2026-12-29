@@ -78,7 +78,7 @@
     Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
     Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
-    Lightning: ['volkner', 'Treffer lösen zu 10\u00a0% zusätzlich Kettenblitz aus.'],
+    Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
     Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
     Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
@@ -121,7 +121,7 @@
   }
   const TRAINERS = {
     volkner: { n: 'Volkner', img: TCG + 'de/sm/sm5/135/high.webp', start: { type: 'Lightning', picks: 1, level: START_LEVEL },
-      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Treffer deiner Elektro-Pokémon lösen zu 10 % zusätzlich Kettenblitz aus.' },
+      s: 'Wähle 1 von 3 Elektro-Pokémon.', d: 'Treffer deiner Elektro-Pokémon lösen zu 15 % zusätzlich Kettenblitz aus.' },
     lee: { n: 'Schwarzgurt-Lee', img: TCG + 'de/hgss/hgss4/85/high.webp', start: { type: 'Fighting', picks: 1, level: START_LEVEL },
       s: 'Wähle 1 von 3 Kampf-Pokémon.', d: 'Deine Kampf-Attacken haben 5 % Chance auf Wegschleudern. Deine Kampf-Pokémon haben 10 % mehr KP.' },
     marinus: { n: 'Marinus', img: TCG + 'de/sm/sm6/104/high.webp', start: { type: 'Water', picks: 1, level: START_LEVEL },
@@ -306,7 +306,7 @@
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
   function trainerMods(run, c, slot) {
     switch (run && run.trainer) {
-      case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.1 } : {};
+      case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
@@ -359,7 +359,7 @@
     if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 50 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? ', kann immer ' + FLO_MV : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
     if (run && run.trainer === 'heiko') return c.canEvo ? 'Heiko: steigt beim Entwickeln um ' + HEIKO_UP + ' Level' : '';
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
-    return m.chainP ? 'Volkner: 10 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
+    return m.chainP ? 'Volkner: 15 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 100 % mehr KP, 50 % mehr Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -1270,7 +1270,7 @@
     return applyPick(run, e.leg);
   }
   // Ei am Wegesrand (Jan, 29.12.2026): zu 15 % liegt beim Event „find“ statt eines Items ein Ei. Es liegt im Pokéball und belegt dort einen Platz (run.eier: Zahl der Siege, bei der es schlüpft)
-  // und schlüpft nach 5 bis 100 gewonnenen Stufen: 90 % lila, 10 % legendär (gold), 2 Attacken, trägt ein Glücks-Ei. Sperrstufen und Stärkefenster gelten dafür nicht
+  // und schlüpft nach 5 bis 100 gewonnenen Stufen: 90 % lila, 10 % legendär (gold), 2 Attacken, trägt ein Glücks-Ei. Nur unterste Entwicklungsformen (EV.unterste). Sperrstufen und Stärkefenster gelten dafür nicht
   const EI_RATE = 0.15, EI_MIN = 5, EI_MAX = 100, EI_GOLD = 0.1;
   function findRoll(run, rnd) { const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei) return false; if (rnd() < EI_RATE) e.ei = true; else e.pick = pickItem(lootKeys(), rnd); return true; }
   // Pokéball voll: idx macht Platz. Es geht ins Team, wenn dort etwas frei ist, sonst für immer (sein Item fragt danach nach einem neuen Träger)
@@ -1282,7 +1282,7 @@
   const eiRest = run => (run && run.eier || []).map(n => Math.max(0, n - (run.wins || 0))).sort((a, b) => a - b); // so viele Siege fehlen noch
   function eiReif(run) { const i = (run.eier || []).findIndex(n => n <= (run.wins || 0)); if (i < 0) return false; run.eier.splice(i, 1); if (!run.eier.length) delete run.eier; return true; }
   function eiSchlupf(run, ranked, rnd) {
-    const ids = teamIds(run), frei = ranked.filter(c => !ids.has(c.id) && !isMew(c)), T = t => frei.filter(c => Math.min(5, stufe(c)) === t); // Mew kann keine zweite Attacke haben
+    const ids = teamIds(run), frei = ranked.filter(c => !ids.has(c.id) && !isMew(c) && EV.unterste(c)), T = t => frei.filter(c => Math.min(5, stufe(c)) === t); // Mew kann keine zweite Attacke haben
     const L = (rnd() < EI_GOLD ? [5, 4, 3, 2, 1, 0] : [4, 5, 3, 2, 1, 0]).map(T).find(l => l.length); if (!L) return null; // Sets ohne lila oder Goldkarten: die seltensten, die es gibt
     let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
     const c = L[i], mv = animaticMove(c, rnd, run), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)), shiny: rnd() < shinyRate(run), item: 'luckyegg' };
