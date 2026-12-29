@@ -52,7 +52,7 @@
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, c, i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const off = (r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : CL.curWx(r), out = [];
