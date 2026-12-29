@@ -224,6 +224,7 @@
       case 'reveal': if (K.truemmer) K.truemmer(g, x, y, 14, 1.2); wackel(g, 0.3, 3); g.glows.push({ x, y: y - 10, r: 28, c: '#ffe08a', c2: '#ffffff', t0: t, dur: 0.9 }); g.title = { s: 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; return true;
     } return false;
   };
+  K.HAIN = { baum, schattenBaum, stein, blatt, flocken, teppich, tiefe, wind, SKAL, stufe, ruettel, sk, BF, BW, brand, KN, FM, HM }; // Bäume, Blüten und Steine, auch für arena-kanto.js
   K.OBER[ID] = (g, c, t, V) => {
     const E = g.sim.env; if (!E) return;
     if (g.blf) for (const b of g.blf) { const d = t - b.t0; if (d < 0 || d > 2.4) continue; const q = 1 - Math.exp(-d * 2.2), h = Math.max(0, b.z + b.vz * q * 0.6 - 15 * d * d - 8 * d), k = h > 0 ? sin(d * 5 + b.i) * 4 : 0; blatt(c, b.x + b.vx * q + k, b.y + b.vy * q - h, h > 0 ? d * 7 + b.i : b.i, b.i, cl((2.4 - d) / 0.5), 1.1); }

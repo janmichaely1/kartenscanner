@@ -1056,11 +1056,13 @@
       let [x, y] = clampShape(sh, cx + Math.cos(ang) * rx * rr, cy + Math.sin(ang) * ry * rr, 0.92);
       if (this.arena.pit) { // Burghof: Fernkämpfer starten auf dem Wehrgang, Nahkämpfer im Hof
         const p = this.arena.pit, n = this.spawnN = (this.spawnN || 0) + 1, s = Math.sin(ang) > 0, u = Math.cos(ang), mx = (p.x0 + p.x1) / 2; if (f && this.trigOf(f.def, f.k) > 60) { const w = Math.abs(u); x = u < 0 ? p.x0 - 18 - (n % 2) * 6 : p.x1 + 18 + (n % 2) * 6; y = (p.y0 + p.h + p.y1) / 2 + (s ? 1 : -1) * (46 + (1 - w) * 84); /* links und rechts oben, je Team auf seiner Hälfte: gleich weit zu den Seitentreppen (vorn gibt es keine) */ } else { x = mx + u * 92; y = s ? p.y1 - 32 - (n % 2) * 24 : p.y0 + p.h + 34 + (n % 2) * 24; if (Math.abs(x - mx) < 24) x = mx + (x < mx ? -24 : 24); }
+      } else if (this.arena.spots) { // Kanto-Garten: feste Startplätze am Nord- und Südufer
+        const L = this.arena.spots[Math.sin(ang) > 0 ? 1 : 0], n = this.spawnN = (this.spawnN || 0) + 1; [x, y] = L[Math.min(L.length - 1, Math.floor((Math.cos(ang) + 1) / 2 * L.length))]; x += (n % 3 - 1) * 5; y += (n % 2) * 14;
       } else if (this.arena.start) { // Schiffswrack: Fernkämpfer auf dem Deck ihrer Hälfte, Nahkämpfer davor auf dem Sand
         const s = this.arena.start[Math.sin(ang) > 0 ? 1 : 0], n = this.spawnN = (this.spawnN || 0) + 1, u = Math.cos(ang); if (f && this.trigOf(f.def, f.k) > 60) { x = s.deck[0] + u * 46; y = s.deck[1] + (n % 2 ? 9 : -9); } else { x = s.sand[0] + u * 104; y = s.sand[1] + (n % 2) * s.sand[2]; }
       } else if (this.arena.levels) { const ys = sh.p.map(q => q[1]), n = this.spawnN = (this.spawnN || 0) + 1; y = Math.sin(ang) > 0 ? Math.max(...ys) - 22 - (n % 2) * 20 : Math.min(...ys) + 12 + (n % 2) * 16; } // Ebenen: beide Teams starten unten auf dem Boden
       for (let k = 0; k < 40; k++) {
-        const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = this.haz.find(h => Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) || (this.env && this.env.crumb.find(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
+        const o = this.rocks.find(o => Math.hypot(x - o.x, (y - o.y) / 0.75) < o.r + 7), h = this.haz.find(h => !h.in && Math.hypot((x - h.x) / (h.rx + 6), (y - h.y) / (h.ry + 6)) < 1) || (this.env && this.env.crumb.find(c => Math.hypot(x - c.x, (y - c.y) / 0.75) < c.r + 6));
         if (!o && !h) break;
         const c = o || h, dx = x - c.x || 0.5, dy = y - c.y || 0.5, l = Math.hypot(dx, dy) || 1; x += dx / l * 3; y += dy / l * 3; [x, y] = clampShape(sh, x, y, 0.95);
       }
@@ -1271,7 +1273,7 @@
         else if (d === 0) vx += this.rnd() - 0.5;
       }
       for (const h of this.haz) { // Gefahrenzonen meiden: hinaus laufen, nicht hinein
-        if (h.off) continue; // erstarrt, gefroren, eingefahren: harmlos
+        if (h.off || h.in) continue; // erstarrt, gefroren, eingefahren: harmlos
         const hx = (f.x - h.x) / (h.rx + 8), hy = (f.y - h.y) / (h.ry + 8), hd = Math.hypot(hx, hy) || 0.01, nx = hx / hd, ny = hy / hd;
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
@@ -1866,7 +1868,7 @@
     trapSpot(x, y, r, b) {
       const l = [...this.zones.filter(z => z.trap), ...this.pending.filter(p => p.def && p.def.arch === 'trap').map(p => ({ x: p.x, y: p.y, r: p.def.r }))];
       if (!this.trapHits(x, y, r, l).length) return [x, y];
-      const sh = this.arena.feet, bad = (px, py) => !inShape(sh, px, py) || this.rocks.some(o => ell(px, py, o.x, o.y) < o.r) || this.haz.some(h => Math.hypot((px - h.x) / h.rx, (py - h.y) / h.ry) < 1) || (this.env && this.env.crumb.some(c => ell(px, py, c.x, c.y) < c.r));
+      const sh = this.arena.feet, bad = (px, py) => !inShape(sh, px, py) || this.rocks.some(o => ell(px, py, o.x, o.y) < o.r) || this.haz.some(h => inHaz(h, px, py)) || (this.env && this.env.crumb.some(c => ell(px, py, c.x, c.y) < c.r));
       for (let q = 2, w0 = this.rnd() * 6.28; q < 220; q += 2) {
         let best = null, bs = -Infinity;
         for (let i = 0; i < 24; i++) {
