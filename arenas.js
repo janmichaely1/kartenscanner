@@ -70,7 +70,7 @@
       obst: [o(40, 166, 8, 'tree', 130), o(176, 226, 8, 'tree', 130), o(146, 128, 8, 'tree', 130), o(70, 262, 8, 'tree', 130), o(8, 204, 8, 'tree', 130), o(208, 190, 8, 'tree', 130), o(108, 196, 7, 'berrybush', 70, { loot: 'berry' }), o(136, 232, 6, 'toxic', 80), o(80, 160, 5, 'vine', 70), o(188, 142, 9, 'rootgate', 110, { secret: 'spring', only: ['fire', 'grass', 'fighting', 'metal'] })],
       ev: ['wind', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'fog'] }, tags: 'Bäume, hohes Gras, Giftpflanze, Ranken',
       feat: ['Feuer entzündet hohes Gras und Bäume, Wasser löscht.', 'Hohes Gras versteckt: Geschosse gehen öfter daneben.', 'Bäume kippen um und treffen alle darunter.', 'Giftpflanze und Ranke greifen an, wer zu nah kommt.', 'Hinter den Wurzeln liegt eine Heilquelle (Feuer, Pflanze, Kampf oder Metall öffnet sie).'] },
-    temple: { n: 'Tempelruine', em: '🗿', fall: true, view: BIG, feet: { p: [[48, 96], [168, 96], [216, 142], [216, 246], [168, 292], [48, 292], [0, 246], [0, 142]] },
+    temple: { n: 'Tempelruine', em: '🗿', from: 100, fall: true, view: BIG, feet: { p: [[48, 96], [168, 96], [216, 142], [216, 246], [168, 292], [48, 292], [0, 246], [0, 142]] },
       edge: { p: [[42, 84], [174, 84], [228, 136], [228, 252], [174, 304], [42, 304], [-12, 252], [-12, 136]] },
       obst: [o(56, 146, 7, 'pillar', 120, { topple: true }), o(160, 146, 7, 'pillar', 120, { topple: true }), o(56, 244, 7, 'pillar', 120, { topple: true }), o(160, 244, 7, 'pillar', 120, { topple: true }), o(108, 118, 8, 'statue', 180), o(108, 274, 8, 'statue', 180)],
       crumb: [{ x: 82, y: 170, r: 11 }, { x: 134, y: 170, r: 11 }, { x: 82, y: 222, r: 11 }, { x: 134, y: 222, r: 11 }],
