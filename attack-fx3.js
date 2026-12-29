@@ -40,20 +40,19 @@
     if (left < 0.14) { dot(g, x, y, s * 1.3, '#ffffff'); al(g, left * 7, () => ring(g, x, y, s + (0.14 - left) * 190, (s + (0.14 - left) * 190) * 0.85, 2, '#ffffff')); }
     if (rnd() < 0.6) A.part(a.x + (rnd() - 0.5) * 40, a.y + 4, 0, -30 - rnd() * 30, 0.5, [Z[3], Z[4], GO[2]][fl(rnd() * 3)], 1);
   }
-  F.strike.beamTime = (A, s, t) => along(A.ctx, s, L => { // Strahl: schießt mit heller Spitze nach vorn und bleibt dann stehen; innen rasen Zahnräder, goldene Zeitfäden winden sich darum
-    const g = A.ctx, W = (s.w || 28) * 0.72, S = 13, u = t - s.t0, T = L / s.def.glide, z = cl((u - T) / 0.95), da = u >= T, head = S + (L - S) * cl(u / T), shut = Math.pow(cl((z - 0.5) / 0.5), 0.9), f = 1 - shut, n = Math.ceil((head - S) / 30), k0 = fl(t * 24); if (f <= 0) return;
+  F.strike.beamTime = (A, s, t) => along(A.ctx, s, L => { // Strahl: schießt mit gezackter Spitze nach vorn und bleibt dann stehen; innen rasen Zahnräder, goldene Zeitfäden winden sich darum
+    const g = A.ctx, W = (s.w || 28) * 0.72, S = 13, u = t - s.t0, T = L / s.def.glide, z = cl((u - T) / 0.95), da = u >= T, head = S + (L - S) * cl(u / T), shut = Math.pow(cl((z - 0.5) / 0.5), 0.9), f = 1 - shut, n = Math.ceil((head - S) / 30), k0 = fl(t * 24), SP = da ? 14 : Math.min(44, (head - S) * 0.6 + 1); if (f <= 0) return; // SP: Länge der Spitze
     A.darkUntil = Math.max(A.darkUntil, t + 0.3 * f);
     for (let i = 0; i <= n; i++) glow(g, S + (head - S) * i / Math.max(1, n), 0, W * 2.6 + 8, Z[2], 0.42 * f);
-    const jet = (w, c, o, sd) => { const T = [], B = [], N = Math.max(4, Math.ceil((head - S) / 5)); for (let i = 0; i <= N; i++) { const x = S + (head - S) * i / N, j = (h1(i, k0 + sd) - 0.5) * 3.6 * (w / W), u = Math.min(1, 0.35 + (x - S) / 26) * (x > head - 12 ? Math.sqrt(cl((head - x) / 12, 0.02, 1)) : 1), h = Math.max(0.2, w * f * u + (sin(x * 0.21 - t * 44 + sd) * 1.3 + j) * f); T.push(x, o - h); B.unshift(x, o + h); } poly(g, [...T, ...B], c); };
+    const jet = (w, c, o, sd) => { const T = [], B = [], N = Math.max(4, Math.ceil((head - S) / 5)); for (let i = 0; i <= N; i++) { const x = S + (head - S) * i / N, j = (h1(i, k0 + sd) - 0.5) * 3.6 * (w / W), u = Math.min(1, 0.35 + (x - S) / 26) * (x > head - SP ? Math.pow(cl((head - x) / SP, 0.02, 1), da ? 0.5 : 0.75) : 1), h = Math.max(0.2, w * f * u + (sin(x * 0.21 - t * 44 + sd) * 1.3 + j) * f); T.push(x, o - h); B.unshift(x, o + h); } poly(g, [...T, ...B], c); };
     al(g, 0.32 * f, () => { jet(W * 1.12, Z[3], -6 * sin(t * 31), 11); jet(W * 1.12, '#b06aff', 6 * sin(t * 27 + 1), 17); }); // Nachbilder: die Zeit hinkt hinterher
     jet(W * 1.26, Z[0], 0, 0); jet(W * 1.12, Z[1], 0, 2); jet(W * 0.95, Z[2], 0, 4); jet(W * 0.7, Z[3], 0, 6); jet(W * 0.44, Z[4], 0, 8); jet(W * 0.24, '#ffffff', 0, 9);
     for (let i = 0; i < 6; i++) { const v = fr(t * 1.7 + i / 6), x = S + v * L; if (x > head - 6) continue; const h = W * (1.2 + 0.35 * v) * f; g.save(); g.translate(x, 0); g.scale(0.34, 1); al(g, sin(v * PI) * f, () => { ring(g, 0, 0, h, h, 3.4, Z[0]); ring(g, 0, 0, h, h, 1.8, i % 2 ? GO[2] : Z[4]); for (let j = 0; j < 12; j++) { const b = j / 12 * TAU - t * 9 * (i % 2 ? 1 : -1); line(g, i % 2 ? GO[3] : Z[4], 1.7, cos(b) * h, sin(b) * h, cos(b) * h * 1.17, sin(b) * h * 1.17); } }); g.restore(); }
     for (const o of [0, PI]) { const T = []; for (let j = 0; j <= 48; j++) { const x = S + (head - S) * j / 48; T.push([x, sin(x * 0.085 + t * 22 + o) * W * 1.42 * f]); } ribbon(g, T, u => 1.9 * f * sin(cl(u, 0.03, 0.97) * PI), GO[0]); ribbon(g, T, u => 1.2 * f * sin(cl(u, 0.03, 0.97) * PI), o ? GO[2] : GO[3]); }
     if (f > 0.1) for (let i = 0; i < 2; i++) bolt(g, S, (h1(k0, i) - 0.5) * W, head, (h1(k0, i + 5) - 0.5) * W * 2, k0 + i * 7, 1 * f, Z, 2);
     { const m = 0.55 * f + 0.45 * (1 - cl(u / 0.3)); dot(g, S, 0, W * 0.95 * m + 1, Z[2]); dot(g, S, 0, W * 0.66 * m, Z[4]); dot(g, S, 0, W * 0.4 * m, '#ffffff'); star(g, S, 0, W * 2.1 * m, '#ffffff', -t * 3, 4, 0.1); }
-    { const m = da ? f : 1.15, x = head - W * 0.5, fl2 = 1 + 0.12 * sin(t * 60); glow(g, x, 0, W * 4.2 * m, Z[3], 0.9); // Spitze: grelle Kugel mit Bugwelle
-      if (!da) for (let i = 0; i < 3; i++) { const o = []; for (let j = -6; j <= 6; j++) { const v = j / 6; o.push([x + W * (1.5 - 0.5 * i) - v * v * W * (2 + i * 0.5), v * W * (1.55 + 0.25 * i)]); } ribbon(g, o, v => (3.4 - i * 0.8) * sin(cl(v, 0.02, 0.98) * PI), [Z[4], Z[3], GO[2]][i]); }
-      dot(g, x, 0, W * 1.12 * m * fl2, Z[2]); dot(g, x, 0, W * 0.9 * m * fl2, Z[4]); dot(g, x, 0, W * 0.62 * m * fl2, '#ffffff'); star(g, x, 0, W * 2.6 * m * fl2, '#ffffff', t * 4, 4, 0.1); }
+    glow(g, head - W * 0.4, 0, W * 2.4 * f, Z[3], 0.55); // vorn nur Licht, kein Ball: der Strahl läuft in eine gezackte Spitze aus
+    if (!da) for (let i = 0; i < 7; i++) { const o = ((i + 0.5) / 7 * 2 - 1) * W * 0.95, l = (16 + 26 * h1(i, k0)) * (1.15 - Math.abs(o) / W), x = head - 20 * Math.abs(o) / W - 8; poly(g, [x - 14, o - 2.6, x + l, o * 0.75, x - 14, o + 2.6], i % 2 ? Z[4] : Z[3]); }
     if (f > 0.3) for (let i = 0; i < 2; i++) { const v = rnd(), m = rnd() < 0.5 ? -1 : 1, X = s.x + s.ux * v * (head - S) - s.uy * m * W, Y = s.y - 12 + s.uy * v * (head - S) + s.ux * m * W; A.part(X, Y, -s.uy * m * 34 + s.ux * 40, s.ux * m * 34 + s.uy * 40, 0.5, [Z[3], Z[4], GO[2]][fl(rnd() * 3)], rnd() < 0.3 ? 2 : 1); }
   });
   // Einschlag am Ende des Strahls: eine Uhr platzt auf
@@ -65,7 +64,7 @@
   // Sichel: v von −1 bis 1 quer zur Flugrichtung, Bauch nach vorn. k = Dicke, o = Versatz nach hinten
   const BAUCH = 1.02;
   function sichel(g, x, y, ux, uy, w, k, c, o = 0) { const nx = -uy, ny = ux, a = [], b = [], n = 18; for (let i = 0; i <= n; i++) { const v = i / n * 2 - 1, z = 1 - v * v, f1 = w * (BAUCH * z - 0.62) + k * z * 0.3 - o, f0 = w * (BAUCH * z - 0.62) - k * Math.pow(z, 1.25) - o; a.push(x + ux * f1 + nx * v * w, y + uy * f1 + ny * v * w); b.unshift(x + nx * v * w + ux * f0, y + ny * v * w + uy * f0); } poly(g, [...a, ...b], c); }
-  const lauf = (s, t) => { const u = t - s.t0, L = Math.hypot(s.x2 - s.x, s.y2 - s.y), T = s.def.roll; return { u, L, T, q: cl(u / T) }; };
+  const lauf = (s, t) => { const u = t - s.t0, L = Math.hypot(s.x2 - s.x, s.y2 - s.y), T = L / s.def.tempo; return { u, L, T, q: cl(u / T) }; };
   // Bild unter der Schneise merken, damit es verschoben zurückgemalt werden kann. Nur der nötige Ausschnitt
   function kopie(A, x0, y0, x1, y1) {
     const M = A.ctx.getTransform(), cv = A.cv, X0 = Math.max(0, fl(M.a * x0 + M.e)), Y0 = Math.max(0, fl(M.d * y0 + M.f)), X1 = Math.min(cv.width, Math.ceil(M.a * x1 + M.e)), Y1 = Math.min(cv.height, Math.ceil(M.d * y1 + M.f)), w = X1 - X0, h = Y1 - Y0; if (w < 2 || h < 2) return null;
@@ -78,6 +77,7 @@
   // wabern: Streifen von a0 bis a1 entlang der Flugrichtung; offen(a) = wie stark (0–1), breit(a) = halbe Breite
   function wabern(A, t, x, y, ux, uy, a0, a1, W, offen, breit) {
     const g = A.ctx, nx = -uy, ny = ux, P = (a, o) => [x + ux * a + nx * o, y + uy * a + ny * o]; if (a1 - a0 < 4) return;
+    const M = g.getTransform(), sicht = a => { const [X, Y] = P(a, 0), m = W + 20; return M.a * (X + m) + M.e > 0 && M.a * (X - m) + M.e < A.cv.width && M.d * (Y + m) + M.f > 0 && M.d * (Y - m) + M.f < A.cv.height; }; while (a1 - a0 > 6 && !sicht(a1)) a1 -= 6; // außerhalb des Bildes nichts zeichnen
     const E = [P(a0, -W), P(a0, W), P(a1, -W), P(a1, W)], xs = E.map(e => e[0]), ys = E.map(e => e[1]), B = kopie(A, Math.min(...xs) - 12, Math.min(...ys) - 12, Math.max(...xs) + 12, Math.max(...ys) + 12); if (!B) return;
     const sm = g.imageSmoothingEnabled, st = F.lite ? 2 : 1, k0 = fl(t * 9), S = 6; g.imageSmoothingEnabled = false;
     for (let i = fl(a0 / S); i * S < a1; i += st) { // Streifen quer zur Bahn, jeder anders verschoben
@@ -97,7 +97,7 @@
     wabern(A, t, a.x, a.y, c.ux, c.uy, -VOR, VOR, W, () => ease(cl(p * 1.6)), x => rund(-Math.abs(x), W));
   }
   F.strike.spaceRend = (A, s, t) => { // die Sichel selbst, über allem: verzerrt auch, was sie gerade durchquert
-    const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w * 1.12, x = s.x + ux * L * q, y = s.y + uy * L * q - 9, out = cl((u - T) / 0.25), auf = ease(cl(u / 0.14)); if (out >= 1) return;
+    const g = A.ctx, { u, L, T, q } = lauf(s, t), ux = s.ux, uy = s.uy, nx = -uy, ny = ux, w = s.w * 1.12, x = s.x + ux * L * q, y = s.y + uy * L * q - 9, M = g.getTransform(), rx = M.a * x + M.e, ry = M.d * y + M.f, rand = cl(Math.min(rx, ry, A.cv.width - rx, A.cv.height - ry) / M.a / 22 + 0.35), out = Math.max(1 - rand, cl((u - T) / 0.25)), auf = ease(cl(u / 0.14)); if (out >= 1) return;
     const W = w * (0.4 + 0.6 * auf) * (1 + 0.35 * out), f = 1 - out, D = 13 * (1 + 0.08 * sin(t * 40)) * f;
     if (!F.lite && q < 1) { const B = kopie(A, x - W - 26, y - W - 26, x + W + 26, y + W + 26); if (B) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; for (let i = 0; i < 4; i++) { const a = W * 0.42 - i * 5, e = (1 - i / 4) * 7 * (i % 2 ? 1 : -0.7), p = []; for (const [z, r] of [[0, 1], [-5.3, -1]]) for (let j = 0; j <= 8; j++) { const v = (j / 4 - 1) * r, k = a + z - W * BAUCH * v * v; p.push(x + ux * k + nx * v * W, y + uy * k + ny * v * W); } g.save(); pfad(g, p); g.clip(); setz(g, B, nx * e - ux * 3, ny * e - uy * 3); g.restore(); } g.imageSmoothingEnabled = sm; } }
     // Klinge aus reinem Licht: kein Rand, keine Farbflächen, nur Schein, der nach innen immer heller wird
