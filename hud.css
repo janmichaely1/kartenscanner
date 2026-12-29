@@ -5,6 +5,8 @@
    Vorlagen (21st.dev): Bottom Nav Bar, Leaderboard Podium, Stats Bento, Slide Tabs.
    Schriftdatei: Archivo, SIL Open Font License 1.1 (archivo-OFL.txt). */
 @font-face{font-family:'Archivo HUD';src:url(archivo-hud.woff2) format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
+/* Ansagen oben im Kampf (battle.js, titel): Kanit, SIL Open Font License 1.1 (kanit-OFL.txt) */
+@font-face{font-family:Kanit;src:url(kanit-ansage.woff2) format('woff2');font-weight:700;font-style:italic;font-display:swap}
 .hud,.ov{--bg:#111d47;--panel:#1b2b63;--raise:#26397d;--line:#374c94;--well:#0b1536;--ink:#f6f8ff;--mute:#adbbe8;--acc:#ffcc33;--on:#1d1600;--hot:#ff7b7b;--ok:#46e0a2;
   --silver:#cdd6ea;--bronze:#e0a06a;--kr:4.6%/3.3%;--ease:cubic-bezier(.3,1.2,.4,1);color:var(--ink);font-family:'Archivo HUD',Archivo,system-ui,sans-serif}
 .hud{background:var(--bg)}
