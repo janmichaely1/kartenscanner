@@ -817,6 +817,10 @@ button.mv.on{border-color:var(--acc)}
 #clx .evFig figcaption{width:calc(var(--h)*.86);max-width:44cqw;height:50px;margin-top:6px;text-align:center;display:flex;flex-direction:column;justify-content:flex-start;font:500 12px/1.25 Archivo,system-ui,sans-serif;color:#e5dcc6}
 #clx .evFig figcaption b{font-size:13.5px;color:#fff;overflow-wrap:break-word;hyphens:auto}#clx .evFig figcaption i{font-style:normal;font-weight:500;color:color-mix(in srgb,var(--ec) 60%,#fff)}
 #clx .evHero .evArr{flex:none;margin:0 -8px 56px}#clx .evHero .evArr svg{display:block;width:38px;height:38px}
+/* Händler: oben seine Karte, darunter der Tausch */
+#clx .evHd{--p:min((100cqh - 78px)*.47,56cqw,330px);display:grid;grid-template-columns:auto 42px auto;place-content:center;place-items:center;gap:16px 0}
+#clx .evHero.two.cap .evHd .evFig{--h:var(--p)}#clx .evHero.two.cap .evHd .evFig.foil{--h:min(100cqh - 78px - var(--p),var(--p)*1.2);grid-column:1/-1}
+#clx .evHd figcaption{width:calc(50cqw - 21px);max-width:max(130px,calc(var(--p)*.75))}#clx .evHd .evArr{margin:0 0 56px}@media (max-width:340px),(max-height:480px){#clx .evHd figcaption b{font-size:12px}}
 #clx .evHero .evItemFig{--o:min(100cqh - 10px,34cqw,150px)}#clx .evOrb{width:var(--o);height:var(--o);display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ec) 60%,#fff) 0,color-mix(in srgb,var(--ec) 45%,transparent) 40%,transparent 70%)}#clx .evOrb svg{width:62%;height:62%;filter:drop-shadow(0 5px 6px #000a);animation:evBob 1.6s ease-in-out infinite alternate}
 #clx .evFig.gone .evCard{filter:grayscale(.85) brightness(.75);transform:translateY(-6px) rotate(4deg)}
 #clx .evBody,#clx .evFig figcaption{position:relative;z-index:1}#clx .evBody{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}#clx .evBody>:first-child{margin-top:auto!important}
@@ -1549,6 +1553,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=630"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=654"></script>
+<script src="app.js?v=658"></script>
 </body>
 </html>
