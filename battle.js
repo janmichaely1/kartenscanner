@@ -54,6 +54,7 @@
   // levitate: Gegner schweben n Sekunden hilflos in der Luft (keine Bewegung, kein Angriff) und knallen dann herunter (slam)
   // quake: nur diese Angriffe lassen den Bildschirm wackeln
   // cdMul: Abklingzeit-Faktor des Angriffs (sonst Stufe 4–5: +10 %)
+  const SLEEP_T = 2; // Schlaf: so viele Sekunden (Traumnebel, Finsternis, Sporenwolke); Regeln stehen bei sleep()
   const ATTACKS = {
     fire: [
       { n: 'Glut', arch: 'proj', typeP: 0.5 }, // v132: 50 % Verbrennungschance
@@ -115,7 +116,7 @@
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 40, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 8 }, // 7 Treffer
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, even: true, delay: 0.2, drain: 0.3, soulUp: 0.5, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 55 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
-      { n: 'Finsternis', quake: true, arch: 'zone', self: true, r: 54.55, dur: 5.5, grow: 2.5, tick: 0.375, mult: 0.8, pull: 14, from: 'self', delay: 0.4, gloom: 0.2, gloomEvade: 0.2, vis: 'zGloom', cdFix: 10 } // v370: geht vom Anwender aus, wächst in 2,5 s auf Radius 60, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
+      { n: 'Finsternis', quake: true, arch: 'zone', self: true, r: 54.55, dur: 5.5, grow: 2.5, tick: 0.375, mult: 0.8, sleep: SLEEP_T, sleepNot: 'dark', from: 'self', delay: 0.4, gloom: 0.2, gloomEvade: 0.2, vis: 'zGloom', cdFix: 10 } // v370: geht vom Anwender aus, wächst in 2,5 s auf Radius 60, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
     ],
     metal: [
       { n: 'Stahlklingen', arch: 'melee', range: 34, mult: 1.2, knock: 10, vis: 'triSlash' }, // v106: Nahkampf, 120 %
@@ -288,7 +289,7 @@
     magnet: { k: 'electric', n: 'Magnetfeld', cdFix: 6.5, arch: 'zone', range: 100, r: 26, dur: 2.08, tick: 0.416, mult: 1.1, pull: 26, from: 'proj', delay: 0.4, vis: 'zMagnet', cdUp: 1.1 }, // v94: Abklingzeit +10 %, Dauer −20 %, Schaden +10 %
     thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
     psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdFix: 9, shake: 0.35, flash: true },
-    dreamMist: { k: 'psychic', n: 'Traumnebel', cdFix: 4.6, arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, root: true, from: 'rune', delay: 0.5, vis: 'zDream' },
+    dreamMist: { k: 'psychic', n: 'Traumnebel', cdFix: 4.6, arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, sleep: SLEEP_T, from: 'rune', delay: 0.5, vis: 'zDream' },
     spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 31.8, delay: 0.4, mult: 0.9, knock: 26, cdFix: 3, full: 0.2, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 32.55, delay: 1.0, mult: 1.6, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdMul: 1.7, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
@@ -330,7 +331,11 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, vis: 'claws', cdFix: 6 },
+    // v666: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
+    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
+    // v666: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
+    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
+    dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
@@ -410,6 +415,8 @@
     bearTrapM: 'stunfisk',
     dreamEater: 'darkrai',
     phantomRift: 'giratina',
+    timeRoar: 'dialga',
+    spaceRend: 'palkia',
     blaze: 'charmander charmeleon charizard magby magmar magmortar litwick lampent chandelure salandit salazzle sizzlipede centiskorch heatran cyndaquil quilava typhlosion',
     fireMane: 'ponyta rapidash growlithe arcanine entei houndour houndoom litleo pyroar blitzle zebstrika',
     phoenix: 'moltres ho-oh fletchling fletchinder talonflame torchic combusken blaziken oricorio',
@@ -473,7 +480,7 @@
     return [a, b].map(({ k, tier, v }) => ({ k, tier, v }));
   }
   // Die eine Attacke in Cardlocke (pick: Los 0/1). Spiegelblase allein könnte nicht angreifen: dann die andere, die Blase lernt man dazu
-  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift)/.test(m.v)); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss
+  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift|timeRoar|spaceRend)/.test(m.v)); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss, Dialga Zeitenlärm, Palkia Raumschlag
   // Verschmolzene LEGENDE-Karten (legende.js) haben zwei feste Typen: type und type2, art = das Pokémon zu jedem Typ
   const kind2 = c => c.type2 ? kindOf({ ...c, type: c.type2, type2: null, en: (c.art || [])[1] || c.en }) : null, typesOf = c => !c ? [] : c.type2 ? [c.type, c.type2] : [c.type], hasType = (c, t) => !!c && (c.type === t || c.type2 === t);
   const halb = (c, i) => c.type2 ? { ...c, type: i ? c.type2 : c.type, type2: null, en: (c.art || [])[i] || c.en, name: (c.art || [])[i] || c.name } : c; // dieselben Werte, aber nur eins der beiden Pokémon (für die Wahl der Attacken)
@@ -518,7 +525,7 @@
       melee: d.back ? 'Rast auf ein Ziel zu, trifft und fliegt sofort durch die Luft zurück' : d.blink ? 'Taucht hinter dem Ziel auf und schlägt zu' : d.dash ? 'Stürmt aufs Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
       proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse: aufs Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag vor dir: trifft alle Gegner darin' : 'Kurzer Kegel vor dir: trifft alle Gegner darin',
-      beam: d.crush ? 'Eine schwere Walze rollt geradeaus durch die Arena und überrollt alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
+      beam: d.rend ? 'Eine Sichel fliegt unbegrenzt weit durch die ganze Arena, schneidet durch Hindernisse und trifft alle Gegner auf ihrem Weg' : d.crush ? 'Eine schwere Walze rollt geradeaus durch die Arena und überrollt alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
       aoe: d.self ? 'Fläche um dich' : d.plunge ? 'Stürzt sich aus der Luft selbst auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlägt vor sich auf den Boden, Fläche ringsum' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
       boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen: jeder trifft alle Gegner, die er erreicht',
       bonds: 'Setzt 3 zufällige Punkte in der Arena, die Gegner nicht sehen. Nach ' + num(d.wait) + ' s schießt von jedem ein Strahl zum nächsten und bleibt ' + num(d.dur) + ' s: trifft alle Gegner darin. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
@@ -582,6 +589,8 @@
     if (d.knock < 0) out.push('Zieht Gegner heran');
     if (d.drag) out.push('Zieht getroffene Gegner mit sich');
     if (d.trFling) out.push('Trainer: ' + pct(d.trFling) + ' Chance auf Wegschleudern, Aufprall auf Hindernis oder Arenarand ' + pct(FLING.dmg) + ' Schaden und ' + num(FLING.stun) + ' s betäubt');
+    if (d.sleep) out.push('Jeder Gegner darin schläft einmal ein' + (d.sleepNot === 'dark' ? ' (Finsternis-Pokémon nicht)' : '') + ': ' + num(d.sleep) + ' s lang keine Bewegung, keine Attacken, Abklingzeiten laufen nicht weiter. Ein Treffer weckt, bei Flächen nur der erste');
+    if (d.asleep) out.push(num(d.asleep) + '-facher Schaden gegen schlafende Gegner');
     if (d.trPush) out.push('Trainer: Rückstoß doppelt so weit');
     if (d.trAqua) out.push('Marinus: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
     if (d.pull > 0) out.push('Saugt Gegner in die Mitte');
@@ -599,6 +608,8 @@
     if (d.paraFix) out.push('Lähmt ' + num(d.paraFix) + ' s');
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
+    if (d.warp) out.push(pct(d.warp) + ' Chance: versetzt Getroffene an eine zufällige Stelle der Arena');
+    if (d.kreis) out.push('Uhr um den Anwender, solange er lädt: Alle anderen darin laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch das eigene Team');
     if (d.cdPlus) out.push('Verlängert alle Abklingzeiten der Getroffenen um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
@@ -666,9 +677,9 @@
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je s'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal)); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit)); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
     F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.starLuck, 'Team darin: +' + pct(d.starLuck || 0) + ' Volltreffer für ' + s(d.starDur || 3)); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltreffer'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichen'); F(d.cleanse || d.cleanseAll, (d.cleanseAll ? 'bei Treffer: ' : '') + 'entfernt Zustände im Team'); F(d.cleanseOne, 'entfernt je einen Zustand bei dir und einem anderen'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
-    F(d.fear, 'Gegner fliehen ' + s(d.fear)); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? d.gifts + '-fach Gift' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
+    F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.fear, 'Gegner fliehen ' + s(d.fear)); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt'); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? d.gifts + '-fach Gift' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: ' + pct(d.soulUp) + ' mehr Schaden im ganzen Kampf'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, num(d.asleep || 0) + '-facher Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' gegen Schwache'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: ' + pct(d.soulUp) + ' mehr Schaden im ganzen Kampf'); F(d.rage, 'je Einsatz ' + pct(d.rage) + ' stärker'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, 'macht dich ' + pct(d.bladeSpd) + ' schneller'); F(d.selfShield || d.bubble, d.bubbleAlly ? 'Schild für dich und das nächste eigene Pokémon' : 'Schild für dich'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, 'macht dich langsamer'); } F(d.evade, 'weicht Treffern aus'); F(d.haste, 'macht dich schneller'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich ' + pct(d.wash || 0)); F(d.wash, 'löscht deine Verbrennung');
     F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'schwebt ' + num(d.floatAfter || 0) + ' s'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt');
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
@@ -946,7 +957,7 @@
     newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3);
   function eliteSt(f, sim) {
     const st = {}, v = {}, mul = fxOf(f), cut = u => sim.t + (u - sim.t) * mul;
-    for (const k of ['slow', 'para', 'root', 'stun', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
+    for (const k of ['slow', 'para', 'root', 'stun', 'sleep', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
     for (const k of ['burn', 'poison']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: o => { v[k] = o && { ...o, until: Math.max((v[k] && v[k].until) || 0, cut(o.until)) }; } });
     Object.defineProperty(st, 'conf', { enumerable: true, get: () => v.conf > sim.t, set: x => { v.conf = x ? sim.t + f.cd * mul : 0; } });
     return st;
@@ -1253,7 +1264,7 @@
       }
       if (f.holdUntil > t) { f.moving = false; return; }
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
-      if (f.st.root > t || f.liftUntil > t || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
+      if (f.st.root > t || f.st.sleep > t || f.liftUntil > t || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
       if (f.swim) return this.swimBack(f, dt);
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
       if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
@@ -1289,7 +1300,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? 0.55 : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1309,7 +1320,7 @@
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
         if (f.item === 'doll' && !f.dolled && f.hp < f.maxHp * DOLL_AT) this.putDoll(f);
         if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
-        if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
+        if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.sleep = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
         if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
         if (f.tick <= t) {
@@ -1324,10 +1335,11 @@
           if (h.dps > 0) f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
         }
         if (!f.alive) continue;
+        if (f.st.sleep > t) this.pauseCd(f, dt);
         const x0 = f.x, y0 = f.y; this.move(f, dt);
         if (!(f.kb && f.kb.until > t) && !(f.dash && f.dash.until > t)) { const q = Math.min(1, dt * 6); f.vx = (f.vx || 0) + ((f.x - x0) / dt - (f.vx || 0)) * q; f.vy = (f.vy || 0) + ((f.y - y0) / dt - (f.vy || 0)) * q; } // geglättetes Tempo (Matschbombe zielt voraus)
         if (f.moves.length > 1 && !f.duo) { this.pickMove(f); for (const m of f.moves) if (m.def.arch === 'hand' && t >= m.next) this.giveHand(f, m); }
-        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && !(f.st.fear && f.st.fear.until > t) && !(f.busyUntil > t) && f.tgt && f.tgt.alive && !f.tgt.sh && (f.def.arch === 'mirror' || dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt)))) { /* Spiegelblase: kommt auf den Anwender selbst, egal wie weit der Gegner weg ist */ this.attack(f); if (f.duo) { if (!f.keepMove) this.rollMove(f); } else if (f.cur) f.cur.next = f.next; }
+        if (t >= f.next && t - f.enterT > 0.5 && !(f.liftUntil > t) && !(f.splitUntil > t) && !(f.st.stun > t) && !(f.st.sleep > t) && !(f.st.fear && f.st.fear.until > t) && !(f.busyUntil > t) && f.tgt && f.tgt.alive && !f.tgt.sh && (f.def.arch === 'mirror' || dist(f.tgt, f) <= f.trig * (this.env ? this.env.rng(f) : 1) && (!this.env || this.env.reach(f, f.tgt)))) { /* Spiegelblase: kommt auf den Anwender selbst, egal wie weit der Gegner weg ist */ this.attack(f); if (f.duo) { if (!f.keepMove) this.rollMove(f); } else if (f.cur) f.cur.next = f.next; }
       }
       for (const a of this.slots) if (a && a.drag) this.dragAlong(a);
       if (this.env) this.env.step(dt);
@@ -1585,7 +1597,7 @@
     updateBonds() {
       const t = this.t;
       for (let i = this.bonds.length - 1; i >= 0; i--) {
-        const q = this.bonds[i], d = q.def, a = q.a;
+        const q = this.bonds[i], d = q.def, a = q.a; this.flaeche = q;
         if (t >= q.t1 && !q.lit) { q.lit = true; for (const [x, y] of q.pts) this.events.push({ e: 'strike', def: d, vis: d.vis, k: q.k, x, y, r: 16, t, shake: 0.5 }); }
         if (q.n > 0 && t >= q.next) {
           q.next += d.tick; q.n--; const met = new Set();
@@ -1606,6 +1618,7 @@
         }
         if (t > q.until) this.bonds.splice(i, 1);
       }
+      this.flaeche = null;
     }
     // Überschallknall: jeder Ring startet beim Anwender und trifft jeden Gegner einmal, sobald er ihn erreicht
     updateBooms() {
@@ -1647,7 +1660,7 @@
     updateZones(dt) {
       const t = this.t;
       for (let i = this.zones.length - 1; i >= 0; i--) {
-        const z = this.zones[i], d = z.def, a = z.a;
+        const z = this.zones[i], d = z.def, a = z.a; this.flaeche = z;
         if (t > z.until || (z.attach && !a.alive)) { this.zones.splice(i, 1); continue; }
         if (z.attach) { z.x = a.x; z.y = a.y; }
         if (d.grow) z.r = Math.max(3, d.r * Math.min(1, (t - z.t0) / d.grow)); // Finsternis breitet sich vom Mittelpunkt aus
@@ -1724,6 +1737,7 @@
             const hd = this.hitUnit(a, f, per, d, { fx: 0.25, small: true, quiet: !d.lash, area: true }); if (d.lash) this.events.push({ e: 'lash', x: f.x, y: f.y, t });
             if (d.burnAlways && hd > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); // Flammenmähne
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + (d.rootT || 0.6));
+            if (d.sleep && hd > 0 && !(d.sleepNot && (f.ck === d.sleepNot || f.ck2 === d.sleepNot)) && !(z.slept = z.slept || new Set()).has(f) && this.sleep(f, d.sleep, a)) z.slept.add(f); // Traumnebel, Finsternis: jeden Gegner einmal (sleepNot: dieser Typ schläft nicht ein)
             if (d.charm && hd > 0 && f.alive && !this.magOn(f) && !(z.met = z.met || new Set()).has(f)) { z.met.add(f); if (this.rnd() < d.charm) { f.st.conf = true; this.paralyze(f); } } // Glücksduft
             if (d.iceFirst && hd > 0 && f.alive && !this.magOn(f) && !(z.iced = z.iced || new Set()).has(f)) { // Schneesturm: friert jeden Gegner einmal ein
               z.iced.add(f); const u = t + d.iceFirst, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); this.iceFrom(f, a); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
@@ -1732,6 +1746,7 @@
           }
         }
       }
+      this.flaeche = null;
     }
     // Klingenwirbel: eine Klinge trifft, wenn sie am Gegner vorbeikommt; macht sie Schaden, ist sie weg
     bladeHits(z, foes) {
@@ -1768,6 +1783,8 @@
       if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.iceUp(a, z.def.ward, b);
       return true;
     }
+    // Zeitenlärm: wer in Dialgas Uhr steht (nicht er selbst), läuft halb so schnell. Turbotreter und Magnetsalve schützen wie sonst auch
+    kreisSpeed(f) { const t = this.t; if (!(this.kreisT > t) || f.item === 'boots' || this.magOn(f)) return 1; for (const a of this.slots) { const q = a && a !== f && a.alive && a.kreis; if (q && q.until > t && Math.hypot(f.x - a.x, (f.y - a.y) / 0.52) < q.r) return q.slow; } return 1; }
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
@@ -1795,7 +1812,7 @@
     }
     // Rechte Hand: das andere eigene Pokémon in Reichweite, bei dem Schaden und Heilung am meisten bringen; ist keins da, sie selbst
     giveHand(a, m) {
-      const t = this.t, d = m.def; if (!this.teams || t - a.enterT <= 0.5 || a.liftUntil > t || a.splitUntil > t || a.st.stun > t || (a.st.fear && a.st.fear.until > t) || a.busyUntil > t || !this.foesOf(a).length) return;
+      const t = this.t, d = m.def; if (!this.teams || t - a.enterT <= 0.5 || a.liftUntil > t || a.splitUntil > t || a.st.stun > t || a.st.sleep > t || (a.st.fear && a.st.fear.until > t) || a.busyUntil > t || !this.foesOf(a).length) return;
       const free = f => !f.hand && !f.handIn && !f.sh, L = this.alive().filter(f => f !== a && f.team === a.team), near = L.filter(f => dist(f, a) <= d.range * (this.env ? this.env.rng(a) : 1));
       const val = f => f.dmg * (f.def.mult || 1) + Math.min(f.maxHp - f.hp, f.maxHp * d.handHeal), b = near.length ? near.filter(free).sort((f, g) => val(g) - val(f))[0] : free(a) ? a : null;
       if (!b) return;
@@ -1870,6 +1887,7 @@
         const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
         a.holdUntil = hold; a.busyUntil = t + d.chargeT;
         if (d.hover) { a.hovT0 = t; a.holdUntil = a.hovT1 = a.flyUntil = t + d.chargeT + d.delay; a.kb = null; a.dash = null; } // Himmelssturz: hoch in der Luft, kein Rückstoß
+        if (d.kreis) { a.kreis = { ...d.kreis, t0: t, until: hold }; this.kreisT = Math.max(this.kreisT || 0, a.kreis.until); }
         this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + d.chargeT });
         this.pending.push({ chargeEnd: true, at: t + d.chargeT, a, b, def: d, k: a.k });
         return;
@@ -1964,7 +1982,7 @@
         }
       }
       // Ziel weicht evtl. seitlich aus: je schneller, desto öfter (nicht bei Flächen um den Angreifer)
-      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && d.arch !== 'rings' && !(b.st.para > t) && !(b.st.root > t) && !(b.liftUntil > t) && !(this.teams && b.style === 'aggro' && b.tgt && dist(b, b.tgt) <= b.trig) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
+      if (!d.self && !d.lob && d.arch !== 'judgment' && d.arch !== 'bonds' && d.arch !== 'rings' && !(b.st.para > t) && !(b.st.root > t) && !(b.st.sleep > t) && !(b.liftUntil > t) && !(this.teams && b.style === 'aggro' && b.tgt && dist(b, b.tgt) <= b.trig) && rnd() < Math.min(0.55, 0.28 * b.mspd / 26)) {
         const sd = rnd() < 0.5 ? 1 : -1;
         b.dodgeUntil = t + 0.12 + rnd() * 0.1 + Math.min(0.3, delay * 0.6); b.dodgeX = -uy * sd; b.dodgeY = ux * sd;
       }
@@ -2024,7 +2042,7 @@
     }
     lateHit(a, b, d) { if (a.cdHit && d.late && a !== b && b.alive && !d.late.has(b)) { d.late.add(b); this.delayAll(b, a.cdHit); } } // Top 4 Lucian
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
-    delayAll(f, s, still) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; if (!still) this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
+    delayAll(f, s, still, zeit) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; if (!still) this.events.push({ e: 'delay', f, s, zeit, x: f.x, y: f.y, t }); }
     burnUp(f, a, kurz) { f.st.burn = { until: this.t + (!kurz && a && a.sk && a.sk.F2 ? 5.05 : BURN_T), src: a }; } // Verbrennung
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
@@ -2035,7 +2053,7 @@
       const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || f.flyUntil > t || (f.liftUntil > t && !(f.floatUntil > t))) return;
       f.hid = true; this.clearSt(f); f.sh = { t0: t, until: t + f.hideT, x: f.x, y: f.y, heal: 0, lola: true }; f.moving = false; this.events.push({ e: 'hide', f, x: f.x, y: f.y, t });
     }
-    clearSt(f) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.tired = q.frost = q.iced = 0; q.conf = false; f.taunt = null; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; }
+    clearSt(f) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.sleep = q.tired = q.frost = q.iced = 0; q.conf = false; f.taunt = null; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; }
     ready(f) { const t = this.t; f.tat = null; if (f.next < Infinity) f.next = Math.min(f.next, t); for (const m of f.moves) if (m.next < Infinity) m.next = Math.min(m.next, t); } // alle Attacken sofort bereit
     // Kettenblitz: eine Blitzkugel (zip: Tempo) springt von Gegner zu Gegner, Schaden erst beim Ankommen
     zipTo(z, g) {
@@ -2184,6 +2202,7 @@
         if (def.vt) { d *= VT.dmg + (a.sk ? this.skVt(a) : 0); crit = true; const o = def.vtc || def; if (!o.vtDone) { o.vtDone = true; this.fullHit(a, b, def); } }
         if (def.hand) { d *= def.hand; crit = true; } // Rechte Hand
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
+        if (def.asleep && b.st.sleep > t) { d *= def.asleep; crit = true; } // Traumfresser: gegen Schlafende
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
         if (a.st && a.st.power && a.st.power.until > t) d *= a.st.power.mul; // Lydzibeere
       }
@@ -2206,6 +2225,10 @@
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
       const had = b.hp + (b.barrier || 0), cut = this.hitDef, fl = this.hitArea; this.hitDef = def; this.hitArea = !!o.area; this.hurt(b, d, crit ? 'crit' : 'hit', a); this.hitDef = cut; this.hitArea = fl;
+      if (!o.self) { // ein Treffer weckt, bei liegenden Flächen nur ihr erster auf diesen Gegner
+        const z = this.flaeche && this.flaeche.a === a ? this.flaeche : null, W = z && (z.traf = z.traf || new Set());
+        if (!W || !W.has(b)) { if (b.st.sleep > t) b.st.sleep = 0; if (W) W.add(b); }
+      }
       if (def.drain && def.arch === 'proj' && !o.self && !o.pop && a !== b && a.alive) this.heal(a, Math.max(1, Math.round(Math.min(d, had) * def.drain))); // Herzschuss: heilt sich um einen Teil des Schadens
       if (def.soulUp && !b.alive && a.alive && !a.soulUp && a !== b) { a.soulUp = true; a.rage = (a.rage || 0) + def.soulUp; this.events.push({ e: 'soulUp', f: a, b, x: a.x, y: a.y, bx: b.x, by: b.y, p: def.soulUp, t }); } // Seelenraub: K.o. damit macht bis zum Kampfende stärker, höchstens einmal
       if (!o.self && !o.pop && a !== b) { // Fähigkeiten der Top 4 bei Treffern
@@ -2233,13 +2256,19 @@
     }
     // Befreit bis zu n eigene Pokémon (auch sich selbst) in Reichweite von allen Zuständen; betroffene zuerst, dann die nächsten
     cleanse(a, n, range) {
-      const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || f.st.tired > t || (f.st.fear && f.st.fear.until > t) || f.st.conf;
+      const t = this.t, bad = f => (f.st.burn && f.st.burn.until > t) || (f.st.poison && f.st.poison.until > t) || f.st.slow > t || f.st.para > t || f.st.root > t || f.st.stun > t || f.st.sleep > t || f.st.tired > t || (f.st.fear && f.st.fear.until > t) || f.st.conf;
       const own = this.alive().filter(f => (f === a || (this.sides && f.team === a.team)) && dist(f, a) <= range && bad(f));
       own.sort((f, g) => dist(f, a) - dist(g, a));
       for (const f of own.slice(0, n)) {
-        f.st.burn = null; f.st.poison = null; f.st.fear = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.tired = 0; f.st.conf = false;
+        f.st.burn = null; f.st.poison = null; f.st.fear = null; f.st.slow = 0; f.st.para = 0; f.st.root = 0; f.st.stun = 0; f.st.sleep = 0; f.st.tired = 0; f.st.conf = false;
         this.events.push({ e: 'cleanse', f, t, x: f.x, y: f.y });
       }
+    }
+    // Raumschlag: versetzt den Getroffenen an eine zufällige freie Stelle. Nicht im Boden, in der Luft oder schwebend
+    warp(f) {
+      const t = this.t; if (!f.alive || this.magOn(f) || f.sh || f.hole || f.hop || f.liftUntil > t || f.flyUntil > t) return; let b = null;
+      for (let i = 0; i < 8; i++) { b = this.randomSpot(12); if (!this.rocks.some(o => ell(b[0], b[1], o.x, o.y) < (o.r || 0) + 9)) break; }
+      this.events.push({ e: 'warp', f, x0: f.x, y0: f.y, x1: b[0], y1: b[1], t }); f.x = b[0]; f.y = b[1]; f.dash = null; f.kb = null; f.swim = 0; f.cell = null; f.track = 0; f.flee = null; f.retgt = 0; this.clamp(f); for (const o of this.foesOf(f)) if (o.tgt === f && !o.taunt) o.retgt = 0; // alle suchen sich neu ein Ziel
     }
     // Fluchtknopf: von mehreren freien Stellen die, die am weitesten weg ist, von hier und von den Gegnern. Nicht im Boden, in der Luft oder schwebend
     eject(f) {
@@ -2253,7 +2282,7 @@
     autoCure() {
       const t = this.t, own = this.alive().filter(f => f.cures > this.cureN && !f.sh); let b = null, w = 9;
       for (const f of own) {
-        const q = f.st, i = [q.stun > t, q.fear && q.fear.until > t, q.poison && q.poison.until > t, q.burn && q.burn.until > t, q.conf, q.para > t, q.root > t, q.slow > t + 1].findIndex(Boolean); // Sumpf (0,6 s, solange man darin steht) zählt nicht
+        const q = f.st, i = [q.stun > t, q.sleep > t, q.fear && q.fear.until > t, q.poison && q.poison.until > t, q.burn && q.burn.until > t, q.conf, q.para > t, q.root > t, q.slow > t + 1].findIndex(Boolean); // Sumpf (0,6 s, solange man darin steht) zählt nicht
         if (i >= 0 && (i < w || (i === w && f.hp / f.maxHp < b.hp / b.maxHp))) { b = f; w = i; }
       }
       if (!b) return;
@@ -2262,7 +2291,7 @@
     // Lebenstau: sich selbst und das nächste andere eigene Pokémon mit einem Zustand von je einem Zustand befreien. Reihenfolge: der schlimmste zuerst
     cleanseOne(a, range) {
       const t = this.t, one = f => {
-        const q = f.st, on = k => (k === 'burn' || k === 'poison' || k === 'fear' ? !!q[k] && q[k].until > t : k === 'conf' ? !!q.conf : q[k] > t), k = ['stun', 'fear', 'poison', 'burn', 'conf', 'para', 'root', 'slow'].find(on);
+        const q = f.st, on = k => (k === 'burn' || k === 'poison' || k === 'fear' ? !!q[k] && q[k].until > t : k === 'conf' ? !!q.conf : q[k] > t), k = ['stun', 'sleep', 'fear', 'poison', 'burn', 'conf', 'para', 'root', 'slow'].find(on);
         if (!k) return false;
         if (k === 'burn' || k === 'poison' || k === 'fear') q[k] = null; else if (k === 'conf') q.conf = false; else q[k] = 0;
         if (k === 'stun') q.root = q.frost = q.iced = 0; // Betäuben und Einfrieren halten zugleich fest
@@ -2270,6 +2299,17 @@
       };
       one(a);
       if (this.sides) this.alive().filter(f => f !== a && f.team === a.team && dist(f, a) <= range).sort((f, g) => dist(f, a) - dist(g, a)).some(one);
+    }
+    // Schlaf: bleibt an Ort und Stelle, setzt keine Attacken ein, Abklingzeiten laufen nicht weiter. Ein Treffer weckt, bei Flächen nur ihr erster (hitUnit), Gift und Verbrennung nicht. Wer gerade eine Attacke ausführt, schläft noch nicht ein
+    sleep(f, dur = SLEEP_T, by) {
+      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || this.magOn(f) || f.busyUntil > t || (f.dash && f.dash.until > t) || this.pending.some(p => p.a === f && p.c)) return false;
+      if (!(f.st.sleep > t)) this.events.push({ e: 'sleep', f, by, t });
+      f.st.sleep = Math.max(f.st.sleep || 0, t + dur); f.dodgeUntil = 0; return true;
+    }
+    // Abklingzeiten anhalten: alles, was noch lädt, rückt um dt nach hinten
+    pauseCd(f, dt) {
+      f.next += dt; if (f.mirNext) f.mirNext += dt; if (f.tat) for (const k in f.tat) f.tat[k] += dt;
+      for (const m of f.moves) if (m.next != null) m.next += dt;
     }
     paralyze(b, dur, by) { const t = this.t; dur = dur ?? (by && by.sk && by.sk.E2 ? 7 : PARA_DUR); if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
@@ -2336,22 +2376,26 @@
     }
     // Tsunami: die Wellenfront rollt über das Feld und trifft jeden einmal, sobald sie ihn erreicht. Rollt weiter, auch wenn der Anwender besiegt ist
     tide(p) {
-      const { a, def: d } = p, t = this.t, q = Math.min(1, (t - p.tide) / (d.glide ? Math.max(0.05, p.len / d.glide) : d.roll)), front = q * p.len, k = a.k; a.k = p.k;
+      const { a, def: d } = p, t = this.t, q = Math.min(1, (t - p.tide) / (d.glide ? Math.max(0.05, p.len / d.glide) : d.tempo ? p.len / d.tempo : d.roll)), front = q * p.len, k = a.k; a.k = p.k;
       for (const f of this.foesOf(a)) {
         const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy; if (p.met.has(f) || along < Math.max(0, front - (d.glide ? 45 : 20)) || along > Math.min(p.len, front + 6) || Math.abs(rx * p.uy - ry * p.ux) > d.w) continue;
-        p.met.add(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor);
+        p.met.add(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
+        if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.dash = null; } // Zeitenlärm: betäubt kurz
+        if (d.warp && hd > 0 && f.alive && this.rnd() < d.warp) this.warp(f);
       }
       if (d.crush) this.crush(p, front);
+      if (d.rend) { const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) { const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy; if (!(o.hp > 0) || seen.has(o) || al < 0 || al > front || Math.abs(rx * p.uy - ry * p.ux) > d.w + o.r) continue; seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); } } // Raumschlag schneidet durch Hindernisse
       if (d.glide && q >= 1) this.glideEnd(p);
       a.k = k;
       if (q < 1) this.pending.push({ ...p, at: t });
-      else if (!p.met.size && !p.F && !p.dl && !p.bent) this.events.push({ e: 'miss', a, b: p.b, k: p.k, x: p.ax + p.ux * p.len * 0.6, y: p.ay + p.uy * p.len * 0.6, t, quiet: true });
+      else if (!p.met.size && !p.F && !p.dl && !p.bent) this.events.push({ e: 'miss', a, b: p.b, k: p.k, x: p.ax + p.ux * Math.min(150, p.len * 0.6), y: p.ay + p.uy * Math.min(150, p.len * 0.6), t, quiet: true });
     }
     // Blubbstrahl: die Blasen sind am Ende der Strecke angekommen und treffen, was sie dort aufhält
     glideEnd(p) {
       const { a, def: d, F, len } = p, dmg = p.base * (d.mult || 1), x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
       for (const [o] of p.late) { if (!this.rocks.includes(o)) continue; if (this.env && o.mirror) this.env.mirror(o, a, d, dmg); this.hitObst(o, dmg, a, d.k || p.k); }
       if (p.dl) this.dollHit(p.dl.D);
+      if (d.vis === 'beamTime') this.events.push({ e: 'strike', def: d, vis: 'timeHit', k: p.k, x: x2, y: y2, r: d.w, t: this.t, shake: d.shake, flash: d.flash }); // der große Einschlag kommt erst, wenn der Strahl da ist
       if (!F || F.mir && !F.par && !F.f.mir) return; // Spiegelblase ist inzwischen weg
       F.hit = p.met; this.beamTurn(p, F, { d, pk: p.k, base: p.base, len, full: p.full, x2, y2 });
     }
@@ -2489,7 +2533,7 @@
             const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy, perp = Math.abs(rx * p.uy - ry * p.ux);
             if (along < 0 || along > len || (perp > d.w && !(d.sweep && Math.atan2(perp, along) <= d.sweep && Math.hypot(rx, ry) <= len)) || (p.skip && p.skip.has(f))) continue;
             if (F) (F.hit = F.hit || new Set(p.skip || [])).add(f);
-            this.hitUnit(a, f, base * d.mult * (d.pileUp ? 1 + d.pileUp * hits : 1), d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++;
+            const hd = this.hitUnit(a, f, base * d.mult * (d.pileUp ? 1 + d.pileUp * hits : 1), d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); hits++; if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
           }
           if (F) this.beamTurn(p, F, { d, pk, base, len, full, x2, y2 });
           if (!hits && !F && !dl && !p.bent) this.events.push({ e: 'miss', a, b, k: a.k, x: x2 - p.ux * len * 0.4, y: y2 - p.uy * len * 0.4, t, quiet: true });
@@ -3043,6 +3087,8 @@
         } else if (ev.e === 'blink') { // Hinterhalt: Schattenrauch am Start und am Ziel
           this.burst(ev.x0, ev.y0 - 12, 16, ['#150820', '#2b1240', '#5a2a8a'], 30, 0.5, -10, 2);
           this.burst(ev.x1, ev.y1 - 12, 16, ['#150820', '#2b1240', '#8a4dff'], 30, 0.5, -10, 2);
+        } else if (ev.e === 'warp') { // Raumschlag: hier verschluckt, dort ausgespuckt
+          for (const [x, y, zu] of [[ev.x0, ev.y0, 1], [ev.x1, ev.y1, 0]]) { this.strikes.push({ vis: 'warp', k: 'dragon', x, y, zu, t0: t, dur: 0.7, seed: 0 }); this.burst(x, y - 12, 16, ['#ffffff', '#ff9cec', '#7ad8ff'], 55, 0.5, -10, 2); } this.num(ev.x1, ev.y1 - 34, 'TELEPORT!', '#ff9cec');
         } else if (ev.e === 'eject') { // Fluchtknopf
           for (const [x, y] of [[ev.x0, ev.y0], [ev.x1, ev.y1]]) this.burst(x, y - 12, 18, ['#ffffff', '#ff6a6a', '#ffd84a'], 55, 0.5, -20, 2); this.num(ev.x1, ev.y1 - 34, 'FLUCHT!', '#ff8a7a');
         } else if (ev.e === 'doll') { // Poképuppe
@@ -3056,6 +3102,7 @@
           this.burst(ev.x, ev.y - 12, ev.ice ? 14 : 9, ev.ice ? ['#ffffff', '#9fe7ff', '#3a8ab8'] : ['#ffffff', '#c8d0e0', '#6a7088'], 55, 0.4, 90);
         } else if (ev.e === 'ward') { // Zapfen fängt einen Angriff ab
           this.burst(ev.x, ev.y - 13, 16, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 60, 0.5, 90, 2); const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ABGEWEHRT', '#9fe7ff');
+        } else if (ev.e === 'sleep') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'SCHLAF', '#c8b4ff');
         } else if (ev.e === 'fear') { const A = this.center(ev.f); this.num(A.x, A.y - 22, 'ANGST', '#c9a0ff');
         } else if (ev.e === 'starUp') {
           const x = Math.round(ev.x), y = Math.round(ev.y); this.burst(x, y - 14, 10, ['#ffe27a', '#ffffff', '#ff9ad8'], 30, 0.5, -20); this.num(x, y - 34, 'STERNENLICHT', '#ffe27a');
@@ -3064,7 +3111,7 @@
         } else if (ev.e === 'soulUp') { // die geraubte Seele zieht vom Besiegten in den Anwender
           for (let i = 0; i < 22; i++) { const q = Math.random(), T = 0.35 + Math.random() * 0.35, X = ev.bx + (Math.random() - 0.5) * 20, Y = ev.by - 14 - q * 14; this.part(X, Y, (ev.x - X) / T, (ev.y - 16 - Y) / T, T, ['#9a5cff', '#d8bcff', '#5a2a9a', '#ffffff'][i % 4], i % 3 ? 2 : 1, 0); }
           this.burst(ev.x, ev.y - 14, 14, ['#9a5cff', '#d8bcff', '#2b1148'], 40, 0.6, -30); this.num(ev.x, ev.y - 34, 'SEELE GERAUBT', '#d8bcff');
-        } else if (ev.e === 'delay') { this.num(ev.x, ev.y - 30, '+' + String(ev.s).replace('.', ',') + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
+        } else if (ev.e === 'delay') { if (ev.zeit) this.strikes.push({ vis: 'timeLock', k: 'dragon', f: ev.f, x: ev.x, y: ev.y, t0: t, dur: 1.5, seed: 0 }); this.num(ev.x, ev.y - 30, '+' + String(ev.s).replace('.', ',') + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
         } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
         } else if (ev.e === 'shatter') { this.burst(ev.x, ev.y - 14, 22, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.5, 90, 2); // Splittereis
         } else if (ev.e === 'wachs') { const A = this.center(ev.f); this.burst(ev.x, ev.y - 12, 14, ['#c4f4a8', '#5ac84a', '#ffffff'], 26, 0.7, -30); this.num(A.x, A.y - 22, 'WACHSTUM +' + Math.round(ev.p * 100) + ' %', '#8ae06a');
@@ -3249,6 +3296,7 @@
       if (this.skies.length) this.drawSky(t, false);
       for (const s of this.strikes) if (s.vis === 'bloomSun' && FX()) PT().bloomBed(this, s, t); // Riesenblüte bei Sonne: Blüte unter den Karten
       for (const s of this.strikes) if (s.vis === 'steelRoll' && FX()) PT().rollTrack(this, s, t); // plattgewalzte Spur, unter den Karten
+      if (FX()) PT().legendUnder(this, t); // Zeitenlärm: Uhr am Boden · Raumschlag: verzerrte Schneise (attack-fx3.js)
       for (const z of this.sim.zones) this.drawZone(z, t, 'under');
       for (const s of this.strikes) this.drawStrike(s, t, true); // Bodenfeuer und Risse der Einschläge
       this.sprung = this.sprung.filter(z => t < z.until); for (const z of this.sprung) this.drawZone(z, t, 'under');
@@ -3584,9 +3632,14 @@
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.item === 'bond' && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
+      if (f.alive && f.st.sleep > t) { // schläft: Karte abgedunkelt, drei Z steigen auf
+        ctx.fillStyle = '#1c145066'; ctx.fillRect(x + 1, y + 1, IW, IH); const a0 = ctx.globalAlpha;
+        for (let i = 0; i < 3; i++) { const q = (t * 0.55 + i / 3) % 1, n = 3 + Math.round(q * 3), zx = Math.round(x + FW - 5 + q * 8 + Math.sin(q * 6 + i) * 1.5), zy = Math.round(y + 3 - q * 17); ctx.globalAlpha = a0 * Math.min(1, q * 5, (1 - q) * 3); for (const [o, c] of [[1, '#1a1040'], [0, '#efe6ff']]) { ctx.fillStyle = c; ctx.fillRect(zx + o, zy + o, n, 1); ctx.fillRect(zx + o, zy + n - 1 + o, n, 1); for (let j = 1; j < n - 1; j++) ctx.fillRect(zx + n - 1 - j + o, zy + j + o, 1, 1); } }
+        ctx.globalAlpha = a0;
+      }
       if (f.alive && f.st.fear && f.st.fear.until > t && FX()) PT().scared(this, x, y, FW, FH, t);
       if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren
-      if (f.alive && f.st.slow > t) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && (f.st.slow > t || this.sim.kreisT > t && this.sim.kreisSpeed(f) < 1)) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.steel > t && !(f.st.shield > t)) { const a0 = ctx.globalAlpha, q = (t * 0.9 + f.slot * 0.3) % 1.6; ctx.globalAlpha = a0 * Math.min(1, (f.st.steel - t) / 0.4); ctx.fillStyle = '#7d8aa8'; for (const [ex, ey, ew, eh] of [[-2, -2, 7, 1], [-2, -2, 1, 7], [FW - 5, -2, 7, 1], [FW + 1, -2, 1, 7], [-2, FH + 1, 7, 1], [-2, FH - 5, 1, 7], [FW - 5, FH + 1, 7, 1], [FW + 1, FH - 5, 1, 7]]) { const near = Math.abs((ex + ey + 4) / (FW + FH) - q) < 0.22; ctx.fillStyle = near ? '#ffffff' : '#a9b6d2'; ctx.fillRect(x + ex, y + ey, ew, eh); } ctx.globalAlpha = a0; } // Stahlpanzer: ruhige Metallecken, ein Glanz läuft darüber
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
       if (f.alive && f.taunt && f.taunt.until > t && f.taunt.by.alive) { // provoziert: pochendes Wutzeichen über der Ecke
@@ -3833,6 +3886,7 @@
       const d = c.def, a = c.a, P = this.P(c.k), g = this.ctx, big = d.tier >= 4 ? 1.5 : 1, q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1))), left = c.t1 - t;
       if (t < c.tc && a.tgt && a.tgt.alive) { const vx = a.tgt.x - a.x, vy = a.tgt.y - a.y, l = Math.hypot(vx, vy) || 1; c.ux = vx / l; c.uy = vy / l; } // zielt mit, bis der Strahl feststeht
       const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11 - (d.hover && a.hovT1 > t ? this.hovH(a, t) : 0), s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
+      if (d.vis === 'beamTime' && FX()) { if (a.alive) PT().timeCharge(this, c, t, x, y, q, left); g.globalAlpha = 1; return; }
       if (Math.random() < 0.5) this.part(a.x + (Math.random() - 0.5) * 26, a.y + 4, 0, -30 - Math.random() * 20, 0.4, P[Math.random() < 0.5 ? 0 : 1], 1);
       if (FX()) { FX().charge(this, x, y, s, q, t, c.k, big, a.x, a.y + 2, left); return; }
       g.globalAlpha = 0.3 * q; this.disc(a.x, a.y + 2, (12 + 10 * q) * big, P[2], (5 + 4 * q) * big); // Schein am Boden
@@ -3923,15 +3977,15 @@
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
-      const DUR = { voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, fireSweep: 0.7, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, dragonRoar: 1.05, diveCrash: 0.75, solarFall: 0.75, moonRay: 0.95, moonForce: 1.3, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, woodSlam: 0.9, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, bloomSun: 1.5, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
+      const DUR = { timeHit: 0.9, voltLeg: 0.75, bondNova: 0.7, fortress: 1.0, counterHit: 0.8, fireSweep: 0.7, beamPsy: 0.42, magBoom: 0.7, blazeBig: 1.5, blazeSmall: 1.25, crowPeck: 0.45, soulChain: 1.35, soulSnap: 0.5, dragonRoar: 1.05, diveCrash: 0.75, solarFall: 0.75, moonRay: 0.95, moonForce: 1.3, glacier: 1.4, levitate: 0.8, erupt: 0.9, rift: 1.2, dashLine: 0.35, boom: 0.8, waterPop: 0.45, nova: 0.7, tsunami: 0.8, thunder: 0.5, bolt: 0.36, mindRing: 0.5, sound: 0.5, darkPulse: 0.55, slam: 0.45, pillar: 0.7, quake: 0.7, dust: 0.45, gigaPunch: 0.65, hands: 0.8, claws: 0.4, riftClaw: 1.3, emberCut: 0.95, sparks: 0.5, hammerHit: 0.7, woodSlam: 0.9, glitter: 0.7, moonbeam: 0.7, leafStorm: 0.7, vineWhip: 0.35, punch: 0.4, swing: 0.4, triSlash: 0.4, tackle: 0.35, jaws: 0.5, beamFlame: 0.6, beamBubble: 0.6, beamSolar: 0.6, beamHyper: 0.65, wave: 0.55, chain: 0.42, beamIce: 0.6, shatter: 1.0, hailHit: 0.9, judgeHit: 0.75, snowCone: 0.6, thunderSlash: 0.5, fireDash: 0.5, phantomDash: 0.55, ramDash: 0.5, tentacles: 1.1, bloom: 0.8, bloomSun: 1.5, psyHammer: 0.75, fangs: 0.5, spinKick: 0.45, bigSlash: 0.45, tailSweep: 0.5, ribbons: 0.6 };
       const glide = ev.vis === 'bubbles' && Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y) / (ev.def.glide || 190); // Blubbstrahl: so lange fliegen die Blasen
-      const s = { ...ev, t0: t, dur: glide !== false ? glide + 0.5 : ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || ev.vis === 'steelRoll' && ev.def.roll + 0.7 || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
+      const s = { ...ev, t0: t, dur: glide !== false ? glide + 0.5 : ev.vis === 'beamTime' ? Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y) / ev.def.glide + 1.15 : ev.def && ev.def.claw ? 0.24 : ev.vis === 'wave' && ev.def && ev.def.roll || ev.vis === 'steelRoll' && ev.def.roll + 0.7 || ev.vis === 'spaceRend' && Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y) / ev.def.tempo + 2.6 || DUR[ev.vis] || 0.5, seed: Math.random() * 1000 };
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (glide !== false) this.glows.push({ x: ev.x2, y: ev.y2 - 6, r: (ev.w || 10) * 1.1, c: P[2], c2: P[0], t0: t + glide, dur: 0.3 }); // leuchtet erst, wenn die Blasen ankommen
-      else if (!['shieldUp', 'chain', 'soulChain', 'steelRoll'].includes(ev.vis)) {
+      else if (!['shieldUp', 'chain', 'soulChain', 'steelRoll', 'spaceRend', 'beamTime'].includes(ev.vis)) {
         if (ev.vis && ev.vis.startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'voltLeg'].includes(ev.vis)) { // Linie: Spuren entlang des Strahls
           const L = Math.hypot(ev.x2 - ev.x, ev.y2 - ev.y); for (let q = 14; q < L; q += 14) this.decal(ev.k, ev.x + ev.ux * q, ev.y + ev.uy * q, Math.max(4, (ev.w || 8) * 0.6), 3 + tier);
           this.impactPunch(ev.k, ev.x2, ev.y2, ev.w || 10, tier, ult); if (ev.vis === 'wave' && FX()) this.glows[this.glows.length - 1].t0 += 0.76 * (ev.def && ev.def.roll || 0.55); // leuchtet erst, wenn die Welle ankommt
@@ -3940,8 +3994,8 @@
           this.impactPunch(ev.k, x, y, r, ev.small ? Math.min(tier, 3) : tier, ult && !ev.small, ev.def && ev.def.noRays);
         }
       }
-      if (ev.flash && ult) { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
-      if (ult && (!ev.small || ev.def.arch === 'multi') && !['shieldUp', 'chain', 'soulChain', 'blazeSmall', 'steelRoll'].includes(ev.vis)) {
+      if (ev.flash && ult && ev.vis !== 'beamTime') { this.flashUntil = t + 0.16; this.flashCol = P[0]; }
+      if (ult && (!ev.small || ev.def.arch === 'multi') && !['shieldUp', 'chain', 'soulChain', 'blazeSmall', 'steelRoll', 'spaceRend', 'beamTime'].includes(ev.vis)) {
         const lineHit = ev.x2 != null && (String(ev.vis).startsWith('beam') || ['wave', 'dashLine', 'fireDash', 'phantomDash', 'ramDash', 'voltLeg'].includes(ev.vis));
         this.ultHit(ev.k, lineHit ? ev.x2 : x, lineHit ? ev.y2 : y, r, !lineHit, !!ev.small, ev.def.noRays);
       }
