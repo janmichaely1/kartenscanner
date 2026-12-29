@@ -1,14 +1,14 @@
 /* Gewinn-Auftritt des Glücksautomaten (v454): läuft über den ganzen Bildschirm, wenn 3 gleiche Symbole in der Mitte stehen.
    Jackpot.play(el, o) startet ihn, Jackpot.stop() bricht ab (Tippen). o:
-   k = Symbol (rip, swap, tm, shiny, up2, neulv, hp, dmg, item, pack, energy, tree, gold), col = Farbe, win = Rechteck der Walzen, from = Rechteck der Karte im Automaten (beide relativ zu el),
-   alt / neu = Karte vorher / nachher (HTML; bei pack und gold ist alt die Tüte, sie kommt aus den Walzen), icon = Symbol, das in die Karte einschlägt (HTML), title, sub = Text,
+   k = Symbol (rip, swap, tm, shiny, up2, neulv, hp, dmg, item, pack, energy, tree, gold, egg), col = Farbe, win = Rechteck der Walzen, from = Rechteck der Karte im Automaten (beide relativ zu el),
+   alt / neu = Karte vorher / nachher (HTML; bei pack, gold und egg ist alt die Tüte oder das Ei, es kommt aus den Walzen), icon = Symbol, das in die Karte einschlägt (HTML), title, sub = Text,
    machine = Automat (wackelt), go() = Bühne umschalten (Hintergrund), back() = Bühne zurück, end() = fertig.
    Teilchen malt ein 2D-Canvas aus fertigen kleinen Bildern, alles andere bewegt sich nur per transform und opacity. */
 (function (root) {
   'use strict';
   const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree
-  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600 };
-  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'] };
+  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500 };
+  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'] };
   let el = null, cv = null, g = null, raf = 0, W = 0, H = 0, dpr = 1, L = [], rings = [], bolts = [], streams = [], last = 0, T = [], run = 0, o = null, ends = 0, slow = 0;
   const pics = {}, R = Math.random, pick = a => a[Math.floor(R() * a.length)], at = (ms, f) => { const n = run; T.push(setTimeout(() => { if (n === run) f(); }, ms)); };
   const EN = () => Object.keys(root.ClArt.EN_COL), energie = () => pic('energy', o && o.en || pick(EN())); // gewinnt man eine Energie, fliegt nur dieser Typ
@@ -120,7 +120,7 @@
       at(B, () => { boom(1.12, 14); sparks(56); an(q('.jpI'), [{ transform: 'scale(1.7)' }, { transform: 'scale(.9)', offset: .5 }, { transform: 'none' }], { duration: 420 }); burst(30, x, y, big * 1.4, () => ({ z: 16 + R() * 32, e: 1 + R(), d: 1.7, blink: true, s: pic('star', pick(C)) })); });
     }
     if (o.k === 'neulv') at(B, () => stream(2.2, 22, () => add({ x: R() * W, y: H + 20, vx: 0, vy: -H * (.6 + R() * .8), z: 16 + R() * 30, e: 1.5, up: true, solid: true, s: pic('arrow', '#8dff86') })));
-    if (o.k === 'pack' || o.k === 'gold') { // Tüte zittert, saugt Energien an, dann platzt das Licht heraus
+    if (o.k === 'pack' || o.k === 'gold' || o.k === 'egg') { // Tüte oder Ei zittert, saugt Energien an, dann platzt das Licht heraus
       const G = o.k === 'gold';
       at(1040, () => { const Z = []; for (let i = 0; i <= 16; i++) Z.push({ transform: 'translate(' + (i % 2 ? 1 : -1) * i * .4 + 'px,0) rotate(' + (i % 2 ? 1 : -1) * i * .24 + 'deg) scale(' + (1 - i * .006) + ')' }); an(K, Z, { duration: B - 1040 }); for (let i = 0; i < (G ? 60 : 44); i++) { const a = R() * 6.3, r = big * (.55 + R() * .5), en = i % 3 === 0; add({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.sin(a) * 240, vy: Math.cos(a) * 240, z: en ? 26 + R() * 12 : 10 + R() * 20, e: .9, pull: { x, y, f: 2700 }, solid: en, up: en, s: en ? energie() : pic('glow', pick(C)) }); } });
       const auf = i => { boom(1.16 + i * .08, 14 + i * 8); sparks(G ? 70 : 50, big * 2); burst(G ? 34 : 28, x, y, big * 1.7, () => ({ z: 28 + R() * 26, e: 1.2 + R() * .8, d: 1.5, g: H * .35, solid: true, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: energie() })); if (G) burst(34, x, y, big * 1.6, () => ({ z: 18 + R() * 40, e: 1 + R() * 1.2, d: 1.7, blink: true, s: pic('star', pick(C)) })); };
