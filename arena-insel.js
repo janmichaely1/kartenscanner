@@ -1,4 +1,4 @@
-// Inselroute (neu gemalt): Sandinsel mit Wiese in einer türkisen Lagune, zwei Tümpel, Palmen, ringsum Riff, hinten eine Vulkaninsel und der Leuchtturm.
+// Inselroute (neu gemalt): Sandinsel mit Wiese in einer türkisen Lagune, ein Teich, Palmen, ringsum Riff, hinten eine Vulkaninsel und der Leuchtturm.
 // Gleicher Stil wie Kanto-Garten und Geisterfriedhof: gerechnetes Gelände mit Licht und Schatten, Palmen und Felsen als kleine 3D-Modelle. Wünsche von Jan: hell, Blick etwas steiler von oben, weiche Schatten, keine Tiere, keine Riesenmuschel, kein Steinkreis, keine Quellen, keine Säulen im Meer. Regeln in arenas.js.
 (function (root) {
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, lin, rad, oval, glow, mist, spr, put, al, bolt } = K;
