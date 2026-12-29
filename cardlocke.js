@@ -1404,13 +1404,13 @@
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
   }
-  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
-  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const s = skillOf(run).s; if (s !== baumS) { baum = ST.build(s); baumS = s; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
+  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
+  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0 } = skillOf(run), q = s + ':' + v; if (q !== baumS) { baum = ST.build(s, v); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
   function neutral(run, k) { if (!run || !run.skill || !run.skill.h) return false; skillTree(run); return !!baumN[k] && ST.hat(run.skill.h, ...baumN[k]); } // hat man den neutralen Skill k?
   // Einwechseln: das Pokémon mit dem höchsten Level aus dem Pokéball, das nicht schon kämpft
   const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id)).sort((a, b) => b.level - a.level)[0] || null : null;
   function skillOf(run) {
-    const S = run.skill = run.skill || { s: Math.floor(Math.random() * 1e9), h: {}, f: {} };
+    const S = run.skill = run.skill || { s: Math.floor(Math.random() * 1e9), v: 1, h: {}, f: {} };
     if ((run.boosts || []).some(b => b.k === 'energy')) { for (const b of run.boosts) if (b.k === 'energy' && ST.TYPES.includes(b.t)) S.f[b.t] = (S.f[b.t] || 0) + 1; run.boosts = run.boosts.filter(b => b.k !== 'energy'); } // Runs von früher: Jede gesammelte Energie wird zu einer freien Wahl
     return S;
   }
@@ -1435,6 +1435,7 @@
   }
   function setSkill(run, t, i) { // Skill gehört ab jetzt zum Run, ohne zu bezahlen
     const S = skillOf(run); (S.h[t] = S.h[t] || []).push(i);
+    if (skillTree(run)[t][i].s === 'Qm') for (const j of skillTree(run)[t][i].k) if (!S.h[t].includes(j)) S.h[t].push(j); // Mutationsknospe: gibt die beiden Skills dahinter gleich dazu
     if (skillTree(run)[t][i].s === 'N3l') for (const m of [...run.team, ...(run.bank || [])]) m.level += 3;
   }
   function unlockSkill(run, t, i, mit = skillPay(run, t, i)[0]) { // mit: welche Energie bezahlt (bei Mutationen gehen zwei), sonst zuerst die des eigenen Zweigs
@@ -1451,7 +1452,7 @@
   // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige
   function skillsFor(run, c, P) {
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
-    const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n) sk[n.s] = (sk[n.s] || 0) + 1; }
+    const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && B.hasType(P[m.id], 'Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }

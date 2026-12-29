@@ -948,7 +948,8 @@
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const poisonT = a => a && a.sk && a.sk.D2 ? 60 : 5.2; // Finsternis-Skill: Gift hält den ganzen Kampf
   const RES_CUT = 0.9;
-  const DOT_KINDS = new Set(['seed', 'tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash']); // Zustände und Umgebung (arenas.js)
+  const STAND = 0.5; // Standfest (Skilltree): Schaden beim Ausholen
+  const DOT_KINDS = new Set(['seed', 'tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash', 'shatter']); // Zustände und Umgebung (arenas.js)
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ell = (x, y, cx, cy) => Math.hypot(x - cx, (y - cy) / 0.75); // Bodenabstand (Fläche ist perspektivisch gestaucht)
 
@@ -1673,6 +1674,7 @@
         }
         if (d.move && a.tgt && a.tgt.alive) { const dx = a.tgt.x - z.x, dy = a.tgt.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * d.move * dt; z.y += dy / l * d.move * dt; }
         const foes = this.foesOf(a);
+        if (d.sx === 'spur') this.skSpur(z); else if (d.spur) { this.skSpurHit(z, foes); continue; } // Flammenspur
         if (d.blades) { this.bladeHits(z, foes); if (!(z.left > 0)) { this.zones.splice(this.zones.indexOf(z), 1); continue; } }
         if (d.pull) for (const f of foes) {
           if (f.elite) continue;
@@ -1709,7 +1711,7 @@
             if (d.root) f.st.root = Math.max(f.st.root || 0, t + (d.rootT || 0.6));
             if (d.charm && hd > 0 && f.alive && !this.magOn(f) && !(z.met = z.met || new Set()).has(f)) { z.met.add(f); if (this.rnd() < d.charm) { f.st.conf = true; this.paralyze(f); } } // Glücksduft
             if (d.iceFirst && hd > 0 && f.alive && !this.magOn(f) && !(z.iced = z.iced || new Set()).has(f)) { // Schneesturm: friert jeden Gegner einmal ein
-              z.iced.add(f); const u = t + d.iceFirst, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
+              z.iced.add(f); const u = t + d.iceFirst, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); this.iceFrom(f, a); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
             }
             if (d.slow) this.slow(a, f, 1);
           }
@@ -1729,17 +1731,18 @@
         const hit = d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: z.vtc = z.vtc || {} } : d; // Zapfen: jeder würfelt selbst, die Abklingzeit sinkt je Einsatz nur einmal
         if (!(this.hitUnit(a, f, a.dmg * d.mult, hit, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
         z.on[i] = false; z.left--;
-        this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward);
+        this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward, z.a);
       }
       if (z.left > 0 || !a.alive) return;
       const { cd, m } = z.cd, nx = t + cd * (a.st.slow > t ? 1.4 : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       if (m && a.moves.length > 1 && !a.duo) { m.next = nx; if (a.cur === m) a.next = nx; } else a.next = nx;
     }
     // friert fest ein: keine Bewegung, kein Angriff
-    iceUp(f, s) {
+    iceFrom(f, a) { if (this.skOn && a && (!f.iceBy || (a.sk && a.sk.Wf))) f.iceBy = a; } // Splittereis: wer eingefroren hat
+    iceUp(f, s, by) {
       if (!f.alive || f.sh || this.magOn(f)) return;
       const t = this.t, u = t + s, q = f.st; // st kürzt bei Elite und Siegfrieds Drachen selbst
-      for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
+      for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); this.iceFrom(f, by); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
     }
     // Zapfenpanzer: der Zapfen auf der Seite des Angreifers fängt den Angriff ganz ab und zerspringt; Nahkämpfer frieren ein
     wardOff(a, b, def) {
@@ -1747,7 +1750,7 @@
       const t = this.t, n = z.def.blades, ang = Math.atan2((a.y - b.y) / 0.55, a.x - b.x), off = j => { const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); };
       const i = z.on.map((on, j) => (on ? j : -1)).filter(j => j >= 0).sort((j, k) => off(j) - off(k))[0]; z.on[i] = false; z.left--;
       this.events.push({ e: 'ward', f: b, x: b.x + Math.cos(ang) * z.r * 0.8, y: b.y + Math.sin(ang) * z.r * 0.5, t });
-      if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.iceUp(a, z.def.ward);
+      if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.iceUp(a, z.def.ward, b);
       return true;
     }
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
@@ -1758,7 +1761,7 @@
     bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
     resOf(b, k) { return b.res && b.res.includes(k === 'ice' ? 'water' : k) ? RES_CUT : 1; } // Resistenz gegen einen Typ (neutrale Skills in Cardlocke), Eis zählt zu Wasser
     guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; Steinbrustpanzer und Teresa (guardHit) helfen nicht gegen Gift und Verbrennung
-      let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' && kind !== 'seed' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+      let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' && kind !== 'seed' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; if (b.windT > this.t) g *= STAND; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -1831,6 +1834,7 @@
       }
       if (d.wind) { // Konter: ausholen und verlorene KP zählen
         if (a.fightUp && (d.k || a.k) === 'fighting') this.fightBoost(a, t + d.wind);
+        if (a.sk && a.sk.Kf) a.windT = t + d.wind;
         a.ctr = { t0: t, until: t + d.wind, lost: 0, d }; a.busyUntil = t + d.wind + 0.1; this.events.push({ e: 'ctrStart', f: a, t });
         this.pending.push({ ctrEnd: true, at: t + d.wind, a, b, def: d, k: a.k }); return;
       }
@@ -1847,6 +1851,7 @@
         return;
       }
       if (d.chargeT) { // erst aufladen (steht still), dann zielen und schießen
+        if (a.sk && a.sk.Kf) a.windT = t + d.chargeT;
         const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
         a.holdUntil = hold; a.busyUntil = t + d.chargeT;
         if (d.hover) { a.hovT0 = t; a.holdUntil = a.hovT1 = a.flyUntil = t + d.chargeT + d.delay; a.kb = null; a.dash = null; } // Himmelssturz: hoch in der Luft, kein Rückstoß
@@ -1889,6 +1894,7 @@
       else if (d.from === 'proj') delay = 0.15 + dd / (d.lob || 140);
       else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
       else delay = d.delay || 0.3;
+      if (a.sk && a.sk.Kf) a.windT = Math.max(a.windT || 0, t + (d.arch === 'proj' ? d.pspeed ? d.delay || 0.1 : a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 : 0.12 : d.from === 'proj' ? 0.15 : delay)); // Standfest: nur das Ausholen, nicht der Flug
       if (d.air) delay += d.air; // Steinwurf: längere Flugzeit
       if (d.blink && b) { // Hinterhalt: sofort hinter das Ziel (von dir aus gesehen) teleportieren
         const [nx, ny] = this.clampXY(b.x + ux * 13, b.y + uy * 10, 0.97);
@@ -1984,7 +1990,7 @@
     slow(a, f, dur) {
       const t = this.t; if (!f.alive) return;
       if (a && a.freezeP && a !== f && this.once(a, 'frz', f) && this.rnd() < a.freezeP) {
-        const u = t + FREEZE_T; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.st.frost = Math.max(f.st.frost || 0, u); f.st.iced = u; f.dash = null;
+        const u = t + FREEZE_T; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.st.frost = Math.max(f.st.frost || 0, u); f.st.iced = u; this.iceFrom(f, a); f.dash = null;
         this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t }); return;
       }
       if (f.st.iced > t || f.item === 'boots') return; // gerade eingefroren statt verlangsamt; Turbotreter
@@ -2003,7 +2009,7 @@
     }
     lateHit(a, b, d) { if (a.cdHit && d.late && a !== b && b.alive && !d.late.has(b)) { d.late.add(b); this.delayAll(b, a.cdHit); } } // Top 4 Lucian
     // Gedankenwelle: alle Abklingzeiten des Ziels verlängern sich; bereite Attacken müssen neu warten
-    delayAll(f, s) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
+    delayAll(f, s, still) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; if (!still) this.events.push({ e: 'delay', f, s, x: f.x, y: f.y, t }); }
     burnUp(f, a, kurz) { f.st.burn = { until: this.t + (!kurz && a && a.sk && a.sk.F2 ? 5.05 : BURN_T), src: a }; } // Verbrennung
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
     addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
@@ -2242,9 +2248,13 @@
     }
     paralyze(b, dur, by) { const t = this.t; dur = dur ?? (by && by.sk && by.sk.E2 ? 7 : PARA_DUR); if (this.magOn(b)) return; if (!(b.st.para > t)) this.events.push({ e: 'para', f: b, t }); b.st.para = Math.max(b.st.para || 0, t + dur); } // dur: kürzere Lähmung (z. B. Hammer 2 s)
     // Heilt das nächste andere eigene Pokémon (nie sich selbst; ohne Verbündete: nur Schaden)
-    allyHeal(a, pct) {
+    allyHeal(a, pct, d) {
       const al = this.alive().filter(f => f !== a && (this.sides ? f.team === a.team : false));
       if (!al.length) return;
+      if (d && d.allyN > 1) { // Fürsorge mit Skill: die nächsten allyN; mit A3 die mit den wenigsten KP (auch sich selbst)
+        const low = a.sk && a.sk.A3, L = (low ? [...al, a].filter(f => !f.sh).sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp) : al.sort((x, y) => dist(x, a) - dist(y, a))).slice(0, d.allyN);
+        for (const f of L) { this.events.push({ e: 'allyHeal', a, f, t: this.t }); this.heal(f, Math.round(f.maxHp * pct), a, true); } return;
+      }
       const f = al.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       this.events.push({ e: 'allyHeal', a, f, t: this.t });
       this.heal(f, Math.round(f.maxHp * pct), a);
@@ -2358,7 +2368,7 @@
       if (d.arch === 'runblade') { const k = a.k; a.k = p.k; this.runblade(p); a.k = k; return; } // a.k: Attacke des Aufladens
       if (p.trapThen) { const f = p.trapThen; if (!f.alive || f.sh || this.magOn(f)) return;
         if (d.floatAfter) this.float(f, d.floatAfter);
-        if (d.iceAfter) { const u = t + d.iceAfter, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); f.kb = null; f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t }); }
+        if (d.iceAfter) { const u = t + d.iceAfter, q = f.st; q.stun = Math.max(q.stun || 0, u); q.root = Math.max(q.root || 0, u); q.frost = Math.max(q.frost || 0, u); q.iced = Math.max(q.iced || 0, u); this.iceFrom(f, a); f.kb = null; f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t }); }
         return; }
       if (p.tossEnd) { const f = p.tossEnd; if (!f.alive || f.fallT) return; f.dash = null; f.st.root = Math.max(f.st.root || 0, p.stun); this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * d.tossHp)), 'crash', a); return; } // Spitzsteine: Aufprall
       if (p.slamUnit) { const u = p.slamUnit; if (!u.alive) return; this.events.push({ e: 'strike', def: d, vis: 'slam', k: d.k, x: u.x, y: u.y, r: 14, t, small: true }); this.hitUnit(a, u, a.dmg * d.slam, d, { fx: 0.5, area: true }); u.st.root = t + 0.5; if (d.slamR) for (const f of this.foesOf(a)) if (f !== u && ell(f.x, f.y, u.x, u.y) <= d.slamR) this.hitUnit(a, f, a.dmg * d.slam, d, { fx: 0.5, area: true, xs: true }); return; }
@@ -2491,11 +2501,11 @@
         case 'multi': {
           const cnt = d.cnt + (d.vary ? Math.floor(this.rnd() * (2 * d.vary + 1)) - d.vary : 0); // Hagelschauer: 12 bis 18
           if (d.darken) this.events.push({ e: 'darken', def: d, t, dur: d.darken + cnt * d.gap });
-          if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, r: d.r, t0: t, t1: t + cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
+          const hc = { x: p.x, y: p.y }, vtc = {}; // Schwertregen: jedes Schwert würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
+          if (d.flock) this.events.push({ e: 'flock', x: p.x, y: p.y, c: d.hunt ? hc : null, r: d.r, t0: t, t1: t + cnt * d.gap + d.fall + 0.6 }); // Krähen kreisen über dem Feld
           let vx = 0, vy = 0; // drift (v223): die Hagelwolke zieht langsam weiter, möglichst dorthin, wohin das Ziel läuft
           if (d.drift) { const l = b && b.alive ? Math.hypot(b.vx || 0, b.vy || 0) : 0, ang = l > 4 ? Math.atan2(b.vy, b.vx) : this.rnd() * Math.PI * 2; vx = Math.cos(ang) * d.drift; vy = Math.sin(ang) * d.drift * 0.75; }
           if (d.cloud) this.events.push({ e: 'cloud', x: p.x, y: p.y, vx, vy, r: d.r, t0: t, t1: t + cnt * d.gap + d.fall + 0.5 }); // Hagelwolken über dem Feld
-          const hc = { x: p.x, y: p.y }, vtc = {}; // Schwertregen: jedes Schwert würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
           for (let i = 0; i < cnt; i++) {
             if (d.hunt || (d.seek && i % Math.floor(cnt / d.seek) === 0 && i / Math.floor(cnt / d.seek) < d.seek)) { this.pending.push({ sk: 'drop', at: t + i * d.gap, a, def: d, k: a.k, i, x: p.x, y: p.y, c: hc, vtc }); continue; } // Skilltree: sucht sich Gegner
             const ang = this.rnd() * Math.PI * 2, rr = Math.sqrt(this.rnd()) * d.r, at = t + i * d.gap + d.fall, [mx, my] = d.drift ? this.clampXY(p.x + vx * (at - t), p.y + vy * (at - t)) : [p.x, p.y], x = mx + Math.cos(ang) * rr, y = my + Math.sin(ang) * rr * 0.75;
@@ -2505,7 +2515,7 @@
           if (d.starLuck) this.starlight(a, d, p.x, p.y);
           if (d.final) this.pending.push({ final: true, at: t + cnt * d.gap + d.fall + 0.12, a, def: d, x: p.x, y: p.y });
           if (d.heal && !d.final) this.heal(a, Math.round(a.maxHp * d.heal), a);
-          if (d.allyHeal) this.allyHeal(a, d.allyHeal);
+          if (d.allyHeal) this.allyHeal(a, d.allyHeal, d);
           return;
         }
         case 'volcano': {
@@ -2650,9 +2660,10 @@
           break;
         }
       }
+      if (this.skOn && a.sk && a.sk.Ye && (d.k || a.k) === 'psychic') this.band = a;
       if (d.heal && hits) this.heal(a, Math.round(a.maxHp * d.heal), a);
       if (d.healPer && hits) this.heal(a, Math.round(a.maxHp * d.healPer * hits)); // Riesenblüte: je getroffenem Gegner
-      if (d.allyHeal && hits && a.alive) this.allyHeal(a, d.allyHeal);
+      if (d.allyHeal && hits && a.alive) this.allyHeal(a, d.allyHeal, d); this.band = null;
       if (d.selfShield && hits && a.alive) { a.st.shield = Math.max(a.st.shield || 0, t + d.selfShield); this.events.push({ e: 'shield', f: a, t }); }
     }
     hurt(b, d, kind, a) {
@@ -2660,7 +2671,9 @@
       if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind) * (kind === 'burn' ? this.resOf(b, 'fire') : kind === 'poison' ? this.resOf(b, 'dark') : 1); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
       else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
-      if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
+      if (a && a.ke === 1 && this.isFoe(a, b)) this.skCalm(a); // Kampfrausch
+      if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; if (b.rausch > 0) b.rausch = Math.max(0, b.rausch - s); d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
+      if (b.sk && b.sk.Me && kind !== 'fall' && kind !== 'late') { d = this.skLate(b, d, a); if (d <= 0) return; } // Rückstau
       if (b.item === 'focus' && !b.focusUsed && d >= b.hp && kind !== 'fall') { b.focusUsed = true; d = b.hp - 1; b.invulnUntil = this.t + 1.5; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
@@ -2670,14 +2683,14 @@
         if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen, Einschläge und Zonen (wie beim Flächenschutz) nur 25 %
         else if (a.item === 'bomb' && !this.bombing && this.rnd() < BOMB_P) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
       }
-      if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d); // Konter
+      if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d) / (b.windT > this.t && (kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind)) ? STAND : 1); // Konter; mit Standfest zählt der Schaden vor dem Halbieren
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
       this.nibble(b);
-      if (DOT_KINDS.has(kind)) this.events.push({ e: 'dot', b, d, kind, t: this.t });
+      if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
-        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.invulnUntil = this.t + 1;
+        b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.late = null; b.iceBy = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
         this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
       }
@@ -2723,6 +2736,7 @@
       if (this.skOn && a.alive && h > 0 && (a.sk || (by && by.sk))) this.skHealed(a, h, by);
       if (!a.alive || h <= 0 || a.hp >= a.maxHp) return;
       if (a.item === 'bigroot' || (by && by.item === 'bigroot')) h = Math.round(h * ROOT_HEAL); // Großwurzel: nur einmal, auch wenn beide sie tragen
+      if (this.band) this.skBand(a, this.band); // Gedankenband
       a.hp = Math.min(a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
   }
@@ -2978,6 +2992,8 @@
           this.burst(ev.x, ev.y - 14, 14, ['#9a5cff', '#d8bcff', '#2b1148'], 40, 0.6, -30); this.num(ev.x, ev.y - 34, 'SEELE GERAUBT', '#d8bcff');
         } else if (ev.e === 'delay') { this.num(ev.x, ev.y - 30, '+' + String(ev.s).replace('.', ',') + ' S', '#f5a3ff'); this.burst(ev.x, ev.y - 16, 8, ['#f5a3ff', '#d45bff', '#ffffff'], 25, 0.5, -10);
         } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
+        } else if (ev.e === 'shatter') { this.burst(ev.x, ev.y - 14, 22, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.5, 90, 2); // Splittereis
+        } else if (ev.e === 'wachs') { const A = this.center(ev.f); this.burst(ev.x, ev.y - 12, 14, ['#c4f4a8', '#5ac84a', '#ffffff'], 26, 0.7, -30); this.num(A.x, A.y - 22, 'WACHSTUM +' + Math.round(ev.p * 100) + ' %', '#8ae06a');
         } else if (ev.e === 'fling') { this.num(ev.x, ev.y - 34, 'WEGGESCHLEUDERT', '#ffb03a'); this.burst(ev.x, ev.y - 8, 14, ['#ffffff', '#ffcf7a', '#8a7f9e'], 90, 0.4);
         } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
@@ -3007,7 +3023,7 @@
           if (ev.k === 'electric') { this.impacts.push({ k: 'electric', x, y: y - 6, t0: t, dur: 0.2, seed: Math.random() * 100 }); }
           this.num(x, y - 26, 'DANEBEN', '#b9b3cc');
         } else if (ev.e === 'dot') {
-          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'pitch', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'spore' || ev.kind === 'bite' ? '#ff9cf0' : ev.kind === 'stomp' || ev.kind === 'crash' ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
+          const B = this.center(ev.b); this.num(B.x + 6, B.y - 8, String(ev.d), ['burn', 'lava', 'pitch', 'meteor', 'geyser', 'blast'].includes(ev.kind) ? '#ff9a3c' : ev.kind === 'shock' ? '#ffe14d' : ['icefall', 'lake', 'weather', 'shatter'].includes(ev.kind) ? '#9fe7ff' : ['rockfall', 'fallen', 'arrow'].includes(ev.kind) ? '#ffcc33' : ev.kind === 'spore' || ev.kind === 'bite' ? '#ff9cf0' : ev.kind === 'stomp' || ev.kind === 'crash' ? '#ffcc33' : ev.kind === 'swamp' || ev.kind === 'gas' || ev.kind === 'vine' ? '#8ac84a' : ev.kind === 'spikes' ? '#e8e8f4' : ev.kind === 'late' ? '#c8d2e4' : ev.kind === 'tree' ? '#ffcc33' : '#c77dff');
         } else if (ev.e === 'treefall') { // Baum kippt um
           this.felled.push({ o: ev.o, dir: ev.dir, t0: this.sim.t });
           const stone = ev.o.kind === 'pillar' || ev.o.kind === 'obel' || ev.o.kind === 'knight' || ev.o.kind === 'tower', shr = ev.o.kind === 'gshroom', eis = ev.o.kind === 'icepil', holz = ev.o.kind === 'mast';
@@ -3195,7 +3211,7 @@
         g.save(); g.globalAlpha = ga * Math.max(0, fade); g.translate(f.o.x, f.o.y); g.rotate(ang); g.translate(-f.o.x, -f.o.y); { const sm = this.sm; this.sm = false; this.drawObstacle({ ...f.o, hitT: null, hp: 1, grow: false }, t); this.sm = sm; } g.restore();
       }
       for (const c of this.flocks) { // Krähenschwarm: Vögel ziehen Kreise über dem Ziel, fliegen am Ende davon
-        const life = Math.min(1, (t - c.t0) / 0.3), away = Math.max(0, (t - (c.t1 - 0.5)) / 0.5);
+        const life = Math.min(1, (t - c.t0) / 0.3), away = Math.max(0, (t - (c.t1 - 0.5)) / 0.5); if (c.c) { c.x += (c.c.x - c.x) * 0.15; c.y += (c.c.y - c.y) * 0.15; } // mit Skill zieht der Schwarm den Gegnern nach
         for (let i = 0; i < 6; i++) {
           const a = t * 2.4 + i * 1.047, rr = c.r * 1.6 + (i % 2) * 6, cx = c.x + Math.cos(a) * rr + away * (i % 2 ? 120 : -120), cy = c.y - 44 - (i % 3) * 5 + Math.sin(a) * rr * 0.35 - away * 60;
           this.crowPx(cx, cy - (1 - life) * 40, Math.sin(a) < 0 ? 1 : -1, t * 14 + i, 1);
