@@ -1,0 +1,68 @@
+// Prüft die 12 Skills ab v611: node tools/skills-pruefen.js [alter Stand als Ordner]. Mit altem Stand: Kämpfe ohne Skills und Bäume ohne Knospe müssen gleich geblieben sein
+const path = require('path'), W = path.join(__dirname, '..'), B = require(W + '/battle.js'), SK = require(W + '/skills.js'), ST = require(W + '/skilltree.js');
+const alt = process.argv[2] && path.resolve(process.argv[2]); let n = 0, falsch = 0;
+const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } }, nah = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+const TY = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Dragon', 'Colorless', 'Fairy'], NAMEN = ['Vulpix', 'Squirtle', 'Bulbasaur', 'Pikachu', 'Abra', 'Machop', 'Umbreon', 'Steelix', 'Dratini', 'Pidgey', 'Clefairy'];
+const karte = (i, team, o = {}) => ({ id: 'x' + i + team, name: NAMEN[i % 11], en: NAMEN[i % 11], type: TY[i % 11], hp: 100, rarity: 'Rare', level: 30, retreat: 1, weak: [], resist: [], team, ...o });
+const kampf = (C, seed, o = {}) => new B.Sim(C, ST.rng(seed), { teams: true, sides: true, ...o });
+module.exports = { karte, TY, NAMEN };
+if (require.main !== module) return;
+
+// 1. Bäume
+const neu = Object.keys(SK.LIST).filter(k => /^(Fe|W[fg]|P[ef]|Ye|K[ef]|De|Me|Cf)$/.test(k)); ok(neu.length === 11, '11 neue Skills in der Liste, da sind ' + neu.length);
+const zahl = {}; for (let s = 0; s < 3000; s++) {
+  const seed = s * 7919 + 13, T0 = ST.build(seed), T = ST.build(seed, 1); let kn = 0;
+  for (const t of TY) {
+    const N = T[t], da = N.map(x => x.s); for (const k of Object.keys(SK.LIST).filter(k => SK.LIST[k].t === t)) if (da.filter(x => x === k).length !== 1) ok(false, 'Startwert ' + seed + ': ' + k + ' liegt ' + da.filter(x => x === k).length + '-mal im Baum');
+    const Q = N.filter(x => x.s === 'Qm'); kn += Q.length; if (Q.length > 1) ok(false, 'zwei Knospen in einem Zweig');
+    for (const q of Q) if (q.l !== 3 || q.k.length !== 2 || q.m || q.q || q.k.some(j => N[j].n || N[j].q || N[j].p !== N.indexOf(q))) ok(false, 'Knospe falsch gesetzt, Startwert ' + seed);
+    const std = M => M.filter(x => SK.STD[x.s]).length; if (std(T0[t]) - std(N) !== Q.length || N.some((x, i) => x.s !== T0[t][i].s) !== !!Q.length) ok(false, 'Knospe ersetzt nicht genau einen Standard-Skill');
+    N.forEach((x, i) => { const y = T0[t][i]; if (x.p !== y.p || x.l !== y.l) ok(false, 'Knospe ändert den Aufbau'); if (ST.AB4.has(x.s) && x.l < 4) ok(false, x.s + ' liegt vor Ebene 4'); if (!x.s) ok(false, 'leerer Platz'); });
+  }
+  zahl[kn] = (zahl[kn] || 0) + 1;
+}
+ok(zahl[5] > 2850 && Object.keys(zahl).every(k => k >= 3 && k <= 5), 'fast immer 5 Knospen, gefunden: ' + JSON.stringify(zahl));
+if (alt) { const S0 = require(alt + '/skilltree.js'), L0 = require(alt + '/skills.js'); for (let s = 0; s < 500; s++) { const a = S0.build(s * 31 + 7), b = ST.build(s * 31 + 7); for (const t of TY) { const D = a[t].map((x, i) => [x, b[t][i]]).filter(([x, y]) => x.s !== y.s); if (a[t].length !== b[t].length || D.some(([x, y]) => !L0.STD[x.s] || !neu.includes(y.s))) ok(false, 'laufender Run: im Zweig ' + t + ' ändert sich mehr als Standard-Skills'); } } }
+
+// 2. Kämpfe ohne Skills: genau wie vorher
+if (alt) { const B0 = require(alt + '/battle.js'); let g = 0; for (let s = 0; s < 150; s++) { const R = ST.rng(s + 5), C = Array.from({ length: 6 }, (_, i) => karte(Math.floor(R() * 11), i < 3 ? 'p' : 'e', { id: 'k' + s + i })), f = X => { const q = X.simulate(C, ST.rng(s), { teams: true }); return JSON.stringify([q.t, q.slots.map(x => x && [x.hp, x.x, x.y])]); }; if (f(B) === f(B0)) g++; } ok(g === 150, 'Kämpfe ohne Skills gleich: ' + g + ' von 150'); }
+
+// 3. Wirkungen
+const paar = (sa = {}, sb = {}, oa = {}, ob = {}) => { const s = kampf([karte(oa.i ?? 1, 'p', { sk: sa, id: 'a', ...oa }), karte(ob.i ?? 9, 'e', { sk: sb, id: 'b', ...ob })], 3); while (s.alive().length < 2) s.step(0.05); const a = s.slots.find(f => f && f.team === 'p'), b = s.slots.find(f => f && f.team === 'e'); a.next = b.next = Infinity; for (const f of [a, b]) for (const m of f.moves) m.next = Infinity; return { s, a, b }; };
+const lauf = (s, sek) => { const E = []; for (let i = 0; i < Math.round(sek / 0.05); i++) { s.step(0.05); E.push(...s.events); s.events.length = 0; } return E; };
+{ // Rückstau
+  const { s, a, b } = paar({}, { Me: 1 }); b.st.steel = 0; const h = b.hp; s.hurt(b, 20, 'hit', a); ok(h - b.hp === 14, 'Rückstau: sofort 14 von 20, war ' + (h - b.hp)); lauf(s, 2.8); ok(h - b.hp === 14, 'Rückstau: nach 2,8 s noch nichts'); lauf(s, 0.4); ok(h - b.hp === 20, 'Rückstau: nach 3 s der Rest, war ' + (h - b.hp));
+  b.hp = 3; s.hurt(b, 4, 'hit', a); lauf(s, 3.2); ok(!b.alive && b.killer === a, 'Rückstau: der späte Teil kann besiegen');
+}
+{ // Kampfrausch
+  const { s, a, b } = paar({ Ke: 1 }, {}, { i: 5 }); lauf(s, 0.1); ok(a.barrier === Math.round(a.maxHp * 0.1) && nah(s.skSpeed(a), 1.2), 'Kampfrausch: Schild und Tempo am Anfang'); s.hurt(a, 3, 'hit', b); const r = a.barrier; ok(r === Math.round(a.maxHp * 0.1) - 3, 'Kampfrausch: Schild fängt Schaden ab'); s.hurt(b, 1, 'hit', a); ok(a.barrier === 0 && nah(s.skSpeed(a), 1), 'Kampfrausch: beides weg nach dem ersten eigenen Schaden'); lauf(s, 1); ok(!a.barrier, 'Kampfrausch: kommt nicht wieder');
+}
+{ // Standfest
+  const { s, a, b } = paar({ Kf: 1 }, {}, { i: 5 }), g = s.guardOf(a); s.launch(a, b, { ...a.def, arch: 'aoe', r: 5, delay: 0.5, self: true, dash: false }); ok(nah(s.guardOf(a), g / 2), 'Standfest: halber Schaden beim Ausholen'); lauf(s, 0.6); ok(nah(s.guardOf(a), g), 'Standfest: danach wieder voll');
+  a.windT = s.t + 9; a.ctr = { lost: 0, d: { windSlow: 1 }, until: s.t + 9 }; const h = a.hp; s.hurt(a, 5, 'hit', b); ok(h - a.hp === 5 && a.ctr.lost === 10, 'Standfest: Konter zählt den vollen Schaden, war ' + a.ctr.lost); a.ctr = null;
+}
+{ // Wachstum
+  const { s, a, b } = paar({ Pe: 1 }, {}, { i: 2, hp: 9000 }, { hp: 9000 }); lauf(s, 10.2); ok(nah(a.wachs, 0.05), 'Wachstum: 5 % nach 10 s, war ' + a.wachs); const d = s.skCast(a, { n: 'x', k: 'grass', arch: 'aoe', r: 20, mult: 1 }); ok(nah(d.r, 21), 'Wachstum: 5 % größer'); ok(nah(s.skDmg(a, b, { k: 'grass' }, {}), 1.05) && nah(s.skDmg(a, b, { k: 'fire' }, {}), 1), 'Wachstum: nur Pflanzen-Attacken stärker');
+  if (s.env) { s.env.wx = { k: 'sun', until: Infinity }; } if (s.env) { a.wachs = 0.05; a.wachsN = Math.floor((s.t - a.enterT) / 10); lauf(s, 10); ok(a.wachs > 0.05, 'Wachstum bei Sonne: ' + a.wachs); } lauf(s, 100); if (a.alive) ok(a.wachs <= 0.4 + 1e-9, 'Wachstum: höchstens 40 %, war ' + a.wachs);
+}
+{ // Splittereis
+  const { s, a, b } = paar({ Wf: 1 }, {}); const h = b.hp; s.iceUp(b, 1, a); lauf(s, 0.9); ok(b.hp === h, 'Splittereis: noch gefroren'); const E = lauf(s, 0.3); ok(h - b.hp === Math.round(b.maxHp * 0.1) && E.some(e => e.e === 'shatter'), 'Splittereis: 10 % am Ende, war ' + (h - b.hp) + ' von ' + b.maxHp); lauf(s, 1); ok(h - b.hp === Math.round(b.maxHp * 0.1), 'Splittereis: nur einmal');
+  b.st.root = s.t + 0.5; const h2 = b.hp; lauf(s, 1); ok(b.hp === h2, 'Splittereis: nicht nach Festhalten'); const q = paar({}, {}); q.s.skOn = true; const h3 = q.b.hp; q.s.iceUp(q.b, 0.3, q.a); lauf(q.s, 1); ok(q.b.hp === h3, 'Splittereis: nur mit dem Skill');
+}
+{ // Strömung
+  const { s, a, b } = paar({ Wg: 1 }, {}); b.next = s.t + 2; for (const m of b.moves) m.next = b.next; const v = b.next; s.hitUnit(a, b, 1, { n: 'x', k: 'water', arch: 'proj' }); ok(nah(b.next - v, 0.3), 'Strömung: +0,3 s, war ' + (b.next - v)); s.hitUnit(a, b, 1, { n: 'x', k: 'normal', arch: 'proj' }); ok(nah(b.next - v, 0.3), 'Strömung: nur Wasser-Attacken');
+}
+const team = (sk, i, m = 4) => { const s = kampf([...Array.from({ length: m }, (_, j) => karte(j ? 9 : i, 'p', { id: 'p' + j, sk: j ? undefined : sk })), karte(9, 'e', { id: 'e', hp: 900 })], 4, { slots: 6 }); for (let q = 0; q < 200 && s.alive().length < 2; q++) s.step(0.05); return s; };
+{ // Gedankenband und Fürsorge
+  for (const [sk, i, d, soll] of [[{ Cf: 1 }, 9, { allyHeal: 0.1, allyN: 3, k: 'normal' }, 3], [{}, 9, { allyHeal: 0.1, k: 'normal' }, 1]]) { const s = team(sk, i), P = s.alive().filter(f => f.team === 'p'); s.skOn = true; P.forEach(f => { f.hp = 10; }); const a = P.find(f => f.cid === 'p0') || P[0]; s.allyHeal(a, 0.1, d); const g = P.filter(f => f.hp > 10); ok(g.length === Math.min(soll, P.length - 1) && !g.includes(a), 'Fürsorge heilt ' + soll + ' (im Ring ' + P.length + '), waren ' + g.length); }
+  const s = team({ Ye: 1 }, 4), P = s.alive().filter(f => f.team === 'p'), a = P.find(f => f.sk && f.sk.Ye), f = P.find(x => x !== a); if (a && f) { f.hp = 10; s.band = a; s.heal(f, 5, a); s.band = null; ok(f.st.bubble > s.t, 'Gedankenband: Projektilschild'); f.st.bubble = 0; s.band = a; s.heal(f, 5, a); s.band = null; ok(!(f.st.bubble > s.t), 'Gedankenband: höchstens alle 8 s'); } else ok(false, 'Gedankenband: Aufbau');
+}
+{ // Brandfleck, Flammenspur, Krähenschwarm
+  const { s, a, b } = paar({ Pf: 1 }, {}, { i: 2 }, { hp: 900 }), sol = B.ATTACKS.grass.flat().find(d => d.n === 'Solarstrahl'), d = SK.def({ ...sol }, 'grass', { sk: { Pf: 1 } }); s.launch(a, b, d); lauf(s, 1); const z = s.zones.find(z => z.def.n === 'Brandfleck'); ok(z && nah(z.r, d.r) && nah(z.def.dur, 3) && nah(z.def.mult, 0.2) && z.def.tick === 0.5, 'Brandfleck: auf dem ganzen Radius'); 
+  if (z) { b.x = z.x; b.y = z.y; b.st.root = b.st.stun = s.t + 3; const E = lauf(s, 1.02).filter(e => e.e === 'hit' && e.b === b); ok(E.length === 2 && b.st.burn, 'Brandfleck: alle 0,5 s ein Treffer und Brand, waren ' + E.length); }
+  const q = paar({ Fe: 1 }, {}, { i: 0, hp: 900 }, { hp: 900 }), fm = SK.def({ ...B.SIG.fireMane }, 'fire', { sk: { Fe: 1 } }); q.s.launch(q.a, q.b, fm); let mx = 0, H = []; for (let i = 0; i < 110; i++) { q.b.x = q.a.x; q.b.y = q.a.y; q.s.step(0.05); H.push(...q.s.events.filter(e => e.e === 'hit' && e.b === q.b).map(() => q.s.t)); q.s.events.length = 0; mx = Math.max(mx, q.s.zones.filter(z => z.def.spur).length); } ok(mx > 0, 'Flammenspur: Boden brennt'); ok(H.length >= 18 && H.length <= 23, 'Flammenspur: 5 s mit Mähne und Spur etwa 20 Treffer, waren ' + H.length); ok(SK.def({ ...B.SIG.fireMane }, 'fire', { sk: {} }).mult === B.SIG.fireMane.mult && fm.mult === B.SIG.fireMane.mult, 'Flammenmähne bleibt gleich');
+  lauf(q.s, 3.5); ok(!q.s.zones.some(z => z.def.spur), 'Flammenspur: nach 3 s aus'); ok(SK.def({ ...B.SIG.crows }, 'dark', { sk: { De: 1 } }).hunt, 'Krähenschwarm verfolgt');
+}
+// 4. Alle Skills eines Zweigs auf einmal, quer durch die Attacken: keine Fehler, kein endloser Kampf
+let t0 = Date.now(), lang = 0; for (let s = 0; s < 400; s++) { const R = ST.rng(s + 99), C = Array.from({ length: 8 }, (_, i) => { const q = Math.floor(R() * 11), sk = {}; for (const k in SK.LIST) if (SK.LIST[k].t === TY[q]) sk[k] = 1; sk.S5 = 2; return karte(q, i < 4 ? 'p' : 'e', { id: 'v' + s + i, sk, elite: i === 7 && s % 5 === 0 }); }); const q = B.simulate(C, ST.rng(s), { teams: true }); if (!q.done) ok(false, 'Kampf ' + s + ' endet nicht'); for (const f of q.slots) if (f && !isFinite(f.hp + f.x + f.y)) ok(false, 'Kampf ' + s + ': kaputte Werte'); lang = Math.max(lang, q.t); }
+ok(true, ''); console.log(n + ' Prüfungen, ' + falsch + ' falsch. Längster Kampf ' + Math.round(lang) + ' s, ' + (Date.now() - t0) + ' ms für 400 Kämpfe'); process.exit(falsch ? 1 : 0);
