@@ -170,7 +170,7 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', cdFix: 6.5, range: 85, r: 18.18, dur: 7, mult: 0.8, slow: true, iceAfter: 1.5, from: 'proj' },
-      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 2.5, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 1.5, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
       { n: 'Frostdornen', arch: 'trap', cdFix: 6, range: 95, r: 18.18, dur: 8, mult: 1, iceAfter: 2, from: 'proj' },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 16.55, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
