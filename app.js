@@ -2449,7 +2449,7 @@ function clExit() {
 // f: Werte wie im Kampf (clFighter, samt Seltenheit, ex-Abzug, Level und Trainer), gleich wie in der Detailansicht
 function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
   return '<button class="clCard ' + clRar(c) + (shiny ? ' shiny' : '') + (ani ? ' ani' : '') + (cls ? ' ' + cls : '') + '" ' + attr + '>' + (tag ? '<span class="clTag">' + tag + '</span>' : '') + clImg(c, shiny, false, ani) +
-    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span>Schaden\u00a0<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
+    '<span class="cdInfo">' + '<b>' + esc(c.name) + '</b><span class="muted" style="font-size:11px">' + esc(TYPE_DE[c.type] || c.type) + '</span><span class="cdW"><span>KP\u00a0<b>' + f.maxHp + '</b></span><span class="cdD" role="img" aria-label="Schaden ' + Math.round(f.dmg / Battle.DMG_SCALE) + '">' + CL_FL.dmg + '<b>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</b></span></span>' + (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</span></button>';
 }
 // Booster öffnen: jedes neue Angebot kommt einmal aus einem Boosterpack (Tüte landet, Streifen reißt ab, Karten fliegen heraus und drehen sich um)
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte; Ms: so lange dauert dieses Öffnen
