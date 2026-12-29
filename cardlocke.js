@@ -1025,14 +1025,14 @@
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
-  // „Glücksspielsucht“ (Wunsch des Nutzers): ein Pokémon für immer abgeben, dafür gibt es je nach Seltenheit 1 bis 5 Spins (grau und grün 1, blau 2, gelb 3, lila 4, gold 5). So oft man will, eins muss bleiben. Item und Beere darf man behalten (erben)
+  // „Glücksspielsucht“ (Wunsch des Nutzers): ein Pokémon für immer abgeben, dafür gibt es je nach Seltenheit 1 bis 5 Spins (grau und grün 1, blau 2, gelb 3, lila 4, gold 5). Erst wenn alle Spins verbraucht sind, dann so oft man will, eins muss bleiben. Item und Beere darf man behalten (erben)
   const suchtN = c => Math.max(1, rarTier(c && (c.rarEn || c.rar || c.rarity)));
-  const suchtOk = run => { const e = run.event; return !!e && e.type === 'slot' && !e.tm && !e.ask && run.team.length + (run.bank || []).length > 1; };
+  const suchtOk = run => { const e = run.event; return !!e && e.type === 'slot' && !e.tm && !e.ask && !e.pack && (e.n || 0) >= slotN(run) && run.team.length + (run.bank || []).length > 1; };
   function slotSucht(run, idx, poolMap) {
     const e = run.event, m = suchtOk(run) ? at(run, idx) : null; if (!m) return 0;
     const n = suchtN(poolMap[m.id]); erben(run, m); dropAt(run, idx); if (!run.team.length) run.team.push(run.bank.shift());
-    if (e.card === m.id) e.card = null; if (e.spin && !e.pack) { e.g = e.spin.g; e.spin = null; } // ein gewonnenes Booster wartet weiter
-    e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; popFind(run); return n;
+    if (e.card === m.id) e.card = null; if (e.spin) { e.g = e.spin.g; e.spin = null; }
+    e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap) {
     const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2 };
@@ -1065,7 +1065,7 @@
   function slotPack(run, ranked, rnd, boost) { // gewonnenes Booster öffnen: Kartenwahl, danach geht es am Automaten weiter (nach der letzten Drehung ist das Event vorbei)
     const e = run.event; if (!e || e.type !== 'slot' || !e.pack) return false;
     const ts = packTypes(run, ranked), gold = e.pack === 'gold' || !ts.length;
-    e.pack = null; if (e.spin) e.g = e.spin.g; e.spin = null; if ((e.n || 0) >= slotN(run)) run.event = null;
+    e.pack = null; if (e.spin) e.g = e.spin.g; e.spin = null; if ((e.n || 0) >= slotN(run) && !suchtOk(run)) run.event = null; // sonst kommt danach noch „Glücksspielsucht“
     run.offer = null; run.only = gold ? 'gold' : pickOne(ts, rnd); run.box = true; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return true;
   }
   function slotSwap(run, ja) { // gewonnenes Item gegen das alte tauschen oder verfallen lassen
