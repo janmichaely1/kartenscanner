@@ -2072,7 +2072,7 @@ function clDmgFeld(side) {
   const mx = Math.max(1, ...L.map(x => x.d)), key = (live ? 'L' : 'Z') + (clHeal ? 'h' : 'd') + (r?.lastDmg ? 1 : 0) + L.map(x => x.id + (x.ko ? '!' : '')).join();
   if (el.dataset.k !== key) {
     const P = s ? clPoolMap(s) : {}; el.dataset.k = key; el.classList.toggle('heal', clHeal); el.setAttribute('aria-label', clDmgTitel(side) + (live ? ' im laufenden Kampf' : ' im letzten Kampf') + ', Liste öffnen');
-    el.innerHTML = '<span class="dh">' + (clHeal ? CL_FL.heal : CL_FL.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
+    el.classList.toggle('viel', L.length > 10); el.innerHTML = '<span class="dh">' + (clHeal ? CL_FL.heal : CL_FL.dmg) + '<span>' + (side === 'e' ? 'Gegner' : 'Team') + '</span><b></b></span>' + (L.length ? L.map(x => { const c = P[x.id];
       return '<span class="dr' + (x.ko ? ' out' : '') + '"><i></i><span class="dp">' + (c?.img ? '<img alt="" style="' + picCss(c, 0.9) + '" src="' + esc(c.img) + '">' : '') + '</span><span class="dn">' + esc(c?.name || x.n || x.id) + '</span><b></b></span>'; }).join('') : '<span class="d0">' + (r?.lastDmg ? 'Ab dem nächsten Kampf' : 'Noch kein Kampf') + '</span>');
   }
   setTxt(el.querySelector('.dh b'), L.length ? clDmgZahl(L.reduce((a, x) => a + x.d, 0)) : '');
@@ -2809,7 +2809,7 @@ function clRender() {
   }
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
-  if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clPopSet('<div class="hainP"><h3>Zugewachsener Weg</h3><p>Drei Mogelbäume versperren den Weg. Hier kommst du nur mit einem Kampf vorbei.</p><div class="clBtns"><button class="pri" id="clWegGo">Angreifen</button></div></div>');
+  if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clPopSet('<div class="wegP"><h3>Zugewachsener Weg</h3><p>Drei Mogelbäume versperren den Weg. Hier kommst du nur mit einem Kampf vorbei.</p><div class="clBtns"><button class="pri" id="clWegGo">Angreifen</button></div></div>');
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -2827,7 +2827,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
-    if (r.beg?.art === 'weg') return clPopSet('<div class="hainP wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
+    if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
@@ -2911,7 +2911,7 @@ function clPopFit() {
   } else if (!pop.hidden) {
     pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
     const st = X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]];
-    if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
+    if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, pop.querySelector('.hainP') ? 1 : 1.2)) break; }
     pop.classList.remove('fit'); clAniFlug(pop);
   }
   clLvShow();
@@ -3481,19 +3481,17 @@ function clEventHtml(s, r, P) {
   }
   CL.endEvent(r); save(); return '<button id="clNext">Weiter</button>';
 }
-// Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Mampfaxo und Relaxo aus den hinteren Bäumen
+// Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Raffel und Schlaraffel aus den hinteren Bäumen
 let clHainBis = 0, clHainTo = 0;
 function clHainPop(r) {
   const b = r.beg, voll = b.z >= CL.HAIN_N;
   if (voll) { clearTimeout(clHainTo); clHainTo = setTimeout(() => { const q = cur?.cardlocke; if (q === r && r.event?.type === 'hain' && !clFightOn && clOn()) clHainGo(r); }, 1300); }
-  const zahl = '<b>' + b.z + '\u00a0Pokémon</b> ' + (b.z === 1 ? 'raschelt' : 'rascheln') + ' oben in den Bäumen.';
-  clPopSet('<div class="hainP"><h3>Beerenhain</h3><p>' + (voll ? 'Jetzt kommen sie alle runter!' : b.z ? zahl : 'Der Baum hängt voller Beeren. Jedes Rütteln: 50\u00a0% Chance, dass eine herunterfällt.') + '</p>' +
-    (b.z ? '<p class="hainB" aria-label="' + b.gef.length + ' Beeren heruntergefallen">' + (b.gef.length ? b.gef.map(i => ClArt.itemIcon(b.beeren[i])).join('') : '<span class="muted">Noch keine Beere gefallen</span>') + '</p>' : '') +
-    '<div class="clBtns"><button id="clHainWeg"' + (voll ? ' disabled' : '') + '>Weggehen</button><button class="pri" id="clHainR"' + (voll ? ' disabled' : '') + '>Am Baum rütteln' + (b.z ? ' (' + b.z + '/' + CL.HAIN_N + ')' : '') + '</button></div></div>');
+  clPopSet('<div class="hainP"><p>' + (voll ? 'Jetzt kommen sie alle runter!' : b.z ? '<b>' + b.z + '\u00a0Pokémon</b> ' + (b.z === 1 ? 'raschelt' : 'rascheln') + ' oben' + (b.gef.length ? ', <b>' + b.gef.length + (b.gef.length === 1 ? '\u00a0Beere</b>' : '\u00a0Beeren</b>') + ' unten' : '') : '50\u00a0% Chance je Rütteln, dass eine Beere fällt') + '</p>' +
+    '<div class="clBtns"><button id="clHainWeg"' + (voll ? ' disabled' : '') + '>Weggehen</button><button class="pri" id="clHainR"' + (voll ? ' disabled' : '') + '>Am Baum rütteln</button></div></div>');
 }
 function clHainR(r) {
   if (Date.now() < clHainBis) return; const q = CL.hainRuettel(r, Math.random); if (!q) return;
-  clHainBis = Date.now() + 420; ArenaHD.kit.HAIN?.ruettel(arena, q.z, q.i, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  clHainBis = Date.now() + 420; ArenaHD.kit.BEERENHAIN?.ruettel(arena, q.z, q.i, matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (q.i != null) clLog('🫐 Eine ' + CL.ITEMS[r.beg.beeren[q.i]].n + ' fällt vom Baum.', 'gain');
   save(); clRender();
 }

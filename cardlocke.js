@@ -1185,8 +1185,25 @@
   // ---- Begegnungen (Wunsch von Jan, 30.12.2026) ---- stehen nicht in der Eventleiste, sondern kommen erst spät im Run von selbst, nur auf Stufen, auf denen sonst nichts ansteht.
   // from: ab dieser Stufe · rate: Chance je freier Stufe · n: Name · gegner: gegen wen man kämpft (Text) · arena: eigene Arena, auch schon vor dem Kampf · karten: mitgelieferte Karten, falls die Sets keine passenden haben · ende(run, won, rnd): was es nach dem Kampf gibt (darf run.event setzen)
   // run.begDa = wartet (popFind macht daraus das Event vom Typ art), run.beg = { art, team: Gegner, n: nur mit Kämpferwahl }. Der Kampf zählt nicht als Stufe und kostet kein Leben
+  // Raffel und Schlaraffel, falls die Sets der Session keine haben (Werte von TCGdex, bei TCGdex mit deutschem Bild)
+  const isRaffel = c => /\b(skwovet|raffel)\b/i.test(nameOf(c)), isSchlaraffel = c => /\b(greedent|schlaraffel)\b/i.test(nameOf(c));
+  const hainCard = (id, path, gross, hp, dmg, atk, atkEn, retreat, rarEn, weak) => ({ id, name: gross ? 'Schlaraffel' : 'Raffel', en: gross ? 'Greedent' : 'Skwovet', img: TCG + 'de/' + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat, weak: weak ? ['Fighting'] : [], resist: [], rarEn, stage: gross ? 'Stage1' : 'Basic', evolveFrom: gross ? 'Skwovet' : '', stars: 0, ex: false });
+  const HAIN_KARTEN = [
+    hainCard('swsh2-151', 'swsh/swsh2/151', 0, 70, 20, 'Biss', 'Bite', 1, 'Common', true),
+    hainCard('swsh3-152', 'swsh/swsh3/152', 0, 70, 40, 'Launischer Tackle', 'Whimsy Tackle', 1, 'Common', true),
+    hainCard('swsh6-127', 'swsh/swsh6/127', 0, 60, 10, 'Nagen', 'Gnaw', 1, 'Common', true),
+    hainCard('swsh11-150', 'swsh/swsh11/150', 0, 60, 20, 'Nagen', 'Gnaw', 1, 'Common', false),
+    hainCard('sv01-151', 'sv/sv01/151', 0, 60, 20, 'Biss', 'Bite', 1, 'Common', true),
+    hainCard('sv09-131', 'sv/sv09/131', 0, 60, 20, 'Nagen', 'Gnaw', 1, 'Common', true),
+    hainCard('swsh2-152', 'swsh/swsh2/152', 1, 120, 80, 'Schweifschlag', 'Tail Smack', 1, 'Rare', true),
+    hainCard('swsh3-153', 'swsh/swsh3/153', 1, 120, 100, 'Ohrfeigen und Abhauen', 'Smack and Run', 1, 'Rare', true),
+    hainCard('swsh6-128', 'swsh/swsh6/128', 1, 120, 90, 'Nagen', 'Gnaw', 1, 'Holo Rare', true),
+    hainCard('swsh11-151', 'swsh/swsh11/151', 1, 130, 60, 'Herauskullern', 'Spill Out', 3, 'Rare', false),
+    hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
+    hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
+  ];
   const BEGEGNUNG = {
-    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Mampfaxo und Relaxo', karten: () => TRAINERS.flo.extra, ende: hainEnde },
+    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
     weg: { from: 200, rate: 0.03, arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL } // Stufe und Chance vorläufig wie beim Beerenhain, Jan hat noch keine genannt
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
@@ -1210,13 +1227,13 @@
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
-  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Mampfaxo oder Relaxo mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
+  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
   const HAIN_N = 12, HAIN_P = 0.5;
   const zweitLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a); return L[1] || L[0] || 1; }; // zweithöchstes Level des Spielers, auch Pokéball und Pension
   function hainStart(run, ranked, rnd) {
-    if (run.beg) return run.beg; const da = new Set(), K = [...ranked, ...TRAINERS.flo.extra].filter(c => (isMunchlax(c) || isSnorlax(c)) && !/&/.test(nameOf(c)) && !da.has(c.id) && da.add(c.id)), mam = K.filter(isMunchlax), rel = K.filter(c => !isMunchlax(c));
+    if (run.beg) return run.beg; const da = new Set(), K = [...ranked, ...HAIN_KARTEN].filter(c => (isRaffel(c) || isSchlaraffel(c)) && !da.has(c.id) && da.add(c.id)), klein = K.filter(isRaffel), gross = K.filter(isSchlaraffel);
     const lv = zweitLevel(run), beere = () => pickItem(berryKeys(), rnd);
-    return run.beg = { art: 'hain', z: 0, gef: [], beeren: Array.from({ length: HAIN_N }, beere), alle: Array.from({ length: HAIN_N }, () => ({ id: pickOne(rnd() < 0.5 ? mam : rel, rnd).id, level: lv, berry: beere() })) };
+    return run.beg = { art: 'hain', z: 0, gef: [], beeren: Array.from({ length: HAIN_N }, beere), alle: Array.from({ length: HAIN_N }, () => ({ id: pickOne(rnd() < 0.5 ? klein : gross, rnd).id, level: lv, berry: beere() })) };
   }
   function hainRuettel(run, rnd) { // i: Beere, die fällt, sonst null
     const b = run.beg; if (!b || b.art !== 'hain' || b.team || b.z >= HAIN_N) return null;
@@ -1894,7 +1911,7 @@
   }
 
   const api = {
-    BEGEGNUNG, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos,
