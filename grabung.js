@@ -3,7 +3,7 @@
 // e = run.event: T = Schichten je Feld (0 = offen), I = Funde { k: 'energy' | 'candy' | 'stone' | 'item', t, c: Felder, da }, k = Schläge übrig, w = Werkzeug, bon = Bonbons zu verteilen, ende = 'alles' | 'zu'
 (function (root) {
   'use strict';
-  const W = 6, H = 6, SCHLAG = 10, ZWEI = 0.5, BONBONS = 3, STEIN = 0.4, ITEM = 0.1;
+  const W = 6, H = 6, SCHLAG = 5, ZWEI = 0.5, BONBONS = 3, STEIN = 0.4, ITEM = 0.1;
   const KOSTEN = { hacke: 1, hammer: 2 };
   const kreuz = i => { const x = i % W, y = i / W | 0, o = []; if (x) o.push(i - 1); if (x < W - 1) o.push(i + 1); if (y) o.push(i - W); if (y < H - 1) o.push(i + W); return o; };
   const ecken = i => { const x = i % W, y = i / W | 0, o = []; for (const a of [-1, 1]) for (const b of [-1, 1]) if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H) o.push((y + b) * W + x + a); return o; };
