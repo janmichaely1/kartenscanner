@@ -105,7 +105,7 @@
       obst: [o(22, 172, 7, 'palm', 110, { loot: 'berry' }), o(194, 210, 7, 'palm', 110, { loot: 'berry' }), o(40, 250, 7, 'palm', 110, { loot: 'berry' }), o(180, 136, 7, 'palm', 110, { loot: 'berry' }), o(92, 256, 7, 'rock', 160), o(124, 134, 7, 'rock', 160)],
       ev: ['tide', 'sunbeam'], wx: { p: 0.1, k: ['rain', 'sun', 'storm'] }, tags: 'Flut, Palmen, Teich',
       feat: ['Bei Flut steht der äußere Strand unter Wasser: Wer dort steht, wird langsamer.', 'Elektro setzt nasse Flächen unter Strom, Eis friert sie ein.', 'Zerstörte Palmen lassen eine Beere fallen. Ein Pokémon sammelt sie ein, wenn es darüberläuft.', 'Wer über den Rand gestoßen wird, versinkt im Meer. Wasser-Pokémon schwimmen einfach zurück an Land.'] },
-    cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: BIG, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
+    cave: { n: 'Felsenhöhle', em: '🦇', fall: false, view: KRATER, feet: { p: [[32, 102], [110, 88], [188, 104], [222, 162], [214, 250], [168, 298], [52, 298], [-2, 246], [-8, 160]] },
       haz: [{ k: 'shallow', x: 162, y: 268, rx: 26, ry: 13, dps: 0, slow: true }, { k: 'shallow', x: 62, y: 122, rx: 22, ry: 11, dps: 0, slow: true }],
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(196, 134, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
       ev: ['quake'], wx: { p: 0.1, k: ['dark'] }, tags: 'Sprengkristalle, Magnetfels, Steinschlag',
