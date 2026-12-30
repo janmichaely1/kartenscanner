@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = P[m.id]; return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = B.mitTafel(P[m.id], m.item); return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -51,7 +51,7 @@
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
-    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, c, i) : {};
+    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus

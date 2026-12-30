@@ -766,7 +766,7 @@
   const FOE_ITEMS = 6, FOE_NO = new Set(['luckyegg', 'stretcher']), foeItemN = run => Math.min(FOE_ITEMS, ((run && run.champs) || []).length); // Glücks-Ei: Gegner sammeln keine Erfahrung · Nachttrage: das Getragene gälte nicht als besiegt
   const IT_FELD = { dice: 'diced', scope: 'weit', wide: 'gross', glass: 'fokus' }; // Feld an der Attacke, wenn das Item wirkt
   // Bringt Item k diesem Kämpfer (mit k gebaut) etwas? Auch für die Anzeige „ohne Wirkung“
-  const nutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : k === 'valor' ? !B.isRegel(f) : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k]] || x.def.metronome) : true);
+  const nutzt = (k, f) => !f || (k === 'evolith' ? !!f.canEvo : k === 'valor' ? !B.isRegel(f) : ITEMS[k] && ITEMS[k].tafel ? f.moves.some(x => x.def.metronome || B.sameType(x.def.k || x.k, B.TYPE_KEY[ITEMS[k].tafel])) : IT_FELD[k] ? f.moves.some(x => x.def[IT_FELD[k]] || x.def.metronome) : true);
   function foeItemOk(k, f, n) { // strenger als nutzt: f = Kämpfer mit Item k, n = Pokémon im Team
     const mv = f.moves, name = re => mv.some(x => re.test(x.def.n || ''));
     if (!nutzt(k, f) || f.item2 === k) return false; // item2: Flos Überreste
@@ -781,7 +781,7 @@
     const wer = new Set(mix(team.map((_, i) => i), rnd).slice(0, n)), keys = Object.keys(ITEMS).filter(k => !ITEMS[k].berry && !ITEMS[k].life && !FOE_NO.has(k)), da = new Set();
     return team.map((e, i) => {
       const c = wer.has(i) && cards.find(x => x.id === e.id); if (!c) return e;
-      const zwei = isMew(c) || B.isArceus(c) || (e.moves || []).length > 1, bau = k => B.makeFighter({ ...c, ...trainerMods({ trainer: tr, team }, c, i), mew: isMew(c), level: e.level, moves: e.moves || null, pick: atkPick(run, e.id, rnd), item: k });
+      const zwei = isMew(c) || B.isArceus(c) || (e.moves || []).length > 1, bau = k => B.makeFighter({ ...c, ...trainerMods({ trainer: tr, team }, B.mitTafel(c, k), i), mew: isMew(c), level: e.level, moves: e.moves || null, pick: atkPick(run, e.id, rnd), item: k });
       const L = keys.filter(k => !da.has(k) && !(k === 'choice' && (zwei || bau(null).moves.length > 1)) && foeItemOk(k, bau(k), team.length)); if (!L.length) return e; // Wahlband: nähme die zweite Attacke weg
       const item = pickItem(L, rnd); da.add(item); return { ...e, item };
     });
@@ -1076,7 +1076,7 @@
   // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
   const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
   function geistTeam(e, cards) { // cards: { Karten-ID: Kartenwerte }
-    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, c, -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
+    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
     return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map(x => x.m);
   }
   function startGeist(run, e, cards) {
@@ -1237,6 +1237,7 @@
   }
   // Shop: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
+  const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
   function pickItem(keys, rnd) { const w = k => ITEMS[k].w || 1; let x = rnd() * keys.reduce((a, k) => a + w(k), 0); for (const k of keys) if ((x -= w(k)) < 0) return k; return keys[keys.length - 1]; }
   // Beeren kommen immer auf den eigenen Beerenplatz (links neben dem Item), alles andere auf den Itemplatz. Beides ersetzt nur dort das Alte
@@ -1641,7 +1642,7 @@
   // In 20 % der Fälle kommt eine zweite Energie eines anderen Typs dazu (e.t2, Wunsch des Nutzers, v609): auch sie passt zum Team, solange es dort einen zweiten offenen Typ gibt, sonst Zufall
   const PLANT_TWO = 0.2;
   function teamEnergy(run, rnd, P, no) { // no = dieser Typ nicht
-    const da = [...new Set(run.team.flatMap(m => B.typesOf((P || {})[m.id])))].filter(t => t !== no && ST.TYPES.includes(t) && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : energyType(run, rnd, no);
+    const da = [...new Set(run.team.flatMap(m => typenVon(m, P || {})))].filter(t => t !== no && ST.TYPES.includes(t) && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : energyType(run, rnd, no);
   }
   function plantOn(run, rnd, poolMap) {
     const e = run.event; if (!e || e.type !== 'plant' || e.t) return false;
@@ -1659,7 +1660,7 @@
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
   // Aufträge (auftrag.js)
-  function aufAngebot(run, poolMap, rnd) { const P = poolMap || {}; return AU.angebot(run, { typen: run.team.map(m => B.typesOf(P[m.id]).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n }, rnd); }
+  function aufAngebot(run, poolMap, rnd) { const P = poolMap || {}; return AU.angebot(run, { typen: run.team.map(m => typenVon(m, P).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n }, rnd); }
   function aufKampf(run, q, rnd) { const z = AU.kampf(run, { ...q, duell: !!(run.gym || run.rival || run.rocket) }); if (z && z.fertig) giveEnergy(run, z.a.en); if (q.won) AU.stufe(run, rnd || Math.random); return z; }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) delete run.auf.lohn; return true; }
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0) return false; delete run.auf.lohn; return true; }
@@ -1779,9 +1780,9 @@
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
     const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
-    return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && B.hasType(P[m.id], 'Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
+    return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
-  const xpUpOf = (run, P) => id => { const q = P[id] && skillsFor(run, P[id], P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1); };
+  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1); };
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Supertrank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. cures = übrige Aufladungen
@@ -1795,7 +1796,7 @@
   // Premium Power Pro: Lauftempo aller eigenen Pokémon, je Drink +10 %
   const walkBoost = run => 1 + 0.1 * (run.boosts || []).filter(b => b.k === 'power').length;
   // Regenbogenorden: Abklingzeit-Faktor, −2 % je verschiedenem Kartentyp im Team (der Pokéball zählt nicht)
-  const rainbow = (run, P) => hasBoost(run, 'rainbow') ? 1 - 0.02 * new Set(run.team.flatMap(m => B.typesOf(P[m.id])).filter(Boolean)).size : 1;
+  const rainbow = (run, P) => hasBoost(run, 'rainbow') ? 1 - 0.02 * new Set(run.team.flatMap(m => typenVon(m, P)).filter(Boolean)).size : 1;
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
   // Vor der Auswertung aufrufen, solange das Team noch feststeht. Karten, die man schon hat oder die es nicht in den Sets gibt, zählen nicht
   function snatch(run, ranked, rnd) {
@@ -1820,7 +1821,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
