@@ -309,6 +309,13 @@
   const rund = (cx, cy, a, b, r) => ({ p: [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].flatMap(([u, v, w]) => [0, 18, 36, 54, 72, 90].map(q => { const z = (w + q) * Math.PI / 180; return [cx + u * (a - r) + Math.cos(z) * r, cy + v * (b - r) + Math.sin(z) * r].map(n => Math.round(n * 10) / 10); })) });
   for (const k in CHAMPION) Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n: 'Champion-Stadion', em: '👑', hd: true, stadion: k, champion: true, fall: false, view: { x: -78, y: -76, w: 372, h: 496 }, feet: rund(108, 212, 124, 136, 50),
     obst: [], tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], 'Sind drei Pokémon des Champions besiegt: ' + FINALE[k][1] + '.'] } });
+  // Zugewachsener Weg (Wunsch von Jan): enger Hohlweg, den drei Mogelbäume versperren. Nur für diese Begegnung, darum nicht aufzählbar wie die Stadien. Grafik: arena-weg.js
+  // Breite: Eine Karte ist 35 breit. Drei nebeneinander füllen den Weg von Böschung zu Böschung (Füße 60 … 156), darum 3 gegen 3. spots: oben die Sperre, unten das eigene Team
+  const SPERRE = [[68, 150], [108, 150], [148, 150]];
+  Object.defineProperty(ARENAS, 'weg', { value: { n: 'Zugewachsener Weg', em: '🌳', hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[62, 104], [154, 104], [160, 130], [160, 316], [154, 338], [62, 338], [56, 316], [56, 130]] },
+    reihe: true, spots: [SPERRE, [[68, 290], [108, 290], [148, 290]]],
+    obst: [o(57, 200, 7, 'berrybush', 70, { fix: true, loot: 'heal' }), o(159, 240, 7, 'berrybush', 70, { fix: true, loot: 'heal' }), o(158, 192, 8, 'boulder', 170, { fix: true }), o(58, 250, 8, 'boulder', 170, { fix: true })],
+    tags: 'enger Weg zwischen steilen Böschungen', feat: ['Ein enger Weg zwischen steilen Böschungen. Drei Mogelbäume stehen quer darüber, außen herum kommt niemand.', 'In den beiden Beerenbüschen steckt je eine Beere.', 'Felsen am Wegrand halten Angriffe auf.'] } });
   // Wo die vier Gegenstände im Stadion stehen (Wunsch von Jan): jedes Mal woanders, aber immer als Quadrat oder Raute und nicht weit auseinander. Dieselbe Zahl = dieselben Plätze, damit sie vor und im Kampf gleich stehen
   function aufstellung(zahl) {
     let q = (zahl >>> 0) || 1; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

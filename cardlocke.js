@@ -176,6 +176,21 @@
       lolaCard('swsh3-81', 'swsh/swsh3/81', 30, 'Klauenschlitzer', 'Claw Slash', ['Darkness'], 'Rare'),
       lolaCard('sv02-097', 'sv/sv02/097', 0, 'Geisterauge', 'Ghost Eye', ['Metal'], 'Rare')
     ] };
+  // Zugewachsener Weg (Jan, 30.12.2026): Drei Mogelbäume versperren einen engen Weg, 3 gegen 3, doppelte KP. Weitergehen kann man nur durch den Kampf.
+  // Mogelbäume aus den Sets der Session gehen vor, extra springt ein, wenn es zu wenige gibt. Arena: weg (arenas.js)
+  const WEG_N = 3, WEG_HP = 2, isMogel = c => /\b(sudowoodo|mogelbaum)\b/i.test(nameOf(c));
+  const mogelCard = (id, path, hp, dmg, atk, atkEn, retreat, weak, rarEn) => ({ id, name: 'Mogelbaum', en: 'Sudowoodo', img: TCG + 'de/' + path + '/low.webp', type: 'Fighting', hp, dmg, atk, atkEn, retreat, weak, resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const MOGEL = [
+    mogelCard('hgss2-9', 'hgss/hgss2/9', 90, 40, 'Grollen', 'Rumble', 2, ['Water'], 'Holo Rare'),
+    mogelCard('sm2-66', 'sm/sm2/66', 100, 40, 'Steinwurf', 'Rock Throw', 2, ['Water'], 'Uncommon'),
+    mogelCard('swsh10-074', 'swsh/swsh10/074', 110, 90, 'Risikotackle', 'Double-Edge', 2, ['Grass'], 'Common'),
+    mogelCard('swsh11-094', 'swsh/swsh11/094', 110, 50, 'Festsetzen', 'Impound', 2, [], 'Common'),
+    mogelCard('sv02-109', 'sv/sv02/109', 110, 90, 'Ellbogenstoß', 'Elbow Strike', 1, ['Grass'], 'Uncommon')
+  ];
+  function wegTeam(run, ranked, rnd) { // drei verschiedene Karten auf dem Level normaler Gegner dieser Stufe
+    const da = mix(ranked.filter(isMogel), rnd).slice(0, WEG_N), ids = new Set(da.map(c => c.id)), L = [...da, ...mix(MOGEL.filter(c => !ids.has(c.id)), rnd)].slice(0, WEG_N), level = curve(run.stage).lvl;
+    return L.map(c => ({ id: c.id, level, hpMul: WEG_HP }));
+  }
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
   const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
@@ -1827,6 +1842,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
+    MOGEL, WEG_N, WEG_HP, isMogel, wegTeam,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
