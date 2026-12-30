@@ -213,6 +213,19 @@
   F.neuBoden = { seitenwechsel(A, c, t, p) { const a = c.a, b = c.b, g = A.ctx, e = ease(cl(p * 1.6)); if (a.alive) portal(g, a.x, a.y, 19 * e, t, 1); if (b && b.alive) portal(g, b.x, b.y, 19 * e, t, 1, -1); } };
   Z.seitenwechsel = (A, c, t, p) => { const g = A.ctx, P = [c.a, c.b].filter(f => f && f.alive); for (const f of P) { const [x, y, w, h] = mitte(f); glow(g, x, y, 26, PS[2], 0.6 * p); for (let i = 0; i < 3; i++) { const v = fr(p * 1.6 + i / 3), Y = f.y - h * 1.05 * v; al(g, sin(v * PI) * cl(p * 3), () => { g.strokeStyle = i % 2 ? TB[0] : PS[3]; g.lineWidth = 2; g.beginPath(); g.ellipse(x, Y, w * 0.74, 5.5, 0, 0, PI); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.7; g.stroke(); }); } }
     if (P.length === 2 && p > 0.3) { const q = ease((p - 0.3) / 0.7), [a, b] = P; for (const [u, v, c1] of [[a, b, PS[3]], [b, a, TB[0]]]) { const B = bogen(u.x, u.y - 14, v.x, v.y - 14, 0.26); for (let i = 0; i < 12; i++) { const k = i / 12 * q; const [X, Y] = B(k); al(g, 0.9, () => { glow(g, X, Y, 6, c1, 0.7); dot(g, X, Y, 1.4, '#ffffff'); }); } } } };
+  // Spiegel: schmale Glasscheiben kreisen hochkant um die Karte, hinten unter ihr, vorn nur als heller Rahmen davor. Wird etwas zurückgeworfen, blitzen sie auf
+  N.seitenwechsel = (A, o, t, f, under) => {
+    const a = o.a; if (!a.alive || a.sh) return; const g = A.ctx, [x, y, w, h] = mitte(a), e = auf(t - o.t0, 0.3), n = 6, bl = cl(1 - (t - (o.blitz ?? -9)) / 0.3), rest = o.until - t < 0.6 && !o.aus0 ? 0.55 + 0.45 * sin(t * 28) : 1, R = w * 0.5 + 9 + 7 * (1 - e) + 3 * bl, F1 = f * rest;
+    if (under) { glow(g, a.x, a.y, 26, PS[2], 0.55 * f, 12); al(g, 0.8 * F1, () => { ring(g, a.x, a.y, R * e, R * e * 0.42, 2.4, PS[1]); ring(g, a.x, a.y, R * e, R * e * 0.42, 1, PS[4]); }); }
+    for (let i = 0; i < n; i++) { const b = t * 1.5 + i / n * TAU, v = sin(b); if (v < 0 !== under) continue; const X = x + cos(b) * R, Y = y + 1 + v * 5, H = (h * 0.5 + 1) * e, B = 1.4 + 5 * Math.abs(v), sch = -cos(b) * 2.2, E = [X - B, Y - H + sch, X, Y - H - 4, X + B, Y - H - sch, X + B, Y + H - sch * 0.4, X, Y + H + 3, X - B, Y + H + sch * 0.4];
+      al(g, (under ? 0.62 : 0.13 + 0.4 * bl) * F1, () => poly(g, E, under ? PS[2] : '#e8dcff')); const q = fr(t * 0.55 + i * 0.37), sy = Y - H + 2 * H * q; al(g, (under ? 0.7 : 0.5) * sin(q * PI) * F1, () => poly(g, [X - B, sy + 3, X + B, sy - 4, X + B, sy, X - B, sy + 7], '#ffffff'));
+      al(g, 0.95 * F1, () => { line(g, PS[1], 2, ...E, E[0], E[1]); line(g, bl > 0 ? '#ffffff' : i % 2 ? TB[1] : PS[4], 0.9, ...E, E[0], E[1]); }); }
+    if (!under && bl > 0) glow(g, x, y, 34, PS[3], 0.6 * bl);
+  };
+  F.strichDauer.nSpiegel = 0.3; T.nSpiegel = (A, s, t, p, u, under) => { // der Angriff springt als Lichtsplitter zum Angreifer zurück
+    if (under) return; const g = A.ctx, q = ease(cl(u / s.rush)), f = 1 - cl((u - s.rush) / 0.3), v0 = Math.max(0, q - 0.45), P = v => [mix(s.x, s.x2, v), mix(s.y, s.y2, v) - 14], [x0, y0] = P(v0 + (1 - v0) * (1 - f) * 0.9), [x, y] = P(q), w = Math.atan2(s.y2 - s.y, s.x2 - s.x); glow(g, x, y, 16, PS[3], 0.8 * f); al(g, f, () => { line(g, PS[2], 5, x0, y0, x, y); line(g, TB[1], 2.6, x0, y0, x, y); line(g, '#ffffff', 1.1, x0, y0, x, y); const c = cos(w), k = sin(w); poly(g, [x + c * 8, y + k * 8, x - k * 3.6, y + c * 3.6, x - c * 5, y - k * 5, x + k * 3.6, y - c * 3.6], '#ffffff'); });
+    if (q >= 1) for (let i = 0; i < 7; i++) { const b = i / 7 * TAU + 0.4, l = 4 + 15 * (1 - f); al(g, f, () => line(g, i % 2 ? TB[0] : PS[4], 1.6, x + cos(b) * l * 0.5, y + sin(b) * l * 0.5, x + cos(b) * l, y + sin(b) * l)); }
+  };
   D.nTauschHit = 0.8; S.nTauschHit = (A, s, t, p, sohle) => {
     const g = A.ctx, x = s.x, y = s.y, R = s.r, f = 1 - p, u = p * D.nTauschHit, m = s.x > s.x0 ? 1 : -1, e = ease(cl(u / 0.3)); if (sohle) { portal(g, x, y, R * (0.62 + 0.3 * e) * (1 - ease(cl((p - 0.45) / 0.55))), t, cl(f * 2), m); druck(g, x, y, R * 1.15, p, m > 0 ? PS[3] : TB[0], 5); return; }
     if (s.tausch) { const B = bogen(s.x0, s.y0 - 14, x, y - 14, 0.26), c1 = m > 0 ? PS[2] : TB[0], v0 = ease(cl((u - 0.08) / 0.34)), P = Array.from({ length: 17 }, (_, i) => B(mix(v0, 1, i / 16))); if (v0 < 0.99) al(g, cl(f * 1.5), () => { ribbon(g, P, v => 1 + 7 * v, PS[0]); ribbon(g, P, v => 0.6 + 5.4 * v, c1); ribbon(g, P, v => 0.3 + 2.4 * v, '#ffffff'); }); } // Bahn des Tauschs, läuft hinterher
@@ -420,6 +433,8 @@
   F.neuEvent = (A, ev, t) => {
     if (ev.e === 'neuPuff') { const P = C(ev.k); A.burst(ev.x, ev.y - 12, 10, [P[2], P[3], P[4]], 55, 0.4, ev.k === 'ice' ? 60 : 0); A.glows.push({ x: ev.x, y: ev.y - 12, r: 12, c: P[2], c2: P[4], t0: t, dur: 0.2 }); }
     else if (ev.e === 'neuStrich') A.neuWege.push({ ...ev, t0: t, dur: ev.rush + F.strichDauer[ev.vis] });
+    else if (ev.e === 'neuSpiegel') { // höchstens alle 0,2 s ein Splitter, sonst wird es bei Dauertreffern zu viel
+      const o = A.sim.neu.find(o => o.n === 'seitenwechsel' && o.a === ev.f), a = ev.f, b = ev.von; if (!o || t - (o.blitz ?? -9) < 0.2) return; o.blitz = t; if (!(t - o.wort < 0.8)) { o.wort = t; A.num(a.x, a.y - 44, 'ZURÜCK!', PS[4]); } A.neuWege.push({ vis: 'nSpiegel', x: a.x, y: a.y, x2: b.x, y2: b.y, rush: 0.16, t0: t, dur: 0.16 + F.strichDauer.nSpiegel }); }
     else if (ev.e === 'neuEnde') { if (ev.o.n !== 'wasserduese') { ev.o.aus0 = t; A.neuAus.push(ev.o); } }
     else if (ev.e === 'neuWeg') { A.strikes.push({ vis: 'nWeg', k: 'dragon', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: D.nWeg, seed: 0 }); A.num(ev.x, ev.y - 20, ev.schild ? 'SCHILD WEG!' : 'GELÖSCHT!', KERN[3]); }
     else if (ev.e === 'neuSchub') A.strikes.push({ vis: 'nSchub', k: 'normal', f: ev.f, x: ev.x, y: ev.y, t0: t, dur: D.nSchub });

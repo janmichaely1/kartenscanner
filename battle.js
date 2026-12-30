@@ -2220,6 +2220,7 @@
       if (!b.alive || b.sh) return 0; if (def && def.kopie) base *= def.kopie; // Imitator: nachgemacht ist schwächer
       const t = this.t, rnd = this.rnd;
       if (this.dolls.length && !o.self && !o.pop && a !== b && this.dollTakes(a, b)) return 0; // Poképuppe
+      if (b.st.spiegel > t && !o.self && !o.pop && a !== b && a.alive) return this.neuSpiegel(a, b, base, def); // Seitenwechsel
       if (!o.self && !o.pop && a !== b && b.st.bubble > t && !def.pierceSh) { // Projektilschild blockt den Angriff ganz und platzt
         if (b.st.bubN > 1) { b.st.bubN--; this.events.push({ e: 'bubHit', f: b, t }); return 0; } // Rocko: hält noch
         b.st.bubble = 0; this.events.push({ e: 'pop', f: b, t, x: b.x, y: b.y });

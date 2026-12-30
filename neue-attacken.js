@@ -13,16 +13,16 @@
     wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.45, knock: 10, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3.6 },
     // Eis
     lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, len: 190, r: 32, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
-    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 56, dur: 4, tick: 0.5, perTick: true, mult: 0.2, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 9.5 },
+    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 67.2, dur: 5, tick: 0.5, perTick: true, mult: 0.1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
     // Pflanze
-    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.22, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
-    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.5, betaeubt: 1, schlaf: 1.5, slowFor: 2, delay: 0.35, vis: 'nPilz', cdFix: 3.5 },
+    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 6 },
+    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.65, betaeubt: 1, schlaf: 2, slowFor: 3, delay: 0.35, vis: 'nPilz', cdFix: 5 },
     // Elektro
     donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 2.75, wetterT: 0.75, delay: 0.25, mult: 1.75, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 7.5 },
     elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 55, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 16 },
-    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 105, r: 30, mult: 1.1, knock: 14, delay: 0.45, vis: 'nTausch', cdFix: 5 },
+    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 3, delay: 0.45, vis: 'nTausch', cdFix: 7 },
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
@@ -105,7 +105,7 @@
       case 'donner': o.push('Ein gewaltiger Blitz schlägt beim Ziel ein und trifft alle in großer Fläche', 'Lädt ' + s(d.chargeT + d.delay) + ' auf, bei Regen oder Gewitter nur ' + s(d.wetterT + d.delay), m + ' Schaden', 'Betäubt ' + s(d.stunFor), 'Lähmt'); break;
       case 'elektroball': o.push('Große Blitzkugel schwebt langsam auf Gegner zu, auch über Hindernisse', 'Ihre Blitze treffen alle Gegner in der Nähe gleichzeitig. ' + uz(takte(d)), 'Am Ende platzt sie: ' + pct(d.platz) + ' Schaden für alle in der Nähe', 'Rückstoß'); break;
       case 'bizarroraum': o.push('Raum für ' + s(d.dur) + ', in dem die Zeit anders läuft', 'Gegner darin: Abklingzeiten laufen ' + pct(d.zeit) + ' langsamer', 'Eigene Pokémon darin (auch du): Abklingzeiten laufen ' + pct(d.zeit) + ' schneller', uz(takte(d))); break;
-      case 'seitenwechsel': o.push('Du tauschst mit dem Ziel den Platz. An beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Rückstoß'); break;
+      case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
@@ -136,7 +136,7 @@
       donner: () => ['große Fläche beim Ziel', m, ['betäubt ' + s(d.stunFor), 'lähmt', 'bei Regen und Gewitter schneller']],
       elektroball: () => ['alle in der Nähe der Kugel, ' + s(d.dur), T, ['platzt am Ende: ' + pct(d.platz)]],
       bizarroraum: () => ['Fläche, ' + s(d.dur), T, ['Abklingzeiten: Gegner langsamer, Team schneller']],
-      seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel']],
+      seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel', 'lähmt', 'Projektilschild', pct(d.spiegelP) + ' Chance: wirft ' + s(d.spiegel) + ' Angriffe zurück']],
       ueberwurf: () => ['ein Ziel, dann alle am Aufprall', m + ' + Aufprall ' + pct(d.wucht), ['wirft das Ziel auf andere', 'betäubt ' + s(d.stunFor)]],
       schaufler: () => ['alle um das Ziel', m, ['du bist ' + s(d.dig) + ' nicht angreifbar', 'lässt Gegner ' + s(d.floatFor) + ' schweben']],
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
@@ -278,6 +278,7 @@
         for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); if (hit(this, o, f, d.mult, { area: true, small: false }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); if (!a.alive) return true; }
         if (this.env && !(o.env > t)) { o.env = t + 0.12; for (const l of [0.45, 0.9]) this.env.touch('dragon', a.x + cos(o.ang) * d.r * l, a.y + sin(o.ang) * d.r * l * 0.75, 9, a, d); }
       },
+      seitenwechsel(o) { return !(o.a.st.spiegel > this.t); }, // Spiegel um den Anwender: hitUnit fragt st.spiegel ab, hier nur das Bild
       drachenflug(o) { // der Anwender fliegt, hinter ihm fängt der Boden Feuer; jede Stelle brennt gleich lang
         const t = this.t, d = o.def, a = o.a, u = t - o.t0; if (!o.zu) { if (a.alive && !a.sh) { o.x = a.x; o.y = a.y; } if (u >= d.flug || !a.alive || a.sh || !(a.dash && a.dash.until > t)) { o.zu = Math.max(0.05, Math.min(u, d.flug)); a.flyUntil = Math.min(a.flyUntil || 0, t); } }
         const X = o.x - o.x0, Y = (o.y - o.y0) / 0.75, L = X * X + Y * Y || 1, T = o.zu || u;
@@ -337,7 +338,9 @@
         const ax = a.x, ay = a.y, bx = b.x, by = b.y, fest = unmoved(b) || this.magOn(b) || this.spared(b) || b.flyUntil > t || b.floatUntil > t || (b.dash && b.dash.until > t), seen = new Set();
         if (!fest) { a.x = bx; a.y = by; b.x = ax; b.y = ay; for (const f of [a, b]) { f.dash = f.kb = null; f.holdUntil = 0; f.cell = null; f.track = 0; f.retgt = 0; } }
         for (const [x, y, x0, y0, f] of [[bx, by, ax, ay, a], [ax, ay, bx, by, b]]) this.events.push({ e: 'strike', def: d, vis: 'nTauschHit', k: 'psychic', x, y, x0, y0, f, tausch: !fest, r: d.r, t, shake: 0.12 });
-        this.area(a, bx, by, d.r, d.mult, d.knock, d, { seen }); if (a.alive) this.area(a, ax, ay, d.r, d.mult, d.knock, d, { seen }); return null;
+        const H = this.foesOf(a).map(f => [f, f.hp + (f.barrier || 0)]); this.area(a, bx, by, d.r, d.mult, 0, d, { seen }); if (a.alive) this.area(a, ax, ay, d.r, d.mult, 0, d, { seen });
+        for (const [f, h] of H) if (seen.has(f) && f.alive && f.hp + (f.barrier || 0) < h && !this.magOn(f) && !this.spared(f)) this.paralyze(f, undefined, a);
+        if (!a.alive || this.rnd() >= d.spiegelP) return null; a.st.spiegel = t + d.spiegel; for (const o of this.neu) if (o.n === 'seitenwechsel' && o.a === a) o.weg = o.aus = true; return { x: a.x, y: a.y, r: 18, attach: true, eigen: true, until: t + d.spiegel };
       },
       ueberwurf(p, a, b, d) {
         const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.range + 12) { this.events.push({ e: 'miss', a, b, k: 'fighting', x: p.x, y: p.y, t }); return null; }
@@ -423,7 +426,9 @@
         for (let i = this.bonds.length - 1; i >= 0; i--) { const q = this.bonds[i]; if (!q.lit || !this.isFoe(a, q.a)) continue; const p = q.pts.find((A, j) => { const E = q.pts[(j + 1) % 3]; return [0, 0.25, 0.5, 0.75].some(u => an(A[0] + (E[0] - A[0]) * u, A[1] + (E[1] - A[1]) * u, 6)); }); if (p) { this.bonds.splice(i, 1); weg(p[0], p[1], 24, 'dark'); } }
         if (this.neu.length) this.neuCrush(a, (x, y, rx) => an(x, y, rx), weg, false);
       },
-      neuSchild(f) { if (this.unshield) return this.unshield(f); const q = f.st, t = this.t; let n = 0; for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; } if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; } if (f.mir) { f.mir = null; n++; } if (n) this.events.push({ e: 'neuWeg', x: f.x, y: f.y - 8, r: 18, k: 'dragon', t, schild: true }); },
+      // Seitenwechsel: Der Angriff trifft den Angreifer, mit vollem Schaden
+      neuSpiegel(a, b, base, def) { this.events.push({ e: 'neuSpiegel', f: b, von: a, t: this.t }); this.hitUnit(b, a, base, def.sx ? { ...def, sx: null } : def, { pop: true, xs: true, small: true, fx: 0 }); return 0; },
+      neuSchild(f) { f.st.spiegel = 0; if (this.unshield) return this.unshield(f); const q = f.st, t = this.t; let n = 0; for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; } if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; } if (f.mir) { f.mir = null; n++; } if (n) this.events.push({ e: 'neuWeg', x: f.x, y: f.y - 8, r: 18, k: 'dragon', t, schild: true }); },
       // Stahlwalze und Raumschlag beenden, was liegt oder fliegt; was an einem Körper hängt, bleibt. on(x, y, rx, ry): berührt es die Stelle?
       neuCrush(a, on, done, alles) {
         for (let i = this.neu.length - 1; i >= 0; i--) { const o = this.neu[i], r = o.r || 8; if (!this.isFoe(a, o.a) || o.eigen || (!alles && (o.attach || o.f))) continue; // alles: Raumschlag reißt auch ab, was an Körpern hängt
