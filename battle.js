@@ -159,7 +159,7 @@
       // v350: Loderklinge ersetzt Flammensäule: lädt chargeT auf, rast dann höchstens len weit bis vor das Ziel (delay, Breite w, mult, verbrennt), am Ende Hieb im Halbkreis nach vorn (r, slash)
       { n: 'Loderklinge', arch: 'runblade', range: 60.5, len: 55, w: 10, r: 13.6, chargeT: 1, delay: 0.2, mult: 0.3, slash: 1.5, knock: 8, burnAlways: true, typeP: 0, vis: 'emberCut', shake: 0.2, cdFix: 6.6 },
       // v98: beschwört 4 Feuerwirbel irgendwo auf der Karte, die 5 s langsam umherwandern; Abklingzeit 8 s bei Rückzug 2 (Stufe 5)
-      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 13, dur: 6, tick: 0.4, mult: 0.9, pull: 12, swarm: 7, wander: 16.8, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 1.952 }
+      { n: 'Feuersturm', quake: true, arch: 'zone', range: 100, r: 13, dur: 6, tick: 0.4, mult: 0.9, pull: 12, swarm: 6, wander: 16.8, from: 'self', delay: 0.5, vis: 'zFire', cdMul: 1.952 }
     ],
     water: [
       { n: 'Blasenschild', arch: 'proj', mult: 0.625, bubble: 8, cdFix: 4.2, wash: 0.05 }, // v387: wash = löscht beim Einsatz die eigene Verbrennung und heilt so viel der eigenen max. KP
