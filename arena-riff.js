@@ -2,7 +2,7 @@
 // Gleicher Stil wie Herbstschlucht und Rocket-Versteck: gerechnetes, glattes Gelände mit Licht und Schatten, Säulen, Korallen, Amphoren und Tempel als kleine 3D-Modelle. Keine Tiere (Wunsch von Jan). Regeln in arenas.js (Klasse Riff).
 // Ideen, nichts kopiert: Unterwasserruine bei Ondula („Ein Wasserlauf!“) und der Blaue Edelstein aus den Spielen, Stadionkarte „Undersea Ruins“, Lichtnetze (Kaustik) wie in echten Aufnahmen von flachem Meeresgrund.
 (function (root) {
-  const AR = root.Arenas, { ARENAS, geyAt, LECK_WARN, LECK_T } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, ease, lin, rad, oval, glow, mist, spr, put, al, bolt, OBJ2 } = K;
+  const AR = root.Arenas, { ARENAS, geyAt, LECK_WARN, LACHE_T } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, ease, lin, rad, oval, glow, mist, spr, put, al, bolt, OBJ2 } = K;
   const D = root.ArenaHD2, { TG, hexes, ramp, field, vignette, arena, poly, lf } = D, { line, ring } = K.DORF, W = K.WFX, { Bau, brocken, neu } = K.BAU;
   const { karte, rausch, fest, ersetze, stufe, sk, riss, zylinder, reif, kastenSchatt, geheim } = K.BIOM;
   const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, rnd = Math.random, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'riff', C = ARENAS[ID], HOR = 84, MX = 108, MY = 212, F = 0.75;
@@ -165,10 +165,10 @@
   const boeng = (g, a, s) => { const L = g.rbe = (g.rbe || []).filter(b => g.sim.t - b.t0 < 0.9); L.push({ a, s, t0: g.sim.t }); };
   K.FX[ID] = (g, ev) => { const { x, y } = ev, t = g.sim.t; switch (ev.v) { // true = hier fertig
     case 'stein': g.rst = { t0: t }; licht(g, x, y - 42, 60, '#3c9cff', '#ffffff', 0.9); tropfen(g, x, y - 42, 26, 90, 6, 0.6); return true;
-    case 'leck': W.wackel(g, 0.35, 3); boeng(g, ev.a, 8); W.fx(g, 'krone', x, y, 15, 0, ['#ffffff', '#b8f0ff', '#58c4f0']); tropfen(g, x, y - 3, 30, 95, 10); return true;
+    case 'leck': W.wackel(g, 0.35, 3); boeng(g, ev.a, 8); tropfen(g, x, y - 3, 30, 95, 10); return true;
     case 'spuel': tropfen(g, x, y - 14, 14, 80, 10); return true;
     case 'prall': boeng(g, Math.atan2((y - MY) / KY, (x - MX) / KX), 13); licht(g, MX + (x - MX) * 1.1, MY + (y - MY) * 1.1 - 8, 26, '#8cf0ff', '#ffffff', 0.35); g.num(x, y - 34, 'BOING!', '#a8f4ff'); return true;
-    case 'quelle': perlen(g, x, y - 4, 12, 8, 44); tropfen(g, x, y - 2, 10, 60, 5); W.fx(g, 'krone', x, y, 9, 0, ['#ffffff', '#b8f0ff', '#58c4f0']); return true;
+    case 'quelle': perlen(g, x, y - 4, 12, 8, 44); tropfen(g, x, y - 2, 18, 70, 7); return true;
     case 'blase': perlen(g, x, y - 14, 5, 12, 26); return true;
     case 'douse': tropfen(g, x, y - 12, 10, 60, 8); return true;
     case 'treeland': W.wackel(g, 0.25, 4); for (const u of [-16, 0, 16]) W.fx(g, 'staub', x + u, y + 3, 7, 0, ['#64909a', '#b0c4a4', '#e6e0b2', '#fffbe0']); if (K.truemmer) K.truemmer(g, x, y, 14, 1.1, 'stein'); return true;
@@ -196,27 +196,65 @@
 
   // Pfütze nach einem Wassereinbruch
   K.HAZ[ID + ':shallow'] = (g, c, h, t) => { const k = ease(cl((t - h.t0) / 0.7)), a = cl((h.die - t) / 1.6), st = h.st === 'ice' ? 'i' : 'n'; al(c, a, () => {
-    put(c, spr('rfpf' + st, 76, 48, 38, 24, c => { const form = m => { c.beginPath(); for (let i = 0; i <= 60; i++) { const w = i / 60 * TAU, e = 1 + 0.08 * sin(w * 3 + 1) + 0.05 * sin(w * 5 + 2) + 0.03 * sin(w * 9); c.lineTo(cos(w) * h.rx * e * m, sin(w) * h.ry * e * m); } c.closePath(); }; form(1.08); c.fillStyle = 'rgba(8,60,96,0.3)'; c.fill(); form(1); c.fillStyle = st === 'i' ? lin(c, -h.rx, -h.ry, h.rx, h.ry, [0, '#ffffff'], [0.4, '#d4f0fc'], [1, '#8ec8ea']) : rad(c, -6, -4, 0, 0, 0, h.rx, [0, 'rgba(120,214,246,0.86)'], [0.6, 'rgba(58,160,220,0.82)'], [1, 'rgba(34,118,190,0.8)']); c.fill(); c.save(); c.clip(); for (const [u, v, w] of [[-9, -5, 8], [7, -2, 6], [-3, 4, 9], [12, 5, 4]]) line(c, 'rgba(255,255,255,0.75)', 0.8, u - w, v + 1, u, v - 0.6, u + w, v + 0.4); c.restore(); if (st === 'i') { riss(c, -6, -2, 9, 0.7); riss(c, 7, 3, 7, 0.6); } form(0.98); c.strokeStyle = 'rgba(240,254,255,0.9)'; c.lineWidth = 0.9; c.stroke(); }), h.x, h.y, k, k);
-    if (st === 'n') for (let i = 0; i < 3; i++) { const v = up(t) * 0.55 + i / 3, p = fr(v); ring(c, h.x + (h1(i, fl(v)) - 0.5) * h.rx * k, h.y + (h1(fl(v), i) - 0.5) * h.ry * k, 1 + p * 8 * k, 0.6 + p * 4.4 * k, A('#ffffff', Math.round((1 - p) * 14) / 20), 0.6); }
+    const lauf = cl((h.die - LACHE_T - t) / 0.5 + 1) * k; // 1, solange das Wasser noch hereinschießt
+    put(c, spr('rfpf' + st, 84, 54, 42, 27, c => { const form = (m, z = 0) => { c.beginPath(); for (let i = 0; i <= 72; i++) { const w = i / 72 * TAU, e = 1 + 0.09 * sin(w * 3 + 1) + 0.06 * sin(w * 5 + 2) + 0.035 * sin(w * 9) + 0.02 * sin(w * 14 + 1); c.lineTo(cos(w) * h.rx * e * m, sin(w) * h.ry * e * m + z); } c.closePath(); };
+      form(1.1, 0.6); c.fillStyle = 'rgba(8,60,96,0.16)'; c.fill(); form(1.04, 0.4); c.fillStyle = 'rgba(8,60,96,0.2)'; c.fill(); form(1); c.fillStyle = st === 'i' ? lin(c, -h.rx, -h.ry, h.rx, h.ry, [0, '#ffffff'], [0.4, '#d4f0fc'], [1, '#8ec8ea']) : lin(c, 0, -h.ry, 0, h.ry, [0, 'rgba(30,112,184,0.8)'], [0.45, 'rgba(52,152,216,0.74)'], [1, 'rgba(120,212,244,0.7)']); c.fill();
+      c.save(); c.clip(); if (st === 'n') { oval(c, -5, -h.ry * 0.5, h.rx * 0.62, h.ry * 0.26, 'rgba(206,246,255,0.42)'); oval(c, 9, h.ry * 0.42, h.rx * 0.42, h.ry * 0.16, 'rgba(226,250,255,0.4)'); form(0.99, 1.1); c.strokeStyle = 'rgba(6,52,110,0.3)'; c.lineWidth = 1.6; c.stroke(); } else { for (const [u, v, w] of [[-9, -5, 8], [7, -2, 6], [-3, 4, 9]]) line(c, 'rgba(255,255,255,0.75)', 0.8, u - w, v + 1, u, v - 0.6, u + w, v + 0.4); riss(c, -6, -2, 9, 0.7); riss(c, 7, 3, 7, 0.6); } c.restore();
+      form(0.985); c.strokeStyle = lin(c, 0, -h.ry, 0, h.ry, [0, 'rgba(236,252,255,0.35)'], [1, 'rgba(255,255,255,0.95)']); c.lineWidth = 0.8; c.stroke(); }), h.x, h.y, k, k);
+    if (st === 'n') { for (let i = 0; i < 3; i++) { const v = up(t) * 0.45 + i / 3, p = fr(v); ring(c, h.x + (h1(i, fl(v)) - 0.5) * h.rx * k, h.y + (h1(fl(v), i) - 0.5) * h.ry * k, 1 + p * 8 * k, 0.6 + p * 4.4 * k, A('#ffffff', Math.round((1 - p) * 11) / 20), 0.6); }
+      if (lauf > 0) for (let j = 0; j < 3; j++) { const v = up(t) * 1.5 + j / 3, p = fr(v), n = fl(v); for (let i = 0; i < 16; i++) { const w = i / 16 * TAU + h1(i, n) * 0.35, d = (0.3 + p * 0.85) * (0.92 + h1(i, n + 3) * 0.16); flocke(c, h.x + cos(w) * h.rx * d, h.y + sin(w) * h.ry * d, (2.6 - p * 1.3) * (0.6 + h1(n, i) * 0.7), 0.85 * (1 - p) * lauf); } } } // Schaumkränze laufen nach außen
     if (h.st === 'charged') for (let i = 0; i < 4; i++) { const w = rnd() * TAU; bolt(c, h.x + cos(w) * h.rx * 0.85, h.y + sin(w) * h.ry * 0.85, h.x + (rnd() - 0.5) * h.rx, h.y + (rnd() - 0.5) * h.ry); }
     if (h.st === 'steam') for (let i = 0; i < 6; i++) { const p = fr(up(t) * 0.55 + i / 6); mist(c, h.x + sin(i * 2.1 + t) * h.rx * 0.6, h.y - p * 20, 8 + p * 9, 5 + p * 6, '#ffffff', 0.55 * sin(p * PI)); } }); };
 
   // ======== über den Karten: Wassereinbruch, Kuppel, Edelstein ========
-  // Loch in der Hülle, etwas über dem Boden, von dort ein Bogen bis zur Einschlagstelle
-  const leckMalen = (g, c, q, t) => {
-    const hx = MX + cos(q.a) * KX * 0.93, hy = MY + sin(q.a) * KY * 0.93 - 40, s = Math.max(0.35, abs(sin(q.a)));
-    if (t < q.t1) { const k = cl((t - q.t0) / LECK_WARN), z = sin(t * 34) * k * 0.8; if (k <= 0) return; glow(c, hx, hy, 12 + 12 * k, '#aef2ff', 0.4 + 0.5 * k); for (let i = 0; i < 3; i++) { const p = fr(up(t) * 1.5 + i / 3); ring(c, hx + z, hy, (3 + p * 15) * (0.5 + s * 0.5), 3 + p * 15, A('#ffffff', Math.round((1 - p) * k * 18) / 20), 1.2); } if (rnd() < 0.3 + k * 0.5) tropfen(g, hx, hy, 1, 20 + 40 * k, 3, 0.2); return; }
-    const k = cl((t - q.t1 + 0.12) / 0.16), e = cl((q.t2 - t) / 0.35); if (e <= 0) return; const mx = (hx + q.x) / 2, my = Math.min(hy, q.y) - 16, B = (w, f, o = 0, d) => { c.strokeStyle = f; c.lineWidth = w * e; if (d) { c.setLineDash(d); c.lineDashOffset = -t * 260 + o; } c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(mx, my, hx + (q.x - hx) * k, hy + (q.y - 3 - hy) * k); c.stroke(); if (d) c.setLineDash([]); };
-    c.lineCap = 'round'; oval(c, q.x + 2, q.y + 2, 17 * e, 9 * e, 'rgba(6,50,96,0.3)'); B(15, 'rgba(40,130,214,0.35)'); B(11, '#2f92e0'); B(7.4, '#74ccf6'); B(4, '#c8f2ff'); B(1.7, '#ffffff', 0, [13, 9]); B(1.2, 'rgba(255,255,255,0.85)', 20, [7, 17]);
-    oval(c, hx, hy, 9 * e * (0.5 + s * 0.5), 9 * e, 'rgba(214,248,255,0.95)'); oval(c, hx, hy, 5.4 * e * (0.5 + s * 0.5), 5.4 * e, '#2f92e0'); for (let i = 0; i < 7; i++) { const w = i / 7 * TAU + t * 5, d = 8 + 2 * sin(t * 20 + i * 2); blase(c, hx + cos(w) * d * (0.5 + s * 0.5), hy + sin(w) * d, 2 + (i % 3) * 0.6, 0.9 * e); }
-    for (let i = 0; i < 9; i++) { const p = fr(up(t) * 2.4 + i / 9), w = i * 2.4; mist(c, q.x + cos(w) * (5 + p * 17), q.y - 3 + sin(w) * (3 + p * 9) - sin(p * PI) * 9, 7 + p * 5, 5 + p * 3, '#eafcff', 0.75 * (1 - p) * e); } ring(c, q.x, q.y, 8 + fr(up(t) * 3) * 15, 5 + fr(up(t) * 3) * 9, A('#ffffff', Math.round((1 - fr(up(t) * 3)) * e * 18) / 20), 1.4);
-    if (rnd() < 0.7) tropfen(g, q.x, q.y - 4, 2, 85, 6);
+  // Loch in der Hülle, etwas über dem Boden. Von dort schießt ein lebendiger Wasserschwall in einem Bogen bis zur Einschlagstelle: schmal am Riss, unten breit und ausgefranst
+  const lochVon = q => [MX + cos(q.a) * KX * 0.93, MY + sin(q.a) * KY * 0.93 - 40, 0.5 + Math.max(0.35, abs(sin(q.a))) * 0.5];
+  const RISSE = [...Array(7)].map((_, i) => { const w = i / 7 * TAU + h1(i, 41) * 0.6, l = 11 + h1(i, 42) * 9; return [0.34, 0.66, 1].map((m, j) => [cos(w + (h1(i, 43 + j) - 0.5) * 0.7) * l * m, sin(w + (h1(i, 43 + j) - 0.5) * 0.7) * l * m]); });
+  const risse = (c, x, y, s, k, a) => { for (const [f, b] of [['rgba(120,226,255,' + (0.4 * a).toFixed(2) + ')', 2.6], ['rgba(255,255,255,' + (0.95 * a).toFixed(2) + ')', 0.9]]) { c.strokeStyle = f; c.lineWidth = b; c.lineJoin = 'round'; c.beginPath(); for (const R of RISSE) { c.moveTo(x, y); for (const [u, v] of R) c.lineTo(x + u * s * k, y + v * k); } c.stroke(); } };
+  const loch = (c, x, y, s, r, t) => { const form = m => { c.beginPath(); for (let i = 0; i <= 22; i++) { const w = i / 22 * TAU, d = r * m * (0.86 + 0.2 * h1(i % 22, 51) + 0.07 * sin(t * 17 + i * 1.9)); c.lineTo(x + cos(w) * d * s, y + sin(w) * d); } c.closePath(); }; form(1.34); c.fillStyle = 'rgba(214,248,255,0.5)'; c.fill(); form(1); c.fillStyle = rad(c, x, y, 0, x, y, r, [0, '#0e5cb0'], [0.6, '#2c94e0'], [1, '#a8ecff']); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.1; c.stroke(); };
+  // weiche Schaumflocke
+  const flocke = (c, x, y, r, a, b = 0) => { const n = abs(fl(x * 3 + r * 7)) % 3; al(c, a, () => put(c, spr('rffl' + b + n, 28, 24, 14, 12, c => { for (const [f, d, m] of [[b ? 'rgba(70,164,222,0.5)' : 'rgba(130,206,242,0.5)', 1, 1.12], [b ? '#c4ecfc' : '#e6f9ff', 0, 1], ['#ffffff', -0.9, 0.62]]) { c.fillStyle = f; for (let i = 0; i < 11; i++) { const w = h1(i, 101 + n) * TAU, e = Math.sqrt(h1(i, 102 + n)) * 6.6, z = (1.3 + h1(i, 103 + n) * 2.3) * m; c.beginPath(); c.arc(cos(w) * e + d * 0.4, sin(w) * e * 0.8 + d, z, 0, TAU); c.fill(); } } }), x, y, r / 6.4, r / 6.4)); };
+  const leckMalen = (g, c, q, t, li) => {
+    const [hx, hy, s] = lochVon(q);
+    if (t < q.t1) { // Vorwarnung: Risse wachsen, erste Spritzer dringen durch, Tropfen laufen herunter
+      const k = cl((t - q.t0) / LECK_WARN), z = sin(t * 34) * k * 0.9; if (k <= 0) return; glow(c, hx, hy, 12 + 14 * k, '#aef2ff', 0.35 + 0.45 * k); risse(c, hx + z, hy, s, 0.25 + ease(k) * 0.75, 0.5 + 0.5 * k);
+      const n = 1 + fl(k * 4); for (let i = 0; i < n; i++) { const p = fr(up(t) * (1.1 + h1(i, 3) * 0.5) + h1(i, 9)), [u, v] = RISSE[(i * 3) % 7][1], x = hx + u * s * k, y = hy + v * k; line(c, 'rgba(176,234,255,' + (0.8 * (1 - p)).toFixed(2) + ')', 1.1, x, y + p * p * 20, x, y + p * p * 26 + 3); oval(c, x, y + p * p * 26 + 3, 1, 1.5, A('#e4faff', Math.round((1 - p) * 18) / 20)); }
+      if (rnd() < 0.2 + k * 0.7) tropfen(g, hx, hy, 1, 20 + 50 * k, 3, 0.2); return; }
+    const k = cl((t - q.t1 + 0.12) / 0.2), ab = cl((t - q.t2 + 0.15) / 0.4), zu = 1 - cl((t - q.t2) / 0.3), e = 1 - ab; if (ab >= 1 && zu <= 0) return;
+    if (zu > 0) { risse(c, hx, hy, s, 0.75 * zu + 0.1, 0.8 * zu); loch(c, hx, hy, s, 8.4 * zu, t); }
+    if (e > 0) {
+      const zx = q.x, zy = q.y - 4, mx = hx + (zx - hx) * 0.52, my = Math.min(hy, zy) - 13, L = hyp(zx - hx, zy - hy) + 12, N = li ? 14 : 34;
+      const P = u => { const v = 1 - u; return [v * v * hx + 2 * v * u * mx + u * u * zx, v * v * hy + 2 * v * u * my + u * u * zy]; }, T = u => { const x = (1 - u) * (mx - hx) + u * (zx - mx), y = (1 - u) * (my - hy) + u * (zy - my), l = hyp(x, y) || 1; return [x / l, y / l]; };
+      const dicke = u => (4.4 + 5.6 * Math.pow(u, 1.25)) * (0.75 + 0.25 * e) * Math.min(1, 0.35 + (k - u) * 6, ab ? 0.2 + (u - ab) * 5 : 1); // halbe Breite; Kopf und Ende laufen spitz zu
+      const unruhe = (u, d, m) => (1.1 + 2.6 * u) * m * (sin(u * L * 0.16 - t * 27 + d * 1.7) * 0.55 + sin(u * L * 0.37 - t * 41 + d * 4.1) * 0.45); // Rand wandert mit dem Wasser
+      const band = (von, bis, f, m = 1) => { c.beginPath(); for (const d of [von, bis]) for (let i = 0; i <= N; i++) { const u = ab + (k - ab) * (d === von ? i : N - i) / N, [x, y] = P(u), [a, b] = T(u), w = Math.max(0, dicke(u)) * d + unruhe(u, d, m) * Math.sign(d) * cl((u - ab) * 6); c.lineTo(x - b * w, y + a * w); } c.closePath(); c.fillStyle = f; c.fill(); };
+      const seite = zx >= hx ? -1 : 1, G = (...a) => lin(c, hx, hy, zx, zy, ...a); // Licht kommt von oben
+      if (k > ab) {
+        band(-1.28, 1.28, 'rgba(190,240,255,0.32)', 1.5); // Sprühnebel am Rand
+        band(-1, 1, G([0, 'rgba(22,104,192,0.94)'], [0.5, 'rgba(36,136,216,0.9)'], [1, 'rgba(110,204,244,0.82)']));
+        band(-0.42 * seite, 0.88 * seite, G([0, 'rgba(60,166,232,0.9)'], [0.6, 'rgba(104,204,246,0.9)'], [1, 'rgba(190,240,255,0.9)']), 0.7); band(0.12 * seite, 0.66 * seite, G([0, 'rgba(150,222,252,0.8)'], [0.6, 'rgba(178,236,255,0.85)'], [1, 'rgba(240,253,255,0.9)']), 0.9);
+        band(-0.86 * seite, -0.5 * seite, 'rgba(12,72,150,0.34)', 0.5);
+        // Strähnen: laufen im Wasser mit, vorn dick und hinten spitz
+        for (let i = 0, n = li ? 9 : 20; i < n; i++) { const r = t * (2.1 + h1(i, 61) * 1.1) + h1(i, 62), h = fr(r) * 1.2, o = (h1(i, fl(r)) - 0.5) * 1.5, l = 0.13 + h1(i, 63) * 0.17, hell = i % 4, D = []; for (let j = 0; j <= 6; j++) { const u = h - l * (1 - j / 6); if (u < ab || u > k) continue; const [x, y] = P(u), [a, b] = T(u), w = dicke(u) * o * 0.92 + unruhe(u, o, 0.4), z = sin((j + 0.4) / 6.8 * PI) * (0.35 + h1(i, 64) * 0.55) * (0.6 + u * 0.6); D.push([x - b * w, y + a * w, -b * z, a * z]); } if (D.length < 2) continue; c.beginPath(); for (const [x, y, a, b] of D) c.lineTo(x + a, y + b); for (const [x, y, a, b] of D.reverse()) c.lineTo(x - a, y - b); c.closePath(); c.fillStyle = hell ? 'rgba(255,255,255,0.88)' : 'rgba(20,92,176,0.45)'; c.fill(); }
+        // Schaum reißt an den Rändern ab und wird nach unten mehr
+        for (let i = 0, n = li ? 8 : 18; i < n; i++) { const r = t * (1.7 + h1(i, 71) * 0.7) + h1(i, 72), u = 0.12 + fr(r) * 0.92; if (u < ab || u > k) continue; const [x, y] = P(u), [a, b] = T(u), d = (h1(i, fl(r) + 5) < 0.5 ? -1 : 1) * (0.8 + u * 0.5 * h1(i, 73)), w = dicke(u) * d; flocke(c, x - b * w, y + a * w + u * u * 2, 1.3 + u * 2.7 * (0.5 + h1(i, 74)), 0.9 * cl(u * 3)); }
+      }
+      if (rnd() < 0.6) { const u = Math.max(ab, 0.3 + rnd() * 0.5); if (u < k) { const [x, y] = P(u); tropfen(g, x, y, 1, 34, 7, 0.1); } }
+      if (k >= 1) { // Aufprall: brodelnder Schaumberg, hochschlagende Zungen, Gischt
+        const m = cl((t - q.t1 - 0.05) / 0.25) * e;
+        for (let i = 0; i < (li ? 4 : 8); i++) { const p = fr(up(t) * 1.5 + i * 0.37), w = i * 2.4; mist(c, zx + cos(w) * (6 + p * 18), zy - 2 + sin(w) * (3 + p * 6) - p * 15, 9 + p * 9, 6 + p * 6, '#eafcff', 0.5 * (1 - p) * m); }
+        for (let i = 0, n = li ? 7 : 13; i < n; i++) { const r = t * (2.6 + h1(i, 81)) + h1(i, 82), p = fr(r), w = h1(i, fl(r) + 9) * TAU, x = zx + cos(w) * (5 + p * 15), y = zy + sin(w) * (3 + p * 8), h = sin(p * PI) * (6 + h1(i, 83) * 10) * m, z = 2.6 * (1 - p * 0.5), n2 = x + cos(w) * h * 0.55, o = y - h; if (h < 1.5) continue; c.beginPath(); c.moveTo(x - z, y + 1); c.quadraticCurveTo(x - z * 0.3, y - h * 0.5, n2 - z * 0.45, o); c.arc(n2, o, z * 0.45, PI, TAU); c.quadraticCurveTo(x + z * 0.7, y - h * 0.4, x + z, y + 1); c.closePath(); c.fillStyle = i % 3 ? 'rgba(224,248,255,0.85)' : 'rgba(112,204,244,0.8)'; c.fill(); if (i % 2) oval(c, n2 + cos(w) * 3, o - 3.4 - p * 3, 0.9, 1.2, '#f4fdff'); }
+        for (let i = 0, n = li ? 9 : 17; i < n; i++) { const r = t * (1.9 + h1(i, 91) * 0.9) + h1(i, 92), p = fr(r), w = i * 2.4 + fl(r), d = 2 + p * 15; flocke(c, zx + cos(w) * d, zy + 2 + sin(w) * d * 0.5 - sin(p * PI) * 5, (4.6 - p * 2.6) * (0.7 + h1(i, 93) * 0.6) * (0.4 + 0.6 * m), cl((1 - p) * 1.8) * 0.95 * m, i % 3 ? 0 : 1); }
+      }
+      if (k >= 1 && e > 0.3 && rnd() < 0.85) tropfen(g, zx, zy - 2, 2, 88, 7);
+    }
+    if (zu > 0 && e > 0) for (let i = 0; i < 6; i++) { const p = fr(up(t) * 2.2 + i / 6), w = i * 1.9 + fl(up(t) * 2.2 + i / 6); flocke(c, hx + cos(w) * (6 + p * 5) * s, hy + sin(w) * (6 + p * 5), 2.4 * (1 - p * 0.6), 0.85 * (1 - p)); }
   };
   K.OBER[ID] = (g, c, t, V) => {
     const E = g.sim.env, e = !g.opts.idle && E ? E.eig : null, li = g.lite, regen = E && E.wx && E.wx.k === 'rain' ? cl(Math.min((t - E.wx.t0) / 0.8, (E.wx.until - t) / 0.8)) : 0;
     W.malen(g, c, t); if (K.brkMalen) K.brkMalen(g, c, t);
     if (regen) for (let i = 0; i < 7; i++) mist(c, MX - 66 + i * 22 + sin(t * 0.7 + i * 2) * 5, MY - KH + 26 + abs(i - 3) * 8, 32, 13, i % 2 ? '#6c8cb8' : '#b4cce4', 0.85 * regen); // Regenwolken unter der Spitze
-    if (e && e.lecks) for (const q of e.lecks) leckMalen(g, c, q, t);
+    if (e && e.lecks) for (const q of e.lecks) leckMalen(g, c, q, t, li);
     if (g.rtr) for (const q of g.rtr) { const p = t - q.t0; if (p > q.d || p < 0) continue; const y = q.y + q.w * p + 190 * p * p; oval(c, q.x + q.u * p, y, q.r * 0.8, q.r * 1.15, p < q.d * 0.7 ? '#d4f6ff' : 'rgba(150,222,250,0.7)'); }
     huelle(c, t, li); stein(c, t, regen);
     if (g.rst && t - g.rst.t0 < 0.9) { const q = (t - g.rst.t0) / 0.9; for (const d of [0, 0.18]) { const u = ease(cl(q - d)); if (u > 0) ring(c, MX, MY - 42 * (1 - u), 10 + u * KX, (10 + u * KX) * F, A('#a8e4ff', Math.round((1 - q) * 18) / 20), 2); } }
