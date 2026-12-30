@@ -31,6 +31,7 @@ CL.startGeist(r, e({ team: [karte(0, 9, { item: 'lifeorb', moves: [null, { k: 'f
 assert.equal(CL.snatch(r, Object.values(cards), Math.random), null); assert(CL.geistBeute(r, Math.random)); let a = CL.afterWin(r, { ko: [] }, () => 0.99);
 assert.equal(r.stage, 41); assert.equal(r.geist, null); assert(r.gymNext); assert.equal(r.phase, 'event'); assert.equal(r.event.type, 'snatch'); assert(!r.boost); assert(r.gast['x-0']);
 assert.equal(CL.takeLegend(r), 'add'); let m = r.team.find(q => q.id === 'x-0'); assert.equal(m.level, 9); assert.equal(m.item, 'lifeorb'); assert.equal(m.moves.length, 2); assert.equal(r.atk['x-0'], 1); assert.equal(r.phase, 'fight');
+assert.equal(m.her, 'Mia', 'Herkunft ohne „Geist von“'); assert(!r.team[0].her);
 // Elite dieser Stufe kommt danach auch noch, und der Geist gibt kein Traineritem
 r = lauf({ elite: true }); CL.startGeist(r, e(), cards); CL.geistBeute(r, Math.random); CL.afterWin(r, { ko: [] }, () => 0.99); assert(r.elite && !r.boost);
 // Henri: Rechte Hand bleibt am Pokémon
