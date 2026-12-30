@@ -21,7 +21,7 @@ for (const id of GS) {
 }
 ok(B.rarMul(K('ex15-32', 'Rare')) === 1 && B.rarMul(K('ex16-103', 'Rare')) === 1, 'andere Karten der EX-Ära: kein Bonus');
 ok(B.rarMul(CL.TRAINERS.christoph.fixed.card) === 1.66, 'Christophs Flemmli ★: +66 %')
-// Delta-Species-Pokémon (v724): im Datensatz nur Common, Uncommon und Rare
+// Delta-Species-Pokémon (v730): im Datensatz nur Common, Uncommon und Rare
 const DELTA = { ex11: 35, ex12: 1, ex13: 49, ex14: 12, ex15: 77, np: 1, pop4: 3, pop5: 7 }; let dn = 0;
 for (const s in DELTA) { let k = 0; for (let i = 1; i < 120; i++) if (B.isDelta(s + '-' + i)) {
   const id = s + '-' + i, c = K(id, 'Common', { name: 'Test δ', en: 'Test δ', stars: 0 }), v = K('test-5', 'Rare', { name: 'Test', en: 'Test', stars: 0 }), a = kampf(c), b = kampf(v); k++; dn++;
