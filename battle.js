@@ -169,7 +169,7 @@
       { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 160, w: 13, delay: 1.3, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
     ],
     ice: [
-      { n: 'Eisspitzen', arch: 'trap', cdFix: 6.5, range: 85, r: 18.18, dur: 7, mult: 0.8667, slow: true, iceAfter: 1.5, from: 'proj' },
+      { n: 'Eisspitzen', arch: 'trap', cdFix: 6, range: 85, r: 18.18, dur: 7, mult: 1, slow: true, iceAfter: 1.5, from: 'proj' },
       { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, wardP: 0.2, spin: 0.9, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 2, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und abgewehrte Nahkämpfer frieren mit Chance wardP so lange ein; spin: Tempo beim Kreisen
       { n: 'Frostdornen', arch: 'trap', cdFix: 6, range: 95, r: 18.18, dur: 8, mult: 1, iceAfter: 2, from: 'proj' },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
@@ -221,7 +221,7 @@
       { n: 'Klingenwurf', cdFix: 1.8, arch: 'proj', range: 80, mult: 0.6, delay: 0.1, pspeed: 320, boost: 1 },
       { n: 'Magnetbombe', cdFix: 4, arch: 'aoe', range: 90, r: 20, sog: { r: 30, t: 0.5, v: 60 }, typeP: 0, delay: 0.6, mult: 1.1, knock: 16, from: 'proj', vis: 'boom' }, // sog: zieht erst t Sekunden lang alle im Radius r zur Mitte (v = Tempo), dann die Explosion
       { n: 'Stahlstrahl', cdFix: 5.5, arch: 'beam', range: 140, w: 14, delay: 0.5, mult: 1, shieldUp: 0.5, knock: 12, vis: 'beamHyper' }, // shieldUp: so viel mehr Schaden, wenn der Anwender beim Abfeuern einen Schild, Projektilschild oder Stahlpanzer hat
-      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.5, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 9.5 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 150 % Schaden, 9,5 s Abklingzeit; n = Schildplatten im Bild
+      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.5, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 8 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 150 % Schaden, 8 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
