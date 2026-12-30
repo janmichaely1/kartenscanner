@@ -7,6 +7,7 @@
   const LI = typeof module !== 'undefined' && module.exports ? require('./liga.js') : root.Liga; // Top 4 und Champions
   const LG = typeof module !== 'undefined' && module.exports ? require('./legende.js') : root.Legende; // LEGENDE-Karten aus zwei Hälften
   const EV = typeof module !== 'undefined' && module.exports ? require('./evo.js') : root.Evo; // echte Entwicklungsreihen
+  const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
@@ -83,7 +84,7 @@
     Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
     Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
-    Darkness: ['janina', 'Gift macht 100\u00a0% mehr Schaden.'],
+    Darkness: ['astor', 'Gift hält 1\u00a0s länger und verlangsamt.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
     Dragon: ['siegfried', 'Effekte halten bei Drachen-Pokémon nur halb so lang.'],
     Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
@@ -311,6 +312,7 @@
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
+      case 'astor': return { giftLang: 1 }; // Arenaleiter (Wunsch von Jan, 30.12.2026, vorher doppelter Giftschaden wie Janina)
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
@@ -344,11 +346,11 @@
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
       case 'narcisse': return { leech: 0.1 };
-      case 'melanie': return { focus: true, walkUp: 1.33 };
+      case 'melanie': return { trotz: 1.5 }; // Wunsch von Jan: Fähigkeit passend zum Charakter
       case 'poppy': return B.hasType(c, 'Metal') ? { parryP: 0.5 } : {};
       case 'levy': return B.hasType(c, 'Dragon') ? { cdTrain: 0.75, cdStart: true } : {};
       case 'tara': return { weaken: 2 };
-      case 'kahili': return { plainCd: 0.85, hpMul: 1.5, dmgMul: 1.25 };
+      case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};
@@ -762,9 +764,15 @@
       const item = pickItem(L, rnd); da.add(item); return { ...e, item };
     });
   }
+  // Ältere Sets (Jan, 30.12.2026): Dort gewinnt man gegen die Liga viel seltener. Darum haben ihre Pokémon weniger KP und Schaden, je nach Jahr der Sets. Steht absichtlich nicht im Spiel
+  // Jahr = mittleres Erscheinungsjahr der stärksten 30 % aller Karten der Sets, so zählt bei gemischten Sets, womit man wirklich kämpft. [bis Jahr, Arenaleiter, Top 4, Champion]
+  const LIGA_ALT = [[2012, 0.9, 0.8, 0.7], [2016, 1, 0.95, 0.9]];
+  function setJahr(ranked) { const J = ranked.slice(Math.floor(ranked.length * 0.7)).map(AL.jahr).filter(Boolean).sort((a, b) => a - b); return J[Math.floor(J.length / 2)] || AL.heute; }
+  function ligaMild(g, ranked) { const j = setJahr(ranked), r = LIGA_ALT.find(x => j <= x[0]); return r ? r[g.champ ? 3 : g.top ? 2 : 1] : 1; }
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    return g.team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    const f = ligaMild(g, ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    return g.team = f < 1 ? team.map(e => ({ ...e, hpMul: f, dmgMul: f })) : team;
   }
   function gymMons(run, ranked, rnd) {
     const g = run.gym;
@@ -1744,7 +1752,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
