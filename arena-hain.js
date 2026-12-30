@@ -57,7 +57,7 @@
     }
   });
   // Rütteln (app.js, clHainR): n = wievieltes Mal, i = Beere, die fällt
-  K.HAIN = { ruettel(g, n, i, ruhig) {
+  K.BEERENHAIN = { ruettel(g, n, i, ruhig) {
     if (!g || g.sim.arenaId !== ID) return; const h = HA(g), t = g.sim.t; h.t0 = t; h.z = n; h.ruhig = ruhig; if (i != null) h.fall.push({ i, t0: t + 0.12 });
     if (!ruhig) { g.shakeUntil = g.quakeUntil = t + 0.18 + n * 0.025; g.shakeAmp = 0.8 + n * 0.3; }
     const L = ['#8ed848', '#d8f27c', '#3aa838', '#a0d83e']; for (const [o, m, s] of [[VORN, 8 + n * 2, GR], [L1, 2 + n, GH], [R1, 2 + n, GH]]) for (let j = 0; j < m; j++) g.part(o.x + (Math.random() - 0.5) * 38 * s, o.y - (20 + Math.random() * 26) * s, (Math.random() - 0.5) * 26, 6 + Math.random() * 14, 0.9 + Math.random() * 0.7, L[j % 4], 2, 22);

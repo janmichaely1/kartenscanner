@@ -3486,7 +3486,7 @@ function clHainPop(r) {
 }
 function clHainR(r) {
   if (Date.now() < clHainBis) return; const q = CL.hainRuettel(r, Math.random); if (!q) return;
-  clHainBis = Date.now() + 420; ArenaHD.kit.HAIN?.ruettel(arena, q.z, q.i, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  clHainBis = Date.now() + 420; ArenaHD.kit.BEERENHAIN?.ruettel(arena, q.z, q.i, matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (q.i != null) clLog('🫐 Eine ' + CL.ITEMS[r.beg.beeren[q.i]].n + ' fällt vom Baum.', 'gain');
   save(); clRender();
 }
