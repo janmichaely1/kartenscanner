@@ -1147,12 +1147,19 @@
   // Schatten-Pokémon (Event ab Stufe 250, Jans Idee, 30.12.2026, Entwurf): Ein von Team Rocket verfluchtes Pokémon ist entkommen. Es kämpft als Elite (groß, mehr KP, 2 Attacken) mit zwei verfluchten Begleitern.
   // Wer gewinnt, bekommt es in normaler Größe, der Schatten bleibt (Feld schatten am Pokémon, Werte in battle.js). Der Kampf läuft über run.rocket: keine Stufe, kein Leben
   const SCHATTEN_N = 5, SCHATTEN_MIT = 2, SCHATTEN_HP = 4; // eigene Kämpfer, Begleiter, KP-Faktor des großen
+  // Werte (Jan, 30.12.2026): zwei zufällige steigen um bis zu 15 %, die zwei anderen sinken, je ein Paar um genau dieselbe Zahl. Plus = besser, bei der Abklingzeit also kürzer
+  const SCHATTEN_MAX = 15;
+  function schattenWerte(rnd) {
+    const K = ['kp', 'tempo', 'cd', 'dmg'], z = () => K.splice(Math.floor(rnd() * K.length), 1)[0], w = {};
+    for (let i = 0; i < 2; i++) { const n = 1 + Math.floor(rnd() * SCHATTEN_MAX); w[z()] = n; w[z()] = -n; }
+    return w;
+  }
   function schattenEvent(run, ranked, rnd) {
     const c = curve(run.stage), ids = teamIds(run), zwei = x => !isMew(x) && !B.isArceus(x), L = ranked.filter(x => !ids.has(x.id) && zwei(x));
     const [b] = pickIn(L, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE); if (!b) return null;
     const mv = animaticMove(b, rnd, run), moves = mv ? [null, mv] : [null];
-    const mit = pickIn(ranked.filter(x => x.id !== b.id), c.lo, c.hi, SCHATTEN_MIT, rnd, null, false, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl, schatten: true }));
-    return { boss: b.id, team: [{ id: b.id, level: eliteLevel(run), elite: true, schatten: true, hpMul: SCHATTEN_HP, moves }, ...giveStyles(run, ranked, mit, rnd)] };
+    const mit = pickIn(ranked.filter(x => x.id !== b.id), c.lo, c.hi, SCHATTEN_MIT, rnd, null, false, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl, schatten: schattenWerte(rnd) }));
+    return { boss: b.id, team: [{ id: b.id, level: eliteLevel(run), elite: true, schatten: schattenWerte(rnd), hpMul: SCHATTEN_HP, moves }, ...giveStyles(run, ranked, mit, rnd)] };
   }
   function fightSchatten(run) {
     const e = run.event; if (!e || e.type !== 'schatten' || !e.team || !e.team.length) return false;
@@ -1169,7 +1176,7 @@
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const sch = run.rocket.schatten, bs = sch && run.rocket.team[0], bsLv = sch && Math.round(eliteLevel(run) / ELITE_LV_MUL), loot = run.rocket.loot, zerr = won ? zerrOut(run) : null; run.rocket = null;
     if (sch) { // besiegt: Es kommt mit, so stark wie das höchste eigene Pokémon
-      if (won) run.snatch = { schatten: true, from: 'Team Rocket', leg: { id: sch, level: bsLv, shiny: false, moves: bs.moves, schatten: true } };
+      if (won) run.snatch = { schatten: true, from: 'Team Rocket', leg: { id: sch, level: bsLv, shiny: false, moves: bs.moves, schatten: bs.schatten } };
       run.phase = popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick'; return { won, levelUps, zerr, schatten: sch };
     }
     const lost = !won && loseLoot(run, loot);
@@ -1398,7 +1405,7 @@
     return Z.t > A.t;
   }
   // Rahmen und Bonus einer früheren Entwicklungsstufe: m.rv = { r: Seltenheit, s: Sterne, f: Ist das Bild der jetzigen Karte ein Full Art? }
-  const rarV = m => ({ ...(m && m.rv ? { rarEn: m.rv.r, stars: m.rv.s, fullArt: !!m.rv.f } : {}), ...(m && m.schatten ? { schatten: true } : {}) }); // schatten: Schatten-Pokémon, wirkt in battle.js und beim Kartenbild
+  const rarV = m => ({ ...(m && m.rv ? { rarEn: m.rv.r, stars: m.rv.s, fullArt: !!m.rv.f } : {}), ...(m && m.schatten ? { schatten: m.schatten } : {}) }); // schatten: Schatten-Pokémon, wirkt in battle.js und beim Kartenbild
   const mitRar = (c, m) => c && m && (m.rv || m.schatten) ? { ...c, ...rarV(m) } : c;
   // Karte eines Pokémon wechseln (Entwicklung oder seltenere Version). Eine wartende Attacke geht mit
   function neueKarte(run, m, id) { const alt = m.id; m.id = id; for (const q of run.learnQ || []) if (q.id === alt) q.id = id; return alt; } // zählt nicht als Entwicklung, das macht evoN
@@ -1849,7 +1856,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, SCHATTEN_FROM, SCHATTEN_N, schattenEvent, fightSchatten, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, SCHATTEN_FROM, SCHATTEN_N, SCHATTEN_MAX, schattenWerte, schattenEvent, fightSchatten, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
