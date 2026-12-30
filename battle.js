@@ -3137,7 +3137,7 @@
       this.neuAus = []; this.neuWege = []; this.maws = []; this.sprung = []; this.casts = []; this.charges = []; this.strikes = []; this.drops = []; this.clouds = []; this.felled = []; this.flocks = []; this.flames = []; this.banners = []; this.trails = new Map(); this.skies = []; this.darkUntil = 0; this.flashCol = '#fffbe0';
       this.decals = []; this.glows = []; this.sinks = []; this.execs = []; this.stopUntil = 0; this.shakeAmp = 2;
       this.cutins = []; this.cracks = []; this.stamps = []; this.focus = null; this.zoom = null; this.impF = null; this.slowUntil = 0; this.slowK = 1; this.lastIF = -1e9; this.lastUltHit = -1e9; this._bt = new Map(); // Wow-Ebene // Bodenspuren, Lichtschein, Treffer-Stopp, Wackelstärke
-      this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false;
+      this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false; if (sim.t < 0) this.shakeUntil = this.quakeUntil = this.flashUntil = this.darkUntil = sim.t; // Vorspiel (vomBaum): Die Uhr beginnt unter null
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
     img(f) { // Bilder gelten über den Kampf hinaus: Wer schon zu sehen war, ist im nächsten Kampf sofort da

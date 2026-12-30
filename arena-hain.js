@@ -62,7 +62,7 @@
     if (!ruhig) { g.shakeUntil = g.quakeUntil = t + 0.18 + n * 0.025; g.shakeAmp = 0.8 + n * 0.3; }
     const L = ['#8ed848', '#d8f27c', '#3aa838', '#a0d83e']; for (const [o, m, s] of [[VORN, 8 + n * 2, GR], [L1, 2 + n, GH], [R1, 2 + n, GH]]) for (let j = 0; j < m; j++) g.part(o.x + (Math.random() - 0.5) * 38 * s, o.y - (20 + Math.random() * 26) * s, (Math.random() - 0.5) * 26, 6 + Math.random() * 14, 0.9 + Math.random() * 0.7, L[j % 4], 2, 22);
   } };
-  const LIEG = i => [VORN.x + [-34, -26, -12, 14, 30, -44, -20, 4, 24, -2, 42, 36][i], VORN.y + [10, 18, 22, 24, 16, 2, 28, 30, 27, 14, 6, 22][i]];
+  const LIEG = i => [VORN.x + [-36, -16, 6, 26, 44, -50, -30, -4, 18, 34, 54, 12][i], VORN.y + [6, 14, 30, 18, 8, 16, 26, 20, 34, 28, 18, 12][i]];
   const schatten = a => spr('hbs' + a, 96, 50, 34, 18, c => M.baumS(c, a, 0.34));
   K.WARM[ID] = S => [[0, 1, 1.5], [1, 0, 1.25], [0, 0, 1.25]].flatMap(([a, f, s]) => Array.from({ length: BF }, (_, i) => () => modell('hbt' + a + f + i, S * s, k => M.baum(k, a, f, (i / (BF - 1) * 2 - 1) * BW, 0), true)));
   K.LI[ID] = [[112, 210, 90, '#fff6b8', 0.05]];
