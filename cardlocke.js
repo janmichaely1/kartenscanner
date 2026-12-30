@@ -28,7 +28,7 @@
     if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV = 7, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.13, EVENT_STEP = 0.11, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
@@ -810,7 +810,7 @@
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
       const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
-      return [{ id: e.id, level: eliteLevel(c.lvl), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
+      return [{ id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
     }
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
@@ -901,7 +901,7 @@
     run.arenaSince = since + 1; return null;
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // v579: 13 % plus 11 % pro Stufe ohne Event, ergibt 10 % mehr Events (Wunsch des Nutzers, simuliert; vorher 10 % plus 10 %); nach Event zurück auf 13 %
-  const eliteLevel = lvl => Math.round((lvl + ELITE_LV) * ELITE_LV_MUL); // Elite: +7 Level, dann nochmal 50 % mehr
+  const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,1 % plus 1,1 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 125 (simuliert, 100 bis 150)
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random);
@@ -1828,7 +1828,7 @@
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
-    BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
+    BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
     trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
