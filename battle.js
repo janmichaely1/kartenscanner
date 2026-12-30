@@ -495,6 +495,7 @@
 
   const CD_GRUND = 3.36; // Grund-Abklingzeit einer Attacke in Sekunden, wie im Spiel. Die +20 % vom 27.12.2026 stecken fest in allen Werten (cdFix, cdAdd, sunCd, cdGrow, hier), es gibt keinen Aufschlag mehr obendrauf
   const retreatCd = r => 1 + 0.05 * (Math.max(0, Math.min(4, r || 0)) - 2); // Rückzug 0 bis 4: −10, −5, 0, +5, +10 % (Wunsch des Nutzers, 27.12.2026; vorher −25 bis +25 %)
+  const walkSpeed = r => 26 * 2.4 / (CD_GRUND / 1.2 * retreatCd(r)); // Lauftempo hängt nur am Rückzug der Karte (Wunsch des Nutzers, 30.12.2026): 0 bis 4 ergibt etwa 24,8, 23,5, 22,3, 21,2 und 20,3. Attacke, Typ und Abklingzeit zählen nicht
   function cdFor(base, def, retreat) {
     if (def.cdAbs) return def.cdFix; // Urteilskraft: immer genau 15 s, egal welcher Rückzug
     if (def.cdFix) return def.cdFix * retreatCd(retreat); // v192: genannter Wert gilt bei Rückzug 2, mehr oder weniger Rückzug verschiebt ihn wie bei allen Attacken
@@ -1043,8 +1044,7 @@
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = this.trigOf(f.def, f.k);
-      const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || CD_GRUND) / 1.2 * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && (d.trAqua || d.trCd) ? cd / (d.trAqua || d.trCd) : cd));
-      f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); f.mspd *= f.cdTrain || 1; // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
+      f.mspd = walkSpeed(f.retreat);
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = this.trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd * 0.5 : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft startet mit halber Abklingzeit
       if (START_CD && !this.t) { // v566: zu Kampfbeginn wartet jede Attacke erst START_CD ihrer Abklingzeit; nicht Fallen und Blitzfäuste, nicht wer später dazukommt
