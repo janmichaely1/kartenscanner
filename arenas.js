@@ -247,13 +247,13 @@
     poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe'],
     cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
-    troy: ['MEGA-STEIN!', 'Alle 3 Sekunden schießen die leuchtenden Steine auf den vier Säulen je einen Lichtstrahl in die Mitte. Getroffene Pokémon von dir verlieren 3 % KP, Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden']
+    troy: ['MEGA-STEIN!', 'Die leuchtenden Steine auf den vier Säulen schießen bis zum Kampfende Lichtstrahlen in die Mitte. Deine Pokémon verlieren darin jede Sekunde 3 % KP, Troys Pokémon erleiden darin 15 % weniger Schaden']
   };
   const CHAMP_KO = 3; // Champion: so viele seiner Pokémon müssen besiegt sein, dann beginnt sein Effekt (Wunsch von Jan). Gegenstände gibt es dort keine
   const STERN_R = 22, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Feuerring: Radius d Sekunden nach dem Auslösen
-  // Mega-Stein (Wunsch von Jan): die leuchtenden Steine auf den vier Ecktürmen laden auf und schießen gleichzeitig je einen Strahl hinab in die Mitte. Linie wie im Bild, vom Stein bis zur Mitte. Schaden je Schuss, Schutz für Troys Pokémon
-  const STRAHL_VON = [[-24, 21], [240, 21], [-24, 311], [240, 311]], STRAHL_B = 9, STRAHL_KP = 0.03, STRAHL_SCHUTZ = 0.85, STRAHL_TAKT = 3, STRAHL_LADEN = 1, STRAHL_DAUER = 1.3;
-  const strahlPhase = (F, t) => { const e = Math.max(0, t - F.t0 - 0.4), u = e % STRAHL_TAKT, v = u - STRAHL_LADEN; return { nr: Math.floor(e / STRAHL_TAKT), laden: v < 0 ? u / STRAHL_LADEN : 0, weg: Math.max(0, Math.min(1, v / 0.18)), an: v >= 0 && v < STRAHL_DAUER ? Math.min(1, (STRAHL_DAUER - v) / 0.25) : 0, trifft: v >= 0.18 && v < STRAHL_DAUER - 0.1 }; };
+  // Mega-Stein (Wunsch von Jan): die leuchtenden Steine auf den vier Ecktürmen laden einmal auf, dann schießt jeder einen Strahl hinab in die Mitte, der bis zum Kampfende bleibt. Linie wie im Bild, vom Stein bis zur Mitte. Schaden je Sekunde im Strahl, Schutz für Troys Pokémon, solange sie darin stehen
+  const STRAHL_VON = [[-24, 21], [240, 21], [-24, 311], [240, 311]], STRAHL_B = 9, STRAHL_KP = 0.03, STRAHL_SCHUTZ = 0.85, STRAHL_LADEN = 1;
+  const strahlPhase = (F, t) => { const v = Math.max(0, t - F.t0 - 0.4) - STRAHL_LADEN; return { laden: v < 0 ? v / STRAHL_LADEN + 1 : 0, weg: Math.max(0, Math.min(1, v / 0.18)), an: v >= 0 ? 1 : 0, trifft: v >= 0.18 }; };
   const imStrahl = (x, y) => STRAHL_VON.some(([a, b]) => { const dx = 108 - a, dy = 212 - b, l = Math.hypot(dx, dy), u = ((x - a) * dx + (y - b) * dy) / l; return u > 0 && u < l + STRAHL_B && Math.abs((x - a) * dy - (y - b) * dx) / l < STRAHL_B; });
   const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15;
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
@@ -687,8 +687,8 @@
       else if (k === 'levy') { if (takt) { F.next = t + 2; const [x, y] = S.randomSpot(8); this.warn(x, y, KOMET_R, 1, 'komet', H => { for (const f of H) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); } }); } }
       else if (k === 'cynthia') { if (takt) { F.next = t + 2; for (let i = 0; i < 3; i++) this.later(t + i * 0.28, () => { const [x, y] = S.randomSpot(8); this.warn(x, y, STERN_R, 0.9, 'stern', H => { for (const f of H) if (f.team === 'p') this.hurt(f, 0.05, 'meteor'); else S.heal(f, Math.max(1, Math.round(f.maxHp * 0.05))); }); }); } }
       else if (k === 'delion') { const r = feuerR(t - F.t0); for (const f of L) { const d = ell(f.x, f.y, 108, 212); if (d < r - 6) continue; if (!luft(f) && !fest(f) && d > r + 4) this.shift(f, (108 - f.x) / d * 7 * dt, (212 - f.y) / d * 7 * dt); if (takt && !typ(f, 'fire') && !luft(f)) this.hurt(f, 0.03, 'lava'); } }
-      else if (k === 'troy') { const P = strahlPhase(F, t); if (P.trifft) for (const f of al) if (f.alive && f.strahlNr !== P.nr && imStrahl(f.x, f.y)) { // jeder Schuss zählt je Pokémon einmal
-        f.strahlNr = P.nr; this.ev('strahl', { x: f.x, y: f.y, p: f.team === 'p' }); if (f.team === 'p') this.hurt(f, STRAHL_KP, 'meteor'); else f.megaT = t + 2; } }
+      else if (k === 'troy') { if (strahlPhase(F, t).trifft) for (const f of al) if (f.alive && imStrahl(f.x, f.y)) { const p = f.team === 'p'; if (!p) f.megaT = t + 0.15; // Schutz nur im Strahl
+        if (f.strahlT > t) continue; f.strahlT = t + 1; this.ev('strahl', { x: f.x, y: f.y, p }); if (p) this.hurt(f, STRAHL_KP, 'meteor'); } }
       else if (k === 'ignaz') { if (takt) for (const f of L) if (!typ(f, 'fire') && !luft(f)) this.hurt(f, 0.01, 'lava'); }
       else if (k === 'poppy') { for (const f of al) if (f.alive && !luft(f) && !fest(f)) this.shift(f, bahn(f.y) * BAHN_V * dt, 0); }
       else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }
