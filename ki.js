@@ -131,6 +131,7 @@
     if (r.phase === 'boost' && r.boost) return booster(x);
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
+    if (r.auf && r.auf.a && r.wins - (r.auf.a.ab || 0) >= 30) return { sel: '[data-aufweg]', open: { k: 'auf' }, txt: 'Gibt den Auftrag ab', why: 'Er dauert schon über 30 Stufen.' };
     if (r.arenaChoice) {
       const q = await werte(x, r.arenaChoice.map(id => ({ own: own(r, P), arena: id }))), i = q.res[1] && q.res[1].w > q.res[0].w ? 1 : 0;
       return { sel: '[data-arena="' + r.arenaChoice[i] + '"]', txt: 'Geht zur Arena ' + B.ARENAS[r.arenaChoice[i]].n, why: vergleich(q, i, 1 - i) };

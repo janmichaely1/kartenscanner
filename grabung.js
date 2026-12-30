@@ -50,14 +50,14 @@
   }
   const korn = (x, y, s, q) => { const u = x / q, v = y / q, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b); return (hz(i, j, s) * (1 - f) + hz(i + 1, j, s) * f) * (1 - g) + (hz(i, j + 1, s) * (1 - f) + hz(i + 1, j + 1, s) * f) * g; };
   // Grundfarbe je Schicht: Lehm, dunkle Erde, Fels. t = Tiefe der Bruchflächen
-  const FELS = [null, { c: [150, 116, 82], g: 31, st: 0.62, t: 6.5 }, { c: [112, 88, 68], g: 34, st: 0.7, t: 8.5 }, { c: [110, 114, 120], g: 52, st: 0.85, t: 13 }];
+  const FELS = [null, { c: [176, 128, 80], g: 44, st: 0.62, t: 6.5 }, { c: [126, 88, 62], g: 48, st: 0.7, t: 8.5 }, { c: [112, 122, 138], g: 60, st: 0.85, t: 13 }];
   const FARBE = [null, ['#a37a52', '#6f5033', '#c99d6e'], ['#705844', '#46362a', '#98795c'], ['#68717c', '#3d434b', '#98a2af']];
   let stoff = null;
   function mach() { // einmal je Sitzung: Bruchflächen, Farben und Bruchränder aller Schichten
     const N = PX * PX, H = [], F = [], V = [];
     for (let s = 1; s <= 3; s++) { const q = FELS[s], a = flaechen(q.g, s * 50, q.st), b = flaechen(q.g * 0.34, s * 50 + 20, 1), r = flaechen(19, s * 50 + 30, 1), h = new Float32Array(N), f = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
       for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) { const n = y * PX + x, riss = a.k[n] < 0.055 && a.id[n] > (s === 1 ? 0.8 : 0.45) ? 1 - a.k[n] / 0.055 : 0, w = korn(x, y, s + 90, 60), z = korn(x, y, s + 91, 2.2);
-        h[n] = a.h[n] * q.t + b.h[n] * q.t * 0.34 - riss * 3.4 + z * 1.1; f[n] = (0.8 + a.id[n] * 0.24 + b.id[n] * 0.1 + (w - 0.5) * 0.34 + (z - 0.5) * 0.12) * (1 - riss * 0.5);
+        h[n] = a.h[n] * q.t + b.h[n] * q.t * 0.07 - riss * 2.6; f[n] = (0.86 + a.id[n] * 0.22 + (w - 0.5) * 0.12) * (1 - riss * 0.5);
         if (s === 1) f[n] *= 0.93 + 0.13 * Math.sin((y + (w - 0.5) * 60) * 0.16); // Schichtlinien im Lehm
         vx[n] = (r.id[n] - 0.5) * 17 + r.h[n] * 7 + (korn(x, y, s + 70, 38) - 0.5) * 16; vy[n] = (r.id[n] * 7 % 1 - 0.5) * 17 + r.h[n] * 7 + (korn(x, y, s + 71, 38) - 0.5) * 16; }
       H[s] = h; F[s] = f; V[s] = [vx, vy]; }
@@ -80,7 +80,7 @@
       let sch = 0; for (let k = 2; k <= 22; k += 4) { const X = x - a0 - k, Y = y - b0 - k; if (X < 0 || Y < 0) break; const d = ho[Y * w + X] - z - k * 0.62; if (d > sch) sch = d; } sch = Math.min(1, sch / 7); // Schlagschatten von oben links
       if (!t) { D[o + 3] = 40 + sch * 185; continue; }
       const l = x > a0 ? ho[i - 1] : z, r = x < a1 - 1 ? ho[i + 1] : z, u = y > b0 ? ho[i - w] : z, d = y < b1 - 1 ? ho[i + w] : z, nx = (l - r) * 0.5, ny = (u - d) * 0.5, q = 1 / Math.sqrt(nx * nx + ny * ny + 1), li = Math.max(0, (nx * -0.52 + ny * -0.6 + 0.61) * q), gl = Math.pow(Math.max(0, (nx * -0.3 + ny * -0.36 + 0.88) * q), 24);
-      const vx = x / PX - 0.5, vy = y / PX - 0.42, la = 1.17 - (vx * vx + vy * vy) * 1.15, v = F[t][y * PX + x] * (0.26 + li * 1.32) * (1 - sch * 0.62) * la, c = FELS[t].c, g = t === 3 ? gl * 34 * (1 - sch) : 0; // Lampenlicht in der Mitte
+      const vx = x / PX - 0.5, vy = y / PX - 0.42, la = 1.17 - (vx * vx + vy * vy) * 1.15, sl = li * 5 + 0.5, st = Math.floor(sl), lt = (st + Math.min(1, (sl - st) * 5) - 1) / 5, v = F[t][y * PX + x] * (0.36 + lt * 1.22) * (1 - sch * 0.55) * la, c = FELS[t].c, g = t === 3 ? gl * 14 * (1 - sch) : 0; // Lampenlicht in der Mitte
       D[o] = c[0] * v + g; D[o + 1] = c[1] * v * 0.985 + g; D[o + 2] = c[2] * v * 0.96 + g * 1.1; D[o + 3] = 255; }
     cv.getContext('2d').putImageData(B, x0, y0);
   }
