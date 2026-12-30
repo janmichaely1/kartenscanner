@@ -121,6 +121,7 @@
       if (!(r.auf.lohn.bon > 0)) return { sel: '#clAufOk', txt: 'Nimmt den Lohn für den Auftrag', why: '' };
       const t = (await sortiert(x, alle(r)))[0]; return { sel: '[data-aufb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Level', why: 'Der Auftrag ist geschafft, und es ist das stärkste Pokémon.' };
     }
+    if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
       const w = a => (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
       return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };

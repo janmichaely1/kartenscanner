@@ -1,9 +1,9 @@
-// Aufträge: 1 von 3 Aufgaben. Nach jeder geschafften Stufe kommen zu 5 % neue Aufträge, der alte ist dann weg (Wunsch des Nutzers). Regeln ohne DOM, in Node testbar. Prüfen: node tools/auftrag-pruefen.js
-// run.auf = { neu: neue Aufträge stehen an, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
+// Aufträge: 1 von 3 Aufgaben. Nach jeder geschafften Stufe kommen zu 5 % neue Aufträge, der alte ist dann weg. In den ersten 5 Stufen nach einem neuen Auftrag kommt sicher keiner (Wunsch des Nutzers). Regeln ohne DOM, in Node testbar. Prüfen: node tools/auftrag-pruefen.js
+// run.auf = { neu: neue Aufträge stehen an, ruhe: so viele geschaffte Stufen kommt noch keiner, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
 // Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), en: Energietyp als Lohn, lv: Level als Lohn }
 (function (root) {
   'use strict';
-  const CHANCE = 0.05, SCHNELL = 20;
+  const CHANCE = 0.05, RUHE = 5, SCHNELL = 20;
   // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
   // ziel(c): c.f = Gegner je Kampf im Vergleich zu 5, c.n = Pokémon dieses Typs im Team, c.st = Stufe. kampf(q, a): Fortschritt durch einen Kampf. Ziele gemessen, damit rund 6 von 10 gelingen
@@ -19,7 +19,7 @@
   };
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const dran = run => !!run && run.phase !== 'over' && !run.start && !!(run.team || []).length && !!run.auf && !!run.auf.neu && !run.auf.wahl && !run.auf.lohn; // der Lohn für den alten kommt zuerst
-  function stufe(run, rnd) { if (rnd() < CHANCE) (run.auf = run.auf || {}).neu = true; } // nach jeder geschafften Stufe
+  function stufe(run, rnd) { if (run.auf && run.auf.ruhe > 0) { run.auf.ruhe--; return; } if (rnd() < CHANCE) (run.auf = run.auf || {}).neu = true; } // nach jeder geschafften Stufe
   // Neues Angebot: immer mindestens eine Energie und einmal Level. o = { typen: [[Typen je Teammitglied]], energie(): passender Typ oder null, offen(Typ): Zweig braucht noch Energien, gegner: Gegner je Kampf }
   // Rückgabe: der alte Auftrag, wenn er nicht geschafft wurde
   function angebot(run, o, rnd) {
@@ -31,7 +31,7 @@
     nimm(T.length && rnd() < 0.7 ? 'typ' : en[0]); nimm(lv[0]); for (const k of mix([...en, ...lv], rnd)) if (L.length < 3) nimm(k);
     A.wahl = mix(L, rnd); return alt;
   }
-  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = A.wahl[i]; delete A.wahl; return A.a; }
+  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = A.wahl[i]; A.ruhe = RUHE; delete A.neu; delete A.wahl; return A.a; }
   // Nach jedem Kampf. q = { won, t: Sekunden, duell, mine: [{ id, k: Besiegte, ko, level, typen }] }. Rückgabe: { a, plus, fertig } oder null
   function kampf(run, q) {
     const A = run.auf, a = A && A.a; if (!a || !q.mine.length) return null;
@@ -63,6 +63,6 @@
     }
     g.putImageData(B, 0, 0);
   }
-  const api = { pergament, CHANCE, stufe, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
+  const api = { pergament, CHANCE, RUHE, stufe, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Auftrag = api;
 })(typeof self !== 'undefined' ? self : this);
