@@ -19,7 +19,7 @@
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.65, betaeubt: 1, schlaf: 2, slowFor: 3, delay: 0.35, vis: 'nPilz', cdFix: 5 },
     // Elektro
     donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 2.75, wetterT: 0.75, delay: 0.25, mult: 1.75, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 7.5 },
-    elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 55, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
+    elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.1, speed: 55, zug: 0.1, lade: 0.25, platz: 1, pr: 30, knock: 10, delay: 1, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 18 },
     seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 3, delay: 0.45, vis: 'nTausch', cdFix: 7 },
@@ -34,7 +34,7 @@
     klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, boost: true, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 6.5 },
     // Drache
     drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, brennP: 0.2, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
-    drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 45, w: 14, flug: 0.75, dur: 3, tick: 0.5, perTick: true, mult: 0.15, ueber: 0.4, typeP: 0, delay: 0.4, vis: 'nFlug', shake: 0.12, cdFix: 7.2 },
+    drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 55, w: 14, flug: 0.75, dur: 3, tick: 0.5, perTick: true, mult: 0.2, typeP: 0, delay: 0.4, vis: 'nFlug', shake: 0.12, cdFix: 7 },
     // Spezialattacke von Zygarde (Drachen- und Kampf-Karten), sonst kann sie niemand. nur: für diese Typen eingetragen
     sanktionskern: { k: 'dragon', n: 'Sanktionskern', nur: ['dragon', 'fighting'], ult: true, quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.5, wucht: 1, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.45, cdFix: 8 },
     // Farblos
@@ -84,6 +84,8 @@
       FIT.IDS[k].push(id); FIT.WORDS[k].push(P.wort || null);
       for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? T : gut.has(n) ? G : '-'; } }
     }
+    // Moruda gibt es nur als Pflanzen- und Psycho-Karte: Ankerschuss ist dort seine feste Attacke (onlyMove in battle.js)
+    for (const k of ['grass', 'psychic']) { FIT.IDS[k].push('ankerschuss'); FIT.WORDS[k].push(null); for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += n === 'dhelmise' ? '9' : '-'; } }
   }
   // „alolan vulpix“, „mr. mime“ usw. sind ein Name: immer den längsten nehmen, den es gibt
   function arten(s, D) { const w = s.split(' '), o = new Set(); for (let i = 0; i < w.length;) { let n = 1; for (let j = Math.min(3, w.length - i); j > 1; j--) if (D[w.slice(i, i + j).join(' ')]) { n = j; break; } o.add(w.slice(i, i + n).join(' ')); i += n; } return o; }
@@ -91,6 +93,8 @@
 
   // ---------- Texte ----------
   const folge = d => Array.from({ length: d.cnt3 }, (_, i) => Math.max(0.05, d.mult - d.abfall * i)); // Wasserdüse: jeder weitere Gegner bekommt weniger
+  // Elektroball: Rückzug 0 bis 4 ergibt Tempo +20, +10, 0, −10, −20 %, Größe −20 bis +20 % und Aufladen 0,5 bis 1,5 s. Die Werte in DEF gelten für Rückzug 2
+  function nachRueckzug(d, r) { r = Math.max(0, Math.min(4, r || 0)); const v = d.rz ?? 2, k = (x, y) => (1 + d.zug * x) / (1 + d.zug * y), g = k(r - 2, v - 2); return { ...d, rz: r, speed: d.speed * k(2 - r, 2 - v), r: d.r * g, pr: d.pr * g, gr: 1 + d.zug * (r - 2), delay: d.delay + d.lade * (r - v) }; }
   const takte = d => Math.max(1, Math.round(d.dur / d.tick)); // so viele Treffer in der ganzen Zeit
   function lang(d, pct, num) {
     const m = pct(d.mult), s = x => num(Math.round(x * 100) / 100) + ' s', uz = n => 'Bis zu ' + pct(n * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + n + ' Treffer mit je ' + m, o = [], F = (c, t) => { if (c) o.push(t); };
@@ -104,7 +108,7 @@
       case 'gigasauger': o.push('Ranke saugt sich ' + s(d.dur) + ' lang am Ziel fest', uz(takte(d)), 'Heilt dich um ' + pct(d.saug) + ' des Schadens', 'Reißt, wenn das Ziel zu weit wegkommt. Wird es besiegt, springt sie auf den nächsten Gegner über'); break;
       case 'pilzspore': o.push('Lässt ' + d.cnt3 + ' kleine Pilze um dich wachsen, sie bleiben ' + s(d.dur) + ' stehen. Jeder Einsatz bringt neue dazu', 'Ein Pilz platzt, wenn ein Gegner nahe kommt: ' + m + ' Schaden', 'Dazu ein zufälliger Effekt, an der Farbe zu erkennen: betäubt ' + s(d.betaeubt) + ' (gelb), schläfert ' + s(d.schlaf) + ' ein (lila), lähmt (orange) oder verlangsamt ' + s(d.slowFor) + ' (blau)'); break;
       case 'donner': o.push('Ein gewaltiger Blitz schlägt beim Ziel ein und trifft alle in großer Fläche', 'Lädt ' + s(d.chargeT + d.delay) + ' auf, bei Regen oder Gewitter nur ' + s(d.wetterT + d.delay), m + ' Schaden', 'Betäubt ' + s(d.stunFor), 'Lähmt'); break;
-      case 'elektroball': o.push('Große Blitzkugel schwebt langsam auf Gegner zu, auch über Hindernisse', 'Ihre Blitze treffen alle Gegner in der Nähe gleichzeitig. ' + uz(takte(d)), 'Am Ende platzt sie: ' + pct(d.platz) + ' Schaden für alle in der Nähe', 'Rückstoß'); break;
+      case 'elektroball': o.push('Große Blitzkugel schwebt langsam auf Gegner zu, auch über Hindernisse', d.rz == null ? 'Viel Rückzug macht sie größer, aber langsamer: 20 % kleiner und schneller bei 0, 20 % größer und langsamer bei 4. Lädt ' + s(d.delay - 2 * d.lade) + ' bis ' + s(d.delay + 2 * d.lade) + ' auf' : 'Lädt ' + s(d.delay) + ' auf' + (d.rz === 2 ? '' : '. Durch deinen Rückzug ' + pct(d.zug * Math.abs(d.rz - 2)) + (d.rz > 2 ? ' größer und langsamer' : ' kleiner und schneller')), 'Ihre Blitze treffen alle Gegner in der Nähe gleichzeitig. ' + uz(takte(d)), 'Am Ende platzt sie: ' + pct(d.platz) + ' Schaden für alle in der Nähe', 'Rückstoß'); break;
       case 'bizarroraum': o.push('Raum für ' + s(d.dur) + ', in dem die Zeit anders läuft', 'Gegner darin: Abklingzeiten laufen ' + pct(d.zeit) + ' langsamer', 'Eigene Pokémon darin (auch du): Abklingzeiten laufen ' + pct(d.zeit) + ' schneller', uz(takte(d))); break;
       case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
@@ -115,7 +119,7 @@
       case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab', 'Jeder getroffene Gegner: −' + s(d.cdJe) + ' Abklingzeit dieser Attacke, einmal je Einsatz', 'Danach Temposchub'); break;
       case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', pct(d.brennP) + ' Chance: verbrennt'); break;
       case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels, mit ' + pct(d.nach) + ' ihres Schadens', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
-      case 'drachenflug': o.push('Hebt ab und fliegt über das Ziel hinweg, unterwegs kann dich nichts wegstoßen', pct(d.ueber) + ' Schaden für alle unter dir, verbrennt immer', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d))); break;
+      case 'drachenflug': o.push('Hebt ab und fliegt über das Ziel hinweg, unterwegs kann dich nichts wegstoßen', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d)), 'Der brennende Boden verbrennt immer'); break;
       case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde getroffener Gegner und jede gegnerische Zone, Falle und Kugel, die das Z berührt'); break;
       case 'rueckenwind': o.push('Breite Windfront weht hinter dir los und durch die Arena', m + ' Schaden', 'Temposchub für alle eigenen Pokémon (auch du)', 'Eigene Pokémon, über die sie weht (auch du): −' + s(d.cdWeg) + ' Abklingzeit', 'Leichter Rückstoß'); break;
       case 'knuddler': o.push('Stürmt auf ein Ziel zu und rauft ' + s(d.dur) + ' lang mit ihm, dabei kann es nichts tun', 'Bis zu ' + pct(d.hits * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + d.min3 + ' bis ' + d.hits + ' Treffer mit je ' + m, pct(d.wirr) + ' Chance danach: verwirrt'); break;
@@ -146,7 +150,7 @@
       klikkdiskus: () => [d.cnt3 + ' Zahnräder, springen von Gegner zu Gegner', m + ' je Treffer', ['prallen bis zu ' + d.prall + '-mal ab', 'je Gegner −' + s(d.cdJe) + ' Abklingzeit', 'Temposchub']],
       drachenglut: () => ['alle im großen Kreis um dich', m, [pct(d.brennP) + ': verbrennt']],
       imitator: () => ['wie die nachgemachte Attacke', pct(d.nach) + ' der nachgemachten Attacke', ['setzt die letzte Attacke eines Gegners ein']],
-      drachenflug: () => ['alle auf der Flugbahn', pct(d.ueber) + ', dann ' + T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
+      drachenflug: () => ['alle auf der Flugbahn', T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
       sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde', 'löscht Zonen und Fallen']],
       rueckenwind: () => ['alle vor dir, breite Bahn', m, ['ganzes Team: Temposchub', 'Team in der Bahn: −' + s(d.cdWeg) + ' Abklingzeit']],
       knuddler: () => ['ein Ziel, ' + s(d.dur), m + ' je Treffer', ['Ziel kann nichts tun', pct(d.wirr) + ': verwirrt']],
@@ -228,10 +232,10 @@
         return !da;
       },
       elektroball(o, dt) { // schwebt zum nächsten Gegner und bleibt kurz vor ihm stehen, damit die Karte frei bleibt
-        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 25) / 12)); } else o.v = 0.4;
+        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 25 * (d.gr || 1)) / 12)); } else o.v = 0.4;
         const s = d.speed * o.v * Math.min(1, 0.3 + (t - o.t0) * 2) * dt / n; [o.x, o.y] = this.clampXY(o.x + o.ux * s, o.y + o.uy * s, 0.95);
         if (o.i < takte(d) && t >= o.next) { o.next += d.tick; o.i++; o.puls = t; o.B = []; for (const f of this.foesOf(o.a)) if (!f.sh && ell(f.x, f.y, o.x, o.y) <= d.r) { o.B.push({ f, x: f.x, y: f.y }); hit(this, o, f, d.mult, { tick: true, area: true }); } if (this.env) this.env.touch('electric', o.x, o.y, 12, o.a, d); }
-        if (t < o.t0 + d.dur) return; this.events.push({ e: 'strike', def: d, vis: 'nBallHit', k: 'electric', x: o.x, y: o.y, r: d.pr, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.pr, d.platz, d.knock, d); return true;
+        if (t < o.t0 + d.dur) return; this.events.push({ e: 'strike', def: d, vis: 'nBallHit', k: 'electric', x: o.x, y: o.y, r: d.pr, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.pr, d.platz, d.knock, { ...d, flat: true }); return true;
       },
       bizarroraum(o, dt) {
         const t = this.t, d = o.def, tick = t >= o.next; if (tick) { o.next += d.tick; if (this.env) this.env.touch('psychic', o.x, o.y, o.r * 0.7, o.a); }
@@ -286,8 +290,7 @@
         const X = o.x - o.x0, Y = (o.y - o.y0) / 0.75, L = X * X + Y * Y || 1, T = o.zu || u;
         for (const f of this.foesOf(a)) {
           if (f.sh) continue; const v = Math.max(0, Math.min(1, ((f.x - o.x0) * X + (f.y - o.y0) / 0.75 * Y) / L)), an = o.t0 + v * T; if (hyp(f.x - o.x0 - X * v, (f.y - o.y0) / 0.75 - Y * v) > d.w || t > an + d.dur) continue;
-          if (!o.zu && !o.hit.has(f)) { o.hit.add(f); if (hit(this, o, f, d.ueber, { fx: 0.4, area: true, small: false }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); }
-          const n = o.last.get(f) ?? Math.max(an + 0.25, t); if (t >= n) { hit(this, o, f, d.mult, { fx: 0, quiet: true, area: true, tick: true }); o.last.set(f, n + d.tick); } else if (!o.last.has(f)) o.last.set(f, n);
+          const n = o.last.get(f) ?? Math.max(an + 0.25, t); if (t >= n) { if (hit(this, o, f, d.mult, { fx: 0, quiet: true, area: true, tick: true }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); o.last.set(f, n + d.tick); } else if (!o.last.has(f)) o.last.set(f, n);
         }
         if (this.env && !(o.env > t)) { o.env = t + 0.25; const v = o.zu ? this.rnd() : 1; this.env.touch('dragon', o.x0 + X * v, o.y0 + Y * v * 0.75, 9, a, d); } return !!o.zu && u > o.zu + d.dur;
       },
@@ -333,7 +336,7 @@
         const t = this.t, H = this.foesOf(a).filter(f => ell(f.x, f.y, p.x, p.y) <= d.r).map(f => [f, f.hp + (f.barrier || 0)]); this.events.push({ e: 'strike', def: d, vis: 'nDonnerHit', k: 'electric', x: p.x, y: p.y, r: d.r, t, shake: d.shake, big: true });
         if (!this.area(a, p.x, p.y, d.r, d.mult, 0, d)) this.events.push({ e: 'miss', a, b, k: 'electric', x: p.x, y: p.y, t, quiet: true }); for (const [f, h] of H) if (f.alive && !this.magOn(f) && !this.spared(f) && f.hp + (f.barrier || 0) < h) { hold(f, t + fxDur(f, d.stunFor)); this.paralyze(f, undefined, a); } return null;
       },
-      elektroball(p, a, b, d) { const l = dist(b, a) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; return { x: a.x + ux * 14, y: a.y + uy * 14, ux, uy, v: 1, i: 0, B: [], r: 10, flug: true, next: this.t + 0.25, until: Infinity }; },
+      elektroball(p, a, b, d) { const l = dist(b, a) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; return { x: a.x + ux * 14, y: a.y + uy * 14, ux, uy, v: 1, i: 0, B: [], r: 10 * (d.gr || 1), flug: true, next: this.t + 0.25, until: Infinity }; },
       bizarroraum(p, a, b, d) { return { x: p.x, y: p.y, r: d.r, until: this.t + d.dur, next: this.t + 0.05 }; },
       seitenwechsel(p, a, b, d) { // wer nicht zu bewegen ist oder gerade springt, bleibt stehen: dann nur die Explosionen
         const t = this.t; if (!b.alive || b.sh) { this.events.push({ e: 'miss', a, b, k: 'psychic', x: p.x, y: p.y, t }); return null; }
@@ -364,7 +367,7 @@
       drachenflug(p, a, b, d) { // landet hinter dem Ziel; ist dort kein Platz, etwas weiter vorn
         const t = this.t, g = b.alive && !b.sh, zx = g ? b.x : p.x, zy = g ? b.y : p.y, l = hyp(zx - a.x, zy - a.y) || 1, ux = (zx - a.x) / l, uy = (zy - a.y) / l; let x = a.x, y = a.y; for (let q = d.weit; q > -l; q -= 9) { const [X, Y] = this.clampXY(a.x + ux * (l + q), a.y + uy * (l + q), 0.95); if (!this.env || this.env.free(X, Y)) { x = X; y = Y; break; } }
         a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x, y, until: t + d.flug, bolt: true }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.flug; a.busyUntil = t + d.flug + 0.1; a.cell = null; a.track = 0; a.retgt = 0;
-        return { x0: a.x, y0: a.y, x: a.x, y: a.y, hit: new Set(), last: new Map(), until: Infinity };
+        return { x0: a.x, y0: a.y, x: a.x, y: a.y, last: new Map(), until: Infinity };
       },
       sanktionskern(p, a, b, d) { const g = b.alive && !b.sh && hyp(b.x - p.x, b.y - p.y) < 40, x = g ? b.x : p.x, y = g ? b.y : p.y, E = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => this.clampXY(x + i * d.lx, y + j * d.ly * 0.75, 0.97)); return { P: [...E, [x, y]], x: E[0][0], y: E[0][1], r: d.r, hit: new Set(), attach: false, until: this.t + 3 * d.zug + d.ruhe + 0.2 }; },
       rueckenwind(p, a, b, d) { const t = this.t; for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) { f.st.boost = { from: boosted(f, t) ? f.st.boost.from : t, until: t + BOOST.dur }; this.events.push({ e: 'neuSchub', f, x: f.x, y: f.y, t }); } // alle Eigenen, egal wo sie stehen
@@ -440,13 +443,13 @@
       // Imitator: letzte Attacke des Ziels, sonst die eines anderen Gegners. Nicht: Schilde, Hilfen, lange Aufladungen, sehr lange Abklingzeiten
       neuCopy(a, b, d) {
         const t = this.t, geht = D => D && !D.metronome && D.neu !== 'imitator' && !D.ult && !D.blades && !D.aura && !D.wind && !D.hover && !D.charge && !D.fort && !D.allyHeal && !D.teamHeal && !['mirror', 'magsalve', 'hand', 'taunt', 'phantom', 'judgment', 'soulChain', 'blaze', 'volcano'].includes(D.arch) && !(D.arch === 'dream' && !D.neu) && cdFor(CD_GRUND, D, 2) <= d.cdMax;
-        const g = [b, ...near(this, a, a, Infinity, f => f === b)].find(f => geht(f.lastD)); if (!g) return false; const Q = g.lastD, trig = this.trigOf(Q, Q.k), l = dist(b, a) || 1;
+        const g = [b, ...near(this, a, a, Infinity, f => f === b)].find(f => geht(f.lastD)); if (!g) return false; const Q = g.lastD.zug ? nachRueckzug(g.lastD, a.retreat) : g.lastD, trig = this.trigOf(Q, Q.k), l = dist(b, a) || 1;
         const D = { ...Q, vt: d.vt, ringCut: d.ringCut, hand: d.hand, late: d.late, chargeT: 0, delay: Math.max(Q.delay || 0, Q.chargeT ? 0.55 : 0) || Q.delay, startN: 0, charges: 0, recoil: 0, nach: true };
         const s = Math.max(0, l - Math.max(16, trig * 0.85)); a.busyUntil = t + d.sprung + 0.05; if (s > 1) { a.holdUntil = 0; a.dash = { x: a.x + (b.x - a.x) / l * s, y: a.y + (b.y - a.y) / l * s, until: t + d.sprung }; }
         this.events.push({ e: 'neuKopie', f: a, von: g, n: D.n, k: D.k, x: a.x, y: a.y, t }); this.pending.push({ neuNach: { ...D, kopie: d.nach }, at: t + d.sprung, a, b, def: d, k: a.k }); return true;
       }
     });
   }
-  const api = { DEF, PASST, arten, looks, fit, lang, kurz, install, takte };
+  const api = { DEF, PASST, arten, looks, fit, nachRueckzug, lang, kurz, install, takte };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NeueAttacken = api;
 })(typeof self !== 'undefined' ? self : this);
