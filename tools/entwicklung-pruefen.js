@@ -63,4 +63,15 @@ const wert = (P, x) => { const f = B.makeFighter({ ...P[x.id], ...CL.rarV(x), le
   assert.equal(art('z-2').rv.r, 'Illustration rare', 'lila Rahmen und Bonus bleiben'); assert(!art('z-3').rv, 'ex zählt mit eigenen Werten');
   r.bank[0].noEvolve = true; assert.equal(von('q-2'), undefined);
 }
+{ // Vorstufen geben der eigenen Weiterentwicklung ein Level
+  const v = (a, b) => E.vorstufe(k('a', a), k('b', b)); for (const [a, b] of [['Oshawott', 'Dewott'], ['Oshawott', 'Samurott'], ['Dewott', 'Samurott ex'], ['Oshawott', 'Hisuian Samurott'], ['Pichu', 'Alolan Raichu'], ['Charmander', 'Charizard VMAX'], ['Galarian Zigzagoon', 'Obstagoon'], ['Alolan Geodude', 'Alolan Golem']]) assert(v(a, b), a + ' ist Vorstufe von ' + b);
+  for (const [a, b] of [['Samurott', 'Oshawott'], ['Dewott', 'Dewott'], ['Torchic', 'Samurott'], ['Zigzagoon', 'Obstagoon'], ['Geodude', 'Alolan Golem'], ['Vaporeon', 'Jolteon']]) assert(!v(a, b), a + ' darf nicht Vorstufe von ' + b + ' sein');
+  const P = pool(k('q-1', 'Oshawott'), k('q-2', 'Dewott'), k('q-3', 'Samurott'), k('w-1', 'Oshawott', { hp: 60 }), k('q-9', 'Pikachu'));
+  const nimm = (tm, neu, o = {}, o2 = {}) => { const r = Object.assign(run(...tm), o); r.offer = [{ id: neu, ...o2 }]; const alt = JSON.stringify(r), v = CL.previewPick(r, r.offer[0], P); assert.equal(JSON.stringify(r), alt, 'Vorschau ändert nichts'); return { v, e: CL.applyPick(r, r.offer[0], null, false, null, P), r }; };
+  for (const [hat, neu] of [['q-2', 'q-1'], ['q-3', 'q-1'], ['q-3', 'q-2']]) { const q = nimm([m('q-9'), m(hat, { item: 'claw' })], neu); assert.equal(q.e, 'levelup', neu); assert.deepEqual([q.r.team.length, q.r.team[1].id, q.r.team[1].level, q.r.team[1].item, q.r.team[0].level], [2, hat, 6, 'claw', 5]); assert.deepEqual(q.v.m, q.r.team[1]); assert(q.v.stufe && !q.v.evo); }
+  let q = nimm([m('q-2'), m('q-3', { level: 9 })], 'q-1'); assert.deepEqual(q.r.team.map(x => x.level), [5, 10], 'nur das mit dem höchsten Level');
+  q = nimm([m('q-1'), m('q-3', { level: 9 })], 'q-2'); assert.equal(q.e, 'evolve', 'Entwicklung geht vor'); q = nimm([m('q-1'), m('q-3', { level: 9 })], 'q-1'); assert.deepEqual(q.r.team.map(x => x.level), [6, 9], 'gleiche Karte geht vor');
+  q = nimm([m('q-9')], 'q-1', { bank: [m('q-3')] }); assert.equal(q.e, 'levelup', 'im Pokéball'); assert.equal(q.r.bank[0].level, 6); assert.equal(nimm([m('q-3')], 'w-1').e, 'add', 'anderes Set'); assert.equal(nimm([m('q-3')], 'q-1', { leg: {} }).e, 'add');
+  q = nimm(Array.from({ length: CL.MAX_TEAM }, (_, i) => m(i ? 'q-9' : 'q-3')), 'q-1'); assert.equal(q.e, 'levelup', 'volles Team');
+}
 console.log('Entwicklungen: alles in Ordnung');
