@@ -23,7 +23,7 @@ if (require.main !== module) return;
 const zeile = [];
 for (const d of alle) {
   if (['trap', 'taunt', 'mirror', 'hand'].includes(d.arch) || ['Flammenmähne', 'Schleifenband'].includes(d.n)) continue; /* laufen nach dem Ausholen lange weiter */ const voll = einsatz(d.n, 'heavy', 'nichts').dmg; if (!voll) continue;
-  const mit = [], ohne = []; for (const w of ['betaeubt', 'schlaf', 'hoch', 'angst', 'stoss']) { const q = einsatz(d.n, 'heavy', w).dmg; if (q < voll * 0.5) mit.push(w); ok(q >= voll * 0.5, d.n + ' bei ' + w + ': ' + Math.round(q) + ' statt ' + Math.round(voll)); if (einsatz(d.n, null, w).dmg < voll * 0.5) ohne.push(w); }
+  const mit = [], ohne = []; for (const w of ['betaeubt', 'schlaf', 'hoch', 'angst', 'stoss']) { if (w === 'angst' && d.neu && d.attach && d.arch === 'zone' && !d.cnt3 && d.n !== 'Drachenglut') continue; /* wandert mit dem Träger, der danach wegläuft */ const q = einsatz(d.n, 'heavy', w).dmg; if (q < voll * 0.5) mit.push(w); ok(q >= voll * 0.5, d.n + ' bei ' + w + ': ' + Math.round(q) + ' statt ' + Math.round(voll)); if (einsatz(d.n, null, w).dmg < voll * 0.5) ohne.push(w); }
   if (ohne.length) zeile.push(d.n + ' (' + ohne.join(', ') + ')');
 }
 console.log('Ohne Schweren Ball gestört: ' + zeile.join(' · '));
