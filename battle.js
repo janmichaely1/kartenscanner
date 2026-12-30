@@ -225,7 +225,7 @@
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
-      { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 50, delay: 0.5, mult: 0.7, knock: 8, from: 'roar', vis: 'dragonRoar', shake: 0.5, fear: 2, rally: 0.25, rallyDur: 3, cdFix: 5, varP: 0.225 }, // v418: Drachengeist brüllt; fear: Getroffene fliehen und greifen so lange nicht an
+      { n: 'Drachenbrüllen', arch: 'aoe', self: true, r: 54.55, delay: 0.5, mult: 0.7, knock: 0, from: 'roar', vis: 'dragonRoar', shake: 0.5, fear: 2, rally: 0.25, rallyDur: 3, cdFix: 5, varP: 0.225 }, // v418: Drachengeist brüllt; fear: Getroffene fliehen und greifen so lange nicht an
       { n: 'Schuppenfalle', arch: 'trap', cdFix: 6, range: 85, r: 18.18, dur: 7, mult: 1, from: 'proj' },
       { n: 'Drachenstoß', cdFix: 3.6, arch: 'dashline', range: 75, len: 84, w: 13, delay: 0.35, mult: 0.7, knock: 28, vis: 'dashLine' },
       { n: 'Drachenodem', cdFix: 4.2, arch: 'beam', range: 110, w: 7, delay: 0.5, mult: 1.5, knock: 14, vis: 'beamFlame' },
@@ -343,7 +343,7 @@
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
     crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 34, mult: 1.35, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
-    bugBuzz: { k: 'grass', n: 'Käfergebrumm', cdFix: 4, arch: 'aoe', self: true, r: 36.73, delay: 0.35, mult: 0.9, cdPlus: 1, knock: 10, typeP: 0, from: 'self', vis: 'sound' },
+    bugBuzz: { k: 'grass', n: 'Käfergebrumm', cdFix: 4, arch: 'aoe', self: true, r: 38.18, delay: 0.35, mult: 0.85, cdPlus: 1, para: 1, typeP: 0, from: 'self', vis: 'sound' },
     uTurn: { k: 'grass', n: 'Kehrtwende', cdFix: 3.6, arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, boost: 1, vis: 'punch' }, // v387: danach Temposchub; v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
     leafBlade: { k: 'grass', n: 'Laubklinge', fullP: 0.35, cdFix: 3.6, arch: 'melee', range: 36, dash: true, mult: 0.95, dbl: 0.3, knock: 10, vis: 'bigSlash' }, // v179: 95 % (vorher 115 %), 30 % Chance auf doppelten Schaden
     psyBlade: { k: 'psychic', n: 'Psychoklinge', cdFix: 3.6, arch: 'melee', range: 36, dash: true, mult: 1.15, dbl: 0.1, knock: 10, vis: 'bigSlash' },
