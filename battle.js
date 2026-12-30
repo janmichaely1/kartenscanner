@@ -495,7 +495,7 @@
 
   const CD_GRUND = 3.36; // Grund-Abklingzeit einer Attacke in Sekunden, wie im Spiel. Die +20 % vom 27.12.2026 stecken fest in allen Werten (cdFix, cdAdd, sunCd, cdGrow, hier), es gibt keinen Aufschlag mehr obendrauf
   const retreatCd = r => 1 + 0.05 * (Math.max(0, Math.min(4, r || 0)) - 2); // Rückzug 0 bis 4: −10, −5, 0, +5, +10 % (Wunsch des Nutzers, 27.12.2026; vorher −25 bis +25 %)
-  const walkSpeed = r => 26 * 2.4 / (CD_GRUND / 1.2 * retreatCd(r)); // Lauftempo hängt nur am Rückzug der Karte (Wunsch des Nutzers, 30.12.2026): 0 bis 4 ergibt etwa 24,8, 23,5, 22,3, 21,2 und 20,3. Attacke, Typ und Abklingzeit zählen nicht
+  const walkSpeed = r => 25 - Math.max(0, Math.min(4, r || 0)); // Lauftempo hängt nur am Rückzug der Karte: 0 bis 4 ergibt 25, 24, 23, 22, 21 (Wunsch des Nutzers, 30.12.2026). Attacke, Typ und Abklingzeit zählen nicht
   function cdFor(base, def, retreat) {
     if (def.cdAbs) return def.cdFix; // Urteilskraft: immer genau 15 s, egal welcher Rückzug
     if (def.cdFix) return def.cdFix * retreatCd(retreat); // v192: genannter Wert gilt bei Rückzug 2, mehr oder weniger Rückzug verschiebt ihn wie bei allen Attacken
