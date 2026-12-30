@@ -71,13 +71,15 @@
     knuddler: { top: 'igglybuff jigglypuff wigglytuff cleffa clefairy clefable snubbull granbull cutiefly ribombee swirlix slurpuff fidough dachsbun mimikyu marill azumarill', gut: 'togepi togetic togekiss sylveon milcery alcremie spritzee aromatisse dedenne impidimp morgrem grimmsnarl cottonee whimsicott mr. mime tinkatink tinkatuff tinkaton', wort: /play rough|knuddler|hug|umarm|pound|slap|cuddle|rough|charm|double/ },
     regenbogen: { top: 'xerneas diancie carbink ralts kirlia gardevoir flabébé floette florges tapu lele tapu fini tapu bulu tapu koko magearna zacian comfey togekiss enamorus', gut: 'sylveon clefable clefairy togetic primarina alolan ninetales alcremie iron valiant aromatisse hatterene ribombee whimsicott', wort: /rainbow|regenbogen|prism|dazzling|zauberschein|gleam|light|licht|moonblast|shine/ }
   };
+  // Noten für top und gut (sonst 8 und 5). So bekommt jede neue Attacke etwa gleich viele Karten, und die alten Attacken bleiben den meisten Pokémon erhalten
+  const NOTE = { schaufler: '53', schicksalsband: '64', blasenkaefig: '53', wasserduese: '53', bizarroraum: '63', imitator: '64', lawinenkugel: '53', gigasauger: '74', auroraschleier: '74', ankerschuss: '97', rueckenwind: '95', irrlichter: '96', knuddler: '96', drachentanz: '96' };
   // Trägt die neuen Attacken in die Passtabelle ein (fit.js bleibt unverändert, es wird aus Daten erzeugt)
   function fit(FIT) {
     if (FIT.neu) return; FIT.neu = true;
     for (const id in DEF) {
-      const k = DEF[id].k, P = PASST[id], top = arten(P.top, FIT.DATA), gut = arten(P.gut, FIT.DATA);
+      const k = DEF[id].k, P = PASST[id], [T, G] = NOTE[id] || '85', top = arten(P.top, FIT.DATA), gut = arten(P.gut, FIT.DATA);
       FIT.IDS[k].push(id); FIT.WORDS[k].push(P.wort || null);
-      for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? '9' : gut.has(n) ? '7' : '-'; }
+      for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? T : gut.has(n) ? G : '-'; }
     }
   }
   // „alolan vulpix“, „mr. mime“ usw. sind ein Name: immer den längsten nehmen, den es gibt
