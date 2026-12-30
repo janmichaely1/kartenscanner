@@ -3510,7 +3510,6 @@ function clWegNass(s, r) {
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = ''; clFightMap = new Map(); if (arena) arena.stop();
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: 'weg', off: [], wx: null, wxQuiet: true }); for (const f of sim.slots) if (f) f.noDrop = true;
   Battle.giessen(sim, {
-    schreck: E => { if (arena?.sim === sim && E[1]) arena.stamps.push({ s: 'IIIH! NASS!', x: E[1].x, y: E[1].y - 44, t0: arena.now, c: '#7fd4ff' }); },
     fertig: () => { if (cur !== s || clActiveFor !== s || arena?.sim !== sim) return; clFightOn = false; CL.wegNass(r, Math.random);
       clMsg = { cls: 'win', html: '💧 ' + esc(w.f.name) + ' gießt die Bäume mit ' + esc(w.z.def.n) + '. Sie bekommen Beine und rennen davon. Das waren Mogelbäume!' }; clBanner('Der Weg ist frei', 'Die Bäume sind weggerannt', 'win'); save(); clRender(); }
   });
