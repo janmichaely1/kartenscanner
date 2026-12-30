@@ -3141,7 +3141,7 @@ const clEiDa = voll => voll ? 'Dein Pokéball ist voll. Du wählst danach, wer P
 const clShSlot = () => '<h3>Symbole</h3><p class="muted slHint">3 gleiche in der mittleren Reihe gewinnen. Alles außer Boostern, Energie, Skills, dem Ei und dem Level für neue Karten wirkt auf die Karte im Automaten.</p><ul class="slInf">' + CL.SLOT.map(k => '<li><span>' + ClArt.slotSym(k, 'claw', cur?.cardlocke?.event?.en) + '</span><div><b>' + SLOT_TXT[k][0] + '</b>' + SLOT_TXT[k][1] + '</div></li>').join('') + '</ul><div class="clBtns"><button data-shx="1">Zurück</button></div>';
 const clNeuLv = r => 'Alle neuen Karten kommen ab jetzt mit ' + CL.neuPlus(r) + ' Level mehr.';
 const SLOT_REST = [['item', 'up2', 'pack'], ['dmg', 'gold', 'tm'], ['swap', 'hp', 'rip']]; // so steht der Automat vor dem ersten Zug
-let clSlotBis = 0; // bis dahin laufen Walzen und Effekt, der Hebel ist gesperrt
+let clSlotBis = 0, clSlotLauf = null; // bis dahin laufen Walzen und Effekt, der Hebel ist gesperrt. clSlotLauf = {sp: Drehung, html}: Wird mittendrin neu gezeichnet (Karten nachgeladen …), bleibt genau dieses Bild stehen und die Walzen laufen weiter
 function clSlotMachine(s, r, P, e, now) {
   const sp = e.spin, g = sp?.g || e.g || SLOT_REST, item = sp?.item || 'claw', rnd = () => CL.SLOT[Math.floor(Math.random() * CL.SLOT.length)], hot = now && g[0][1] === g[1][1], D = [1.5, 2.1, hot ? 4 : 2.7];
   const en = sp?.en || CL.evEnergy(r, Math.random), cell = k => '<span>' + ClArt.slotSym(k, item, en) + '</span>'; // Energietyp steht vor dem ersten Dreh fest
@@ -3198,7 +3198,7 @@ function clJackpot(s, r, P, e, pic) {
 }
 $('clJp').onclick = () => { if (Date.now() < clSlotBis - Jackpot.ms + 900) return; Jackpot.stop(); }; // Tippen überspringt, aber nicht versehentlich sofort
 // „Glücksspielsucht“: ein Pokémon für Spins abgeben. clSucht = {e: Event, id: gewähltes Pokémon oder null}
-let clSucht = null, clSuchtAb = 0, clSuchtE = ''; // clSuchtAb: ab dann ist das Fenster zu sehen, vorher liest man noch das Ergebnis
+let clSucht = null, clSuchtAb = 0, clSuchtE = null, clSuchtN = ''; // clSuchtAb: ab dann ist das Fenster zu sehen, vorher liest man noch das Ergebnis. Gilt für diesen Automaten (clSuchtE) und diese Drehung (clSuchtN)
 const clSpins = n => n + (n === 1 ? ' Spin' : ' Spins');
 // Nach dem letzten Spin ploppt das Angebot auf. Gab es gerade Energie oder Skills, erst nach „Weiter“ (event.auf), damit man sie noch ansehen kann
 const clSuchtPop = (r, P) => { const T = [...r.team, ...(r.bank || [])].filter(m => P[m.id]).slice(0, 3), t = Math.max(0, clSuchtAb - Date.now());
@@ -3214,6 +3214,7 @@ function clSuchtScene(s, r, P) {
 }
 function clSlotScene(s, r, P, e) {
   if (clSucht?.e === e && !KI.an && CL.suchtOk(r)) return clSuchtScene(s, r, P);
+  if (e.spin && clSlotLauf?.sp === e.spin && Date.now() < clSlotBis) return clSlotLauf.html;
   const N = CL.slotN(r), left = N - (e.n || 0), idx = e.card ? CL.idxOf(r, e.card) : null; if (e.card && idx == null) { e.card = null; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2, sp = e.spin, now = !!sp && !e.spinShown && !still, info = '<button id="clSlotInfo">Symbole</button>', quit = '<button id="clNo">Aufhören</button>';
   const lamps = '<span class="slLamps" role="img" aria-label="Noch ' + left + ' von ' + N + ' Drehungen">' + Array.from({ length: N > 10 ? Math.min(10, left) : N }, (_, i) => '<i class="' + (i < left ? 'an' : '') + '"></i>').join('') + (left > 10 ? '<em>+' + (left - 10) + '</em>' : '') + '</span>', plus = e.plus && ['+' + clSpins(e.plus.n) + '!', esc(P[e.plus.id]?.name || '') + ' ist weg.'];
@@ -3242,8 +3243,9 @@ function clSlotScene(s, r, P, e) {
     : e.card ? '<button class="pri" data-lever="1">Hebel ziehen</button>' + clEvBtns('<button id="clSlotCard">Andere Karte</button>', info, quit)
     : '<button class="pri" id="clSlotCard">Andere Karte einstecken</button>' + clEvBtns(info, quit);
   const auto = w !== 'energy' && w !== 'tree', zeig = CL.suchtOk(r) && !KI.an && !win && (e.auf || auto); // win: erst der Auftritt, danach wird neu gezeichnet
-  if (zeig && clSuchtE !== e.n + ':' + N) { clSuchtE = e.n + ':' + N; clSuchtAb = e.auf ? 0 : Date.now() + (now ? M.D * 1000 + 1300 : sp ? 1300 : 300); }
-  return clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"').replace(/<\/div>$/, () => (zeig ? clSuchtPop(r, P) : '') + '</div>'); // neben .evBody, sonst liegt der Automat davor
+  if (zeig && (clSuchtE !== e || clSuchtN !== e.n + ':' + N)) { clSuchtE = e; clSuchtN = e.n + ':' + N; clSuchtAb = e.auf ? 0 : Date.now() + (now ? M.D * 1000 + 1300 : sp ? 1300 : 300); }
+  const html = clEvScene('slot', '#ff4f9a', hero, 'Glücksautomat', '', '', '<div class="slBtn' + (now ? ' late' : '') + '" style="--D:' + (M.D + (win ? 60 : 0.3)) + 's">' + body + '</div>').replace('class="evx"', 'class="evx slx"').replace(/<\/div>$/, () => (zeig ? clSuchtPop(r, P) : '') + '</div>'); // neben .evBody, sonst liegt der Automat davor
+  clSlotLauf = now ? { sp, html } : null; return html;
 }
 // Glücksrad (v456): Karte wählen, sie kommt in die Nabe, dann drehen (Knopf oder Wisch). Zeichnung, Winkel und Bewegung: rad.js
 const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
