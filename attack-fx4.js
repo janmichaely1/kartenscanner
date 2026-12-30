@@ -24,9 +24,30 @@
 
   const N = F.neu = {}, S = {}, D = {}, Z = {}; // N: laufende Attacken, S: Einschläge, D: ihre Dauer, Z: Ausholen
   // ======== Feuer ========
+  // Feuerwand im Stil des Feuerwirbels: Glutkreise am Boden, dahinter hohe Flammen, davor fließen Feuerbänder übereinander die Wand entlang, viele Funken. steil: 1 = die Wand läuft im Bild von oben nach unten
+  function wand(A, o, t, f, under, fe, B, e, steil, karten) {
+    const g = A.ctx, u = t - o.t0, P = C('fire'), lite = F.lite, len = hyp(...[0, 1].map(i => B(1)[i] - B(-1)[i])), H0 = 66;
+    // so hoch steht die Wand an der Stelle q: schießt von der Mitte nach außen hoch, schwingt kurz über, danach läuft eine Welle hindurch; die Enden sind niedriger
+    const hoch = q => { const z = u - Math.abs(q) * 0.24; if (z <= 0) return 0; return ease(cl(z / 0.18)) * (1 + 0.35 * cl(1 - Math.abs(z - 0.2) / 0.2)) * (1 - (0.34 - 0.14 * steil) * q * q * q * q) * (0.9 + 0.1 * sin(q * 5 - t * 6)) * (0.25 + 0.75 * f); };
+    if (under) {
+      for (let i = 0; i <= 4; i++) { const q = (i / 2 - 1) * e, [x, y] = B(q); shade(g, x, y, 24, '#2a0608', 0.5 * f, 13); glow(g, x, y - 20 * f, 40, P[2], 0.42 * f, 38); }
+      for (let i = 0; i < 4; i++) { const [x, y] = B((i / 1.5 - 1) * 0.86 * e); fe.floor(g, x, y, 25 * e, 0.95 * f, t * (i % 2 ? -2.6 : 2.6) + i * 2); }
+      const n = max(5, Math.round(len / (lite ? 15 : 10))), L = []; for (let r = 0; r < (lite ? 1 : 2); r++) for (let i = 0; i < n; i++) { const q = ((i + (r ? 0.5 : 0) + 0.5) / n * 2 - 1) * 0.97; if (Math.abs(q) > 1) continue; L.push([q, i, r]); }
+      L.map(([q, i, r]) => [...B(q), q, i, r]).sort((a, b) => a[1] - b[1] || a[4] - b[4]).forEach(([x, y, q, i, r]) => { const k = hoch(q), h = H0 * (r ? 0.86 : 1.12) * k * (0.78 + 0.4 * h1(i, 5 + r)); if (h < 3) return; const s = (i & 1 ? 1 : -1) * 6 * steil * (r ? 1 : 0.4); fe.flame(g, x + s, y + (r ? 2 : -2), h, 5.4 + 2.4 * steil, sin(t * 4.1 + q * 4 + r) * 5, i * 1.37 + r * 4.6); });
+      const m = lite ? 3 : 5, N = 14; for (let k = 0; k < m; k++) { // Feuerbänder: unten heiß und breit, oben dunkler und zerfasert
+        const v = (k + 0.35) / m, T = Array.from({ length: N + 1 }, (_, j) => { const q = (j / N * 2 - 1) * min(1, e * 1.02), [x, y] = B(q); return [x + sin(t * 3.4 + k * 2 + j * 0.8) * 2.2 * steil * (1 + v), y - H0 * 0.62 * v * hoch(q) + sin(q * 6 + k * 1.9 - t * 5) * 2.6 * (1 - steil) - 1]; });
+        al(g, (0.95 - 0.3 * v) * f, () => fe.band(g, k & 1 ? T.reverse() : T, w => (5.6 - 2.2 * v + 1.6 * steil) * Math.pow(sin(cl(w, 0.03, 0.97) * PI), 0.35), () => 0.05 + 0.62 * v, 0.7 + 0.25 * k, k * 1.7)); }
+    } else {
+      const n = max(5, Math.round(len / (lite ? 13 : 9))); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * 2 - 1, [x, y] = B(q), c = karten.find(c => x > c.bx - 3 && x < c.bx + c.bw + 3 && y + 3 > c.by && y + 3 < c.by + c.bh + 16); // vor einer Karte nur kleine Flammen an ihrem Fuß, das Bild bleibt frei
+        if (c ? y + 3 < c.by + c.bh - 3 : steil > 0.7) continue; const h = (c ? 10 : 22) * hoch(q) * (0.75 + 0.5 * h1(i, 9)); if (h > 2) fe.flame(g, x + (h1(i, 4) - 0.5) * 5, y + 4, h, 3.4, sin(t * 5 + i) * 2.5, i * 2.1 + 0.6); }
+      for (let i = 0; i < (lite ? 2 : 4); i++) { const z = u * 0.85 + i * 0.27, k = fl(z), [x, y] = B((h1(i, k) * 2 - 1) * 0.9 * e); al(g, f, () => fe.sparks(g, x, y - 30, 26, fr(z), 6, i * 3 + k, 1.7)); }
+      if (f > 0.3) for (let i = 0; i < 2; i++) if (rnd() < 0.6) { const [x, y] = B((rnd() * 2 - 1) * e); A.part(x, y - 20 - rnd() * 40, (rnd() - 0.5) * 18, -40 - rnd() * 45, 0.75, wahl([P[3], P[4], P[5]]), 1, -18); }
+    }
+  }
   // Feuerwand: Glutspalt im Boden, dahinter eine hohe Reihe Flammen, davor eine kleine. Sie schießt von der Mitte nach außen hoch, eine Welle läuft hindurch
   N.flammenwand = (A, o, t, f, under) => {
     const g = A.ctx, u = t - o.t0, fe = FE(), P = C('fire'), vx = o.vx, vy = o.vy * 0.75, len = hyp(vx, vy) * o.L * 2, n = max(7, Math.round(len / (F.lite ? 11 : 7.5 + 3 * Math.abs(vy) / (Math.abs(vx) + Math.abs(vy) || 1)))), e = auf(u, 0.3), B = q => [o.x + vx * o.L * q, o.y + vy * o.L * q], nx = -vy, ny = vx, steil = Math.abs(vy) / (Math.abs(vx) + Math.abs(vy) || 1), karten = A.sim.slots.filter(c => c && c.alive && !c.sh && c.bw);
+    if (fe) return wand(A, o, t, f, under, fe, B, e, steil, karten);
     if (under) { // Spalt: verbrannter Rand, Glut, heller Kern
       const L = k => Array.from({ length: 13 }, (_, i) => { const q = (i / 6 - 1) * e, [x, y] = B(q); return [x + nx * k * sin(i * 2.3), y + ny * k * sin(i * 2.3) * 0.7]; }), dick = w => v => w * (0.35 + 0.65 * sin(v * PI)) * (0.9 + 0.1 * sin(t * 11));
       for (let i = 0; i <= 6; i++) { const [x, y] = B((i / 3 - 1) * e); glow(g, x, y, 25, P[2], 0.34 * f, 14); }
