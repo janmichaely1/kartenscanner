@@ -7,7 +7,7 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['turm', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
@@ -38,7 +38,7 @@
   }
   const al = (g, v, fn) => { const o = g.ctx.globalAlpha; g.ctx.globalAlpha = o * v; fn(); g.ctx.globalAlpha = o; };
   const smoke = (g, x, y, n, c = ['#d8d4e0', '#a8a4b4']) => { for (let i = 0; i < n; i++) g.part(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, -8 - Math.random() * 22, 0.7 + Math.random() * 0.5, c[i % c.length], 2); };
-  const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#5ad8ff', '#e0f8ff'], shield: ['#8aa8d8', '#ffffff'], power: ['#ffb02e', '#fff4b0'] };
+  const ICON = { heal: ['#ff5a7a', '#ffd0d8'], haste: ['#5ad8ff', '#e0f8ff'], shield: ['#8aa8d8', '#ffffff'], power: ['#ffb02e', '#fff4b0'], ...AR.FUND_COL };
   const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], cherry: ['#fff0f4', '#ffb4cc', '#f06a9c', '#8a2450'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
@@ -114,7 +114,7 @@
       case 'land': case 'drop': shake(0.12, 2); g.burst(x, y, 14, ['#b8a894', '#8a7a6a', '#d8ccb8'], 40, 0.45, 40); break;
       case 'port': for (const [a, b] of [[ev.x0, ev.y0], [x, y]]) g.burst(a, b - 10, 18, PORT[ev.c], 44, 0.5, -20, 2); break;
       case 'switch': g.num(x, y - 14, 'KLICK!', '#5aff9a'); g.burst(x, y - 2, 10, ['#5aff9a', '#ffffff'], 30, 0.4); break;
-      case 'pick': if (AR.BERRY_COL[ev.k]) { const c = AR.BERRY_COL[ev.k]; g.num(x, y - 34, 'BEERE!', c[1]); g.burst(x, y - 14, 14, [...c, '#ffffff'], 34, 0.6, -20); break; } g.num(x, y - 34, { heal: 'BEERE!', haste: 'TEMPO!', shield: 'SCHILD!', power: 'KRAFT!' }[ev.k], ICON[ev.k][0]); g.burst(x, y - 14, 16, [...ICON[ev.k], '#ffffff'], 36, 0.6, -20); break;
+      case 'pick': if (AR.BERRY_COL[ev.k]) { const c = AR.BERRY_COL[ev.k]; g.num(x, y - 34, 'BEERE!', c[1]); g.burst(x, y - 14, 14, [...c, '#ffffff'], 34, 0.6, -20); break; } g.num(x, y - 34, { heal: 'BEERE!', haste: 'TEMPO!', shield: 'SCHILD!', power: 'KRAFT!', item: 'ITEM!', bonbon: 'SONDERBONBON!' }[ev.k], ICON[ev.k][0]); g.burst(x, y - 14, 16, [...ICON[ev.k], '#ffffff'], 36, 0.6, -20); break;
       case 'ghost': g.burst(x, y - 8, 20, ['#e8e0ff', '#9a8aff', '#3a2a6a'], 34, 0.8, -20, 2); break;
       case 'haunt': g.burst(x, y - 12, 20, ['#e8e0ff', '#9a8aff', '#ff5aa0'], 50, 0.5, 0, 2); g.num(x, y - 34, 'BUH!', '#c8b8ff'); break;
     }
