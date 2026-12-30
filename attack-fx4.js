@@ -24,7 +24,7 @@
 
   const N = F.neu = {}, S = {}, D = {}, Z = {}; // N: laufende Attacken, S: Einschläge, D: ihre Dauer, Z: Ausholen
   // ======== Feuer ========
-  // Feuerwand im Stil des Feuerwirbels: Glutkreise am Boden, dahinter hohe Flammen, davor fließen Feuerbänder übereinander die Wand entlang, viele Funken. steil: 1 = die Wand läuft im Bild von oben nach unten
+  // Feuerwand im Stil des Feuerwirbels: Glutkreise am Boden, darüber drei Reihen Flammen, hinten hoch, vorn dicht und niedrig, viele Funken. steil: 1 = die Wand läuft im Bild von oben nach unten
   function wand(A, o, t, f, under, fe, B, e, steil, karten) {
     const g = A.ctx, u = t - o.t0, P = C('fire'), lite = F.lite, len = hyp(...[0, 1].map(i => B(1)[i] - B(-1)[i])), H0 = 66;
     // so hoch steht die Wand an der Stelle q: schießt von der Mitte nach außen hoch, schwingt kurz über, danach läuft eine Welle hindurch; die Enden sind niedriger
@@ -32,11 +32,10 @@
     if (under) {
       for (let i = 0; i <= 4; i++) { const q = (i / 2 - 1) * e, [x, y] = B(q); shade(g, x, y, 24, '#2a0608', 0.5 * f, 13); glow(g, x, y - 20 * f, 40, P[2], 0.42 * f, 38); }
       for (let i = 0; i < 4; i++) { const [x, y] = B((i / 1.5 - 1) * 0.86 * e); fe.floor(g, x, y, 25 * e, 0.95 * f, t * (i % 2 ? -2.6 : 2.6) + i * 2); }
-      const n = max(5, Math.round(len / (lite ? 15 : 10))), L = []; for (let r = 0; r < (lite ? 1 : 2); r++) for (let i = 0; i < n; i++) { const q = ((i + (r ? 0.5 : 0) + 0.5) / n * 2 - 1) * 0.97; if (Math.abs(q) > 1) continue; L.push([q, i, r]); }
-      L.map(([q, i, r]) => [...B(q), q, i, r]).sort((a, b) => a[1] - b[1] || a[4] - b[4]).forEach(([x, y, q, i, r]) => { const k = hoch(q), h = H0 * (r ? 0.86 : 1.12) * k * (0.78 + 0.4 * h1(i, 5 + r)); if (h < 3) return; const s = (i & 1 ? 1 : -1) * 6 * steil * (r ? 1 : 0.4); fe.flame(g, x + s, y + (r ? 2 : -2), h, 5.4 + 2.4 * steil, sin(t * 4.1 + q * 4 + r) * 5, i * 1.37 + r * 4.6); });
-      const m = lite ? 3 : 5, N = 14; for (let k = 0; k < m; k++) { // Feuerbänder: unten heiß und breit, oben dunkler und zerfasert
-        const v = (k + 0.35) / m, T = Array.from({ length: N + 1 }, (_, j) => { const q = (j / N * 2 - 1) * min(1, e * 1.02), [x, y] = B(q); return [x + sin(t * 3.4 + k * 2 + j * 0.8) * 2.2 * steil * (1 + v), y - H0 * 0.62 * v * hoch(q) + sin(q * 6 + k * 1.9 - t * 5) * 2.6 * (1 - steil) - 1]; });
-        al(g, (0.95 - 0.3 * v) * f, () => fe.band(g, k & 1 ? T.reverse() : T, w => (5.6 - 2.2 * v + 1.6 * steil) * Math.pow(sin(cl(w, 0.03, 0.97) * PI), 0.35), () => 0.05 + 0.62 * v, 0.7 + 0.25 * k, k * 1.7)); }
+      for (let i = 0; i < 7; i++) { const [x, y] = B((i / 3 - 1) * 0.92 * e); glow(g, x, y, 13, P[4], 0.6 * f, 6); } // Glut am Fuß
+      // drei Reihen Flammen: hinten hoch und schlank, davor breitere, vorn niedrige, dichte Zungen füllen die Wand
+      const R = lite ? [[13, 1.12, 5.6], [11, 0.62, 6.6]] : [[10, 1.14, 5.4], [9, 0.84, 6.4], [8, 0.52, 6.4]], L = []; R.forEach(([ab, hh, w], r) => { const n = max(4, Math.round(len / ab)); for (let i = 0; i < n; i++) { const q = ((i + 0.5 + (h1(i, 11 + r) - 0.5) * 0.7) / n * 2 - 1) * 0.98; L.push([...B(q), q, i, r, hh, w]); } });
+      L.sort((a, b) => steil > 0.6 ? a[1] - b[1] || a[4] - b[4] : a[4] - b[4] || a[1] - b[1]).forEach(([x, y, q, i, r, hh, w]) => { const h = H0 * hh * hoch(q) * (0.76 + 0.44 * h1(i, 5 + r)) * (0.94 + 0.06 * sin(t * 7 + i * 2)); if (h < 3) return; const s = (i & 1 ? 1 : -1) * 6 * steil * (r ? 1 : 0.4); fe.flame(g, x + s, y + r * 1.5 - 2, h, w + 2.4 * steil, sin(t * 4.1 + q * 4 + r * 1.7) * 5, i * 1.37 + r * 4.6); });
     } else {
       const n = max(5, Math.round(len / (lite ? 13 : 9))); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * 2 - 1, [x, y] = B(q), c = karten.find(c => x > c.bx - 3 && x < c.bx + c.bw + 3 && y + 3 > c.by && y + 3 < c.by + c.bh + 16); // vor einer Karte nur kleine Flammen an ihrem Fuß, das Bild bleibt frei
         if (c ? y + 3 < c.by + c.bh - 3 : steil > 0.7) continue; const h = (c ? 10 : 22) * hoch(q) * (0.75 + 0.5 * h1(i, 9)); if (h > 2) fe.flame(g, x + (h1(i, 4) - 0.5) * 5, y + 4, h, 3.4, sin(t * 5 + i) * 2.5, i * 2.1 + 0.6); }
