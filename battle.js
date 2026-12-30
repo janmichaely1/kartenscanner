@@ -341,7 +341,7 @@
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
     jawWater: { k: 'water', n: 'Kiemenbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 37.5, mult: 1.6, cdFix: 4.5, knock: 24, vis: 'punch', shake: 0.25 },
+    crab: { k: 'water', n: 'Krabbhammer', arch: 'melee', range: 37.5, mult: 1.6, cdAdd: -0.23, full: 0.1, knock: 24, vis: 'punch', shake: 0.25 },
     hyperFang: { k: 'normal', n: 'Hyperzahn', arch: 'melee', range: 34, dash: true, mult: 1.0, knock: 12, vis: 'jaws' },
     bugBuzz: { k: 'grass', n: 'Käfergebrumm', cdFix: 4, arch: 'aoe', self: true, r: 38.18, delay: 0.35, mult: 0.85, cdPlus: 1, para: 1, typeP: 0, from: 'self', vis: 'sound' },
     uTurn: { k: 'grass', n: 'Kehrtwende', cdFix: 3.6, arch: 'melee', range: 36, dash: true, rush: 0.18, back: 0.26, mult: 0.95, knock: 10, boost: 1, vis: 'punch' }, // v387: danach Temposchub; v219: rast auf ein Ziel zu (0,18 s), trifft und fliegt sofort im Bogen an die alte Stelle zurück (0,26 s)
