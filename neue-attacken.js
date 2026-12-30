@@ -392,10 +392,10 @@
       },
       neuMit(a, f, d) { d = Math.max(1, Math.round(d)); this.events.push({ e: 'neuMit', f, d, t: this.t }); this.hurt(f, d, 'band', a); },
       // Stahlwalze und Raumschlag beenden, was liegt oder fliegt; was an einem Körper hängt, bleibt. on(x, y, rx, ry): berührt es die Stelle?
-      neuCrush(a, on, done) {
-        for (let i = this.neu.length - 1; i >= 0; i--) { const o = this.neu[i], r = o.r || 8; if (!this.isFoe(a, o.a) || o.attach || o.eigen || o.fs || o.f) continue;
-          const da = o.L && o.n === 'flammenwand' ? [-1, -0.5, 0, 0.5, 1].some(q => on(o.x + o.vx * o.L * q, o.y + o.vy * o.L * q * 0.75, 8, 6)) : o.n === 'pilzspore' ? o.L.some(p => p.on && on(p.x, p.y, 5, 4)) : on(o.x, o.y, o.n === 'blitzmast' ? 8 : r, (o.n === 'blitzmast' ? 8 : r) * 0.75);
-          if (da) { this.neu.splice(i, 1); done(o.x, o.y, Math.min(r, 34), o.k); } }
+      neuCrush(a, on, done, alles) {
+        for (let i = this.neu.length - 1; i >= 0; i--) { const o = this.neu[i], r = o.r || 8; if (!this.isFoe(a, o.a) || o.eigen || (!alles && (o.attach || o.fs || o.f))) continue; // alles: Raumschlag reißt auch ab, was an Körpern hängt
+          const da = o.L && o.n === 'flammenwand' ? [-1, -0.5, 0, 0.5, 1].some(q => on(o.x + o.vx * o.L * q, o.y + o.vy * o.L * q * 0.75, 8, 6)) : o.n === 'pilzspore' ? o.L.some(p => p.on && on(p.x, p.y, 5, 4)) : o.fs ? o.fs.some(f => on(f.x, f.y, 6, 5)) : on(o.x, o.y, o.n === 'blitzmast' ? 8 : r, (o.n === 'blitzmast' ? 8 : r) * 0.75);
+          if (da) { o.aus = true; done(o.x, o.y, Math.min(r, 34), o.k); } }
       },
       // Imitator: letzte Attacke des Ziels, sonst die eines anderen Gegners. Nicht: Schilde, Hilfen, lange Aufladungen, sehr lange Abklingzeiten
       neuCopy(a, b, d) {

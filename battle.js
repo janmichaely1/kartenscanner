@@ -2446,13 +2446,13 @@
         let hit = false, x = z.x, y = z.y; if (z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1 && !hit; q += 10) { x = l.x + l.ux * q; y = l.y + l.uy * q; hit = on(x, y, D.w, D.w); } } else hit = on(x, y, z.r * (D.wide || 1), z.r * 0.75);
         if (hit) { this.zones.splice(i, 1); done(x, y, z.lane ? D.w : z.r, D.k || z.a.k); }
       }
+      if (this.neu.length) this.neuCrush(a, on, done, !!d.tear);
       for (let i = this.bonds.length - 1; i >= 0; i--) { // Schattenfesseln: sobald das Dreieck steht
         const q = this.bonds[i]; if (!q.lit || !this.isFoe(a, q.a)) continue; let at = null;
         for (let j = 0; j < 3 && !at; j++) { const [x, y] = q.pts[j], [X, Y] = q.pts[(j + 1) % 3]; for (let u = 0; u <= 1; u += 0.08) if (on(x + (X - x) * u, y + (Y - y) * u, q.def.w, q.def.w)) { at = [x + (X - x) * u, y + (Y - y) * u]; break; } }
         if (at) { this.bonds.splice(i, 1); done(at[0], at[1], 24, 'dark'); }
       }
       if (this.env) { this.env.crush(on, done); if (!(p.tq > front - 14)) { p.tq = front; this.env.touch(d.k, p.ax + p.ux * front, p.ay + p.uy * front, d.w, a); } } // ohne def: sonst bräche ihr Gewicht das Eis im Gletscher zu kaltem Wasser
-      if (this.neu.length) this.neuCrush(a, on, done);
       const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) if (o.hp > 0 && !seen.has(o) && on(o.x, o.y, o.r, o.r)) { seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); }
     }
     resolve(p) {
