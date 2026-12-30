@@ -246,10 +246,12 @@
     narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben Finsternis-Pokémon 20 % Ausweichchance'],
     poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe'],
-    cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)']
+    cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
+    troy: ['MEGA-STEIN!', 'Ein Mega-Stein schwebt über dem Feld, drei Lichtstrahlen kreisen um ihn. Trifft einer deine Pokémon, verlieren sie 3 % KP. Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden']
   };
   const CHAMP_KO = 3; // Champion: so viele seiner Pokémon müssen besiegt sein, dann beginnt sein Effekt (Wunsch von Jan). Gegenstände gibt es dort keine
   const STERN_R = 22, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Feuerring: Radius d Sekunden nach dem Auslösen
+  const STRAHL_N = 3, STRAHL_B = 8, STRAHL_V = 0.6, STRAHL_KP = 0.03, STRAHL_SCHUTZ = 0.85, strahlWinkel = (F, t, i) => F.w0 + F.dir * STRAHL_V * Math.max(0, t - F.t0 - 1) + i * Math.PI * 2 / STRAHL_N; // Mega-Stein: Anzahl, halbe Breite, Drehung je Sekunde, Schaden, Schutz für Troys Pokémon. Winkel auf dem Boden (Tiefe zählt 0,75 wie bei ell)
   const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15;
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
@@ -266,7 +268,7 @@
       obst: [[32, 158], [184, 158], [32, 266], [184, 266]].map(([x, y], v) => o(x, y, 7, baum ? 'sbaum' : 'sdeko', 25, { fix: true, v, ...(baum ? { topple: true } : {}) })),
       tags: 'Stadion der Top 4', feat: ['Das Stadion der Top 4. Hier kämpfst du nur gegen sie.', boden, was + ' lassen sich zerstören und stehen im nächsten Kampf wieder.', ...(fin ? ['Sind alle vier zerstört: ' + fin[1] + '.'] : [])] } }); }
   // Champion-Stadion (Wunsch von Jan): größer und epischer als die Stadien der Top 4, nur für den Kampf gegen den Champion. Je Champion (liga.js) eigene Farben. Grafik: arena-champion.js
-  const CHAMPION = { cynthia: 'Alter Sternentempel aus großen Steinen, in den Fugen leuchtet blaues Licht.', delion: 'Dunkler Vulkanstein mit glühenden Fugen, mittendrin ein gemeißelter Steinring.' };
+  const CHAMPION = { cynthia: 'Alter Sternentempel aus großen Steinen, in den Fugen leuchtet blaues Licht.', delion: 'Dunkler Vulkanstein mit glühenden Fugen, mittendrin ein gemeißelter Steinring.', troy: 'Sechseckige Basaltsäulen, zwischen denen grünes Licht leuchtet, mittendrin ein riesiger geschliffener Smaragd.' };
   const rund = (cx, cy, a, b, r) => ({ p: [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].flatMap(([u, v, w]) => [0, 18, 36, 54, 72, 90].map(q => { const z = (w + q) * Math.PI / 180; return [cx + u * (a - r) + Math.cos(z) * r, cy + v * (b - r) + Math.sin(z) * r].map(n => Math.round(n * 10) / 10); })) });
   for (const k in CHAMPION) Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n: 'Champion-Stadion', em: '👑', hd: true, stadion: k, champion: true, fall: false, view: { x: -78, y: -76, w: 372, h: 496 }, feet: rund(108, 212, 124, 136, 50),
     obst: [], tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], 'Sind drei Pokémon des Champions besiegt: ' + FINALE[k][1] + '.'] } });
@@ -671,7 +673,7 @@
     // Stadion der Top 4: alle vier Gegenstände sind zerstört. Champion: drei seiner Pokémon sind besiegt. L = Strudel, Nebel, Wirbelwinde oder schwebende Stücke
     finale(k) {
       const S = this.sim, t = S.t, L = [], w0 = S.rnd() * 6.28, platz = (n, r) => { for (let i = 0; i < n; i++) { const a = w0 + (S.rnd() - 0.5) * 2.4 / n + i * 6.28 / n; L.push({ x: 108 + Math.cos(a) * r, y: 212 + Math.sin(a) * r * 0.95, a: S.rnd() * 6.28, dir: S.rnd() < 0.5 ? -1 : 1, i }); } };
-      this.fin = { k, t0: t, next: t + 1, L, n: S.t }; if (k === 'narcisse') platz(3, 62); else if (k === 'tara') platz(3, 56); else if (k === 'kahili') platz(3, 88); else if (k === 'lucian') platz(6, 64);
+      this.fin = { k, t0: t, next: t + 1, L, n: S.t }; if (k === 'troy') { this.fin.w0 = w0; this.fin.dir = S.rnd() < 0.5 ? -1 : 1; } if (k === 'narcisse') platz(3, 62); else if (k === 'tara') platz(3, 56); else if (k === 'kahili') platz(3, 88); else if (k === 'lucian') platz(6, 64);
       this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
     }
     finStep(t, dt, al) {
@@ -682,6 +684,9 @@
       else if (k === 'levy') { if (takt) { F.next = t + 2; const [x, y] = S.randomSpot(8); this.warn(x, y, KOMET_R, 1, 'komet', H => { for (const f of H) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); } }); } }
       else if (k === 'cynthia') { if (takt) { F.next = t + 2; for (let i = 0; i < 3; i++) this.later(t + i * 0.28, () => { const [x, y] = S.randomSpot(8); this.warn(x, y, STERN_R, 0.9, 'stern', H => { for (const f of H) if (f.team === 'p') this.hurt(f, 0.05, 'meteor'); else S.heal(f, Math.max(1, Math.round(f.maxHp * 0.05))); }); }); } }
       else if (k === 'delion') { const r = feuerR(t - F.t0); for (const f of L) { const d = ell(f.x, f.y, 108, 212); if (d < r - 6) continue; if (!luft(f) && !fest(f) && d > r + 4) this.shift(f, (108 - f.x) / d * 7 * dt, (212 - f.y) / d * 7 * dt); if (takt && !typ(f, 'fire') && !luft(f)) this.hurt(f, 0.03, 'lava'); } }
+      else if (k === 'troy') for (const f of al) { // Lichtstrahlen des Mega-Steins: jeder Strahl zählt je Pokémon einmal
+        if (!f.alive || f.strahlT > t) continue; const u = f.x - 108, v = (f.y - 212) / 0.75; let da = false; for (let i = 0; i < STRAHL_N; i++) { const a = strahlWinkel(F, t, i); if (u * Math.cos(a) + v * Math.sin(a) > 0 && Math.abs(v * Math.cos(a) - u * Math.sin(a)) < STRAHL_B) da = true; } if (!da) continue;
+        f.strahlT = t + 1.5; this.ev('strahl', { x: f.x, y: f.y, p: f.team === 'p' }); if (f.team === 'p') this.hurt(f, STRAHL_KP, 'meteor'); else f.megaT = t + 2; }
       else if (k === 'ignaz') { if (takt) for (const f of L) if (!typ(f, 'fire') && !luft(f)) this.hurt(f, 0.01, 'lava'); }
       else if (k === 'poppy') { for (const f of al) if (f.alive && !luft(f) && !fest(f)) this.shift(f, bahn(f.y) * BAHN_V * dt, 0); }
       else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }
@@ -1013,6 +1018,6 @@
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND };
+  const api = { ARENAS, SPAWN_P, rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, STRAHL_N, STRAHL_B, STRAHL_SCHUTZ, strahlWinkel, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
