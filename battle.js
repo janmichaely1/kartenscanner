@@ -3114,6 +3114,14 @@
   const TITEL = { css: 'italic 700 $px Kanit,Arial,sans-serif', ls: 0.02 }; let titelDa = false; // Schrift der Ansagen oben im Kampf (hud.css); zwischengespeichert wird erst, wenn sie geladen ist
   if (root.document && document.fonts) document.fonts.load('italic 700 20px Kanit').catch(() => { }).then(() => { titelDa = true; }); else titelDa = true;
   const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
+  // Beerenhain: Gegner stehen fest auf Plätzen rund um den Baum und fallen vorher nacheinander aus den Kronen der hinteren Bäume. Die Uhr beginnt unter null, gekämpft wird erst ab 0
+  function vomBaum(sim, ruhig) {
+    const L = sim.slots.filter(f => f && f.team !== 'p'), P = sim.arena.plaetze || [], K = sim.arena.kronen || [[108, 60]], je = 0.17, dauer = 0.75; sim.ruhig = !!ruhig;
+    if (ruhig) { for (const f of L) f.noDrop = true; }
+    L.forEach((f, i) => { if (P[i]) [f.x, f.y] = sim.clampXY(P[i][0], P[i][1]); f.noDrop = true; if (ruhig) return; const k = K[(f.x < 108 ? 0 : 1) % K.length], t0 = -(L.length - 1 - i) * je - dauer - 0.35; f.ausBaum = { x: k[0] + ((i * 7) % 5 - 2) * 5, y: k[1] + ((i * 3) % 4) * 4, t0, t1: t0 + dauer }; });
+    if (!ruhig && L.length) sim.t = L[0].ausBaum.t0 - 0.4;
+    return sim;
+  }
   class Arena {
     constructor(canvas, sim, opts = {}) {
       this.cv = canvas; this.ctx = canvas.getContext('2d');
@@ -3159,11 +3167,17 @@
     tick(real, now) {
       this.now = now;
       const dt = real * this.speed * (now < this.slowUntil ? this.slowK : 1), frozen = now < this.stopUntil;
-      if (this.opts.idle) this.sim.t += real; // Leerlauf (Cardlocke zwischen Kämpfen): nur Zeit für Animationen, kein Kampf
+      if (this.sim.t < 0 && !this.opts.idle) this.vorspiel(dt); // Begegnung: Gegner kommen erst noch
+      else if (this.opts.idle) this.sim.t += real; // Leerlauf (Cardlocke zwischen Kämpfen): nur Zeit für Animationen, kein Kampf
       else if (!frozen) { const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) this.sim.step(dt / n); } // bei ×1,5/×2 in kleinen Schritten rechnen
       this.consume(); this.update(frozen ? dt * 0.25 : dt); this.draw();
     }
     stop() { this.running = false; }
+    // Vor dem Kampf (sim.t < 0, siehe vomBaum): Nur die Zeit läuft, die Gegner fallen auf ihre Plätze
+    vorspiel(dt) {
+      const S = this.sim, t = S.t = Math.min(0, S.t + dt);
+      for (const f of S.slots) if (f && f.ausBaum && !f.ausBaum.da && t >= f.ausBaum.t1) { f.ausBaum.da = true; this.burst(f.x, f.y, 12, ['#8ed848', '#5e9a2e', '#c89c62', '#eafa94'], 42, 0.5, 40); if (!S.ruhig) { this.shakeUntil = this.quakeUntil = t + 0.12; this.shakeAmp = 2.2; } }
+    }
     center(f) { if (f.exec && !f.exec.back && this.sim.t >= f.exec.t1) return { x: f.exec.x, y: f.exec.y }; return { x: Math.round(f.x), y: Math.round(f.y) - 14 }; }
     // ---- Partikel ----
     // Temposchub: geschwungene Windbänder wehen gegen die Laufrichtung hinter der Karte hervor, spitz an beiden Enden; im Stand nur kurz
@@ -3352,7 +3366,8 @@
           if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
           this.opts.onKo?.(ev);
-        } else if (ev.e === 'enter') {
+        } else if (ev.e === 'enter' && ev.f.ausBaum) this.img(ev.f);
+        else if (ev.e === 'enter') {
           const p = { x: ev.f.x, y: ev.f.y }; this.img(ev.f);
           setTimeout(() => this.burst(p.x, p.y, 10, ['#8a7f9e', '#5d5470'], 25, 0.4, 30), 0);
         }
@@ -3730,6 +3745,10 @@
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
       let x = P.x - Math.floor(FW / 2), y = P.y - FH - 2;
+      const fa = f.ausBaum; if (fa && t < fa.t1) { // Begegnung: fällt aus einer Baumkrone auf seinen Platz
+        if (t < fa.t0) return; const q = (t - fa.t0) / (fa.t1 - fa.t0), ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.4 * q; this.disc(P.x, P.y + 1, 6 + 8 * q, '#0a1a10', 3); ctx.globalAlpha = ga;
+        x += Math.round((fa.x - f.x) * (1 - q)); y += Math.round((fa.y - f.y) * (1 - q) + (fa.y - f.y) * 0.9 * q * (1 - q) - 26 * Math.sin(Math.min(1, q * 1.6) * Math.PI) * (1 - q));
+      }
       const ent = t - f.enterT; if (ent < 0.5 && !f.noDrop) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); } // noDrop: stand schon im Ring (Cardlocke)
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
       const hole = f.alive && f.hole && t < f.hole.t1 ? (t - f.hole.t0) / 0.42 : -1; if (hole > 1) return; // fällt durch den Boden
@@ -4364,7 +4383,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);

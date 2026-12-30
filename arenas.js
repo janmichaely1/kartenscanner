@@ -309,6 +309,12 @@
   const rund = (cx, cy, a, b, r) => ({ p: [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].flatMap(([u, v, w]) => [0, 18, 36, 54, 72, 90].map(q => { const z = (w + q) * Math.PI / 180; return [cx + u * (a - r) + Math.cos(z) * r, cy + v * (b - r) + Math.sin(z) * r].map(n => Math.round(n * 10) / 10); })) });
   for (const k in CHAMPION) Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n: 'Champion-Stadion', em: '👑', hd: true, stadion: k, champion: true, fall: false, view: { x: -78, y: -76, w: 372, h: 496 }, feet: rund(108, 212, 124, 136, 50),
     obst: [], tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], 'Sind drei Pokémon des Champions besiegt: ' + FINALE[k][1] + '.'] } });
+  // Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): nie ausgelost, nur für diese Begegnung (BEGEGNUNG in cardlocke.js). Vorn der Beerenbaum, dahinter die zwei Bäume, aus denen die Gegner fallen. Grafik: arena-hain.js
+  // plaetze: Landeplätze der Gegner der Reihe nach · kronen: von wo sie fallen (links, rechts)
+  Object.defineProperty(ARENAS, 'beerenhain', { value: { n: 'Beerenhain', em: '🫐', hd: true, fall: false, view: WEIT, feet: { e: [108, 226, 116, 114] }, kronen: [[40, 62], [176, 62]],
+    plaetze: [[58, 158], [158, 158], [74, 200], [142, 200], [22, 178], [194, 178], [38, 214], [178, 214], [28, 146], [188, 146], [8, 208], [208, 208]],
+    obst: [o(108, 172, 9, 'beerbaum', 0, { fix: true }), o(40, 112, 8, 'hainbaum', 0, { fix: true, v: 0 }), o(176, 112, 8, 'hainbaum', 0, { fix: true, v: 1 })], haz: [], grass: [],
+    tags: 'Begegnung', feat: ['Eine Wiese mitten im Wald. Hierher kommst du nur, wenn du den Beerenbaum findest.'] } });
   // Wo die vier Gegenstände im Stadion stehen (Wunsch von Jan): jedes Mal woanders, aber immer als Quadrat oder Raute und nicht weit auseinander. Dieselbe Zahl = dieselben Plätze, damit sie vor und im Kampf gleich stehen
   function aufstellung(zahl) {
     let q = (zahl >>> 0) || 1; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
