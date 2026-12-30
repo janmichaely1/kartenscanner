@@ -5,7 +5,7 @@ let n = 0, falsch = 0; const ok = (x, s) => { n++; if (!x) { falsch++; console.l
 const stoss = (o, arena, w) => {
   const s = new B.Sim([karte(1, 'p', { id: 'a', hp: 900, ...o }), karte(5, 'e', { id: 'b', hp: 900 })], ST.rng(w + 3), { teams: true, arena, off: [] }), f = s.slots.find(x => x && x.id === 'a'), g = s.slots.find(x => x && x.id === 'b');
   for (let i = 0; i < 30; i++) s.step(1 / 30); const [cx, cy] = AR.shapeCenter(s.arena.feet), u = Math.cos(w), v = Math.sin(w); let r = 0; while (AR.inShape(s.arena.feet, cx + u * (r + 1), cy + v * (r + 1))) r++; s.rocks.length = 0;
-  f.x = cx + u * (r - 2); f.y = cy + v * (r - 2); f.dash = null; f.hop = null; f.liftUntil = 0; f.kb = { vx: u * 120, vy: v * 120, until: s.t + 0.4, src: g }; let schwamm = false, weit = 0;
+  f.x = cx + u * (r - 2); f.y = cy + v * (r - 2); f.dash = null; f.hop = null; f.liftUntil = 0; f.kb = { vx: u * 120, vy: v * 120, until: s.t + 0.4, src: g }; let schwamm = false, weit = 0; g.next = Infinity; for (const m of g.moves) m.next = Infinity; // der Gegner greift nicht an, sonst stößt er den Schwimmer nach dem Landen gleich noch einmal ins Wasser
   for (let i = 0; i < 90; i++) { const x = f.x, y = f.y; s.step(1 / 30); if (f.swim) { schwamm = true; if (!AR.inShape(AR.growShape(s.arena.swim, 0.5), f.x, f.y)) weit++; } if (f.fallT) break; }
   return { fiel: !!f.fallT, schwamm, weit, land: AR.inShape(AR.growShape(s.arena.feet, 0.5), f.x, f.y), frei: !f.swim };
 };
