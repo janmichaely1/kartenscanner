@@ -17,11 +17,6 @@
   const glimmer = (c, x, y, s, a) => { al(c, a, () => { glow(c, x, y, s * 1.6, '#ffffff', 0.7); line(c, '#ffffff', 0.5, x - s, y, x + s, y); line(c, '#ffffff', 0.5, x, y - s, x, y + s); }); };
   const wolke = i => spr('dw' + i, 60, 30, 30, 17, c => D.cloud(c, 0, 0, 15, { seed: i + 7 }));
   const AMB = K.AMB = {
-    volcano(g, c, t, V) {
-      if (rnd() < 0.35) g.part(V.x + rnd() * V.w, V.y + V.h, (rnd() - 0.5) * 8, -30 - rnd() * 24, 2.8, rnd() < 0.5 ? '#ff6a1f' : '#ffb02e', 1); if (rnd() < 0.5) g.part(132 + (rnd() - 0.5) * 8, -5, (rnd() - 0.5) * 34, -26 - rnd() * 34, 1.3, rnd() < 0.5 ? '#ffe36b' : '#ff6a1f', 1, 44);
-      fall(g, c, 36, 10, 73, 96, t, '#fff4b0'); fall(g, c, 182, 12, 71, 96, t + 3, '#fff4b0'); for (let i = 0; i < 6; i++) { const q = fr(up(t) * 0.08 + i / 6); mist(c, 132 + q * 70 + sin(i * 2) * 5, -8 - q * 24, 10 + q * 22, 6 + q * 12, i % 2 ? '#7a3a44' : '#3a1c2c', 0.55 * sin(q * Math.PI)); }
-      for (let i = 0; i < 6; i++) { const q = up(t) * 0.5 + i / 6, p = fr(q), s = fl(q), x = V.x + h1(i, s) * V.w, y = i % 2 ? 318 + h1(s, i) * 10 : 120 + h1(s, i + 3) * 170, xx = i % 2 ? x : h1(i + 2, s) > 0.5 ? V.x + h1(s, 2) * 7 : V.x + V.w - h1(s, 5) * 7; ring(c, xx, y, 1 + p * 4, 0.7 + p * 2.4, A('#fff0a0', 0.8 * (1 - p)), 0.8); }
-    },
     forest(g, c, t, V) {
       fall(g, c, 79, 11, 28, 73, t); for (let i = 0; i < 3; i++) falter(c, 108 + sin(t * 0.31 + i * 2.2) * 100, 180 + sin(t * 0.47 + i * 1.3) * 80 + sin(t * 6 + i) * 2, t, i); motes(g, c, V, t, 16, ['#fff6b0', '#d8ffa0'], 80);
       for (let i = 0; i < 8; i++) { const y = V.y + fr(h1(i, 9) + up(t) * (9 + i) / V.h) * V.h, x = V.x + fr(h1(i, 8) + sin(t * 1.5 + i) * 0.04) * V.w; lf(c, x, y, 3.4, t * 1.6 + i, 1, ['#ffd45a', '#a8d84a', '#f09a4a'][i % 3]); }
