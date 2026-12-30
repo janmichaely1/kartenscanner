@@ -78,7 +78,7 @@
       bubble: { x: 108, y: 194, ax: 58, ay: 40, r: 24, T: 26 },
       ev: ['quake'], wx: { p: 0.15, k: ['sandstorm', 'sun'] }, tags: 'Zeitblase, brüchiger Boden, kippende Säulen',
       feat: ['In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um, auch bei Erdbeben.'] },
-    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: BIG, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
+    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: KRATER, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
       haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice', fix: true }],
       obst: [o(40, 160, 7, 'pine', 120), o(176, 236, 7, 'pine', 120), o(18, 222, 7, 'pine', 120), o(160, 142, 7, 'snowman', 100, { loot: 'shield' }), o(80, 128, 6, 'icecr', 70, { boom: 'ice' }), o(136, 268, 6, 'icecr', 70, { boom: 'ice' }), o(56, 254, 6, 'crystal', 90), o(200, 174, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
       ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zugefrorener See, Frostkristalle, Eiszapfen',
