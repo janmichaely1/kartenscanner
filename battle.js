@@ -115,7 +115,7 @@
       { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.0, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 40, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 8 }, // 7 Treffer
-      { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.55, even: true, delay: 0.2, drain: 0.3, soulUp: 0.5, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 55 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
+      { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 0.65, even: true, delay: 0.2, drain: 0.3, soulUp: 0.5, vis: 'chain', cdMul: 1.71 }, // v339: jedes Ziel volle 65 % (vorher je Sprung ein Viertel weniger), heilt sich um 30 % des Schadens statt Teamkollegen
       { n: 'Finsternis', quake: true, arch: 'zone', self: true, r: 54.55, dur: 5.5, grow: 2.5, tick: 0.375, mult: 0.8, sleep: SLEEP_T, sleepNot: 'dark', from: 'self', delay: 0.4, gloom: 0.2, gloomEvade: 0.2, vis: 'zGloom', cdFix: 10.5 } // v370: geht vom Anwender aus, wächst in 2,5 s auf Radius 60, liegt dann 3 s; Finsternis-Pokémon darin (beider Seiten): +30 % Schaden und Ausweichen
     ],
     metal: [
@@ -307,7 +307,7 @@
     bearTrap: { k: 'electric', n: 'Bärenfalle', arch: 'trap', range: 40, r: 18.18, dur: 12, mult: 0.9, stunFor: 2, trapCdBack: 0.5, bigP: 0.1, big: 0.5, mawP: 0.01, from: 'proj', vis: 'zBear', cdFix: 4.44 },
     crows: { k: 'dark', n: 'Krähenschwarm', arch: 'multi', range: 100, r: 18, cnt: 14, sr: 12, gap: 0.09, fall: 0.45, delay: 0.3, mult: 0.4, knock: 6, drop: 'crow', vis: 'crowPeck', flock: true, cdUp: 2 }, // v131: doppelt so lange (14 Krähen), doppelte Abklingzeit, Schwarm kreist über dem Feld
     illusion: { k: 'dark', n: 'Trugbild', cdFix: 3.6, arch: 'dashline', range: 80, len: 80, w: 10, delay: 0.3, mult: 1.0, knock: 12, vis: 'phantomDash', evade: 0.5, evadeP: 0.5 }, // v122: bis 0,5 s nach dem Einsatz 50 % Ausweichen
-    kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 20, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 20, 180 %, kein Rückstoß, betäubt 1 s
+    kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 24, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2 }, // v109: RW 24, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 0.5, hpMin: 0.1, knock: 30, vis: 'ramDash', shake: 0.25, cdFix: 5.9 }, // v379: Schaden = Hälfte der eigenen aktuellen KP, mindestens 10 % der max. KP (Elite: davon ein Viertel, sie haben vierfache KP)
     // Stahlwalze (v585): rollt vom Anwender geradeaus (roll: Sekunden für die ganze Strecke), überrollt Hindernisse und beendet, was sie berührt (crush): gegnerische Zonen, Fallen, stehende Schattenfesseln und Gefahren der Arena. Nicht, was am Körper eines Pokémon hängt
     steelRoller: { k: 'metal', n: 'Stahlwalze', quake: true, arch: 'beam', range: 140, w: 17, delay: 0.7, mult: 1.1, knock: 28, slowFor: 2, vis: 'steelRoll', flood: true, shake: 0.3, roll: 1.5, crush: true, cdFix: 6.5 },
