@@ -2427,7 +2427,7 @@ let clAnsY = 0; // Unterkante der oberen Anzeigen in Breiten der Arena: darunter
 function clLayout() {
   const X = $('clx'); if (!clOn()) return;
   const W = X.clientWidth, H = X.clientHeight, wide = W > H * 1.05;
-  X.classList.toggle('wide', wide); X.classList.toggle('low', H < 560);
+  const champ = !!cur?.cardlocke?.gym?.champ; X.classList.toggle('champ', champ); X.classList.toggle('wide', wide); X.classList.toggle('low', H < 560);
   X.classList.toggle('topAus', clTopAus); $('clEye').setAttribute('aria-label', clTopAus ? 'Obere Anzeigen einblenden' : 'Obere Anzeigen ausblenden');
   const eye = $('clEye').getBoundingClientRect(); // ausgeblendet: Platz erst ab unter dem Auge gerechnet
   let st;
@@ -2453,7 +2453,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
-  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + 23); /* 23: Platz für die Kampfzeit unter dem Lineal */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
+  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   if (arena?.sim.arenaId === clArenaId()) clBackdrop();
