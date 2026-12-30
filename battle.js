@@ -3097,7 +3097,7 @@
         }
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
-        else if (ev.e === 'boomWave') { this.shakeUntil = Math.max(this.shakeUntil, t + (ev.w.last ? 0.45 : 0.15)); if (ev.w.last) this.burst(ev.w.x, ev.w.y - 10, 26, ['#ffffff', '#fff6cc', '#ffdc7a', '#c8d2e4'], 120, 0.5, 20, 2); }
+        else if (ev.e === 'boomWave') { this.shakeUntil = Math.max(this.shakeUntil, t + (ev.w.last ? 0.45 : 0.15)); if (ev.w.last) this.stoss(ev.w.x, 0.8); if (ev.w.last) this.burst(ev.w.x, ev.w.y - 10, 26, ['#ffffff', '#fff6cc', '#ffdc7a', '#c8d2e4'], 120, 0.5, 20, 2); }
         else if (ev.e === 'ringOn') { const A = this.center(ev.f); this.burst(A.x, A.y, 14, ['#ffffff', '#ffe066', '#ff9ad0'], 55, 0.4, 0, 1); }
         else if (ev.e === 'ringPop') { const A = this.center(ev.f); this.strikes.push({ vis: 'ringPop', k: 'fairy', x: A.x, y: A.y, t0: t, dur: 0.6, seed: Math.random() * 6 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.25); this.burst(A.x, A.y, 26, ['#ffffff', '#ffe066', '#ff74c0', '#ffb2dc'], 95, 0.6, 20, 2); }
         else if (ev.e === 'ringBreak') { const A = this.center(ev.f); this.strikes.push({ vis: 'ringBreak', k: 'fairy', x: A.x, y: A.y, t0: t, dur: 0.55, seed: Math.random() * 6 }); this.num(A.x, A.y - 22, 'HALBER SCHADEN', '#ffb2dc'); }
@@ -3153,7 +3153,7 @@
         } else if (ev.e === 'shatter') { this.burst(ev.x, ev.y - 14, 22, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.5, 90, 2); // Splittereis
         } else if (ev.e === 'wachs') { const A = this.center(ev.f); this.burst(ev.x, ev.y - 12, 14, ['#c4f4a8', '#5ac84a', '#ffffff'], 26, 0.7, -30); this.num(A.x, A.y - 22, 'WACHSTUM +' + Math.round(ev.p * 100) + ' %', '#8ae06a');
         } else if (ev.e === 'fling') { this.num(ev.x, ev.y - 34, 'WEGGESCHLEUDERT', '#ffb03a'); this.burst(ev.x, ev.y - 8, 14, ['#ffffff', '#ffcf7a', '#8a7f9e'], 90, 0.4);
-        } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
+        } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.stoss(ev.x, 0.6); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
         } else if (ev.e === 'hide') { this.burst(ev.x, ev.y - 6, 22, ['#150820', '#6a2ec8', '#c98aff', '#ff9ad8'], 45, 0.6, -20, 2); this.num(ev.x, ev.y - 34, 'VERSCHWUNDEN', '#d8bcff'); // Lola
@@ -3317,7 +3317,8 @@
       if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       root.ArenaArt.under(this, t);
-      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h); } ctx.imageSmoothingEnabled = false;
+      const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn) => { const d = wk ? wk(this, x, t) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit
+      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); mit(d.x, () => ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h)); } ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       if (!this.hd) for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
@@ -3334,8 +3335,8 @@
       for (const s of this.strikes) if (s.vis === 'bloomSun' && FX()) PT().bloomBed(this, s, t); // Riesenblüte bei Sonne: Blüte unter den Karten
       for (const s of this.strikes) if (s.vis === 'steelRoll' && FX()) PT().rollTrack(this, s, t); // plattgewalzte Spur, unter den Karten
       if (FX()) PT().legendUnder(this, t); // Zeitenlärm: Uhr am Boden · Raumschlag: verzerrte Schneise (attack-fx3.js)
-      for (const z of this.sim.zones) this.drawZone(z, t, 'under');
-      for (const s of this.strikes) this.drawStrike(s, t, true); // Bodenfeuer und Risse der Einschläge
+      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'under'));
+      for (const s of this.strikes) mit(s.x, () => this.drawStrike(s, t, true)); // Bodenfeuer und Risse der Einschläge
       this.sprung = this.sprung.filter(z => t < z.until); for (const z of this.sprung) this.drawZone(z, t, 'under');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, true);
       for (const q of this.sim.bonds) if (FX()) { PT().bonds(this, q, t, true, !this.sim.teams || q.a.team === 'p'); if (t > q.t1 - 0.5 && t < q.until) this.darkUntil = Math.max(this.darkUntil, Math.min(q.until, t + 0.4)); } // Punkte: gegnerische bleiben unsichtbar
@@ -3345,8 +3346,9 @@
       this.sm = false;
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y }))].sort((a, b) => a.y - b.y);
       for (const f of fs) {
-        if (f.rock) { this.drawRock(f.rock, t); continue; }
-        if (f.doll) { this.drawDoll(f.doll, t); continue; }
+        if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t)); continue; }
+        if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t)); continue; }
+        const wd = wk && f.alive ? wk(this, f.x, t) : 0; if (wd) ctx.translate(0, wd);
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = Math.max(0, 0.35 * (1 - (t - g.t) / 0.18)); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
@@ -3354,9 +3356,11 @@
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
+        if (wd) ctx.translate(0, -wd);
       }
+      const vorn = root.ArenaHD.kit.VORN?.[this.sim.arenaId]; if (vorn) root.ArenaHD.kit.smooth(this, c => vorn(this, c, t)); // steht vor den Pokémon: vordere Pfeiler der Himmelsbrücke
       this.sm = !!FX();
-      for (const z of this.sim.zones) this.drawZone(z, t, 'over'); for (const z of this.sprung) this.drawZone(z, t, 'over');
+      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'over')); for (const z of this.sprung) this.drawZone(z, t, 'over');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, false);
       for (const q of this.sim.bonds) if (FX()) PT().bonds(this, q, t, false, !this.sim.teams || q.a.team === 'p');
       for (const q of this.sim.rings) if (!q.on && FX()) PT().hoopFly(this, q, t);
@@ -4031,6 +4035,7 @@
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
     hailCloud(x, y, r, a, t) { PT().hailCloud(this, x, y, r, a, t); }
     drawFall(kind, x, y, q, P, t) { const f = VIS('fall', kind); if (f) f(this, x, y, q, t, P); this.ctx.globalAlpha = 1; } // fallende Gegenstände
+    stoss(x, s) { const f = root.ArenaHD.kit.STOSS?.[this.sim.arenaId]; if (f) f(this, x, Math.min(1, s)); } // starker Einschlag: Himmelsbrücke federt nach, nur Optik
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
@@ -4040,6 +4045,7 @@
       if (/^bloom/.test(s.vis)) for (const o of this.strikes) if (/^bloom/.test(o.vis) && Math.hypot(o.x - s.x, o.y - s.y) < 60) o.dur = Math.min(o.dur, this.sim.t - o.t0 + 0.32); // zwei Blüten kurz nacheinander am selben Ort: die alte schließt sich
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
+      if (ev.shake >= 0.3) this.stoss(ev.x2 ?? x, (ev.shake - 0.1) / 0.4);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (glide !== false) this.glows.push({ x: ev.x2, y: ev.y2 - 6, r: (ev.w || 10) * 1.1, c: P[2], c2: P[0], t0: t + glide, dur: 0.3 }); // leuchtet erst, wenn die Blasen ankommen
