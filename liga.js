@@ -164,6 +164,41 @@ g1-RC5|xy|Glurak|Charizard|Fire|160|130|Brandbombe|Combustion Blast|3|Water|Unco
 xyp-XY121|xy|Glurak-EX|Charizard EX|Fire|180|0|Stoke||2|Water|Promo||
 xyp-XY17|xy|Glurak-EX|Charizard EX|Fire|180|120|Brave Fire||3|Water|Promo||
 xyp-XY29|xy|Glurak-EX|Charizard EX|Fire|180|120|Fire Blast||2|Water|Promo||`);
+  // Alle Metagross-Karten mit Bild (Stand Dezember 2026, ohne Tag-Teams) für Troy
+  const METAGROSS = karten(`
+bw9-52|bw|Metagross|Metagross|Psychic|140|60|Gedankenverbiegung|Mind Bend|2|Psychic|Rare|Stage2|Metang
+bwp-BW75|bw|Metagross|Metagross|Psychic|140|60|Mind Bend||2|Psychic|Rare|Stage2|Metang
+dp6-10|dp|Metagross|Metagross|Metal|120|50|Extra Kometenhieb|Extra Comet Punch|3|Fire|Rare Holo|Stage2|Metang
+ex11-11|ex|Metagross δ|Metagross δ|Lightning|100|30|Falten und Frittieren|Crush and Burn|3|Fire|Rare|Stage2|Metang
+ex11-113|ex|Metagross ★|Metagross Star|Metal|70|50|Hyper Beam||3|Fire|Rare|Basic|
+ex16-95|ex|Metagross-ex|Metagross ex|Metal|150|70|Scanner-Schuss|Scanblast|4|Fire|Rare||Metang
+ex5-11|ex|Metagross|Metagross|Psychic|100|30|Squared Attack||2|Fire|Holo Rare|Stage2|Metang
+ex5-95|ex|Metagross ex|Metagross ex|Metal|150|50|Extra Comet Punch||4|Fighting,Fire|Rare|Stage2|Metang
+ex8-11|ex|Metagross|Metagross|Psychic|100|70|Link Blast||2|Psychic|Rare|Stage2|Metang
+hgss2-4|hgss|Metagross|Metagross|Psychic|130|60|Pulsierender Schuss|Pulse Blast|4|Psychic|Holo Rare|Stage2|Metang
+hgss3-18|hgss|Metagross|Metagross|Metal|130|70|Stärke|Strength|4|Fire|Rare|Stage2|Metang
+me02.5-289|me|Troys Metagross-ex|Steven's Metagross ex|Metal|340|200|Metallstampfer|Metal Stomp|3|Fire|Special illustration rare|Stage2|Steven's Metang
+me04-061|me|Metagross|Metagross|Metal|180|150|Metallhammer|Metallic Hammer|3|Fire|Uncommon|Stage2|Metang
+pl3-7|pl|Metagross|Metagross|Metal|130|60|Geo-Aufprall|Geo Impact|3|Fire|Holo Rare|Stage2|Metang
+pop1-2|pop|Metagross|Metagross|Metal|100|50|Hyperstrahl|Hyper Beam|3|Fire|Rare|Stage2|Metang
+sm2-139|sm|Metagross GX|Metagross GX|Metal|250|150|Gigahammer|Giga Hammer|3|Fire|Ultra Rare||Metang
+sm2-157|sm|Metagross GX|Metagross GX|Metal|250|150|Gigahammer|Giga Hammer|3|Fire|Secret Rare||Metang
+sm2-85|sm|Metagross GX|Metagross GX|Metal|250|150|Gigahammer|Giga Hammer|3|Fire|Ultra Rare||Metang
+sm7-95|sm|Metagross|Metagross|Metal|170|60|Sternenhieb|Meteor Mash|4|Fire|Rare|Stage2|Metang
+sv05-115|sv|Metagross|Metagross|Metal|180|200|Schimmernde Entladung|Luster Blast|3|Fire|Uncommon|Stage2|Metang
+sv05-178|sv|Metagross|Metagross|Metal|180|200|Schimmernde Entladung|Luster Blast|3|Fire|Illustration rare|Stage2|Metang
+sv09-063|sv|Metagross|Metagross|Psychic|170|130|Verbundene Strahlen|Conjoined Beams|3|Darkness|Rare|Stage2|Metang
+sv10-145|sv|Troys Metagross-ex|Steven's Metagross ex|Metal|340|200|Metallstampfer|Metal Stomp|3|Fire|Double rare|Stage2|Steven's Metang
+swsh12-119|swsh|Metagross|Metagross|Metal|170|100|Sternenhieb|Meteor Mash|3|Fire|Holo Rare|Stage2|Metang
+swsh4-118|swsh|Metagross|Metagross|Metal|170|100|Beinbeben|Leg Quake|3|Fire|Rare|Stage2|Metang
+swsh6-112|swsh|Metagross V|Metagross V|Metal|220|60|Synchronhammer|Synchro Hammer|3|Fire|Holo Rare V|Basic|
+swsh6-113|swsh|Metagross VMAX|Metagross VMAX|Metal|330|100|Dyna-Ansturm|Max Rush|3|Fire|Holo Rare VMAX|VMAX|Metagross V
+swsh6-181|swsh|Metagross V|Metagross V|Metal|220|60|Synchronhammer|Synchro Hammer|3|Fire|Ultra Rare|Basic|
+swsh6-208|swsh|Metagross VMAX|Metagross VMAX|Metal|330|100|Dyna-Ansturm|Max Rush|3|Fire|Secret Rare|VMAX|Metagross V
+xy7-49|xy|Metagross|Metagross|Metal|150|80|Eherne Kanone|Iron Cannon|4|Fire|Rare|Stage2|Metang
+xy7-50|xy|Metagross|Metagross|Metal|150|80|Schutzdruck|Guard Press|4|Fire|Rare|Stage2|Metang
+xyp-XY34|xy|Metagross|Metagross EX|Metal|180|50|Squared Attack|Squared Attack|4|Fire|Promo||
+xyp-XY35|xy|Metagross|M Metagross EX|Metal|220|130|Gatling Slug|Gatling Slug|4|Fire|Promo|MEGA|Metagross-EX`);
   // Cynthia (vom Nutzer): Knakrack ist immer dabei und Animatic. Dazu die 5 stärksten Karten dieser Pokémon aus den Sets, jedes Pokémon einmal, alle schillernd.
   // extra: nur wenn die Sets weniger als 5 davon hergeben
   const CHAMPS = {
@@ -185,7 +220,17 @@ swsh5-107|swsh|Durengard|Aegislash|Metal|150|210|Vollmetallklinge|Full Metal Bla
 swsh1-15|swsh|Gortrom|Rillaboom|Grass|190|180|Trommelschläge|Drum Beating|4|Fire|Rare|Stage2|Thwackey
 swsh8-130|swsh|Katapuldra|Dragapult|Psychic|150|120|Tempoangriff|Speed Attack|0|Darkness|Holo Rare|Stage2|Drakloak
 swsh4.5sv-SV017|swsh|Liberlo|Cinderace|Fire|170|190|Feuerstürmer|Flare Striker|1|Water|Shiny rare|Stage2|Raboot
-swsh4.5sv-SV027|swsh|Intelleon|Inteleon|Water|160|120|Aquageschoss|Aqua Bullet|1|Lightning|Shiny rare|Stage2|Drizzile`) }
+swsh4.5sv-SV027|swsh|Intelleon|Inteleon|Water|160|120|Aquageschoss|Aqua Bullet|1|Lightning|Shiny rare|Stage2|Drizzile`) },
+    // Troy (Champion von Hoenn, von Claude gewählt, 30.12.2026): wie die beiden anderen, mit Metagross. mons = seine Teams aus Rubin/Saphir, Schwarz 2/Weiß 2 und Masters EX, dazu weiteres aus Stahl und Stein. extra = seine übrigen fünf aus Rubin und Saphir
+    troy: { name: 'Troy', title: 'Champion', sub: 'Der Steinsammler aus Hoenn', card: 'de/sm/sm7/165', emoji: '👑', n: 6, ace: METAGROSS,
+      mons: /^(?!.*\bmetagross\b).*\b(skarmory|aggron|claydol|cradily|armaldo|carbink|excadrill|archeops|rayquaza|steelix|bronzong|aerodactyl|tyranitar|probopass|gigalith|copperajah|archaludon|garganacl|regirock|registeel|regice|diancie|mawile|stonjourner)\b/i,
+      quote: 'Ich habe die seltensten Steine der Welt gesucht. Heute suche ich einen Gegner, der funkelt wie sie!', win: 'Du bist der schönste Edelstein, den ich je gefunden habe. Der Titel gehört dir, Champion!', lose: 'Ein Rohdiamant, ohne Frage. Lass dich weiter schleifen und komm wieder!',
+      extra: karten(`
+sv10-142|sv|Troys Panzaeron|Steven's Skarmory|Metal|120|30|Rasierflügel|Razor Wing|1|Lightning|Common|Basic|
+sv10-084|sv|Troys Lepumentas|Steven's Claydol|Psychic|120|220|Lehmdetonation|Clay Blast|2|Darkness|Uncommon|Stage1|Steven's Baltoy
+sv06-122|sv|Stolloss|Aggron|Metal|180|120|Abwehrklaue|Guard Claw|3|Fire|Uncommon|Stage2|Lairon
+sv07-006|sv|Wielie|Cradily|Grass|150|100|Miasma|Miasma Wind|3|Fire|Rare|Stage2|Lileep
+swsh12-096|swsh|Armaldo|Armaldo|Fighting|150|160|Felsenquetscher|Boulder Crush|2|Grass|Rare|Stage2|Anorith`) }
   };
   for (const L of [TOP4, CHAMPS]) for (const k in L) { L[k].key = k; L[k].img = TCG + L[k].card + '/high.webp'; } // fehlt das Bild, sucht bilder.js Ersatz
   const api = { TOP4, CHAMPS };
