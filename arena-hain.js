@@ -44,8 +44,8 @@
   const PLATZ = [[-15, 23], [-7, 19], [3, 21.5], [13, 20], [18, 27], [-19, 30], [-10, 30], [0, 31], [10, 32.5], [-5, 40], [5.5, 42], [13.5, 39]].map(([x, y]) => [x * GR, -y * GR * 0.86]);
   const beere = (c, k, x, y, s, dr = 0) => { const [d, h] = AR.BERRY_COL[k] || AR.BERRY_COL.berry; c.save(); c.translate(x, y); c.rotate(dr); c.scale(s, s); line(c, '#4a3018', 0.7, 0, -5.6, 0.4, -3); lf(c, 0, -4.4, 4, -0.5, 1.5, '#8ed848'); lf(c, 0, -4.4, 3.4, PI + 0.6, 1.3, '#4ca838'); oval(c, 0, 0.3, 4.1, 4.3, mix(d, '#101020', 0.55)); oval(c, 0, 0, 3.5, 3.7, d); oval(c, -0.5, -0.8, 2.5, 2.5, mix(d, h, 0.45)); oval(c, -1.2, -1.5, 1.1, 0.9, '#ffffff'); c.restore(); };
   const HA = g => g.hain || (g.hain = { t0: -99, z: 0, fall: [] }), stand = g => g.opts && g.opts.beg && g.opts.beg();
-  // wie stark ein Baum gerade schwankt: nach jedem Rütteln heftiger, klingt schnell ab. hinten: die anderen Bäume zittern mit
-  const schwung = (g, o, t, hinten) => { const h = HA(g), d = t - h.t0, n = h.z; if (d < 0 || d > 1.1 || h.ruhig) return 0; return sin(d * (24 + n * 1.2)) * Math.exp(-d * 3.4) * (0.5 + n * 0.15) * (hinten ? 0.45 : 1); };
+  // wie stark der Beerenbaum gerade schwankt: nach jedem Rütteln heftiger, klingt schnell ab. Die hinteren Bäume bleiben ruhig, damit sie nichts verraten
+  const schwung = (g, o, t, hinten) => { if (hinten) return 0; const h = HA(g), d = t - h.t0, n = h.z; if (d < 0 || d > 1.1 || h.ruhig) return 0; return sin(d * (24 + n * 1.2)) * Math.exp(-d * 3.4) * (0.5 + n * 0.15); };
   const malBaum = (g, c, o, x, y, t, a, f, s, hinten) => { const q = schwung(g, o, t, hinten), w = wiegen(g, o, t) * 0.7 + q * 1.6; dreh(c, 'hbt' + a + f, BF, g.lite && !q ? 2 : (cl(w, -1, 1) + 1) / 2 * (BF - 1), x, y, sk(g) * (s > 1.5 ? 1.5 : 1.25), (k, i) => M.baum(k, a, f, (i / (BF - 1) * 2 - 1) * BW, 0), s * 0.94, w * 0.012 + q * 0.035); return w * 0.012 + q * 0.035; };
   ersetze(ID, {
     hainbaum(g, c, o, x, y, t) { malBaum(g, c, o, x, y, t, o.v ? 0 : 1, 0, GH, true); return 66; },
@@ -60,7 +60,7 @@
   K.BEERENHAIN = { ruettel(g, n, i, ruhig) {
     if (!g || g.sim.arenaId !== ID) return; const h = HA(g), t = g.sim.t; h.t0 = t; h.z = n; h.ruhig = ruhig; if (i != null) h.fall.push({ i, t0: t + 0.12 });
     if (!ruhig) { g.shakeUntil = g.quakeUntil = t + 0.18 + n * 0.025; g.shakeAmp = 0.8 + n * 0.3; }
-    const L = ['#8ed848', '#d8f27c', '#3aa838', '#a0d83e']; for (const [o, m, s] of [[VORN, 8 + n * 2, GR], [L1, 2 + n, GH], [R1, 2 + n, GH]]) for (let j = 0; j < m; j++) g.part(o.x + (Math.random() - 0.5) * 38 * s, o.y - (20 + Math.random() * 26) * s, (Math.random() - 0.5) * 26, 6 + Math.random() * 14, 0.9 + Math.random() * 0.7, L[j % 4], 2, 22);
+    const L = ['#8ed848', '#d8f27c', '#3aa838', '#a0d83e']; for (const [o, m, s] of [[VORN, 8 + n * 2, GR]]) for (let j = 0; j < m; j++) g.part(o.x + (Math.random() - 0.5) * 38 * s, o.y - (20 + Math.random() * 26) * s, (Math.random() - 0.5) * 26, 6 + Math.random() * 14, 0.9 + Math.random() * 0.7, L[j % 4], 2, 22);
   } };
   const LIEG = i => [VORN.x + [-36, -16, 6, 26, 44, -50, -30, -4, 18, 34, 54, 12][i], VORN.y + [6, 14, 30, 18, 8, 16, 26, 20, 34, 28, 18, 12][i]];
   const schatten = a => spr('hbs' + a, 96, 50, 34, 18, c => M.baumS(c, a, 0.34));
@@ -69,8 +69,8 @@
   K.AMB[ID] = (g, c, t, V) => {
     neu(); for (const [o, a, s] of [[L1, 1, GH], [R1, 0, GH], [VORN, 0, GR]]) put(c, schatten(a), o.x, o.y, s, s);
     for (let i = 0; i < (g.lite ? 5 : 12); i++) { const p = fr(up(t) * 0.05 + i / 12), [x, y] = BACH[fl(p * (BACH.length - 1))], a = sin(p * PI); line(c, 'rgba(236,255,248,' + (0.75 * a).toFixed(2) + ')', 0.6, x + sin(i * 2) * 1.4, y - 2.6, x + sin(i * 2) * 1.4 + 0.4, y + 2.6); }
-    // heruntergefallene Beeren liegen unter dem Baum, frisch gefallene hüpfen noch
-    const b = stand(g), h = HA(g); if (b && b.gef) for (const i of b.gef) { const f = h.fall.find(q => q.i === i), d = f ? t - f.t0 : 9, [X, Y] = LIEG(i), [u, v] = PLATZ[i]; if (d < 0.9) continue; oval(c, X + 1, Y + 3.4, 4.4, 1.7, SM + '0.45)'); beere(c, b.beeren[i], X, Y, 1.05, (i % 5 - 2) * 0.5); }
+    // die gefallene Beere liegt unter dem Baum, bis sie verteilt wird
+    const b = stand(g), h = HA(g); if (b && b.offen != null) for (const i of [b.offen]) { const f = h.fall.find(q => q.i === i), d = f ? t - f.t0 : 9, [X, Y] = LIEG(i), [u, v] = PLATZ[i]; if (d < 0.9) continue; oval(c, X + 1, Y + 3.4, 4.4, 1.7, SM + '0.45)'); beere(c, b.beeren[i], X, Y, 1.05, (i % 5 - 2) * 0.5); }
   };
   K.OBER[ID] = (g, c, t, V) => {
     W.malen(g, c, t); if (K.brkMalen) K.brkMalen(g, c, t);

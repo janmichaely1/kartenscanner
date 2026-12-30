@@ -1185,7 +1185,7 @@
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
   const BEGEGNUNG = {
-    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde }
+    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN }
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1208,7 +1208,7 @@
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
-  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
+  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen (die verteilt man sofort) und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter. Der Spieler soll vorher weder Chance noch Gegner erfahren (Jan, 30.12.2026)
   const HAIN_N = 12, HAIN_P = 0.5;
   const zweitLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a); return L[1] || L[0] || 1; }; // zweithöchstes Level des Spielers, auch Pokéball und Pension
   function hainStart(run, ranked, rnd) {
@@ -1217,16 +1217,19 @@
     return run.beg = { art: 'hain', z: 0, gef: [], beeren: Array.from({ length: HAIN_N }, beere), alle: Array.from({ length: HAIN_N }, () => ({ id: pickOne(rnd() < 0.5 ? klein : gross, rnd).id, level: lv, berry: beere() })) };
   }
   function hainRuettel(run, rnd) { // i: Beere, die fällt, sonst null
-    const b = run.beg; if (!b || b.art !== 'hain' || b.team || b.z >= HAIN_N) return null;
-    b.z++; const L = b.beeren.map((_, i) => i).filter(i => !b.gef.includes(i)), i = rnd() < HAIN_P && L.length ? pickOne(L, rnd) : null; if (i != null) b.gef.push(i);
+    const b = run.beg; if (!b || b.art !== 'hain' || b.team || b.offen != null || b.z >= HAIN_N) return null;
+    b.z++; const L = b.beeren.map((_, i) => i).filter(i => !b.gef.includes(i)), i = rnd() < HAIN_P && L.length ? pickOne(L, rnd) : null; if (i != null) { b.gef.push(i); b.offen = i; }
     return { z: b.z, i, voll: b.z >= HAIN_N };
   }
+  function hainBeere(run) { // heruntergefallene Beere verteilen, danach geht es am Baum weiter (nach)
+    const b = run.beg; if (!b || b.offen == null || !run.event || run.event.type !== 'hain') return false;
+    run.event = { type: 'berries', berries: [b.beeren[b.offen]], given: [], hain: true, nach: { type: 'hain', seen: true } }; delete b.offen; return true;
+  }
   function hainWeg(run) { // Rückgabe true: Es kommt zum Kampf
-    const b = run.beg; if (!b || b.art !== 'hain') return false; run.event = b.z ? null : run.event;
+    const b = run.beg; if (!b || b.art !== 'hain' || b.offen != null) return false; run.event = b.z ? null : run.event;
     if (!b.z) { delete run.beg; endEvent(run); return false; }
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
-  function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -1892,7 +1895,7 @@
   }
 
   const api = {
-    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainBeere, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
