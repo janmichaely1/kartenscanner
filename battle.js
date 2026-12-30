@@ -907,6 +907,7 @@
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
   // v375: Typ-Effekte (verbrennen, lähmen, 30 % mehr Rückstoß bei Kampf …) wirken nur, wenn das Pokémon den Typ der Attacke hat.
   // Eis und Wasser zählen gleich (auf den Karten beides Wasser). typeP 1 gehört fest zur Attacke und wirkt immer (Feuerfeger)
+  const FX_K = ['brand', 'gift', 'para', 'slow', 'frost', 'conf', 'stun', 'schlaf', 'fest', 'float', 'angst']; // Zustände, die Aufträge zählen (Sim.fxN)
   const weakTo = (b, a) => typesOf(a).some(t => b.weak.includes(t)), resists = (b, a) => typesOf(a).every(t => b.resist.includes(t)); // zwei Typen: Schwäche zählt bei einem, Resistenz nur bei beiden
   const sameType = (a, b) => (a === 'ice' ? 'water' : a) === (b === 'ice' ? 'water' : b);
   function typed(d, k, c) {
@@ -1418,6 +1419,7 @@
       for (let i = this.pending.length - 1; i >= 0; i--) if (this.pending[i].at <= t) { const p = this.pending.splice(i, 1)[0]; this.resolve(p); }
       if (this.king) for (let i = 0; i < this.slots.length; i++) if (this.slots[i] && this.slots[i].toQueue) { if (this.slots[i].alive) this.kingOut(i); else this.slots[i].toQueue = false; }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; if (r.pair) this.enterPair(); else this.enter(r.slot); }
+      if (this.teams) this.zaehlFx();
       for (const f of this.slots) if (f && f.item === 'boots' && f.st.slow) f.st.slow = 0; // Turbotreter: auch die Arena (Flut, Beben, Sporen) verlangsamt nicht
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
@@ -2086,7 +2088,18 @@
     }
     knock(b, ux, uy, k, src) { if (!k || this.spared(b) || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
+    // Aufträge: wie oft Gegner (Team e) in einen Zustand geraten sind. fxN = { brand: 3, … }, Schlüssel wie in effekte.js. Ändert am Kampf nichts
+    zaehlFx() {
+      const t = this.t, N = this.fxN = this.fxN || {};
+      for (const f of this.slots) {
+        if (!f || f.team !== 'e' || !f.alive) continue;
+        const q = f.st, frost = q.frost > t, stun = q.stun > t && !frost, on = [q.burn && q.burn.until > t, q.poison && q.poison.until > t, q.para > t, q.slow > t + 1 /* Sumpf zählt nicht */, frost, q.conf, stun, q.sleep > t, q.root > t + 0.2 && !frost && !stun, f.liftUntil > t || f.floatUntil > t, q.fear && q.fear.until > t], alt = f.fxM || 0; let m = 0;
+        for (let i = 0; i < 11; i++) if (on[i]) { m |= 1 << i; if (!(alt & 1 << i)) N[FX_K[i]] = (N[FX_K[i]] || 0) + 1; }
+        f.fxM = m;
+      }
+    }
     fullHit(a, b, def) {
+      a.vollN = (a.vollN || 0) + 1; // Volltreffer in diesem Kampf (Aufträge)
       this.events.push({ e: 'full', a, b, x: b.x, y: b.y, t: this.t });
       if (def.blades) { const z = this.zones.find(z => z.def === def || (z.a === a && z.def.n === def.n)); if (z && z.cd) z.cd.cd = Math.max(0.2, z.cd.cd - VT.cd); return; }
       if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === def.n) a.next -= VT.cd; return; }
@@ -2906,7 +2919,7 @@
       }
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
-        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
         if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
