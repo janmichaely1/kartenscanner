@@ -18,14 +18,14 @@ for (const m of alle) {
   const d = { k: m.k, tier: m.tier, ...B.atk(m.k, m.tier, m.v) }, L = B.describe(d), kurz = B.brief(d);
   const Z = L.map(t => t.match(/is zu ([0-9]+) % Schaden in ([0-9,]+) s: ([0-9]+) Treffer mit je ([0-9,]+) %/)).filter(Boolean);
   ok(![...L, kurz.dmg, kurz.hit].some(t => /undefined|NaN|Infinity/.test(t)), d.n + ': ' + L.join(' · '));
-  const dauer = d.arch === 'rings' || d.arch === 'bonds' || d.arch === 'volcano' || (d.arch === 'zone' && !d.blades && !d.storm); ok(dauer === Z.length > 0, d.n + ': Angabe zur Dauer fehlt oder ist zu viel');
+  /* min3: Knuddler, 3 bis 5 Treffer */ const dauer = d.neu ? !!(d.tick || d.hits && !d.min3) : d.arch === 'rings' || d.arch === 'bonds' || d.arch === 'volcano' || (d.arch === 'zone' && !d.blades && !d.storm); ok(dauer === Z.length > 0, d.n + ': Angabe zur Dauer fehlt oder ist zu viel');
   if (process.argv[2] === 'liste' && (Z.length || ['multi', 'judgment', 'boom'].includes(d.arch) || d.storm || d.blades || d.hops || d.volley || d.salvo || d.claw)) console.log(d.n + '\n   ' + L.slice(0, 3).join(' · ') + '\n   kurz: ' + kurz.hit + ' | ' + kurz.dmg);
   if (!Z.length) continue;
   for (const dt of [1 / 60, 1 / 30, 0.05]) for (let j = 0; j < Z.length; j++) {
     const [, sum, , zahl, je] = Z[j].map(z);
     // Schattenfesseln: erst mitten auf einem Strahl, dann mitten im Feld
     const ort = d.arch === 'bonds' ? s => { const q = s.bonds[0]; if (!q) return null; const P = q.pts; return j ? [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3] : [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2]; } : mitte;
-    let H = einsatz(m, dt, ort).filter(h => h.tick || (h.z && h.z.def)); if (d.swarm) { const erst = H[0] && H[0].z; H = H.filter(h => h.z === erst); }
+    let H = einsatz(m, dt, ort).filter(h => h.tick || (!d.neu && h.z && h.z.def)); // neue Attacken: Treffer über Zeit tragen immer tick if (d.swarm) { const erst = H[0] && H[0].z; H = H.filter(h => h.z === erst); }
     ok(H.length === zahl, d.n + ' (Schritt ' + dt.toFixed(3) + '): Text sagt ' + zahl + ' Treffer, im Kampf ' + H.length);
     if (H.length) { ok(Math.abs(H[0].m * 100 - je) < 0.06, d.n + ': Text sagt je ' + je + ' %, im Kampf ' + (H[0].m * 100).toFixed(2)); ok(Math.abs(H.reduce((q, h) => q + h.m, 0) * 100 - sum) < 0.6, d.n + ': Summe ' + sum + ' %, im Kampf ' + (H.reduce((q, h) => q + h.m, 0) * 100).toFixed(1)); }
   }
