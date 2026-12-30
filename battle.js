@@ -6,7 +6,7 @@
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
   const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
+  const SLOTS = 10, SHINY_CD = 0.85, schMul = (c, k) => 1 + (k === 'cd' ? -1 : 1) * ((c.schatten && c.schatten[k]) || 0) / 100, /* Schatten-Pokémon: schatten = { kp, tempo, cd, dmg } in %, plus = besser, bei der Abklingzeit also kürzer */ DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
@@ -905,6 +905,11 @@
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
+  let schBild = null; // weiche Rauchballen für Schatten-Pokémon, nur einmal gemalt
+  function schattenBild() {
+    if (schBild) return schBild; const mach = L => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); L.forEach(([p, f]) => r.addColorStop(p, f)); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
+    return schBild = { rauch: mach([[0, '#0b0418f2'], [0.45, '#120726b0'], [1, '#12072600']]), lila: mach([[0, '#6a2ce0b0'], [0.5, '#4a1aa860'], [1, '#4a1aa800']]), glut: mach([[0, '#8a4dff'], [0.45, '#5a22c8a0'], [1, '#2a0a6000']]) };
+  }
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
@@ -995,7 +1000,7 @@
     // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (1 + LEVEL_BONUS * (Math.max(lv, c.lvTo || 0) - 1)); // lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
-    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
+    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * schMul(c, 'dmg') * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
     const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), fest = c.ownMv && !c.mew && !arc && !duo ? moveNamed(c.ownMv) : null, big = !!fest || speciesKey(c.en || c.name) === 'snorlax'; // ownMv: eigene Attacke vom Trainer festgelegt (Flos Relaxo: Bauchplatscher)
@@ -1003,7 +1008,7 @@
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: BELLY_BIG, snorlax: true } : d; };
     const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick))), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * schMul(c, 'cd') * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
@@ -1012,7 +1017,7 @@
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: 50 % mehr KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * schMul(c, 'kp') * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: 50 % mehr KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
   }
@@ -1097,7 +1102,7 @@
       if (f.mew) this.mewRoll(f);
       if (f.duo) this.rollMove(f);
       f.trig = this.trigOf(f.def, f.k);
-      f.mspd = walkSpeed(f.retreat);
+      f.mspd = walkSpeed(f.retreat) * schMul(f, 'tempo');
       f.handWalk = 1 + Math.max(0, ...f.moves.map(m => m.def.handWalk || 0)); // Rechte Hand: wer sie hat, läuft den ganzen Kampf schneller
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = this.trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd * 0.5 : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft startet mit halber Abklingzeit
@@ -3563,6 +3568,27 @@
       }
     }
     grassOver(x, yb, w, t, seed) { root.ArenaHD.grassOver(this, x, yb, w, t, seed); }
+    // Schatten-Pokémon: dunkler Rauch zieht um die Karte und löst sich nach oben auf, dahinter glimmt es violett. Ohne Math.random, damit die Simulation gleich bleibt
+    schattenAura(x, y, w, h, t, seed, gross, vorn) {
+      const g = this.ctx, S = schattenBild(), a0 = g.globalAlpha, cx = x + w / 2, cy = y + h / 2, n = vorn ? (gross ? 7 : 4) : (gross ? 16 : 11), sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+      if (!vorn) { const p = 0.5 + 0.5 * Math.sin(t * 2.2 + seed), k = gross ? 1.75 : 1.6; g.globalAlpha = a0 * (gross ? 0.75 + 0.25 * p : 0.6 + 0.2 * p); g.drawImage(S.glut, cx - w * k / 2, cy - h * k / 2, w * k, h * k); }
+      for (let i = 0; i < n; i++) {
+        const q = i + (vorn ? 31 : 0) + seed * 7, z = v => { const s = Math.sin(q * v) * 43758.5; return s - Math.floor(s); }, u = (t * (0.28 + 0.2 * z(12.9)) + z(78.2)) % 1, A = z(39.3) * 6.2832 + t * 0.25;
+        const X = cx + Math.cos(A) * w * (vorn ? 0.5 : 0.52) + Math.sin(t * 1.7 + i) * 2, Y = (vorn ? y + h * (0.82 + 0.16 * z(5.1)) : cy + Math.sin(A) * h * 0.46) - u * h * (vorn ? 0.3 : 0.62), r = (gross ? 13 : 9) * (0.7 + 0.6 * z(3.7)) * (0.65 + 0.7 * u);
+        g.globalAlpha = a0 * Math.sin(u * Math.PI) * (vorn ? (gross ? 0.6 : 0.42) : (gross ? 0.95 : 0.8)); g.drawImage(i % 4 === 3 ? S.lila : S.rauch, X - r, Y - r, 2 * r, 2 * r);
+      }
+      g.globalAlpha = a0; g.imageSmoothingEnabled = sm;
+    }
+    // Das große Schatten-Pokémon leidet: Das Bild ist fahl und dunkel, in Schüben zucken violette Risse darüber
+    schattenQual(x, y, w, h, t, seed) {
+      const g = this.ctx, a0 = g.globalAlpha, v = (t + seed) % 2.6, q = v < 0.55 ? Math.sin(v / 0.55 * Math.PI) : 0;
+      g.globalAlpha = a0 * (0.3 + 0.08 * Math.sin(t * 3)); g.fillStyle = '#140a2a'; g.fillRect(x, y, w, h);
+      if (q > 0) { const n0 = Math.floor((t + seed) / 2.6); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+        for (let i = 0; i < 4; i++) { const z = k => { const s = Math.sin((n0 * 5 + i) * 17.3 + k * 9.1) * 43758.5; return s - Math.floor(s); }; let X = x + w * z(1), Y = i % 2 ? y : y + h; const pts = [[X, Y]]; for (let k = 0; k < 5; k++) { X += (z(k + 2) - 0.5) * w * 0.3; Y += (i % 2 ? 1 : -1) * h * (0.1 + 0.12 * z(k + 8)); pts.push([X, Y]); }
+          for (const [lw, c, al] of [[2.6, '#7a2cff', 0.55], [0.8, '#f0d8ff', 1]]) { g.globalAlpha = a0 * q * al; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); } }
+        g.restore(); }
+      g.globalAlpha = a0;
+    }
     // Elite-Aura: pulsierender roter Rahmen mit Glut, Funken steigen auf
     eliteAura(x, y, w, h, t) {
       const ctx = this.ctx, p = (Math.sin(t * 4) + 1) / 2;
@@ -3782,9 +3808,10 @@
       if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
-      if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
+      if (f.schatten && f.alive) { if (f.elite && (t + f.slot) % 2.6 < 0.55) x += Math.round(Math.sin(t * 60) * 1.4); this.schattenAura(x, y, FW, FH, t, f.slot || 0, !!f.elite, false); } // Schatten-Pokémon; das große zuckt vor Schmerz
+      if (f.elite && !f.schatten && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
-      ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
+      ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (f.schatten ? (Math.sin(t * 4) > 0 ? '#8a4dff' : '#5a22c8') : Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
       ctx.fillStyle = '#000'; ctx.fillRect(x + 1, y + 1, IW, IH);
       const im = this.img(f);
       if (this.da(im)) {
@@ -3798,7 +3825,8 @@
       if (f.alive && !f.elite && (f.gold ?? (f.gold = rarTier(f.rar || f.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
-      if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
+      if (f.schatten && f.alive) { if (f.elite) this.schattenQual(x + 1, y + 1, IW, IH, t, f.slot || 0); this.schattenAura(x, y, FW, FH, t, f.slot || 0, !!f.elite, true); }
+      if (f.elite && !f.schatten && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !(f.hopT1 > t && t >= f.hopT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive && !f.exDraw) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
@@ -3844,7 +3872,7 @@
       // Level als Plakette im Bild unten links
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
       ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
-      if (f.elite && f.alive) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8 - up, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7 - up, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
+      if (f.elite && f.alive) { const lb = f.schatten ? 'SCHATTEN' : 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8 - up, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7 - up, f.schatten ? (Math.floor(t * 4) % 2 ? '#b48aff' : '#e6d6ff') : Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }
       if (f.owner) { const lbl = f.owner.slice(0, 4); text(ctx, lbl, x + FW / 2 - textW(lbl) / 2, y - 7 - up, '#d0d0e0'); }
       if (this.sim.teams && f.team === 'p' && f.alive) { // eigenes Pokémon: kleiner blauer Pfeil darüber
         const ay = y - 8 + Math.round(Math.sin(t * 4 + f.slot) * 1.2), ax = x + FW / 2;

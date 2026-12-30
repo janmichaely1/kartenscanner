@@ -52,7 +52,7 @@
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, schatten: e.schatten || null, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), off = (!st && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st ? null : CL.curWx(r), out = [];
@@ -230,7 +230,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'schatten', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'dig') {
@@ -325,6 +325,8 @@
       }
       return { sel: '#clNo', txt: 'Gibt niemanden in die Pension', why: 'Das Team braucht gerade jede Karte.' };
     }
+    if (e.type === 'schatten') { if (!e.team) return null; const T = await sortiert(x, A), q = await werte(x, [{ own: own(r, P, T.slice(0, CL.SCHATTEN_N).map(t => t.m)) }], { art: 'rocket', max: 16, min: 6 }), p = q.res[0].win;
+      return !nuz || p >= 0.8 ? { sel: '#clSchattenGo', txt: 'Stellt sich dem Schatten-Pokémon', why: 'Geschätzte Siegchance: ' + pct(p) } : { sel: '#clNo', txt: 'Zieht weiter', why: 'Geschätzte Siegchance nur ' + pct(p) + '.' }; }
     if (e.type === 'rival' || e.type === 'rocket') {
       const riv = e.type === 'rival', T = await sortiert(x, A), q = await werte(x, [{ own: own(r, P, T.slice(0, (e.team || []).length || 2).map(t => t.m)) }], { art: e.type, max: 16, min: 6 }), p = q.res[0].win, ab = nuz ? 0.8 : riv ? 0.4 : 0.35;
       const wer = riv ? CL.rivalOf(e.tr).n : 'Team Rocket', beute = !riv && e.loot && CL.lootThere(r, e.loot);
