@@ -340,7 +340,7 @@
       case 'herbaro': return { regen: 0.05 };
       case 'teresa': return { guardHit: 0.75 };
       case 'bruno': return { fightUp: 0.8 };
-      case 'ignaz': return { burnPct: 0.085 };
+      case 'ignaz': return { burnPct: 0.07 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
       case 'narcisse': return { leech: 0.1 };
@@ -590,6 +590,22 @@
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
     return !!run.event;
+  }
+  // Funde aus Schätzen in der Arena (Jan, 30.12.2026): sim.funde = [{ k: 'bonbon' | 'item', von: Karten-ID }]. Nach einem gewonnenen Kampf zeigt das Spiel sie einzeln, noch vor Kartenwahl, Event und Traineritem.
+  // run.fundZu merkt sich so lange, wie es danach weitergeht. Mehrere Bonbons des gleichen Finders kommen zusammen
+  function fundeRein(run, funde, rnd) {
+    const L = []; for (const q of funde || []) {
+      const da = q.k === 'bonbon' && L.find(x => x.k === 'bonbon' && x.von === q.von);
+      if (da) da.n++; else if (q.k === 'bonbon') L.push({ k: 'bonbon', von: q.von, n: 1 }); else L.push({ k: pickItem(lootKeys().filter(k => !ITEMS[k].berry), rnd), von: q.von });
+    }
+    if (!L.length || run.phase === 'over' || !run.team.length) return [];
+    const alle = [...L]; run.funde = L; run.fundZu = { phase: run.phase, event: run.event || null, boost: run.boost || null }; fundWeiter(run); return alle;
+  }
+  function fundWeiter(run) {
+    const q = (run.funde || []).shift(); run.event = run.boost = null;
+    if (!q) { const z = run.fundZu; delete run.funde; delete run.fundZu; run.phase = z.phase; run.event = z.event; run.boost = z.boost; return; }
+    if (q.k === 'bonbon') { run.boost = { offer: [], candy: q.n, von: q.von, fund: true }; run.phase = 'boost'; }
+    else { run.event = { type: 'shop', items: [q.k], pick: q.k, found: 'schatz', von: q.von }; run.phase = 'event'; }
   }
   const lootKeys = () => Object.keys(ITEMS).filter(k => !ITEMS[k].life);
   function nextPhase(run) { popFind(run); run.offer = null; delete run.only; delete run.box; delete run.leg; run.phase = run.event ? 'event' : 'fight'; }
@@ -882,6 +898,7 @@
   }
   function endEvent(run) {
     const e = run.event;
+    if (run.fundZu && e && e.found === 'schatz') return fundWeiter(run);
     if (e && e.type === 'wheel' && e.spin && !e.zwei && run.team.length && neutral(run, 'Nrd')) { run.event = { type: 'wheel', zwei: true }; run.phase = 'event'; return; } // neutraler Skill: noch einmal drehen
     if (e && e.type === 'shop' && e.neu && !e.found && !e.rocket && e.items.length && (e.zwei | 0) + 1 < shopN(run)) { e.zwei = (e.zwei | 0) + 1; /* so viele hat man schon, bis v640 true */ e.pick = null; delete e.swap; delete e.neu; run.phase = 'event'; return; } // neutrale Skills: noch ein Item
     run.event = e && e.nach || null; if (popFind(run) || run.event) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
@@ -1614,6 +1631,7 @@
   }
   const candyN = run => neutral(run, 'Nbo') ? 5 : 3;
   function endBoost(run) {
+    if (run.fundZu && run.boost && run.boost.fund) return fundWeiter(run);
     const mo = run.boost && run.boost.more, L = mo ? boostOffer(run, Math.random, () => mo.pika) : [];
     if (L.length) { run.boost = { offer: L, next: run.boost.next, zwei: true }; return; } // zweite Wahl nach einem Elite-Rivalen
     const nx = run.boost ? run.boost.next : 'pick'; run.boost = null; run.phase = nx === 'fight' && !run.team.length ? 'pick' : nx;
@@ -1744,7 +1762,7 @@
   }
 
   const api = {
-    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
+    ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, chooseBoost, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,

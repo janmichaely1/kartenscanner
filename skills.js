@@ -23,7 +23,7 @@
   const LIST = {
     ...L('Fire', {
       F1: ['Verbrennt zu 40 statt 33 %'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
-      F7: ['Verbrennung kostet 7,5 statt 5 % der max. KP pro Sekunde'], F8: ['Unter 20 % KP: einmal Glutschild'], F9: ['Feuersturm und Feuerwirbel bewegen sich 50 % schneller', 'Feuersturm, Feuerwirbel'],
+      F7: ['Verbrennung kostet 6 statt 4 % der max. KP pro Sekunde'], F8: ['Unter 20 % KP: einmal Glutschild'], F9: ['Feuersturm und Feuerwirbel bewegen sich 50 % schneller', 'Feuersturm, Feuerwirbel'],
       Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle: Eine zweite, 50 % größere Welle mit halbem Schaden folgt', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'],
       Fe: ['Flammenspur: Mit Flammenmähne brennt der Boden unter dem Pokémon 3 s lang nach', 'Flammenmähne', 2] }),
     ...L('Water', {
@@ -59,7 +59,7 @@
     ...L('Metal', {
       M1: ['Stahlpanzer senkt erlittenen Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe: −25 % Lauftempo'], M6: ['Volltreffer geben Stahlpanzer'],
       M7: ['+20 % Volltrefferchance mit Stahlpanzer'], M8: ['Unter 20 % KP: einmal 3 s Stahlpanzer'], M9: ['Splitterpanzer: Endet ein Schild, fliegen Splitter (60 % Schaden ringsum)'],
-      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe ist 30 % größer und zieht Gegner zur Mitte', 'Magnetbombe'],
+      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe: Sog und Explosion sind 30 % größer', 'Magnetbombe'],
       Me: ['Rückstau: 30 % des erlittenen Schadens kommen erst nach 3 s', '', 2],
       Mf: ['Wandelnde Festung: Mit Eisenfestung +40 % Lauftempo statt −50 %, rammt Gegner', 'Eisenfestung', 2] }),
     ...L('Dragon', {
@@ -90,7 +90,7 @@
     const z = 1 + 0.03 * (q('C8') ? v.zweige || 0 : 0);
     mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.05 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
     const add = (q('K5') ? Math.max(1, c.level || 1) : 0) + (q('C6') ? (v.farblos || 1) * Math.floor((v.stufe || 0) / 10) : 0); if (add) x.hpAdd = (x.hpAdd || 0) + add;
-    if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.075);
+    if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.06);
     return x;
   }
   // Attacke anpassen (einmal je Kampf). k = Typ der Attacke
@@ -115,7 +115,7 @@
     if (q('K1') && k === 'fighting' && d.knock > 0) d.knock *= 1.4 / 1.3; if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
     if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
-    if (q('Ma') && N === 'Schwertregen') { d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.suck = true; }
+    if (q('Ma') && N === 'Schwertregen') { d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.sog = { ...d.sog, r: R(d.sog.r, 1.3) }; }
     if (q('Mf') && d.fort) d.fort = { ...d.fort, slow: -0.4, ram: 0.35 }; // Wandelnde Festung: läuft 40 % schneller, rammt in skStep
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
     if (q('C7') && k === 'normal' && melee(d)) d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }
@@ -285,7 +285,6 @@
         if (d.glitz) this.skZone(a, { n: d.n, k: 'fairy', tier: 2, arch: 'zone', dustOnly: true, dur: 3, tick: 0.5, mult: 0, vis: 'zScent' }, x, y, d.r);
         if (d.moon && n && a.alive) for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) this.heal(f, Math.round(f.maxHp * d.moon), a, true);
       },
-      skSuck(a, x, y, r) { for (const f of near(this, a, x, y, r * 1.6)) { if (f.elite || f.item === 'heavy' || has(f, 'M3') || this.magOn(f)) continue; f.x += (x - f.x) * 0.5; f.y += (y - f.y) * 0.5; this.clamp(f); } },
       // gezielte Einschläge: jeder sucht sich reihum einen Gegner (seek), Hagel zieht den Gegnern nach (hunt)
       skDrop(p) {
         const { a, def: d } = p, t = this.t; let x = p.x, y = p.y; const L = this.foesOf(a).filter(f => dist(f, a) <= d.range * 1.4);
