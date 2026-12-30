@@ -1716,7 +1716,7 @@ const clPoolIdCache = new WeakMap();
 let clPoolC = null; // Karten des Pools: gilt nur innerhalb eines Schritts, dort wird clPoolMap oft hintereinander gebraucht (große Sets: spürbar)
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
-  const c = s.cardlocke, I = l => (l || []).map(m => m.id), k = c ? JSON.stringify([I(c.team), I(c.bank), I(CL.careMembers(c)), c.trainer, c.rival?.tr, c.event?.type === 'rival' && c.event.tr, I(CL.champCards(c)), Object.keys(c.gast || {}), Object.keys(c.geist?.cards || {})]) : '', ids = clPoolIdCache.get(s), Q = clPoolC;
+  const c = s.cardlocke, I = l => (l || []).map(m => m.id), k = c ? JSON.stringify([I(c.team), I(c.bank), I(CL.careMembers(c)), c.trainer, c.rival?.tr, c.event?.type === 'rival' && c.event.tr, I(CL.champCards(c)), I(CL.begKarten(c)), Object.keys(c.gast || {}), Object.keys(c.geist?.cards || {})]) : '', ids = clPoolIdCache.get(s), Q = clPoolC;
   if (Q && Q.s === s && Q.c === c && Q.ids === ids && Q.P === clPool[s.lang] && Q.k === k) return Q.out;
   if (!Q) queueMicrotask(() => { clPoolC = null; });
   const out = clPoolNeu(s); clPoolC = { s, c, ids, P: clPool[s.lang], k, out }; return out;
@@ -1729,6 +1729,7 @@ function clPoolNeu(s) {
   const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr); // Rivale Christoph bringt sein Flemmli ★ mit
   for (const c of CL.champCards(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Champion: seine Karten, die nicht in den Sets sind
   for (const c of [...Object.values(s.cardlocke?.gast || {}), ...Object.values(s.cardlocke?.geist?.cards || {})]) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Geist aus der Ruhmeshalle und was man von ihm mitgenommen hat, auch aus fremden Sets
+  for (const c of CL.begKarten(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Begegnung: mitgelieferte Karten
   if (rv) for (const c of CL.trainerCards(rv)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
   return CL.markEvo(out);
 }
@@ -2496,10 +2497,11 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, Battle.mitTafel(P[m.id], m.item), P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
+const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
 let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
   if (clFightOn || !cur || !clOn()) return;
-  const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.stadion(r), own = r ? clOwnCards(r, P) : [];
+  const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), own = r ? clOwnCards(r, P) : [];
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
   const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
@@ -2510,7 +2512,7 @@ function clIdle() {
   clLayout();
   const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, turm: r?.turm, deko: st ? CL.stadionDeko(r) : 0 }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
-  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r) });
+  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand });
   arena.start(); clIdleKey = key; clBackdrop();
 }
 // Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
@@ -2573,7 +2575,7 @@ function clFrame(sm) {
 // Restzeit des Kampfes unter der Stufe
 function clTimeDraw(sm) {
   const el = $('clTime'), on = clFightOn && sm?.limit && !arena?.opts.idle; el.hidden = !on; if (!on) return;
-  const s = Math.max(0, Math.ceil(sm.limit - sm.t)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
+  const s = Math.max(0, Math.ceil(sm.limit - Math.max(0, sm.t))), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
 }
 function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clSheetDraw(); clIdle(); }
 function clBanner(text, sub, cls) {
@@ -2731,6 +2733,7 @@ function clRender() {
   if (evo) { const c = P[evo.id]; const von = r.trainer === 'flo' ? 'Mampfaxo' : 'Karpador', zu = c?.name || (r.trainer === 'flo' ? 'Relaxo' : 'Garados'); clLog(von + ' entwickelt sich zu ' + zu + '!', 'gain'); clBanner('Entwicklung', von + ' wird zu ' + zu + '!', 'win'); save(); }
   if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(x.fest ? P[x.id].name + ' kann jetzt ' + x.neu + ' statt ' + x.alt + '.' : P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2802,6 +2805,7 @@ function clRender() {
     return clPopSet(p, first);
   }
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
+  if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -2818,6 +2822,7 @@ function clRender() {
     return clPopSet(p, true);
   }
   if (r.phase === 'fight') { // nächster Kampf
+    if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
@@ -3455,8 +3460,8 @@ function clEventHtml(s, r, P) {
     if (!e.berries) { e.berries = CL.berryTree(Math.random, CL.berryN(r)); e.given = []; save(); }
     const g = e.given || [], i = !g[e.sel] && e.berries[e.sel] ? e.sel : e.berries.findIndex((k, q) => !g[q]), k = e.berries[i];
     e.sel = i; const sw = e.swap != null && CL.berryFree(r, e.swap) && CL.heldFor(r, e.swap, k);
-    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', 'Beerenbaum',
-      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItKurz(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
+    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', e.hain ? 'Deine Beeren' : 'Beerenbaum',
+      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItKurz(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(e.hain ? g.some(Boolean) ? 'Rest liegen lassen' : 'Liegen lassen' : g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
   }
   if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
@@ -3471,6 +3476,23 @@ function clEventHtml(s, r, P) {
   }
   CL.endEvent(r); save(); return '<button id="clNext">Weiter</button>';
 }
+// Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Mampfaxo und Relaxo aus den hinteren Bäumen
+let clHainBis = 0, clHainTo = 0;
+function clHainPop(r) {
+  const b = r.beg, voll = b.z >= CL.HAIN_N;
+  if (voll) { clearTimeout(clHainTo); clHainTo = setTimeout(() => { const q = cur?.cardlocke; if (q === r && r.event?.type === 'hain' && !clFightOn && clOn()) clHainGo(r); }, 1300); }
+  const zahl = '<b>' + b.z + '\u00a0Pokémon</b> ' + (b.z === 1 ? 'raschelt' : 'rascheln') + ' oben in den Bäumen.';
+  clPopSet('<div class="hainP"><h3>Beerenhain</h3><p>' + (voll ? 'Jetzt kommen sie alle runter!' : b.z ? zahl : 'Der Baum hängt voller Beeren. Jedes Rütteln: 50\u00a0% Chance, dass eine herunterfällt.') + '</p>' +
+    (b.z ? '<p class="hainB" aria-label="' + b.gef.length + ' Beeren heruntergefallen">' + (b.gef.length ? b.gef.map(i => ClArt.itemIcon(b.beeren[i])).join('') : '<span class="muted">Noch keine Beere gefallen</span>') + '</p>' : '') +
+    '<div class="clBtns"><button id="clHainWeg"' + (voll ? ' disabled' : '') + '>Weggehen</button><button class="pri" id="clHainR"' + (voll ? ' disabled' : '') + '>Am Baum rütteln' + (b.z ? ' (' + b.z + '/' + CL.HAIN_N + ')' : '') + '</button></div></div>');
+}
+function clHainR(r) {
+  if (Date.now() < clHainBis) return; const q = CL.hainRuettel(r, Math.random); if (!q) return;
+  clHainBis = Date.now() + 420; ArenaHD.kit.HAIN?.ruettel(arena, q.z, q.i, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (q.i != null) clLog('🫐 Eine ' + CL.ITEMS[r.beg.beeren[q.i]].n + ' fällt vom Baum.', 'gain');
+  save(); clRender();
+}
+function clHainGo(r) { clearTimeout(clHainTo); if (CL.hainWeg(r)) { save(); return clStartFight(); } save(); clRender(); }
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
   const du = CL.duel(r);
@@ -3480,16 +3502,17 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.elite ? 'lose' : 'gain');
-  const st = CL.stadion(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
+  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
+  const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
   clFightMap = new Map();
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
+  if (r.beg?.art === 'hain') Battle.vomBaum(sim, matchMedia('(prefers-reduced-motion: reduce)').matches); // Gegner fallen erst herunter, dann geht es los
   clRender(); // Porträts mit Ladebalken, Pop-up weg
   arena = new Battle.Arena($('clCanvas'), sim, {
-    rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r),
+    rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand,
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); }
@@ -3505,7 +3528,7 @@ function clStartFight() {
 function clAbbruch(s) { // der letzte Kampf wurde nicht zu Ende gespielt
   const r = s.cardlocke, P = clPoolMap(s), stage = r.stage, L = r.live, tot = r.mode === 'nuzlocke' ? [...new Set(L.ko)] : [], names = tot.map(id => P[id]?.name).filter(Boolean);
   const geg = halleGegner(s, r, r.foes?.find(e => e.elite)?.id);
-  if (tot.length < L.n || r.rival || r.rocket) halleTot(s, tot, stage, geg); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
+  if (tot.length < L.n || r.rival || r.rocket || r.beg) halleTot(s, tot, stage, geg); // sonst ist der Run vorbei und das Team bleibt oben stehen, wie nach einer Niederlage
   const ge = r.geist, a = CL.abortFight(r); if (r.phase === 'over') { r.ende = Date.now(); r.tod = { st: stage, g: geg, ...(ge?.eins ? { u: ge.id } : {}) }; }
   const t = a.over ? 'Der Run ist vorbei' : a.down ? 'Alle verlieren 1 Level' : 'Level 1 geht nicht tiefer';
   clMsg = { cls: 'lose', html: '<b>Kampf abgebrochen.</b><br>' + (a.over ? 'Alle deine Kämpfer waren schon besiegt. Der Run ist vorbei.' : t + (a.down ? ', auch im Pokéball.' : '.')) + (!a.over && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') };
@@ -3546,6 +3569,17 @@ function clFightEnd(s, sm) {
   const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive && !f.carried })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden, geheilte KP
   halleZaehlen(s, r.lastDmg.list);
+  if (r.beg) { // Begegnung: eigene Auswertung, keine Stufe, kein Leben
+    const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
+    const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), B0 = CL.begVon(r);
+    halleTot(s, lost, stage, geg);
+    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
+    CL.rollLearn(r, lv0, PM, Math.random);
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    if (won) clMsg.html += clFunde(r, sm, PM);
+    clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
+    halleMerken(s); save(); return clRender();
+  }
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), lootTxt = clLootTxt(r, PM, r.rocket.loot);
@@ -3636,6 +3670,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   }
   if (!r) return;
   if (b.id === 'clGo') return clStartFight();
+  if (b.id === 'clHainR') return clHainR(r);
+  if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
   if (d.skt) { if (Date.now() < clSlotBis) return; r.skill.z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); return clSkt(d.skt); }
   if (d.gympick != null) { CL.toggleGymPick(r, d.gympick); save(); return clRender(); }
@@ -3963,6 +3999,7 @@ function halleGegner(s, r, elite) {
   if (r.geist) return r.geist.name;
   if (r.rival) return CL.rivalOf(r.rival.tr)?.n || '';
   if (r.rocket) return 'Team Rocket';
+  if (r.beg) return CL.begVon(r)?.gegner || '';
   if (r.gym) return (r.gym.champ ? 'Champion ' : '') + (CL.gymOf(r.gym)?.name || '');
   return elite ? 'Elite-' + (clPoolMap(s)[elite]?.name || 'Pokémon') : '';
 }
