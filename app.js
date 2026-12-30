@@ -2509,14 +2509,15 @@ function clIdle() {
   clLayout();
   const sim = new Battle.Sim(own, Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, turm: r?.turm, deko: st ? CL.stadionDeko(r) : 0 }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
-  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r) });
+  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r) });
   arena.start(); clIdleKey = key; clBackdrop();
 }
 // Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
-// allmählich unscharf und dunkler. So hat keine Map eine sichtbare Kante. Wird nur bei neuer Arena oder neuer Anordnung gemalt, kostet im Kampf nichts.
+// allmählich unscharf und dunkler. So hat keine Map eine sichtbare Kante. Wird nur bei neuer Arena oder neuer Anordnung gemalt. Wackelt das Kampfbild, schiebt clRuck das fertige Bild nur mit; dafür steht es ringsum etwas über den Bildschirm hinaus.
+let clRand = null; // Maße der Fortsetzung: ue Überstand, l/t Ecke der Arena, k Bildpunkte je Einheit; für schwankende Arenen auch ur, das ruhige Bild
 function clBackdrop() {
-  const a = arena, cv = $('clBack'), X = $('clx'), W = X.clientWidth, H = X.clientHeight, s = $('clStage').style, L = parseFloat(s.left), T = parseFloat(s.top), w = parseFloat(s.width), h = parseFloat(s.height); if (!a?.bg || !W || !(w > 0)) return;
-  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id; const rand = ArenaHD.kit.RAND?.[a.sim.arenaId], bild = rand ? rand(a) : a.bg; // Himmelsbrücke: die Brücke liegt nicht im Hintergrundbild
+  const a = arena, cv = $('clBack'), X = $('clx'), k = X.clientWidth, s = $('clStage').style, w = parseFloat(s.width), h = parseFloat(s.height), ue = Math.ceil(5 * w / (a?.view.w || 216)) + 2, W = k && k + 2 * ue, H = X.clientHeight + 2 * ue, L = parseFloat(s.left) + ue, T = parseFloat(s.top) + ue; if (!a?.bg || !W || !(w > 0)) return;
+  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id; cv.style.setProperty('--ue', ue + 'px'); const rand = ArenaHD.kit.RAND?.[a.sim.arenaId], bild = rand ? rand(a) : a.bg; // Himmelsbrücke: die Brücke liegt nicht im Hintergrundbild
   const q = Math.min(1.5, window.devicePixelRatio || 1), neu = (b, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(b)), height: Math.max(1, Math.ceil(h)) }), glatt = c => { c = c.getContext('2d'); c.imageSmoothingQuality = 'high'; return c; };
   const B = cv.width = Math.round(W * q), Z = cv.height = Math.round(H * q), g = glatt(cv), l = L * q, t = T * q, bw = w * q, bh = h * q;
   for (let i = Math.floor(-l / bw); l + i * bw < B; i++) for (let j = Math.floor(-t / bh); t + j * bh < Z; j++) { // Kacheln, jede zweite gespiegelt
@@ -2534,6 +2535,22 @@ function clBackdrop() {
   const unscharf = n => { let v = P[n]; for (let i = n - 1; i >= 0; i--) { const c = neu(P[i].width, P[i].height); glatt(c).drawImage(v, 0, 0, c.width, c.height); v = c; } return v; };
   [[2, 14], [3, 34], [5, 80]].map(([n, d]) => [unscharf(n), d]).forEach(([c, d]) => aussen(c, d * q));
   const dk = neu(B, Z), o = dk.getContext('2d'); o.fillStyle = 'rgba(11,9,8,.5)'; o.fillRect(0, 0, B, Z); aussen(dk, 150 * q);
+  clRand = { l: L, t: T, k: w / a.view.w, q, w, ur: null, an: false }; if (ArenaHD.kit.BAND?.[a.sim.arenaId]) { clRand.ur = neu(B, Z); clRand.ur.getContext('2d').drawImage(cv, 0, 0); }
+}
+// Die Fortsetzung wackelt mit: dieselbe Verschiebung und derselbe Kamera-Ruck wie im Kampfbild (Arena.draw), im selben Bild. Nur transform, kein Neumalen
+function clRuck() {
+  const a = arena, R = a.ruck, G = clRand, s = $('clBack').style; if (!G) return;
+  const v = R ? `scale(${R.z}) translate(${R.x * G.k}px,${R.y * G.k}px)` : ''; if (v !== (G.v || '')) { if (v) s.transformOrigin = `${G.l + (R.zx - a.view.x) * G.k}px ${G.t + (R.zy - a.view.y) * G.k}px`; s.transform = G.v = v; }
+  if (G.ur) clRandWelle(a, G);
+}
+// Himmelsbrücke: Schwankt die Brücke, schwankt auch ihre Fortsetzung links und rechts. Schmale Streifen des ruhigen Bildes rutschen auf und ab, Himmel darüber und Wolken darunter dehnen sich mit
+function clRandWelle(a, G) {
+  const V = a.view, K = ArenaHD.kit, id = a.sim.arenaId, wk = K.WANK[id], bd = K.BAND[id]; if (!bd) return;
+  const cv = $('clBack'), g = cv.getContext('2d'), m = G.k * G.q, l = G.l * G.q, bw = G.w * G.q, st = Math.max(2, Math.round(4 * m)), D = []; let an = false;
+  for (let x = 0; x < cv.width; x += st) { const u = (x + st / 2 - l) / bw; if (u > 0.09 && u < 0.91) continue; /* hier deckt das Kampfbild alles zu */ const f = Math.abs(u % 2), d = Math.round(wk(a, V.x + (f > 1 ? 2 - f : f) * V.w, a.sim.t) * m); if (d) an = true; D.push([x, d]); }
+  if (!an && !G.an) return; G.an = an;
+  const [A, B, C, E] = bd.map(y => Math.round((G.t + (y - V.y) * G.k) * G.q)), teil = (x, y0, y1, z0, z1) => g.drawImage(G.ur, x, y0, st, y1 - y0, x, z0, st, z1 - z0);
+  for (const [x, d] of D) { teil(x, A, B, A, B + d); teil(x, B, C, B + d, C + d); teil(x, C, E, C + d, E); }
 }
 // Lichtblitz, Verdunkelung und das Wetter Dunkelheit der Arena liegen auch auf ihrer Fortsetzung (gleiche Werte wie in Arena.draw), sonst zeichnet sich der Rand ab. Nur Deckkraft, kein Neumalen
 function clTon() {
@@ -2542,7 +2559,7 @@ function clTon() {
   for (const [el, v] of [[D, d.toFixed(2)], [F, h.toFixed(2)]]) if (el.dataset.v !== v) el.style.opacity = el.dataset.v = v;
 }
 function clFrame(sm) {
-  if (arena) clTon();
+  if (arena) { clTon(); clRuck(); }
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
   const now = performance.now(); if (now - clTickT < 90) return; clTickT = now;
   clTimeDraw(sm);
@@ -3441,7 +3458,7 @@ function clStartFight() {
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
   clRender(); // Porträts mit Ladebalken, Pop-up weg
   arena = new Battle.Arena($('clCanvas'), sim, {
-    onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r),
+    rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r),
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); }
