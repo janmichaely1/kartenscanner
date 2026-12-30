@@ -3822,7 +3822,7 @@
       return b.w;
     }
     titelW(s, h, maxW) { const g = this.ctx; g.save(); g.font = TITEL.css.replace('$', 100); if ('letterSpacing' in g) g.letterSpacing = TITEL.ls * 100 + 'px'; const w = g.measureText(String(s).toUpperCase()).width / g.measureText('H').actualBoundingBoxAscent * h; g.restore(); return Math.min(w, maxW); }
-    ansY(q) { const V = this.view, o = this.opts.ansY ? this.opts.ansY() * V.w : 0; return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten)
+    ansY(q) { const V = this.view, o = Math.max(this.opts.ansY ? this.opts.ansY() * V.w : 0, this.tafelU != null ? this.tafelU - V.y : 0); return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten; tafelU: Unterkante der Anzeigetafel im Champion-Stadion)
     cutY() { return this.ansY(0.07) + 3; }
     titelY() { const y = this.ansY(0.16) + 9; return this.cutins.length ? Math.max(y, this.cutY() + 42) : y; } // Ereignis: weicht dem Attackennamen aus
     drawCutins(now) { // Einblendung quer übers Bild: Kartenbild und Name der Attacke
