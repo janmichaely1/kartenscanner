@@ -6,7 +6,7 @@
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
     // Feuer
-    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 28, len: 60, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.26, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 6.3 },
+    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 28, len: 60, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.24, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 6.3 },
     irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.25, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 7.2 },
     // Wasser
     blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2, fang: 0.2, mult: 1.4, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5 },
@@ -24,14 +24,14 @@
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 38, dur: 4.5, tick: 0.5, perTick: true, mult: 0.12, zeit: 0.35, delay: 0.5, vis: 'nRaum', cdFix: 10 },
     schicksalsband: { k: 'psychic', n: 'Schicksalsband', arch: 'bonds', range: 100, jump: 80, cnt3: 3, dur: 4, mult: 0.35, teil: 0.25, reissKp: 0.1, delay: 0.45, vis: 'nBand', cdFix: 7.5 },
     // Kampf
-    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.5, wucht: 0.75, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
+    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.45, wucht: 0.72, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1.25, hoch: 2, matt: 2.5, delay: 0.6, vis: 'nSchatten', cdFix: 5 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.43, zurueck3: 0.7, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 4.6 },
     // Metall
     ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.3, leine: 38, hold: 2.5, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 4.2 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.25, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.6 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.25, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.8 },
     // Drache
     drachentanz: { k: 'dragon', n: 'Drachentanz', arch: 'zone', self: true, attach: true, r: 46, dur: 5, tick: 0.7, perTick: true, mult: 0.36, swift: 1.3, power: 1.2, delay: 0.3, vis: 'nTanz', cdFix: 7 },
     drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 1.8, mult: 1, knock: 12, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 6.5 },

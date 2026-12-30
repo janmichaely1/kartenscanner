@@ -3366,7 +3366,6 @@
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
         for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
-        else if (f.alive && f.sh && f.sh.dig && FX() && FX().neuGrab) FX().neuGrab(this, f, t); // Schaufler
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);
@@ -3930,6 +3929,7 @@
     }
     // Traumfresser: Karte versinkt in einer Schattenpfütze bzw. steigt wieder daraus auf
     drawSunk(f, t) {
+      if (f.sh && f.sh.dig && FX() && FX().neuGrab) return FX().neuGrab(this, f, t); // Schaufler: gräbt sich ein
       const s = f.sh, X = Math.round(s ? s.x : f.x), Y = Math.round(s ? s.y : f.y), g = this.ctx, H = (f.elite ? 42 : 28) + 8, W2 = f.elite ? 30 : 20;
       const q = s ? Math.min(1, (t - s.t0) / 0.38) : 1 - Math.min(1, (t - f.riseT) / 0.5), k = q * q * (3 - 2 * q); // 0 = oben, 1 = ganz im Boden
       const pud = s ? (q < 1 ? q : Math.max(0.35, 1 - (t - s.t0 - 0.38) * 1.6) + 0.06 * Math.sin(t * 9)) : Math.min(1, q * 2.2), pr = W2 * (0.35 + 0.75 * pud);
