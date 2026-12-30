@@ -41,6 +41,10 @@
     if (under && f > 0.3) { for (let i = 0; i < 2; i++) if (rnd() < 0.55) { const [x, y] = B((rnd() * 2 - 1) * e); A.part(x, y - 12 - rnd() * 22, (rnd() - 0.5) * 14, -34 - rnd() * 40, 0.7, wahl([P[3], P[4], P[5]]), 1, -18); } }
   };
   Z.flammenwand = (A, c, t, p) => { const g = A.ctx, P = C('fire'); sammeln(A, c, t, p, P); const l = hyp(c.ux, c.uy / 0.75) || 1, vx = -c.uy / 0.75 / l, vy = c.ux / l * 0.75, L = c.def.len / 2 * ease(p); al(g, 0.9, () => { line(g, P[1], 4 * p, c.bx - vx * L, c.by - vy * L, c.bx + vx * L, c.by + vy * L); line(g, P[4], 1.5 * p, c.bx - vx * L, c.by - vy * L, c.bx + vx * L, c.by + vy * L); }); glow(g, c.bx, c.by, 26 * p, P[2], 0.6 * p, 12); };
+  D.nBrannt = 0.5; S.nBrannt = (A, s, t, p) => { // ein Geschoss verglüht in der Wand: Stichflamme und Glutsplitter
+    const g = A.ctx, x = s.x, y = s.y - 13, f = 1 - p, fe = FE(), P = C('fire'), e = ease(p); glow(g, x, y, 24 * f + 4, P[3], 0.9 * f); al(g, cl(1 - p * 3), () => dot(g, x, y, 7 * f, '#ffffff')); if (fe) fe.flame(g, x, y + 8, 26 * sin(cl(p * 1.1) * PI) + 2, 5, 2 * sin(t * 9), s.seed || 0);
+    for (let i = 0; i < 9; i++) { const w = i / 9 * TAU + (s.seed || 0), v = 5 + 17 * e; al(g, f, () => dot(g, x + cos(w) * v, y + sin(w) * v * 0.8 - 6 * p, 1.7 * f + 0.4, P[3 + i % 3])); }
+  };
   function irrlicht(g, x, y, s, t, sd, ux, a = 1) { // Geisterflamme mit Augen
     al(g, a, () => { glow(g, x, y, s * 3.6, GEIST[2], 0.75); glow(g, x, y + s * 0.4, s * 2, '#ff8a3c', 0.3); const sw = -ux * s * 1.1 + sin(t * 8 + sd) * s * 0.35; tongue(g, x, y + s * 0.95, s * 3.3, s * 1.2, sw, GEIST, 0); dot(g, x, y + s * 0.15, s * 0.82, GEIST[3]); dot(g, x, y + s * 0.2, s * 0.6, GEIST[4]); for (const m of [-1, 1]) dot(g, x + ux * s * 0.2 + m * s * 0.32, y + s * 0.05, s * 0.14, GEIST[0], s * 0.25); });
   }
@@ -92,13 +96,16 @@
 
   // ======== Eis ========
   const EI = C('ice');
-  N.lawinenkugel = (A, o, t, f, under) => {
-    const g = A.ctx, r = o.r * f, h = r * 0.85, x = o.x, y = o.y; if (under) { const L = weg(o, t, 26), P = L.map(q => [q[0], q[1]]); P.push([x, y]); if (P.length > 2) { al(g, 0.75 * f, () => ribbon(g, P, u => r * 0.75 * u, EI[2])); al(g, 0.9 * f, () => ribbon(g, P, u => r * 0.5 * u, EI[4])); } shade(g, x, y + 1, r * 1.35, '#0c2440', 0.6, r * 0.6); return; }
-    const w = (o.way || 0) / max(5, r) * (o.ux < 0 ? -1 : 1), Y = y - h; glow(g, x, Y, r * 1.8, EI[3], 0.4); dot(g, x, Y, r + 1.3, EI[0]); dot(g, x, Y, r, EI[2]); dot(g, x - r * 0.14, Y - r * 0.16, r * 0.83, EI[3]); g.save(); g.beginPath(); g.ellipse(x, Y, r, r, 0, 0, TAU); g.clip();
+  function schneeball(g, x, y, r, w) { // y: wo sie den Boden berührt, w: wie weit sie gerollt ist
+    const Y = y - r * 0.85; glow(g, x, Y, r * 1.8, EI[3], 0.4); dot(g, x, Y, r + min(1.3, 0.5 + r * 0.1), EI[0]); dot(g, x, Y, r, EI[2]); dot(g, x - r * 0.14, Y - r * 0.16, r * 0.83, EI[3]); g.save(); g.beginPath(); g.ellipse(x, Y, r, r, 0, 0, TAU); g.clip();
     for (let i = 0; i < 9; i++) { const b = w + i * 0.7 * 2, q = r * (0.25 + 0.7 * h1(i, 3)), X = x + cos(b) * q, V = Y + sin(b) * q, s = r * (0.2 + 0.2 * h1(i, 6)); al(g, 0.55, () => dot(g, X + s * 0.18, V + s * 0.2, s, EI[i % 3 ? 2 : 1])); dot(g, X, V, s * 0.92, i % 3 ? '#ffffff' : EI[4]); } al(g, 0.45, () => dot(g, x + r * 0.42, Y + r * 0.5, r * 0.8, EI[1])); g.restore(); al(g, 0.9, () => dot(g, x - r * 0.4, Y - r * 0.45, r * 0.26, '#ffffff', r * 0.16, -0.6));
-    for (let i = 0; i < 2; i++) if (rnd() < 0.8) A.part(x - o.ux * r * 0.6 + (rnd() - 0.5) * r * 1.6, y - rnd() * 4, -o.ux * 26 + (rnd() - 0.5) * 24, -12 - rnd() * 30, 0.5, wahl(['#ffffff', EI[4], EI[3]]), rnd() < 0.4 ? 2 : 1, 80);
+  }
+  N.lawinenkugel = (A, o, t, f, under) => {
+    const g = A.ctx, r = o.r * f, x = o.x, y = o.y; if (under) { const L = weg(o, t, 26), P = L.map(q => [q[0], q[1]]); P.push([x, y]); if (P.length > 2) { al(g, 0.75 * f, () => ribbon(g, P, u => r * 0.75 * u, EI[2])); al(g, 0.9 * f, () => ribbon(g, P, u => r * 0.5 * u, EI[4])); } shade(g, x, y + 1, r * 1.35, '#0c2440', 0.6, r * 0.6); return; }
+    schneeball(g, x, y, r, (o.way || 0) / 9 * (o.ux < 0 ? -1 : 1));
+    for (let i = 0; i < 2; i++) if (rnd() < 0.8 * cl(o.way / 40)) A.part(x - o.ux * r * 0.6 + (rnd() - 0.5) * r * 1.6, y - rnd() * 4, -o.ux * 26 + (rnd() - 0.5) * 24, -12 - rnd() * 30, 0.5, wahl(['#ffffff', EI[4], EI[3]]), rnd() < 0.4 ? 2 : 1, 80);
   };
-  Z.lawinenkugel = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; sammeln(A, c, t, p, EI, 30); const x = a.x + c.ux * 16, y = a.y + c.uy * 12 - 6, r = 7 * ease(p); dot(g, x, y, r + 1.2, EI[0]); dot(g, x, y, r, EI[3]); dot(g, x - r * 0.25, y - r * 0.25, r * 0.65, '#ffffff'); };
+  Z.lawinenkugel = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; sammeln(A, c, t, p, EI, 30); const l = hyp(c.ux, c.uy) || 1, x = a.x + c.ux / l * c.def.vorn, y = a.y + c.uy / l * c.def.vorn, r = 4.5 * ease(p); if (r < 0.5) return; shade(g, x, y + 1, r * 1.35, '#0c2440', 0.5 * p, r * 0.6); schneeball(g, x, y, r, 0); }; // liegt schon dort, wo sie gleich losrollt
   D.nLawineHit = 0.7; S.nLawineHit = (A, s, t, p, sohle) => {
     const g = A.ctx, x = s.x, y = s.y, R = s.r, e = ease(p), f = 1 - p; if (sohle) { al(g, f * 0.85, () => { dot(g, x, y, R * (0.5 + 0.6 * e), EI[3], R * (0.5 + 0.6 * e) * 0.58); dot(g, x, y, R * (0.35 + 0.55 * e), '#ffffff', R * (0.35 + 0.55 * e) * 0.58); }); druck(g, x, y, R * 1.2, p, EI[4], 4); return; }
     staub(g, x, y - 4, R, p, 11, s.seed, ['#3a8ab8', '#74c8ee', '#9fdcf6', '#d4f2ff', '#ffffff', '#ffffff']); brocken(g, x, y - 4, R * 1.15, p, 13, s.seed, (X, Y, r, w, i) => i % 3 ? (dot(g, X, Y, r + 0.8, EI[1]), dot(g, X, Y, r, EI[4]), dot(g, X - r * 0.25, Y - r * 0.3, r * 0.55, '#ffffff')) : splinter(g, X, Y, r * 1.5, w)); al(g, cl(1 - p * 4), () => { glow(g, x, y - 10, R * 1.6, '#ffffff', 1); star(g, x, y - 10, R * 1.1, '#ffffff', 0.3, 8, 0.35); });

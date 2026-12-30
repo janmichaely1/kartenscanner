@@ -6,13 +6,13 @@
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
     // Feuer
-    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.18, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 7.3 },
-    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.25, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 7.2 },
+    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 5, tick: 0.5, perTick: true, mult: 0.15, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 7.3 },
+    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.2, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6 },
     // Wasser
-    blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2.5, fang: 0.3, mult: 1.2, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 4.7 },
-    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.45, knock: 10, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3.6 },
+    blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2.5, fang: 0.3, mult: 1.2, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5.5 },
+    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.4, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
     // Eis
-    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, len: 190, r: 32, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
+    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, wachs: 165, vorn: 21, len: 190, r: 32, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
     auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 67.2, dur: 5, tick: 0.5, perTick: true, mult: 0.1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
     // Pflanze
     gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 6 },
@@ -94,10 +94,10 @@
   function lang(d, pct, num) {
     const m = pct(d.mult), s = x => num(Math.round(x * 100) / 100) + ' s', uz = n => 'Bis zu ' + pct(n * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + n + ' Treffer mit je ' + m, o = [], F = (c, t) => { if (c) o.push(t); };
     switch (d.neu) {
-      case 'flammenwand': o.push('Zieht eine Feuerwand quer durch das Ziel, sie steht ' + s(d.dur), uz(takte(d)), 'Verbrennt immer', 'Gegnerische Geschosse und Kugeln verbrennen darin'); break;
+      case 'flammenwand': o.push('Zieht eine Feuerwand quer durch das Ziel, sie steht ' + s(d.dur), uz(takte(d)), 'Verbrennt immer', 'Gegnerische Geschosse und Kugeln verschwinden darin'); break;
       case 'irrlichter': o.push(d.cnt3 + ' Geisterflammen schweben langsam zu verschiedenen Gegnern und folgen ihnen, auch durch Hindernisse', m + ' Schaden je Flamme', '+' + pct(d.brennt - 1) + ' Schaden gegen Gegner, die schon brennen', 'Verbrennt immer'); break;
       case 'blasenkaefig': o.push('Schließt das Ziel ' + s(d.hold) + ' in eine Blase ein: Es schwebt und kann nichts tun', pct(d.fang) + ' Schaden beim Einschließen', 'Trifft dein Team das Ziel vorher, platzt die Blase sofort', m + ' Schaden für alle in der Nähe, wenn sie platzt', 'Rückstoß'); break;
-      case 'wasserduese': o.push('Schießt im Wasserstrahl durch bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' Schaden je Gegner', 'Unterwegs kann dich nichts wegstoßen', 'Rückstoß'); break;
+      case 'wasserduese': o.push('Schießt im Wasserstrahl durch bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' Schaden je Gegner', 'Unterwegs kann dich nichts wegstoßen'); break;
       case 'lawinenkugel': o.push('Schneeball rollt langsam geradeaus durch alle Gegner und wird dabei immer größer', m + ' Schaden am Anfang, bis zu ' + pct(d.multEnd) + ' am Ende', 'Am Rand oder an einem Hindernis zerplatzt er: ' + pct(d.burst) + ' davon für alle in der Nähe, friert ' + s(d.eis) + ' ein', 'Verlangsamt ' + s(d.slowFor), 'Rückstoß'); break;
       case 'auroraschleier': o.push('Polarlicht umgibt dich ' + s(d.dur) + ' lang und wandert mit', 'Eigene Pokémon darin (auch du): Schild, erleiden 30 % weniger Schaden', 'Lichtstrahlen treffen jeden Gegner darin', uz(takte(d))); break;
       case 'gigasauger': o.push('Ranke saugt sich ' + s(d.dur) + ' lang am Ziel fest', uz(takte(d)), 'Heilt dich um ' + pct(d.saug) + ' des Schadens', 'Reißt, wenn das Ziel zu weit wegkommt. Wird es besiegt, springt sie auf den nächsten Gegner über'); break;
@@ -166,9 +166,10 @@
       flammenwand(o, dt) { // steht quer zur Schussrichtung; wer sie berührt, brennt
         const t = this.t, d = o.def, an = (x, y, w) => { const rx = x - o.x, ry = (y - o.y) / 0.75, q = rx * o.vx + ry * o.vy; return Math.abs(q) <= o.L && Math.abs(rx * o.vy - ry * o.vx) <= w; };
         for (const f of this.foesOf(o.a)) if (an(f.x, f.y, d.w) && !(o.last.get(f) > t - d.tick + 0.01)) { o.last.set(f, t); if (hit(this, o, f, d.mult, { fx: 0, area: true, tick: true }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, o.a); }
-        const brennt = (x, y) => this.events.push({ e: 'neuPuff', k: 'fire', x, y, t });
-        for (let i = this.pending.length - 1; i >= 0; i--) { const p = this.pending[i], D = p.def; if (!D || D.arch !== 'proj' || !p.c || t < p.t0 || !this.isFoe(o.a, p.a)) continue; const q = Math.min(1, (t - p.t0) / (p.at - p.t0 || 1)), x = p.ax + (p.x - p.ax) * q, y = p.ay + (p.y - p.ay) * q; if (an(x, y, 9)) { this.pending.splice(i, 1); this.events.push({ e: 'shotCut', c: p.c }); brennt(x, y); } }
+        const brennt = (x, y) => this.events.push({ e: 'strike', def: d, vis: 'nBrannt', k: 'fire', x, y, r: 12, t, small: true });
+        for (let i = this.pending.length - 1; i >= 0; i--) { const p = this.pending[i], D = p.def; if (!D || !(D.arch === 'proj' || D.from === 'proj' && ['aoe', 'zone', 'trap'].includes(D.arch)) || !p.c || t < p.t0 + (D.arch === 'proj' ? 0 : 0.15) || !this.isFoe(o.a, p.a)) continue; const q = Math.min(1, (t - p.t0) / (p.at - p.t0 || 1)), x = p.ax + (p.x - p.ax) * q, y = p.ay + (p.y - p.ay) * q; if (an(x, y, 9)) { this.pending.splice(i, 1); this.events.push({ e: 'shotCut', c: p.c }); brennt(x, y); } }
         for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (this.isFoe(o.a, s.a) && an(s.x, s.y, 9)) { this.shots.splice(i, 1); brennt(s.x, s.y); } }
+        for (let i = this.rings.length - 1; i >= 0; i--) { const s = this.rings[i], q = (t - s.t0) / (s.land - s.t0 || 1); if (s.on || q <= 0 || q >= 1 || !this.isFoe(o.a, s.a)) continue; const x = s.x0 + (s.f.x - s.x0) * q, y = s.y0 + (s.f.y - s.y0) * q; if (an(x, y, 9)) { this.rings.splice(i, 1); brennt(x, y); } }
         for (const s of this.neu) if (s.flug && !s.aus && this.isFoe(o.a, s.a) && an(s.x, s.y, 9)) { s.aus = true; brennt(s.x, s.y); }
         if (this.env && !(o.env > t)) { o.env = t + 0.5; for (const q of [-0.8, -0.3, 0.3, 0.8]) this.env.touch('fire', o.x + o.vx * o.L * q, o.y + o.vy * o.L * q * 0.75, 7, o.a); }
       },
@@ -196,9 +197,9 @@
         this.events.push({ e: 'neuStrich', vis: 'nDuese', k: 'water', x: a.x, y: a.y, x2: x, y2: y, rush: d.leg, f: a, t });
       },
       lawinenkugel(o, dt) {
-        const t = this.t, d = o.def, u = Math.min(1, o.way / d.weg); o.r = 6 + 17 * u; const m = d.mult + (d.multEnd - d.mult) * u;
+        const t = this.t, d = o.def, u = Math.min(1, o.way / d.weg); o.r = 4.5 + 18.5 * Math.min(1, o.way / d.wachs); const m = d.mult + (d.multEnd - d.mult) * u;
         const zu = () => { this.events.push({ e: 'strike', def: d, vis: 'nLawineHit', k: 'ice', x: o.x, y: o.y, r: d.r, t, shake: 0.2 }); const L = this.foesOf(o.a).filter(f => ell(f.x, f.y, o.x, o.y) <= d.r).map(f => [f, f.hp + (f.barrier || 0)]); this.area(o.a, o.x, o.y, d.r, m * d.burst * (o.mul || 1), d.knock, d); for (const [f, h] of L) if (f.alive && f.hp + (f.barrier || 0) < h) this.iceUp(f, d.eis, o.a); };
-        return this.neuFlug(o, dt, d.speed, q => {
+        return this.neuFlug(o, dt, d.speed * Math.min(1, 0.12 + (t - o.t0) * 1.6), q => { // kommt langsam ins Rollen
           o.way += q; const R = o.rocks = o.rocks || this.neuFels(o.x, o.y, o.r); if (o.rocks) { this.hitObst(R, o.a.dmg * m, o.a, 'ice'); zu(); return true; }
           if (o.way > d.len || (o.way > 12 && !inShape(this.arena.feet, o.x, o.y))) { [o.x, o.y] = this.clampXY(o.x, o.y, 0.99); zu(); return true; }
           for (const f of this.foesOf(o.a)) if (!o.hit.has(f) && ell(f.x, f.y, o.x, o.y) <= o.r + 5) { o.hit.add(f); if (hit(this, o, f, m, { fx: 0.8 }) > 0) this.slow(o.a, f, d.slowFor); this.knock(f, o.ux, o.uy, d.knock, o.a); this.events.push({ e: 'neuPuff', k: 'ice', x: f.x, y: f.y, t }); }
@@ -319,7 +320,7 @@
         if (!(this.hitUnit(a, b, a.dmg * d.fang, d, { fx: 0.5, small: true }) > 0) || !b.alive) return null; const s = fxDur(b, d.hold); if (!this.magOn(b)) this.float(b, d.hold); const o = { f: b, x: b.x, y: b.y, until: t + s, attach: false }; b.cage = o; return o;
       },
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
-      lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * 8, y: a.y + uy * 8, ox: a.x, oy: a.y, ux, uy, way: 0, r: 6, hit: new Set(), flug: true, until: this.t + 9 }; },
+      lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
       auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },
       pilzspore(p, a, b, d) { // art: 0 betäubt, 1 schläft, 2 gelähmt, 3 verlangsamt; Abstand zu allen Pilzen, die schon stehen

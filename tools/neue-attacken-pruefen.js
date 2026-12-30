@@ -38,6 +38,9 @@ for (const id of ids) {
 // ---------- Eigenes Verhalten ----------
 const zu = (q, f) => q.Z.filter(z => z.f === f);
 { const q = feld('flammenwand'); q.los(); lauf(q, 1); ok(q.E[0].st.burn && q.E[0].st.burn.until > q.s.t, 'Flammenwand verbrennt'); }
+for (const [n, D] of [['Geschoss', B.ATTACKS.water[0]], ['Wurf', B.ATTACKS.dragon[2]]]) { // was durch die Wand fliegt, verschwindet
+  const wurf = mit => { const q = feld('flammenwand'), g = q.E[0]; if (mit) { q.los(); lauf(q, 0.8); q.E[0].x += 25; } else q.E[0].x += 25; let n = 0; const h = q.s.hitUnit; q.s.hitUnit = function (a, f, m, d, o) { if (f === q.a) n++; return h.call(this, a, f, m, d, o); }; const def = D; g.tgt = q.a; g.def = def; g.k = def.k || 'water'; q.s.launch(g, q.a, { ...def, k: g.k, tier: 1 }); lauf(q, 1.5); return n; };
+  const ohne = wurf(false), mit = wurf(true); ok(ohne >= 1 && mit === 0, 'Flammenwand schluckt: ' + n + ' (' + ohne + ', ' + mit + ')'); }
 { const q = feld('irrlichter', { feinde: 3 }); q.los(); lauf(q, 6); ok(q.E.every(f => zu(q, f).length === 1), 'Irrlichter: drei Flammen, drei Gegner'); }
 { const q = feld('irrlichter'); q.los(); lauf(q, 6); ok(q.Z.length === 3 && nah(q.Z[0].m, q.d.mult) && nah(q.Z[2].m, q.d.mult * q.d.brennt), 'Irrlichter: mehr Schaden gegen Brennende'); }
 { const q = feld('blasenkaefig', { feinde: 2 }); q.los(); let fest = 0; lauf(q, 5, true, () => { if (q.E[0].cage) fest++; }); ok(nah(fest / 20, q.d.hold, 0.2), 'Blasenkäfig hält ' + q.d.hold + ' s (' + fest / 20 + ')'); ok(zu(q, q.E[1]).length === 1 && zu(q, q.E[0]).length === 2 && !q.E[0].cage, 'Blasenkäfig platzt über alle daneben'); }
