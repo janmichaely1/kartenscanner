@@ -294,7 +294,7 @@
         const t = this.t, d = o.def, u = (t - o.t0) / d.zug, abst = (f, i, bis) => { const [ax, ay] = o.P[i], [bx, by] = o.P[i + 1], vx = bx - ax, vy = (by - ay) / 0.75, v = Math.max(0, Math.min(bis, ((f.x - ax) * vx + (f.y - ay) / 0.75 * vy) / (vx * vx + vy * vy || 1))); return hyp(f.x - ax - vx * v, (f.y - ay) / 0.75 - vy * v); };
         if (u < 3 + 0.3) { const i = Math.min(2, Math.floor(u)), v = Math.min(1, u - i); o.x = o.P[i][0] + (o.P[i + 1][0] - o.P[i][0]) * v; o.y = o.P[i][1] + (o.P[i + 1][1] - o.P[i][1]) * v; for (const f of this.foesOf(o.a)) if (!o.hit.has(f) && [0, 1, 2].some(j => j <= i && abst(f, j, j < i ? 1 : v) <= d.w)) { o.hit.add(f); hit(this, o, f, d.mult, { fx: 0.4, area: true }); } if (this.env && o.env !== i) { o.env = i; this.env.touch('dragon', o.P[i][0], o.P[i][1], 9, o.a, d); } }
         if (t < o.t0 + 3 * d.zug + d.ruhe) return; this.events.push({ e: 'strike', def: d, vis: 'nKernHit', k: 'dragon', x: o.P[4][0], y: o.P[4][1], P: o.P, r: d.r, t, shake: d.shake, flash: true, big: true }); this.neuLoesch(o.a, (x, y, r) => [0, 1, 2].some(j => abst({ x, y }, j, 1) <= d.w + r));
-        for (const f of this.foesOf(o.a)) if ([0, 1, 2].some(j => abst(f, j, 1) <= d.w)) { this.neuSchild(f); hit(this, o, f, d.wucht, { fx: 1, area: true, small: false }); } return true;
+        for (const f of this.foesOf(o.a)) if ([0, 1, 2].some(j => abst(f, j, 1) <= d.w)) { this.unshield(f); hit(this, o, f, d.wucht, { fx: 1, area: true, small: false }); } return true;
       },
       rueckenwind(o, dt) {
         const t = this.t, d = o.def; o.way += d.tempo * dt; o.x = o.x0 + o.ux * o.way; o.y = o.y0 + o.uy * o.way;
@@ -429,7 +429,6 @@
       },
       // Seitenwechsel: Der Angriff trifft den Angreifer, mit vollem Schaden
       neuSpiegel(a, b, base, def) { this.events.push({ e: 'neuSpiegel', f: b, von: a, t: this.t }); this.hitUnit(b, a, base, def.sx ? { ...def, sx: null } : def, { pop: true, xs: true, small: true, fx: 0 }); return 0; },
-      neuSchild(f) { f.st.spiegel = 0; if (this.unshield) return this.unshield(f); const q = f.st, t = this.t; let n = 0; for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; } if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; } if (f.mir) { f.mir = null; n++; } if (n) this.events.push({ e: 'neuWeg', x: f.x, y: f.y - 8, r: 18, k: 'dragon', t, schild: true }); },
       // Stahlwalze und Raumschlag beenden, was liegt oder fliegt; was an einem Körper hängt, bleibt. on(x, y, rx, ry): berührt es die Stelle?
       neuCrush(a, on, done, alles) {
         for (let i = this.neu.length - 1; i >= 0; i--) { const o = this.neu[i], r = o.r || 8; if (!this.isFoe(a, o.a) || o.eigen || (!alles && (o.attach || o.f))) continue; // alles: Raumschlag reißt auch ab, was an Körpern hängt

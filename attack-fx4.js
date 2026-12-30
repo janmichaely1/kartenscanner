@@ -443,7 +443,7 @@
     else if (ev.e === 'neuSpiegel') { // höchstens alle 0,2 s ein Splitter, sonst wird es bei Dauertreffern zu viel
       const o = A.sim.neu.find(o => o.n === 'seitenwechsel' && o.a === ev.f), a = ev.f, b = ev.von; if (!o || t - (o.blitz ?? -9) < 0.2) return; o.blitz = t; if (!(t - o.wort < 0.8)) { o.wort = t; A.num(a.x, a.y - 44, 'ZURÜCK!', PS[4]); } A.neuWege.push({ vis: 'nSpiegel', x: a.x, y: a.y, x2: b.x, y2: b.y, rush: 0.16, t0: t, dur: 0.16 + F.strichDauer.nSpiegel }); }
     else if (ev.e === 'neuEnde') { if (ev.o.n !== 'wasserduese') { ev.o.aus0 = t; A.neuAus.push(ev.o); } }
-    else if (ev.e === 'neuWeg') { A.strikes.push({ vis: 'nWeg', k: 'dragon', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: D.nWeg, seed: 0 }); A.num(ev.x, ev.y - 20, ev.schild ? 'SCHILD WEG!' : 'GELÖSCHT!', KERN[3]); }
+    else if (ev.e === 'neuWeg') { A.strikes.push({ vis: 'nWeg', k: 'dragon', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: D.nWeg, seed: 0 }); A.num(ev.x, ev.y - 20, 'GELÖSCHT!', KERN[3]); }
     else if (ev.e === 'neuSchub') A.strikes.push({ vis: 'nSchub', k: 'normal', f: ev.f, x: ev.x, y: ev.y, t0: t, dur: D.nSchub });
     else if (ev.e === 'neuKopie') { A.strikes.push({ vis: 'nKopie', k: ev.k, f: ev.f, von: ev.von, x: ev.x, y: ev.y, t0: t, dur: D.nKopie }); A.num(ev.x, ev.y - 44, ev.n.toUpperCase() + '!', C(ev.k)[4]); }
   };
