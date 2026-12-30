@@ -6,11 +6,11 @@
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
     // Feuer
-    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 5, tick: 0.5, perTick: true, mult: 0.15, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 7.3 },
+    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 5, tick: 0.5, perTick: true, mult: 0.15, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 8 },
     irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.15, brennt: 2, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6 },
     // Wasser
     blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2.5, fang: 0.3, mult: 1.2, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5.5 },
-    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.4, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
+    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.35, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
     // Eis
     lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, wachs: 165, vorn: 21, len: 190, r: 32, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
     auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 67.2, dur: 5, tick: 0.5, perTick: true, mult: 0.1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
@@ -31,17 +31,17 @@
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
     // Metall
     ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 110, len: 132, touch: 12.1, mult: 1.5, leine: 38, kette: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 6 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 7 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, boost: true, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 7 },
     // Drache
-    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
+    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, brennP: 0.2, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
     drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 45, w: 14, flug: 0.75, dur: 3, tick: 0.5, perTick: true, mult: 0.15, ueber: 0.4, typeP: 0, delay: 0.4, vis: 'nFlug', shake: 0.12, cdFix: 7.2 },
     // Spezialattacke von Zygarde (Drachen- und Kampf-Karten), sonst kann sie niemand. nur: für diese Typen eingetragen
     sanktionskern: { k: 'dragon', n: 'Sanktionskern', nur: ['dragon', 'fighting'], ult: true, quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.5, wucht: 1, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.45, cdFix: 8 },
     // Farblos
-    imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.8, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
+    imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.9, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
     rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.4, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
     // Fee
-    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.3, wirr: 0.2, typeP: 0, vis: 'nKnuddel', cdFix: 5.5 },
+    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.35, wirr: 0.2, typeP: 0, vis: 'nKnuddel', cdFix: 5.5 },
     regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 1, delay: 0.25, mult: 1, teil: 0.4, r: 55, vis: 'nBogen', cdFix: 5 }
   };
   for (const id in DEF) { DEF[id].neu = id; DEF[id].sig = true; }
@@ -111,8 +111,8 @@
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
       case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden', 'Hält ' + s(d.kette) + ' fest'); break;
-      case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab', 'Jeder getroffene Gegner: −' + s(d.cdJe) + ' Abklingzeit dieser Attacke, einmal je Einsatz'); break;
-      case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', 'Verbrennt immer'); break;
+      case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab', 'Jeder getroffene Gegner: −' + s(d.cdJe) + ' Abklingzeit dieser Attacke, einmal je Einsatz', 'Danach Temposchub'); break;
+      case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', pct(d.brennP) + ' Chance: verbrennt'); break;
       case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels, mit ' + pct(d.nach) + ' ihres Schadens', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
       case 'drachenflug': o.push('Hebt ab und fliegt über das Ziel hinweg, unterwegs kann dich nichts wegstoßen', pct(d.ueber) + ' Schaden für alle unter dir, verbrennt immer', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d))); break;
       case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde getroffener Gegner und jede gegnerische Zone, Falle und Kugel, die das Z berührt'); break;
@@ -142,8 +142,8 @@
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
       nachtsichel: () => ['alle auf dem Weg, zweimal', m + ' je Treffer', [pct(d.full) + ' Volltreffer']],
       ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'hält ' + s(d.kette) + ' fest']],
-      klikkdiskus: () => [d.cnt3 + ' Zahnräder, springen von Gegner zu Gegner', m + ' je Treffer', ['prallen bis zu ' + d.prall + '-mal ab', 'je Gegner −' + s(d.cdJe) + ' Abklingzeit']],
-      drachenglut: () => ['alle im großen Kreis um dich', m, ['verbrennt immer']],
+      klikkdiskus: () => [d.cnt3 + ' Zahnräder, springen von Gegner zu Gegner', m + ' je Treffer', ['prallen bis zu ' + d.prall + '-mal ab', 'je Gegner −' + s(d.cdJe) + ' Abklingzeit', 'Temposchub']],
+      drachenglut: () => ['alle im großen Kreis um dich', m, [pct(d.brennP) + ': verbrennt']],
       imitator: () => ['wie die nachgemachte Attacke', pct(d.nach) + ' der nachgemachten Attacke', ['setzt die letzte Attacke eines Gegners ein']],
       drachenflug: () => ['alle auf der Flugbahn', pct(d.ueber) + ', dann ' + T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
       sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde', 'löscht Zonen und Fallen']],
@@ -276,7 +276,7 @@
       drachenglut(o) {
         const t = this.t, d = o.def, a = o.a; if (a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) { a.holdUntil = a.busyUntil = t; return true; } a.holdUntil = a.busyUntil = Math.min(o.until, t + 0.1);
         const q = Math.min(1, (t - o.t0) / d.dur) * TAU, p = o.q || 0; o.q = q; o.ang = o.w0 + o.dreh * q;
-        for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); if (hit(this, o, f, d.mult, { area: true, small: false }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); if (!a.alive) return true; }
+        for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); if (hit(this, o, f, d.mult, { area: true, small: false }) > 0 && f.alive && !this.magOn(f) && this.rnd() < d.brennP) this.burnUp(f, a); if (!a.alive) return true; }
         if (this.env && !(o.env > t)) { o.env = t + 0.12; for (const l of [0.45, 0.9]) this.env.touch('dragon', a.x + cos(o.ang) * d.r * l, a.y + sin(o.ang) * d.r * l * 0.75, 9, a, d); }
       },
       seitenwechsel(o) { return !(o.a.st.spiegel > this.t); }, // Spiegel um den Anwender: hitUnit fragt st.spiegel ab, hier nur das Bild
