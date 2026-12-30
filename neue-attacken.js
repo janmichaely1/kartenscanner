@@ -19,7 +19,7 @@
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.5, betaeubt: 1, schlaf: 1.5, slowFor: 2, delay: 0.35, vis: 'nPilz', cdFix: 3.5 },
     // Elektro
     donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 1.75, wetterT: 0.75, delay: 0.25, mult: 1.6, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 8 },
-    ueberspannung: { k: 'electric', n: 'Überspannung', arch: 'aoe', range: 110, r: 30, wait: 2, mult: 1.4, up: 0.1, upMax: 0.5, knock: 14, delay: 0.3, vis: 'nUeber', shake: 0.25, cdFix: 5 },
+    elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 40, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 5.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 16 },
     seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 105, r: 30, mult: 1.1, knock: 14, delay: 0.45, vis: 'nTausch', cdFix: 5 },
@@ -55,7 +55,7 @@
     gigasauger: { top: 'oddish gloom vileplume tangela tangrowth lotad lombre ludicolo carnivine cacnea cacturne roselia roserade snivy servine serperior cottonee whimsicott leafeon', gut: 'bulbasaur ivysaur venusaur bellossom chikorita bayleef meganium sunkern sunflora paras parasect exeggcute maractus pansage simisage dhelmise bounsweet steenee tsareena celebi shaymin zarude wo-chien budew joltik galvantula', wort: /giga ?drain|mega ?drain|absorb|gigasauger|megasauger|leech|egelsamen|drain|saug|siphon/ },
     pilzspore: { top: 'shroomish breloom paras parasect foongus amoonguss morelull shiinotic toedscool toedscruel', gut: 'oddish gloom vileplume bellossom butterfree vivillon hoppip skiploom jumpluff tangela exeggutor cottonee venomoth beautifly', wort: /spore|pilz|mushroom|sleep powder|schlafpuder|stun ?spore/ },
     donner: { top: 'zapdos raikou thundurus zekrom regieleki xurkitree tapu koko electivire ampharos luxray manectric electabuzz magnezone', gut: 'raichu pikachu jolteon elekid mareep flaaffy luxio shinx eelektross rotom vikavolt heliolisk zebstrika zeraora iron hands bellibolt lanturn rotom', wort: /thunder(?! ?(fang|punch|wave|shock))|donner(?!(zahn|schlag|welle|schock))|lightning strike|blitzeinschlag|storm|gewitter/ },
-    ueberspannung: { top: 'pikachu pichu raichu voltorb electrode zapdos electrike manectric plusle minun emolga dedenne pachirisu morpeko wattrel kilowattrel thundurus', gut: 'jolteon joltik galvantula tynamo eelektrik eelektross chinchou lanturn shinx luxio zekrom raikou tapu koko toxel toxtricity zebstrika zeraora iron thorns', wort: /overvolt|overload|discharge|ladungsstoß|surge|überspann|explosion|thunder(?! ?(fang|punch|wave))|donner(?!(zahn|schlag|welle))/ },
+    elektroball: { top: 'pikachu pichu raichu voltorb electrode zapdos electrike manectric plusle minun emolga dedenne pachirisu morpeko wattrel kilowattrel thundurus', gut: 'jolteon joltik galvantula tynamo eelektrik eelektross chinchou lanturn shinx luxio zekrom raikou tapu koko toxel toxtricity zebstrika zeraora iron thorns', wort: /electro ?ball|elektroball|zap cannon|blitzkanone|spark(?!ling)|orb|sphere|kugel|plasma|surge|discharge|ladungsstoß/ },
     bizarroraum: { top: 'slowpoke slowbro slowking bronzor bronzong solosis duosion reuniclus baltoy claydol gothita gothorita gothitelle elgyem beheeyem mr. mime mime jr. unown hoopa', gut: 'abra kadabra alakazam espurr meowstic hatenna hattrem hatterene wobbuffet natu xatu deoxys dusknoir cresselia galarian slowking galarian slowpoke galarian slowbro porygon2 orbeetle espathra', wort: /trick room|bizarro|room|raum|space|time|zeit|wonder/ },
     seitenwechsel: { top: 'abra kadabra alakazam natu xatu ralts kirlia gardevoir inkay malamar mr. mime galarian mr. mime mr. rime hoopa mew uxie mesprit azelf sigilyph', gut: 'gastly haunter gengar misdreavus mismagius espurr meowstic espeon mewtwo deoxys jirachi lunatone solrock claydol hatterene drifloon drifblim dusknoir marshadow hypno drowzee', wort: /ally switch|seitenwechsel|teleport|switch|swap|tausch|warp|wechsel/ },
     ueberwurf: { top: 'machop machoke machamp makuhita hariyama throh sawk stufful bewear pancham pangoro passimian crabrawler emboar', gut: 'poliwrath timburr gurdurr conkeldurr hawlucha heracross clobbopus grapploct falinks hitmonchan mankey primeape annihilape great tusk ursaring kubfu urshifu', wort: /throw|toss|überwurf|seismic|geowurf|armwurf|wurf|submission|überroller|slam|grab/ },
@@ -100,7 +100,7 @@
       case 'gigasauger': o.push('Ranke saugt sich ' + s(d.dur) + ' lang am Ziel fest', uz(takte(d)), 'Heilt dich um ' + pct(d.saug) + ' des Schadens', 'Reißt, wenn das Ziel zu weit wegkommt. Wird es besiegt, springt sie auf den nächsten Gegner über'); break;
       case 'pilzspore': o.push('Lässt ' + d.cnt3 + ' kleine Pilze um dich wachsen, sie bleiben ' + s(d.dur) + ' stehen. Jeder Einsatz bringt neue dazu', 'Ein Pilz platzt, wenn ein Gegner nahe kommt: ' + m + ' Schaden', 'Dazu ein zufälliger Effekt, an der Farbe zu erkennen: betäubt ' + s(d.betaeubt) + ' (gelb), schläfert ' + s(d.schlaf) + ' ein (lila), lähmt (orange) oder verlangsamt ' + s(d.slowFor) + ' (blau)'); break;
       case 'donner': o.push('Ein gewaltiger Blitz schlägt beim Ziel ein und trifft alle in großer Fläche', 'Lädt ' + s(d.chargeT + d.delay) + ' auf, bei Regen oder Gewitter nur ' + s(d.wetterT + d.delay), m + ' Schaden', 'Betäubt ' + s(d.stunFor), 'Lähmt'); break;
-      case 'ueberspannung': o.push('Lädt das Ziel auf. Nach ' + s(d.wait) + ' schlägt ein Blitz ein und trifft alle in der Nähe', m + ' Schaden', 'Jeder Treffer auf das Ziel bis dahin: +' + pct(d.up) + ' Schaden, höchstens +' + pct(d.upMax), 'Rückstoß'); break;
+      case 'elektroball': o.push('Große Blitzkugel schwebt langsam auf Gegner zu, auch über Hindernisse', 'Ihre Blitze treffen alle Gegner in der Nähe gleichzeitig. ' + uz(takte(d)), 'Am Ende platzt sie: ' + pct(d.platz) + ' Schaden für alle in der Nähe', 'Rückstoß'); break;
       case 'bizarroraum': o.push('Raum für ' + s(d.dur) + ', in dem die Zeit anders läuft', 'Gegner darin: Abklingzeiten laufen ' + pct(d.zeit) + ' langsamer', 'Eigene Pokémon darin (auch du): Abklingzeiten laufen ' + pct(d.zeit) + ' schneller', uz(takte(d))); break;
       case 'seitenwechsel': o.push('Du tauschst mit dem Ziel den Platz. An beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Rückstoß'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
@@ -130,7 +130,7 @@
       gigasauger: () => ['ein Ziel, ' + s(d.dur), T, ['heilt dich um ' + pct(d.saug) + ' des Schadens']],
       pilzspore: () => ['wer den Pilzen nahe kommt', m + ' je Pilz', ['betäubt, schläfert ein, lähmt oder verlangsamt']],
       donner: () => ['große Fläche beim Ziel', m, ['betäubt ' + s(d.stunFor), 'lähmt', 'bei Regen und Gewitter schneller']],
-      ueberspannung: () => ['alle um das Ziel, nach ' + s(d.wait), m, ['stärker durch Treffer auf das Ziel']],
+      elektroball: () => ['alle in der Nähe der Kugel, ' + s(d.dur), T, ['platzt am Ende: ' + pct(d.platz)]],
       bizarroraum: () => ['Fläche, ' + s(d.dur), T, ['Abklingzeiten: Gegner langsamer, Team schneller']],
       seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel']],
       ueberwurf: () => ['ein Ziel, dann alle am Aufprall', m + ' + Aufprall ' + pct(d.wucht), ['wirft das Ziel auf andere', 'betäubt ' + s(d.stunFor)]],
@@ -220,9 +220,11 @@
         }
         return !da;
       },
-      ueberspannung(o) {
-        const t = this.t, d = o.def, f = o.f; if (f.alive && !f.sh) { o.x = f.x; o.y = f.y; if (t < o.until) return; }
-        this.events.push({ e: 'strike', def: d, vis: 'nUeberHit', k: 'electric', x: o.x, y: o.y, r: d.r, up: o.up, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.r, d.mult * (1 + o.up), d.knock, d); return true;
+      elektroball(o, dt) { // schwebt zum nächsten Gegner und bleibt kurz vor ihm stehen, damit die Karte frei bleibt
+        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 16) / 14)); } else o.v = 0.4;
+        const s = d.speed * o.v * Math.min(1, 0.3 + (t - o.t0) * 2) * dt / n; [o.x, o.y] = this.clampXY(o.x + o.ux * s, o.y + o.uy * s, 0.95);
+        if (o.i < takte(d) && t >= o.next) { o.next += d.tick; o.i++; o.puls = t; o.B = []; for (const f of this.foesOf(o.a)) if (!f.sh && ell(f.x, f.y, o.x, o.y) <= d.r) { o.B.push({ f, x: f.x, y: f.y }); hit(this, o, f, d.mult, { tick: true, area: true }); } if (this.env) this.env.touch('electric', o.x, o.y, 12, o.a, d); }
+        if (t < o.t0 + d.dur) return; this.events.push({ e: 'strike', def: d, vis: 'nBallHit', k: 'electric', x: o.x, y: o.y, r: d.pr, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.pr, d.platz, d.knock, d); return true;
       },
       bizarroraum(o, dt) {
         const t = this.t, d = o.def, tick = t >= o.next; if (tick) { o.next += d.tick; if (this.env) this.env.touch('psychic', o.x, o.y, o.r * 0.7, o.a); }
@@ -313,7 +315,7 @@
         const t = this.t, H = this.foesOf(a).filter(f => ell(f.x, f.y, p.x, p.y) <= d.r).map(f => [f, f.hp + (f.barrier || 0)]); this.events.push({ e: 'strike', def: d, vis: 'nDonnerHit', k: 'electric', x: p.x, y: p.y, r: d.r, t, shake: d.shake, big: true });
         if (!this.area(a, p.x, p.y, d.r, d.mult, 0, d)) this.events.push({ e: 'miss', a, b, k: 'electric', x: p.x, y: p.y, t, quiet: true }); for (const [f, h] of H) if (f.alive && !this.magOn(f) && !this.spared(f) && f.hp + (f.barrier || 0) < h) { hold(f, t + fxDur(f, d.stunFor)); this.paralyze(f, undefined, a); } return null;
       },
-      ueberspannung(p, a, b, d) { if (!b.alive || b.sh) { const g = near(this, a, p, 50)[0]; if (!g) return null; b = g; } return { f: b, x: b.x, y: b.y, up: 0, until: this.t + d.wait }; },
+      elektroball(p, a, b, d) { const l = dist(b, a) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; return { x: a.x + ux * 14, y: a.y + uy * 14, ux, uy, v: 1, i: 0, B: [], r: 10, flug: true, next: this.t + 0.25, until: Infinity }; },
       bizarroraum(p, a, b, d) { return { x: p.x, y: p.y, r: d.r, until: this.t + d.dur, next: this.t + 0.05 }; },
       seitenwechsel(p, a, b, d) { // wer nicht zu bewegen ist oder gerade springt, bleibt stehen: dann nur die Explosionen
         const t = this.t; if (!b.alive || b.sh) { this.events.push({ e: 'miss', a, b, k: 'psychic', x: p.x, y: p.y, t }); return null; }
@@ -384,14 +386,14 @@
         for (const o of [...this.neu]) {
           if (o.attach && o.a.alive && !o.frei && !o.f && !o.b) { o.x = o.a.x; o.y = o.a.y; }
           const k = o.a.k; o.a.k = o.k; this.flaeche = o.def.tick || o.L ? o : null; let ende = o.aus || (o.attach && !o.a.alive);
-          if (!ende) ende = TUN[o.n].call(this, o, dt) || (t > o.until && !['blasenkaefig', 'ueberspannung', 'schaufler'].includes(o.n)); this.flaeche = null; o.a.k = k; if (ende) o.weg = true;
+          if (!ende) ende = TUN[o.n].call(this, o, dt) || (t > o.until && !['blasenkaefig', 'schaufler'].includes(o.n)); this.flaeche = null; o.a.k = k; if (ende) o.weg = true;
         }
         for (let i = this.neu.length - 1; i >= 0; i--) if (this.neu[i].weg) { const o = this.neu.splice(i, 1)[0]; if (o.f && o.f.cage === o) { o.f.cage = null; o.f.floatUntil = Math.min(o.f.floatUntil || 0, t); o.f.liftUntil = Math.min(o.f.liftUntil || 0, t); } this.events.push({ e: 'neuEnde', o, t }); }
       },
-      // Nach jedem Treffer: Käfig platzt, Überspannung lädt sich auf
+      // Nach jedem Treffer: Käfig platzt
       neuHit(a, b, d, def) {
         for (const o of this.neu) { if (o.def === def || !this.isFoe(o.a, b) || (a !== o.a && this.isFoe(o.a, a))) continue;
-          if (o.n === 'blasenkaefig' && o.f === b) o.platzt = true; else if (o.n === 'ueberspannung' && o.f === b) { o.up = Math.min(o.def.upMax, o.up + o.def.up); o.puls = this.t; } }
+          if (o.n === 'blasenkaefig' && o.f === b) o.platzt = true; }
       },
       // Stahlwalze und Raumschlag beenden, was liegt oder fliegt; was an einem Körper hängt, bleibt. on(x, y, rx, ry): berührt es die Stelle?
       neuCrush(a, on, done, alles) {

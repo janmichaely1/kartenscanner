@@ -170,17 +170,28 @@
     for (let i = 0; i < 10; i++) { const w = i / 10 * TAU + s.seed, q = R * (0.7 + 0.35 * h1(z, i + 4)); if (h1(z, i) > 0.42 && f > 0.15) bolt(g, x + cos(w) * R * 0.2, y + sin(w) * R * 0.14 - 2, x + cos(w) * q, y + sin(w) * q * 0.72 - 2, z + i, 1.5 * f, EL, 1, f); } // Strom kriecht über den Boden
     if (p < 0.75) brocken(g, s.x, s.y, R * 1.1, p / 0.75, 12, s.seed, (X, W, r, w, i) => i % 3 ? stone(g, X, W, r, w, i) : (glow(g, X, W, r * 3, EL[3], 0.9), dot(g, X, W, r * 0.5, '#ffffff'))); al(g, cl(1 - u * 9), () => { star(g, x, y - 3, R * 1.45, '#ffffff', 0.2, 9, 0.3, 0.7); dot(g, x, y - 1, R * 0.5, '#ffffff', R * 0.32); });
   };
-  N.ueberspannung = (A, o, t, f, under) => {
-    const g = A.ctx, d = o.def, q = cl((t - o.t0) / d.wait), n = Math.round(o.up / d.up), an = cl(1 - (t - (o.puls || -9)) / 0.25), R = d.r; if (under) { al(g, (0.35 + 0.5 * q) * f, () => { dot(g, o.x, o.y, R, 'rgba(120,80,0,0.35)', R * 0.75); ring(g, o.x, o.y, R, R * 0.75, 2, EL[1]); ring(g, o.x, o.y, R, R * 0.75, 1, EL[3]); }); al(g, f, () => ring(g, o.x, o.y, R * (1 - q), R * 0.75 * (1 - q), 1.8, EL[4])); glow(g, o.x, o.y, R * 1.2, EL[2], (0.2 + 0.4 * q) * f, R * 0.8); return; }
-    const [x, y, w, h] = mitte(o.f), k = 0.8 + 0.4 * q + 0.08 * n; glow(g, x, y, (22 + 18 * q) * (1 + 0.25 * an), EL[2], (0.3 + 0.35 * q + 0.35 * an) * f); for (let i = 0; i < 2; i++) { const b = t * (3 + 5 * q) + i * PI, s = sin(b) > 0; al(g, (s ? 1 : 0.4) * f, () => { g.strokeStyle = EL[1]; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, y, w * 0.72 * k, h * 0.3 * k, i ? 0.5 : -0.5, b, b + 1.7); g.stroke(); g.strokeStyle = EL[4]; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, w * 0.72 * k, h * 0.3 * k, i ? 0.5 : -0.5, b, b + 1.7); g.stroke(); g.lineCap = 'butt'; }); }
-    for (let i = 0; i < 2 + n; i++) { const z = fl(t * 15) + i * 5, b = h1(z, 2) * TAU, b2 = b + 0.7 + h1(z, 4); bolt(g, x + cos(b) * w * 0.55, y + sin(b) * h * 0.5, x + cos(b2) * w * 0.75, y + sin(b2) * h * 0.62, z, 0.9 + n * 0.12, EL, 0, 0.95 * f); }
-    for (let i = 0; i < 5; i++) { const b = -PI / 2 + (i - 2) * 0.42, X = x + cos(b) * (w * 0.95), Y = y + 6 + sin(b) * h * 0.95, v = i < n; al(g, f, () => { dot(g, X, Y, 2.5, EL[0]); dot(g, X, Y, 1.7, v ? '#ffffff' : EL[1]); if (v) glow(g, X, Y, 7, EL[3], 0.9); }); } // fünf Lichter: so weit ist sie aufgeladen
+  // Elektroball: große Plasmakugel mit weißem Kern. In ihr zucken Blitze bis zum Rand, aus ihr springen Blitze auf alle Gegner in der Nähe
+  function plasma(g, x, y, r, t, a = 1, puls = 0) { al(g, a, () => {
+    const z = fl(t * 13); glow(g, x, y, r * (3.1 + puls), EL[2], 0.6 + 0.3 * puls); dot(g, x, y, r + 1.4, EL[0]); dot(g, x, y, r, '#3a2a7a'); al(g, 0.75, () => dot(g, x, y, r * 0.86, '#6a4fd0')); al(g, 0.6, () => dot(g, x, y, r * 0.66, EL[2]));
+    for (let i = 0; i < (F.lite ? 4 : 7); i++) { const w = i / 7 * TAU + t * 1.3 + (h1(z, i) - 0.5) * 0.7; bolt(g, x, y, x + cos(w) * r * 0.97, y + sin(w) * r * 0.97, z + i * 3, 0.95, EL, 0, 1); }
+    glow(g, x, y, r * 0.9, EL[4], 0.9); dot(g, x, y, r * (0.3 + 0.12 * puls + 0.03 * sin(t * 21)), '#ffffff'); ring(g, x, y, r, r, 1.5, EL[3]); al(g, 0.85, () => dot(g, x - r * 0.45, y - r * 0.52, r * 0.2, '#ffffff', r * 0.12, -0.6));
+  }); }
+  const funkenbahn = (g, x, y, r, t, vorn) => { for (let i = 0; i < 2; i++) { const b = t * (4.4 - i) + i * PI, s = sin(b + 0.8) > 0; if (s !== vorn) continue; for (const [c, w] of [[EL[1], 2.8], [EL[4], 1.3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.5, i ? 0.45 : -0.45, b, b + 1.6); g.stroke(); } g.lineCap = 'butt'; } };
+  N.elektroball = (A, o, t, f, under) => {
+    const g = A.ctx, d = o.def, u = t - o.t0, e = auf(u + 0.1, 0.3), puls = cl(1 - (t - (o.puls ?? -9)) / 0.22), rest = cl((d.dur - u) / 0.45), r = 11.5 * e * (1 + 0.1 * puls + 0.35 * (1 - rest)) * (0.3 + 0.7 * f), h = 21 + 2 * sin(t * 4), x = o.x + (rest < 1 ? sin(t * 70) * 1.3 * (1 - rest) : 0), y = o.y - h; if (o.aus0) return; // der Einschlag übernimmt
+    if (under) { shade(g, o.x, o.y, 13, '#0c0820', 0.55, 6); glow(g, o.x, o.y, d.r * 1.15, EL[2], 0.26 + 0.3 * puls, d.r * 0.85); al(g, 0.4 + 0.35 * puls, () => { ring(g, o.x, o.y, d.r, d.r * 0.75, 2, EL[1]); ring(g, o.x, o.y, d.r, d.r * 0.75, 0.9, EL[3]); });
+      const z = fl(t * 11); for (let i = 0; i < 4; i++) { const w = h1(z, i) * TAU, q = d.r * (0.55 + 0.4 * h1(z, i + 4)); if (h1(z, i + 8) > 0.35) bolt(g, o.x + cos(w) * 5, o.y + sin(w) * 4, o.x + cos(w) * q, o.y + sin(w) * q * 0.75, z + i, 0.9, EL, 1, 0.75); } return; } // Strom kriecht über den Boden
+    funkenbahn(g, x, y, r, t, false); plasma(g, x, y, r, t, 1, puls); funkenbahn(g, x, y, r, t, true);
+    if (puls > 0) for (const [i, b] of o.B.entries()) { const [bx, by, , bh] = mitte(b.f.alive ? b.f : b), w = Math.atan2(by - y, bx - x), z = fl(t * 28) + i * 7, Y = by - (bh || 30) * 0.32; bolt(g, x + cos(w) * r * 0.8, y + sin(w) * r * 0.8, bx, Y, z, 0.8 + 2.1 * puls, EL, 2, cl(puls * 2.2)); glow(g, bx, Y, 17 * puls, EL[3], puls); star(g, bx, Y, 11 * puls, '#ffffff', z, 6, 0.25, 0.8); }
+    if (rnd() < 0.5) { const w = rnd() * TAU; A.part(x + cos(w) * r, y + sin(w) * r, cos(w) * 26, sin(w) * 26, 0.35, wahl([EL[3], EL[4], '#ffffff']), 1); }
   };
-  Z.ueberspannung = (A, c, t, p) => { const g = A.ctx, a = c.a; sammeln(A, c, t, p, EL); if (p > 0.55 && a.alive) bolt(g, a.x + c.ux * 12, a.y - 14, mix(a.x, c.bx, cl((p - 0.55) / 0.35)), mix(a.y, c.by, cl((p - 0.55) / 0.35)) - 14, fl(t * 24), 1.4, EL, 1, 1); };
-  D.nUeberHit = 0.75; S.nUeberHit = (A, s, t, p, sohle) => {
-    const g = A.ctx, x = s.x, y = s.y, R = s.r, f = 1 - p, k = 1 + (s.up || 0); if (sohle) { shade(g, x, y, R * 1.1, '#1a1000', 0.7 * f, R * 0.7); risse(g, x, y, R * 1.05 * auf(p, 0.2), 10, s.seed, f, p < 0.55 ? EL[3] : null); druck(g, x, y, R * 1.35, p, EL[4], 5); return; }
-    A.darkUntil = max(A.darkUntil, t + 0.15); const an = cl(1 - p * 1.7), z = fl(t * 26) + (s.seed | 0); glow(g, x, y - 12, R * 2.3 * an * k, EL[2], an); if (an > 0) { for (let i = 0; i < 3; i++) bolt(g, x + (i - 1) * 26 + (h1(z, i) - 0.5) * 20, y - 175, x + (i - 1) * 4, y - 2, z + i * 11, (i === 1 ? 6 * k : 2.4) * an, EL, i === 1 ? 4 : 1, cl(an * 1.7)); add(g, () => al(g, an * 0.7, () => { poly(g, [x - 15 * an * k, y - 175, x + 15 * an * k, y - 175, x + 9 * an * k, y, x - 9 * an * k, y], EL[3]); poly(g, [x - 6 * an, y - 175, x + 6 * an, y - 175, x + 4 * an, y, x - 4 * an, y], '#ffffff'); })); }
-    for (let i = 0; i < 8; i++) { const w = i / 8 * TAU + s.seed, q = R * (0.5 + 0.7 * ease(p)); if (h1(z, i) > 0.35) bolt(g, x + cos(w) * 6, y + sin(w) * 4 - 3, x + cos(w) * q, y + sin(w) * q * 0.7 - 3, z + i, 1.7 * f, EL, 1, f); } al(g, cl(1 - p * 5), () => { star(g, x, y - 8, R * 1.5, '#ffffff', 0.2, 8, 0.3); dot(g, x, y - 6, R * 0.55, '#ffffff', R * 0.4); });
+  Z.elektroball = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; sammeln(A, c, t, p, EL, 34); const x = a.x + c.ux * 14, y = a.y + c.uy * 14 - 21, r = 10 * ease(p); plasma(g, x, y, r, t, 1, p); for (let i = 0; i < 3; i++) { const z = fl(t * 18) + i * 5, w = h1(z, 1) * TAU; bolt(g, x + cos(w) * (r + 13), y + sin(w) * (r + 11), x, y, z, 0.9, EL, 0, p); } };
+  D.nBallHit = 0.8; S.nBallHit = (A, s, t, p, sohle) => {
+    const g = A.ctx, x = s.x, y = s.y, R = s.r, f = 1 - p, u = p * D.nBallHit, e = ease(cl(p * 1.5)), z = fl(t * 24) + (s.seed | 0); if (sohle) { shade(g, x, y, R * 1.05, '#140c02', 0.6 * f, R * 0.72); risse(g, x, y, R * auf(p, 0.2), 9, s.seed, f, p < 0.6 ? EL[3] : null); druck(g, x, y, R * 1.35, p, EL[4], 5); return; }
+    A.darkUntil = max(A.darkUntil, t + 0.08); const Y = y - 18 * (1 - e * 0.6), q = R * (0.3 + 0.85 * e); glow(g, x, Y, R * 2 * f, EL[2], f);
+    al(g, cl(f * 1.6), () => { for (let i = 0, m = F.lite ? 8 : 14; i < m; i++) { const w = i / m * TAU, w2 = (i + 1) / m * TAU; bolt(g, x + cos(w) * q, Y + sin(w) * q * 0.72, x + cos(w2) * q, Y + sin(w2) * q * 0.72, z + i, 2.1 * f + 0.4, EL, i % 3 ? 0 : 1, 1); } }); // Ring aus Blitzen
+    for (let i = 0; i < 7; i++) { const w = i / 7 * TAU + s.seed, k = R * (0.55 + 0.6 * h1(i, 5)) * (0.5 + 0.5 * e); if (p < 0.55) bolt(g, x, Y, x + cos(w) * k, Y + sin(w) * k * 0.75, z + i * 4, 2.4 * cl(1 - p * 1.8), EL, 1, cl(2 - p * 3.6)); }
+    al(g, cl(1 - u * 8), () => { star(g, x, Y, R * 1.25, '#ffffff', 0.3, 8, 0.32, 0.8); dot(g, x, Y, R * 0.45, '#ffffff'); }); if (rnd() < f) A.part(x + (rnd() - 0.5) * R, Y, (rnd() - 0.5) * 90, -20 - rnd() * 50, 0.5, wahl([EL[3], EL[4], '#ffffff']), 1, 90);
   };
 
   // ======== Psycho ========
@@ -374,7 +385,7 @@
 
   // ======== Anschluss an battle.js ========
   for (const k in S) { F.strike[k] = S[k]; }
-  for (const k of ['nBlaseHit', 'nDueseHit', 'nLawineHit', 'nPilzHit', 'nUeberHit', 'nWurfHit', 'nGrabHit', 'nBogen', 'nDonnerHit', 'nTauschHit', 'nKernHit']) F.sohle.add(k); // haben einen Teil am Boden
+  for (const k of ['nBlaseHit', 'nDueseHit', 'nLawineHit', 'nPilzHit', 'nBallHit', 'nWurfHit', 'nGrabHit', 'nBogen', 'nDonnerHit', 'nTauschHit', 'nKernHit']) F.sohle.add(k); // haben einen Teil am Boden
   F.neuDauer = D;
   // Laufende Attacke zeichnen; nach dem Ende klingt sie kurz aus (o.aus0). under: Teil unter den Karten
   F.neuDraw = (A, o, t, under) => { const fn = N[o.n]; if (!fn) return; const f = o.aus0 ? cl(1 - (t - o.aus0) / 0.3) : 1; if (f <= 0) return; const g = A.ctx; fn(A, o, t, f, under); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };

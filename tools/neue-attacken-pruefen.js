@@ -26,16 +26,17 @@ const feld = (id, { feinde = 1, eigene = 1, ab = 0.8, an = {} } = {}) => {
 const lauf = (q, sek, fest = true, fn) => { const O = q.E.map(f => [f.x, f.y]), S = [q.a.x, q.a.y]; for (let i = 0; i < sek * 20; i++) { if (fest) { q.E.forEach((f, j) => { [f.x, f.y] = O[j]; f.kb = f.dash = null; }); if (!q.d.dash && !['wasserduese', 'schaufler'].includes(q.d.neu)) [q.a.x, q.a.y] = S; } if (fn) fn(i); q.s.step(0.05); } };
 const pct = x => String(Math.round(x * 1000) / 10).replace('.', ',') + ' %';
 
+const nah = (a, b, e = 0.02) => Math.abs(a - b) <= e;
 // Trefferzahl im Text = Treffer im Kampf (ein Gegner, der stehen bleibt)
 for (const id of ids) {
-  const d = B.SIG[id], q = feld(id); q.los(); if (id === 'pilzspore') { lauf(q, 0.6); q.E[0].x = q.s.neu[0].L[0].x; q.E[0].y = q.s.neu[0].L[0].y; } lauf(q, 11); const z = [].concat(B.describe({ ...d, tier: 3 })).join('\n'), m = /(\d+) Treffer mit je ([\d,]+ %)/.exec(z);
+  const d = B.SIG[id], q = feld(id, id === 'elektroball' ? { ab: 0.45 } : {}); q.los(); if (id === 'pilzspore') { lauf(q, 0.6); q.E[0].x = q.s.neu[0].L[0].x; q.E[0].y = q.s.neu[0].L[0].y; } lauf(q, 11); const z = [].concat(B.describe({ ...d, tier: 3 })).join('\n'), m = /(\d+) Treffer mit je ([\d,]+ %)/.exec(z);
   ok(q.Z.length > 0, d.n + ': trifft einen stehenden Gegner'); ok(!q.s.neu.length, d.n + ': nach 11 s ist alles vorbei');
-  if (m && !d.min3) { ok(q.Z.length === +m[1], d.n + ': Text nennt ' + m[1] + ' Treffer, im Kampf sind es ' + q.Z.length); ok(q.Z.every(x => Math.abs(x.m - q.Z[0].m) < 1e-6), d.n + ': jeder Treffer gleich stark'); }
+  if (m && !d.min3) { if (d.platz) q.Z = q.Z.filter(x => nah(x.m, d.mult)); /* ohne den Schluss */ ok(q.Z.length === +m[1], d.n + ': Text nennt ' + m[1] + ' Treffer, im Kampf sind es ' + q.Z.length); ok(q.Z.every(x => Math.abs(x.m - q.Z[0].m) < 1e-6), d.n + ': jeder Treffer gleich stark'); }
   ok(!!m === !!(d.tick || d.hits), d.n + ': Schaden über Zeit steht im Text');
 }
 
 // ---------- Eigenes Verhalten ----------
-const nah = (a, b, e = 0.02) => Math.abs(a - b) <= e, zu = (q, f) => q.Z.filter(z => z.f === f);
+const zu = (q, f) => q.Z.filter(z => z.f === f);
 { const q = feld('flammenwand'); q.los(); lauf(q, 1); ok(q.E[0].st.burn && q.E[0].st.burn.until > q.s.t, 'Flammenwand verbrennt'); }
 { const q = feld('irrlichter', { feinde: 3 }); q.los(); lauf(q, 6); ok(q.E.every(f => zu(q, f).length === 1), 'Irrlichter: drei Flammen, drei Gegner'); }
 { const q = feld('irrlichter'); q.los(); lauf(q, 6); ok(q.Z.length === 3 && nah(q.Z[0].m, q.d.mult) && nah(q.Z[2].m, q.d.mult * q.d.brennt), 'Irrlichter: mehr Schaden gegen Brennende'); }
@@ -50,7 +51,8 @@ const aufPilz = (q, i = 0) => { const p = q.s.neu[0].L[i]; q.E[0].x = p.x; q.E[0
   const q = feld('pilzspore'); q.E[0].x += 150; q.los(); lauf(q, 5); q.los(); lauf(q, 1); ok(q.s.neu.length === 2 && q.s.neu.flatMap(o => o.L).length === 8, 'Pilzspore: neue Pilze kommen dazu'); lauf(q, 5); ok(q.s.neu.length === 1, 'Pilze halten ' + D.dur + ' s'); }
 { const zeit = wx => { const q = feld('donner', { feinde: 3 }), t0 = q.s.t, env = q.s.env; if (wx) q.s.env = { wx: { k: wx } }; q.los(); q.s.env = env; lauf(q, 2.2); return { q, t: q.Z.length ? q.Z[0].t - t0 : 99 }; };
   const { q, t } = zeit(); ok(nah(t, 2, 0.11), 'Donner lädt 2 s auf (' + t.toFixed(2) + ')'); ok(q.Z.length === 3 && q.Z.every(z => nah(z.m, 1.6)), 'Donner trifft alle in der Fläche'); ok(q.E.every(f => f.st.para > q.s.t && nah(f.st.stun - q.Z[0].t, 2, 0.06)), 'Donner betäubt 2 s und lähmt'); for (const w of ['rain', 'storm']) { const r = zeit(w); ok(nah(r.t, 1, 0.11), 'Donner lädt bei ' + w + ' 1 s auf (' + r.t.toFixed(2) + ')'); } }
-{ const q = feld('ueberspannung', { eigene: 2, feinde: 2 }), D = B.ATTACKS.normal[0]; q.los(); lauf(q, 5, true, i => { if (i > 14 && i < 34 && i % 4 === 0) q.s.hitUnit(q.P[1], q.E[0], 5, D, {}); }); ok(q.Z.length === 2 && q.Z[0].m > q.d.mult * 1.25 && q.Z[0].m <= q.d.mult * (1 + q.d.upMax) + 1e-6, 'Überspannung wächst mit Treffern: ' + (q.Z[0] || {}).m); }
+{ const q = feld('elektroball', { feinde: 3, ab: 0.3 }); q.los(); lauf(q, 6); const k = q.Z.filter(z => nah(z.m, q.d.mult)), p = q.Z.filter(z => z.m > q.d.mult + 0.05); ok(q.E.every(f => k.filter(z => z.f === f).length === 6), 'Elektroball: sechs Blitze auf jeden Gegner in der Nähe'); ok(p.length >= 1 && nah(Math.max(...p.map(z => z.m)), q.d.platz, 0.2) && p.every(z => z.t > k[k.length - 1].t), 'Elektroball platzt am Ende (' + p.map(z => z.m.toFixed(2)) + ')'); }
+{ const q = feld('elektroball'); q.los(); let x0 = null, l = 0; lauf(q, 2, true, () => { const o = q.s.neu[0]; if (o) { x0 = x0 ?? o.x; l = o.x - x0; } }); ok(l > 5 && Math.abs(q.E[0].x - x0 - l) >= 12, 'Elektroball schwebt zum Gegner und bleibt vor ihm (' + l.toFixed(0) + ')'); }
 { const q = feld('bizarroraum', { eigene: 2 }), e = q.E[0]; q.P[1].x = e.x - 5; q.P[1].y = e.y; q.los(); lauf(q, 0.8, true); e.next = q.P[1].next = q.s.t + 50; const t0 = q.s.t, g = e.next, p = q.P[1].next; lauf(q, 2, true); ok(nah(e.next - g, 2 * q.d.zeit, 0.12), 'Bizarroraum bremst Gegner (' + (e.next - g).toFixed(2) + ')'); ok(nah(p - q.P[1].next, 2 * q.d.zeit, 0.12), 'Bizarroraum beschleunigt Eigene (' + (p - q.P[1].next).toFixed(2) + ')'); }
 { const q = feld('seitenwechsel', { feinde: 3 }), a = [q.a.x, q.a.y], b = [q.E[0].x, q.E[0].y]; q.los(); let da = false; for (let i = 0; i < 40 && !da; i++) { q.s.step(0.05); da = q.Z.length > 0; } ok(Math.hypot(q.a.x - b[0], q.a.y - b[1]) < 6 && Math.hypot(q.E[0].x - a[0], q.E[0].y - a[1]) < 6, 'Seitenwechsel tauscht die Plätze'); lauf(q, 1, false); ok(q.E.every(f => zu(q, f).length <= 1) && zu(q, q.E[0]).length === 1 && q.Z.length >= 2, 'Seitenwechsel trifft jeden einmal (' + q.Z.length + ')'); }
 { const q = feld('ueberwurf', { feinde: 2 }); q.los(); lauf(q, 3, false); ok(zu(q, q.E[0]).length === 2 && zu(q, q.E[1]).length === 1 && nah(zu(q, q.E[0])[0].m, 0.3) && nah(zu(q, q.E[1])[0].m, 0.75), 'Überwurf trifft Ziel und Nachbarn (' + q.Z.length + ')'); }
