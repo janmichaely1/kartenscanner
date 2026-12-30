@@ -66,6 +66,13 @@
     if (von && von === A.n && !(lvx(a) && lvx(b))) return true;
     return !nurDaraus(b, Z) && !!A.sp && !!Z.sp && VON.get(Z.sp) === A.sp && regOk(A, Z);
   }
+  // Ist Karte a eine frühere Stufe von Karte b, auch über mehrere Stufen (Ottaro von Admurai)?
+  function vorstufe(a, b) {
+    if (!a || !b || !a.en || !b.en) return false;
+    if (zu(a, b)) return true;
+    const A = info(a.en), hoch = Z => { const v = VON.get(Z.sp); return !!v && (v === A.sp ? regOk(A, Z) : ['', 'alolan', 'galarian', 'hisuian', 'paldean'].some(reg => { const M = { sp: v, reg }; return regOk(M, Z) && hoch(M); })); };
+    return !!A.sp && hoch(info(b.en));
+  }
   // Welche dieser Karten können sich zu einer anderen aus der Liste entwickeln? Gibt eine Prüfung zurück (schnell, auch bei großen Sets)
   function pruefer(L) {
     const namen = new Set(), arten = new Map();
@@ -83,6 +90,6 @@
     if ((duo ? c.en.split('&').map(x => info(x.trim()).sp) : [Z.sp]).some(n => VON.has(n))) return false;
     return !(c.evolveFrom && !/fossil|amber/i.test(c.evolveFrom)); // neue Pokémon, die noch in keiner Reihe stehen
   }
-  const api = { zu, pruefer, entwickelt, unterste, info, VON };
+  const api = { zu, vorstufe, pruefer, entwickelt, unterste, info, VON };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Evo = api;
 })(typeof self !== 'undefined' ? self : this);
