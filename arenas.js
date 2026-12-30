@@ -134,7 +134,7 @@
       haz: [{ k: 'shallow', x: 235, y: 138, rx: 17, ry: 11, dps: 0, slow: true }],
       grass: [{ x: -4, y: 356, rx: 26, ry: 13 }, { x: 214, y: 86, rx: 26, ry: 12 }],
       obst: [o(108, 179, 8, 'wmachine', 0), o(34, 138, 6, 'pillar', 120, { topple: true }), o(182, 138, 6, 'pillar', 120, { topple: true }), o(34, 246, 6, 'pillar', 120, { topple: true }), o(182, 246, 6, 'pillar', 120, { topple: true }), o(-26, 150, 6, 'toxic', 80), o(242, 306, 5, 'vine', 70), o(-16, 92, 6, 'boomcr', 80, { boom: 'electric' })],
-      ports: [{ a: [-24, 276], b: [240, 262], c: 'leaf' }], sw: { x: 222, y: 350, act: 'totem' },
+      ports: [{ a: [-24, 276], b: [240, 262], c: 'leaf' }], sw: { x: 156, y: 246, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
       feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu am Rand eine Ranke, eine Giftpflanze, ein Energiekristall und ein Blättertor.'] },
     // Leuchtpilzwald (v309): war die erste gemalte Arena (arena-hd.js)
