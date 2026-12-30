@@ -38,10 +38,10 @@ const neu = (id, o) => new B.Sim(karten(), Math.random, { arena: id, ...o });
   gleich('Lydzi', schaden(lyd, 4.9), 1.5); gleich('Lydzi danach', schaden(lyd, 5.1), 1);
 }
 let ges = 0, sofort = 0, kampf = 0;
-for (const [id] of Object.entries(AR.ARENAS)) for (const ffa of [false, true]) { // Cardlocke: nur Beeren. Turnier: nur die alten Objekte
+for (const [id] of Object.entries(AR.ARENAS)) for (const ffa of [false, true]) { // Cardlocke: nur Beeren, aus Schätzen auch Sonderbonbons und Items. Turnier: nur die alten Objekte
   let n = 0, sn = 0, s, dauer = 0, sieg = 0;
   for (let i = 0; i < (ffa ? 5 : N); i++) {
-    s = neu(id, { teams: true, ffa }); if (!s.env) break; const nimm = s.env.take; s.env.take = function (p, k) { n++; if (ffa ? !ALT.includes(k) : !arten.includes(k)) f(id + (ffa ? ' Turnier' : '') + ': ' + k + ' eingesammelt'); return nimm.call(this, p, k); };
+    s = neu(id, { teams: true, ffa }); if (!s.env) break; const nimm = s.env.take; s.env.take = function (p, k) { if (!AR.FUND_COL[k]) n++; if (ffa ? !ALT.includes(k) : !arten.includes(k) && !AR.FUND_COL[k]) f(id + (ffa ? ' Turnier' : '') + ': ' + k + ' eingesammelt'); return nimm.call(this, p, k); };
     let z = 0; while (!s.done && z++ < 20000) { s.step(0.05); s.events.length = 0; } if (!s.done) f(id + ': Kampf endet nicht');
     for (const p of [...s.alive(), ...s.ko]) sn += (p.snack || []).length; dauer += s.t; if (s.alive().some(p => p.team === 'p')) sieg++;
   }
