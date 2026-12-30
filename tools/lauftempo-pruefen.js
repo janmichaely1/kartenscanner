@@ -9,7 +9,7 @@ const tempo = (k, m, o) => {
   return s.slots.find(f => f && f.team === 'p').mspd;
 };
 const soll = [0, 1, 2, 3, 4].map(r => tempo('fire', null, { retreat: r }));
-[25, 24, 23, 22, 21].forEach((x, r) => ok(soll[r] === x, 'Rückzug ' + r + ': ' + soll[r]));
+[25, 22.5, 20, 17.5, 15].forEach((x, r) => ok(soll[r] === x, 'Rückzug ' + r + ': ' + soll[r]));
 const alle = [...Object.entries(B.ATTACKS).flatMap(([k, l]) => l.flatMap((_, i) => [0, 1, 2].map(v => ({ k, tier: i + 1, v })))), ...Object.entries(B.SIG).map(([v, d]) => ({ k: d.k || 'normal', tier: d.tier || 3, v }))].filter(m => B.atk(m.k, m.tier, m.v));
 for (const m of alle) for (const r of [0, 2, 4]) ok(Math.abs(tempo(m.k, m, { retreat: r }) - soll[r]) < 1e-9, B.atk(m.k, m.tier, m.v).n + ' bei Rückzug ' + r);
 for (const o of [{ shiny: true }, { item: 'quickclaw' }, { elite: true }, { cdTrain: 0.75 }, { cdTeam: 0.8 }, { pika: true }, { duo: true }]) ok(Math.abs(tempo('fire', null, o) - soll[2]) < 1e-9, JSON.stringify(o));
