@@ -1282,6 +1282,10 @@ button.mv.on{border-color:var(--acc)}
 #clx .tchip i{width:9px;height:9px;border-radius:50%}
 #clx .shStats{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 6px;font-size:13px}
 #clx .shStats dt{color:var(--dim)}
+#clx .shStats.neben{grid-template-columns:repeat(3,auto);gap:7px 10px}#clx .shStats.neben dt{font-size:12px;white-space:nowrap}
+@media (max-width:389px){#clx .shStats.neben{grid-template-columns:repeat(2,auto)}}
+#clx .shEp{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px!important;font-size:12px!important}#clx .shEp span{color:var(--dim)}#clx .shEp b{font-variant-numeric:tabular-nums}
+#clx .rarW{color:var(--rc)}#clx .rarW.rar0{--rc:#b4b9be}#clx .rarW.rar1{--rc:#3ddc84}#clx .rarW.rar2{--rc:#4aa3ff}#clx .rarW.rar3{--rc:#f2ea5a}#clx .rarW.rar4{--rc:#b56bff}#clx .rarW.rar5{--rc:#ffb02e}
 #clx .shStats dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 #clx .bar.wide{height:10px;margin-top:2px}
 #clx .itemLine{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:12.5px;line-height:1.4;padding:7px 9px;background:rgba(255,255,255,.04);border:1px solid #4b463f}
@@ -1652,6 +1656,6 @@ button.mv.on{border-color:var(--acc)}
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=756"></script>
+<script src="app.js?v=757"></script>
 </body>
 </html>
