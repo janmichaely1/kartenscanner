@@ -488,7 +488,7 @@
     return [a, b].map(({ k, tier, v }) => ({ k, tier, v }));
   }
   // Die eine Attacke in Cardlocke (pick: Los 0/1). Spiegelblase allein könnte nicht angreifen: dann die andere, die Blase lernt man dazu
-  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift|timeRoar|spaceRend|splash)/.test(m.v)); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss, Dialga Zeitenlärm, Palkia Raumschlag, Karpador Platscher
+  const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift|timeRoar|spaceRend|sanktionskern|splash)/.test(m.v)); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss, Dialga Zeitenlärm, Palkia Raumschlag, Zygarde Sanktionskern, Karpador Platscher
   // Verschmolzene LEGENDE-Karten (legende.js) haben zwei feste Typen: type und type2, art = das Pokémon zu jedem Typ
   const kind2 = c => c.type2 ? kindOf({ ...c, type: c.type2, type2: null, en: (c.art || [])[1] || c.en }) : null, typesOf = c => !c ? [] : c.type2 ? [c.type, c.type2] : [c.type], hasType = (c, t) => !!c && (c.type === t || c.type2 === t);
   const halb = (c, i) => c.type2 ? { ...c, type: i ? c.type2 : c.type, type2: null, en: (c.art || [])[i] || c.en, name: (c.art || [])[i] || c.name } : c; // dieselben Werte, aber nur eins der beiden Pokémon (für die Wahl der Attacken)
@@ -2217,7 +2217,7 @@
       this.hurt(f, f.hp, 'fall', src);
     }
     hitUnit(a, b, base, def, o = {}) {
-      if (!b.alive || b.sh) return 0;
+      if (!b.alive || b.sh) return 0; if (def && def.kopie) base *= def.kopie; // Imitator: nachgemacht ist schwächer
       const t = this.t, rnd = this.rnd;
       if (this.dolls.length && !o.self && !o.pop && a !== b && this.dollTakes(a, b)) return 0; // Poképuppe
       if (!o.self && !o.pop && a !== b && b.st.bubble > t && !def.pierceSh) { // Projektilschild blockt den Angriff ganz und platzt

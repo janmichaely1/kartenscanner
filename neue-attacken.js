@@ -19,7 +19,7 @@
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.5, betaeubt: 1, schlaf: 1.5, slowFor: 2, delay: 0.35, vis: 'nPilz', cdFix: 3.5 },
     // Elektro
     donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 1.75, wetterT: 0.75, delay: 0.25, mult: 1.6, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 8 },
-    elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 40, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 5.5 },
+    elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 55, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 16 },
     seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 105, r: 30, mult: 1.1, knock: 14, delay: 0.45, vis: 'nTausch', cdFix: 5 },
@@ -27,19 +27,21 @@
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.3, wucht: 0.75, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.2 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
     // Finsternis
-    schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 3.9 },
-    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.3, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 5.7 },
+    schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
+    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
     // Metall
-    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.3, leine: 38, stunFor: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 5.6 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.25, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.8 },
+    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 110, len: 132, touch: 12.1, mult: 1.5, leine: 38, kette: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 6 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 7 },
     // Drache
-    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 1, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 11 },
-    sanktionskern: { k: 'dragon', n: 'Sanktionskern', quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.3, wucht: 0.9, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.35, cdFix: 6.4 },
+    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
+    drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 45, w: 14, flug: 0.75, dur: 3, tick: 0.5, perTick: true, mult: 0.15, ueber: 0.4, typeP: 0, delay: 0.4, vis: 'nFlug', shake: 0.12, cdFix: 7.2 },
+    // Spezialattacke von Zygarde (Drachen- und Kampf-Karten), sonst kann sie niemand. nur: für diese Typen eingetragen
+    sanktionskern: { k: 'dragon', n: 'Sanktionskern', nur: ['dragon', 'fighting'], ult: true, quake: true, arch: 'zone', range: 110, r: 48, lx: 46, ly: 34, w: 13, zug: 0.24, ruhe: 0.35, mult: 0.5, wucht: 1, typeP: 0, delay: 0.45, vis: 'nKern', shake: 0.45, cdFix: 8 },
     // Farblos
-    imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
-    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.5, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 6.8 },
+    imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.8, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
+    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.4, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
     // Fee
-    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.3, typeP: 0, vis: 'nKnuddel', cdFix: 5 },
+    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.3, wirr: 0.2, typeP: 0, vis: 'nKnuddel', cdFix: 5.5 },
     regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 1, delay: 0.25, mult: 1, teil: 0.4, r: 55, vis: 'nBogen', cdFix: 5 }
   };
   for (const id in DEF) { DEF[id].neu = id; DEF[id].sig = true; }
@@ -65,21 +67,22 @@
     ankerschuss: { top: 'dhelmise steelix registeel beldum metang metagross probopass empoleon varoom revavroom duraludon archaludon dialga', gut: 'aggron lairon bastiodon copperajah forretress ferrothorn melmetal klefki orthworm honedge doublade perrserker skarmory excadrill cobalion', wort: /anchor|anker|chain|kette|hook|haken|pull|drag|grab|magnet/ },
     klikkdiskus: { top: 'klink klang klinklang magearna togedemaru cufant copperajah meltan melmetal bronzor bronzong genesect pineco forretress', gut: 'magnemite magneton magnezone durant escavalier scizor beldum ferroseed ferrothorn solgaleo jirachi klefki varoom revavroom corviknight gholdengo', wort: /gear|klikk|zahnrad|gang|spin|wheel|rad|disc|disk|gyro/ },
     drachenglut: { top: 'charizard reshiram zekrom kyurem gible gabite garchomp deino zweilous hydreigon turtonator tyrunt tyrantrum druddigon jangmo-o hakamo-o kommo-o regidrago roaring moon', gut: 'salamence dragonite naganadel haxorus frigibax arctibax baxcalibur duraludon archaludon eternatus raging bolt gouging fire cyclizar koraidon miraidon walking wake', wort: /outrage|wutanfall|dragon ?breath|feuerodem|drachenodem|blaze|glut|burn|breath|flare/ },
-    sanktionskern: { top: 'zygarde dratini dragonair dragonite swablu altaria rayquaza latias latios salamence dragalge drampa tatsugiri dreepy drakloak dragapult eternatus regidrago goodra', gut: 'bagon shelgon vibrava flygon noibat noivern goomy sliggoo axew fraxure haxorus kingdra gyarados giratina dialga palkia naganadel appletun flapple tyrantrum', wort: /core enforcer|sanktionskern|dragon pulse|drachenpuls|enforcer|cell|zelle|laser|cannon|beam|strahl|judg/ },
+    drachenflug: { top: 'dragonite swablu altaria rayquaza latias latios salamence noibat noivern dragapult eternatus flygon vibrava reshiram zekrom kyurem', gut: 'dratini dragonair bagon shelgon drampa tatsugiri dreepy drakloak regidrago goodra axew fraxure haxorus kingdra gyarados giratina dialga palkia naganadel appletun flapple garchomp', wort: /fly|flug|flieg|wing|flügel|dive|sturz|sky|himmel|air|breath|odem|atem|blaze|flame|flamme/ },
+    sanktionskern: { top: 'zygarde', gut: '' },
     imitator: { top: 'ditto eevee smeargle aipom ambipom chatot kecleon porygon porygon2 porygon-z silvally castform spinda skitty delcatty', gut: 'meowth persian sentret furret glameow purugly audino minccino cinccino komala oranguru indeedee dunsparce tandemaus maushold girafarig stantler lickitung lechonk', wort: /copy|kopie|mimic|mimikry|imitat|metronom|sketch|nachahm|transform|wandler|mirror|copycat/ },
     rueckenwind: { top: 'pidgey pidgeotto pidgeot taillow swellow starly staravia staraptor pidove tranquill unfezant rufflet braviary hoothoot noctowl lugia tornadus pikipek trumbeak toucannon', gut: 'spearow fearow doduo dodrio chatot farfetch\'d swablu altaria drampa bouffalant tauros squawkabilly fletchling fletchinder togekiss aerodactyl archeops', wort: /tail ?wind|rückenwind|gust|windstoß|whirlwind|wirbelwind|\bfly\b|flieg|wing|flügel|air/ },
     knuddler: { top: 'igglybuff jigglypuff wigglytuff cleffa clefairy clefable snubbull granbull cutiefly ribombee swirlix slurpuff fidough dachsbun mimikyu marill azumarill', gut: 'togepi togetic togekiss sylveon milcery alcremie spritzee aromatisse dedenne impidimp morgrem grimmsnarl cottonee whimsicott mr. mime tinkatink tinkatuff tinkaton', wort: /play rough|knuddler|hug|umarm|pound|slap|cuddle|rough|charm|double/ },
     regenbogen: { top: 'xerneas diancie carbink ralts kirlia gardevoir flabébé floette florges tapu lele tapu fini tapu bulu tapu koko magearna zacian comfey togekiss enamorus', gut: 'sylveon clefable clefairy togetic primarina alolan ninetales alcremie iron valiant aromatisse hatterene ribombee whimsicott', wort: /rainbow|regenbogen|prism|dazzling|zauberschein|gleam|light|licht|moonblast|shine/ }
   };
   // Noten für top und gut (sonst 8 und 5). So bekommt jede neue Attacke etwa gleich viele Karten, und die alten Attacken bleiben den meisten Pokémon erhalten
-  const NOTE = { seitenwechsel: '75', schaufler: '53', blasenkaefig: '53', wasserduese: '53', bizarroraum: '63', imitator: '64', lawinenkugel: '53', gigasauger: '74', auroraschleier: '74', ankerschuss: '97', rueckenwind: '95', irrlichter: '96', knuddler: '96', sanktionskern: '96' };
+  const NOTE = { seitenwechsel: '75', schaufler: '53', blasenkaefig: '53', wasserduese: '53', bizarroraum: '63', imitator: '64', lawinenkugel: '53', gigasauger: '74', auroraschleier: '74', ankerschuss: '97', rueckenwind: '95', irrlichter: '96', knuddler: '96', drachenflug: '96', sanktionskern: '9-' };
   // Trägt die neuen Attacken in die Passtabelle ein (fit.js bleibt unverändert, es wird aus Daten erzeugt)
   function fit(FIT) {
     if (FIT.neu) return; FIT.neu = true;
     for (const id in DEF) {
-      const k = DEF[id].k, P = PASST[id], [T, G] = NOTE[id] || '85', top = arten(P.top, FIT.DATA), gut = arten(P.gut, FIT.DATA);
+      for (const k of DEF[id].nur || [DEF[id].k]) { const P = PASST[id], [T, G] = NOTE[id] || '85', top = arten(P.top, FIT.DATA), gut = arten(P.gut, FIT.DATA);
       FIT.IDS[k].push(id); FIT.WORDS[k].push(P.wort || null);
-      for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? T : gut.has(n) ? G : '-'; }
+      for (const n in FIT.DATA) { const R = FIT.DATA[n]; if (R[k]) R[k] += top.has(n) ? T : gut.has(n) ? G : '-'; } }
     }
   }
   // „alolan vulpix“, „mr. mime“ usw. sind ein Name: immer den längsten nehmen, den es gibt
@@ -107,13 +110,14 @@
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
-      case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden', 'Betäubt ' + s(d.stunFor)); break;
-      case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab'); break;
+      case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden', 'Hält ' + s(d.kette) + ' fest'); break;
+      case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab', 'Jeder getroffene Gegner: −' + s(d.cdJe) + ' Abklingzeit dieser Attacke, einmal je Einsatz'); break;
       case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', 'Verbrennt immer'); break;
-      case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
-      case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde und Verstärkungen der Gegner (Temposchub, mehr Schaden, Ausweichen)'); break;
+      case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels, mit ' + pct(d.nach) + ' ihres Schadens', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
+      case 'drachenflug': o.push('Hebt ab und fliegt über das Ziel hinweg, unterwegs kann dich nichts wegstoßen', pct(d.ueber) + ' Schaden für alle unter dir, verbrennt immer', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d))); break;
+      case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde getroffener Gegner und jede gegnerische Zone, Falle und Kugel, die das Z berührt'); break;
       case 'rueckenwind': o.push('Breite Windfront weht hinter dir los und durch die Arena', m + ' Schaden', 'Eigene Pokémon, über die sie weht (auch du): Temposchub und −' + s(d.cdWeg) + ' Abklingzeit', 'Leichter Rückstoß'); break;
-      case 'knuddler': o.push('Stürmt auf ein Ziel zu und rauft ' + s(d.dur) + ' lang mit ihm, dabei kann es nichts tun', 'Bis zu ' + pct(d.hits * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + d.min3 + ' bis ' + d.hits + ' Treffer mit je ' + m, 'Verwirrt danach'); break;
+      case 'knuddler': o.push('Stürmt auf ein Ziel zu und rauft ' + s(d.dur) + ' lang mit ihm, dabei kann es nichts tun', 'Bis zu ' + pct(d.hits * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + d.min3 + ' bis ' + d.hits + ' Treffer mit je ' + m, pct(d.wirr) + ' Chance danach: verwirrt'); break;
       case 'regenbogen': o.push('Weißer Strahl auf das Ziel. Dort bricht er in bunte Strahlen, sie treffen jeden Gegner, der im Halbkreis hinter oder neben dem Ziel steht', 'Lädt ' + s((d.chargeT || 0) + d.delay) + ' auf', m + ' Schaden für das Ziel, ' + pct(d.teil) + ' für jeden weiteren'); break;
     }
     return o;
@@ -137,13 +141,14 @@
       schaufler: () => ['alle um das Ziel', m, ['du bist ' + s(d.dig) + ' nicht angreifbar', 'lässt Gegner ' + s(d.floatFor) + ' schweben']],
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
       nachtsichel: () => ['alle auf dem Weg, zweimal', m + ' je Treffer', [pct(d.full) + ' Volltreffer']],
-      ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'betäubt ' + s(d.stunFor)]],
-      klikkdiskus: () => [d.cnt3 + ' Zahnräder, springen von Gegner zu Gegner', m + ' je Treffer', ['prallen bis zu ' + d.prall + '-mal ab']],
+      ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'hält ' + s(d.kette) + ' fest']],
+      klikkdiskus: () => [d.cnt3 + ' Zahnräder, springen von Gegner zu Gegner', m + ' je Treffer', ['prallen bis zu ' + d.prall + '-mal ab', 'je Gegner −' + s(d.cdJe) + ' Abklingzeit']],
       drachenglut: () => ['alle im großen Kreis um dich', m, ['verbrennt immer']],
-      imitator: () => ['wie die nachgemachte Attacke', 'wie die nachgemachte Attacke', ['setzt die letzte Attacke eines Gegners ein']],
-      sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde und Verstärkungen']],
+      imitator: () => ['wie die nachgemachte Attacke', pct(d.nach) + ' der nachgemachten Attacke', ['setzt die letzte Attacke eines Gegners ein']],
+      drachenflug: () => ['alle auf der Flugbahn', pct(d.ueber) + ', dann ' + T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
+      sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde', 'löscht Zonen und Fallen']],
       rueckenwind: () => ['alle vor dir, breite Bahn', m, ['Team: Temposchub', 'Team: −' + s(d.cdWeg) + ' Abklingzeit']],
-      knuddler: () => ['ein Ziel, ' + s(d.dur), m + ' je Treffer', ['Ziel kann nichts tun', 'verwirrt']],
+      knuddler: () => ['ein Ziel, ' + s(d.dur), m + ' je Treffer', ['Ziel kann nichts tun', pct(d.wirr) + ': verwirrt']],
       regenbogen: () => ['ein Ziel und alle dahinter', m + ', weitere ' + pct(d.teil), []]
     }[d.neu]();
   }
@@ -221,7 +226,7 @@
         return !da;
       },
       elektroball(o, dt) { // schwebt zum nächsten Gegner und bleibt kurz vor ihm stehen, damit die Karte frei bleibt
-        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 16) / 14)); } else o.v = 0.4;
+        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 25) / 12)); } else o.v = 0.4;
         const s = d.speed * o.v * Math.min(1, 0.3 + (t - o.t0) * 2) * dt / n; [o.x, o.y] = this.clampXY(o.x + o.ux * s, o.y + o.uy * s, 0.95);
         if (o.i < takte(d) && t >= o.next) { o.next += d.tick; o.i++; o.puls = t; o.B = []; for (const f of this.foesOf(o.a)) if (!f.sh && ell(f.x, f.y, o.x, o.y) <= d.r) { o.B.push({ f, x: f.x, y: f.y }); hit(this, o, f, d.mult, { tick: true, area: true }); } if (this.env) this.env.touch('electric', o.x, o.y, 12, o.a, d); }
         if (t < o.t0 + d.dur) return; this.events.push({ e: 'strike', def: d, vis: 'nBallHit', k: 'electric', x: o.x, y: o.y, r: d.pr, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.pr, d.platz, d.knock, d); return true;
@@ -253,7 +258,7 @@
           if (f) {
             this.events.push({ e: 'strike', def: d, vis: 'nAnkerHit', k: 'metal', x: f.x, y: f.y, ux: o.ux, uy: o.uy, r: 13, t, shake: 0.12 }); const h = hit(this, o, f, d.mult, { fx: 1, small: false });
             if (!(h > 0) || !f.alive || this.magOn(f) || o.a !== a) { o.heim = true; return 'weiter'; }
-            o.f = f; const s = fxDur(f, d.stunFor); o.until = t + s; hold(f, o.until); o.zug = t + 0.9; if (!unmoved(f) && !(f.floatUntil > t)) { const l = dist(f, a) || 1, k = Math.max(0, l - 36); f.kb = null; f.holdUntil = 0; f.dash = { x: f.x + (a.x - f.x) / l * k, y: f.y + (a.y - f.y) / l * k, until: t + 0.22 }; f.st.root = Math.max(f.st.root || 0, t + 0.22); } return 'weiter';
+            o.f = f; const s = fxDur(f, d.kette); o.until = t + s; f.dash = null; o.zug = t + 0.9; if (!unmoved(f) && !(f.floatUntil > t)) { const l = dist(f, a) || 1, k = Math.max(0, l - 36); f.kb = null; f.holdUntil = 0; f.dash = { x: f.x + (a.x - f.x) / l * k, y: f.y + (a.y - f.y) / l * k, until: t + 0.22 }; } f.st.root = Math.max(f.st.root || 0, o.until); return 'weiter';
           }
           if (o.way > d.len || (o.way > 12 && !inShape(this.arena.feet, o.x, o.y))) { o.heim = true; if (!o.f) this.events.push({ e: 'miss', a, b: null, k: 'metal', x: o.x, y: o.y, t, quiet: true }); return 'weiter'; } return false;
         });
@@ -262,7 +267,7 @@
         const t = this.t, d = o.def; if (t < o.t0) return; if (t > o.until) return true;
         const neu = f0 => { const g = near(this, o.a, o, 160, f => f === f0)[0]; if (g) { const l = dist(g, o) || 1; o.ux = (g.x - o.x) / l; o.uy = (g.y - o.y) / l; } else if (!f0) { o.ux = -o.ux; o.uy = -o.uy; } o.prall--; o.knick = t; o.kx = o.x; o.ky = o.y; this.events.push({ e: 'neuPuff', k: 'metal', x: o.x, y: o.y, t }); return o.prall < 0 ? true : 'weiter'; };
         return this.neuFlug(o, dt, d.speed, () => {
-          const f = this.foesOf(o.a).find(f => f !== o.letzt && !f.sh && ell(f.x, f.y, o.x, o.y) <= d.touch); if (f) { o.letzt = f; hit(this, o, f, d.mult, { fx: 0.7 }); return neu(f); }
+          const f = this.foesOf(o.a).find(f => f !== o.letzt && !f.sh && ell(f.x, f.y, o.x, o.y) <= d.touch); if (f) { o.letzt = f; if (hit(this, o, f, d.mult, { fx: 0.7 }) > 0 && !o.zahl.has(f)) { o.zahl.add(f); this.neuKuerzer(o.a, d, d.cdJe); } return neu(f); }
           const R = this.neuFels(o.x, o.y, 4); if (R && o.fels !== R) { o.fels = R; o.letzt = null; this.hitObst(R, o.a.dmg * d.mult, o.a, 'metal'); return neu(null); }
           if (!inShape(this.arena.feet, o.x, o.y)) { [o.x, o.y] = this.clampXY(o.x, o.y, 0.97); o.letzt = o.fels = null; return neu(null); } return false;
         });
@@ -273,11 +278,21 @@
         for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); if (hit(this, o, f, d.mult, { area: true, small: false }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); if (!a.alive) return true; }
         if (this.env && !(o.env > t)) { o.env = t + 0.12; for (const l of [0.45, 0.9]) this.env.touch('dragon', a.x + cos(o.ang) * d.r * l, a.y + sin(o.ang) * d.r * l * 0.75, 9, a, d); }
       },
+      drachenflug(o) { // der Anwender fliegt, hinter ihm fängt der Boden Feuer; jede Stelle brennt gleich lang
+        const t = this.t, d = o.def, a = o.a, u = t - o.t0; if (!o.zu) { if (a.alive && !a.sh) { o.x = a.x; o.y = a.y; } if (u >= d.flug || !a.alive || a.sh || !(a.dash && a.dash.until > t)) { o.zu = Math.max(0.05, Math.min(u, d.flug)); a.flyUntil = Math.min(a.flyUntil || 0, t); } }
+        const X = o.x - o.x0, Y = (o.y - o.y0) / 0.75, L = X * X + Y * Y || 1, T = o.zu || u;
+        for (const f of this.foesOf(a)) {
+          if (f.sh) continue; const v = Math.max(0, Math.min(1, ((f.x - o.x0) * X + (f.y - o.y0) / 0.75 * Y) / L)), an = o.t0 + v * T; if (hyp(f.x - o.x0 - X * v, (f.y - o.y0) / 0.75 - Y * v) > d.w || t > an + d.dur) continue;
+          if (!o.zu && !o.hit.has(f)) { o.hit.add(f); if (hit(this, o, f, d.ueber, { fx: 0.4, area: true, small: false }) > 0 && f.alive && !this.magOn(f)) this.burnUp(f, a); }
+          const n = o.last.get(f) ?? Math.max(an + 0.25, t); if (t >= n) { hit(this, o, f, d.mult, { fx: 0, quiet: true, area: true, tick: true }); o.last.set(f, n + d.tick); } else if (!o.last.has(f)) o.last.set(f, n);
+        }
+        if (this.env && !(o.env > t)) { o.env = t + 0.25; const v = o.zu ? this.rnd() : 1; this.env.touch('dragon', o.x0 + X * v, o.y0 + Y * v * 0.75, 9, a, d); } return !!o.zu && u > o.zu + d.dur;
+      },
       sanktionskern(o) { // drei Striche nacheinander, danach explodiert die Linie
         const t = this.t, d = o.def, u = (t - o.t0) / d.zug, abst = (f, i, bis) => { const [ax, ay] = o.P[i], [bx, by] = o.P[i + 1], vx = bx - ax, vy = (by - ay) / 0.75, v = Math.max(0, Math.min(bis, ((f.x - ax) * vx + (f.y - ay) / 0.75 * vy) / (vx * vx + vy * vy || 1))); return hyp(f.x - ax - vx * v, (f.y - ay) / 0.75 - vy * v); };
         if (u < 3 + 0.3) { const i = Math.min(2, Math.floor(u)), v = Math.min(1, u - i); o.x = o.P[i][0] + (o.P[i + 1][0] - o.P[i][0]) * v; o.y = o.P[i][1] + (o.P[i + 1][1] - o.P[i][1]) * v; for (const f of this.foesOf(o.a)) if (!o.hit.has(f) && [0, 1, 2].some(j => j <= i && abst(f, j, j < i ? 1 : v) <= d.w)) { o.hit.add(f); hit(this, o, f, d.mult, { fx: 0.4, area: true }); } if (this.env && o.env !== i) { o.env = i; this.env.touch('dragon', o.P[i][0], o.P[i][1], 9, o.a, d); } }
-        if (t < o.t0 + 3 * d.zug + d.ruhe) return; this.events.push({ e: 'strike', def: d, vis: 'nKernHit', k: 'dragon', x: o.P[4][0], y: o.P[4][1], P: o.P, r: d.r, t, shake: d.shake, big: true });
-        for (const f of this.foesOf(o.a)) if ([0, 1, 2].some(j => abst(f, j, 1) <= d.w) && hit(this, o, f, d.wucht, { fx: 1, area: true, small: false }) > 0 && f.alive && !this.magOn(f)) { const st = f.st; st.shield = 0; for (const k of ['swift', 'power', 'boost', 'evade', 'rally', 'brace']) st[k] = null; } return true;
+        if (t < o.t0 + 3 * d.zug + d.ruhe) return; this.events.push({ e: 'strike', def: d, vis: 'nKernHit', k: 'dragon', x: o.P[4][0], y: o.P[4][1], P: o.P, r: d.r, t, shake: d.shake, flash: true, big: true }); this.neuLoesch(o.a, (x, y, r) => [0, 1, 2].some(j => abst({ x, y }, j, 1) <= d.w + r));
+        for (const f of this.foesOf(o.a)) if ([0, 1, 2].some(j => abst(f, j, 1) <= d.w)) { this.neuSchild(f); hit(this, o, f, d.wucht, { fx: 1, area: true, small: false }); } return true;
       },
       rueckenwind(o, dt) {
         const t = this.t, d = o.def; o.way += d.tempo * dt; o.x = o.x0 + o.ux * o.way; o.y = o.y0 + o.uy * o.way;
@@ -291,7 +306,7 @@
         const t = this.t, d = o.def, a = o.a, f = o.f, frei = () => { if (a.alive) { a.holdUntil = a.busyUntil = t; } if (f.alive && f.st.stun <= o.until + 0.01) { f.st.stun = f.st.root = t; } };
         if (!f.alive || a.sh || f.sh || dist(a, f) > 34) { frei(); return true; } o.x = (a.x + f.x) / 2; o.y = (a.y + f.y) / 2;
         if (t >= o.next) { o.next += d.dur / d.hits; o.n0++; o.puls = t; hit(this, o, f, d.mult, { fx: 0, tick: true }); }
-        if (o.n0 < o.anz && f.alive) return; frei(); if (f.alive && !this.magOn(f)) f.st.conf = true; this.events.push({ e: 'strike', def: d, vis: 'nKnuddelHit', k: 'fairy', x: o.x, y: o.y, r: 16, t, small: true }); return true;
+        if (o.n0 < o.anz && f.alive) return; frei(); if (f.alive && !this.magOn(f) && this.rnd() < d.wirr) f.st.conf = true; this.events.push({ e: 'strike', def: d, vis: 'nKnuddelHit', k: 'fairy', x: o.x, y: o.y, r: 16, t, small: true }); return true;
       }
     };
     // Einschlag, Landung oder Beginn: true = erledigt
@@ -339,8 +354,13 @@
       },
       nachtsichel(p, a, b, d) { const l = dist(b, a) || 1, ux = b.alive ? (b.x - a.x) / l : p.ux, uy = b.alive ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * 8, y: a.y + uy * 8, ox: a.x, oy: a.y, ux, uy, way: 0, r: d.r, hit: new Set(), flug: true, until: this.t + 5 }; },
       ankerschuss(p, a, b, d) { const l = dist(b, a) || 1, ux = b.alive ? (b.x - a.x) / l : p.ux, uy = b.alive ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * 8, y: a.y + uy * 8, ox: a.x, oy: a.y, ux, uy, way: 0, r: 10, hit: new Set(), flug: true, attach: true, frei: true, until: this.t + 4 }; },
-      klikkdiskus(p, a, b, d) { const w0 = Math.atan2((b.alive ? b.y : p.y) - a.y, (b.alive ? b.x : p.x) - a.x); return Array.from({ length: d.cnt3 }, (_, i) => { const w = w0 + (i ? 0.5 : 0) * (this.rnd() < 0.5 ? 1 : -1); return { x: a.x + cos(w) * 8, y: a.y + sin(w) * 8, ox: a.x, oy: a.y, ux: cos(w), uy: sin(w), i, prall: d.prall, r: 8, hit: new Set(), flug: true, t0: this.t + i * 0.18, until: this.t + d.life + i * 0.18 }; }); },
+      klikkdiskus(p, a, b, d) { const zahl = new Set(), w0 = Math.atan2((b.alive ? b.y : p.y) - a.y, (b.alive ? b.x : p.x) - a.x); return Array.from({ length: d.cnt3 }, (_, i) => { const w = w0 + (i ? 0.5 : 0) * (this.rnd() < 0.5 ? 1 : -1); return { x: a.x + cos(w) * 8, y: a.y + sin(w) * 8, ox: a.x, oy: a.y, ux: cos(w), uy: sin(w), i, zahl, prall: d.prall, r: 8, hit: new Set(), flug: true, t0: this.t + i * 0.18, until: this.t + d.life + i * 0.18 }; }); },
       drachenglut(p, a, b, d) { const t = this.t, w = Math.atan2(((b.alive ? b.y : p.y) - a.y) / 0.75, (b.alive ? b.x : p.x) - a.x), s = this.rnd() < 0.5 ? 1 : -1; a.holdUntil = a.busyUntil = t + 0.1; return { x: a.x, y: a.y, r: d.r, w0: w - s * 0.35, ang: w, dreh: s, attach: true, hit: new Set(), until: t + d.dur }; },
+      drachenflug(p, a, b, d) { // landet hinter dem Ziel; ist dort kein Platz, etwas weiter vorn
+        const t = this.t, g = b.alive && !b.sh, zx = g ? b.x : p.x, zy = g ? b.y : p.y, l = hyp(zx - a.x, zy - a.y) || 1, ux = (zx - a.x) / l, uy = (zy - a.y) / l; let x = a.x, y = a.y; for (let q = d.weit; q > -l; q -= 9) { const [X, Y] = this.clampXY(a.x + ux * (l + q), a.y + uy * (l + q), 0.95); if (!this.env || this.env.free(X, Y)) { x = X; y = Y; break; } }
+        a.kb = null; a.st.root = 0; a.holdUntil = 0; a.dash = { x, y, until: t + d.flug, bolt: true }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.flug; a.busyUntil = t + d.flug + 0.1; a.cell = null; a.track = 0; a.retgt = 0;
+        return { x0: a.x, y0: a.y, x: a.x, y: a.y, hit: new Set(), last: new Map(), until: Infinity };
+      },
       sanktionskern(p, a, b, d) { const g = b.alive && !b.sh && hyp(b.x - p.x, b.y - p.y) < 40, x = g ? b.x : p.x, y = g ? b.y : p.y, E = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => this.clampXY(x + i * d.lx, y + j * d.ly * 0.75, 0.97)); return { P: [...E, [x, y]], x: E[0][0], y: E[0][1], r: d.r, hit: new Set(), attach: false, until: this.t + 3 * d.zug + d.ruhe + 0.2 }; },
       rueckenwind(p, a, b, d) { return { x0: a.x - p.ux * 32, y0: a.y - p.uy * 32, x: a.x, y: a.y, ux: p.ux, uy: p.uy, way: 0, r: d.w, hit: new Set(), until: this.t + 3 }; },
       knuddler(p, a, b, d) {
@@ -395,6 +415,15 @@
         for (const o of this.neu) { if (o.def === def || !this.isFoe(o.a, b) || (a !== o.a && this.isFoe(o.a, a))) continue;
           if (o.n === 'blasenkaefig' && o.f === b) o.platzt = true; }
       },
+      neuKuerzer(a, d, sek) { if (a.duo || a.moves.length < 2) { if (a.lastD && a.lastD.n === d.n) a.next -= sek; return; } const m = a.moves.find(x => x.def && x.def.n === d.n); if (m) { m.next -= sek; if (a.cur === m) a.next = m.next; } }, // nur die Abklingzeit dieser Attacke
+      // Sanktionskern: Flächen, Fallen und Kugeln der Gegner verschwinden, Schilde fallen, bevor der Treffer zählt. an(x, y, r): berührt das Z die Stelle?
+      neuLoesch(a, an) {
+        const weg = (x, y, r, k) => this.events.push({ e: 'neuWeg', x, y, r: Math.min(40, r), k, t: this.t });
+        for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i], D = z.def; if (!this.isFoe(a, z.a) || z.attach || D.blades) continue; let x = z.x, y = z.y, da = false; if (z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1 && !da; q += 10) { x = l.x + l.ux * q; y = l.y + l.uy * q; da = an(x, y, D.w); } } else da = an(x, y, z.r * 0.85); if (da) { this.zones.splice(i, 1); weg(x, y, z.lane ? D.w : z.r, D.k || z.a.k); } }
+        for (let i = this.bonds.length - 1; i >= 0; i--) { const q = this.bonds[i]; if (!q.lit || !this.isFoe(a, q.a)) continue; const p = q.pts.find((A, j) => { const E = q.pts[(j + 1) % 3]; return [0, 0.25, 0.5, 0.75].some(u => an(A[0] + (E[0] - A[0]) * u, A[1] + (E[1] - A[1]) * u, 6)); }); if (p) { this.bonds.splice(i, 1); weg(p[0], p[1], 24, 'dark'); } }
+        if (this.neu.length) this.neuCrush(a, (x, y, rx) => an(x, y, rx), weg, false);
+      },
+      neuSchild(f) { if (this.unshield) return this.unshield(f); const q = f.st, t = this.t; let n = 0; for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; } if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; } if (f.mir) { f.mir = null; n++; } if (n) this.events.push({ e: 'neuWeg', x: f.x, y: f.y - 8, r: 18, k: 'dragon', t, schild: true }); },
       // Stahlwalze und Raumschlag beenden, was liegt oder fliegt; was an einem Körper hängt, bleibt. on(x, y, rx, ry): berührt es die Stelle?
       neuCrush(a, on, done, alles) {
         for (let i = this.neu.length - 1; i >= 0; i--) { const o = this.neu[i], r = o.r || 8; if (!this.isFoe(a, o.a) || o.eigen || (!alles && (o.attach || o.f))) continue; // alles: Raumschlag reißt auch ab, was an Körpern hängt
@@ -407,7 +436,7 @@
         const g = [b, ...near(this, a, a, Infinity, f => f === b)].find(f => geht(f.lastD)); if (!g) return false; const Q = g.lastD, trig = this.trigOf(Q, Q.k), l = dist(b, a) || 1;
         const D = { ...Q, vt: d.vt, ringCut: d.ringCut, hand: d.hand, late: d.late, chargeT: 0, delay: Math.max(Q.delay || 0, Q.chargeT ? 0.55 : 0) || Q.delay, startN: 0, charges: 0, recoil: 0, nach: true };
         const s = Math.max(0, l - Math.max(16, trig * 0.85)); a.busyUntil = t + d.sprung + 0.05; if (s > 1) { a.holdUntil = 0; a.dash = { x: a.x + (b.x - a.x) / l * s, y: a.y + (b.y - a.y) / l * s, until: t + d.sprung }; }
-        this.events.push({ e: 'neuKopie', f: a, von: g, n: D.n, k: D.k, x: a.x, y: a.y, t }); this.pending.push({ neuNach: D, at: t + d.sprung, a, b, def: d, k: a.k }); return true;
+        this.events.push({ e: 'neuKopie', f: a, von: g, n: D.n, k: D.k, x: a.x, y: a.y, t }); this.pending.push({ neuNach: { ...D, kopie: d.nach }, at: t + d.sprung, a, b, def: d, k: a.k }); return true;
       }
     });
   }
