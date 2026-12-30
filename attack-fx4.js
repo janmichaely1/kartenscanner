@@ -232,20 +232,17 @@
   };
   // Elektroball: eine Hülle, die der Energie in ihr kaum noch standhält. Je länger sie fliegt (sp 0 bis 1), desto weiter reißt sie auf, desto stärker beult und zuckt sie.
   // Anregung: „Unstable Orb“ (particlefx.studio) und „Ball Lightning“ (seamproof auf itch.io), selbst gemalt
-  const HUELLE = ['#170d38', '#33207a', '#6a4fd8'], HEISS = ['#a85a00', '#ffab1f', '#ffd84a', '#fff3b0', '#ffffff'];
+  const HUELLE = ['#170d38', '#33207a', '#5a3fc0'], HEISS = ['#a85a00', '#ffab1f', '#ffd84a', '#fff3b0', '#ffffff'];
   function plasma(g, x, y, r, t, sp = 0, puls = 0) {
     if (r < 0.6) return; const z = fl(t * 24), z2 = fl(t * 9), b1 = h1(z2, 11) * TAU, b2 = h1(z2, 12) * TAU, v2 = sin(fr(t * 9) * PI); r *= 1 + (h1(z, 1) - 0.5) * (0.05 + 0.12 * sp) + 0.14 * puls;
     const beule = (w, b) => max(0, cos(w - b)) ** 7, K = w => 1 + (0.02 + 0.04 * sp) * (sin(w * 3 + t * 11) + sin(w * 5 - t * 16)) + (0.08 + 0.26 * sp) * v2 * (beule(w, b1) + 0.7 * beule(w, b2)), P = (w, q) => [x + cos(w) * r * q * K(w), y + sin(w) * r * q * K(w)], n = F.lite ? 18 : 30;
     const masse = (q, c, a = 1) => al(g, a, () => { const L = []; for (let i = 0; i < n; i++) L.push(...P(i / n * TAU, q)); poly(g, L, c); });
     glow(g, x, y, r * (2.7 + 0.9 * sp + puls), EL[2], 0.5 + 0.25 * sp + 0.25 * puls); add(g, () => glow(g, x, y, r * (1.7 + 0.4 * sp), HEISS[1], 0.35 + 0.35 * sp));
-    masse(1.12, HUELLE[0]); masse(1.05, HEISS[0]); masse(1, HEISS[1]); masse(0.9, HEISS[2]); masse(0.72 + 0.1 * sp, HEISS[3]); // glühendes Innere
-    const m = 7, dr = t * 0.8, auf0 = 0.13 + 0.3 * sp; for (let i = 0; i < m; i++) { // Schollen der Hülle, dazwischen bricht das Licht heraus
-      const w0 = (i + 0.35 * h1(i, 3)) / m * TAU + dr, w1 = (i + 1 + 0.35 * h1((i + 1) % m, 3)) / m * TAU + dr - auf0, wm = (w0 + w1) / 2, weg = 1.03 + sp * (0.05 + 0.1 * h1(i, fl(t * 14))), inn = q => (0.44 + 0.2 * h1(i, q) + 0.2 * sp) * weg; if (w1 - w0 < 0.12) continue;
-      poly(g, [...P(w0, weg), ...P(mix(w0, w1, 0.33), weg), ...P(mix(w0, w1, 0.67), weg), ...P(w1, weg), ...P(mix(w0, w1, 0.85), inn(1)), ...P(wm, inn(2) * 0.85), ...P(mix(w0, w1, 0.12), inn(3))], HUELLE[0]);
-      poly(g, [...P(mix(w0, w1, 0.08), weg * 0.95), ...P(wm, weg * 0.96), ...P(mix(w0, w1, 0.92), weg * 0.95), ...P(mix(w0, w1, 0.78), inn(1) * 1.14), ...P(wm, inn(2) * 1.02), ...P(mix(w0, w1, 0.2), inn(3) * 1.14)], HUELLE[1]);
-      al(g, 0.9, () => line(g, HUELLE[2], 0.9, ...P(mix(w0, w1, 0.14), weg * 0.93), ...P(wm, weg * 0.95), ...P(mix(w0, w1, 0.86), weg * 0.93)));
-    }
-    const kern = 0.36 + 0.16 * sp + 0.1 * puls + 0.05 * sin(t * 31); glow(g, x, y, r * (0.85 + 0.45 * sp), HEISS[3], 0.85); masse(kern, '#ffffff');
+    masse(1.13, HUELLE[0]); masse(1.03, HUELLE[1]); al(g, 0.8, () => masse(0.93, HUELLE[2])); // dunkle Kugel, in der es brodelt
+    const voll = 0.72 + 0.26 * sp + 0.08 * puls, m = F.lite ? 26 : 44; for (const [c, q, v, a] of [[HEISS[0], 1, 0, 0.7], [HEISS[1], 0.88, 0.5, 0.95], [HEISS[2], 0.7, 1.1, 1], [HEISS[3], 0.5, 1.8, 1]]) al(g, a, () => { const L = []; for (let i = 0; i < m; i++) { const w = i / m * TAU, wirr = 0.17 * sin(w * 4 + t * 8 + v) + 0.13 * sin(w * 7 - t * 13 + v * 2) + 0.1 * sin(w * 11 + t * 19 + v * 3) + 0.16 * (h1(i, z + fl(v * 9)) - 0.5); L.push(...P(w, min(0.98, voll * q * (1 + wirr * (1.25 - 0.4 * sp))))); } poly(g, L, c); }); // die Energie züngelt von innen gegen die Hülle
+    for (let i = 0; i < (F.lite ? 3 : 6); i++) { const zi = fl(t * 17) + i * 7, w = i / 6 * TAU + h1(zi, 2) * 0.9; bolt(g, x, y, ...P(w, 0.98), zi, 0.7, EL, 0, 0.9); }
+    for (const [c, b, k] of [[HEISS[1], 2.3, 0.8], [EL[4], 1.05, 1]]) { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 0; i < n; i++) { const w = i / n * TAU, dick = 0.55 + 0.9 * v2 * (beule(w, b1) + beule(w, b2)) + 0.5 * h1(i, z); if (sp > 0.25 && h1(i, z2 + 5) < 0.3 * sp) continue; g.globalAlpha = k * min(1, 0.55 + 0.45 * dick); g.lineWidth = b * dick * (0.8 + 0.3 * r / 12); g.beginPath(); g.moveTo(...P(w, 1.02)); g.lineTo(...P(w + TAU / n * 1.06, 1.02)); g.stroke(); } g.globalAlpha = 1; g.lineCap = 'butt'; } // gespannte Haut: dünn, flackert, an den Beulen grell, reißt zum Ende hin auf
+    const kern = 0.3 + 0.2 * sp + 0.1 * puls + 0.05 * sin(t * 31); glow(g, x, y, r * (0.7 + 0.5 * sp), HEISS[3], 0.8); masse(kern, '#ffffff');
     for (let i = 0; i < (F.lite ? 3 : 5) + fl(4 * sp); i++) { const zi = fl(t * 13 + i * 0.37) + i * 17, w = h1(zi, 4) * TAU, q = 1.25 + (0.45 + 0.75 * sp) * h1(zi, 5); if (h1(zi, 6) < 0.25) continue; const [X, Y] = P(w + (h1(zi, 7) - 0.5) * 0.5, q); bolt(g, ...P(w, 0.35), X, Y, zi, 0.75 + 0.6 * sp, EL, 1, 1); glow(g, X, Y, 3.5 + 3 * sp, EL[4], 0.8); } // Risse aus Licht stechen nach außen
   }
   N.elektroball = (A, o, t, f, under) => {
@@ -253,7 +250,7 @@
     if (under) { const q = r * 1.25; shade(g, o.x, o.y, q, '#0c0820', 0.6, q * 0.5); glow(g, o.x, o.y, q * 1.9, EL[2], 0.3 + 0.3 * sp + 0.3 * puls, q * 1.1); // kein Kreis: nur ihr Schein und ein paar Funkenschläge in den Boden
       const z = fl(t * 12); for (let i = 0; i < 3; i++) { const w = h1(z, i) * TAU, q2 = r * (1.6 + 1.5 * h1(z, i + 4)); if (h1(z, i + 8) > 0.5 - 0.3 * sp) bolt(g, o.x, o.y, o.x + cos(w) * q2, o.y + sin(w) * q2 * 0.6, z + i, 0.8, EL, 1, 0.7); } return; }
     plasma(g, x, y, r, t, sp, puls);
-    if (ende > 0 && fl(t * 26) % 2) { al(g, 0.35 + 0.45 * ende, () => dot(g, x, y, r * 1.08, '#ffffff')); star(g, x, y, r * (1.6 + 1.2 * ende), '#ffffff', t * 3, 6, 0.22, 0.6 * ende); } // kurz vorm Platzen: weißes Flackern
+    if (ende > 0 && fl(t * 16) % 2) { al(g, 0.35 + 0.45 * ende, () => dot(g, x, y, r * 1.08, '#ffffff')); star(g, x, y, r * (1.6 + 1.2 * ende), '#ffffff', t * 3, 6, 0.22, 0.6 * ende); } // kurz vorm Platzen: weißes Flackern
     if (puls > 0) for (const [i, b] of o.B.entries()) { const [bx, by, , bh] = mitte(b.f.alive ? b.f : b), w = Math.atan2(by - y, bx - x), z = fl(t * 28) + i * 7, Y = by - (bh || 30) * 0.32; bolt(g, x + cos(w) * r * 0.5, y + sin(w) * r * 0.5, bx, Y, z, 0.9 + 2.3 * puls, EL, 2, cl(puls * 2.2)); glow(g, bx, Y, 17 * puls, EL[3], puls); star(g, bx, Y, 11 * puls, '#ffffff', z, 6, 0.25, 0.8); }
     if (rnd() < 0.35 + 0.5 * sp) { const w = rnd() * TAU, k = 30 + 55 * sp * rnd(); A.part(x + cos(w) * r, y + sin(w) * r, cos(w) * k, sin(w) * k - 8, 0.4, wahl([EL[3], EL[4], '#ffffff', HEISS[1]]), 1, 70); }
   };
