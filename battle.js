@@ -2456,9 +2456,9 @@
       const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) if (o.hp > 0 && !seen.has(o) && on(o.x, o.y, o.r, o.r)) { seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); }
     }
     resolve(p) {
-      if (p.def && p.def.neu && this.neuResolve(p)) return;
       if (p.sk) return this.skResolve(p);
       if (p.tide) return this.tide(p);
+      if (p.def && p.def.neu && this.neuResolve(p)) return;
       if (p.maw) { // Bärenfalle: verschlungen, auch durch Fokusband und Schilde hindurch ('fall')
         const f = p.b; if (!f.alive) return;
         f.mawT = this.t; f.invulnUntil = 0; f.sh = null; this.hurt(f, f.hp, 'fall', p.a); return;

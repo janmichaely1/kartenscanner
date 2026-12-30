@@ -15,32 +15,32 @@
     lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.5, weg: 110, len: 190, r: 26, burst: 0.6, touch: 12, speed: 90, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
     auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 42, dur: 4, tick: 0.5, perTick: true, mult: 0.2, slowFor: 1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 7 },
     // Pflanze
-    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.3, saug: 0.5, delay: 0.3, vis: 'nSauger', cdFix: 5 },
-    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.45, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
+    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
+    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.55, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
     // Elektro
-    blitzmast: { k: 'electric', n: 'Blitzmast', arch: 'zone', range: 90, r: 62, dur: 5, tick: 0.8, perTick: true, mult: 0.45, delay: 0.45, vis: 'nMast', cdFix: 6.5 },
+    blitzmast: { k: 'electric', n: 'Blitzmast', arch: 'zone', range: 90, r: 62, dur: 5, tick: 0.8, perTick: true, mult: 0.4, delay: 0.45, vis: 'nMast', cdFix: 7 },
     ueberspannung: { k: 'electric', n: 'Überspannung', arch: 'aoe', range: 110, r: 30, wait: 2, mult: 1.6, up: 0.1, upMax: 0.5, knock: 14, delay: 0.3, vis: 'nUeber', shake: 0.25, cdFix: 5 },
     // Psycho
-    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 42, dur: 4.5, tick: 0.5, perTick: true, mult: 0.15, zeit: 0.5, delay: 0.5, vis: 'nRaum', cdFix: 7 },
-    schicksalsband: { k: 'psychic', n: 'Schicksalsband', arch: 'bonds', range: 100, jump: 80, cnt3: 3, dur: 5, mult: 0.5, teil: 0.35, reissKp: 0.1, delay: 0.45, vis: 'nBand', cdFix: 6 },
+    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 42, dur: 4.5, tick: 0.5, perTick: true, mult: 0.12, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 8.5 },
+    schicksalsband: { k: 'psychic', n: 'Schicksalsband', arch: 'bonds', range: 100, jump: 80, cnt3: 3, dur: 4, mult: 0.4, teil: 0.3, reissKp: 0.1, delay: 0.45, vis: 'nBand', cdFix: 7 },
     // Kampf
-    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.5, wucht: 0.9, stunFor: 0.6, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
+    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.5, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1.2, hoch: 2, matt: 2.5, delay: 0.6, vis: 'nSchatten', cdFix: 5 },
-    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.55, zurueck3: 0.85, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 4 },
+    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.45, zurueck3: 0.7, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 4.4 },
     // Metall
-    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.1, leine: 38, hold: 2.5, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 4.8 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 4, touch: 11, mult: 0.5, speed: 165, life: 3.5, delay: 0.35, vis: 'nKlikk', cdFix: 4.6 },
+    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.3, leine: 38, hold: 2.5, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 4.4 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.35, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.2 },
     // Drache
     drachentanz: { k: 'dragon', n: 'Drachentanz', arch: 'zone', self: true, attach: true, r: 46, dur: 5, tick: 0.7, perTick: true, mult: 0.4, swift: 1.3, power: 1.2, delay: 0.3, vis: 'nTanz', cdFix: 7 },
-    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 1.8, mult: 1.3, knock: 12, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 5.5 },
+    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 1.8, mult: 1.1, knock: 12, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 6 },
     // Farblos
     imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
-    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.7, knock: 24, cdWeg: 0.8, delay: 0.45, vis: 'nWind', cdFix: 6 },
+    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.6, knock: 20, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
     // Fee
     knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, mult: 0.26, matt: 2, heal3: 0.08, typeP: 0, vis: 'nKnuddel', cdFix: 5 },
-    regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 0.5, delay: 0.25, mult: 0.9, teil: 0.6, jump: 95, cnt3: 3, vis: 'nBogen', cdFix: 5 }
+    regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 0.5, delay: 0.25, mult: 0.8, teil: 0.4, jump: 80, cnt3: 3, vis: 'nBogen', cdFix: 5.6 }
   };
   for (const id in DEF) { DEF[id].neu = id; DEF[id].sig = true; }
 
@@ -382,7 +382,7 @@
           const k = o.a.k; o.a.k = o.k; this.flaeche = o.def.tick || o.L ? o : null; let ende = o.aus || (o.attach && !o.a.alive);
           if (!ende) ende = TUN[o.n].call(this, o, dt) || (t > o.until && !['blasenkaefig', 'ueberspannung', 'schaufler', 'schicksalsband'].includes(o.n)); this.flaeche = null; o.a.k = k; if (ende) o.weg = true;
         }
-        for (let i = this.neu.length - 1; i >= 0; i--) if (this.neu[i].weg) { const o = this.neu.splice(i, 1)[0]; if (o.f && o.f.cage === o) o.f.cage = null; this.events.push({ e: 'neuEnde', o, t }); }
+        for (let i = this.neu.length - 1; i >= 0; i--) if (this.neu[i].weg) { const o = this.neu.splice(i, 1)[0]; if (o.f && o.f.cage === o) { o.f.cage = null; o.f.floatUntil = Math.min(o.f.floatUntil || 0, t); o.f.liftUntil = Math.min(o.f.liftUntil || 0, t); } this.events.push({ e: 'neuEnde', o, t }); }
       },
       // Nach jedem Treffer: Käfig platzt, Überspannung lädt sich auf, Schicksalsband teilt den Schaden
       neuHit(a, b, d, def) {
