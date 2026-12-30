@@ -6,7 +6,7 @@
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
     // Feuer
-    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 28, len: 60, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.24, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 6.3 },
+    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.18, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 7.3 },
     irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.25, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 7.2 },
     // Wasser
     blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2, fang: 0.2, mult: 1.4, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5 },
@@ -16,7 +16,7 @@
     auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 42, dur: 4, tick: 0.5, perTick: true, mult: 0.2, slowFor: 1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 7.4 },
     // Pflanze
     gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.22, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
-    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.8, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
+    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.68, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
     // Elektro
     blitzmast: { k: 'electric', n: 'Blitzmast', arch: 'zone', range: 90, r: 62, dur: 5, tick: 0.8, perTick: true, mult: 0.4, delay: 0.45, vis: 'nMast', cdFix: 7.3 },
     ueberspannung: { k: 'electric', n: 'Überspannung', arch: 'aoe', range: 110, r: 30, wait: 2, mult: 1.4, up: 0.1, upMax: 0.5, knock: 14, delay: 0.3, vis: 'nUeber', shake: 0.25, cdFix: 5 },
@@ -212,7 +212,7 @@
       pilzspore(o) {
         const t = this.t, d = o.def, ende = t >= o.t0 + d.dur; let da = false;
         o.L.forEach((p, i) => {
-          if (!p.on) return; const reif = t >= o.t0 + 0.4 + i * 0.04, wer = reif && this.foesOf(o.a).some(f => ell(f.x, f.y, p.x, p.y) <= 13);
+          if (!p.on) return; const reif = t >= o.t0 + 0.4 + i * 0.04, wer = reif && this.foesOf(o.a).some(f => ell(f.x, f.y, p.x, p.y) <= 16);
           if (!wer && !(ende && t >= o.t0 + d.dur + i * 0.07)) { da = true; return; }
           p.on = false; this.events.push({ e: 'strike', def: d, vis: 'nPilzHit', k: 'grass', x: p.x, y: p.y, r: d.puff, t, small: true }); if (this.env) this.env.touch('grass', p.x, p.y, d.puff * 0.7, o.a);
           for (const f of this.foesOf(o.a)) if (ell(f.x, f.y, p.x, p.y) <= d.puff && hit(this, o, f, d.mult, { area: true }) > 0 && f.alive && !o.schlief.has(f) && this.sleep(f, fxDur(f, d.schlaf), o.a)) o.schlief.add(f);
@@ -294,7 +294,7 @@
       knuddler(o) {
         const t = this.t, d = o.def, a = o.a, f = o.f, frei = () => { if (a.alive) { a.holdUntil = a.busyUntil = t; } if (f.alive && f.st.stun <= o.until + 0.01) { f.st.stun = f.st.root = t; } };
         if (!f.alive || a.sh || f.sh || dist(a, f) > 34) { frei(); return true; } o.x = (a.x + f.x) / 2; o.y = (a.y + f.y) / 2;
-        if (t >= o.next) { o.next += d.dur / d.hits; o.n0++; o.puls = t; hit(this, o, f, d.mult, { fx: 0, tick: o.n0 > 1 }); }
+        if (t >= o.next) { o.next += d.dur / d.hits; o.n0++; o.puls = t; hit(this, o, f, d.mult, { fx: 0, tick: true }); }
         if (o.n0 < d.hits && f.alive) return; frei(); if (f.alive) matt(this, f, d.matt); if (a.alive) this.heal(a, Math.max(1, Math.round(a.maxHp * d.heal3)), a); this.events.push({ e: 'strike', def: d, vis: 'nKnuddelHit', k: 'fairy', x: o.x, y: o.y, r: 16, t, small: true }); return true;
       }
     };
