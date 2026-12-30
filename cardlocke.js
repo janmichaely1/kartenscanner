@@ -340,7 +340,7 @@
       case 'herbaro': return { regen: 0.05 };
       case 'teresa': return { guardHit: 0.75 };
       case 'bruno': return { fightUp: 0.8 };
-      case 'ignaz': return { burnPct: 0.085 };
+      case 'ignaz': return { burnPct: 0.07 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
       case 'narcisse': return { leech: 0.1 };
