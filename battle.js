@@ -364,7 +364,7 @@
   SIG.auraSphereM = { ...SIG.auraSphere, k: 'metal' }; // Lucario gibt es auch als Metall-Karte
   SIG.bearTrapF = { ...SIG.bearTrap, k: 'fighting' }; SIG.bearTrapM = { ...SIG.bearTrap, k: 'metal' }; // Flunschlik gibt es als Elektro-, Kampf- und Metall-Karte
   // Rechte Hand (nur Pummeluff und Famieps von Trainerin Henri, kommt über second als zweite Attacke dazu, siehe moveNamed): weiße Hand schwebt zu einem eigenen Pokémon, heilt es und verdoppelt den Schaden seiner nächsten Attacke
-  SIG.rightHand = { k: 'normal', n: 'Rechte Hand', arch: 'hand', range: 70, mult: 0, handMul: 2, handHeal: 0.2, typeP: 0, cdFix: 9.6 };
+  SIG.rightHand = { k: 'normal', n: 'Rechte Hand', arch: 'hand', range: 70, mult: 0, handMul: 2, handHeal: 0.2, handWalk: 0.25, typeP: 0, cdFix: 9.6 };
   for (const id in SIG) SIG[id].sig = true;
   // Flächeneffekte 10 % größer (v94): Radius von Flächen, Zonen, Fallen, Einschlägen, Schlusseinschlag, Lavasee und Lavabomben-Streuung
   const AREA_MUL = 1.1, areaUp = d => { if (!d) return; for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = Math.round(d[f] * AREA_MUL * 10) / 10; if (d.final) areaUp(d.final); };
@@ -560,7 +560,7 @@
     if (d.arch === 'soulChain') out.push(pct(d.pct || 0.5) + ' der max. KP des Ziels als Schaden');
     else if (d.arch === 'runblade') out.push(pct(m) + ' Schaden beim Durchrasen, ' + pct(d.slash) + ' beim Hieb');
     else if (d.arch === 'phantom') out.push(pct(m) + ' Schaden beim Durchrasen, ' + pct(d.slash) + ' beim Klauenhieb');
-    else if (d.arch === 'hand') out.push('Diese Attacke macht ' + (d.handMul === 2 ? 'doppelten' : num(d.handMul) + '-fachen') + ' Schaden', 'Heilt das Pokémon sofort um ' + pct(d.handHeal) + ' seiner max. KP');
+    else if (d.arch === 'hand') out.push('Diese Attacke macht ' + (d.handMul === 2 ? 'doppelten' : num(d.handMul) + '-fachen') + ' Schaden', 'Heilt das Pokémon sofort um ' + pct(d.handHeal) + ' seiner max. KP', 'Im ganzen Kampf: Du bekommst +' + pct(d.handWalk) + ' Lauftempo');
     else if (d.hpDmg) out.push('Schaden: ' + pct(d.hpDmg) + ' deiner aktuellen KP, mindestens ' + pct(d.hpMin) + ' deiner max. KP');
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
@@ -682,7 +682,7 @@
       pct(m) + (d.hops ? ' je Hüpfer' : d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
-    if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP');
+    if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP', 'du: +' + pct(d.handWalk) + ' Lauftempo');
     F(d.arch === 'rings', 'platzt am Ende: ' + pct(d.pop && !d.pop.mult ? d.pop : 0)); F(d.arch === 'rings', 'halbiert den nächsten Angriff');
     F(d.arch === 'mirror', 'Geschosse prallen ' + s(d.dur) + ' lang ab'); F(d.arch === 'taunt', 'Gegner greifen ' + s(d.dur) + ' nur dich an'); F(d.arch === 'magsalve', 'gibt erlittenen Schaden zurück'); F(d.arch === 'blaze', 'verbrennt alle anderen'); F(d.arch === 'soulChain', 'Ziel ' + s(d.split || 1) + ' hilflos');
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je Sekunde'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal) + ' KP'); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit) + ' KP'); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
@@ -1046,6 +1046,7 @@
       f.trig = this.trigOf(f.def, f.k);
       const spd = (d, cd) => 26 * (2.4 / (d && d.cdFix ? (f.cdBase || CD_GRUND) / 1.2 * (f.cdK || 1) : d && d.walkCd && d.cdMul ? cd / d.cdMul : d && (d.trAqua || d.trCd) ? cd / (d.trAqua || d.trCd) : cd));
       f.mspd = f.duo ? (spd(f.moves[0].def, f.moves[0].cd) + spd(f.moves[1].def, f.moves[1].cd)) / 2 : spd(f.def, f.cd); f.mspd *= f.cdTrain || 1; // feste oder sehr kurze Abklingzeiten ändern das Lauftempo nicht // walkCd: kurze Abklingzeit macht nicht schneller; Marinus macht nicht langsamer f.tgt = null; f.retgt = 0;
+      f.handWalk = 1 + Math.max(0, ...f.moves.map(m => m.def.handWalk || 0)); // Rechte Hand: wer sie hat, läuft den ganzen Kampf schneller
       f.slot = i; f.enterT = this.t; f.next = this.t + 0.8 + this.rnd() * 1.6; f.tick = this.t + 1;
       if (f.moves.length > 1) f.moves.forEach((m, j) => { m.trig = this.trigOf(m.def, m.k); m.next = m.def.charge ? this.t + m.cd * 0.5 : m.def.arch === 'hand' ? f.next : f.next + j * 0.6 * m.cd; }); // charge: Urteilskraft startet mit halber Abklingzeit
       if (START_CD && !this.t) { // v566: zu Kampfbeginn wartet jede Attacke erst START_CD ihrer Abklingzeit; nicht Fallen und Blitzfäuste, nicht wer später dazukommt
@@ -1317,7 +1318,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
