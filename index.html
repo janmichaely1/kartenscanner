@@ -1470,11 +1470,12 @@ button.mv.on{border-color:var(--acc)}
 #clx .pg.gross:has(.pgZ){padding-bottom:58px}#clx .pg.alt .pgC{filter:grayscale(.55) brightness(.8)}#clx .pg.alt .pgS{filter:grayscale(.8) brightness(.8)}
 #clx .pgF{position:relative;display:block;height:22px;margin:5px 0 3px;border:1.5px solid #6b4320;overflow:hidden}#clx .pgF i{position:absolute;inset:0;background:#b98a4a;transform:scaleX(var(--k));transform-origin:0 50%}#clx .pgF em{position:relative;display:block;text-align:center;font:700 13px/19px Archivo,sans-serif;color:#2b1808}
 #clx .shPg{margin:4px auto 6px}#clx.wide #clSheet .ci:has(.shPg){columns:auto!important}#clx:not(.wide) #clSheet .ci:has(.shPg){padding-top:14px}#clx.wide .evx.aux.aux{grid-template-columns:minmax(0,30%) minmax(0,1fr)}
-#clx #clAuf{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:2;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:6px;width:142px;height:35px;min-width:0;min-height:0;margin:0 -4px -29px -60px;padding:0;border:0;border-image:none;background:none;box-shadow:none;clip-path:none;color:#38220f}#clx #clAuf[hidden]{display:none}#clx #clAuf::before{content:"";position:absolute;inset:0 0 -8px}
-#clx #clAuf small{font:700 13px/33px Cinzel,Georgia,serif;color:#5a1f10}#clx #clAuf b{font:800 16px/33px Archivo,system-ui,sans-serif}
-#clx #clAuf.voll b{color:#8d1d17}#clx #clAuf.plus{animation:aufP .6s}@keyframes aufP{35%{transform:scale(1.25)}}
-#clx.wide #clAuf{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 1px);margin:0 -4px 0 0}#clx.pl1 #clAuf,#clx.trPick #clAuf{visibility:hidden}
-@media (prefers-reduced-motion:reduce){#clx .pgZ,#clx #clAuf.plus,#clx .dgI.da svg{animation:none}}
+#clx .clAufS{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:2;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:6px;width:142px;height:35px;min-width:0;min-height:0;margin:0 -4px -29px -60px;padding:0;border:0;border-image:none;background:none;box-shadow:none;clip-path:none;color:#38220f}#clx .clAufS[hidden]{display:none}#clx .clAufS::before{content:"";position:absolute;inset:0 0 -8px}
+#clx .clAufS small{font:700 13px/33px Cinzel,Georgia,serif;color:#5a1f10}#clx .clAufS b{font:800 16px/33px Archivo,system-ui,sans-serif}
+#clx .clAufS.voll b{color:#8d1d17}#clx .clAufS.plus{animation:aufP .6s}@keyframes aufP{35%{transform:scale(1.25)}}
+#clx.wide .clAufS{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 1px);margin:0 -4px 0 0}#clx.pl1 .clAufS,#clx.trPick .clAufS{visibility:hidden}
+#clx #clAuf2{margin-bottom:-63px;z-index:1}#clx.wide #clAuf2{margin-bottom:0;top:calc(clamp(96px,24vh,190px) + 35px)}#clx .pgB{margin:14px 0 8px;text-align:center}
+@media (prefers-reduced-motion:reduce){#clx .pgZ,#clx .clAufS.plus,#clx .dgI.da svg{animation:none}}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
 <link rel="stylesheet" href="pokestory.css?v=3">
@@ -1499,7 +1500,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgP" class="dmF" data-dm="p" aria-label="Schaden deines Teams"></button>
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
-    <button id="clAuf" hidden></button>
+    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>

@@ -123,8 +123,8 @@
     }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
-      const w = a => (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
-      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
+      const w = a => a.k === 'letzt' ? 1 : (a.sk ? 6 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
+      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
     }
     if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
@@ -283,10 +283,10 @@
       if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };
       if (n <= 0) return { ...weiter, min, eilig };
       if (A.length < 3) return { sel: '#clNo', txt: 'Lässt den Glücksautomaten stehen', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' wäre eine zerrissene Karte zu schlimm.', min, eilig };
-      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: '11 von 12 Symbolen helfen.', quick: true, min, eilig };
+      if (e.card && !e.wahl) return { sel: '[data-lever]', txt: 'Zieht den Hebel (noch ' + n + '-mal)', why: 'Fast alle Symbole helfen.', quick: true, min, eilig };
       if (e.spin && !e.wahl) return { sel: '#clSlotCard', txt: 'Steckt eine andere Karte ein', why: '', quick: true, min, eilig };
       const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(); if (!w) return { sel: '#clNo', txt: 'Hört auf', why: '' };
-      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: '11 von 12 Symbolen helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
+      return { sel: '[data-slot="' + w.j + '"]', txt: 'Steckt ' + name(x, w.m.id) + ' in den Glücksautomaten', why: 'Fast alle Symbole helfen, eins zerreißt die Karte. Deshalb die schwächste.' };
     }
     if (e.type === 'wheel') {
       const min = 8600, eilig = true; // so lange laufen Rad und Auftritt; auf Tempo ×2 ohne Animation

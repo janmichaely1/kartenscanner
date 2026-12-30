@@ -1,12 +1,17 @@
 // Aufträge: 1 von 3 Aufgaben. Nach jeder geschafften Stufe kommen zu 5 % neue Aufträge, der alte ist dann weg. In den ersten 5 Stufen nach einem neuen Auftrag kommt sicher keiner (Wunsch des Nutzers). Regeln ohne DOM, in Node testbar. Prüfen: node tools/auftrag-pruefen.js
-// run.auf = { neu: neue Aufträge stehen an, ruhe: so viele geschaffte Stufen kommt noch keiner, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
-// Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), en: Energietyp als Lohn, lv: Level als Lohn }
+// run.auf = { neu: neue Aufträge stehen an, b: Bonusauftrag vom Glücksautomaten (läuft neben a und verfällt nicht), mehr: [weitere geschaffte, ihr Lohn kommt danach], ruhe: so viele geschaffte Stufen kommt noch keiner, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
+// run.aufZ = { voll, heim, brand, gift, … }: wie oft das je Kampf zuletzt gelang (gleitendes Mittel). Danach richten sich Angebot und Ziel, damit das Team es schaffen kann
+// Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), e: Effekt (nur 'fx'), en: Energietyp als Lohn, lv: Level als Lohn, sk: Zahl zufälliger Skills als Lohn }
 (function (root) {
   'use strict';
-  const CHANCE = 0.05, RUHE = 5, SCHNELL = 20;
+  const CHANCE = 0.05, RUHE = 5, SCHNELL = 20, SKILLS = 0.1; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
   // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
-  // ziel(c): c.f = Gegner je Kampf im Vergleich zu 5, c.n = Pokémon dieses Typs im Team, c.st = Stufe. kampf(q, a): Fortschritt durch einen Kampf. Ziele gemessen, damit rund 6 von 10 gelingen
+  const FX = { brand: ['Feuerteufel', 'Verbrenne'], gift: ['Giftmischer', 'Vergifte'], para: ['Unter Strom', 'Lähme'], slow: ['Zeitlupe', 'Verlangsame'], frost: ['Eiszeit', 'Friere'], conf: ['Durcheinander', 'Verwirre'], stun: ['Sternchen sehen', 'Betäube'], schlaf: ['Gute Nacht', 'Versetze'], fest: ['Festgewachsen', 'Halte'], float: ['Schwerelos', 'Lass'], angst: ['Buh!', 'Jage'] };
+  const FX_E = { frost: ' einen Gegner ein', schlaf: ' einen Gegner in Schlaf', fest: ' einen Gegner fest', float: ' einen Gegner schweben', angst: ' einem Gegner Angst ein' };
+  const rund5 = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(x / 5) * 5)), KAEMPFE = 8; // Ziel: so viele Kämpfe beim jetzigen Schnitt
+  const gutFx = z => Object.keys(FX).filter(k => (z[k] || 0) * 12 >= 10);
+  // ziel(c): c.z = run.aufZ, c.f = Gegner je Kampf im Vergleich zu 5, c.n = Pokémon dieses Typs im Team, c.st = Stufe. kampf(q, a): Fortschritt durch einen Kampf. Ziele gemessen, damit rund 6 von 10 gelingen
   const ART = {
     typ: { n: a => ({ Fire: 'Feuerprobe', Water: 'Flutwelle', Grass: 'Wildwuchs', Lightning: 'Hochspannung', Psychic: 'Gedankenspiel', Fighting: 'Faustrecht', Darkness: 'Nachtschicht', Metal: 'Eisenhart', Dragon: 'Drachenwut', Colorless: 'Ganz normal', Fairy: 'Feenstaub' })[a.t] || 'Typprobe', d: (a, w) => 'Besiege ' + a.n + ' Gegner mit deinen eigenen ' + w(a.t) + '-Pokémon.', ziel: c => Math.round((7 + 3 * (c.n - 1)) * c.f), lohn: { en: 1 }, kampf: (q, a) => q.mine.reduce((s, m) => s + (m.typen.includes(a.t) ? m.k : 0), 0) },
     klein: { n: () => 'Der Kleinste zuerst', d: a => 'Besiege ' + a.n + ' Gegner mit deinem Pokémon mit dem niedrigsten Level.', ziel: c => Math.round(6 * c.f), ok: c => c.team > 1, lohn: { en: 1 }, kampf: q => { const lv = Math.min(...q.mine.map(m => m.level)); return Math.max(0, ...q.mine.filter(m => m.level === lv).map(m => m.k)); } },
@@ -15,28 +20,68 @@
     // gemessen: gegen 5 Gegner braucht es 15 Level Vorsprung für die Hälfte der Kämpfe, gegen 7 ist es kaum zu schaffen, darum kommt er dann nicht mehr
     schnell: { n: () => 'Schnelle Nummer', d: a => 'Gewinne ' + mal(a.n) + ' in jeweils unter ' + SCHNELL + ' Sekunden.', ziel: () => 4, ok: c => c.f <= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.t < SCHNELL) },
     solo: { n: () => 'Alleingang', d: a => 'Besiege in ' + a.n + ' Kämpfen jeweils 3 Gegner mit einem einzigen Pokémon.', ziel: c => c.f > 1 ? 5 : 4, ok: c => c.f >= 1, lohn: { lv: 2 }, kampf: q => +q.mine.some(m => m.k >= 3) },
-    bunt: { n: () => 'Teamarbeit', d: a => 'Gewinne ' + mal(a.n) + ', in denen 3 deiner Pokémon Gegner besiegen.', ziel: () => 8, ok: c => c.team >= 4 && c.f >= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.mine.filter(m => m.k > 0).length >= 3) }
+    bunt: { n: () => 'Teamarbeit', d: a => 'Gewinne ' + mal(a.n) + ', in denen 3 deiner Pokémon Gegner besiegen.', ziel: () => 8, ok: c => c.team >= 4 && c.f >= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.mine.filter(m => m.k > 0).length >= 3) },
+    evo: { n: () => 'Neue Gestalt', d: () => 'Entwickle ein Pokémon.', ziel: () => 1, ok: c => c.evo, lohn: { en: 1 } },
+    stark: { n: () => 'Aufstieg', d: a => 'Steigere ein Pokémon um ' + a.n + ' Level.', ziel: () => 10, lohn: { en: 1 } },
+    voll: { n: () => 'Volltreffer', d: a => 'Lande ' + a.n + ' Volltreffer.', ziel: c => rund5(c.z.voll * KAEMPFE, 10, 60), ok: c => (c.z.voll || 0) * 12 >= 10, lohn: { lv: 2 }, kampf: q => q.mine.reduce((s, m) => s + (m.voll || 0), 0) },
+    fx: { n: a => FX[a.e][0], d: a => FX[a.e][1] + ' ' + a.n + '-mal' + (FX_E[a.e] || ' einen Gegner') + '.', ziel: c => rund5(c.z[c.e] * KAEMPFE, 10, 60), ok: c => gutFx(c.z).length > 0, lohn: { en: 1 }, kampf: (q, a) => (q.fx || {})[a.e] || 0 },
+    heim: { n: () => 'Heimspiel', d: a => 'Besiege ' + a.n + ' Gegner mit einem Pokémon, gegen dessen Typ sie schwach sind.', ziel: c => Math.max(5, Math.min(15, Math.round(c.z.heim * KAEMPFE))), ok: c => (c.z.heim || 0) * 12 >= 5, lohn: { en: 1 }, kampf: q => q.mine.reduce((s, m) => s + (m.heim || 0), 0) },
+    beeren: { n: () => 'Beerenhunger', d: a => 'Sammle ' + a.n + ' Beeren in der Arena ein.', ziel: () => 6, ok: c => c.beeren, lohn: { en: 1 }, kampf: q => q.beeren || 0 },
+    beeren2: { n: () => 'Voller Korb', d: () => 'Sammle 2 Beeren in einem einzigen Kampf ein.', ziel: () => 1, ok: c => c.beeren, lohn: { lv: 2 }, kampf: q => +(q.beeren >= 2) }, // Jan wollte 4, das kam in 7000 gemessenen Kämpfen praktisch nie vor
+    schatz: { n: () => 'Schatzsucher', d: a => 'Öffne ' + a.n + ' Schätze in der Arena, zum Beispiel Truhen.', ziel: () => 2, ok: c => c.schaetze, lohn: { en: 1 }, kampf: q => q.schaetze || 0 },
+    neu: { n: () => 'Frischling', d: a => 'Besiege ' + a.n + ' Gegner mit dem neuesten Pokémon in deinem Team.', ziel: () => 5, ok: c => c.team >= 3, lohn: { lv: 2 }, kampf: q => q.mine.reduce((s, m) => s + (m.id === q.neu ? m.k : 0), 0) },
+    truppe: { n: () => 'Bunte Truppe', d: a => 'Gewinne ' + mal(a.n) + ' mit 5 verschiedenen Typen im Team.', ziel: () => 5, ok: c => c.alle >= 5, lohn: { lv: 2 }, kampf: q => +(q.won && new Set(q.mine.flatMap(m => m.typen)).size >= 5) },
+    letzt: { n: () => 'Letzter Mann', d: a => 'Gewinne ' + mal(a.n) + ' mit nur noch einem Pokémon im Ring. Du startest mit mindestens 3.', ziel: () => 1, ok: c => c.team >= 3 && !c.nuz && c.skills, lohn: { sk: 2 }, kampf: q => +(q.won && q.mine.length >= 3 && q.mine.filter(m => !m.ko).length === 1) }
   };
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const dran = run => !!run && run.phase !== 'over' && !run.start && !!(run.team || []).length && !!run.auf && !!run.auf.neu && !run.auf.wahl && !run.auf.lohn; // der Lohn für den alten kommt zuerst
   function stufe(run, rnd) { if (run.auf && run.auf.ruhe > 0) { run.auf.ruhe--; return; } if (rnd() < CHANCE) (run.auf = run.auf || {}).neu = true; } // nach jeder geschafften Stufe
-  // Neues Angebot: immer mindestens eine Energie und einmal Level. o = { typen: [[Typen je Teammitglied]], energie(): passender Typ oder null, offen(Typ): Zweig braucht noch Energien, gegner: Gegner je Kampf }
-  // Rückgabe: der alte Auftrag, wenn er nicht geschafft wurde
+  const laufend = run => [run.auf && run.auf.a, run.auf && run.auf.b].filter(Boolean);
+  // o = { typen: [[Typen je Teammitglied]], energie(): passender Typ oder null, offen(Typ): Zweig braucht noch Energien, gegner: Gegner je Kampf, alle: Zahl der Typen aller eigenen Pokémon, evo: Es kann sich eins entwickeln, skills: 2 Skills sind noch frei, nuz: Nuzlocke, beeren/schaetze: gibt es in dieser Arena }
+  function werk(run, o, rnd) {
+    const c = { f: o.gegner / 5, st: run.stage, team: run.team.length, z: run.aufZ || {}, alle: o.alle, evo: o.evo, skills: o.skills, nuz: o.nuz, beeren: o.beeren, schaetze: o.schaetze }, T = mix([...new Set(o.typen.flat())].filter(o.offen), rnd), E = mix(gutFx(c.z), rnd);
+    const kann = k => k === 'typ' ? T.length > 0 : !ART[k].ok || !!ART[k].ok(c);
+    const mach = k => { const d = ART[k], x = k === 'typ' ? { t: T[0] } : k === 'fx' ? { e: E[0] } : {}, a = { k, p: 0, ...x, n: Math.max(1, d.ziel({ ...c, ...x, n: x.t ? o.typen.filter(L => L.includes(x.t)).length : 0 })) }; if (d.lohn.en) { a.en = x.t || o.energie(); if (!a.en) a.lv = 2; } if (d.lohn.lv) a.lv = (a.lv || 0) + d.lohn.lv; if (d.lohn.sk) a.sk = d.lohn.sk; return a; };
+    return { kann, mach };
+  }
+  const SCHWER = new Set(['typ', 'klein', 'heil', 'schnell', 'solo', 'bunt', 'voll', 'fx', 'heim', 'beeren', 'schatz', 'neu']); // nur hier kann der Lohn 2 Skills sein
+  const mitSkills = a => { delete a.en; delete a.lv; a.sk = 2; };
+  // Neues Angebot: immer mindestens eine Energie und einmal Level, keiner wie der Bonusauftrag. Rückgabe: der alte Auftrag, wenn er nicht geschafft wurde
   function angebot(run, o, rnd) {
-    const A = run.auf = run.auf || {}, alt = A.a || null, st = run.stage, f = o.gegner / 5, c = { f, st, team: run.team.length }; delete A.neu; delete A.z; delete A.a;
-    const mach = (k, x = {}) => { const d = ART[k], a = { k, p: 0, ...x, n: Math.max(1, d.ziel({ ...c, n: x.t ? o.typen.filter(L => L.includes(x.t)).length : 0 })) }; if (d.lohn.en) { a.en = x.t || o.energie(); if (!a.en) a.lv = 2; } if (d.lohn.lv) a.lv = (a.lv || 0) + d.lohn.lv; return a; };
-    const T = mix([...new Set(o.typen.flat())].filter(o.offen), rnd), kann = k => k === 'typ' ? T.length : !ART[k].ok || ART[k].ok(c);
-    const en = mix(Object.keys(ART).filter(k => ART[k].lohn.en && kann(k)), rnd), lv = mix(Object.keys(ART).filter(k => !ART[k].lohn.en && kann(k)), rnd), L = [];
-    const nimm = k => { if (k && !L.some(a => a.k === k)) L.push(mach(k, k === 'typ' ? { t: T[0] } : {})); };
-    nimm(T.length && rnd() < 0.7 ? 'typ' : en[0]); nimm(lv[0]); for (const k of mix([...en, ...lv], rnd)) if (L.length < 3) nimm(k);
+    const A = run.auf = run.auf || {}, alt = A.a || null, { kann, mach } = werk(run, o, rnd), frei = k => kann(k) && !(A.b && A.b.k === k); delete A.neu; delete A.z; delete A.a;
+    const L = [], nimm = k => { if (k && L.length < 3 && !L.some(a => a.k === k)) L.push(mach(k)); }, K = mix(Object.keys(ART).filter(frei), rnd);
+    nimm(K.find(k => ART[k].lohn.en)); nimm(K.find(k => ART[k].lohn.lv && !ART[k].lohn.en)); K.forEach(nimm); mix(Object.keys(ART).filter(kann), rnd).forEach(nimm);
+    const S = L.filter(a => SCHWER.has(a.k)); if (o.skills && S.length && rnd() < SKILLS) mitSkills(S[Math.floor(rnd() * S.length)]);
     A.wahl = mix(L, rnd); return alt;
   }
-  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = A.wahl[i]; A.ruhe = RUHE; delete A.neu; delete A.wahl; return A.a; }
-  // Nach jedem Kampf. q = { won, t: Sekunden, duell, mine: [{ id, k: Besiegte, ko, level, typen }] }. Rückgabe: { a, plus, fertig } oder null
+  // Was außerhalb der Kämpfe zählt (Entwicklungen, Level), beginnt beim Annehmen bei 0
+  const eigene = run => [...(run.team || []), ...(run.bank || [])];
+  // Wer zuletzt dazukam: Jedes neue Pokémon bekommt eine laufende Nummer (m.nr), gerufen vor jedem Zeichnen
+  function zaehlNeu(run) { const L = eigene(run); let n = Math.max(0, ...L.map(m => m.nr || 0)); for (const m of L) if (!m.nr) m.nr = ++n; }
+  function neuestes(run) { zaehlNeu(run); return run.team.length ? run.team.reduce((a, b) => (b.nr > a.nr ? b : a)).id : null; }
+  function start(run, a) { if (a.k === 'evo') a.ab = run.evoN || 0; if (a.k === 'stark') for (const m of eigene(run)) m.auf0 = m.level; return a; }
+  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = start(run, A.wahl[i]); A.ruhe = RUHE; delete A.neu; delete A.wahl; return A.a; }
+  // Glücksautomat: ein zufälliger Bonusauftrag, der neben dem normalen läuft. Nur einer zur Zeit, anders als der normale
+  function bonus(run, o, rnd) {
+    const A = run.auf = run.auf || {}; if (A.b) return null; const { kann, mach } = werk(run, o, rnd), a = mach(mix(Object.keys(ART).filter(k => kann(k) && !(A.a && A.a.k === k)), rnd)[0]);
+    if (o.skills && SCHWER.has(a.k) && rnd() < SKILLS / 3) mitSkills(a); return A.b = start(run, a);
+  }
+  function ab(run, s) { const A = run.auf, a = A[s]; delete A[s]; const l = { ...a, bon: a.lv || 0 }; if (A.lohn) (A.mehr = A.mehr || []).push(l); else A.lohn = l; return l; } // geschafft: Lohn steht an
+  function weiter(run) { const A = run.auf; delete A.lohn; if (A.mehr && A.mehr.length) A.lohn = A.mehr.shift(); if (A.mehr && !A.mehr.length) delete A.mehr; } // Lohn abgeholt
+  // Nach jedem Kampf. q = { won, t: Sekunden, duell, fx: Sim.fxN, beeren: Sim.beerenN, schaetze: Sim.schaetzeN, neu: Karten-ID (neuestes), mine: [{ id, k: Besiegte, ko, level, typen, voll, heim }] }. Rückgabe: [{ a, plus, fertig, l: Lohn }] je laufendem Auftrag
   function kampf(run, q) {
-    const A = run.auf, a = A && A.a; if (!a || !q.mine.length) return null;
-    const plus = ART[a.k].kampf(q, a), vor = a.p; a.p = Math.min(a.n, a.p + plus); const fertig = a.p >= a.n;
-    if (fertig) { delete A.a; A.lohn = { ...a, bon: a.lv || 0 }; } return { a, plus: a.p - vor, fertig };
+    if (!run.auf || !q.mine.length) return [];
+    return ['a', 'b'].filter(s => run.auf[s] && ART[run.auf[s].k].kampf).map(s => { const a = run.auf[s], vor = a.p; a.p = Math.min(a.n, a.p + ART[a.k].kampf(q, a)); const fertig = a.p >= a.n; return { a, plus: a.p - vor, fertig, l: fertig ? ab(run, s) : null }; });
+  }
+  // Schnitt je Kampf merken: der neue Kampf zählt 30 %
+  function merke(run, q) { if (!q.mine.length) return; const z = run.aufZ = run.aufZ || { n: 0 }, w = z.n++ ? 0.3 : 1, neu = { voll: 0, heim: 0, ...Object.fromEntries(Object.keys(FX).map(k => [k, (q.fx || {})[k] || 0])) }; for (const m of q.mine) { neu.voll += m.voll || 0; neu.heim += m.heim || 0; } for (const k in neu) { const x = (z[k] || 0) * (1 - w) + neu[k] * w; if (x < 0.02) delete z[k]; else z[k] = Math.round(x * 100) / 100; } }
+  // Entwicklungen und Level zählen auch zwischen den Kämpfen. Rückgabe: Löhne gerade geschaffter Aufträge
+  function stand(run) {
+    zaehlNeu(run); const out = []; for (const s of ['a', 'b']) {
+      const a = run.auf && run.auf[s]; if (!a || ART[a.k].kampf) continue;
+      if (a.k === 'evo') a.p = Math.max(0, Math.min(a.n, (run.evoN || 0) - a.ab)); else { for (const m of eigene(run)) if (m.auf0 == null) m.auf0 = m.level; a.p = Math.min(a.n, Math.max(0, ...eigene(run).map(m => m.level - m.auf0))); }
+      if (a.p >= a.n) out.push(ab(run, s));
+    } return out;
   }
   const name = a => ART[a.k].n(a), text = (a, w = x => x) => ART[a.k].d(a, w);
 
@@ -63,6 +108,6 @@
     }
     g.putImageData(B, 0, 0);
   }
-  const api = { pergament, CHANCE, RUHE, stufe, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
+  const api = { pergament, CHANCE, RUHE, SKILLS, FX, stufe, merke, stand, neuestes, bonus, weiter, laufend, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Auftrag = api;
 })(typeof self !== 'undefined' ? self : this);
