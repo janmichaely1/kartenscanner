@@ -335,8 +335,8 @@
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
     // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
     timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
-    // v691: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
-    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
+    // v716: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild). tear: durchbricht und beendet Schilde, gegnerische Flächen, Fallen, Kugeln und Gefahren der Arena
+    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, tear: true, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
@@ -611,6 +611,7 @@
     if (d.iceFirst) out.push('Friert beim ersten Treffer ' + num(d.iceFirst) + ' s ein');
     if (d.slow) out.push('Verlangsamt');
     if (d.crush) out.push('Beendet gegnerische Zonen, Fallen und Gefahren der Arena, die sie berührt');
+    if (d.tear) out.push('Durchbricht Schilde und Schutz-Attacken getroffener Gegner und beendet sie', 'Beendet gegnerische Zonen, Fallen und Geschosse sowie Gefahren der Arena, die sie berührt');
     if (d.slowFor) out.push('Verlangsamt ' + num(d.slowFor) + ' s');
     if (d.stun) out.push(d.stunP ? pct(d.stunP) + ' Chance: betäubt ' + num(d.stun) + ' s' : 'Betäubt ' + num(d.stun) + ' s');
     if (d.stunFor) out.push('Betäubt ' + num(d.stunFor) + ' s');
@@ -688,6 +689,7 @@
     // hält Gegner auf
     F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
     // Schaden und Schutz
+    F(d.tear, 'durchbricht Schilde'); F(d.tear, 'beendet Zonen und Fallen');
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, (d.asleep === 2 ? 'doppelter' : num(d.asleep || 0) + '-facher') + ' Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
     F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'lässt Gegner ' + s(d.floatAfter) + ' schweben'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt' + (d.slowFor ? ' ' + s(d.slowFor) : ''));
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
@@ -2401,9 +2403,10 @@
     // Tsunami: die Wellenfront rollt über das Feld und trifft jeden einmal, sobald sie ihn erreicht. Rollt weiter, auch wenn der Anwender besiegt ist
     tide(p) {
       const { a, def: d } = p, t = this.t, q = Math.min(1, (t - p.tide) / (d.glide ? Math.max(0.05, p.len / d.glide) : d.tempo ? p.len / d.tempo : d.roll)), front = q * p.len, k = a.k; a.k = p.k;
+      if (d.tear) this.crush(p, front);
       for (const f of this.foesOf(a)) {
         const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy; if (p.met.has(f) || along < Math.max(0, front - (d.glide ? 45 : 20)) || along > Math.min(p.len, front + 6) || Math.abs(rx * p.uy - ry * p.ux) > d.w) continue;
-        p.met.add(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
+        p.met.add(f); if (d.tear) this.unshield(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
         if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.dash = null; } // Zeitenlärm: betäubt kurz
         if (d.warp && hd > 0 && f.alive && this.rnd() < d.warp) this.warp(f);
       }
@@ -2423,24 +2426,57 @@
       if (!F || F.mir && !F.par && !F.f.mir) return; // Spiegelblase ist inzwischen weg
       F.hit = p.met; this.beamTurn(p, F, { d, pk: p.k, base: p.base, len, full: p.full, x2, y2 });
     }
-    // Stahlwalze: beendet, was die Walze gerade berührt (front = Weg bis hierher)
+    // Stahlwalze und Raumschlag (tear): beendet, was die Front gerade berührt (front = Weg bis hierher). Raumschlag auch, was am Körper hängt, Spiegelblasen und fliegende Schüsse
     crush(p, front) {
       const { a, def: d } = p, t = this.t, on = (x, y, rx, ry) => { const q = Math.max(Math.max(0, front - 14), Math.min(front, (x - p.ax) * p.ux + (y - p.ay) * p.uy)); return Math.hypot((x - p.ax - p.ux * q) / (rx + d.w), (y - p.ay - p.uy * q) / (ry + d.w * 0.75)) < 1; };
-      const done = (x, y, r, k) => this.events.push({ e: 'crush', x, y, r, k, t });
+      const done = (x, y, r, k, quiet) => this.events.push({ e: 'crush', x, y, r, k, t, tear: !!d.tear, quiet: !!quiet });
       for (let i = this.zones.length - 1; i >= 0; i--) {
-        const z = this.zones[i], D = z.def; if (!this.isFoe(a, z.a) || z.attach || D.blades) continue;
+        const z = this.zones[i], D = z.def; if (!this.isFoe(a, z.a) || (z.attach || D.blades) && !d.tear) continue;
         let hit = false, x = z.x, y = z.y; if (z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1 && !hit; q += 10) { x = l.x + l.ux * q; y = l.y + l.uy * q; hit = on(x, y, D.w, D.w); } } else hit = on(x, y, z.r * (D.wide || 1), z.r * 0.75);
-        if (hit) { this.zones.splice(i, 1); done(x, y, z.lane ? D.w : z.r, D.k || z.a.k); }
+        if (hit) { this.zones.splice(i, 1); this.unzone(z); done(x, y, z.lane ? D.w : z.r, D.k || z.a.k); }
       }
       for (let i = this.bonds.length - 1; i >= 0; i--) { // Schattenfesseln: sobald das Dreieck steht
         const q = this.bonds[i]; if (!q.lit || !this.isFoe(a, q.a)) continue; let at = null;
         for (let j = 0; j < 3 && !at; j++) { const [x, y] = q.pts[j], [X, Y] = q.pts[(j + 1) % 3]; for (let u = 0; u <= 1; u += 0.08) if (on(x + (X - x) * u, y + (Y - y) * u, q.def.w, q.def.w)) { at = [x + (X - x) * u, y + (Y - y) * u]; break; } }
         if (at) { this.bonds.splice(i, 1); done(at[0], at[1], 24, 'dark'); }
       }
-      if (this.env) { this.env.crush(on, done); if (!(p.tq > front - 14)) { p.tq = front; this.env.touch(d.k, p.ax + p.ux * front, p.ay + p.uy * front, d.w, a); } } // ohne def: sonst bräche ihr Gewicht das Eis im Gletscher zu kaltem Wasser
+      if (this.env) { this.env.crush(on, done); if (!d.tear && !(p.tq > front - 14)) { p.tq = front; this.env.touch(d.k, p.ax + p.ux * front, p.ay + p.uy * front, d.w, a); } } // ohne def: sonst bräche ihr Gewicht das Eis im Gletscher zu kaltem Wasser
+      if (d.tear) {
+        for (const f of this.foesOf(a)) {
+          if (f.mir && on(f.x, f.y, f.mir.r, f.mir.r * 0.75)) this.unmirror(f);
+          if (f.kreis && f.kreis.until > t && on(f.x, f.y, f.kreis.r, f.kreis.r * 0.52)) f.kreis.until = t; // Uhr von Zeitenlärm
+        }
+        for (let i = this.dolls.length - 1; i >= 0; i--) { const D = this.dolls[i]; if (this.isFoe(a, D.f) && on(D.x, D.y, D.r, D.r)) { this.dolls.splice(i, 1); this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); } }
+        for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (this.isFoe(a, s.a) && on(s.x, s.y, 5, 5)) { this.shots.splice(i, 1); done(s.x, s.y, 14, s.k || s.a.k, true); } }
+        for (const q of this.pending) { // einfache Geschosse unterwegs
+          if (!q.def || q.def.arch !== 'proj' || q.t0 == null || t < q.t0 || q.at <= t || !this.isFoe(a, q.a)) continue; const u = (t - q.t0) / (q.at - q.t0 || 1), x = q.ax + (q.x - q.ax) * u, y = q.ay + (q.y - q.ay) * u;
+          if (on(x, y, 3, 3)) { q.torn = true; this.events.push({ e: 'shotCut', c: q.c }); done(x, y, 14, q.k || q.a.k, true); }
+        }
+        return;
+      }
       const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) if (o.hp > 0 && !seen.has(o) && on(o.x, o.y, o.r, o.r)) { seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); }
     }
+    // Nachspiel einer vorzeitig beendeten Fläche, die am Anwender hängt: Klingen laden ab jetzt nach, die Flammenmähne treibt nicht mehr an
+    unzone(z) {
+      const a = z.a, t = this.t, d = z.def;
+      if (d.aura) { a.auraOn = null; if (a.st.swift && a.st.swift.fire) a.st.swift = null; }
+      if (d.blades && a.alive) { z.left = 0; this.bladeHits(z, []); }
+    }
+    unmirror(f) { const m = f.mir; f.mir = null; this.events.push(m.n ? { e: 'crush', x: f.x, y: f.y, r: m.r, k: 'metal', t: this.t, tear: true } : { e: 'mirPop', x: f.x, y: f.y, r: m.r, t: this.t }); } // ohne den Schaden vom Platzen
+    // Raumschlag: beendet alles, was diesen Gegner gerade schützt, bevor der Treffer zählt. Dauerhafter Schutz (Items, Resistenz) und Ausweichen bleiben
+    unshield(f) {
+      const t = this.t, q = f.st; let n = 0;
+      for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; if (z.a === f && (z.attach || z.def.blades)) { this.zones.splice(i, 1); this.unzone(z); n++; } }
+      if (f.mir) { this.unmirror(f); n++; }
+      if (this.magOn(f)) { f.mag = null; f.holdUntil = f.busyUntil = t; n++; } // Magnetsalve: die Kugeln kommen nicht mehr
+      for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; }
+      if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; }
+      if (f.deflect && !f.deflected) { f.deflected = true; n++; }
+      this.dolls = this.dolls.filter(D => { if (D.f !== f) return true; n++; this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); return false; });
+      if (n) this.events.push({ e: 'unshield', f, t, x: f.x, y: f.y });
+    }
     resolve(p) {
+      if (p.torn) return; // Geschoss vom Raumschlag zerschnitten
       if (p.sk) return this.skResolve(p);
       if (p.tide) return this.tide(p);
       if (p.maw) { // Bärenfalle: verschlungen, auch durch Fokusband und Schilde hindurch ('fall')
@@ -3072,7 +3108,7 @@
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
         else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
-        else if (ev.e === 'crush') { const r = Math.max(14, Math.min(40, ev.r)); this.strikes.push({ vis: 'crushed', k: ev.k, x: ev.x, y: ev.y, r, t0: t, dur: 0.6, seed: Math.random() * 1000 }); this.num(ev.x, ev.y - 20, 'PLATT!', '#e8eef8'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
+        else if (ev.e === 'crush') { const r = Math.max(14, Math.min(40, ev.r)); this.strikes.push({ vis: 'crushed', k: ev.k, x: ev.x, y: ev.y, r, t0: t, dur: 0.6, seed: Math.random() * 1000, tear: ev.tear }); if (!ev.quiet) this.num(ev.x, ev.y - 20, ev.tear ? 'ZERRISSEN!' : 'PLATT!', ev.tear ? '#ff9af0' : '#e8eef8'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
         else if (ev.e === 'mirHit') { this.strikes.push({ vis: 'mirHit', k: 'psychic', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 12, ['#ffffff', '#ffc2f4', '#9fe7ff'], 70, 0.35, 0, 1); }
         else if (ev.e === 'mirPop') { this.strikes.push({ vis: 'mirPop', k: 'psychic', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: 0.45 }); for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; this.part(ev.x + Math.cos(q) * ev.r, ev.y - 13 + Math.sin(q) * ev.r * 0.9, Math.cos(q) * 45, Math.sin(q) * 45, 0.5, ['#ffffff', '#ffc2f4', '#d45bff', '#9fe7ff'][i % 4], i % 3 ? 1 : 2, 40); } }
         else if (ev.e === 'mirStart') this.burst(ev.f.x, ev.f.y - 13, 18, ['#ffffff', '#ffc2f4', '#9fe7ff'], 55, 0.4, 0, 1);
@@ -3202,6 +3238,8 @@
         } else if (ev.e === 'bubHit') { // Rocko: die äußere Blase ist weg, die innere hält noch
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'HÄLT!', '#ffd27a'); this.burst(A.x, A.y - 4, 10, ['#ffd27a', '#e8fbff', '#9fe7ff'], 40, 0.35, 0);
         } else if (ev.e === 'last') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 22, ['#ffd84a', '#c22cff', '#ffffff'], 40, 0.7, -40); this.num(A.x, A.y - 26, 'JETZT ERST RECHT!', '#ffd84a');
+        } else if (ev.e === 'unshield') { // Raumschlag hat den Schutz durchbrochen
+          const A = this.center(ev.f); this.num(A.x, A.y - 30, 'DURCHBROCHEN!', '#ff9af0'); this.burst(A.x, A.y - 4, 22, ['#ffffff', '#ff9af0', '#b45bff', '#9fe7ff'], 65, 0.5, 0, 2); this.strikes.push({ vis: 'shieldUp', k: 'psychic', x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
         } else if (ev.e === 'pop') { // Projektilschild platzt
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'PLOPP!', '#bfefff'); this.burst(A.x, A.y - 4, 18, ['#e8fbff', '#9fe7ff', '#ffffff'], 55, 0.45, 0);
           this.strikes.push({ vis: 'shieldUp', k: ev.f.k, x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
