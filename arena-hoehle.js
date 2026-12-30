@@ -1,6 +1,6 @@
 // Felsenhöhle (neu gemalt, Wunsch von Jan: aktueller Grafikstil, eigener Charakter, soll sich wie eine Arena anfühlen, im Aufbau ähnlich bleiben).
-// Mitten im Berg liegt eine aufgebrochene Riesendruse: Achatbänder, darin mannshohe Amethyste. In den runden Kampfplatz davor ist ein Ring aus poliertem Achat eingelassen, außen herum fährt die alte Minenbahn als Abgrenzung (Wunsch von Jan, ebenso: kein Wasser, nichts Kantiges).
-// Links und rechts die beiden Stollen, dazwischen rollen die Loren. Alle 22 s klingt die Druse auf und das Licht läuft durch den Ring. Bahn und Licht sind nur Optik. Aufbau, Werte und Regeln stehen in arenas.js. Keine Tiere (Wunsch von Jan).
+// Mitten im Berg liegt eine aufgebrochene Riesendruse: Achatbänder, darin mannshohe Amethyste. Außen um den runden Kampfplatz davor führt die alte Minenbahn als Abgrenzung (Wunsch von Jan, ebenso: kein Wasser, nichts Kantiges).
+// Links und rechts die beiden Stollen, ab und zu rollt ein Zug Loren hindurch. Alle 22 s klingt die Druse auf. Kein Ring im Boden, der sah aus wie ein Pokéball (Wunsch von Jan). Bahn und Licht sind nur Optik. Aufbau, Werte und Regeln stehen in arenas.js. Keine Tiere (Wunsch von Jan).
 // Anregungen, nichts kopiert: Höhle der Kristalle in Naica, Pulpí-Geode, Achatscheiben aus Idar-Oberstein, Grubenbahnen.
 (function (root) {
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, lin, rad, oval, glow, mist, spr, put, al, bolt } = K;
@@ -12,7 +12,7 @@
   const AME = ['#2c0c5c', '#5e22ae', '#9c50ea', '#d6a2ff', '#fff2ff'], ROSA = ['#560c4c', '#a42a86', '#e664ba', '#ffb8e4', '#fff4fc'], TUERK = ['#06304e', '#0e6a96', '#2eb6d4', '#98f0f0', '#f4ffff'];
   const ACHAT = [['#1c1030', '#3a2458', '#5c3e86', '#8a68b8', '#c4a8e8'], ['#5a4440', '#96786a', '#ccae96', '#f0dcc4', '#fffaf0'], ['#0c3440', '#1c6468', '#3a9c96', '#86d4c4', '#e0fff4'], ['#4a1840', '#863470', '#c060a4', '#eaa0d0', '#fff0fa'], ['#5c5a78', '#8c8cae', '#c0c2dc', '#e8ecfa', '#ffffff']];
   const FM = { P: ['#1c1426', '#42323f', '#725a5c', '#aa9080', '#e8d0b0'], rau: 0.42 }, FM2 = { P: WAND, rau: 0.4 }, HOLZ = { P: ['#1e100c', '#4c2c1c', '#825434', '#b98452', '#eec48c'], rau: 0.34 }, EISEN = { P: ['#141822', '#343a4c', '#646c84', '#a0a8bc', '#eef2fc'], rau: 0.18 }, GOLD = { P: ['#6a3c08', '#b87814', '#f0b434', '#ffe28a', '#fffbe4'] };
-  const HOR = 90, MX = 108, MY = 197, RX = 80, RY = 62, RB = 8.4; // Uferlinie hinten, Kampfring
+  const HOR = 90, MX = 108, MY = 197, RX = 80, RY = 62; // Fuß der Rückwand, helle Mitte des Kampfplatzes
   const GX = 108, GY = 26, GRX = 68, GRY = 50; // Druse
 
   // ======== Boden ========
@@ -26,9 +26,6 @@
   // Punkt und Richtung nach Strecke
   const ort = s => { let a = 0, b = BAHN.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (BAHN[m][2] <= s) a = m; else b = m; } const p = BAHN[a], q = BAHN[b], f = cl((s - p[2]) / (q[2] - p[2] || 1)), u = BAHN[Math.max(0, a - 2)], v = BAHN[Math.min(BAHN.length - 1, b + 2)]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, Math.atan2((v[1] - u[1]) / 0.8, v[0] - u[0])]; };
   let GF = null; const gleis = (x, y) => { if (!GF) GF = raster({ x: V0.x, y: 70, w: V0.w, h: 300 }, (x, y) => { let m = 99; for (const [a, b] of BAHN) { const d = hyp(x - a, (y - b) / 0.86); if (d < m) m = d; } return m; }, 2); return GF(x, y); };
-  // Ring: 0 bis 1 quer durch das Achatband, sonst -1. Ring, Mittellinie und Mittelkreis
-  const band = (x, y) => { const w = (rausch(x / 9 + 50, y / 8) - 0.5) * 1.5, u = (x - MX) / RX, v = (y - MY) / RY, r = hyp(u, v), d = (r - 1) * (RX * RY) / hyp(RY * u, RX * v) * r + w; if (abs(d) < RB / 2) return d / RB + 0.5; const e = hyp((x - MX) / 21, (y - MY) / 16.3), q = (e - 1) * 17 + w * 0.7; if (abs(q) < 2.7) return q / 5.4 + 0.5; if (e > 1 && r < 1 && abs(y - MY + w * 0.8) < 2.3) return (y - MY + w * 0.8) / 4.6 + 0.5; return -1; };
-  const LAGE = [0, 1, 1, 2, 1, 4, 3, 1, 2, 0], achat = (q, x, y) => { const n = LAGE.length, v = cl(q + (rausch(x / 5 + 70, y / 4) - 0.5) * 0.16, 0, 0.999) * n, i = fl(v); return [LAGE[i], LAGE[Math.min(n - 1, i + 1)], cl((v - i - 0.72) / 0.28)]; };
 
   // ======== Druse in der Rückwand ========
   // Abstand vom Rand der Druse: 1 = Rand der Achatbänder, 0 = Mitte
@@ -98,14 +95,13 @@
     karte(c, { x: V.x, y: HOR - 2, w: V.w, h: Y1 - HOR + 2 }, res, (x, y, o) => {
       const g = rausch(x / 26 + 3, y / 20), k = rausch(x / 6, y / 5), f = rausch(x / 1.7, y / 1.5), rand = abst2(x, y) + (g - 0.5) * 1.5, gl = gleis(x, y) + (k - 0.5) * 2.4; zelle(x, y, o1); const e = o1.e, id = o1.id;
       if (gl < 9.5) { const [d, i] = q1(x / 2.5, y / 2), b = cl((9.5 - gl) / 3); o.m = 3; o.m2 = 1; o.f = cl(i * 0.8 - 0.3); o.h = b * 1.6 + Math.sqrt(cl(d * 2.4)) * 1.1; o.v = -0.13 + (i - 0.5) * 0.26 - cl(1 - d / 0.14) * 0.16; return; }
-      if (rand > -4) { const q = band(x, y);
-        if (q >= 0) { const [a, b, u] = achat(q, x, y), kt = Math.min(q, 1 - q); o.m = 4 + a; o.m2 = 4 + b; o.f = u; o.h = -0.5 + Math.sqrt(cl(kt * 8)) * 0.9 + (f - 0.5) * 0.12; o.v = -0.06 + (g - 0.5) * 0.2 + (k - 0.5) * 0.1 - cl(1 - kt / 0.1) * 0.16 + cl(1 - abs(fr((x + y * 0.6) / 46) - 0.5) * 14) * 0.12; return; }
+      if (rand > -4) {
         // runde Bordkante aus Sinter, sonst ausgetretene Steinplatten mit weichen Fugen
         const bord = cl(1 - abs(rand - 1) / 4), nz = cl(e / 2.4), fuge = cl((0.8 - e) / 0.7) * (1 - bord), mitte = cl(1 - hyp((x - MX) / RX, (y - MY) / RY));
         o.m = 2; o.m2 = 1; o.f = cl((id - 0.55) * 1.1) * (1 - bord); o.h = Math.sqrt(nz) * 1.3 * (1 - bord) + sin(bord * PI / 2) * 3.4 + (id - 0.5) * 0.5 * (1 - bord) + (k - 0.5) * 1.3 + (g - 0.5) * 1.6 + (f - 0.5) * 0.3; o.v = -0.07 + (id - 0.5) * 0.15 * (1 - bord) + (g - 0.5) * 0.14 + (k - 0.5) * 0.08 - fuge * 0.3 + mitte * 0.05 + bord * 0.05; return; }
       // Höhlenboden: weiche Buckel, zum Bildrand hin höher und dunkler
       const aus = cl((gl - 9.5) / 16) * (rand < 0 ? 1 : 0), [d, i] = q2(x / 19 + (g - 0.5) * 0.8, y / 13 + (k - 0.5) * 0.25), kuppe = sin(cl(d * 1.5) * PI / 2); o.m = 0; o.m2 = 1; o.f = cl(0.75 - aus * 0.4 + (g - 0.5)); o.h = aus * 5 + kuppe * (2.4 + aus * 4 * i) + (k - 0.5) * 1.4 + (f - 0.5) * 0.4; o.v = 0.02 - aus * 0.05 + (i - 0.5) * 0.14 - cl(1 - d / 0.3) * 0.09;
-    }, [WAND, KLIPPE, BODEN, SCHOTTER, ...ACHAT], { amb: [0.9, 0.88, 1.02], key: 0.92, sch: 0.36, lang: 12, L: LICHT });
+    }, [WAND, KLIPPE, BODEN, SCHOTTER], { amb: [0.9, 0.88, 1.02], key: 0.92, sch: 0.36, lang: 12, L: LICHT });
     mist(c, 108, HOR, 200, 7, '#1c1238', 0.9);
     // Geröll am Fuß der Wand, Gleise, Stollen, Laternen, Kristallgruppen
     for (let i = 0; i < 26; i++) { const x = V.x + i * 12 + h1(i, 1) * 8, s = 0.34 + h1(i, 2) * 0.4; if (TOR.some(q => abs(x - q[0]) < 22)) continue; put(c, WALD.fels(BS, i % 3, 0, [FM2], 'hoe'), x, HOR + 3 + h1(i, 3) * 5, s, s); }
@@ -124,10 +120,11 @@
     for (let i = 0; i <= n; i++) { const [x, y, a] = ort(12 + i * 6.2), qx = -sin(a), qy = cos(a) * 0.8, l = 7.4 + h1(i, 5) * 0.9, w = (h1(i, 6) - 0.5) * 0.5; if (y < 92) continue; const L = (dx, dy, f, b) => { c.strokeStyle = f; c.lineWidth = b; c.beginPath(); c.moveTo(x - qx * l + w + dx, y - qy * l + dy); c.lineTo(x + qx * l - w + dx, y + qy * l + dy); c.stroke(); }; L(0.7, 1, 'rgba(10,6,20,0.6)', 3.2); L(0, 0.3, '#3a2218', 2.9); L(0, -0.2, ['#7a4e30', '#8a5a38', '#6c452c'][i % 3], 2.3); L(-0.2, -0.8, '#b98858', 0.6); }
     for (const s of [-1, 1]) for (const [dx, dy, f, b] of [[0.9, 1.1, 'rgba(10,6,20,0.55)', 1.8], [0, 0, '#2c3040', 1.9], [0, -0.6, '#7c86a0', 1.3], [-0.1, -0.9, '#e4ecfa', 0.5]]) { c.strokeStyle = f; c.lineWidth = b; c.beginPath(); let an = 0; for (let q = 0; q <= BL; q += 2) { const [x, y, a] = ort(q); if (y < 91) continue; const u = x - sin(a) * G * s + dx, v = y + cos(a) * 0.8 * G * s + dy; an ? c.lineTo(u, v) : c.moveTo(u, v); an = 1; } c.stroke(); } c.restore(); }
   function wagen(c, x, y, a, v, S) { const q = fr(a / PI + 9) * NLO, i = Math.round(q) % NLO; mist(c, x + 2, y + 1, 13, 6.4, '#08061a', 0.75); put(c, loreB(i, v, S), x, y, 0.92, 0.92); }
-  // Zug: vier Loren rollen von Stollen zu Stollen, mal hin, mal zurück; dazwischen kurze Pause
-  const NZ = 4, ABST = 23, TEMPO = 34, FAHRT = (BL + NZ * ABST) / TEMPO + 3, zug = t => { const w = up(t) / FAHRT + 0.25, r = fl(w) % 2, s = fr(w) * FAHRT * TEMPO, L = []; for (let i = 0; i < NZ; i++) { const d = s - i * ABST; if (d < 5 || d > BL - 5) continue; const [x, y, a] = ort(r ? BL - d : d); L.push([x, y, a, i % 2, i === 0]); } return L.sort((a, b) => a[1] - b[1]); };
-  const loren = (g, c, t, vorn) => { for (const [x, y, a, v, kopf] of zug(t)) { if (y > 296 !== vorn) continue; const h = cl((y - 90) / 9); al(c, h, () => { wagen(c, x, y + sin(up(t) * 23 + x) * 0.18, a, v, sk(g)); glow(c, x, y - 13, 15, v ? '#b070ff' : '#ffc850', 0.4); if (kopf) glow(c, x, y - 9, 26, '#ffd890', 0.4); }); if (rnd() < 0.05) g.part(x, y, (rnd() - 0.5) * 30, -8 - rnd() * 14, 0.35, '#ffd890', 1, 90); } };
-  K.VORN = K.VORN || {}; K.VORN[ID] = (g, c, t) => loren(g, c, t, true); // vorn fahren die Loren vor den Karten vorbei
+  // Zug: vier Loren rollen von Stollen zu Stollen, mal hin, mal zurück; dazwischen gut 25 s Pause
+  const NZ = 4, ABST = 23, TEMPO = 34, FAHRT = (BL + NZ * ABST) / TEMPO + 26, zug = t => { const w = (up(t) + FAHRT - 5) / FAHRT, r = fl(w) % 2, s = fr(w) * FAHRT * TEMPO, L = []; for (let i = 0; i < NZ; i++) { const d = s - i * ABST; if (d < 5 || d > BL - 5) continue; const [x, y, a] = ort(r ? BL - d : d); L.push([x, y, a, i % 2, i === 0]); } return L.sort((a, b) => a[1] - b[1]); };
+  const loreV = (g, c, t, [x, y, a, v, kopf]) => { const h = cl((y - 90) / 9); al(c, h, () => { wagen(c, x, y + sin(up(t) * 23 + x) * 0.18, a, v, sk(g)); glow(c, x, y - 13, 15, v ? '#b070ff' : '#ffc850', 0.4); if (kopf) glow(c, x, y - 9, 26, '#ffd890', 0.4); }); if (rnd() < 0.05) g.part(x, y, (rnd() - 0.5) * 30, -8 - rnd() * 14, 0.35, '#ffd890', 1, 90); };
+  // Loren, Kristallgruppen und Laternen der Tiefe nach zwischen den Karten: So liegen flache Bodeneffekte immer darunter (Wunsch von Jan)
+  K.TEILE = K.TEILE || {}; K.TEILE[ID] = (g, t) => [...zug(t).map(q => [q[1], c => loreV(g, c, t, q)]), ...GRUPPEN.map(([x, y, s, v]) => [y, c => put(c, fest('hog' + v, sk(g), k => gruppe(k, v)), x, y, s, s)]), ...LAMPEN.map(([x, y]) => [y, c => { put(c, fest('hola', sk(g), laterne), x, y); glow(c, x + 6, y - 21, 22, '#ffb850', 0.7); }])];
 
   // Heilende Kristalle hinter der rissigen Wand, ohne Wasser (Wirkung der Heilquelle)
   K.HAZ[ID + ':spring'] = (g, c, h, t) => al(c, Math.min(1, Math.max(0.1, (h.die - t) / 1.5)), () => { const { x, y, rx, ry } = h; mist(c, x, y, rx * 1.2, ry * 1.3, '#0c4a40', 0.6); glow(c, x, y, rx * 1.5, '#4affc0', 0.6 + 0.12 * sin(t * 2.4), ry * 1.6);
@@ -137,10 +134,9 @@
 
   // ======== Klang der Druse ========
   const GANG = 22, takt = t => fr((t - 4) / GANG + 9) * GANG, klang = (g, t) => { const q = takt(t), d = g.hoT == null ? 99 : t - g.hoT; return Math.max(Math.min(1, q / 0.5) * cl((4.4 - q) / 3), d < 0 ? 0 : Math.min(1, d / 0.2) * cl((3.4 - d) / 2.4)); };
-  const ringB = () => modell('hor', 2, k => { const w = RX * 2 + 24, h = RY * 2 + 24, cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d'), P = hexes(['#7a30e0', '#c070ff', '#80f0ff', '#ffffff']); c.scale(k, k); field(c, 0, 0, w, h, 0.5, (x, y) => { const q = band(x - w / 2 + MX, y - h / 2 + MY); if (q < 0) return [0, 0, 0, 0]; const s = 1 - abs(q - 0.5) * 2; return [...ramp(P, s * 0.9 + (rausch(x / 4, y / 4) - 0.5) * 0.4), cl(s * 1.6) * 0.42]; }); return { cv, w, h, ox: w / 2, oy: h / 2 }; }, true);
   const strahl = () => spr('hol', 200, 300, 100, 0, c => { field(c, -100, 0, 200, 300, 1.4, (x, y) => { const q = y / 300, u = (x + 12 - q * 16) / (15 + q * 62), b = rausch(u * 3.1 + 20, 4) * 0.6 + rausch(u * 9 + 50, 8) * 0.55; return [255, 236 - q * 20, 214 + q * 34, cl(1 - u * u) ** 1.5 * cl(b * 1.9 - 0.42) * cl(y / 26) * (1 - q) ** 0.8 * 0.6]; }); });
   K.LI[ID] = [...TOR.map(([x, y]) => [x - 7, y - 27, 34, '#ffb050', 0.4, 1]), ...LAMPEN.map(([x, y]) => [x + 6, y - 21, 30, '#ffb050', 0.4, 1]), ...GRUPPEN.map(([x, y, s, v]) => [x, y - 18 * s, 34 * s, ['#a860ff', '#40dcf0', '#ff70cc', '#a860ff'][v % 4], 0.3])];
-  K.WARM[ID] = S => [ringB, ...[0, 1].flatMap(v => Array.from({ length: NLO }, (_, i) => () => loreB(i, v, S))), ...[0, 1, 2].flatMap(v => [0, 1].map(s => () => fest('hof' + s + v, S, k => drusenfels(k, s, v)))), ...[0, 1].flatMap(s => [() => fest('hos' + s, S, k => stalag(k, s)), () => fest('hom' + s, S, k => magnet(k, s))]), () => fest('hoa', S, fallstein)];
+  K.WARM[ID] = S => [() => fest('hola', S, laterne), ...[0, 1, 2, 3].map(v => () => fest('hog' + v, S, k => gruppe(k, v))), ...[0, 1].flatMap(v => Array.from({ length: NLO }, (_, i) => () => loreB(i, v, S))), ...[0, 1, 2].flatMap(v => [0, 1].map(s => () => fest('hof' + s + v, S, k => drusenfels(k, s, v)))), ...[0, 1].flatMap(s => [() => fest('hos' + s, S, k => stalag(k, s)), () => fest('hom' + s, S, k => magnet(k, s))]), () => fest('hoa', S, fallstein)];
 
   // ======== Objekte ========
   ersetze(ID, {
@@ -158,10 +154,6 @@
     glow(c, GX, GY, 66 + e * 26, '#a050ff', 0.2 + 0.05 * sin(t * 1.3) + e * 0.4, 52 + e * 18); if (e > 0.02) glow(c, GX, GY + 14, 48, '#ffd0ff', e * 0.5, 36);
     for (let i = 0; i < 9; i++) { const w = T * 0.35 + i / 9, p = fr(w), s = fl(w); if (p > 0.3) continue; const a = h1(i, s) * TAU, r = 0.2 + h1(s, i) * 0.42, k = sin(p / 0.3 * PI), x = GX + cos(a) * GRX * r, y = GY + sin(a) * GRY * r; glow(c, x, y, 5 + e * 4, '#ffffff', k); line(c, A('#ffffff', Math.round(k * 16) / 20), 0.4, x - 4 * k, y, x + 4 * k, y); line(c, A('#ffffff', Math.round(k * 16) / 20), 0.4, x, y - 4 * k, x, y + 4 * k); }
     al(c, 0.8 + 0.2 * sin(t * 0.5), () => put(c, strahl(), 112, V.y));
-    // Licht läuft vom hinteren Rand des Rings nach vorn
-    if (e > 0.02) { const m = ringB(), q = Math.min(1, (g.hoT != null && t - g.hoT < 4 && t >= g.hoT ? t - g.hoT : takt(t)) / 1.5), h = (RY * 2 + 24) * q; c.save(); c.globalCompositeOperation = 'lighter'; c.beginPath(); c.rect(MX - RX - 12, MY - RY - 12, RX * 2 + 24, h); c.clip(); c.globalAlpha *= e; put(c, m, MX, MY); c.restore(); }
-    for (let i = 0; i < 2; i++) { const a = t * 0.35 + i * PI, x = MX + cos(a) * RX, y = MY + sin(a) * RY; glow(c, x, y, 9, '#e8c8ff', 0.5); }
-    loren(g, c, t, false);
     for (const o of g.sim.rocks) if (o.hp > 0 && ['boulder', 'stalag', 'magnet'].includes(o.kind)) put(c, schatten(o.kind), o.x, o.y);
   };
   K.OBER[ID] = (g, c, t, V) => { W.malen(g, c, t); if (K.brkMalen) K.brkMalen(g, c, t); const e = klang(g, t);
