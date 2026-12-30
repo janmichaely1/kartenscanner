@@ -9,14 +9,15 @@
   const N = 24, K = 18, H = 9.8, HOCH = K * H, ZI = 12, ZH = 11, DS = 16, DR = 3, D0 = 46, DH = 38; // Steine je Ring, Ringe, Höhe eines Rings, Zinnen und ihre Höhe, Dach: Felder je Ring, Ringe, Halbmesser, Höhe
   const AD = 5, KD = 6; // Dicke der äußeren Schale und des Kerns
   const radius = z => { let r = 54 - 5 * cl((z - 30) / 125); if (z < 30) r += 10 * Math.pow(1 - Math.max(0, z) / 30, 1.7); if (z > HOCH - 21) r += 6 * cl((z - HOCH + 21) / 9); return r; };
-  const HA = 6.5, HK = 36, HZ = 6, HD = 3; // KP: Schale, Kern, Zinne, Dachfeld. 1 KP = 1 % der mittleren max. KP aller Kämpfer
+  const HA = 8, HK = 54, HZ = 6, HD = 3; // KP: Schale, Kern, Zinne, Dachfeld. 1 KP = 1 % der mittleren max. KP aller Kämpfer
   const maxA = c => c < 2 ? HA * 1.8 : c === K - 1 ? HA * 0.8 : HA, maxK = c => c < 2 ? HK * 1.7 : HK;
   const winkel = (c, s) => (s + 0.5 + (c % 2) * 0.5) / N * TAU, stein = (a, z) => { const c = cl(Math.floor(z / H), 0, K - 1), s = Math.floor((((a / TAU * N - (c % 2) * 0.5) % N) + N) % N) % N; return c * N + s; };
   const unten = (c, s) => c % 2 ? [s, (s + 1) % N] : [(s + N - 1) % N, s]; // die beiden Steine darunter (halber Versatz)
   const COS = [], SIN = []; for (let c = 0; c < 2; c++) for (let s = 0; s < N; s++) { COS.push(cos(winkel(c, s))); SIN.push(sin(winkel(c, s))); }
   const TRAG = 3.5, WANK = 1.7, G = 150, SACK = 104, FLUCHT = 0.35; // so viel mehr Druck als am heilen Turm hält das Mauerwerk aus; Sekunden, die er wankt; Schwerkraft; so schnell sackt er zusammen; so lange nach dem Bruch weichen Pokémon aus
-  const RAUS = 9; // je so viel Wucht (in % der mittleren KP) bricht ein Stein mehr sofort heraus
-  const FREI = { mal: 3, trag: 1.7, alt: 0.5 }; // Free for all: ein einzelner Kampf. Der Turm ist schon rissig, nimmt mehr Schaden und trägt weniger, damit er auch dort einstürzen kann
+  const RAUS = 11; // je so viel Wucht (in % der mittleren KP) bricht ein Stein mehr sofort heraus
+  const MACHT = { ab: 16, voll: 32, mal: 2.2 }, macht = u => 1 + (MACHT.mal - 1) * cl((u - MACHT.ab) / (MACHT.voll - MACHT.ab)); // besonders starke Treffer (Wucht über ab, das ist etwa jeder sechste) schlagen deutlich mehr heraus, ab voll mal so viel
+  const FREI = { mal: 3.6, trag: 1.7, alt: 0.5 }; // Free for all: ein einzelner Kampf. Der Turm ist schon rissig, nimmt mehr Schaden und trägt weniger, damit er auch dort einstürzen kann
   const ART = { fighting: 1.3, metal: 1.2, dragon: 1.1, normal: 1, psychic: 1, ice: 0.95, water: 0.9, dark: 0.9, fire: 0.8, electric: 0.85, grass: 0.8, fairy: 0.8 }; // wie gut ein Typ Mauerwerk zusetzt
   const wuerfel = q => () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const Z36 = '0123456789abcdefghijklmnopqrstuvwxyz';
@@ -77,13 +78,15 @@
 
     // ---- Treffer ---- a Richtung (vom Turm aus), z Höhe, u Wucht in % der mittleren KP
     // Jeder spürbare Treffer schlägt sofort Steine heraus, genau an der Einschlagstelle. Was von der Wucht übrig ist, lockert die Steine ringsum
-    treffer(a, z, u, src) {
+    // stark: eine besonders mächtige Attacke, auch die Brocken aus dem Kern sind dann groß
+    treffer(a, z, u, src, stark) {
       const S = this.S, rnd = S.rnd, t = S.t, los = []; if (!this.steht) return los; [a, z] = this.stelle(a, z); this.hitA = a; const rho = Math.min(28, 6 + 2 * Math.sqrt(u)), R = radius(z), L = []; let W = 0, frei = u < 2 ? 0 : 1 + Math.floor(u / RAUS); this.wackel = t; this.wucht = u;
       const nb = i => { const c = Math.floor(i / N), s = i % N; let n = 0; if (!(this.A[c * N + (s + 1) % N] > 0)) n++; if (!(this.A[c * N + (s + N - 1) % N] > 0)) n++; if (c < K - 1 && !(this.A[i + N] > 0)) n++; if (c && !(this.A[i - N] > 0)) n++; return n; };
       for (let c = Math.max(0, Math.floor((z - rho) / H)); c < K && c * H < z + rho; c++) for (let s = 0; s < N; s++) { let d = winkel(c, s) - a; d -= Math.round(d / TAU) * TAU; const e = hyp(d * R, (c + 0.5) * H - z); if (e < rho) { const w = Math.pow(1 - e / rho, 1.4); L.push([c * N + s, w, e]); W += w; } }
       L.sort((p, q) => p[2] - q[2]); for (const [i, w] of L) { const c = Math.floor(i / N); let d = u * w / W * (1 + 0.3 * nb(i)) * (0.65 + rnd() * 0.7); // am Rand eines Lochs sitzt ein Stein schon lockerer
         if (this.A[i] > 0) { if (frei > 0 && c) { frei--; this.A[i] = 0; } else this.A[i] -= d; this.log.push(i); if (this.A[i] > 0) continue; d = -this.A[i]; this.A[i] = 0; los.push({ k: 'a', i, src }); }
         if (this.B[i] > 0) { this.B[i] -= d * 0.85; this.log.push(i); if (this.B[i] <= 0) { this.B[i] = 0; los.push({ k: 'b', i, src }); } } }
+      for (let j = 0, n = Math.min(frei, stark ? 4 : 1); j < L.length && n > 0; j++) { const i = L[j][0]; if (this.B[i] > 0 && !(this.A[i] > 0)) { n--; los.push({ k: 'b', i, src, br: stark ? 3 : 1.8 }); } } // ist die Schale dort schon weg, brechen Brocken aus dem Füllmauerwerk
       if (z > HOCH - 8) for (let i = 0; i < ZI; i++) { let d = (i + 0.5) / ZI * TAU - a; d -= Math.round(d / TAU) * TAU; if (this.Z[i] > 0 && Math.abs(d) < 0.55) { this.Z[i] -= u * (0.7 - Math.abs(d)); this.log.push(-1 - i); if (this.Z[i] <= 0) { this.Z[i] = 0; los.push({ k: 'z', i, src }); } } }
       const los2 = (k, i, d) => { if (!this.warte.some(w => w.k === k && w.i === i)) this.warte.push({ k, i, at: t + d, src }); }; // die Erschütterung läuft durch den Turm: Ziegel und lockere Steine weiter oben folgen einen Moment später
       if (rnd() < u / 60 || z > HOCH - 8) { const V = [...this.D.keys()].filter(i => this.D[i] > 0); if (V.length) los2('d', V[Math.floor(rnd() * V.length)], 0.12 + rnd() * 0.2); }
@@ -98,7 +101,7 @@
     // ein Stein löst sich: fliegt nach außen, fällt, prallt ab und rollt
     stein(l, u = 8, wucht = false) {
       const rnd = this.S.rnd, d = l.k === 'd', z = l.k === 'z', c = Math.floor(l.i / N), a = d ? (l.i % DS + 0.5) / DS * TAU : z ? (l.i + 0.5) / ZI * TAU : winkel(c, l.i % N), ring = Math.floor(l.i / DS), h = d ? HOCH + 4 + ring * DH / DR : z ? HOCH + ZH / 2 : (c + 0.5) * H, R = d ? D0 * (1 - (ring + 0.5) / DR) + 4 : radius(h) + (l.k === 'b' ? -6 : 1), v = wucht ? 22 + rnd() * 22 + Math.min(34, u * 1.1) : 8 + rnd() * 12, q = (rnd() - 0.5) * (wucht ? 34 : 14);
-      const n = l.k === 'd' ? 3 : 1; for (let j = 0; j < n; j++) { const b = a + (n > 1 ? (j - 1) * 0.16 : 0), e = j ? 0.7 + rnd() * 0.6 : 1; this.steine.push({ x: CX + cos(b) * R, y: CY + sin(b) * R * SY, z: h, vx: (cos(b) * v - sin(b) * q) * e, vy: (sin(b) * v + cos(b) * q) * SY * e, vz: wucht ? 10 + rnd() * 30 : rnd() * 8, r: d ? 2.4 : z ? 5.4 : l.k === 'b' ? 3.4 + rnd() * 1.2 : 4.2 + rnd() * 1.2, k: d ? 2 : z ? 1 : l.k === 'b' ? 3 : 0, w: rnd() * TAU, i: Math.floor(rnd() * 100), src: l.src || null, t0: this.S.t }); }
+      const n = l.k === 'd' ? 3 : 1; for (let j = 0; j < n; j++) { const b = a + (n > 1 ? (j - 1) * 0.16 : 0), e = j ? 0.7 + rnd() * 0.6 : 1; this.steine.push({ x: CX + cos(b) * R, y: CY + sin(b) * R * SY, z: h, vx: (cos(b) * v - sin(b) * q) * e, vy: (sin(b) * v + cos(b) * q) * SY * e, vz: wucht ? 10 + rnd() * 30 : rnd() * 8, r: d ? 2.4 : z ? 5.4 : l.br ? l.br + rnd() * 0.8 : l.k === 'b' ? 3.4 + rnd() * 1.2 : 4.2 + rnd() * 1.2, k: d ? 2 : z ? 1 : l.k === 'b' ? 3 : 0, w: rnd() * TAU, i: Math.floor(rnd() * 100), src: l.src || null, t0: this.S.t }); }
     }
     weg(l) { if (l.k === 'a') this.A[l.i] = 0; else if (l.k === 'b') this.B[l.i] = 0; else if (l.k === 'z') { this.Z[l.i] = 0; this.log.push(-1 - l.i); return; } else { this.D[l.i] = 0; this.log.push(-101 - l.i); return; } this.log.push(l.i); }
 
@@ -139,7 +142,7 @@
       }
       this.steine = this.steine.filter(s => !s.aus);
     }
-    ruhen(s) { this.liegt.push({ x: s.x, y: s.y, r: s.r, k: s.k, i: s.i, w: s.w }); if (this.liegt.length > 70) this.liegt.shift(); }
+    ruhen(s) { if (s.r < 2.7 && s.k === 3 && this.liegt.length > 40) return; this.liegt.push({ x: s.x, y: s.y, r: s.r, k: s.k, i: s.i, w: s.w }); if (this.liegt.length > 70) this.liegt.shift(); }
 
     // ---- Einsturz ----
     kippen(s) {
@@ -188,7 +191,7 @@
     schaden(d, a, k) {
       if (!this.steht || (this.fall && this.fall.st !== 'wankt')) return; const S = this.S, t = S.t; if (!this.ref) { const L = S.slots.filter(Boolean); this.ref = L.reduce((s, f) => s + f.maxHp, 0) / Math.max(1, L.length) || 100; }
       let p = S.hitP && S.hitP.t === t ? S.hitP : a, w, z; if (p && p.z != null && p.t === t) { w = p.a; z = p.z + (S.rnd() - 0.5) * 6; } else { const b = p && hyp(p.x - CX, p.y - RY) > 20 ? p : a && hyp(a.x - CX, a.y - RY) > 20 ? a : null; w = b ? Math.atan2((b.y - RY) / 0.75, b.x - CX) + (S.rnd() - 0.5) * 0.16 : S.rnd() * TAU; z = k === 'electric' && S.rnd() < 0.4 ? HOCH * (0.7 + S.rnd() * 0.3) : 11 + S.rnd() * 16; } // Flächen und Nahkämpfer treffen die Mauer dort, wo sie ihr am nächsten sind
-      const u = Math.min(80, d / this.ref * 100 * (ART[k] || 1) * (S.teams ? 1 : FREI.mal)); z = cl(z, 2, HOCH + 6); const los = this.treffer(w, z, u, a), R = radius(Math.min(z, HOCH)); this.ab = (this.ab || 0) + u; this.E.ev('turmtreffer', { x: CX + cos(w) * R, y: CY + sin(w) * R * SY, z, u, n: los.length, k, a: w });
+      const v = d / this.ref * 100 * (ART[k] || 1), u = Math.min(110, v * macht(v) * (S.teams ? 1 : FREI.mal)); z = cl(z, 2, HOCH + 6); const los = this.treffer(w, z, u, a, v > (MACHT.ab + MACHT.voll) / 2), R = radius(Math.min(z, HOCH)); this.ab = (this.ab || 0) + u; this.E.ev('turmtreffer', { x: CX + cos(w) * R, y: CY + sin(w) * R * SY, z, u, n: los.length, k, a: w });
     }
     // Weggeschleudert und gegen den Turm gekracht: auch das lockert Steine
     prall(f) { if (!this.steht || hyp(f.x - CX, (f.y - RY) / 0.75) > RK + 11) return; this.S.hitP = { x: f.x, y: f.y, t: this.S.t, a: Math.atan2((f.y - RY) / 0.75, f.x - CX), z: 8 }; this.schaden(this.ref ? this.ref * 0.08 : 0, f, null); this.S.hitP = null; }
@@ -206,6 +209,6 @@
   }
   const ufernah = (x, y) => { let b = UFER[0], bd = 1e9; for (const p of UFER) { const d = hyp(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = p; } } return [bd, b]; };
 
-  const api = { Turm, CX, CY, SY, SZ, RK, RY, N, K, H, HOCH, ZI, ZH, DS, DR, D0, DH, AD, KD, radius, winkel, stein, unten, maxA, maxK, HZ, HD, SEE, imSee, ufer, UFER, WANK, G, SACK, landung, sturz, feld, wuerfel, FREI };
+  const api = { Turm, CX, CY, SY, SZ, RK, RY, N, K, H, HOCH, ZI, ZH, DS, DR, D0, DH, AD, KD, radius, winkel, stein, unten, maxA, maxK, HZ, HD, SEE, imSee, ufer, UFER, WANK, G, SACK, landung, sturz, feld, wuerfel, FREI, MACHT, macht };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Turm = api;
 })(typeof self !== 'undefined' ? self : this);
