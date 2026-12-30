@@ -527,10 +527,6 @@
   // „max. KP“, wenn der Anteil von den vollen KP zählt, „5 s lang: …“ für Boni auf Zeit. Was ein Effektwort bedeutet, erklärt effekte.js beim Antippen und steht hier nicht noch einmal.
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
   const num = x => String(x).replace('.', ',');
-  function typLine(d, out) {
-    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1) && !(d.k === 'fire' && d.burnAlways)) out.push((d.k === 'normal' || d.k === 'fighting' || d.k === 'metal' ? '' : d.typeP === 1 && !TYPE_ALWAYS[d.k] ? 'Immer: ' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' Chance je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
-    return out;
-  }
   function describe(d) {
     if (!d) return [];
     if (d.neu) return typLine(d, NEU.lang(d, pct, num));
@@ -672,6 +668,11 @@
     if (d.cleanse) out.push('Befreit bis zu ' + d.cleanse + ' eigene Pokémon (auch dich) von allen Zuständen');
     if (d.trapCdBack) out.push('Beim Auslösen: −' + num(d.trapCdBack) + ' s Abklingzeit');
     typLine(d, out);
+    return out;
+  }
+  // Zeile zum Typ-Effekt am Ende der Beschreibung
+  function typLine(d, out) {
+    if (TYPE_FX[d.k] && !(d.k === 'fighting' && !(d.knock > 0)) && d.arch !== 'blaze' && d.typeP !== 0 && !(d.k === 'electric' && d.para === 1) && !(d.k === 'fire' && d.burnAlways)) out.push((d.k === 'normal' || d.k === 'fighting' || d.k === 'metal' ? '' : d.typeP === 1 && !TYPE_ALWAYS[d.k] ? 'Immer: ' : typeChance(d.k, d.typeP) === 1 ? (d.arch === 'rings' ? 'Anlegen und Platzen: ' : 'Jeder Treffer ') : pct(typeChance(d.k, d.typeP)) + ' Chance je Treffer: ') + TYPE_FX[d.k]), d.tm && d.typeP !== 1 && (out[out.length - 1] += ' (nur Pokémon vom selben Typ)');
     return out;
   }
   // Kurzfassung für TMs: wen sie trifft, wie viel Schaden, höchstens 3 Effekte (das Besondere zuerst). Alles Weitere steht in describe
