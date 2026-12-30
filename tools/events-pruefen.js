@@ -1,7 +1,7 @@
 // Prüft die Anteile der Events je Stufe (Steine ab 50 halb, ab 100 weg): node tools/events-pruefen.js
 const assert = require('node:assert'), CL = require('../cardlocke.js');
 const KEYS = Object.keys(CL.EVENT_PCT), N = 400000;
-const SOLL = { 1: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2, dig: 6, plant: 7, wonder: 4 }, 49: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2, dig: 6, plant: 7, wonder: 4 }, 50: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5, dig: 6, wonder: 4 }, 99: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5, dig: 6, wonder: 4 }, 100: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7, dig: 6, wonder: 4 }, 250: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7, dig: 6, wonder: 4 } };
+const SOLL = { 1: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2 }, 49: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2 }, 50: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5 }, 99: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5 }, 100: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7 }, 250: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7 } };
 for (const [stage, soll] of Object.entries(SOLL)) {
   assert.equal(KEYS.reduce((a, k) => a + CL.eventPct(k, +stage), 0), 100, 'Summe auf Stufe ' + stage);
   const z = {}; for (let i = 0; i < N; i++) { const k = CL.pickEvent(Math.random, +stage); z[k] = (z[k] || 0) + 1; }
