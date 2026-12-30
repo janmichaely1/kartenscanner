@@ -28,8 +28,18 @@
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
-  const BIG = { x: -27, y: -30, w: 270, h: 360 }, MAX = { x: -51, y: -26, w: 318, h: 424 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }, KRATER = { x: -42, y: -46, w: 300, h: 400 }; // HOF: Burghof, am weitesten herausgezoomt. MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
+  const BIG = { x: -27, y: -30, w: 270, h: 360 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }, KRATER = { x: -42, y: -46, w: 300, h: 400 }; // HOF: Burghof, am weitesten herausgezoomt.
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
+  // Stufenpyramide: Maße im Bild. E = Ebenen mit begehbarer Fläche (x0 … y1) auf einem Sockel: D = Breite der schrägen Seiten, H = Höhe im Bild, h = sichtbare Vorderseite (Höhe und Schräge). KOPF = Steinköpfe vor der Pyramide.
+  // Die Seiten und die Vorderseite sind Mauer, hinten verdeckt die Pyramide den Boden. Seitentreppen laufen im Bild schräg: sk = um so viel liegt ihr Fuß tiefer
+  const PYR = { E: [{ x0: 20, y0: 122, x1: 196, y1: 258, z: 1, D: 18, H: 42, h: 56 }, { x0: 68, y0: 154, x1: 148, y1: 202, z: 2, D: 9, H: 24, h: 31 }], KOPF: [[62, 326], [154, 326]] };
+  const pyrZone = (x, y) => { const c = pyrZelle(x, y); if (c.w) { const q = pyrZelle(...c.raus); if (q.w) c.raus = q.raus; } return c; }; // raus = nächster feste Boden, falls jemand in der Mauer landet
+  const pyrZelle = (x, y) => {
+    for (let i = PYR.E.length - 1; i >= 0; i--) { const l = PYR.E[i], a = x < l.x0 ? l.x0 - x : x > l.x1 ? x - l.x1 : 0; if (a > l.D || y < l.y0 + (2 * l.H - l.h) * a / l.D || y > l.y1 + l.h) continue; if (!a && y <= l.y1) return { z: l.z }; return { w: true, z: l.z - 1, l, raus: a && y < l.y1 + 4 ? [x < l.x0 ? l.x0 - l.D - 2 : l.x1 + l.D + 2, y] : [x, l.y1 + l.h + 2] }; }
+    for (const s of ARENAS.pyramid.stairs) if (s.sk && x > s.x0 && x < s.x1 && y > s.y1 && y <= s.y1 + s.sk) return { w: true, z: 0, raus: [x, s.y1 + s.sk + 2] }; // Wange unter der Seitentreppe
+    for (const [a, b] of PYR.KOPF) if (Math.abs(x - a) < 13 && y > b - 14 && y < b + 3) return { w: true, z: 0, raus: [x, b + 5] };
+    return { z: 0 };
+  };
   // Windrose: Ringmauer aus vier Bögen, dazwischen oben, rechts, unten und links je ein Durchgang. hp 0 und stop = unzerstörbar, hält Geschosse und Strahlen auf. a = Winkel, end = Pfosten am Durchgang
   const RING = Array.from({ length: 40 }, (_, i) => { const a = (Math.floor(i / 10) * 90 + 18 + (i % 10) * 6) * Math.PI / 180; return o(108 + Math.cos(a) * 78, 236 + Math.sin(a) * 72, 7, 'ring', 0, { stop: true, fix: true, a, end: i % 10 === 0 || i % 10 === 9 }); });
   // Kanto-Garten: Gelände als Karte in Bildkoordinaten, je 2 px ein Feld. LOCH = See und Bach samt Felswand unter dem Nordufer (Ebene 0), HOCH = Felsplateaus (Ebene 2), alles andere Ebene 1.
@@ -116,15 +126,15 @@
       crumb: [{ x: 88, y: 158, r: 12, door: true }, { x: 128, y: 246, r: 12, door: true }], sw: { x: 108, y: 206, act: 'arrows' },
       ev: ['arrows'], wx: { p: 0.1, k: ['dark'] }, tags: 'Stachelfallen, Falltüren, Schalter, Spiegel',
       feat: ['Wer auf den Schalter tritt, löst Pfeilfallen aus und fährt die Stacheln kurz ein.', 'Falltüren klappen unter Gewicht auf.', 'Pulverfässer explodieren. Feuer zündet sie sofort.', 'Spiegel werfen Angriffe zurück.', 'In Truhen und hinter der Zellentür liegen Schätze.'] },
-    // Neu: drei Ebenen. Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
-    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: MAX, feet: { p: [[-14, 66], [230, 66], [240, 88], [240, 332], [226, 354], [-10, 354], [-24, 332], [-24, 88]] },
-      levels: [{ x0: 28, y0: 140, x1: 188, y1: 262, z: 1, h: 16 }, { x0: 70, y0: 172, x1: 146, y1: 218, z: 2, h: 14 }],
-      stairs: [{ x0: 90, y0: 262, x1: 126, y1: 288, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 118, x1: 126, y1: 140, d: 'n', lo: 0, hi: 1 }, { x0: 6, y0: 190, x1: 28, y1: 220, d: 'w', lo: 0, hi: 1 }, { x0: 188, y0: 190, x1: 210, y1: 220, d: 'e', lo: 0, hi: 1 },
-        { x0: 95, y0: 218, x1: 121, y1: 242, d: 's', lo: 1, hi: 2 }, { x0: 95, y0: 154, x1: 121, y1: 172, d: 'n', lo: 1, hi: 2 }],
-      haz: [{ k: 'shallow', x: -4, y: 286, rx: 17, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 220, y: 150, rx: 17, ry: 11, dps: 0, slow: true }],
-      grass: [{ x: 58, y: 320, rx: 26, ry: 13 }, { x: 162, y: 100, rx: 26, ry: 12 }],
-      obst: [o(108, 194, 8, 'wmachine', 0), o(42, 154, 6, 'pillar', 120, { topple: true }), o(174, 154, 6, 'pillar', 120, { topple: true }), o(42, 250, 6, 'pillar', 120, { topple: true }), o(174, 250, 6, 'pillar', 120, { topple: true }), o(210, 250, 6, 'toxic', 80), o(2, 150, 6, 'toxic', 80), o(150, 322, 5, 'vine', 70), o(62, 98, 5, 'vine', 70), o(212, 316, 6, 'boomcr', 80, { boom: 'electric' }), o(2, 104, 6, 'boomcr', 80, { boom: 'electric' })],
-      ports: [{ a: [-8, 244], b: [226, 196], c: 'leaf' }], sw: { x: 108, y: 250, act: 'totem' },
+    // Drei Ebenen als echte Pyramide (Maße: PYR). Hoch und hinunter nur über Treppen; wer über die Kante gestoßen wird, landet eine Ebene tiefer
+    pyramid: { n: 'Stufenpyramide', em: '🛕', fall: false, view: { x: -57, y: -34, w: 330, h: 440 }, feet: { p: [[-26, 66], [242, 66], [252, 88], [252, 354], [238, 376], [-22, 376], [-36, 354], [-36, 88]] },
+      levels: PYR.E, pyr: PYR, zone: pyrZone,
+      stairs: [{ x0: 90, y0: 258, x1: 126, y1: 322, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 98, x1: 126, y1: 122, d: 'n', lo: 0, hi: 1 }, { x0: -12, y0: 172, x1: 20, y1: 200, d: 'w', lo: 0, hi: 1, sk: 42 }, { x0: 196, y0: 172, x1: 228, y1: 200, d: 'e', lo: 0, hi: 1, sk: 42 },
+        { x0: 94, y0: 202, x1: 122, y1: 238, d: 's', lo: 1, hi: 2 }, { x0: 94, y0: 138, x1: 122, y1: 154, d: 'n', lo: 1, hi: 2 }],
+      haz: [{ k: 'shallow', x: -19, y: 304, rx: 17, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 235, y: 142, rx: 17, ry: 11, dps: 0, slow: true }],
+      grass: [{ x: 50, y: 350, rx: 26, ry: 13 }, { x: 168, y: 90, rx: 26, ry: 12 }],
+      obst: [o(108, 179, 8, 'wmachine', 0), o(34, 138, 6, 'pillar', 120, { topple: true }), o(182, 138, 6, 'pillar', 120, { topple: true }), o(34, 246, 6, 'pillar', 120, { topple: true }), o(182, 246, 6, 'pillar', 120, { topple: true }), o(236, 288, 6, 'toxic', 80), o(-18, 136, 6, 'toxic', 80), o(188, 352, 5, 'vine', 70), o(56, 90, 5, 'vine', 70), o(222, 338, 6, 'boomcr', 80, { boom: 'electric' }), o(4, 96, 6, 'boomcr', 80, { boom: 'electric' })],
+      ports: [{ a: [-20, 268], b: [238, 190], c: 'leaf' }], sw: { x: 108, y: 248, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
       feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] },
     // Leuchtpilzwald (v309): war die erste gemalte Arena (arena-hd.js)
@@ -364,7 +374,7 @@
   // ---- Ebenen: wohin gehört ein Punkt? ----
   // Ergebnis: {w: true} = Mauer · {s: Treppe} · {z: Ebene}
   function cellAt(A, x, y) {
-    for (const s of A.stairs || []) if (x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) return { s, z: s.lo + 0.5 };
+    for (const s of A.stairs || []) if (x >= s.x0 && x <= s.x1) { const v = s.sk ? y - s.sk * (s.d === 'w' ? s.x1 - x : x - s.x0) / (s.x1 - s.x0) : y; if (v >= s.y0 && v <= s.y1) return { s, z: s.lo + 0.5 }; }
     if (A.zone) return A.zone(x, y);
     if (A.pit) { const p = A.pit; return x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1 ? y < p.y0 + p.h ? { w: true, z: 0, l: { y1: p.y0, h: p.h } } : { z: 0 } : { z: 1 }; }
     for (let i = (A.levels || []).length - 1; i >= 0; i--) { const l = A.levels[i]; if (x >= l.x0 && x <= l.x1 && y >= l.y0) { if (y <= l.y1) return { z: l.z }; if (y <= l.y1 + l.h) return { w: true, z: l.z - 1, l }; } }
@@ -834,7 +844,7 @@
         this.later(t + 1, () => { this.ev('arrowfly', { y, dir }); for (const g of S.alive()) if (Math.abs(g.y - y) < 9 && (!a || this.foe(a, g))) { this.hurt(g, 0.07, 'arrow', a); S.knock(g, dir, 0, 8, null); } }); }
     }
     totem(a) { const S = this.sim, t = S.t, foes = S.foesOf(a).sort((f, g) => ell(f.x, f.y, a.x, a.y) - ell(g.x, g.y, a.x, a.y)).slice(0, 3); this.ev('totem', { x: a.x, y: a.y });
-      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const sx = f.x < 108 ? 63 : 153; this.ev('zap', { x0: sx, y0: 128, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
+      foes.forEach((f, i) => this.later(t + 0.5 + i * 0.25, () => { if (!f.alive) return; const [sx, sy] = PYR.KOPF[f.x < 108 ? 0 : 1]; this.ev('zap', { x0: sx, y0: sy - 16, x: f.x, y: f.y - 12, c: 'totem' }); this.hurt(f, 0.06, 'shock', a); })); }
 
     // ---- je Rechenschritt ----
     step(dt) {
@@ -929,7 +939,7 @@
         else for (const p of this.pads) if (t - p.t0 > PAD_CD && !(f.padT > t) && t - f.enterT > 1 && ell(f.x, f.y, p.x, p.y) < p.r) { // Eisenkugel und Elite sind zu schwer, Schwebende und Springende berühren ihn nicht
           if (f.elite || f.item === 'heavy') { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
         if (A.strom || A.see) { f.z = 0; if (!f.slip && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t) && !f.hop && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.flyUntil > t) && cellAt(A, f.x, f.y).w) { const [x, y] = this.ufer(f.x, f.y); if (Math.hypot(x - f.x, y - f.y) < 5) { f.x = x; f.y = y; } else if (A.see) this.nass(f, null); else f.slip = { x0: f.x, y0: f.y, x, y, t0: t }; } } // nach einem Sprung über dem Strom: ans nächste Ufer. Hinein fällt nur, wer gestoßen wird
-        else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
+        else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { if (c.raus) [f.x, f.y] = c.raus; else f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
     }
     take(f, k) { const t = this.sim.t; if (BERRY_COL[k] && f.team === 'p') this.sim.beerenN = (this.sim.beerenN || 0) + 1; /* Aufträge */ if (FUND_COL[k]) { (this.sim.funde = this.sim.funde || []).push({ k, von: f.cid }); this.ev('pick', { x: f.x, y: f.y, k }); return; } if (BERRY_COL[k] && this.full(f, k)) { (f.snack = f.snack || []).push(k); this.sim.eat(f, k); return; } this.ev('pick', { x: f.x, y: f.y, k }); if (BERRY_COL[k]) { f[f.berry ? 'berry2' : 'berry'] = k; this.sim.nibble(f); } else if (k === 'heal') this.sim.heal(f, Math.round(f.maxHp * 0.12)); else if (k === 'haste') f.st.haste = Math.max(f.st.haste || 0, t + 4); else if (k === 'shield') f.st.shield = Math.max(f.st.shield || 0, t + 6); else f.st.rally = { until: t + 6, mul: 1.2 }; }
@@ -1053,7 +1063,7 @@
       if (this.fin && this.fin.k === 'bruno') return this.ringSeil(f, ox, oy);
       const A = this.A, t = this.sim.t; if (A.strom) return this.kante(f, ox, oy); if (A.see) { if (!cellAt(A, f.x, f.y).w) return; if (f.kb && !f.kb.fling && !cellAt(A, ox, oy).w && Math.hypot(f.kb.vx, f.kb.vy) < 90) { f.x = ox; f.y = oy; } else this.nass(f, f.kb && f.kb.src); return; } /* leichte Stöße enden am Ufer */ if (!A.levels || canStep(A, ox, oy, f.x, f.y)) return;
       const a = cellAt(A, ox, oy), b = cellAt(A, f.x, f.y), za = Math.ceil(a.z), zb = Math.floor(b.z);
-      if (zb < za && !a.w) { if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
+      if (zb < za && !a.w) { if (b.raus) [f.x, f.y] = b.raus; else if (b.w) f.y = b.l.y1 + b.l.h + 3; const src = f.kb && f.kb.src; f.kb = null; f.z = zb; f.dropT = t; this.ev('drop', { x: f.x, y: f.y, y0: oy }); this.stun(f, 0.35); this.hurt(f, 0.06, 'fallen', src); }
       else { f.x = ox; f.y = oy; f.kb = null; }
     }
     // ---- Kampf ----

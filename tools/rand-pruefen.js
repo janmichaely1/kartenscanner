@@ -1,12 +1,12 @@
 // Prüft, dass die Fortsetzung der Arena am Bildschirmrand (#clBack) beim Wackeln mitgeht.  Aufruf: node tools/rand-pruefen.js [Bildordner]
-// Braucht Playwright und das Netz (echte Kartenwerte von TCGdex). ALLE=1 prüft jede Arena statt einer Auswahl
+// Braucht Playwright und das Netz (echte Kartenwerte von TCGdex). ALLE=1 prüft jede Arena statt einer Auswahl, NUR=pyramid,riff nur diese
 const assert = require('node:assert'), CL = require('../cardlocke.js'), AR = require('../arenas.js'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const M = id => ({ id, level: 5, moves: [null], kos: 0 }), S = 'sv03.5-', TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { s.writeHead(e ? 404 : 200, { 'Content-Type': TYP[path.extname(f)] || 'application/octet-stream' }); s.end(f.endsWith(path.sep + 'app.js') && b ? String(b).replace("const API = '", "window.__t={get db(){return db},auf:s=>{cur=s;openCardlocke()}};\nconst API = '") : b); }); });
 (async () => {
   const { chromium } = require('playwright'), bild = process.argv[2]; await new Promise(r => srv.listen(0, r)); if (bild) fs.mkdirSync(bild, { recursive: true });
   const b = await chromium.launch(), err = [];
-  for (const [form, viewport, ids] of [['hoch', { width: 390, height: 844 }, process.env.ALLE ? Object.keys(AR.ARENAS) : ['classic', 'forest', 'bridge', 'riff', 'rocket', 'turm']], ['quer', { width: 844, height: 390 }, ['forest', 'bridge']]]) {
+  for (const [form, viewport, ids] of [['hoch', { width: 390, height: 844 }, process.env.NUR ? process.env.NUR.split(',') : process.env.ALLE ? Object.keys(AR.ARENAS) : ['classic', 'forest', 'bridge', 'riff', 'rocket', 'turm']], ['quer', { width: 844, height: 390 }, process.env.NUR ? process.env.NUR.split(',') : ['forest', 'bridge']]]) {
     const c = await b.newContext({ serviceWorkers: 'block', viewport, deviceScaleFactor: 2 }), g = await c.newPage(); g.setDefaultTimeout(90000); g.on('pageerror', e => err.push(e.message));
     await c.route(u => !/localhost|tcgdex/.test(u.hostname), r => r.abort()); await g.goto('http://localhost:' + srv.address().port + '/'); await g.waitForFunction(() => window.__t);
     for (const id of ids) {
