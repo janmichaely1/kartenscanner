@@ -508,6 +508,8 @@
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
   const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt und friert oft kurz ein', grass: 'heilt dich um 10 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
     dark: 'vergiftet', metal: 'Metall-Pokémon: Stahlpanzer in den ersten 4 s im Ring', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf-Pokémon: 30 % stärkerer Rückstoß' };
+  const BOMB_T = 2.6; // Vulkan: so lange fliegen Lavabomben
+  const CLAW_GAP = 0.13; // Kratzfurie: Sekunden zwischen zwei Hieben
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
@@ -524,20 +526,38 @@
   // „max. KP“, wenn der Anteil von den vollen KP zählt, „5 s lang: …“ für Boni auf Zeit. Was ein Effektwort bedeutet, erklärt effekte.js beim Antippen und steht hier nicht noch einmal.
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
   const num = x => String(x).replace('.', ',');
+  // Schaden über Zeit (v714): wie oft eine Zone trifft und wie viel je Treffer, gerechnet wie in updateZones. Der erste Treffer kommt nach first s, danach alle tick s; die Summe gilt für Gegner, die die ganze Zeit darin stehen
+  // Blizzard (lane): Vorne läuft der Schnee durch, hinten zieht er ab, deshalb steht niemand die ganze Dauer darin
+  const hitsOf = (d, first = 0.05) => Math.floor((d.dur - (d.lane ? d.lane * 0.7 : 0) - first) / d.tick + 1e-6) + 1;
+  const sec = x => num(Math.round(x * 10) / 10), sum = x => Math.round(x * 100) + ' %';
+  function dotOf(d) {
+    const m = d.mult ?? 1, T = (n, per, dur) => ({ n, per, sum: n * per, dur: num(Math.round(dur * 100) / 100) + ' s' });
+    if (d.arch === 'rings') return T(d.ticks, m / d.ticks, d.dur);
+    if (d.arch === 'bonds') return T(Math.round(d.dur / d.tick), m, d.dur);
+    if (d.arch === 'volcano') { const z = { dur: d.dur - 0.4, tick: 0.5 }; return T(hitsOf(z, 0.4), d.lava / (z.dur / z.tick), z.dur); } // Lavasee
+    if (d.arch === 'zone' && !d.blades && !d.storm && isFinite(d.dur)) return T(hitsOf(d), d.perTick ? m : m / Math.max(1, d.dur / d.tick), d.dur);
+    return null;
+  }
+  const dotTxt = q => 'bis zu ' + sum(q.sum) + ' Schaden in ' + q.dur + ': ' + q.n + ' Treffer mit je ' + pct(q.per), dotKurz = q => 'bis ' + sum(q.sum) + ' in ' + q.dur + ': ' + q.n + ' Treffer mit je ' + pct(q.per);
+  const up1 = t => t[0].toUpperCase() + t.slice(1);
+  // mehrere Einschläge: Zeit vom ersten bis zum letzten
+  const multiT = d => { const [a, b] = [d.cnt - (d.vary || 0), d.cnt + (d.vary || 0)].map(n => sec((n - 1) * d.gap)); return (a === b ? a : a + ' bis ' + b) + ' s'; };
+  // mehrere Treffer auf dasselbe Ziel: alles zusammen
+  const allTxt = d => { const n = d.hops || d.volley || d.salvo || d.blades || (d.arch === 'boom' ? d.waves : 0), m = d.mult ?? 1; return n ? ', zusammen bis zu ' + sum(n * m) : ''; };
   function describe(d) {
     if (!d) return [];
     if (d.metronome) return ['Metronom: jedes Mal eine zufällige Attacke irgendeines Typs und jeder Stufe', ...(d.rgb ? ['RGB-Mew: 30 % kürzere Abklingzeit'] : [])];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
       melee: d.back ? 'Rast auf ein Ziel zu, trifft es im Nahkampf und fliegt sofort zurück' : d.blink ? 'Taucht hinter dem Ziel auf, dann Nahkampf' : d.dash ? 'Stürmt auf ein Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
-      proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse in ' + sec((d.volley - 1) * (d.vgap || 0.1)) + ' s auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag: trifft alle Gegner vor dir' : 'Kurzer Kegel: trifft alle Gegner vor dir',
       beam: d.rend && !d.flood ? 'Strahl: geht durch Hindernisse und trifft alle Gegner in einer Linie' : d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
-      aoe: d.hops ? d.hops + ' Hüpfer fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
-      boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
-      bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
-      multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
-      zone: d.lane ? 'Schneesturm: fegt ' + num(d.dur) + ' s lang geradeaus durch das Ziel, bis zu ' + pct(d.laneMax) + ' der Arena weit' : d.lash ? 'Zwei lange Bänder treffen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s alle Gegner in der Nähe' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen Gegner nah bei dir' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s alle Gegner nah bei dir. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel, der ' + num(d.dur || 0) + ' s lang durch die Arena wandert' : d.swarm ? d.swarm + ' Feuerwirbel, die ' + num(d.dur || 0) + ' s lang durch die Arena wandern' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      aoe: d.hops ? d.hops + ' Hüpfer in ' + sec(d.hops * d.delay) + ' s fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
+      boom: d.waves + ' Schallringe laufen in ' + sec((d.waves - 1) * d.gap + d.grow) + ' s nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
+      bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen',
+      multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in ' + multiT(d) + ', verteilt über eine Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
+      zone: d.lane ? 'Schneesturm: fegt ' + num(d.dur) + ' s lang geradeaus durch das Ziel, bis zu ' + pct(d.laneMax) + ' der Arena weit' : d.lash ? 'Zwei lange Bänder treffen ' + num(d.dur) + ' s lang alle Gegner in der Nähe' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen Gegner nah bei dir' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen und trifft alle Gegner nah bei dir. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel, der ' + num(d.dur || 0) + ' s lang durch die Arena wandert' : d.swarm ? d.swarm + ' Feuerwirbel, die ' + num(d.dur || 0) + ' s lang durch die Arena wandern' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + hitsOf(d) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel: springt auf bis zu ' + (d.cnt || 1) + ' Gegner über' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, danach endet die Verbrennung',
@@ -554,7 +574,7 @@
       rings: 'Bis zu ' + d.cnt + ' Ringe schweben zu verschiedenen Gegnern und legen sich ' + num(d.dur) + ' s um sie',
       hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist keins in der Nähe, hilft sie dir',
       taunt: 'Provoziert alle Gegner in der Nähe: Sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
+      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -566,8 +586,10 @@
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
     else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte, ' + pct(m) + ' außen');
-    else if (d.arch === 'volcano') out.push(pct(m) + ' Schaden beim Ausbruch, ' + pct(d.bomb) + ' je Lavabombe', pct(d.lava) + ' Schaden je Treffer im Lavasee');
-    else if (d.arch !== 'blaze' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.hops ? ' je Hüpfer' : d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.arch === 'mirror' ? ', wenn die Blase am Ende platzt' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.half ? ', halbiert sich mit jedem weiteren Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : ''));
+    else if (d.arch === 'volcano') out.push(pct(m) + ' Schaden beim Ausbruch, ' + pct(d.bomb) + ' je Lavabombe', 'Lavasee: ' + dotTxt(dotOf(d)));
+    else if (d.arch === 'bonds') out.push('Je Strahl: ' + dotTxt(dotOf(d)), 'Feld dazwischen: ' + dotTxt(dotOf({ ...d, mult: d.field })));
+    else if (dotOf(d)) out.push((d.swarm ? 'Je Wirbel ' : d.arch === 'rings' ? 'Je Ring ' : '') + (d.swarm || d.arch === 'rings' ? dotTxt(dotOf(d)) : up1(dotTxt(dotOf(d)))));
+    else if (d.arch !== 'blaze' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.hops ? ' je Hüpfer' : d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.arch === 'mirror' ? ', wenn die Blase am Ende platzt' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.half ? ', halbiert sich mit jedem weiteren Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe in ' + sec((d.claw[0] - 1) * CLAW_GAP) + ' bis ' + sec((d.claw[1] - 1) * CLAW_GAP) + ' s, zusammen ' + sum(d.claw[0] * m) + ' bis ' + sum(d.claw[1] * m) : '') + allTxt(d));
     if (d.arch === 'chain' && !d.half) out.push('Jeder Sprung macht 25 % weniger Schaden');
     if (d.arch === 'rings') out.push('Setzt der Gegner eine Attacke ein, macht sie nur ' + pct(d.cut) + ' Schaden und der Ring löst sich auf', 'Sonst platzt der Ring am Ende: ' + pct(d.pop) + ' Schaden');
     if (d.arch === 'magsalve') out.push('Dazu ' + pct(d.share) + ' des Schadens, der dich dabei trifft. Je mehr, desto größer die Explosionen', num(d.hold || 4) + ' s lang: Du erleidest ' + pct(d.cut) + ' weniger Schaden, keine Zustände und keinen Rückstoß');
@@ -626,7 +648,7 @@
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
     if (d.gifts) out.push(d.gifts > 1 ? 'Vergiftet ' + d.gifts + '-fach' : 'Vergiftet immer');
-    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s lang eine Giftlache: verlangsamt und vergiftet jede Sekunde' + (d.puddleN > 1 ? ' ' + d.puddleN + '-fach' : ''));
+    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s lang eine Giftlache: verlangsamt und vergiftet ' + Math.ceil(d.puddle - 0.5) + '-mal' + (d.puddleN > 1 ? ', jedes Mal ' + d.puddleN + '-fach' : ''));
     if (d.floatFor) out.push('Lässt Gegner ' + num(d.floatFor) + ' s schweben');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Absturz mit +25 % Schaden');
@@ -674,13 +696,13 @@
     const s = x => num(Math.round((x || 0) * 100) / 100) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? '2 Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
-      aoe: d.hops ? 'alle nah bei dir, ' + d.hops + ' Hüpfer' : d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Gegner',
-      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
+      aoe: d.hops ? 'alle nah bei dir, ' + d.hops + ' Hüpfer' : d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in ' + multiT(d), boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Gegner',
+      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? hitsOf(d) * d.bolts + ' Blitze ringsum in ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       rings: 'bis zu ' + d.cnt + ' Gegner, ' + s(d.dur), magsalve: 'bis zu ' + d.balls + ' Gegner', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
-    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? 'Ausbruch ' + pct(m) + ', ' + pct(d.bomb) + ' je Lavabombe' :
-      pct(m) + (d.hops ? ' je Hüpfer' : d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.half ? ', halbiert sich je Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '');
+    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? 'Ausbruch ' + pct(m) + ', ' + pct(d.bomb) + ' je Lavabombe, Lavasee ' + dotKurz(dotOf(d)) : d.arch === 'bonds' ? 'je Strahl ' + dotKurz(dotOf(d)) + ', Feld ' + dotKurz(dotOf({ ...d, mult: d.field })) : dotOf(d) ? (d.swarm ? 'je Wirbel ' : d.arch === 'rings' ? 'je Ring ' : '') + dotKurz(dotOf(d)) :
+      pct(m) + (d.hops ? ' je Hüpfer' : d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.half ? ', halbiert sich je Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '') + allTxt(d).replace('bis zu', 'bis');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP', 'du: +' + pct(d.handWalk) + ' Lauftempo');
@@ -696,7 +718,7 @@
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] + ' immer' : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : d.hops ? 'leichter Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
-    return { hit, dmg, fx: [...new Set(fx)].slice(0, n) };
+    return { hit: dotOf(d) ? hit.replace(/, [0-9,]+ s$/, '') : hit, dmg, fx: [...new Set(fx)].slice(0, n) };
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
@@ -2547,7 +2569,7 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           if (d.claw && !p.vtc) p.vtc = {}; // jeder Hieb würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
           const hitDef = d.claw && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d;
-          const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + 0.13, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
+          const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + CLAW_GAP, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: ((a.castN || 0) + nth) % 2, r: 12, t, shake: d.shake });
           const hd = this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), hitDef, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knockHit(b, ux, uy, d.knock, a, d, hd); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
@@ -2650,7 +2672,7 @@
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
-          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = 2.6 / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
+          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
           for (let i = 0; i < n; i++) { // Lavabomben fliegen weit aus dem Krater, ein Teil gezielt auf Gegner weiter weg
             const f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
             let bx, by;
