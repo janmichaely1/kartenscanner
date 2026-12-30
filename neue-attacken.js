@@ -31,7 +31,7 @@
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
     // Metall
     ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 110, len: 132, touch: 12.1, mult: 1.5, leine: 38, kette: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 6 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, boost: true, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 7 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, boost: true, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 6.5 },
     // Drache
     drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, brennP: 0.2, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
     drachenflug: { k: 'dragon', n: 'Drachenflug', arch: 'zigzag', range: 80, weit: 45, w: 14, flug: 0.75, dur: 3, tick: 0.5, perTick: true, mult: 0.15, ueber: 0.4, typeP: 0, delay: 0.4, vis: 'nFlug', shake: 0.12, cdFix: 7.2 },
