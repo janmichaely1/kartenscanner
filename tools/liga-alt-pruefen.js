@@ -2,10 +2,10 @@
 const assert = require('assert'), B = require('../battle.js'), CL = require('../cardlocke.js'), ST = require('../skilltree.js');
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless', 'Dragon', 'Fairy'], NAM = ['Vulpix', 'Squirtle', 'Oddish', 'Pikachu', 'Abra', 'Machop', 'Zubat', 'Aron', 'Pidgey', 'Bagon', 'Clefairy', 'Rattata', 'Ekans', 'Paras', 'Meowth'];
 const sets = (...ids) => CL.rank(Object.fromEntries(ids.flatMap(s => Array.from({ length: 110 }, (_, i) => ({ id: s + '-' + (i + 1), name: NAM[i % 15], en: NAM[i % 15], type: T[i % 11], hp: 60 + i, dmg: 30 + i, retreat: 1, weak: [], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false }))).map(c => [c.id, c])));
-const LIGA = [[{ type: 'Fire', n: 4 }, 0], [{ top: 'kahili', n: 5 }, 1], [{ champ: 'cynthia', n: 6 }, 2]];
-for (const [s, jahr, soll] of [['base1', 1999, [0.9, 0.8, 0.7]], ['bw7', 2012, [0.9, 0.8, 0.7]], ['bw8', 2013, [1, 0.95, 0.9]], ['xy12', 2016, [1, 0.95, 0.9]], ['sm1', 2017, [1, 1, 1]], ['sv08', 2024, [1, 1, 1]], ['neu9', new Date().getFullYear(), [1, 1, 1]]]) {
+const LIGA = [{ type: 'Fire', n: 4 }, { top: 'kahili', n: 5 }, { champ: 'cynthia', n: 6 }];
+for (const [s, jahr, soll] of [['base1', 1999, 0.8], ['bw7', 2012, 0.8], ['bw8', 2013, 0.95], ['xy12', 2016, 0.95], ['sm1', 2017, 1], ['sv08', 2024, 1], ['neu9', new Date().getFullYear(), 1]]) {
   const R = sets(s); assert.equal(CL.setJahr(R), jahr, s);
-  for (const [g, i] of LIGA) { const r = { ...CL.newRun('nuzlocke'), stage: 200, champs: [] }; r.gym = { ...g, pick: [] }; const L = CL.gymTeam(r, R, ST.rng(3)); assert(L.length && L.every(e => (e.hpMul || 1) === soll[i] && (e.dmgMul || 1) === soll[i]), s + ' ' + JSON.stringify(g)); }
+  for (const g of LIGA) { const r = { ...CL.newRun('nuzlocke'), stage: 200, champs: [] }; r.gym = { ...g, pick: [] }; const L = CL.gymTeam(r, R, ST.rng(3)); assert(L.length && L.every(e => !e.hpMul && (e.dmgMul || 1) === soll), s + ' ' + JSON.stringify(g)); }
   const r = { ...CL.newRun('nuzlocke'), stage: 60 }; assert(CL.enemies(r, R, ST.rng(3)).every(e => !e.hpMul && !e.dmgMul), 'normale Gegner bleiben gleich');
 }
 assert.equal(CL.setJahr([]), new Date().getFullYear());

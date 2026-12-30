@@ -764,15 +764,15 @@
       const item = pickItem(L, rnd); da.add(item); return { ...e, item };
     });
   }
-  // Ältere Sets (Jan, 30.12.2026): Dort gewinnt man gegen die Liga viel seltener. Darum haben ihre Pokémon weniger KP und Schaden, je nach Jahr der Sets. Steht absichtlich nicht im Spiel
-  // Jahr = mittleres Erscheinungsjahr der stärksten 30 % aller Karten der Sets, so zählt bei gemischten Sets, womit man wirklich kämpft. [bis Jahr, Arenaleiter, Top 4, Champion]
-  const LIGA_ALT = [[2012, 0.9, 0.8, 0.7], [2016, 1, 0.95, 0.9]];
+  // Ältere Sets (Jan, 30.12.2026): Dort gewinnt man gegen die Liga viel seltener. Darum machen Pokémon von Arenaleitern, Top 4 und Champions weniger Schaden, je nach Jahr der Sets, sonst bleibt alles gleich. Steht absichtlich nicht im Spiel
+  // Jahr = mittleres Erscheinungsjahr der stärksten 30 % aller Karten der Sets, so zählt bei gemischten Sets, womit man wirklich kämpft. [bis Jahr, Schaden]
+  const LIGA_ALT = [[2012, 0.8], [2016, 0.95]];
   function setJahr(ranked) { const J = ranked.slice(Math.floor(ranked.length * 0.7)).map(AL.jahr).filter(Boolean).sort((a, b) => a - b); return J[Math.floor(J.length / 2)] || AL.heute; }
-  function ligaMild(g, ranked) { const j = setJahr(ranked), r = LIGA_ALT.find(x => j <= x[0]); return r ? r[g.champ ? 3 : g.top ? 2 : 1] : 1; }
+  function ligaMild(ranked) { const j = setJahr(ranked), r = LIGA_ALT.find(x => j <= x[0]); return r ? r[1] : 1; }
   function gymTeam(run, ranked, rnd) {
     const g = run.gym; if (g.team && g.team.length) return g.team;
-    const f = ligaMild(g, ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
-    return g.team = f < 1 ? team.map(e => ({ ...e, hpMul: f, dmgMul: f })) : team;
+    const f = ligaMild(ranked), team = giveFoeItems(run, [...ranked, ...champCards(run)], gymMons(run, ranked, rnd), foeTrainer({ gym: g }), rnd);
+    return g.team = f < 1 ? team.map(e => ({ ...e, dmgMul: f })) : team;
   }
   function gymMons(run, ranked, rnd) {
     const g = run.gym;
