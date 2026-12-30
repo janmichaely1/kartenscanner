@@ -1635,10 +1635,10 @@
     endBoost(run); return true;
   }
   function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; run.arenaUp = null; return true; }
-  // Wo der nächste Kampf stattfindet: gegen die Top 4 in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
-  const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!d.top; };
-  const stadionDeko = run => stadion(run) ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
-  const kampfArena = run => stadion(run) ? 'stadion-' + run.gym.top : run.arena || 'classic';
+  // Wo der nächste Kampf stattfindet: gegen die Top 4 und den Champion in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
+  const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
+  const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
+  const kampfArena = run => stadion(run) ? 'stadion-' + (run.gym.top || run.gym.champ) : run.arena || 'classic';
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
     const id = run.arena || 'classic';
