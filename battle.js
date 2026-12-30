@@ -1009,6 +1009,7 @@
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
+      this.turm0 = opts.turm || null; this.turm = null; this.hitP = null; // Turm-Arena: Stand aus früheren Kämpfen
       this.env = this.arenaId !== 'classic' || (opts.wxFix && opts.wx) ? new AR.Env(this, opts.wx === undefined ? AR.rollWx(this.arenaId, rnd) : opts.wx, opts.wxQuiet, opts.wxFix) : null; this.haz = this.env ? this.env.haz : (this.arena.haz || []); // lebendige Umgebung (Steinring: keine)
       this.queue = cards.map(makeFighter);
       if (this.tag) { // Paare bleiben beisammen, ihre Reihenfolge ist zufällig
@@ -1104,6 +1105,7 @@
     // Hindernis nimmt Schaden; bei 0 KP bricht es (Felsgrab-Brocken ohne KP bleiben ganz)
     hitObst(o, d, a, k) {
       if (!(o.hp > 0) || o.until <= this.t) return;
+      if (o.kind === 'turm') { this.turm.schaden(d, a, k); return; } // jeder Stein hat eigene KP (turm.js)
       if (this.env) d *= this.env.obstMul(o, k);
       o.hp -= Math.max(1, Math.round(d)); o.hitT = this.t; this.events.push({ e: 'ohit', o, t: this.t });
       if (o.hp <= 0) {
@@ -1271,7 +1273,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
         const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { this.swimIn(f); if (!this.arena.fall || f.swim) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
-        if (kb.fling && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
+        if (kb.fling && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { if (this.turm) this.turm.prall(f); f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
@@ -1387,7 +1389,7 @@
           const end = L => L[0].team === w.team ? Infinity : Math.max(...L.map(f => f.koT)); this.pairRank = this.pairs.slice().sort((a, b) => end(b) - end(a));
           this.ranking = this.pairRank.flatMap(L => L.slice().sort((a, b) => b.alive - a.alive || b.koT - a.koT));
         }
-        this.lost = AR.lostKeys(this); /* vor dem Aufräumen merken, sonst gälte alles als zerstört */ this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0; this.dolls.length = 0;
+        this.lost = AR.lostKeys(this); if (this.turm) this.turmEnde = this.turm.stand(); /* vor dem Aufräumen merken, sonst gälte alles als zerstört */ this.zones.length = 0; this.rocks.length = 0; this.bonds.length = 0; this.rings.length = 0; this.booms.length = 0; this.dolls.length = 0;
         this.done = true; this.events.push({ e: 'end', winner: w, t });
       }
     }
@@ -1515,21 +1517,21 @@
           s.x += s.ux * q; s.y += s.uy * q; this.bendShot(s, q); this.parryShot(s, d);
           if (this.dolls.length && (doll = this.dollAt(s.a, s.x, s.y, s.free ? 0 : 2))) break; // Poképuppe schluckt die Kugel ganz
           if (s.free) { // umgelenktes oder abgepralltes Geschoss: trifft den ersten Gegner
-            const o = this.rocks.find(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
+            const o = this.rocks.find(o => o.until > this.t && !o.low && (o.kind === 'turm' ? this.hitP = this.turm.imWeg(s.x, s.y, s.uy) : Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 2)), f = this.foesOf(s.a).find(f => ell(f.x, f.y, s.x, s.y) <= 10); s.left -= q;
             if (f) { const hd = this.hitUnit(s.a, f, s.dmg, d, { fx: 1 }), t = this.t; if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } }
             else if (o) this.hitObst(o, s.dmg, s.a, s.k);
             if (f || o || s.left <= 0) { gone = true; break; } continue;
           }
           if (d.spear) { this.spearMove(s, d, q); if (s.left <= 0) break; continue; }
           if (d.pierce) { this.pierceHits(s, d); continue; }
-          hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= (d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5))) || this.rocks.some(o => o.until > this.t && !o.low && Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4);
+          hit = this.foesOf(s.a).some(f => ell(f.x, f.y, s.x, s.y) <= (d.touch || Math.max(12, (s.ball || 0) * 0.8 + 5))) || this.rocks.some(o => o.until > this.t && !o.low && (o.kind === 'turm' ? s.wand = this.turm.imWeg(s.x, s.y, s.uy) : Math.hypot(o.x - s.x, (o.y - s.y) / 0.75) <= o.r + 4));
         }
         if (doll) { this.dollHit(doll); this.shots.splice(i, 1); continue; }
         const R = s.boom || d.r, mul = (s.total != null ? s.total / s.a.dmg : d.mult * (s.base != null ? s.base / s.a.dmg : 1)) * (s.mul || 1); // abgeprallt: Schaden des ursprünglichen Schützen
         if (hit) {
           if (s.ball) { const f = this.foesOf(s.a).filter(f => ell(f.x, f.y, s.x, s.y) <= Math.max(12, s.ball * 0.8 + 5)).sort((f, g) => ell(f.x, f.y, s.x, s.y) - ell(g.x, g.y, s.x, s.y))[0]; if (f) { s.x = f.x; s.y = f.y; } } // Magnetsalve: explodiert um das getroffene Pokémon herum
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: s.k, x: s.x, y: s.y, r: R, t: this.t, shake: d.shake, big: true });
-          this.area(s.a, s.x, s.y, R, mul, d.knock, d);
+          if (s.wand) { this.hitP = s.wand; this.hitObst(this.turm.fels, s.a.dmg * mul, s.a, s.k); this.wandT = this.t; } this.area(s.a, s.x, s.y, R, mul, d.knock, d); this.wandT = -1;
         } else if (d.spear) { if (s.left > 0) continue; this.spearPop(s, d); }
         else if (!gone && s.x > V.x - 20 && s.x < V.x + V.w + 20 && s.y > V.y - 20 && s.y < V.y + V.h + 30) continue;
         this.shots.splice(i, 1);
@@ -1934,6 +1936,7 @@
       if (d.front) [aimX, aimY] = this.frontOf(a, b, d);
       if (d.lob) { const T = 0.15 + Math.hypot(b.x - a.x, b.y - a.y) / d.lob; [aimX, aimY] = this.clampXY(b.x + (b.vx || 0) * T * 0.8, b.y + (b.vy || 0) * T * 0.8, 0.97); } // langsamer Wurf: dorthin, wo das Ziel gleich ist
       if (d.arch === 'trap') [aimX, aimY] = this.trapSpot(aimX, aimY, d.r, b);
+      const wand = this.turm && d.arch === 'proj' ? this.turm.halt(a.x, a.y, aimX, aimY) : null; if (wand) { aimX = wand.x; aimY = wand.y; } // Turm-Arena: Das Geschoss endet an der Mauer
       const dd = Math.hypot(aimX - a.x, aimY - a.y);
       const bd = Math.hypot(b.x - a.x, b.y - a.y), ux = bd ? (b.x - a.x) / bd : 1, uy = bd ? (b.y - a.y) / bd : 0; // Richtung zum Ziel (auch bei Flächen um sich selbst, z. B. Gigaschlag)
       let delay;
@@ -1985,11 +1988,11 @@
       if (d.vanish && a.alive) { a.sh = { t0: t, until: t + d.vanish, hit: t + delay, x: a.x, y: a.y, b, side: ux < 0 ? -1 : 1, heal: 0 }; a.kb = null; a.dash = null; a.moving = false; } // versinkt im Boden
       const vtc = d.volley && d.fullEach ? {} : null;
       if (d.prism) for (const s of [-1, 1]) { const c = Math.cos(d.prism * s), q = Math.sin(d.prism * s), u = ux * c - uy * q, v = ux * q + uy * c, D = { ...d, prism: 0, mult: (d.mult ?? 1) * 0.5 }; this.pending.push({ at: t + delay, t0: t, a, b, def: D, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux: u, uy: v }); } // Prisma
-      this.pending.push({ vtc, hop3: hop, spots: at, at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
+      this.pending.push({ wand, vtc, hop3: hop, spots: at, at: t + delay, t0: t, c: castEv, a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy, ex, ey });
       for (let i = 1; i < (d.volley || 0); i++) { // Salve: weitere Geschosse kurz nacheinander aufs selbe Ziel
         const t0 = t + i * (d.vgap || 0.1);
         this.events.push({ e: 'cast', a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0, t1: t0 + delay });
-        this.pending.push({ vtc, at: t0 + delay, t0, c: this.events[this.events.length - 1], a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy });
+        this.pending.push({ wand, vtc, at: t0 + delay, t0, c: this.events[this.events.length - 1], a, b, def: d, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux, uy });
       }
       if (d.twin) { // zweiter Stern auf den nächsten anderen Gegner
         const c2 = this.foesOf(a).filter(f => f !== b).sort((f, g) => dist(f, a) - dist(g, a))[0];
@@ -2373,7 +2376,8 @@
     area(a, x, y, r, mult, knock, def, extra = {}) {
       let n = 0; if (a.sk && a.sk.A6) this.skWipe(a, x, y, r); if (def.suck) this.skSuck(a, x, y, r);
       if (this.env) this.env.touch(def.k || a.k, x, y, r, a, def);
-      for (const o of [...this.rocks]) if (o.hp > 0 && Math.hypot(o.x - x, (o.y - y) / 0.75) <= r + o.r) this.hitObst(o, a.dmg * mult * 0.8, a, def.k || a.k); // Flächen beschädigen Hindernisse
+      if (this.turm && this.wandT !== this.t) this.hitP = { x, y, t: this.t };
+      for (const o of [...this.rocks]) if (o.hp > 0 && !(o.kind === 'turm' && this.wandT === this.t) && Math.hypot(o.x - x, (o.y - y) / 0.75) <= r + o.r) this.hitObst(o, a.dmg * mult * 0.8, a, def.k || a.k); // Flächen beschädigen Hindernisse
       for (const f of this.foesOf(a)) {
         const dd = ell(f.x, f.y, x, y); if (dd > r) continue; if (extra.seen) { if (extra.seen.has(f)) continue; extra.seen.add(f); }
         const fall = def.core ? (dd <= r * def.core ? def.coreMult / def.mult : 1) : def.flat ? 1 : 1 - 0.4 * (dd / r), m = extra.lifted === f ? 1.25 : 1;
@@ -2420,7 +2424,7 @@
     // Blubbstrahl: die Blasen sind am Ende der Strecke angekommen und treffen, was sie dort aufhält
     glideEnd(p) {
       const { a, def: d, F, len } = p, dmg = p.base * (d.mult || 1), x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
-      for (const [o] of p.late) { if (!this.rocks.includes(o)) continue; if (this.env && o.mirror) this.env.mirror(o, a, d, dmg); this.hitObst(o, dmg, a, d.k || p.k); }
+      for (const [o, wand] of p.late) { if (!this.rocks.includes(o)) continue; if (wand) { wand.t = this.t; this.hitP = wand; } if (this.env && o.mirror) this.env.mirror(o, a, d, dmg); this.hitObst(o, dmg, a, d.k || p.k); }
       if (p.dl) this.dollHit(p.dl.D);
       if (d.vis === 'beamTime') this.events.push({ e: 'strike', def: d, vis: 'timeHit', k: p.k, x: x2, y: y2, r: d.w, t: this.t, shake: d.shake, flash: d.flash }); // der große Einschlag kommt erst, wenn der Strahl da ist
       if (!F || F.mir && !F.par && !F.f.mir) return; // Spiegelblase ist inzwischen weg
@@ -2520,7 +2524,8 @@
       let hits = 0;
       switch (d.arch) {
         case 'proj': {
-          const rock = this.rocks.find(o => { if (o.low) return false; /* niedrig (Brunnen): Geschosse fliegen darüber */ const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
+          const wand = this.turm && (p.wand || this.turm.halt(p.ax, p.ay, p.x, p.y)); if (wand) { wand.t = t; this.hitP = wand; this.hitObst(this.turm.fels, a.dmg * (d.mult ?? 1), a, d.k || a.k); return; } // Turm-Arena: Die Mauer fängt es ab
+          const rock = this.rocks.find(o => { if (o.low || o.kind === 'turm') return false; /* niedrig (Brunnen): Geschosse fliegen darüber */ const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); if (this.env) { this.env.touch(d.k || a.k, rock.x, rock.y, 4, a, d); if (rock.mirror) this.env.mirror(rock, a, d, a.dmg * (d.mult ?? 1)); } this.hitObst(rock, a.dmg, a, d.k || a.k); return; }
           if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
@@ -2547,7 +2552,8 @@
         }
         case 'beam': {
           const pk = p.k || a.k, base = p.base ?? a.dmg * (d.shieldUp && (a.st.shield > t || a.st.steel > t || a.st.bubble > t) ? 1 + d.shieldUp : 1); let len = p.len ?? d.range * (this.env ? this.env.night(a) : 1); const full = len, late = []; // Hindernisse stoppen den Strahl
-          if (!d.flood && !d.rend) for (const o of this.rocks) { if (!(o.hp > 0) && !o.stop) continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
+          const wand = this.turm && !d.flood && !d.rend ? this.turm.halt(p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len) : null; if (wand) { len *= wand.q; wand.t = t; if (d.glide) late.push([this.turm.fels, wand]); else { this.hitP = wand; this.hitObst(this.turm.fels, a.dmg * (d.mult || 1), a, d.k || a.k); } } // Turm-Arena
+          if (!d.flood && !d.rend) for (const o of this.rocks) { if ((!(o.hp > 0) && !o.stop) || o.kind === 'turm') continue; const rx = o.x - p.ax, ry = o.y - p.ay, al = rx * p.ux + ry * p.uy, pe = Math.abs(rx * p.uy - ry * p.ux); if (al > 0 && al < len && pe < (d.w0 || d.w || 8) + o.r) { len = al; if (d.glide) { late.push([o]); continue; } if (this.env && o.mirror) this.env.mirror(o, a, d, a.dmg * (d.mult || 1)); this.hitObst(o, a.dmg * (d.mult || 1), a, d.k || a.k); } }
           const dl = this.dolls.length && !d.flood && !d.rend && !d.ride && this.dollOn(a, p.ax, p.ay, p.ax + p.ux * len, p.ay + p.uy * len, d.w || 8); if (dl) { len = dl.q; if (!d.glide) this.dollHit(dl.D); } // Poképuppe stoppt den Strahl
           const F = this.beamField(p, d, len); if (F) len = F.q; // Magnetsalve biegt ihn ab, Spiegelblase wirft ihn zurück
           const x2 = p.ax + p.ux * len, y2 = p.ay + p.uy * len;
@@ -3341,8 +3347,9 @@
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
       this.drawParts(true, this.hd || this.sm);
       this.sm = false;
-      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y }))].sort((a, b) => a.y - b.y);
+      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y })), ...(root.ArenaHD?.kit.TEILE?.[this.sim.arenaId]?.(this, t) || []).map(([y, teil]) => ({ teil, y }))].sort((a, b) => a.y - b.y); // teil: Bauwerke der Arena, die mit den Pokémon nach hinten und vorn sortiert werden (alter Turm)
       for (const f of fs) {
+        if (f.teil) { root.ArenaHD.kit.smooth(this, f.teil); continue; }
         if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t)); continue; }
         if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t)); continue; }
         const wd = wk && f.alive ? wk(this, f.x, t) : 0; if (wd) ctx.translate(0, wd);

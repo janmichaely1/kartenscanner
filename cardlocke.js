@@ -1660,7 +1660,9 @@
   const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
   function wxAfter(run, rnd) { const k = stadion(run) ? null : curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes wächst zum Teil nach (arenas.js: regrow). lost = Zerstörtes, das noch fehlt; was schon beim Betreten nicht ausgelost war, bleibt weg
+  // Alter Wachturm: Schäden, Trümmer und Einsturz gelten für den ganzen Run, auch bei späteren Besuchen (Wunsch von Jan: Er regeneriert nicht)
   function arenaLost(run, sim, rnd) {
+    if (sim.turm) run.turm = sim.turmEnde || sim.turm.stand();
     const U = run.arenaUp; if (!U || U.id !== sim.arenaId) return;
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
