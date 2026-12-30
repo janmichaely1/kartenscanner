@@ -32,7 +32,7 @@
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
   // Stufenpyramide: Maße im Bild. E = Ebenen mit begehbarer Fläche (x0 … y1) auf einem Sockel: D = Breite der schrägen Seiten, H = Höhe im Bild, h = sichtbare Vorderseite (Höhe und Schräge). KOPF = Steinköpfe vor der Pyramide.
   // Die Seiten und die Vorderseite sind Mauer, hinten verdeckt die Pyramide den Boden. Seitentreppen laufen im Bild schräg: sk = um so viel liegt ihr Fuß tiefer
-  const PYR = { E: [{ x0: 20, y0: 122, x1: 196, y1: 258, z: 1, D: 18, H: 42, h: 56 }, { x0: 68, y0: 154, x1: 148, y1: 202, z: 2, D: 9, H: 24, h: 31 }], KOPF: [[62, 326], [154, 326]] };
+  const PYR = { E: [{ x0: 20, y0: 122, x1: 196, y1: 258, z: 1, D: 18, H: 42, h: 56 }, { x0: 68, y0: 154, x1: 148, y1: 202, z: 2, D: 9, H: 24, h: 31 }], KOPF: [[30, 326], [186, 326]] };
   const pyrZone = (x, y) => { const c = pyrZelle(x, y); if (c.w) { const q = pyrZelle(...c.raus); if (q.w) c.raus = q.raus; } return c; }; // raus = nächster feste Boden, falls jemand in der Mauer landet
   const pyrZelle = (x, y) => {
     for (let i = PYR.E.length - 1; i >= 0; i--) { const l = PYR.E[i], a = x < l.x0 ? l.x0 - x : x > l.x1 ? x - l.x1 : 0; if (a > l.D || y < l.y0 + (2 * l.H - l.h) * a / l.D || y > l.y1 + l.h) continue; if (!a && y <= l.y1) return { z: l.z }; return { w: true, z: l.z - 1, l, raus: a && y < l.y1 + 4 ? [x < l.x0 ? l.x0 - l.D - 2 : l.x1 + l.D + 2, y] : [x, l.y1 + l.h + 2] }; }
@@ -131,12 +131,12 @@
       levels: PYR.E, pyr: PYR, zone: pyrZone,
       stairs: [{ x0: 90, y0: 258, x1: 126, y1: 322, d: 's', lo: 0, hi: 1 }, { x0: 90, y0: 98, x1: 126, y1: 122, d: 'n', lo: 0, hi: 1 }, { x0: -12, y0: 172, x1: 20, y1: 200, d: 'w', lo: 0, hi: 1, sk: 42 }, { x0: 196, y0: 172, x1: 228, y1: 200, d: 'e', lo: 0, hi: 1, sk: 42 },
         { x0: 94, y0: 202, x1: 122, y1: 238, d: 's', lo: 1, hi: 2 }, { x0: 94, y0: 138, x1: 122, y1: 154, d: 'n', lo: 1, hi: 2 }],
-      haz: [{ k: 'shallow', x: -19, y: 304, rx: 17, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 235, y: 142, rx: 17, ry: 11, dps: 0, slow: true }],
-      grass: [{ x: 50, y: 350, rx: 26, ry: 13 }, { x: 168, y: 90, rx: 26, ry: 12 }],
-      obst: [o(108, 179, 8, 'wmachine', 0), o(34, 138, 6, 'pillar', 120, { topple: true }), o(182, 138, 6, 'pillar', 120, { topple: true }), o(34, 246, 6, 'pillar', 120, { topple: true }), o(182, 246, 6, 'pillar', 120, { topple: true }), o(236, 288, 6, 'toxic', 80), o(-18, 136, 6, 'toxic', 80), o(188, 352, 5, 'vine', 70), o(56, 90, 5, 'vine', 70), o(222, 338, 6, 'boomcr', 80, { boom: 'electric' }), o(4, 96, 6, 'boomcr', 80, { boom: 'electric' })],
-      ports: [{ a: [-20, 268], b: [238, 190], c: 'leaf' }], sw: { x: 108, y: 248, act: 'totem' },
+      haz: [{ k: 'shallow', x: 235, y: 138, rx: 17, ry: 11, dps: 0, slow: true }],
+      grass: [{ x: -4, y: 356, rx: 26, ry: 13 }, { x: 214, y: 86, rx: 26, ry: 12 }],
+      obst: [o(108, 179, 8, 'wmachine', 0), o(34, 138, 6, 'pillar', 120, { topple: true }), o(182, 138, 6, 'pillar', 120, { topple: true }), o(34, 246, 6, 'pillar', 120, { topple: true }), o(182, 246, 6, 'pillar', 120, { topple: true }), o(-26, 150, 6, 'toxic', 80), o(242, 306, 5, 'vine', 70), o(-16, 92, 6, 'boomcr', 80, { boom: 'electric' })],
+      ports: [{ a: [-24, 276], b: [240, 262], c: 'leaf' }], sw: { x: 222, y: 350, act: 'totem' },
       ev: ['quake'], wx: { p: 0.1, k: ['rain', 'sun', 'hail', 'storm'] }, tags: 'drei Ebenen mit Treppen, Wettermaschine',
-      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu Ranken, Giftpflanzen, Energiekristalle und ein Blättertor.'] },
+      feat: ['Drei Ebenen: Boden, Terrasse, Altar. Hinauf geht es nur über Treppen.', 'Von oben 15 % mehr Schaden, von unten 10 % weniger.', 'Wer über die Kante gestoßen wird, fällt eine Ebene tiefer und nimmt Schaden.', 'Die Wettermaschine auf dem Altar: Feuer macht Sonne, Wasser Regen, Eis Hagel, Elektro Gewitter, 12 s lang. Das passende Element wird 20 % stärker.', 'Der Schalter weckt die Steinköpfe: Sie schießen auf die Gegner dessen, der draufsteht.', 'Dazu am Rand eine Ranke, eine Giftpflanze, ein Energiekristall und ein Blättertor.'] },
     // Leuchtpilzwald (v309): war die erste gemalte Arena (arena-hd.js)
     mycel: { n: 'Leuchtpilzwald', em: '🍄', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 112, y: 110, rx: 24, ry: 11 }, { x: 188, y: 218, rx: 25, ry: 13 }, { x: 128, y: 284, rx: 25, ry: 11 }, { x: 28, y: 212, rx: 24, ry: 13 }],
