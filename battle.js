@@ -1304,7 +1304,7 @@
       // Rückstoß und Sprung haben Vorrang
       if (f.kb && f.kb.until > t) {
         const kb = f.kb, nx = f.x += kb.vx * dt, ny = f.y += kb.vy * dt; this.collide(f); if (kb.fling) this.clamp(f); if (this.offEdge(f)) this.ringOut(f, kb.src); else { this.swimIn(f); if (!this.arena.fall || f.swim) this.clamp(f); if (env) env.kbWalls(f, ox, oy); }
-        if (kb.fling && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { if (this.turm) this.turm.prall(f); f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
+        if (kb.fling && !kb.prall && f.alive && f.dropT !== t && f.seilT !== t && Math.hypot(f.x - nx, f.y - ny) > 0.5) { if (this.turm) this.turm.prall(f); f.kb = null; this.events.push({ e: 'crash', f, x: f.x, y: f.y, t }); this.hurt(f, kb.fling, 'crash', kb.src); if (f.alive && !this.magOn(f)) { const u = Math.max(t, f.st.stun || 0) + FLING.stun; f.st.stun = u; f.st.root = Math.max(f.st.root || 0, u); } } // weggeschleudert: prallt gegen Hindernis, Mauer oder Arenarand, fliegt aber nie hinaus
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
@@ -3430,7 +3430,9 @@
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
         for (const o of fs) if (o.sh && o.sh.b === f) this.dreamShade(o.sh, f, t); // Schatten hinter dem Ziel
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
-        else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t); else this.drawFighter(f, t);
+        else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t);
+        else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
+        else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);
       }
