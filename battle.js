@@ -910,6 +910,7 @@
   const weakTo = (b, a) => typesOf(a).some(t => b.weak.includes(t)), resists = (b, a) => typesOf(a).every(t => b.resist.includes(t)); // zwei Typen: Schwäche zählt bei einem, Resistenz nur bei beiden
   const sameType = (a, b) => (a === 'ice' ? 'water' : a) === (b === 'ice' ? 'water' : b);
   function typed(d, k, c) {
+    if (d.art && !d.fuer) { const e = d.art[fitKey(c.en || c.name)]; if (e) d = { ...d, ...e }; } // Ankerschuss: bei Moruda stärker
     k = d.k || k; const k2 = c.ck2 || kind2(c); if (sameType(k, c.ck || kindOf(c)) || (k2 && sameType(k, k2))) return d;
     if (k === 'fighting') return d.knock > 0 ? { ...d, typeP: 0, knock: Math.round(d.knock / 0.13) / 10 } : d;
     return d.typeP === 1 ? d : { ...d, typeP: 0 };

@@ -7,21 +7,21 @@
   const DEF = {
     // Feuer
     flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 5, tick: 0.5, perTick: true, mult: 0.15, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 8 },
-    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.15, brennt: 2, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6 },
+    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.15, brennt: 2, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6.5 },
     // Wasser
     blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2.5, fang: 0.3, mult: 1.2, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5.5 },
-    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.35, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
+    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.35, abfall: 0.1, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
     // Eis
-    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, wachs: 165, vorn: 21, len: 190, r: 32, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
+    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, wachs: 165, vorn: 21, len: 190, r: 37, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
     auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 67.2, dur: 5, tick: 0.5, perTick: true, mult: 0.1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
     // Pflanze
-    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 6 },
+    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.33, delay: 0.3, vis: 'nSauger', cdFix: 6 },
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.65, betaeubt: 1, schlaf: 2, slowFor: 3, delay: 0.35, vis: 'nPilz', cdFix: 5 },
     // Elektro
     donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 2.75, wetterT: 0.75, delay: 0.25, mult: 1.75, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 7.5 },
     elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 55, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
-    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 16 },
+    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 18 },
     seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 3, delay: 0.45, vis: 'nTausch', cdFix: 7 },
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
@@ -30,7 +30,7 @@
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
     // Metall
-    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 110, len: 132, touch: 12.1, mult: 1.5, leine: 38, kette: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 6 },
+    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 110, len: 132, touch: 12.1, mult: 1.5, art: { dhelmise: { mult: 1.8, fuer: 'Moruda' } }, leine: 38, kette: 3, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 6 },
     klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.2, cdJe: 0.5, boost: true, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 6.5 },
     // Drache
     drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 2, mult: 0.8, brennP: 0.2, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 7 },
@@ -41,7 +41,7 @@
     imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, nach: 0.9, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
     rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.4, knock: 10, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
     // Fee
-    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.35, wirr: 0.2, typeP: 0, vis: 'nKnuddel', cdFix: 5.5 },
+    knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, min3: 3, mult: 0.35, wirr: 0.2, typeP: 0, vis: 'nKnuddel', cdFix: 5 },
     regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 1, delay: 0.25, mult: 1, teil: 0.4, r: 55, vis: 'nBogen', cdFix: 5 }
   };
   for (const id in DEF) { DEF[id].neu = id; DEF[id].sig = true; }
@@ -90,6 +90,7 @@
   const looks = D => { const o = {}; for (const id in PASST) o[id] = [...arten(PASST[id].top, D)]; return o; };
 
   // ---------- Texte ----------
+  const folge = d => Array.from({ length: d.cnt3 }, (_, i) => Math.max(0.05, d.mult - d.abfall * i)); // Wasserdüse: jeder weitere Gegner bekommt weniger
   const takte = d => Math.max(1, Math.round(d.dur / d.tick)); // so viele Treffer in der ganzen Zeit
   function lang(d, pct, num) {
     const m = pct(d.mult), s = x => num(Math.round(x * 100) / 100) + ' s', uz = n => 'Bis zu ' + pct(n * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + n + ' Treffer mit je ' + m, o = [], F = (c, t) => { if (c) o.push(t); };
@@ -97,7 +98,7 @@
       case 'flammenwand': o.push('Zieht eine Feuerwand quer durch das Ziel, sie steht ' + s(d.dur), uz(takte(d)), 'Verbrennt immer', 'Gegnerische Geschosse und Kugeln verschwinden darin'); break;
       case 'irrlichter': o.push(d.cnt3 + ' Geisterflammen schweben langsam zu verschiedenen Gegnern und folgen ihnen, auch durch Hindernisse', m + ' Schaden je Flamme', '+' + pct(d.brennt - 1) + ' Schaden gegen Gegner, die schon brennen', 'Verbrennt immer'); break;
       case 'blasenkaefig': o.push('Schließt das Ziel ' + s(d.hold) + ' in eine Blase ein: Es schwebt und kann nichts tun', pct(d.fang) + ' Schaden beim Einschließen', 'Trifft dein Team das Ziel vorher, platzt die Blase sofort', m + ' Schaden für alle in der Nähe, wenn sie platzt', 'Rückstoß'); break;
-      case 'wasserduese': o.push('Schießt im Wasserstrahl durch bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' Schaden je Gegner', 'Unterwegs kann dich nichts wegstoßen'); break;
+      case 'wasserduese': o.push('Schießt im Wasserstrahl durch bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' Schaden für den ersten, danach ' + folge(d).slice(1).map(pct).join(' und '), 'Unterwegs kann dich nichts wegstoßen'); break;
       case 'lawinenkugel': o.push('Schneeball rollt langsam geradeaus durch alle Gegner und wird dabei immer größer', m + ' Schaden am Anfang, bis zu ' + pct(d.multEnd) + ' am Ende', 'Am Rand oder an einem Hindernis zerplatzt er: ' + pct(d.burst) + ' davon für alle in der Nähe, friert ' + s(d.eis) + ' ein', 'Verlangsamt ' + s(d.slowFor), 'Rückstoß'); break;
       case 'auroraschleier': o.push('Polarlicht umgibt dich ' + s(d.dur) + ' lang und wandert mit', 'Eigene Pokémon darin (auch du): Schild, erleiden 30 % weniger Schaden', 'Lichtstrahlen treffen jeden Gegner darin', uz(takte(d))); break;
       case 'gigasauger': o.push('Ranke saugt sich ' + s(d.dur) + ' lang am Ziel fest', uz(takte(d)), 'Heilt dich um ' + pct(d.saug) + ' des Schadens', 'Reißt, wenn das Ziel zu weit wegkommt. Wird es besiegt, springt sie auf den nächsten Gegner über'); break;
@@ -110,13 +111,13 @@
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
-      case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden', 'Hält ' + s(d.kette) + ' fest'); break;
+      case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden' + (d.art && !d.fuer ? ' (bei Moruda ' + pct(d.art.dhelmise.mult) + ')' : ''), 'Hält ' + s(d.kette) + ' fest'); break;
       case 'klikkdiskus': o.push(d.cnt3 + ' Zahnräder prallen von Gegnern, Hindernissen und dem Arenarand ab und fliegen zum nächsten Gegner weiter', m + ' Schaden je Treffer', 'Jedes Zahnrad prallt bis zu ' + d.prall + '-mal ab', 'Jeder getroffene Gegner: −' + s(d.cdJe) + ' Abklingzeit dieser Attacke, einmal je Einsatz', 'Danach Temposchub'); break;
       case 'drachenglut': o.push('Drachenfeuer dreht sich in ' + s(d.dur) + ' einmal ganz um dich herum, trifft jeden Gegner einmal', m + ' Schaden', 'Du bleibst dabei stehen. Eine Betäubung bricht es ab', pct(d.brennP) + ' Chance: verbrennt'); break;
       case 'imitator': o.push('Setzt die letzte Attacke eines Gegners ein, am liebsten die des Ziels, mit ' + pct(d.nach) + ' ihres Schadens', 'Sehr starke Attacken und Schilde kann sie nicht nachmachen', 'Gibt es nichts nachzumachen: Stern auf das Ziel, ' + m + ' Schaden'); break;
       case 'drachenflug': o.push('Hebt ab und fliegt über das Ziel hinweg, unterwegs kann dich nichts wegstoßen', pct(d.ueber) + ' Schaden für alle unter dir, verbrennt immer', 'Dein Drachenfeuer setzt den Boden darunter in Brand. ' + uz(takte(d))); break;
       case 'sanktionskern': o.push('Ein Strahl brennt ein riesiges Z unter dem Ziel in den Boden, dann explodiert die ganze Linie', m + ' Schaden vom Strahl, ' + pct(d.wucht) + ' von der Explosion', 'Die Explosion löscht Schilde getroffener Gegner und jede gegnerische Zone, Falle und Kugel, die das Z berührt'); break;
-      case 'rueckenwind': o.push('Breite Windfront weht hinter dir los und durch die Arena', m + ' Schaden', 'Eigene Pokémon, über die sie weht (auch du): Temposchub und −' + s(d.cdWeg) + ' Abklingzeit', 'Leichter Rückstoß'); break;
+      case 'rueckenwind': o.push('Breite Windfront weht hinter dir los und durch die Arena', m + ' Schaden', 'Temposchub für alle eigenen Pokémon (auch du)', 'Eigene Pokémon, über die sie weht (auch du): −' + s(d.cdWeg) + ' Abklingzeit', 'Leichter Rückstoß'); break;
       case 'knuddler': o.push('Stürmt auf ein Ziel zu und rauft ' + s(d.dur) + ' lang mit ihm, dabei kann es nichts tun', 'Bis zu ' + pct(d.hits * d.mult) + ' Schaden in ' + s(d.dur) + ': ' + d.min3 + ' bis ' + d.hits + ' Treffer mit je ' + m, pct(d.wirr) + ' Chance danach: verwirrt'); break;
       case 'regenbogen': o.push('Weißer Strahl auf das Ziel. Dort bricht er in bunte Strahlen, sie treffen jeden Gegner, der im Halbkreis hinter oder neben dem Ziel steht', 'Lädt ' + s((d.chargeT || 0) + d.delay) + ' auf', m + ' Schaden für das Ziel, ' + pct(d.teil) + ' für jeden weiteren'); break;
     }
@@ -128,7 +129,7 @@
       flammenwand: () => ['wer durch die Feuerwand geht, ' + s(d.dur), T, ['verbrennt immer', 'hält Geschosse auf']],
       irrlichter: () => ['bis zu ' + d.cnt3 + ' Gegner', m + ' je Flamme', ['verbrennt immer', '+' + pct(d.brennt - 1) + ' Schaden gegen Brennende']],
       blasenkaefig: () => ['ein Ziel, dann alle daneben', pct(d.fang) + ' + Platzen ' + m, ['schließt ' + s(d.hold) + ' ein']],
-      wasserduese: () => ['bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' je Gegner', []],
+      wasserduese: () => ['bis zu ' + d.cnt3 + ' Gegner nacheinander', folge(d).map(pct).join(', '), []],
       lawinenkugel: () => ['alle auf dem Weg, platzt am Ende', m + ' bis ' + pct(d.multEnd), ['wächst beim Rollen', 'friert beim Platzen ' + s(d.eis) + ' ein']],
       auroraschleier: () => ['alle nah bei dir, ' + s(d.dur), T, ['Schild für eigene Pokémon darin']],
       gigasauger: () => ['ein Ziel, ' + s(d.dur), T, ['heilt dich um ' + pct(d.saug) + ' des Schadens']],
@@ -147,7 +148,7 @@
       imitator: () => ['wie die nachgemachte Attacke', pct(d.nach) + ' der nachgemachten Attacke', ['setzt die letzte Attacke eines Gegners ein']],
       drachenflug: () => ['alle auf der Flugbahn', pct(d.ueber) + ', dann ' + T, ['verbrennt immer', 'Boden brennt ' + s(d.dur)]],
       sanktionskern: () => ['alle auf dem Z unter dem Ziel', m + ' + Explosion ' + pct(d.wucht), ['löscht Schilde', 'löscht Zonen und Fallen']],
-      rueckenwind: () => ['alle vor dir, breite Bahn', m, ['Team: Temposchub', 'Team: −' + s(d.cdWeg) + ' Abklingzeit']],
+      rueckenwind: () => ['alle vor dir, breite Bahn', m, ['ganzes Team: Temposchub', 'Team in der Bahn: −' + s(d.cdWeg) + ' Abklingzeit']],
       knuddler: () => ['ein Ziel, ' + s(d.dur), m + ' je Treffer', ['Ziel kann nichts tun', pct(d.wirr) + ': verwirrt']],
       regenbogen: () => ['ein Ziel und alle dahinter', m + ', weitere ' + pct(d.teil), []]
     }[d.neu]();
@@ -189,7 +190,7 @@
       },
       wasserduese(o) { // je Strecke ein Gegner
         const t = this.t, a = o.a, d = o.def; if (!a.alive || a.sh) return true; if (t < o.at) return;
-        const g = o.f; if (g) { o.fertig.add(g); if (g.alive && dist(g, a) <= 24) { this.events.push({ e: 'strike', def: d, vis: 'nDueseHit', k: 'water', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 14, t, small: true }); hit(this, o, g, d.mult, { fx: 0.8 }); this.knock(g, o.ux, o.uy, d.knock, a); if (this.env) this.env.touch('water', g.x, g.y, 8, a, d); } if (!a.alive) return true; }
+        const g = o.f; if (g) { o.fertig.add(g); if (g.alive && dist(g, a) <= 24) { this.events.push({ e: 'strike', def: d, vis: 'nDueseHit', k: 'water', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 14, t, small: true }); hit(this, o, g, folge(d)[o.fertig.size - 1], { fx: 0.8 }); this.knock(g, o.ux, o.uy, d.knock, a); if (this.env) this.env.touch('water', g.x, g.y, 8, a, d); } if (!a.alive) return true; }
         const z = o.fertig.size >= d.cnt3 ? null : o.fertig.size ? near(this, a, a, d.jump, f => o.fertig.has(f))[0] : (o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0]);
         a.dash = null; if (!z) { a.busyUntil = a.flyUntil = t; a.lungeT = 0; return true; }
         const l = dist(z, a) || 1, ux = (z.x - a.x) / l, uy = (z.y - a.y) / l, [x, y] = this.clampXY(z.x + ux * 9, z.y + uy * 9, 0.98); o.f = z; o.ux = ux; o.uy = uy; o.at = t + d.leg;
@@ -300,7 +301,7 @@
         const t = this.t, d = o.def; o.way += d.tempo * dt; o.x = o.x0 + o.ux * o.way; o.y = o.y0 + o.uy * o.way;
         for (const f of this.alive()) { if (o.hit.has(f) || f.sh) continue; const rx = f.x - o.x0, ry = f.y - o.y0, al = rx * o.ux + ry * o.uy; if (al > o.way || al < o.way - 40 || Math.abs(rx * o.uy - ry * o.ux) > d.w) continue; o.hit.add(f);
           if (this.isFoe(o.a, f)) { if (hit(this, o, f, d.mult, { fx: 0.6, area: true }) >= 0) this.knock(f, o.ux, o.uy, d.knock, o.a); }
-          else if (f === o.a || this.sides) { f.st.boost = { from: boosted(f, t) ? f.st.boost.from : t, until: t + BOOST.dur }; weg(f, d.cdWeg); this.events.push({ e: 'neuSchub', f, x: f.x, y: f.y, t }); } }
+          else if (f === o.a || this.sides) weg(f, d.cdWeg); }
         if (this.env && (o.tq = (o.tq || 0) + d.tempo * dt) > 20) { o.tq = 0; for (const s of [-0.6, 0, 0.6]) this.env.touch('normal', o.x - o.uy * d.w * s, o.y + o.ux * d.w * s, 12, o.a); }
         return o.way > d.len;
       },
@@ -366,7 +367,8 @@
         return { x0: a.x, y0: a.y, x: a.x, y: a.y, hit: new Set(), last: new Map(), until: Infinity };
       },
       sanktionskern(p, a, b, d) { const g = b.alive && !b.sh && hyp(b.x - p.x, b.y - p.y) < 40, x = g ? b.x : p.x, y = g ? b.y : p.y, E = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => this.clampXY(x + i * d.lx, y + j * d.ly * 0.75, 0.97)); return { P: [...E, [x, y]], x: E[0][0], y: E[0][1], r: d.r, hit: new Set(), attach: false, until: this.t + 3 * d.zug + d.ruhe + 0.2 }; },
-      rueckenwind(p, a, b, d) { return { x0: a.x - p.ux * 32, y0: a.y - p.uy * 32, x: a.x, y: a.y, ux: p.ux, uy: p.uy, way: 0, r: d.w, hit: new Set(), until: this.t + 3 }; },
+      rueckenwind(p, a, b, d) { const t = this.t; for (const f of this.alive()) if (f === a || (this.sides && f.team === a.team)) { f.st.boost = { from: boosted(f, t) ? f.st.boost.from : t, until: t + BOOST.dur }; this.events.push({ e: 'neuSchub', f, x: f.x, y: f.y, t }); } // alle Eigenen, egal wo sie stehen
+        return { x0: a.x - p.ux * 32, y0: a.y - p.uy * 32, x: a.x, y: a.y, ux: p.ux, uy: p.uy, way: 0, r: d.w, hit: new Set(), until: this.t + 3 }; },
       knuddler(p, a, b, d) {
         const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.range) { this.events.push({ e: 'miss', a, b, k: 'fairy', x: p.x, y: p.y, t }); return null; } if (this.magOn(b)) { this.hitUnit(a, b, a.dmg * d.mult, d, { fx: 0 }); return null; }
         a.holdUntil = a.busyUntil = t + d.dur + 0.1; a.dash = a.kb = null; if (!unmoved(b)) b.kb = null; hold(b, t + fxDur(b, d.dur)); return { f: b, x: b.x, y: b.y, attach: true, n0: 0, anz: Math.min(d.hits, d.min3 + Math.floor(this.rnd() * (d.hits - d.min3 + 1))), until: t + d.dur + 0.1, next: t + 0.02 };
