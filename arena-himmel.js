@@ -15,7 +15,12 @@
   // ======== Schwanken: läuft mit der Böe von einer Seite zur anderen, schwillt an und klingt danach aus. Höchstens gut 4 Einheiten ========
   const kraft = (g, t) => { const w = g.hbw; if (!w || t < w.t0) return 0; const a = cl((t - w.t0) / 0.9), e = a * a * (3 - 2 * a) * (t < w.until ? 1 : Math.exp((w.until - t) * 1.1)); return e < 0.03 ? 0 : e; };
   const welle = (w, x, t) => 3 * sin(x * 0.021 * w.dir - (t - w.t0) * 3.5) + 0.8 * sin(x * 0.038 * w.dir - (t - w.t0) * 5.7 + 1) + 0.9 * sin((t - w.t0) * 1.9);
-  const hub = (g, x, t) => { const e = kraft(g, t); return e ? e * welle(g.hbw, x, t) : 0; };
+  // Starke Einschläge (Wunsch von Jan): Die Brücke federt nach wie eine gespannte Saite, am stärksten dort, wo es einschlägt. Fünf gedämpfte Schwingungen; STOSS ist die feste Obergrenze, egal wie viele Einschläge folgen
+  const STOSS = 2.6, SX = V0.x - 30, SW = V0.w + 60, form = (i, x) => sin((i + 1) * PI * (x - SX) / SW), grenz = v => STOSS * Math.tanh(v / STOSS);
+  K.STOSS = K.STOSS || {}; K.STOSS[ID] = (g, x, s) => { const w = g.hbs = g.hbs || { a: [0, 0, 0, 0, 0], v: [0, 0, 0, 0, 0], t: g.sim.t, q: 0 }; s *= (1 - w.q) ** 2; /* bewegt sie sich schon, kommt kaum etwas dazu */ for (let i = 0; i < 5; i++) w.v[i] += s * 20 * form(i, x) / (1 + i * 0.35); };
+  const federn = (g, t) => { const w = g.hbs; if (!w) return; let d = cl(t - w.t, 0, 0.1); w.t = t; for (; d > 1e-6; d -= 0.01) { const h = Math.min(d, 0.01); for (let i = 0; i < 5; i++) { const f = 6.4 + i * 2.6; w.v[i] = cl(w.v[i] - (w.a[i] * f * f + w.v[i] * (2.6 + i * 0.8)) * h, -26, 26); w.a[i] += w.v[i] * h; } } let e = 0; for (let i = 0; i < 5; i++) e += hyp(w.a[i], w.v[i] / (6.4 + i * 2.6)); w.q = cl(e / 3.6); if (e < 0.06) g.hbs = null; };
+  const nach = (g, x) => { const w = g.hbs; if (!w) return 0; let v = 0; for (let i = 0; i < 5; i++) v += w.a[i] * form(i, x); return grenz(v); }, unruhe = g => g.hbs ? g.hbs.q : 0; // 0 = still, 1 = volle Stärke
+  const hub = (g, x, t) => { const e = kraft(g, t); return cl((e ? e * welle(g.hbw, x, t) : 0) + nach(g, x), -5, 5); };
   K.WANK = K.WANK || {}; K.WANK[ID] = (g, x, t) => { const v = hub(g, x, t), S = g.S || 4; return v ? Math.round(v * S) / S : 0; }; // auf ganze Bildpunkte, damit Karten scharf bleiben
 
   // ======== Modelle ========
@@ -49,16 +54,16 @@
   const PX = []; for (let x = -48; x < V0.x + V0.w + 20; x += 36) PX.push(x); PX.unshift(-84);
   // Halteseil: dy = Höhe über dem Fuß, sack = Durchhang
   const seil = (g, c, t, y, sack, w, e) => { const P = PX.map(x => [x, y + (g ? hub(g, x, t) : 0)]); c.lineCap = 'round'; for (const [k, l, o] of [['#4a2c1a', w + 0.9, 0.5], ['#d0a868', w, 0], ['#fff0c4', w * 0.36, -w * 0.22]]) { c.strokeStyle = k; c.lineWidth = l; c.beginPath(); c.moveTo(P[0][0], P[0][1] + o); for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [d, f] = P[i], m = (a + d) / 2; c.quadraticCurveTo(m + sin(t * 1.3 + i * 2) * 0.5, (b + f) / 2 + sack * 2 + sin(t * 1.7 + i) * 0.3 + (e ? e * 1.7 * sin(t * 6.4 + i * 1.7) : 0) + o, d, f + o); } c.stroke(); } };
-  const wimpel = (g, c, t, y, sack, e) => { const d = e ? g.hbw.dir : 1; for (let i = 0; i < PX.length - 1; i++) for (let j = 0; j < 3; j++) { const q = (j + 0.5) / 3, x = PX[i] + q * 36, n = i * 3 + j, Y = y + (g ? hub(g, x, t) : 0) + sack * 4 * q * (1 - q) + (e ? e * 3.4 * q * (1 - q) * sin(t * 6.4 + (i + 1) * 1.7) : 0), s = d * (0.8 + e * 4.4) + sin(t * (2.2 + e * 9) + n * 1.9) * (0.7 + e * 1.1), h = 7.4 - e * 1.6, k = FAHNE[n % 4]; poly(c, [x - 3, Y + 0.4, x + 3, Y + 0.4, x + s, Y + h], mix(k, '#2a2a5a', 0.16)); poly(c, [x - 3, Y + 0.4, x + 0.6, Y + 0.4, x + s, Y + h], k); } };
+  const wimpel = (g, c, t, y, sack, e) => { const d = e && g.hbw ? g.hbw.dir : 1; for (let i = 0; i < PX.length - 1; i++) for (let j = 0; j < 3; j++) { const q = (j + 0.5) / 3, x = PX[i] + q * 36, n = i * 3 + j, Y = y + (g ? hub(g, x, t) : 0) + sack * 4 * q * (1 - q) + (e ? e * 3.4 * q * (1 - q) * sin(t * 6.4 + (i + 1) * 1.7) : 0), s = d * (0.8 + e * 4.4) + sin(t * (2.2 + e * 9) + n * 1.9) * (0.7 + e * 1.1), h = 7.4 - e * 1.6, k = FAHNE[n % 4]; poly(c, [x - 3, Y + 0.4, x + 3, Y + 0.4, x + s, Y + h], mix(k, '#2a2a5a', 0.16)); poly(c, [x - 3, Y + 0.4, x + 0.6, Y + 0.4, x + s, Y + h], k); } };
   const bruecke = (g, c, t, klein) => { // g = null: ruhiges Bild
-    const e = g ? kraft(g, t) : 0, q = deck(klein ? 1 : 0), x0 = X0; pfeilerReihe(g, c, t, Y0, klein); // hinten: die Brücke verdeckt den Schaft
+    const e = g ? Math.max(kraft(g, t), unruhe(g) * 0.7) : 0, q = deck(klein ? 1 : 0), x0 = X0; pfeilerReihe(g, c, t, Y0, klein); // hinten: die Brücke verdeckt den Schaft
     const reihe = y => PX.forEach(x => put(c, fest('hbpf', klein ? 2 : g ? sk(g) : 4, pfosten), x, y + (g ? hub(g, x, t) : 0)));
-    if (!e) put(c, q, x0, Y0); else { const k = q.cv.width / q.w, w = g.hbw; BO.forEach(([x, b], i) => { const m = x0 + x + b / 2, y = Y0 - q.oy + e * (welle(w, m, t) + 0.34 * sin(t * 13 + i * 2.6)); if (x + b <= BL) c.drawImage(q.cv, x * k, 0, b * k, q.cv.height, x0 + x, y, b, q.h); }); }
+    if (!e) put(c, q, x0, Y0); else { const k = q.cv.width / q.w; BO.forEach(([x, b], i) => { const m = x0 + x + b / 2, y = Y0 - q.oy + hub(g, m, t) + e * 0.34 * sin(t * 13 + i * 2.6); if (x + b <= BL) c.drawImage(q.cv, x * k, 0, b * k, q.cv.height, x0 + x, y, b, q.h); }); }
     seil(g, c, t, Y0 - 5, 2.6, 1.4, e); seil(g, c, t, Y0 - 13, 3.4, 2, e); wimpel(g, c, t, Y0 - 13, 3.4, e); reihe(Y0 + 1);
     if (!g) vorn(null, c, 0, klein);
   };
   // Vorderes Geländer, Pfeiler und Tragseile: im Kampf über den Pokémon gemalt (K.VORN), sie stehen davor (Wunsch von Jan)
-  const vorn = (g, c, t, klein) => { const e = g ? kraft(g, t) : 0; seil(g, c, t, Y1 - 6, 2.6, 1.4, e); seil(g, c, t, Y1 - 13, 3.4, 2, e); PX.forEach(x => put(c, fest('hbpf', klein ? 2 : g ? sk(g) : 4, pfosten), x, Y1 + (g ? hub(g, x, t) : 0))); pfeilerReihe(g, c, t, Y1 + 7, klein); fuss(c); };
+  const vorn = (g, c, t, klein) => { const e = g ? Math.max(kraft(g, t), unruhe(g) * 0.7) : 0; seil(g, c, t, Y1 - 6, 2.6, 1.4, e); seil(g, c, t, Y1 - 13, 3.4, 2, e); PX.forEach(x => put(c, fest('hbpf', klein ? 2 : g ? sk(g) : 4, pfosten), x, Y1 + (g ? hub(g, x, t) : 0))); pfeilerReihe(g, c, t, Y1 + 7, klein); fuss(c); };
 
   // Haufenwolke aus weichen Ballen: oben Licht, unten Himmelsblau, der Fuß löst sich im Dunst auf
   const ballen = n => spr('hbq' + n, 64, 64, 32, 32, c => { const P = hexes(WOLKE); field(c, -32, -32, 64, 64, 0.5, (x, y) => { const w = rausch(x / 7 + n * 40, y / 7 + 11) - 0.5, w2 = rausch(x / 2.8 + n * 17, y / 2.8) - 0.5, d = hyp(x, y) / 27, e = d + w * 0.3 + w2 * 0.12; if (e >= 1) return [255, 255, 255, 0]; const z = Math.sqrt(Math.max(0, 1 - d * d)), l = (x / 27 * 0.32 - y / 27 * 0.8 + z * 0.5), o = ramp(P, 0.44 + l * 0.5 + w * 0.22 + w2 * 0.12); return [o[0], o[1], o[2], cl((1 - e) * 5.5) * cl((0.72 - y / 27) * 1.3)]; }); });
@@ -130,7 +135,7 @@
     bruecke(null, c, 0); return cv; }, B = mal(false); B.spiegel = mal(true); return B; };
 
   // ======== Objekte ========
-  ersetze(ID, { lantern(g, c, o, x, y, t) { const e = kraft(g, t), st = stufe(o), w = sin(t * 1.9 + o.x) * 0.07 + (e ? e * (g.hbw.dir * -0.34 + 0.2 * sin(t * 6 + o.x)) : 0); oval(c, x + 6, y + 2, 11, 3.2, SM + '0.26)'); oval(c, x + 1, y + 0.6, 6, 2.6, SM + '0.4)'); put(c, fest('hbm' + st, sk(g), k => mast(k, st)), x, y); glow(c, x + 11.4 - sin(w) * 11, y - 15, 21, '#ffb84a', 0.5 + 0.08 * sin(t * 7 + o.x)); put(c, fest('hbl', sk(g), lampion), x + 11.4, y - 27, 1, 1, w); if (st) riss(c, x, y - 2, 16, 0.7); return 34; } });
+  ersetze(ID, { lantern(g, c, o, x, y, t) { const e = kraft(g, t), st = stufe(o), w = sin(t * 1.9 + o.x) * 0.07 + (e ? e * (g.hbw.dir * -0.34 + 0.2 * sin(t * 6 + o.x)) : 0) + unruhe(g) * 0.16 * sin(t * 7 + o.x); oval(c, x + 6, y + 2, 11, 3.2, SM + '0.26)'); oval(c, x + 1, y + 0.6, 6, 2.6, SM + '0.4)'); put(c, fest('hbm' + st, sk(g), k => mast(k, st)), x, y); glow(c, x + 11.4 - sin(w) * 11, y - 15, 21, '#ffb84a', 0.5 + 0.08 * sin(t * 7 + o.x)); put(c, fest('hbl', sk(g), lampion), x + 11.4, y - 27, 1, 1, w); if (st) riss(c, x, y - 2, 16, 0.7); return 34; } });
   { const alt = K.KLAPPE[ID]; K.KLAPPE[ID] = (g, c, k, t) => { const d = K.WANK[ID](g, k.x, t); alt(g, c, d ? { ...k, y: k.y + d } : k, t); }; }
   K.SPLITTER[ID] = i => spr('hbsp' + i, 14, 14, 7, 7, c => { const s = 2 + (i % 3) * 0.8; poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s, s * 0.4], HOLZ[1]); poly(c, [-s * 1.4, s * 0.5, -s, -s * 0.4, s * 1.4, -s * 0.5, s * 0.4, s * 0.1], HOLZ[3]); });
 
@@ -138,7 +143,7 @@
   K.WARM[ID] = S => [['hbpf2', pfeiler], ['hbpf', pfosten], ['hbm0', k => mast(k, 0)], ['hbl', lampion]].map(([n, f]) => () => fest(n, S, f)); // im Voraus rechnen, damit der Kampf ohne Ruckler beginnt
   K.LI[ID] = [[176, 6, 80, '#fff4c8', 0.2]];
   K.AMB[ID] = (g, c, t, V) => {
-    neu(); const G = g.sim.env && g.sim.env.gust; if (G) { if (!g.hbw || g.hbw.t0 !== G.t0) g.hbw = { t0: G.t0, until: G.until, dir: G.dir }; } else if (g.hbw && g.hbw.until > t) g.hbw.until = t; const e = kraft(g, t);
+    neu(); const G = g.sim.env && g.sim.env.gust; if (G) { if (!g.hbw || g.hbw.t0 !== G.t0) g.hbw = { t0: G.t0, until: G.until, dir: G.dir }; } else if (g.hbw && g.hbw.until > t) g.hbw.until = t; federn(g, t); const e = kraft(g, t);
     c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, HOR - 4 - V.y); c.clip(); sonne(c); c.restore();
     // Gischt der Wasserfälle
     for (const [i, [x, y, h, w]] of faelle.entries()) for (let j = 0; j < (g.lite ? 3 : 6); j++) { const p = fr(up(t) * 0.8 + j / 6 + i * 0.3), a = x + (h1(j, i) - 0.5) * w * 2; line(c, 'rgba(255,255,255,' + (0.8 * (1 - p)).toFixed(2) + ')', 0.7, a, y + p * h * 0.8, a, y + p * h * 0.8 + 5); }

@@ -3090,7 +3090,7 @@
         }
         else if (ev.e === 'drop') this.drops.push(ev);
         else if (ev.e === 'cloud') this.clouds.push(ev);
-        else if (ev.e === 'boomWave') { this.shakeUntil = Math.max(this.shakeUntil, t + (ev.w.last ? 0.45 : 0.15)); if (ev.w.last) this.burst(ev.w.x, ev.w.y - 10, 26, ['#ffffff', '#fff6cc', '#ffdc7a', '#c8d2e4'], 120, 0.5, 20, 2); }
+        else if (ev.e === 'boomWave') { this.shakeUntil = Math.max(this.shakeUntil, t + (ev.w.last ? 0.45 : 0.15)); if (ev.w.last) this.stoss(ev.w.x, 0.8); if (ev.w.last) this.burst(ev.w.x, ev.w.y - 10, 26, ['#ffffff', '#fff6cc', '#ffdc7a', '#c8d2e4'], 120, 0.5, 20, 2); }
         else if (ev.e === 'ringOn') { const A = this.center(ev.f); this.burst(A.x, A.y, 14, ['#ffffff', '#ffe066', '#ff9ad0'], 55, 0.4, 0, 1); }
         else if (ev.e === 'ringPop') { const A = this.center(ev.f); this.strikes.push({ vis: 'ringPop', k: 'fairy', x: A.x, y: A.y, t0: t, dur: 0.6, seed: Math.random() * 6 }); this.shakeUntil = Math.max(this.shakeUntil, t + 0.25); this.burst(A.x, A.y, 26, ['#ffffff', '#ffe066', '#ff74c0', '#ffb2dc'], 95, 0.6, 20, 2); }
         else if (ev.e === 'ringBreak') { const A = this.center(ev.f); this.strikes.push({ vis: 'ringBreak', k: 'fairy', x: A.x, y: A.y, t0: t, dur: 0.55, seed: Math.random() * 6 }); this.num(A.x, A.y - 22, 'HALBER SCHADEN', '#ffb2dc'); }
@@ -3146,7 +3146,7 @@
         } else if (ev.e === 'shatter') { this.burst(ev.x, ev.y - 14, 22, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.5, 90, 2); // Splittereis
         } else if (ev.e === 'wachs') { const A = this.center(ev.f); this.burst(ev.x, ev.y - 12, 14, ['#c4f4a8', '#5ac84a', '#ffffff'], 26, 0.7, -30); this.num(A.x, A.y - 22, 'WACHSTUM +' + Math.round(ev.p * 100) + ' %', '#8ae06a');
         } else if (ev.e === 'fling') { this.num(ev.x, ev.y - 34, 'WEGGESCHLEUDERT', '#ffb03a'); this.burst(ev.x, ev.y - 8, 14, ['#ffffff', '#ffcf7a', '#8a7f9e'], 90, 0.4);
-        } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
+        } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.stoss(ev.x, 0.6); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
           this.num(ev.x, ev.y - 26, 'VOLLTREFFER!', '#ffd23f'); this.burst(ev.x, ev.y - 12, 16, ['#ffffff', '#ffd23f', '#ff8a2a'], 90, 0.4);
         } else if (ev.e === 'hide') { this.burst(ev.x, ev.y - 6, 22, ['#150820', '#6a2ec8', '#c98aff', '#ff9ad8'], 45, 0.6, -20, 2); this.num(ev.x, ev.y - 34, 'VERSCHWUNDEN', '#d8bcff'); // Lola
@@ -4028,6 +4028,7 @@
     // Graue Hagelwolke über dem Feld (a: Deckkraft 0–1), wabert leicht
     hailCloud(x, y, r, a, t) { PT().hailCloud(this, x, y, r, a, t); }
     drawFall(kind, x, y, q, P, t) { const f = VIS('fall', kind); if (f) f(this, x, y, q, t, P); this.ctx.globalAlpha = 1; } // fallende Gegenstände
+    stoss(x, s) { const f = root.ArenaHD.kit.STOSS?.[this.sim.arenaId]; if (f) f(this, x, Math.min(1, s)); } // starker Einschlag: Himmelsbrücke federt nach, nur Optik
     strikeFx(ev) {
       if (ev.vis === 'riftClaw') ev = { ...ev, k: 'dark' }; // Schemenriss: schwarzer statt rosa Einschlag
       const t = this.sim.t, P = this.P(ev.k), x = ev.x, y = ev.y, r = ev.r || 12;
@@ -4037,6 +4038,7 @@
       if (/^bloom/.test(s.vis)) for (const o of this.strikes) if (/^bloom/.test(o.vis) && Math.hypot(o.x - s.x, o.y - s.y) < 60) o.dur = Math.min(o.dur, this.sim.t - o.t0 + 0.32); // zwei Blüten kurz nacheinander am selben Ort: die alte schließt sich
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
+      if (ev.shake >= 0.3) this.stoss(ev.x2 ?? x, (ev.shake - 0.1) / 0.4);
       if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
       const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (glide !== false) this.glows.push({ x: ev.x2, y: ev.y2 - 6, r: (ev.w || 10) * 1.1, c: P[2], c2: P[0], t0: t + glide, dur: 0.3 }); // leuchtet erst, wenn die Blasen ankommen
