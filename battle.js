@@ -336,7 +336,7 @@
     // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
     timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.8, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
     // v716: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild). tear: durchbricht und beendet Schilde, gegnerische Flächen, Fallen, Kugeln und Gefahren der Arena
-    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, tear: true, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
+    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1, full: 0.5, warp: 0.2, tear: true, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
@@ -3853,7 +3853,7 @@
       return b.w;
     }
     titelW(s, h, maxW) { const g = this.ctx; g.save(); g.font = TITEL.css.replace('$', 100); if ('letterSpacing' in g) g.letterSpacing = TITEL.ls * 100 + 'px'; const w = g.measureText(String(s).toUpperCase()).width / g.measureText('H').actualBoundingBoxAscent * h; g.restore(); return Math.min(w, maxW); }
-    ansY(q) { const V = this.view, o = this.opts.ansY ? this.opts.ansY() * V.w : 0; return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten)
+    ansY(q) { const V = this.view, o = Math.max(this.opts.ansY ? this.opts.ansY() * V.w : 0, this.tafelU != null ? this.tafelU - V.y : 0); return Math.round(V.y + Math.max(V.h * q, Math.min(V.h * 0.5, o))); } // Höhe einer Ansage: q der Bildhöhe, aber nie unter den Anzeigen (opts.ansY: deren Unterkante in Bildbreiten; tafelU: Unterkante der Anzeigetafel im Champion-Stadion)
     cutY() { return this.ansY(0.07) + 3; }
     titelY() { const y = this.ansY(0.16) + 9; return this.cutins.length ? Math.max(y, this.cutY() + 42) : y; } // Ereignis: weicht dem Attackennamen aus
     drawCutins(now) { // Einblendung quer übers Bild: Kartenbild und Name der Attacke
