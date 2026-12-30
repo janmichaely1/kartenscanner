@@ -1,21 +1,21 @@
 // Event „Expedition ins Unterirdische“: Felswand aufschlagen und Energien und Sonderbonbons ausgraben.
 // Oben die Regeln (ohne DOM, in Node testbar), unten die gemalte Wand und die Effekte. Prüfen: node tools/expedition-pruefen.js
-// e = run.event: T = Schichten je Feld (0 = offen), I = Funde { k: 'energy' | 'candy', t, c: Felder, da }, k = Schläge übrig, w = Werkzeug, bon = Bonbons zu verteilen, ende = 'alles' | 'zu'
+// e = run.event: T = Schichten je Feld (0 = offen), I = Funde { k: 'energy' | 'candy' | 'stone' | 'item', t, c: Felder, da }, k = Schläge übrig, w = Werkzeug, bon = Bonbons zu verteilen, ende = 'alles' | 'zu'
 (function (root) {
   'use strict';
-  const W = 6, H = 6, SCHLAG = 10, ZWEI = 0.5, BONBONS = 3;
+  const W = 6, H = 6, SCHLAG = 10, ZWEI = 0.5, BONBONS = 3, STEIN = 0.4, ITEM = 0.1;
   const KOSTEN = { hacke: 1, hammer: 2 };
   const kreuz = i => { const x = i % W, y = i / W | 0, o = []; if (x) o.push(i - 1); if (x < W - 1) o.push(i + 1); if (y) o.push(i - W); if (y < H - 1) o.push(i + W); return o; };
   const ecken = i => { const x = i % W, y = i / W | 0, o = []; for (const a of [-1, 1]) for (const b of [-1, 1]) if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H) o.push((y + b) * W + x + a); return o; };
   // Spitzhacke: 2 Schichten im Feld, 1 in den 4 Nachbarn. Hammer: 2 Schichten im Kreuz, 1 an den Ecken
   function wirkung(i, w) { const d = { [i]: 2 }; for (const j of kreuz(i)) d[j] = w === 'hammer' ? 2 : 1; if (w === 'hammer') for (const j of ecken(i)) d[j] = 1; return d; }
   const frei = (e, f) => f.c.every(c => e.T[c] <= 0), gesehen = (e, f) => f.c.some(c => e.T[c] <= 0);
-  // typen: Energietypen der Funde (1 oder 2)
-  function neu(e, typen, rnd) {
+  // typen: Energietypen der Funde (1 oder 2), mehr: weitere Funde { k: 'stone', t } oder { k: 'item', t }
+  function neu(e, typen, rnd, mehr = []) {
     e.T = Array.from({ length: W * H }, () => 1 + Math.floor(rnd() * 3)); e.I = []; e.k = SCHLAG; e.w = 'hacke'; e.bon = 0; const voll = new Set();
     const lege = (f, w, h) => { const L = []; for (let y = 0; y <= H - h; y++) for (let x = 0; x <= W - w; x++) { const c = []; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) c.push((y + b) * W + x + a); if (!c.some(q => voll.has(q))) L.push(c); } if (!L.length) return; const c = L[Math.floor(rnd() * L.length)]; for (const q of c) voll.add(q); e.I.push({ ...f, c }); };
     for (const t of typen) lege({ k: 'energy', t }, 2, 2);
-    for (let n = 0; n < BONBONS; n++) rnd() < 0.5 ? lege({ k: 'candy' }, 2, 1) : lege({ k: 'candy' }, 1, 2);
+    for (const f of [...mehr, ...Array.from({ length: BONBONS }, () => ({ k: 'candy' }))]) rnd() < 0.5 ? lege(f, 2, 1) : lege(f, 1, 2);
     return e;
   }
   // Ein Schlag. Rückgabe: { ab: [[Feld, Schichten vorher]], funde: [neu freigelegt] } oder null
@@ -112,6 +112,6 @@
     };
     requestAnimationFrame(bild); return dauer;
   }
-  const api = { W, H, SCHLAG, ZWEI, BONBONS, KOSTEN, wirkung, neu, schlag, rat, gesehen, male, boden, splitter };
+  const api = { W, H, SCHLAG, ZWEI, STEIN, ITEM, BONBONS, KOSTEN, wirkung, neu, schlag, rat, gesehen, male, boden, splitter };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Grabung = api;
 })(typeof self !== 'undefined' ? self : this);

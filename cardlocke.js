@@ -1602,12 +1602,13 @@
     const t2 = rnd() < PLANT_TWO ? teamEnergy(run, rnd, poolMap, e.t) : null; if (t2) { e.t2 = t2; giveEnergy(run, t2); }
     delete e.seen; return true;
   }
-  // Event Expedition: 1 oder 2 Energien (beide passend zum Team, wie im Kraftwerk) und 3 Sonderbonbons hinter einer Felswand
-  function digStart(run, rnd, poolMap) {
+  // Event Expedition: 1 oder 2 Energien (beide passend zum Team, wie im Kraftwerk) und 3 Sonderbonbons hinter einer Felswand, bis Stufe 100 zu 40 % ein Entwicklungsstein, zu 10 % ein Item (Wunsch des Nutzers)
+  function digStart(run, rnd, poolMap, ranked) {
     const e = run.event; if (!e || e.type !== 'dig' || e.T) return false;
-    const a = teamEnergy(run, rnd, poolMap), b = a && rnd() < GR.ZWEI ? teamEnergy(run, rnd, poolMap, a) : null; GR.neu(e, [a, b].filter(Boolean), rnd); return true;
+    const a = teamEnergy(run, rnd, poolMap), b = a && rnd() < GR.ZWEI ? teamEnergy(run, rnd, poolMap, a) : null; const mehr = [], st = run.stage < EVENT_END && rnd() < GR.STEIN && stoneType(run, ranked || [], poolMap, rnd);
+    if (st) mehr.push({ k: 'stone', t: st }); if (rnd() < GR.ITEM) mehr.push({ k: 'item', t: pickItem(lootKeys(), rnd) }); GR.neu(e, [a, b].filter(Boolean), rnd, mehr); return true;
   }
-  function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) if (f.k === 'energy') giveEnergy(run, f.t); return z; }
+  function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
   // Aufträge (auftrag.js)

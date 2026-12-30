@@ -3,16 +3,18 @@
 // Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), en: Energietyp als Lohn, lv: Level als Lohn }
 (function (root) {
   'use strict';
-  const ALLE = 10, SCHNELL = 25;
+  const ALLE = 10, SCHNELL = 20;
+  // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
   // ziel(c): c.f = Gegner je Kampf im Vergleich zu 5, c.n = Pokémon dieses Typs im Team, c.st = Stufe. kampf(q, a): Fortschritt durch einen Kampf. Ziele gemessen, damit rund 6 von 10 gelingen
   const ART = {
-    typ: { n: a => ({ Fire: 'Feuerprobe', Water: 'Flutwelle', Grass: 'Wildwuchs', Lightning: 'Hochspannung', Psychic: 'Gedankenspiel', Fighting: 'Faustrecht', Darkness: 'Nachtschicht', Metal: 'Eisenhart', Dragon: 'Drachenwut', Colorless: 'Ganz normal', Fairy: 'Feenstaub' })[a.t] || 'Typprobe', d: (a, w) => 'Besiege ' + a.n + ' Gegner mit ' + w(a.t) + '-Pokémon.', ziel: c => Math.round(7 * c.n * c.f), lohn: { en: 1 }, kampf: (q, a) => q.mine.reduce((s, m) => s + (m.typen.includes(a.t) ? m.k : 0), 0) },
-    klein: { n: () => 'Der Kleinste zuerst', d: a => 'Dein Pokémon mit dem niedrigsten Level besiegt ' + a.n + ' Gegner.', ziel: c => Math.round(6 * c.f), ok: c => c.team > 1, lohn: { en: 1 }, kampf: q => { const lv = Math.min(...q.mine.map(m => m.level)); return Math.max(0, ...q.mine.filter(m => m.level === lv).map(m => m.k)); } },
+    typ: { n: a => ({ Fire: 'Feuerprobe', Water: 'Flutwelle', Grass: 'Wildwuchs', Lightning: 'Hochspannung', Psychic: 'Gedankenspiel', Fighting: 'Faustrecht', Darkness: 'Nachtschicht', Metal: 'Eisenhart', Dragon: 'Drachenwut', Colorless: 'Ganz normal', Fairy: 'Feenstaub' })[a.t] || 'Typprobe', d: (a, w) => 'Besiege ' + a.n + ' Gegner mit ' + w(a.t) + '-Pokémon.', ziel: c => Math.round((7 + 3 * (c.n - 1)) * c.f), lohn: { en: 1 }, kampf: (q, a) => q.mine.reduce((s, m) => s + (m.typen.includes(a.t) ? m.k : 0), 0) },
+    klein: { n: () => 'Der Kleinste zuerst', d: a => 'Besiege ' + a.n + ' Gegner mit deinem Pokémon vom niedrigsten Level.', ziel: c => Math.round(6 * c.f), ok: c => c.team > 1, lohn: { en: 1 }, kampf: q => { const lv = Math.min(...q.mine.map(m => m.level)); return Math.max(0, ...q.mine.filter(m => m.level === lv).map(m => m.k)); } },
     trainer: { n: () => 'Trainerduell', d: a => 'Gewinne ' + mal(a.n) + ' gegen Arenaleiter, Rivalen oder Team Rocket.', ziel: () => 1, ok: c => c.st >= 10, lohn: { en: 1, lv: 1 }, kampf: q => +(q.won && q.duell) },
-    heil: { n: () => 'Ohne Kratzer', d: a => 'Gewinne ' + mal(a.n) + ', ohne dass ein eigenes Pokémon besiegt wird.', ziel: () => 3, lohn: { lv: 2 }, kampf: q => +(q.won && !q.mine.some(m => m.ko)) },
-    schnell: { n: () => 'Schnelle Nummer', d: a => 'Gewinne ' + mal(a.n) + ' in unter ' + SCHNELL + ' Sekunden.', ziel: () => 4, lohn: { lv: 2 }, kampf: q => +(q.won && q.t < SCHNELL) },
-    solo: { n: () => 'Alleingang', d: a => 'Besiege in ' + a.n + ' Kämpfen je 3 Gegner mit demselben Pokémon.', ziel: c => c.f > 1 ? 5 : 4, ok: c => c.f >= 1, lohn: { lv: 2 }, kampf: q => +q.mine.some(m => m.k >= 3) },
+    heil: { n: () => 'Ohne Kratzer', d: a => 'Gewinne ' + mal(a.n) + ', ohne dass ein eigenes Pokémon besiegt wird.', ziel: () => 5, lohn: { lv: 2 }, kampf: q => +(q.won && !q.mine.some(m => m.ko)) },
+    // gemessen: gegen 5 Gegner braucht es 15 Level Vorsprung für die Hälfte der Kämpfe, gegen 7 ist es kaum zu schaffen, darum kommt er dann nicht mehr
+    schnell: { n: () => 'Schnelle Nummer', d: a => 'Gewinne ' + mal(a.n) + ' in jeweils unter ' + SCHNELL + ' Sekunden.', ziel: () => 4, ok: c => c.f <= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.t < SCHNELL) },
+    solo: { n: () => 'Alleingang', d: a => 'Besiege in ' + a.n + ' Kämpfen jeweils 3 Gegner mit einem einzigen Pokémon.', ziel: c => c.f > 1 ? 5 : 4, ok: c => c.f >= 1, lohn: { lv: 2 }, kampf: q => +q.mine.some(m => m.k >= 3) },
     bunt: { n: () => 'Teamarbeit', d: a => 'Gewinne ' + mal(a.n) + ', in denen 3 deiner Pokémon Gegner besiegen.', ziel: () => 8, ok: c => c.team >= 4 && c.f >= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.mine.filter(m => m.k > 0).length >= 3) }
   };
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
