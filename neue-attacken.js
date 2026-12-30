@@ -6,41 +6,41 @@
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
     // Feuer
-    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 90, r: 34, len: 68, w: 10, dur: 4, tick: 0.5, perTick: true, mult: 0.35, burnAlways: true, typeP: 0, delay: 0.35, vis: 'nWand', cdFix: 5.5 },
-    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.5, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 4.6 },
+    flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 28, len: 60, w: 8, dur: 4, tick: 0.5, perTick: true, mult: 0.26, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 6.3 },
+    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.25, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 7.2 },
     // Wasser
-    blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2, fang: 0.2, mult: 1.1, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5 },
-    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.22, mult: 0.65, knock: 10, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 4.4 },
+    blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2, fang: 0.2, mult: 1.4, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5 },
+    wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.22, mult: 0.54, knock: 10, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 4.4 },
     // Eis
-    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.5, weg: 110, len: 190, r: 26, burst: 0.6, touch: 12, speed: 90, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
-    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 42, dur: 4, tick: 0.5, perTick: true, mult: 0.2, slowFor: 1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 7 },
+    lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, len: 190, r: 26, burst: 0.6, touch: 12, speed: 90, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
+    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 42, dur: 4, tick: 0.5, perTick: true, mult: 0.2, slowFor: 1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 7.4 },
     // Pflanze
-    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
-    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.55, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
+    gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.22, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
+    pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 40, ring: 28, puff: 18, cnt3: 6, dur: 4, mult: 0.8, schlaf: 1.5, delay: 0.35, vis: 'nPilz', cdFix: 6 },
     // Elektro
-    blitzmast: { k: 'electric', n: 'Blitzmast', arch: 'zone', range: 90, r: 62, dur: 5, tick: 0.8, perTick: true, mult: 0.4, delay: 0.45, vis: 'nMast', cdFix: 7 },
-    ueberspannung: { k: 'electric', n: 'Überspannung', arch: 'aoe', range: 110, r: 30, wait: 2, mult: 1.6, up: 0.1, upMax: 0.5, knock: 14, delay: 0.3, vis: 'nUeber', shake: 0.25, cdFix: 5 },
+    blitzmast: { k: 'electric', n: 'Blitzmast', arch: 'zone', range: 90, r: 62, dur: 5, tick: 0.8, perTick: true, mult: 0.4, delay: 0.45, vis: 'nMast', cdFix: 7.3 },
+    ueberspannung: { k: 'electric', n: 'Überspannung', arch: 'aoe', range: 110, r: 30, wait: 2, mult: 1.4, up: 0.1, upMax: 0.5, knock: 14, delay: 0.3, vis: 'nUeber', shake: 0.25, cdFix: 5 },
     // Psycho
-    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 42, dur: 4.5, tick: 0.5, perTick: true, mult: 0.12, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 8.5 },
-    schicksalsband: { k: 'psychic', n: 'Schicksalsband', arch: 'bonds', range: 100, jump: 80, cnt3: 3, dur: 4, mult: 0.4, teil: 0.3, reissKp: 0.1, delay: 0.45, vis: 'nBand', cdFix: 7 },
+    bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 38, dur: 4.5, tick: 0.5, perTick: true, mult: 0.12, zeit: 0.35, delay: 0.5, vis: 'nRaum', cdFix: 10 },
+    schicksalsband: { k: 'psychic', n: 'Schicksalsband', arch: 'bonds', range: 100, jump: 80, cnt3: 3, dur: 4, mult: 0.35, teil: 0.25, reissKp: 0.1, delay: 0.45, vis: 'nBand', cdFix: 7.5 },
     // Kampf
-    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.5, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
+    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 24, weit: 95, flug: 0.45, mult: 0.5, wucht: 0.75, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 4.8 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
     // Finsternis
-    schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1.2, hoch: 2, matt: 2.5, delay: 0.6, vis: 'nSchatten', cdFix: 5 },
-    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.45, zurueck3: 0.7, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 4.4 },
+    schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1.25, hoch: 2, matt: 2.5, delay: 0.6, vis: 'nSchatten', cdFix: 5 },
+    nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.43, zurueck3: 0.7, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 4.6 },
     // Metall
-    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.3, leine: 38, hold: 2.5, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 4.4 },
-    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.35, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.2 },
+    ankerschuss: { k: 'metal', n: 'Ankerschuss', arch: 'sphere', range: 100, len: 120, touch: 11, mult: 1.3, leine: 38, hold: 2.5, speed: 250, delay: 0.35, vis: 'nAnker', cdFix: 4.2 },
+    klikkdiskus: { k: 'metal', n: 'Klikkdiskus', arch: 'sphere', range: 105, cnt3: 2, prall: 3, touch: 11, mult: 0.25, speed: 150, life: 3.5, delay: 0.4, vis: 'nKlikk', cdFix: 5.6 },
     // Drache
-    drachentanz: { k: 'dragon', n: 'Drachentanz', arch: 'zone', self: true, attach: true, r: 46, dur: 5, tick: 0.7, perTick: true, mult: 0.4, swift: 1.3, power: 1.2, delay: 0.3, vis: 'nTanz', cdFix: 7 },
-    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 1.8, mult: 1.1, knock: 12, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 6 },
+    drachentanz: { k: 'dragon', n: 'Drachentanz', arch: 'zone', self: true, attach: true, r: 46, dur: 5, tick: 0.7, perTick: true, mult: 0.36, swift: 1.3, power: 1.2, delay: 0.3, vis: 'nTanz', cdFix: 7 },
+    drachenglut: { k: 'dragon', n: 'Drachenglut', arch: 'zone', self: true, attach: true, r: 78, dur: 1.8, mult: 1, knock: 12, delay: 0.5, vis: 'nGlut', shake: 0.15, cdFix: 6.5 },
     // Farblos
     imitator: { k: 'normal', n: 'Imitator', arch: 'proj', range: 80, mult: 1, sprung: 0.3, cdMax: 7.5, vis: 'nImit', cdFix: 4 },
-    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.6, knock: 20, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7 },
+    rueckenwind: { k: 'normal', n: 'Rückenwind', arch: 'zone', range: 100, w: 48, len: 230, tempo: 175, r: 48, mult: 0.6, knock: 20, cdWeg: 0.6, delay: 0.45, vis: 'nWind', cdFix: 7.8 },
     // Fee
     knuddler: { k: 'fairy', n: 'Knuddler', arch: 'melee', dash: true, range: 34, dur: 1.2, hits: 5, mult: 0.26, matt: 2, heal3: 0.08, typeP: 0, vis: 'nKnuddel', cdFix: 5 },
-    regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 0.5, delay: 0.25, mult: 0.8, teil: 0.4, jump: 80, cnt3: 3, vis: 'nBogen', cdFix: 5.6 }
+    regenbogen: { k: 'fairy', n: 'Regenbogenstrahl', arch: 'beam', range: 110, w: 9, chargeT: 0.5, delay: 0.25, mult: 0.75, teil: 0.4, jump: 80, cnt3: 3, vis: 'nBogen', cdFix: 6 }
   };
   for (const id in DEF) { DEF[id].neu = id; DEF[id].sig = true; }
 
@@ -99,7 +99,7 @@
       case 'pilzspore': o.push(d.cnt3 + ' Pilze wachsen im Kreis um dich. Jeder platzt, wenn ein Gegner nahe kommt, sonst nach ' + s(d.dur), m + ' Schaden je Pilz', 'Jeder Gegner schläft einmal ' + s(d.schlaf) + ' ein'); break;
       case 'blitzmast': o.push('Stellt für ' + s(d.dur) + ' einen Mast auf, der immer auf den nächsten Gegner blitzt', uz(takte(d))); break;
       case 'ueberspannung': o.push('Lädt das Ziel auf. Nach ' + s(d.wait) + ' schlägt ein Blitz ein und trifft alle in der Nähe', m + ' Schaden', 'Jeder Treffer auf das Ziel bis dahin: +' + pct(d.up) + ' Schaden, höchstens +' + pct(d.upMax), 'Rückstoß'); break;
-      case 'bizarroraum': o.push('Raum für ' + s(d.dur) + ', in dem die Zeit verrücktspielt', 'Gegner darin: Abklingzeiten laufen ' + pct(d.zeit) + ' langsamer', 'Eigene Pokémon darin (auch du): Abklingzeiten laufen ' + pct(d.zeit) + ' schneller', uz(takte(d))); break;
+      case 'bizarroraum': o.push('Raum für ' + s(d.dur) + ', in dem die Zeit anders läuft', 'Gegner darin: Abklingzeiten laufen ' + pct(d.zeit) + ' langsamer', 'Eigene Pokémon darin (auch du): Abklingzeiten laufen ' + pct(d.zeit) + ' schneller', uz(takte(d))); break;
       case 'schicksalsband': o.push('Verbindet bis zu ' + d.cnt3 + ' Gegner ' + s(d.dur) + ' lang miteinander', m + ' Schaden beim Verbinden', 'Wird einer getroffen, erleiden die anderen ' + pct(d.teil) + ' des Schadens mit', 'Wird einer besiegt, verlieren die anderen ' + pct(d.reissKp) + ' ihrer max. KP'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
@@ -278,7 +278,7 @@
         o.next = Math.max(t, o.next) + d.tick; o.i = 1 - (o.i || 0); o.biss = { i: o.i, t, f }; hit(this, o, f, d.mult, { fx: 0, tick: true }); this.events.push({ e: 'strike', def: d, vis: 'nBiss', k: 'dragon', x: f.x, y: f.y, r: 11, t, small: true });
       },
       drachenglut(o) {
-        const t = this.t, d = o.def, a = o.a; if (a.sh || a.st.stun > t || a.st.sleep > t) { a.holdUntil = a.busyUntil = t; return true; } a.holdUntil = a.busyUntil = Math.min(o.until, t + 0.1);
+        const t = this.t, d = o.def, a = o.a; if (a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) { a.holdUntil = a.busyUntil = t; return true; } a.holdUntil = a.busyUntil = Math.min(o.until, t + 0.1);
         const q = Math.min(1, (t - o.t0) / d.dur) * TAU, p = o.q || 0; o.q = q; o.ang = o.w0 + o.dreh * q;
         for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); const l = dist(f, a) || 1; if (hit(this, o, f, d.mult, { area: true, small: false }) > 0) this.knock(f, (f.x - a.x) / l, (f.y - a.y) / l, d.knock, a); if (!a.alive) return true; }
         if (this.env && !(o.env > t)) { o.env = t + 0.12; for (const l of [0.45, 0.9]) this.env.touch('dragon', a.x + cos(o.ang) * d.r * l, a.y + sin(o.ang) * d.r * l * 0.75, 9, a, d); }
@@ -300,7 +300,7 @@
     };
     // Einschlag, Landung oder Beginn: true = erledigt
     const LOS = {
-      flammenwand(p, a, b, d) { const l = hyp(p.ux, p.uy / 0.75) || 1, ux = p.ux / l, uy = p.uy / 0.75 / l; return { x: p.x, y: p.y, vx: -uy, vy: ux, L: d.len / 2, r: d.r, last: new Map() }; }, // vx, vy: Richtung der Wand in Bodenmaßen
+      flammenwand(p, a, b, d) { const l = hyp(p.ux, p.uy / 0.75) || 1, ux = p.ux / l, uy = p.uy / 0.75 / l; return { x: p.x, y: p.y, vx: -uy, vy: ux, L: d.len / 2, r: d.r, last: new Map(), until: this.t + d.dur - 0.02 }; }, // vx, vy: Richtung der Wand in Bodenmaßen
       irrlichter(p, a, b, d) { const L = near(this, a, a, 170); if (!L.length) return null; if (L.includes(b)) { L.splice(L.indexOf(b), 1); L.unshift(b); } return Array.from({ length: d.cnt3 }, (_, i) => { const w = Math.atan2(p.uy, p.ux) + (i - (d.cnt3 - 1) / 2) * 1.1; return { x: a.x + cos(w) * 10, y: a.y + sin(w) * 8, ox: a.x, oy: a.y, ux: cos(w), uy: sin(w), f: L[i % L.length], i, t0: this.t + i * 0.1, until: this.t + d.life + i * 0.1, flug: true, hit: new Set() }; }); },
       blasenkaefig(p, a, b, d) {
         const t = this.t; if (!b.alive || b.sh || hyp(b.x - p.x, b.y - p.y) > 24) { this.events.push({ e: 'miss', a, b, k: 'water', x: p.x, y: p.y, t }); return null; } if (this.env) this.env.touch('water', b.x, b.y, 8, a, d);
@@ -371,9 +371,9 @@
           const f = p.b; if (f.alive) { f.dash = null; p.x = f.x; p.y = f.y; } a.k = d.k; this.events.push({ e: 'strike', def: d, vis: 'nWurfHit', k: d.k, x: p.x, y: p.y, r: d.r, t, shake: d.shake, big: true }); this.area(a, p.x, p.y, d.r, d.wucht, 0, d);
           for (const g of this.foesOf(a)) if (g.alive && ell(g.x, g.y, p.x, p.y) <= d.r && !this.magOn(g) && !this.spared(g)) hold(g, t + fxDur(g, d.stunFor)); a.k = k; return true;
         }
-        if (p.neuNach) { a.busyUntil = t; if (!a.alive || a.sh || a.st.stun > t || a.st.sleep > t) return true; const D = p.neuNach, b = p.b.alive && !p.b.sh ? p.b : near(this, a, a)[0]; if (!b) return true; a.k = D.k || a.k; a.lungeT = t; this.launch(a, b, D); a.k = k; return true; }
+        if (p.neuNach) { a.busyUntil = t; if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return true; const D = p.neuNach, b = p.b.alive && !p.b.sh ? p.b : near(this, a, a)[0]; if (!b) return true; a.k = D.k || a.k; a.lungeT = t; this.launch(a, b, D); a.k = k; return true; }
         const los = LOS[n]; if (!los) return false; if (!a.alive || a.sh) return true;
-        a.k = d.k; const o = los.call(this, p, a, p.b, d); a.k = k; if (o) for (const q of [].concat(o)) this.neu.push({ n, a, def: d, k: d.k, t0: t, ...q }); return true;
+        a.k = d.k; const o = los.call(this, p, a, p.b, d); a.k = k; if (o) for (const q of [].concat(o)) { const g = { n, a, def: d, k: d.k, t0: t, ...q }; if (g.f && g.f.cage === q) g.f.cage = g; this.neu.push(g); } return true;
       },
       updateNeu(dt) {
         const t = this.t;
