@@ -24,10 +24,21 @@
 
   const N = F.neu = {}, S = {}, D = {}, Z = {}; // N: laufende Attacken, S: Einschläge, D: ihre Dauer, Z: Ausholen
   // ======== Feuer ========
+  // Feuerwand: Glutspalt im Boden, dahinter eine hohe Reihe Flammen, davor eine kleine. Sie schießt von der Mitte nach außen hoch, eine Welle läuft hindurch
   N.flammenwand = (A, o, t, f, under) => {
-    const g = A.ctx, u = t - o.t0, e = auf(u, 0.4), n = F.lite ? 7 : 11, fe = FE(), P = C('fire'), vx = o.vx, vy = o.vy * 0.75, st = Array.from({ length: n }, (_, i) => { const q = (i / (n - 1) * 2 - 1); return { q, i, x: o.x + vx * o.L * q, y: o.y + vy * o.L * q }; }).filter(s => Math.abs(s.q) <= e + 0.01).sort((a, b) => a.y - b.y);
-    if (under) { for (const s of st) { shade(g, s.x, s.y, 13, '#1a0806', 0.6 * f, 7); glow(g, s.x, s.y, 17, P[2], 0.5 * f, 9); if (fe) fe.floor(g, s.x, s.y, 9, 0.75 * f, s.i, 0.5); } if (rnd() < 0.5 * f) { const s = wahl(st); if (s) A.part(s.x, s.y - 4, (rnd() - 0.5) * 16, -30 - rnd() * 34, 0.6, wahl([P[3], P[4], P[2]]), 1, -15); } }
-    for (const s of st) { if (!under && hinterKarte(A, s.x, s.y - 2)) continue; const h = (under ? 34 : 17) * f * (0.72 + 0.28 * sin(t * 9 + s.i * 1.9)) * (0.75 + 0.25 * (1 - s.q * s.q)) * (1 + 0.7 * (1 - e)), w = under ? 15 : 11, sw = sin(t * 5 + s.i * 1.3) * 3; al(g, under ? 1 : 0.88, () => fe ? fe.flame(g, s.x + (under ? 0 : 2.5 * (s.i % 2 ? 1 : -1)), s.y + (under ? 0 : 4), h, w, sw, s.i * 3.7 + (under ? 0 : 1)) : tongue(g, s.x, s.y + (under ? 0 : 4), h, w * 0.6, sw, P)); }
+    const g = A.ctx, u = t - o.t0, fe = FE(), P = C('fire'), vx = o.vx, vy = o.vy * 0.75, len = hyp(vx, vy) * o.L * 2, n = max(7, Math.round(len / (F.lite ? 11 : 7.5 + 3 * Math.abs(vy) / (Math.abs(vx) + Math.abs(vy) || 1)))), e = auf(u, 0.3), B = q => [o.x + vx * o.L * q, o.y + vy * o.L * q], nx = -vy, ny = vx, steil = Math.abs(vy) / (Math.abs(vx) + Math.abs(vy) || 1), karten = A.sim.slots.filter(c => c && c.alive && !c.sh && c.bw);
+    if (under) { // Spalt: verbrannter Rand, Glut, heller Kern
+      const L = k => Array.from({ length: 13 }, (_, i) => { const q = (i / 6 - 1) * e, [x, y] = B(q); return [x + nx * k * sin(i * 2.3), y + ny * k * sin(i * 2.3) * 0.7]; }), dick = w => v => w * (0.35 + 0.65 * sin(v * PI)) * (0.9 + 0.1 * sin(t * 11));
+      for (let i = 0; i <= 6; i++) { const [x, y] = B((i / 3 - 1) * e); glow(g, x, y, 25, P[2], 0.34 * f, 14); }
+      al(g, f, () => { ribbon(g, L(2.4), dick(6.5), '#1a0806'); ribbon(g, L(1.8), dick(4.2), P[1]); ribbon(g, L(1.4), dick(2.6), P[3]); ribbon(g, L(1), dick(1.2), P[5]); });
+    }
+    const st = []; for (let i = 0; i < n; i++) { const q = i / (n - 1) * 2 - 1, auf0 = u - Math.abs(q) * 0.22; if (auf0 <= 0) continue; const [x, y] = B(q), s = (i & 1 ? 1 : -1) * (under ? 7 * steil : 2) + (under ? (h1(i, 8) - 0.5) * 5 * steil : 0); st.push({ q, i, x: x + s, y: y + (under ? -1 : 3), k: ease(cl(auf0 / 0.16)) * (1 + 0.55 * cl(1 - Math.abs(auf0 - 0.16) / 0.16)) }); } st.sort((a, b) => a.y - b.y);
+    for (const s of st) {
+      const welle = 0.5 + 0.5 * sin(s.q * 5 - t * 7), rand = 1 - (0.42 - 0.3 * steil) * s.q * s.q, k = under ? null : karten.find(c => s.x > c.bx - 3 && s.x < c.bx + c.bw + 3 && s.y > c.by && s.y < c.by + c.bh + 16); // vor einer Karte nur kleine Flammen an ihrem Fuß, das Bild bleibt frei
+      if (k ? s.y < k.by + k.bh - 3 : !under && steil > 0.7) continue; const h = (under ? 33 + 13 * welle : k ? 9 : (15 + 6 * (1 - welle)) * (1 - 0.75 * steil)) * rand * s.k * f * (0.85 + 0.3 * h1(s.i, 5)), sw = sin(t * 4.3 + s.q * 4) * 3.2; if (h < 2) continue;
+      if (fe) fe.flame(g, s.x, s.y, h, under ? 5.2 + 1.6 * steil : 3.4, sw, s.i * 1.37 + (under ? 0 : 0.6)); else tongue(g, s.x, s.y, h, under ? 7 : 5, sw, P);
+    }
+    if (under && f > 0.3) { for (let i = 0; i < 2; i++) if (rnd() < 0.55) { const [x, y] = B((rnd() * 2 - 1) * e); A.part(x, y - 12 - rnd() * 22, (rnd() - 0.5) * 14, -34 - rnd() * 40, 0.7, wahl([P[3], P[4], P[5]]), 1, -18); } }
   };
   Z.flammenwand = (A, c, t, p) => { const g = A.ctx, P = C('fire'); sammeln(A, c, t, p, P); const l = hyp(c.ux, c.uy / 0.75) || 1, vx = -c.uy / 0.75 / l, vy = c.ux / l * 0.75, L = c.def.len / 2 * ease(p); al(g, 0.9, () => { line(g, P[1], 4 * p, c.bx - vx * L, c.by - vy * L, c.bx + vx * L, c.by + vy * L); line(g, P[4], 1.5 * p, c.bx - vx * L, c.by - vy * L, c.bx + vx * L, c.by + vy * L); }); glow(g, c.bx, c.by, 26 * p, P[2], 0.6 * p, 12); };
   function irrlicht(g, x, y, s, t, sd, ux, a = 1) { // Geisterflamme mit Augen
@@ -56,15 +67,27 @@
     for (let i = 0; i < 6; i++) { const w = i / 6 * TAU + 0.4; al(g, cl(1 - p * 2.6), () => { g.strokeStyle = i % 2 ? '#ffffff' : WA[4]; g.lineWidth = 2.6 * f; g.beginPath(); g.arc(x, y - 24, 23 + 20 * e, w, w + 0.6); g.stroke(); }); }
   };
   F.strichDauer = { nDuese: 0.55, nWurf: 0.35 }; const T = {}; // Wegspuren
-  T.nDuese = (A, s, t, p, u, under) => { // Wasserstrahl, in dem der Anwender schießt
-    const g = A.ctx, q = cl(u / s.rush), x1 = mix(s.x, s.x2, ease(q)), y1 = mix(s.y, s.y2, ease(q)), f = 1 - cl((u - s.rush) / (s.dur - s.rush)), L = hyp(x1 - s.x, y1 - s.y), nx = -(s.y2 - s.y), ny = s.x2 - s.x, nl = hyp(nx, ny) || 1, a0 = cl((u - s.rush * 0.6) / s.dur) * 0.9; if (L < 3) return;
-    const bahn = (k, amp, ph) => Array.from({ length: 15 }, (_, i) => { const v = mix(a0, 1, i / 14), w = sin(v * 9 - t * 22 + ph) * amp * (1 - v * 0.6); return [mix(s.x, x1, v) + nx / nl * w, mix(s.y, y1, v) - k + ny / nl * w]; });
-    if (under) { al(g, f * 0.6, () => ribbon(g, bahn(0, 1, 0), v => 3 + 6 * v, WA[1])); return; } add(g, () => al(g, 0.4 * f, () => ribbon(g, bahn(13, 0, 0), v => 4 + 13 * v, WA[2])));
-    al(g, f, () => { ribbon(g, bahn(13, 2, 0), v => (2 + 8.5 * v) * (0.4 + 0.6 * f), WA[1]); ribbon(g, bahn(13, 2, 0), v => (1.4 + 6.8 * v) * (0.4 + 0.6 * f), WA[2]); ribbon(g, bahn(15, 3, 1), v => (0.6 + 3.6 * v) * f, WA[3]); for (const ph of [0, PI]) ribbon(g, bahn(13, 10, ph), v => 0.6 + 1.4 * v, WA[4]); });
-    if (q < 1) { const w = Math.atan2(s.y2 - s.y, s.x2 - s.x); at(g, x1, y1 - 13, w, 1, 1, () => { for (const [k, c, l] of [[1, WA[1], 3.4], [1, WA[3], 1.9], [0.78, WA[5], 1.3]]) { const o = []; for (let i = 0; i <= 12; i++) { const v = i / 6 - 1; o.push([20 * k * (1 - v * v) - 12, 19 * k * v]); } ribbon(g, o, v => l * sin(v * PI), c); } }); }
-    if (rnd() < 0.9 * f) A.part(mix(s.x, x1, rnd()), mix(s.y, y1, rnd()) - 13, (rnd() - 0.5) * 50, -20 - rnd() * 40, 0.45, wahl([WA[3], WA[4], WA[5]]), rnd() < 0.3 ? 2 : 1, 120);
+  T.nDuese = (A, s, t, p, u, under) => { // Wasserstrahl, in dem der Anwender schießt: hinten spitz und schäumend, vorn eine Bugwelle, am Boden Kielwasser. Die Karte bleibt frei
+    const g = A.ctx, q = cl(u / s.rush), k = ease(q), x1 = mix(s.x, s.x2, k), y1 = mix(s.y, s.y2, k), nach = cl((u - s.rush) / (s.dur - s.rush)), f = 1 - nach, L = hyp(x1 - s.x, y1 - s.y), l0 = hyp(s.x2 - s.x, s.y2 - s.y) || 1, nx = -(s.y2 - s.y) / l0, ny = (s.x2 - s.x) / l0, w0 = Math.atan2(s.y2 - s.y, s.x2 - s.x); if (L < 3) return;
+    const a0 = cl((u - s.rush * 0.55) / (s.dur - s.rush * 0.55)) * 0.97, H = 13, ort = (v, o = 0, h = H) => [mix(s.x, x1, v) + nx * o, mix(s.y, y1, v) + ny * o - h], voll = v => Math.pow(v, 0.75) * (1 - 0.12 * v), zit = v => 1 + 0.13 * sin(v * 17 - t * 34);
+    const bahn = (amp, ph, h) => Array.from({ length: 17 }, (_, i) => { const v = mix(a0, 1, i / 16); return ort(v, sin(v * 8 - t * 20 + ph) * amp * (1 - i / 16 * 0.35), h); });
+    if (under) {
+      const kiel = m => Array.from({ length: 9 }, (_, i) => { const v = i / 8; return ort(v, m * (4 + 17 * (1 - v) * (0.35 + 0.65 * cl(u / s.rush))), 0); }); al(g, 0.75 * f, () => { ribbon(g, bahn(0, 0, 0), v => 9 * voll(v) * f, WA[0]); for (const m of [-1, 1]) { ribbon(g, kiel(m), v => 0.4 + 1.5 * v, WA[2]); ribbon(g, kiel(m), v => 0.2 + 0.7 * v, WA[4]); } }); // Kielwasser
+      for (let i = 0; i < 4; i++) { const v = (i + 0.5) / 4, d = u - v * s.rush; if (d < 0) continue; const e = cl(d / 0.5), [x, y] = ort(v, 0, 0); al(g, (1 - e) * 0.8, () => ring(g, x, y, 4 + 15 * e, 2 + 8 * e, 1.6 * (1 - e) + 0.3, WA[3])); }
+      const dick = (m, o = 0) => v => max(0, m * voll(v) * zit(v) * (0.25 + 0.75 * f) - o); al(g, cl(f * 1.6), () => { ribbon(g, bahn(1.5, 0), dick(16), WA[1]); ribbon(g, bahn(1.5, 0), dick(14.6, 0.4), WA[2]); ribbon(g, bahn(2.4, 0.5), dick(9.5, 0.8), WA[3]); ribbon(g, bahn(2.6, 1), dick(5, 1), WA[4]); ribbon(g, bahn(3, 1.4, H + 2.5), dick(2.2, 0.5), WA[5]); }); // Strahl
+      for (let i = 0; i < 6; i++) { const v = mix(a0, 1, fr(i / 6 + t * 1.7)), o = (h1(i, 4) - 0.5) * 15 * voll(v), [x, y] = ort(v, o), l = 6 + 9 * h1(i, 6); al(g, 0.85 * f * sin(fr(i / 6 + t * 1.7) * PI), () => line(g, WA[4], 1.3, x - cos(w0) * l, y - sin(w0) * l, x, y)); } // Strömung
+    } else {
+      for (let i = 0; i < 22; i++) { const v = cl(i / 21 * 0.96 + (h1(i, 14) - 0.5) * 0.08), alt = u - v * s.rush * 0.9; if (alt < 0) continue; const e = cl(alt / 0.42); if (e >= 1) continue; const m = i & 1 ? 1 : -1, [x, y] = ort(v, m * (9 * voll(v) + 13 * ease(e) * (0.5 + 0.7 * h1(i, s.seed | 0 || 3)))), r = (0.8 + 3.2 * h1(i, 9) * h1(i, 12)) * (1 - e * 0.8), Y = y - 9 * sin(e * PI) + 9 * e * e; if (hinterKarte(A, x, Y)) continue; al(g, 1 - e * e, () => { dot(g, x, Y, r + 0.7, WA[2]); dot(g, x, Y, r, i % 3 ? WA[4] : '#ffffff'); }); } // Gischt an beiden Seiten
+      if (q < 1) at(g, x1, y1 - H, w0, 1, 1, () => { const z = 1 + 0.06 * sin(t * 50); al(g, 0.3, () => { const o = []; for (let i = 0; i <= 14; i++) { const v = i / 7 - 1; o.push(23 - 31 * v * v, 22 * z * v); } flow(g, o, WA[3]); }); for (const [kk, c, l] of [[1.08, WA[0], 4.6], [1.05, WA[2], 3.7], [1, WA[4], 2.1], [0.93, '#ffffff', 1]]) { const o = []; for (let i = 0; i <= 14; i++) { const v = i / 7 - 1; o.push([(23 - 31 * v * v) * kk, 22 * z * kk * v]); } ribbon(g, o, v => l * Math.pow(sin(v * PI), 0.7), c); } // Bugwelle
+        for (const m of [-1, 1]) for (let i = 0; i < 2; i++) { const v = fr(t * 5 + i / 2); al(g, 1 - v, () => dropShape(g, 14 - 34 * v, m * (15 + 13 * v), 2.7 * (1 - v * 0.6), PI - m * 0.6, WA)); } });
+      if (rnd() < 0.9 * f) { const [x, y] = ort(rnd()); A.part(x, y, -cos(w0) * 30 + (rnd() - 0.5) * 46, -22 - rnd() * 42, 0.5, wahl([WA[3], WA[4], WA[5]]), rnd() < 0.35 ? 2 : 1, 130); }
+    }
   };
-  D.nDueseHit = 0.4; S.nDueseHit = (A, s, t, p) => { const g = A.ctx, x = s.x, y = s.y - 13, w0 = Math.atan2(s.uy, s.ux), f = 1 - p, e = ease(p); glow(g, x, y, 26 * f, WA[3], f); for (let i = 0; i < 11; i++) { const w = w0 + (i / 10 - 0.5) * 2.5, v = (10 + 26 * h1(i, s.seed | 0)) * e; al(g, f, () => dropShape(g, x + cos(w) * v, y + sin(w) * v * 0.8 + 14 * p * p, 2.4 * f + 0.7, w, WA)); } al(g, cl(1 - p * 3), () => star(g, x, y, 19, '#ffffff', w0, 6, 0.3)); };
+  D.nDueseHit = 0.5; S.nDueseHit = (A, s, t, p, sohle) => { // Wasserkrone: Tropfen in Stoßrichtung, Ring am Boden
+    const g = A.ctx, x = s.x, y = s.y, w0 = Math.atan2(s.uy, s.ux), f = 1 - p, e = ease(p); if (sohle) { al(g, f * 0.9, () => { ring(g, x, y, 7 + 21 * e, 4 + 11 * e, 3 * f, WA[2]); ring(g, x, y, 4 + 15 * e, 2 + 8 * e, 1.6 * f, WA[5]); }); return; }
+    glow(g, x, y - 13, 24 * f, WA[3], 0.8 * f); for (let i = 0; i < 13; i++) { const w = w0 + (i / 12 - 0.5) * 3, v = (12 + 25 * h1(i, s.seed | 0)) * e, h = 18 * sin(cl(p * 1.1) * PI) * (0.4 + 0.6 * h1(i, 5)); al(g, cl(f * 2), () => dropShape(g, x + cos(w) * v, y - 13 + sin(w) * v * 0.7 - h + 16 * p * p, 3 * f + 0.8, Math.atan2(sin(w) * 0.7 + (p - 0.4) * 2, cos(w)), WA)); }
+    al(g, cl(1 - p * 2.4), () => { g.lineCap = 'round'; for (const [c, l] of [[WA[1], 4.4], [WA[4], 2.6], ['#ffffff', 1.1]]) { g.strokeStyle = c; g.lineWidth = l * f; g.beginPath(); g.ellipse(x + cos(w0) * 5, y - 13 + sin(w0) * 4, 13 + 13 * e, 15 + 13 * e, w0, -1.1, 1.1); g.stroke(); } g.lineCap = 'butt'; });
+  };
   Z.wasserduese = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; for (let i = 0; i < 3; i++) { const v = fr(t * 2.2 + i / 3); al(g, v, () => { ring(g, a.x, a.y - 4 - 18 * v, 22 * (1 - v * 0.45), 8 * (1 - v * 0.45), 3 * v, WA[1]); ring(g, a.x, a.y - 4 - 18 * v, 22 * (1 - v * 0.45), 8 * (1 - v * 0.45), 1.6 * v, WA[4]); }); } glow(g, a.x, a.y - 12, 26 * p, WA[2], 0.6 * p); };
 
   // ======== Eis ========
@@ -86,6 +109,11 @@
     add(g, () => { for (let lage = 0; lage < 2; lage++) for (let i = 0; i < n; i++) { const w = i / n * TAU, w2 = (i + 1.25) / n * TAU, hinten = sin(w + TAU / n / 2) < 0; if (hinten !== under) continue; const k = R * (lage ? 0.8 : 1), wo = b => 1 + 0.06 * sin(b * 3 + t * (lage ? -1.7 : 1.3)), H = b => (lage ? 24 : 34) * e * (0.55 + 0.45 * sin(b * 4 + t * (lage ? 2.3 : -1.8) + lage)) + 6, P = b => [x + cos(b) * k * wo(b), y + sin(b) * k * 0.75 * wo(b)], [ax, ay] = P(w), [bx, by] = P(w2), ha = H(w), hb = H(w2), st = 0.62 + 0.38 * sin(w * 5 - t * 3 + lage * 2); // Vorhang in Bändern: unten grün, oben violett
       [[0, 0.3, '#3affb0', 0.34], [0.3, 0.6, '#2fd8e8', 0.26], [0.6, 0.85, '#7a78ff', 0.18], [0.85, 1.1, '#d060ff', 0.09]].forEach(([u, v, c, a]) => al(g, a * f * st * (under ? 1.25 : 0.62) * (lage ? 0.8 : 1), () => poly(g, [ax, ay - ha * u, bx, by - hb * u, bx, by - hb * v, ax, ay - ha * v], c))); } });
     if (!under && rnd() < 0.4 * f) { const w = rnd() * TAU, q = R * Math.sqrt(rnd()); A.part(x + cos(w) * q, y + sin(w) * q * 0.75 - 4, (rnd() - 0.5) * 6, -9 - rnd() * 12, 1, wahl(['#c8fff0', '#ffffff', '#b8a8ff']), 1); }
+  };
+  D.nAuroraHit = 0.42; S.nAuroraHit = (A, s, t, p) => { // Lichtstrahl fällt aus dem Polarlicht auf den Gegner
+    const g = A.ctx, x = s.x + (h1(s.seed | 0, 2) - 0.5) * 12, y = s.y - 8, f = 1 - p, q = ease(cl(p / 0.3)), y0 = y - 62, y1 = mix(y0, y, q), b = (1 - cl((p - 0.35) / 0.65)); if (b <= 0) return;
+    const farbe = (s.seed | 0) & 1 ? ['#7a78ff', '#d8c8ff'] : ['#2fd8a8', '#c8fff0']; add(g, () => { for (const [c, w, k] of [[farbe[0], 5.5, 0.34], [farbe[1], 1.9, 0.6]]) for (let i = 0; i < 4; i++) { const u0 = i / 4, u1 = (i + 1) / 4, X = u => x + 12 * (1 - u), Y = u => mix(y0, y1, u), W = u => w * (0.5 + 0.5 * u) * b; al(g, k * b * (i + 0.6) / 3.6, () => poly(g, [X(u0) - W(u0), Y(u0), X(u0) + W(u0), Y(u0), X(u1) + W(u1), Y(u1), X(u1) - W(u1), Y(u1)], c)); } }); if (q < 1) return; // oben weich, unten hell
+    glow(g, x, y, 14 * b, farbe[0], 0.7 * b); for (let i = 0; i < 6; i++) { const w = i / 6 * TAU + s.seed, v = 4 + 13 * ease(cl((p - 0.3) / 0.7)); al(g, b, () => shard(g, x + cos(w) * v, y + sin(w) * v * 0.7, 1.9 * b + 0.4, w, farbe[1])); } al(g, b, () => star(g, x, y, 6.5 * b, '#ffffff', 0.4, 4, 0.3));
   };
   Z.auroraschleier = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; sammeln(A, c, t, p, ['#103a4a', '#1f8a9a', '#2fd8c8', '#9affe0', '#e8fffa', '#ffffff'], 34); al(g, p, () => ring(g, a.x, a.y, c.def.r * p, c.def.r * p * 0.75, 1.2, '#9affe0')); };
 
@@ -260,7 +288,7 @@
 
   // ======== Anschluss an battle.js ========
   for (const k in S) { F.strike[k] = S[k]; }
-  for (const k of ['nBlaseHit', 'nLawineHit', 'nPilzHit', 'nUeberHit', 'nWurfHit', 'nGrabHit', 'nBogen']) F.sohle.add(k); // haben einen Teil am Boden
+  for (const k of ['nBlaseHit', 'nDueseHit', 'nLawineHit', 'nPilzHit', 'nUeberHit', 'nWurfHit', 'nGrabHit', 'nBogen']) F.sohle.add(k); // haben einen Teil am Boden
   F.neuDauer = D;
   // Laufende Attacke zeichnen; nach dem Ende klingt sie kurz aus (o.aus0). under: Teil unter den Karten
   F.neuDraw = (A, o, t, under) => { const fn = N[o.n]; if (!fn) return; const f = o.aus0 ? cl(1 - (t - o.aus0) / 0.3) : 1; if (f <= 0) return; const g = A.ctx; fn(A, o, t, f, under); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
