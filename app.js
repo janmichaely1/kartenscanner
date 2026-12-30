@@ -2222,6 +2222,7 @@ function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem T
 function clSheetBody() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s), k = clSheet.k;
   if (clSheet.give) { const h = r && clShGive(s, r, P); if (h) return h; delete clSheet.give; }
+  if (clSheet.raus) { const h = r && clShRaus(r, P); if (h) return h; delete clSheet.raus; }
   if (k === 'card') return r?.team[clSheet.j] ? clShCard(s, r, P, clSheet.j) : null;
   if (k === 'offer') return r?.phase === 'pick' && clPick == null && r.offer?.[clSheet.j] || r?.phase === 'event' && r.event?.leg && !clSheet.j ? clShOffer(s, r, P, clSheet.j) : null;
   if (k === 'duel') return r && !clFightOn && r.phase === 'fight' && CL.duel(r) ? (clSheet.own ? clDuelCards(r)[clSheet.j] ? clDuSeg(r, true) + clShDuel(s, r, P, clSheet.j) : null : clDuSeg(r, false) + clShFoe(r, P, clSheet.j)) : null;
@@ -2304,6 +2305,15 @@ function clShGive(s, r, P) {
   return '<div class="itGive"><h3>' + ClArt.itemIcon(k) + ' ' + esc(CL.ITEMS[k].n) + '</h3><p class="muted">Wer bekommt ' + (slot !== 'item' ? 'die Beere' : 'das Item') + ' von ' + esc(P[m.id]?.name || '') + '? Trägt es schon ' + (slot === 'item' ? 'eins' : CL.twoB(r) ? 'zwei' : 'eine') + ', tauschen beide.' + (slot !== 'item' && CL.twoB(r) ? ' Die gleiche Beere geht nicht doppelt.' : '') + '</p>' +
     clEvTeam(s, 'data-giveto', (x, j) => j !== j0 && CL.canGive(r, j, k), x => clNutzt(k, clFighter(s, { ...x, [slot]: k })) ? '' : 'ohne Wirkung') + '<div class="clBtns"><button data-give="">Zurück</button></div></div>';
 }
+// Entlassen: erst der Knopf in den Karteninfos, dann diese Nachfrage (clSheet.raus = Karten-ID)
+const clItemListe = m => [m.berry, m.berry2, m.item].filter(x => CL.ITEMS[x]).map(x => esc(CL.ITEMS[x].n)).join(', ').replace(/, ([^,]*)$/, ' und $1');
+const clFreiOk = (r, j) => !clFightOn && clPick == null && CL.canRelease(r, j);
+const clRausBtn = (r, j) => clFightOn ? '' : clFreiOk(r, j) ? '<button data-raus="1">Entlassen</button>' : '<p class="muted" style="text-align:center;margin:10px 0 0">' + (j >= 0 && r.team.length < 2 ? 'Dein letztes Pokémon im Team kannst du nicht entlassen.' : 'Entlassen geht erst, wenn die offene Entscheidung getroffen ist.') + '</p>';
+function clShRaus(r, P) {
+  const j = clShIdx(r), m = CL.at(r, j), c = m && CL.mitRar(P[m.id], m), it = m && clItemListe(m); if (!c || m.id !== clSheet.raus || !clFreiOk(r, j)) return null;
+  return '<div class="shRaus"><h3>Wirklich entlassen?</h3><div class="big">' + clImg(c, m.shiny, true, m.animatic) + '</div><p><b>' + esc(c.name) + '</b> (Level ' + m.level + ') geht für immer.' + (it ? ' Danach fragt das Spiel, wer ' + it + ' bekommt.' : '') + '</p>' +
+    '<div class="clBtns"><button data-raus="">Behalten</button><button class="danger" data-rausja="1">Ja, entlassen</button></div></div>';
+}
 function clShCard(s, r, P, j, bank) {
   const m = bank ? r.bank[j] : r.team[j], c = CL.mitRar(P[m.id], m), f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
   const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
@@ -2320,11 +2330,12 @@ function clShCard(s, r, P, j, bank) {
   h += clSkTxt(r, c);
   h += clHalbTxt(c) + '<h4>Attacken</h4><div>' + f.moves.map((mv, i) => clMvBtn(mv, key + ':' + i)).join('') + '</div>' + f.moves.map((mv, i) => clMvOpen === key + ':' + i ? clMvInfo(mv, f.mew) : '').join('') + clStilWahl(m, bank ? -1 - j : j);
   if (bank && !clFightOn) for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, -1 - j, P).length) h += '<button class="pri" data-stone="' + t + ':' + (-1 - j) + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
-  if (bank) return h + (clFightOn ? '' : '<button class="pri" data-frombank="' + j + '">' + (r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Gegen Team-Karte tauschen') + '</button>') + '<button data-bar="bank">' + ClArt.ball('msgIco') + ' Zurück zum Pokéball</button>';
+  if (bank) return h + (clFightOn ? '' : '<button class="pri" data-frombank="' + j + '">' + (r.team.length < CL.MAX_TEAM ? 'Ins Team' : 'Gegen Team-Karte tauschen') + '</button>') + '<button data-bar="bank">' + ClArt.ball('msgIco') + ' Zurück zum Pokéball</button>' + clRausBtn(r, -1 - j);
   if (!clFightOn) {
     if (r.trainer === 'duo' && r.team.length > 1) h += '<div class="clBtns">' + [[0, 'Larry'], [1, 'Jarry']].filter(([p]) => p !== j).map(([p, n]) => '<button data-slot="' + j + ':' + p + '">Auf Platz ' + (p + 1) + ' (' + n + ')</button>').join('') + '</div>';
     for (const [t, n] of Object.entries(r.bag || {})) if (n > 0 && c.type === t && CL.stoneTargets(r, j, P).length) h += '<button class="pri" data-stone="' + t + ':' + j + '">' + ClArt.stone(t, 'msgIco') + ' ' + esc(CL.STONES[t]) + ' einsetzen</button>';
     if ((r.bank || []).length < CL.maxBank(r) && r.team.length > 1) h += '<button data-tobank="' + j + '">' + ClArt.ball('msgIco') + ' In den Pokéball legen</button>';
+    h += clRausBtn(r, j);
   }
   return h;
 }
@@ -2739,7 +2750,7 @@ function clRender() {
       const o = r.offer[clPick], bk = r.bank || [], ro = clRel && (clRel.bank ? bk : r.team)[clRel.j];
       if (ro && P[ro.id]) { // geht für immer: erst nachfragen
         const c = P[ro.id], n = P[o.id];
-        return clPopSet('<h3>Wirklich ersetzen?</h3>' + clAskPics(c, ro, n, CL.previewPick(r, o).m) + '<p style="text-align:center">' + '<b>' + esc(c.name) + '</b> geht für immer, <b>' + esc(n.name) + '</b> kommt ' + (clRel.bank ? 'in den Pokéball' : 'ins Team') + '.' + (ro.item || ro.berry ? ' Danach fragt das Spiel, wer ' + [ro.berry, ro.berry2, ro.item].filter(x => CL.ITEMS[x]).map(x => esc(CL.ITEMS[x].n)).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' bekommt.' : '') + '</p>', false,
+        return clPopSet('<h3>Wirklich ersetzen?</h3>' + clAskPics(c, ro, n, CL.previewPick(r, o).m) + '<p style="text-align:center">' + '<b>' + esc(c.name) + '</b> geht für immer, <b>' + esc(n.name) + '</b> kommt ' + (clRel.bank ? 'in den Pokéball' : 'ins Team') + '.' + (ro.item || ro.berry ? ' Danach fragt das Spiel, wer ' + clItemListe(ro) + ' bekommt.' : '') + '</p>', false,
           '<div class="clBtns"><button id="clRelBack">Anderes wählen</button><button class="pri" data-' + (clRel.bank ? 'relbank' : 'rel') + '="' + clRel.j + '" data-now="1">Ja, ersetzen</button></div>');
       }
       p = '<h3>Dein Team ist voll</h3><p class="muted">Welche Karte gibst du für ' + esc(P[o.id].name) + ' ab?' + (bk.length < CL.maxBank(r) ? ' Sie kommt in den Pokéball (' + clBankN(r) + ').' : ' Der Pokéball ist voll, sie geht für immer.') + '</p>' + clTeamList(s, 'data-rel', null, true) +
@@ -3738,8 +3749,13 @@ $('clSheet').onclick = e => {
   if (d.stil != null) { const [i, k] = d.stil.split(':'); if (!CL.setStyle(r, +i, k)) return; save(); clParty(); clSheetDraw(); $('clSheet').querySelector('[data-stil="' + d.stil + '"]')?.focus({ preventScroll: true }); return; }
   const P = clPoolMap(s);
   if (d.give != null) { if (d.give) clSheet.give = d.give; else delete clSheet.give; clSheetDraw(); $('clSheet').querySelector('.scr').scrollTop = 0; return; } // Item angetippt: Wer bekommt es?
+  if (d.raus != null) { if (d.raus) clSheet.raus = CL.at(r, clShIdx(r))?.id; else delete clSheet.raus; clSheetDraw(); $('clSheet').querySelector('.scr').scrollTop = 0; return; } // Entlassen angetippt: erst nachfragen
   clMsg = null;
-  if (d.giveto != null && clSheet?.give) {
+  if (d.rausja) {
+    const j = clShIdx(r), m = CL.at(r, j); if (!m || m.id !== clSheet?.raus || !clFreiOk(r, j) || !CL.release(r, j)) return clSheetDraw();
+    clMsg = { html: esc(P[m.id]?.name || 'Das Pokémon') + ' wurde entlassen.' }; clBankSwap = clRel = null; clSheet = j < 0 && !r.event ? { k: 'bank' } : null; clMvOpen = null;
+  }
+  else if (d.giveto != null && clSheet?.give) {
     const slot = clSheet.give, a = CL.at(r, clShIdx(r)), b = CL.at(r, +d.giveto), k = a?.[slot], alt = CL.moveAlt(r, clShIdx(r), +d.giveto, slot); delete clSheet.give;
     if (CL.moveItem(r, clShIdx(r), +d.giveto, slot)) clMsg = { html: clTauschTxt(P, b, k) + (alt ? '<br>' + clTauschTxt(P, a, alt) : '') };
   }
