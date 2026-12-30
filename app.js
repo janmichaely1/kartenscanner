@@ -3289,7 +3289,7 @@ function clRadGriff() { // Rad mit dem Finger anschubsen
 // Expedition ins Unterirdische (grabung.js): Karte, dann die Felswand, am Ende die Funde
 let clDigBis = 0, clDigT = 0; // bis dahin fliegen Steine oder stürzt die Wand ein
 const clDigIco = f => f.k === 'energy' ? ClArt.energy(f.t) : f.k === 'stone' ? ClArt.stone(f.t) : f.k === 'item' ? ClArt.itemIcon(f.t) : clBoostIcon({ k: 'candy' }), clDigN = f => f.k === 'energy' ? (TYP_W[f.t] || f.t) + '-Energie' : f.k === 'stone' ? CL.STONES[f.t] : f.k === 'item' ? CL.ITEMS[f.t].n : 'Sonderbonbon';
-const clDigInfo = e => '<div class="dgBar"><span>Die Wand hält noch</span><b>' + e.k + (e.k === 1 ? ' Schlag' : ' Schläge') + '</b><i style="--k:' + e.k / Grabung.SCHLAG + '"></i></div>' +
+const clDigInfo = e => '<div class="dgBar"><span>Die Wand hält noch</span><b>' + e.k + (e.k === 1 ? ' Schlag' : ' Schläge') + '</b><i style="--k:' + Math.min(1, e.k / Grabung.SCHLAG) + '"></i></div>' +
   '<div class="dgFund" role="img" aria-label="' + e.I.filter(f => f.da).length + ' von ' + e.I.length + ' Funden ausgegraben">' + e.I.map(f => '<span class="' + (f.da ? 'da' : '') + '">' + clDigIco(f) + '</span>').join('') + '</div>' +
   '<div class="dgTools">' + [['hacke', 'Spitzhacke', '1 Schlag'], ['hammer', 'Hammer', '2 Schläge']].map(([k, n, t]) => '<button data-digw="' + k + '" aria-pressed="' + (e.w === k) + '"' + (e.k < Grabung.KOSTEN[k] ? ' disabled' : '') + '>' + CL_DIGW[k] + '<span><b>' + n + '</b><small>' + t + '</small></span></button>').join('') + '</div>';
 const CL_DIGW = {
