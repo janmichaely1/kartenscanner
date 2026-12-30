@@ -12,6 +12,7 @@
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
   const FIT = typeof module !== 'undefined' && module.exports ? require('./fit.js') : root.Fit; // welche Attacke zu welchem Pokémon passt
   const ALTER = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Altersbonus nach Erscheinungsjahr
+  const SW = typeof module !== 'undefined' && module.exports ? require('./schwaechen.js') : root.Schwaechen; // Schwächen und Resistenzen, die im Kartendatensatz fehlen
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills; // Skilltree: Wirkung der Skills (skills.js)
   const NEU = typeof module !== 'undefined' && module.exports ? require('./neue-attacken.js') : root.NeueAttacken; // zwei neue Attacken je Typ: Werte, Texte, Verhalten (neue-attacken.js)
   NEU.fit(FIT);
@@ -804,6 +805,7 @@
   const AR_RAR = 'Illustration rare', isGallery = c => !!c && /^swsh[\d.]+(tg|gg)?-(TG|GG)\d+$/i.test(String(c.id || ''));
   // v208: Die Alt Arts der Galerien (V, VMAX, VSTAR) und die goldenen Secret Rares zählen wie Super Art Rares
   function sarFix(c) {
+    SW.fix(c); // fehlende Schwäche und Resistenz ergänzen
     const pr = c && promoRar(c.id); // Promo: echte Seltenheit statt „Promo“
     if (pr) { c.stars = /special illustration/i.test(pr) ? 2 : /illustration/i.test(pr) ? 1 : 0; if ('rar' in c) c.rar = pr; if ('rarEn' in c || !('rar' in c)) c.rarEn = pr; }
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
@@ -1005,7 +1007,7 @@
     });
     const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP, Trainer Christoph: 50 % mehr KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
-    return { ...c, duo, level: lv, k, ck: k, ck2: kind2(c), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, weak: c.weak || [], resist: c.resist || [] };
+    return { ...c, duo, level: lv, k, ck: k, ck2: kind2(c), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit

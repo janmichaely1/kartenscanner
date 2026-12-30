@@ -135,7 +135,7 @@ swsh12.5-019|swsh|Glurak VSTAR|Charizard VSTAR|Fire|280|320|Sternengroßbrand|St
 swsh12.5-020|swsh|Strahlendes Glurak|Radiant Charizard|Fire|160|250|Brandbombe|Combustion Blast|3|Water|Radiant Rare|Basic|
 swsh3-19|swsh|Glurak V|Charizard V|Fire|220|220|Feuerwirbel|Fire Spin|3|Water|Holo Rare V|Basic|
 swsh3-20|swsh|Glurak VMAX|Charizard VMAX|Fire|330|300|Giga-Feuerflug|G-Max Wildfire|3|Water|Holo Rare VMAX|VMAX|Charizard V
-swsh11tg-TG03|swsh|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3||Rare|Stage2|Charmeleon
+swsh11tg-TG03|swsh|Glurak|Charizard|Fire|170|100|Königsflamme|Royal Blaze|3|Water|Rare|Stage2|Charmeleon
 swsh10.5-010|swsh|Glurak|Charizard|Fire|170|170|Flammenblitz|Flare Blitz|3|Water|Holo Rare|Stage2|Charmeleon
 swsh10.5-011|swsh|Strahlendes Glurak|Radiant Charizard|Fire|160|250|Brandbombe|Combustion Blast|3|Water|Radiant Rare|Basic|
 swshp-SWSH050|swsh|Glurak V|Charizard V|Fire|220|220|Feuerwirbel|Fire Spin|3|Water|Promo|Basic|
