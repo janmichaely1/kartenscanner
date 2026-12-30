@@ -3387,9 +3387,12 @@
       if (FX() && FX().begin) FX().begin();
       const ctx = this.ctx, t = this.sim.t;
       const V = this.view; ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, -V.x * this.S, -V.y * this.S); ctx.imageSmoothingEnabled = false;
-      const now = this.now || 0;
-      if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); } } // Kamera-Ruck zum Einschlag
-      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
+      const now = this.now || 0; let ruck = null; // ruck: wie das ganze Bild gerade verschoben und vergrößert ist, damit die Fortsetzung am Bildschirmrand mitgeht (app.js, clRuck)
+      if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); ruck = { x: 0, y: 0, z, zx: this.zoom.x, zy: this.zoom.y }; } } // Kamera-Ruck zum Einschlag
+      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; const x = Math.round((Math.random() - 0.5) * 2 * A * S) / S, y = Math.round((Math.random() - 0.5) * 1.5 * A * S) / S;
+        if (this.opts.rand) ctx.clearRect(V.x - 1, V.y - 1, V.w + 2, V.h + 2); // der frei werdende Streifen zeigt die Fortsetzung der Arena statt Resten vom letzten Bild
+        ctx.translate(x, y); ruck = ruck || { z: 1, zx: V.x, zy: V.y }; ruck.x = x; ruck.y = y; } else this.shakeAmp = 2;
+      this.ruck = ruck;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       root.ArenaArt.under(this, t);
       const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn) => { const d = wk ? wk(this, x, t) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit

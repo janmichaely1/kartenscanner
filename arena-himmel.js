@@ -23,6 +23,8 @@
   const hub = (g, x, t) => { const e = kraft(g, t); return cl((e ? e * welle(g.hbw, x, t) : 0) + nach(g, x), -5, 5); };
   K.WANK = K.WANK || {}; K.WANK[ID] = (g, x, t) => { const v = hub(g, x, t), S = g.S || 4; return v ? Math.round(v * S) / S : 0; }; // auf ganze Bildpunkte, damit Karten scharf bleiben
 
+  K.BAND = K.BAND || {}; K.BAND[ID] = [HOR, 92, Y1 + 10, Y1 + 48]; // Höhen für die Fortsetzung am Bildschirmrand (app.js, clRandWelle): zwischen den mittleren schwankt sie mit der Brücke, nach oben und unten läuft es aus
+
   // ======== Modelle ========
   // Schwebende Insel: Felskegel nach unten, oben Wiese. R = Halbmesser
   const insel = (k, v, R) => { const h = R * 1.5, b = new Bau(R * 2 + 16, h + R + 14, R + 8, R * 0.7 + 7, k, 0);
