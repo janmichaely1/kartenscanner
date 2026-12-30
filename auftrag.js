@@ -11,26 +11,27 @@
   const FX_E = { frost: ' einen Gegner ein', schlaf: ' einen Gegner in Schlaf', fest: ' einen Gegner fest', float: ' einen Gegner schweben', angst: ' einem Gegner Angst ein' };
   const rund5 = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(x / 5) * 5)), KAEMPFE = 8; // Ziel: so viele Kämpfe beim jetzigen Schnitt
   const gutFx = z => Object.keys(FX).filter(k => (z[k] || 0) * 12 >= 10);
+  // Lohn (Jan, 30.12.2026): höchstens 1 Energie, nie 2. Schwere Aufträge geben dazu Level (Sonderbonbons), leichte nur 1 oder 2 Level
   // ziel(c): c.z = run.aufZ, c.f = Gegner je Kampf im Vergleich zu 5, c.n = Pokémon dieses Typs im Team, c.st = Stufe. kampf(q, a): Fortschritt durch einen Kampf. Ziele gemessen, damit rund 6 von 10 gelingen
   const ART = {
     typ: { n: a => ({ Fire: 'Feuerprobe', Water: 'Flutwelle', Grass: 'Wildwuchs', Lightning: 'Hochspannung', Psychic: 'Gedankenspiel', Fighting: 'Faustrecht', Darkness: 'Nachtschicht', Metal: 'Eisenhart', Dragon: 'Drachenwut', Colorless: 'Ganz normal', Fairy: 'Feenstaub' })[a.t] || 'Typprobe', d: (a, w) => 'Besiege ' + a.n + ' Gegner mit deinen eigenen ' + w(a.t) + '-Pokémon.', ziel: c => Math.round((7 + 3 * (c.n - 1)) * c.f), lohn: { en: 1 }, kampf: (q, a) => q.mine.reduce((s, m) => s + (m.typen.includes(a.t) ? m.k : 0), 0) },
-    klein: { n: () => 'Der Kleinste zuerst', d: a => 'Besiege ' + a.n + ' Gegner mit deinem Pokémon mit dem niedrigsten Level.', ziel: c => Math.round(6 * c.f), ok: c => c.team > 1, lohn: { en: 1 }, kampf: q => { const lv = Math.min(...q.mine.map(m => m.level)); return Math.max(0, ...q.mine.filter(m => m.level === lv).map(m => m.k)); } },
+    klein: { n: () => 'Der Kleinste zuerst', d: a => 'Besiege ' + a.n + ' Gegner mit deinem Pokémon mit dem niedrigsten Level.', ziel: c => Math.round(6 * c.f), ok: c => c.team > 1, lohn: { lv: 2 }, kampf: q => { const lv = Math.min(...q.mine.map(m => m.level)); return Math.max(0, ...q.mine.filter(m => m.level === lv).map(m => m.k)); } },
     trainer: { n: () => 'Trainerduell', d: a => 'Gewinne ' + mal(a.n) + ' gegen Arenaleiter, Rivalen oder Team Rocket.', ziel: () => 1, ok: c => c.st >= 10, lohn: { en: 1, lv: 1 }, kampf: q => +(q.won && q.duell) },
-    heil: { n: () => 'Ohne Kratzer', d: a => 'Gewinne ' + mal(a.n) + ', ohne dass ein eigenes Pokémon besiegt wird.', ziel: () => 5, lohn: { lv: 2 }, kampf: q => +(q.won && !q.mine.some(m => m.ko)) },
+    heil: { n: () => 'Ohne Kratzer', d: a => 'Gewinne ' + mal(a.n) + ', ohne dass ein eigenes Pokémon besiegt wird.', ziel: () => 5, lohn: { en: 1, lv: 1 }, kampf: q => +(q.won && !q.mine.some(m => m.ko)) },
     // gemessen: gegen 5 Gegner braucht es 15 Level Vorsprung für die Hälfte der Kämpfe, gegen 7 ist es kaum zu schaffen, darum kommt er dann nicht mehr
-    schnell: { n: () => 'Schnelle Nummer', d: a => 'Gewinne ' + mal(a.n) + ' in jeweils unter ' + SCHNELL + ' Sekunden.', ziel: () => 4, ok: c => c.f <= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.t < SCHNELL) },
-    solo: { n: () => 'Alleingang', d: a => 'Besiege in ' + a.n + ' Kämpfen jeweils 3 Gegner mit einem einzigen Pokémon.', ziel: c => c.f > 1 ? 5 : 4, ok: c => c.f >= 1, lohn: { lv: 2 }, kampf: q => +q.mine.some(m => m.k >= 3) },
+    schnell: { n: () => 'Schnelle Nummer', d: a => 'Gewinne ' + mal(a.n) + ' in jeweils unter ' + SCHNELL + ' Sekunden.', ziel: () => 4, ok: c => c.f <= 1, lohn: { en: 1, lv: 2 }, kampf: q => +(q.won && q.t < SCHNELL) },
+    solo: { n: () => 'Alleingang', d: a => 'Besiege in ' + a.n + ' Kämpfen jeweils 3 Gegner mit einem einzigen Pokémon.', ziel: c => c.f > 1 ? 5 : 4, ok: c => c.f >= 1, lohn: { en: 1 }, kampf: q => +q.mine.some(m => m.k >= 3) },
     bunt: { n: () => 'Teamarbeit', d: a => 'Gewinne ' + mal(a.n) + ', in denen 3 deiner Pokémon Gegner besiegen.', ziel: () => 8, ok: c => c.team >= 4 && c.f >= 1, lohn: { lv: 2 }, kampf: q => +(q.won && q.mine.filter(m => m.k > 0).length >= 3) },
     evo: { n: () => 'Neue Gestalt', d: () => 'Entwickle ein Pokémon.', ziel: () => 1, ok: c => c.evo, lohn: { en: 1 } },
     stark: { n: () => 'Aufstieg', d: a => 'Steigere ein Pokémon um ' + a.n + ' Level.', ziel: () => 10, lohn: { en: 1 } },
     voll: { n: () => 'Volltreffer', d: a => 'Lande ' + a.n + ' Volltreffer.', ziel: c => rund5(c.z.voll * KAEMPFE, 10, 60), ok: c => (c.z.voll || 0) * 12 >= 10, lohn: { lv: 2 }, kampf: q => q.mine.reduce((s, m) => s + (m.voll || 0), 0) },
     fx: { n: a => FX[a.e][0], d: a => FX[a.e][1] + ' ' + a.n + '-mal' + (FX_E[a.e] || ' einen Gegner') + '.', ziel: c => rund5(c.z[c.e] * KAEMPFE, 10, 60), ok: c => gutFx(c.z).length > 0, lohn: { en: 1 }, kampf: (q, a) => (q.fx || {})[a.e] || 0 },
     heim: { n: () => 'Heimspiel', d: a => 'Besiege ' + a.n + ' Gegner mit einem Pokémon, gegen dessen Typ sie schwach sind.', ziel: c => Math.max(5, Math.min(15, Math.round(c.z.heim * KAEMPFE))), ok: c => (c.z.heim || 0) * 12 >= 5, lohn: { en: 1 }, kampf: q => q.mine.reduce((s, m) => s + (m.heim || 0), 0) },
-    beeren: { n: () => 'Beerenhunger', d: a => 'Sammle ' + a.n + ' Beeren in der Arena ein.', ziel: () => 6, ok: c => c.beeren, lohn: { en: 1 }, kampf: q => q.beeren || 0 },
-    beeren2: { n: () => 'Voller Korb', d: () => 'Sammle 2 Beeren in einem einzigen Kampf ein.', ziel: () => 1, ok: c => c.beeren, lohn: { lv: 2 }, kampf: q => +(q.beeren >= 2) }, // Jan wollte 4, das kam in 7000 gemessenen Kämpfen praktisch nie vor
-    schatz: { n: () => 'Schatzsucher', d: a => 'Öffne ' + a.n + ' Schätze in der Arena, zum Beispiel Truhen.', ziel: () => 2, ok: c => c.schaetze, lohn: { en: 1 }, kampf: q => q.schaetze || 0 },
+    beeren: { n: () => 'Beerenhunger', d: a => 'Sammle ' + a.n + ' Beeren, egal woher.', ziel: () => 6, ok: c => c.beeren, lohn: { en: 1, lv: 1 }, live: q => q.beeren || 0 }, // Kämpfe, Events, Pokémon-Center: run.beerN
+    beeren2: { n: () => 'Voller Korb', d: a => 'Sammle ' + a.n + ' Beeren in Kämpfen ein.', ziel: () => 4, ok: c => c.beeren, lohn: { en: 1 }, kampf: q => q.beeren || 0 },
+    schatz: { n: () => 'Schatzsucher', d: a => 'Öffne ' + a.n + ' Schätze in der Arena, zum Beispiel Truhen.', ziel: () => 2, ok: c => c.schaetze, lohn: { en: 1, lv: 1 }, kampf: q => q.schaetze || 0 },
     neu: { n: () => 'Frischling', d: a => 'Besiege ' + a.n + ' Gegner mit dem neuesten Pokémon in deinem Team.', ziel: () => 5, ok: c => c.team >= 3, lohn: { lv: 2 }, kampf: q => q.mine.reduce((s, m) => s + (m.id === q.neu ? m.k : 0), 0) },
-    truppe: { n: () => 'Bunte Truppe', d: a => 'Gewinne ' + mal(a.n) + ' mit 5 verschiedenen Typen im Team.', ziel: () => 5, ok: c => c.alle >= 5, lohn: { lv: 2 }, kampf: q => +(q.won && new Set(q.mine.flatMap(m => m.typen)).size >= 5) },
+    truppe: { n: () => 'Bunte Truppe', d: a => 'Gewinne ' + mal(a.n) + ' mit 5 verschiedenen Typen im Team.', ziel: () => 5, ok: c => c.alle >= 5, lohn: { lv: 1 }, kampf: q => +(q.won && new Set(q.mine.flatMap(m => m.typen)).size >= 5) },
     letzt: { n: () => 'Letzter Mann', d: a => 'Gewinne ' + mal(a.n) + ' mit nur noch einem Pokémon im Ring. Du startest mit mindestens 3.', ziel: () => 1, ok: c => c.team >= 3 && !c.nuz && c.skills, lohn: { sk: 2 }, kampf: q => +(q.won && q.mine.length >= 3 && q.mine.filter(m => !m.ko).length === 1) }
   };
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
@@ -44,7 +45,7 @@
     const mach = k => { const d = ART[k], x = k === 'typ' ? { t: T[0] } : k === 'fx' ? { e: E[0] } : {}, a = { k, p: 0, ...x, n: Math.max(1, d.ziel({ ...c, ...x, n: x.t ? o.typen.filter(L => L.includes(x.t)).length : 0 })) }; if (d.lohn.en) { a.en = x.t || o.energie(); if (!a.en) a.lv = 2; } if (d.lohn.lv) a.lv = (a.lv || 0) + d.lohn.lv; if (d.lohn.sk) a.sk = d.lohn.sk; return a; };
     return { kann, mach };
   }
-  const SCHWER = new Set(['typ', 'klein', 'heil', 'schnell', 'solo', 'bunt', 'voll', 'fx', 'heim', 'beeren', 'schatz', 'neu']); // nur hier kann der Lohn 2 Skills sein
+  const SCHWER = new Set(['typ', 'klein', 'heil', 'schnell', 'solo', 'bunt', 'voll', 'fx', 'heim', 'beeren', 'beeren2', 'schatz', 'neu']); // nur hier kann der Lohn 2 Skills sein
   const mitSkills = a => { delete a.en; delete a.lv; a.sk = 2; };
   // Neues Angebot: immer mindestens eine Energie und einmal Level, keiner wie der Bonusauftrag. Rückgabe: der alte Auftrag, wenn er nicht geschafft wurde
   function angebot(run, o, rnd) {
@@ -59,7 +60,8 @@
   // Wer zuletzt dazukam: Jedes neue Pokémon bekommt eine laufende Nummer (m.nr), gerufen vor jedem Zeichnen
   function zaehlNeu(run) { const L = eigene(run); let n = Math.max(0, ...L.map(m => m.nr || 0)); for (const m of L) if (!m.nr) m.nr = ++n; }
   function neuestes(run) { zaehlNeu(run); return run.team.length ? run.team.reduce((a, b) => (b.nr > a.nr ? b : a)).id : null; }
-  function start(run, a) { if (a.k === 'evo') a.ab = run.evoN || 0; if (a.k === 'stark') for (const m of eigene(run)) m.auf0 = m.level; return a; }
+  const ZAHL = { evo: 'evoN', beeren: 'beerN' }; // Zähler im Run, die auch zwischen den Kämpfen steigen
+  function start(run, a) { if (ZAHL[a.k]) a.ab = run[ZAHL[a.k]] || 0; if (a.k === 'stark') for (const m of eigene(run)) m.auf0 = m.level; return a; }
   function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = start(run, A.wahl[i]); A.ruhe = RUHE; delete A.neu; delete A.wahl; return A.a; }
   // Glücksautomat: ein zufälliger Bonusauftrag, der neben dem normalen läuft. Nur einer zur Zeit, anders als der normale
   function bonus(run, o, rnd) {
@@ -79,7 +81,7 @@
   function stand(run) {
     zaehlNeu(run); const out = []; for (const s of ['a', 'b']) {
       const a = run.auf && run.auf[s]; if (!a || ART[a.k].kampf) continue;
-      if (a.k === 'evo') a.p = Math.max(0, Math.min(a.n, (run.evoN || 0) - a.ab)); else { for (const m of eigene(run)) if (m.auf0 == null) m.auf0 = m.level; a.p = Math.min(a.n, Math.max(0, ...eigene(run).map(m => m.level - m.auf0))); }
+      if (ZAHL[a.k]) a.p = Math.max(0, Math.min(a.n, (run[ZAHL[a.k]] || 0) - a.ab)); else { for (const m of eigene(run)) if (m.auf0 == null) m.auf0 = m.level; a.p = Math.min(a.n, Math.max(0, ...eigene(run).map(m => m.level - m.auf0))); }
       if (a.p >= a.n) out.push(ab(run, s));
     } return out;
   }

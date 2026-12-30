@@ -123,7 +123,7 @@
     }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
-      const w = a => a.k === 'letzt' ? 1 : (a.sk ? 6 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
+      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
       return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
     }
     if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }

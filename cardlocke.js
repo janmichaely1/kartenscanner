@@ -1247,7 +1247,7 @@
   const twoB = run => !!run && run.trainer === 'pepper', berryKeys = () => Object.keys(ITEMS).filter(k => ITEMS[k].berry);
   const platz = (run, m, k) => slotOf(k) === 'item' ? 'item' : !twoB(run) || !m.berry || m.berry === k ? 'berry' : !m.berry2 || m.berry2 === k ? 'berry2' : 'berry'; // wohin k kommt: Trägt es die gleiche Beere schon, auf deren Platz
   const rueck = m => { if (!m.berry && m.berry2) m.berry = m.berry2, delete m.berry2; };
-  function putItem(m, k, run) { m[platz(run, m, k)] = k; }
+  function putItem(m, k, run, alt) { m[platz(run, m, k)] = k; if (run && !alt && slotOf(k) === 'berry') run.beerN = (run.beerN || 0) + 1; } // beerN: bekommene Beeren (Aufträge); alt: gehörte einem schon
   // Was für das neue Item weichen müsste (null = Platz frei)
   const heldFor = (run, idx, k) => { const m = at(run, idx), o = m && m[platz(run, m, k)]; return o && ITEMS[o] ? o : null; };
   const heldAt = (run, m, k) => m[platz(run, m, k)] || null;
@@ -1293,7 +1293,7 @@
     if (!ITEMS[key]) return false; const weg = () => { const e = run.event; if (e && e.items) { e.neu = key; e.items = e.items.filter(k => k !== key); } };
     if (ITEMS[key].life) { if (run.mode === 'nuzlocke') return false; weg(); run.extraLives = (run.extraLives || 0) + 1; return true; }
     const m = at(run, idx); if (!m) return false;
-    putItem(m, key, run); weg(); return true;
+    putItem(m, key, run, run.event && run.event.found === 'erbe'); weg(); return true;
   }
   // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
   const LEGEND_UP = 1.5, legendLevel = stage => Math.ceil(Math.max(1, Math.ceil(stage / 10)) * LEGEND_UP); // v579: 50 % höher als Stufe durch 10, aufgerundet (Wunsch des Nutzers)
@@ -1590,7 +1590,7 @@
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
     for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
-    const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
+    const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
     const h2 = B.halb(c, 1), k2 = B.kindOf(h2), eigen = B.onlyMove(B.pairOf(h2, k2), rnd() < 0.5 ? 0 : 1), neu2 = { k: k2, tier: eigen.tier, v: eigen.v }, frage = [];
@@ -1669,7 +1669,7 @@
   function aufAngebot(run, poolMap, rnd) { return AU.angebot(run, aufOpts(run, poolMap || {}, rnd), rnd); }
   // Lohn: Energie und Skills gibt es sofort, Level verteilt man danach. Sind keine 2 Zweige mehr offen, gibt es für jeden fehlenden Skill 2 Level
   function aufLohn(run, l, rnd) { giveEnergy(run, l.en); if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
-  function aufKampf(run, q, rnd) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd); if (q.won) AU.stufe(run, rnd); return L; }
+  function aufKampf(run, q, rnd) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd); if (q.won) AU.stufe(run, rnd); return L; }
   function aufStand(run, rnd) { return AU.stand(run).map(l => aufLohn(run, l, rnd)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0) return false; AU.weiter(run); return true; }
