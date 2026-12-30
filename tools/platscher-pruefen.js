@@ -18,7 +18,7 @@ const karte = (en, o = {}) => ({ id: 'x' + en, name: en, en, type: 'Water', hp: 
   const f = id => B.makeFighter({ ...(id === T.card.id ? T.card : T.evo.card), moves: r.team[0].moves });
   assert.equal(f(r.team[0].id).def.n, 'Platscher'); assert(CL.trainerEvolve(r, [], ST.rng(1))); assert.equal(r.team[0].id, T.evo.card.id); assert.notEqual(f(r.team[0].id).def.n, 'Platscher');
 }
-{ const d = { tier: 1, ...B.SIG.splash }, t = B.describe(d).join(' · '), b = B.brief(d); assert(/3 Hüpfer/.test(t) && /10 % Schaden je Hüpfer/.test(t) && /Leichter Rückstoß/.test(t) && !/erlangsamt/.test(t), t); assert.equal(b.dmg, '10 % je Hüpfer'); if (process.argv[2]) console.log(t, b); }
+{ const d = { tier: 1, ...B.SIG.splash }, t = B.describe(d).join(' · '), b = B.brief(d); assert(/3 Hüpfer/.test(t) && /10 % Schaden je Hüpfer/.test(t) && /Leichter Rückstoß/.test(t) && !/erlangsamt/.test(t), t); assert.equal(b.dmg, '10 % je Hüpfer, zusammen bis 30 %'); if (process.argv[2]) console.log(t, b); }
 // Ein Einsatz: Gegner bleibt daneben (hält still) oder ist weit weg
 const einsatz = (dx, halten, stun, dy = 0) => {
   const s = new B.Sim([karte('Magikarp', { id: 'a', team: 'p', hp: 900, dmg: 100 }), karte('Squirtle', { id: 'b', team: 'e', hp: 900 })], ST.rng(5), { teams: true, arena: 'classic' }), [a, b] = s.slots;
