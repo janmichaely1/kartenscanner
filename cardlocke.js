@@ -575,7 +575,7 @@
   const newLevel = run => run && run.trainer === 'oak' ? 1 + Math.floor((run.stage || 1) / 10) : 1;
   const neuPlus = run => run && run.neuLv || 0; // Glücksautomat „Neue Karten +1 Level“ (Jan, 29.12.2026): gilt den ganzen Run für jede neue Karte, egal woher (Kartenwahl, Begegnung, Beute, Tausch), und stapelt sich
   const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0); // Nlv nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
-  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists
+  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
   function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
@@ -589,7 +589,7 @@
   function erben(run, m) { for (const k of ['item', 'berry', 'berry2']) if (m && m[k] && ITEMS[m[k]]) (run.erbe = run.erbe || []).push({ k: m[k], von: m.id }); }
   function popFind(run) {
     if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
-    const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (!teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run) } }; }
+    const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (!teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war

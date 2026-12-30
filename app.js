@@ -2318,7 +2318,7 @@ function clShCard(s, r, P, j, bank) {
   const m = bank ? r.bank[j] : r.team[j], c = CL.mitRar(P[m.id], m), f = clFighter(s, m); if (!c || !f) return '<p class="muted">Kartenwerte werden geladen …</p>';
   const need = CL.kosNeeded(m.level, m.shiny), kp = m.kp || 0, live = clLiveOf(m, j, bank), key = (bank ? 'b' : '') + j;
   let h = '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
-    '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
+    '<h3 class="shName">' + esc(c.name) + herTxt(m) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     '<span class="tchip">' + clTypDot(f) + esc(typTxt(c)) + '</span>' +
     '<dl class="shStats"><dt>KP</dt><dd id="clShHp">' + (live ? Math.max(0, Math.round(live.hp)) + ' / ' : '') + f.maxHp + '</dd><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd>' + clWeak(f) + clAlter(c) + '<dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd><dt>Nächstes Level</dt><dd>' + Math.floor(kp) + ' / ' + need + ' EP</dd></dl>' +
@@ -3930,7 +3930,7 @@ function halleOrdne(L) {
 const halleSort = (a, b) => b.stufe - a.stufe || b.siege - a.siege || (a.t || 9e15) - (b.t || 9e15);
 function halleKarte(s, m) {
   const c = clPoolMap(s)[m.id], f = c && clFighter(s, m), set = setIdOf(m.id);
-  return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', ...(m.berry2 ? { beere2: m.berry2 } : {}), stil: m.style || '', hpUp: m.hpUp || 0, dmgUp: m.dmgUp || 0, ...(m.rv ? { rv: m.rv } : {}), kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
+  return { id: m.id, lv: m.level, sh: !!m.shiny, ani: !!m.animatic, item: m.item || '', beere: m.berry || '', ...(m.berry2 ? { beere2: m.berry2 } : {}), stil: m.style || '', hpUp: m.hpUp || 0, dmgUp: m.dmgUp || 0, ...(m.rv ? { rv: m.rv } : {}), ...(m.her ? { her: m.her } : {}), kos: m.kos || 0, set, setN: setsCache[s.lang]?.[set]?.name || '',
     ...(f ? { n: c.name, img: c.img, k: f.k, typ: typTxt(c), hp: f.maxHp, dmg: Math.round(f.dmg / Battle.DMG_SCALE), mv: f.moves.map(x => ({ n: x.def.n, k: x.k, cd: +x.cd.toFixed(1) })) } : { n: m.id, mv: [] }) };
 }
 // Nuzlocke: im Kampf gestorbene Pokémon (nicht getauschte oder abgegebene). Das Team der letzten Niederlage steht schon als Team da.
@@ -4031,7 +4031,7 @@ async function halleSenden() {
 // Einträge anderer Geräte sind fremde Daten: nur bekannte Felder, richtige Arten, begrenzte Längen
 function halleRein(o) {
   const z = (v, m = 1e6) => Math.max(0, Math.min(m, Math.round(+v) || 0)), x = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', l = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Boolean) : [], hat = (O, k) => typeof k === 'string' && Object.hasOwn(O, k);
-  const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', ...(hat(CL.ITEMS, k.beere2) ? { beere2: k.beere2 } : {}), stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), ...(k.rv && typeof k.rv === 'object' && x(k.rv.r) ? { rv: { r: x(k.rv.r, 40), s: z(k.rv.s, 2), f: !!k.rv.f } } : {}), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
+  const karte = k => ({ id: x(k.id), n: x(k.n), img: /^https:\/\//.test(k.img) ? x(k.img, 300) : '', lv: z(k.lv), sh: !!k.sh, ani: !!k.ani, item: hat(CL.ITEMS, k.item) ? k.item : '', beere: hat(CL.ITEMS, k.beere) ? k.beere : '', ...(hat(CL.ITEMS, k.beere2) ? { beere2: k.beere2 } : {}), stil: x(k.stil, 12), hpUp: z(k.hpUp, 9999), dmgUp: z(k.dmgUp, 9999), ...(k.rv && typeof k.rv === 'object' && x(k.rv.r) ? { rv: { r: x(k.rv.r, 40), s: z(k.rv.s, 2), f: !!k.rv.f } } : {}), ...(x(k.her) ? { her: x(k.her, 30) } : {}), kos: z(k.kos), set: x(k.set, 20), setN: x(k.setN), typ: x(k.typ), hp: z(k.hp), dmg: z(k.dmg),
     mv: l(k.mv, 4).map(m => ({ n: x(m.n), k: hat(Battle.COL, m.k) ? m.k : 'normal', cd: Math.round(+m.cd * 10) / 10 || 0 })) });
   const e = { id: x(o.id, 40), name: nameRein(o.name), stufe: z(o.stufe, 99999), siege: z(o.siege, 99999), ende: !!o.ende, t: z(o.t, 9e15), seit: z(o.seit, 9e15), lang: hat(LANG_NAME, o.lang) ? o.lang : 'de', tr: x(o.tr), team: l(o.team, 12).map(karte), bank: l(o.bank, 12).map(karte), stark: l(o.stark, 5).map(karte), tote: l(o.tote, TOT_MAX).map(k => ({ ...karte(k), st: z(k.st, 99999), g: x(k.g), sd: z(k.sd, 1e12), sb: z(k.sb, 1e12) })), toteN: z(o.toteN, 99999), tod: o.tod && typeof o.tod === 'object' ? { st: z(o.tod.st, 99999), g: x(o.tod.g), u: x(o.tod.u, 40) } : null,
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
@@ -4079,7 +4079,18 @@ const halleSet = (e, id, n) => n || setsCache[e.lang]?.[id]?.name || id;
 const halleItem = k => k && CL.ITEMS[k] ? '<span class="hIt" title="' + esc(CL.ITEMS[k].d) + '">' + ClArt.itemIcon(k) + esc(CL.ITEMS[k].n) + '</span>' : '';
 const halleItems = k => { const h = halleItem(k.beere) + halleItem(k.beere2) + halleItem(k.item); return h && '<div class="hIts">' + h + '</div>'; };
 const hallePic = k => k.img ? '<img alt="" loading="lazy" src="' + esc(k.img) + '">' : '<span class="back"></span>';
-const halleMon = (e, k, tot = '', mehr = '') => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' + tot +
+// Von wem ein Pokémon kommt (Superball oder Geist): klein hinter dem Namen. Eier, Funde und gezogene Karten haben kein her
+const herTxt = k => k?.her ? ' <small class="her">von ' + esc(k.her) + '</small>' : '';
+// Es soll keine eigene Zeile brauchen: Passt es nicht hinter den Namen, kommt es hinter MVP, Level, Werte oder Set. Passt es nirgends, wird es hinter dem Namen gekürzt
+function herPassen(el) {
+  for (const h of el.querySelectorAll('.her')) {
+    const box = h.closest('div'), h4 = box.querySelector('h4'), weg = () => { const q = h.previousSibling; h.remove(); if (q?.nodeType === 3 && !q.data.trim()) q.remove(); }; let ok = false;
+    h4.classList.remove('eng');
+    for (const p of [h4, ...box.querySelectorAll(':scope>.mvpT,:scope>p')]) { weg(); const vor = box.offsetHeight; p.matches('.mvpT') ? p.after(' ', h) : p.append(' ', h); if (ok = box.offsetHeight <= vor) break; }
+    if (!ok) { weg(); h4.append(' ', h); h4.classList.add('eng'); }
+  }
+}
+const halleMon = (e, k, tot = '', mehr = '') => '<li><span class="hPic">' + hallePic(k) + '</span><div><h4>' + esc(k.n) + herTxt(k) + '</h4><p><b>Level ' + k.lv + '</b>' + (k.typ ? ', ' + esc(k.typ) : '') + (k.sh ? ', schillernd' : '') + (k.ani ? ', Animatic' : '') + '</p>' + tot +
   (k.hp ? '<p>' + k.hp + '\u00a0KP, ' + k.dmg + '\u00a0Schaden, ' + (k.kos || 0) + (k.kos === 1 ? '\u00a0K.o.' : '\u00a0K.o.s') + '</p>' : '') +
   mehr + (k.mv?.length ? '<ul class="hMv">' + k.mv.map(m => '<li><i style="background:' + Battle.COL[m.k] + '"></i>' + esc(m.n) + ' <small>' + String(m.cd).replace('.', ',') + ' s</small></li>').join('') + '</ul>' : '') +
   halleItems(k) + (k.set ? '<p class="hSet">' + esc(halleSet(e, k.set, k.setN)) + '</p>' : '') + '</div></li>';
@@ -4095,7 +4106,7 @@ function halleTotInfo(e, k) {
 function halleMvpBox(e) {
   const alt = !e.mvp, m = e.mvp || halleBester([...e.team, ...e.bank].map(k => ({ n: k.n, img: k.img, d: 0, k: k.kos, lv: k.lv }))); if (!m) return '';
   const w = (t, v) => '<div><dt>' + t + '</dt><dd>' + v.toLocaleString('de-DE') + '</dd></div>', hin = [m.st ? halleTod(m.st, m.g) + '.' : '', alt ? 'Schaden wurde in diesem Run noch nicht gezählt.' : m.ab ? 'Schaden gezählt ab Stufe ' + m.ab + '.' : ''].filter(Boolean).join(' ');
-  return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
+  return '<section class="hMvp" aria-label="MVP"><span class="hPic">' + hallePic(m) + '</span><div><span class="mvpT">MVP</span><h4>' + esc(m.n) + herTxt([...e.team, ...e.bank, ...(e.tote || [])].find(k => k.id === m.id)) + '</h4><dl>' + (alt ? '' : w('Schaden', m.d)) + w('K.o.s', m.k) + w('Level', m.lv) + '</dl>' + (m.b ? '<p class="mvpB">Beste Runde: <b>' + m.b.toLocaleString('de-DE') + '\u00a0Schaden</b></p>' : '') + (hin ? '<p>' + hin + '</p>' : '') + '</div></section>';
 }
 // Traineritems: nur Symbole mit Anzahl, Antippen zeigt darunter Name und Wirkung. Energien stehen im Skilltree, nur ältere Runs ohne gespeicherten Baum zeigen sie hier
 const halleTi = e => e.boosts.filter(x => x.b.k !== 'tm' && !(e.skill && x.b.k === 'energy')), halleTiN = x => clBoostName(x.b) + (x.n > 1 ? ' ×' + x.n : '');
@@ -4162,6 +4173,7 @@ function renderHalle() {
   if (haStand !== (haStand = lauf ? buehne : 'saal')) Halle.lay(); // Treppe neu malen und die Karten an ihre Stufen stellen
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
   setHtml($('halleList'), L.length ? '<ol class="hList">' + (lauf ? [wahl] : L).map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
+  herPassen($('halleList'));
 }
 const halleZeige = t => { halleTab = t; halleAuf = null; renderHalle(); halleNamen(); if (t !== 'hier') halleLaden(); };
 $('halleTabs').onclick = e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h) halleZeige(h); };
@@ -4181,7 +4193,7 @@ $('halleList').onclick = e => {
     const ul = t.closest('.hTot'), auf = t.getAttribute('aria-expanded') === 'true', run = halleListe().find(x => x.id === halleAuf), k = run && halleTotL(run)[+t.dataset.tot];
     ul.querySelector('.hTotI')?.remove(); for (const b of ul.querySelectorAll('[aria-expanded=true]')) b.setAttribute('aria-expanded', 'false');
     if (auf || !k) return;
-    t.setAttribute('aria-expanded', 'true'); const li = document.createElement('li'); li.className = 'hTotI'; li.innerHTML = halleTotInfo(run, k); t.closest('li').after(li); li.scrollIntoView({ block: 'nearest' }); return;
+    t.setAttribute('aria-expanded', 'true'); const li = document.createElement('li'); li.className = 'hTotI'; li.innerHTML = halleTotInfo(run, k); t.closest('li').after(li); herPassen(li); li.scrollIntoView({ block: 'nearest' }); return;
   }
   const id = e.target.closest('[data-run]')?.dataset.run || (e.target.closest('.hStrip') && e.target.closest('.hRun').querySelector('[data-run]').dataset.run); if (!id) return;
   halleAuf = halleAuf === id ? null : id; renderHalle();
