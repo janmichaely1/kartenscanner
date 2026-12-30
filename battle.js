@@ -87,7 +87,7 @@
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
       { n: 'Blättersturm', arch: 'zone', range: 85, r: 54.55, delay: 0.4, dur: 4, tick: 0.4, mult: 1.05, pull: 12, wander: 20, from: 'proj', vis: 'zLeafStorm', cdFix: 9 },
       // v100: riesiger Sonnenstrahl knallt leicht schräg aus dem Himmel auf eine Stelle
-      { n: 'Solarstrahl', cdFix: 7.2, sunCd: 3.6, arch: 'aoe', range: 130, r: 27.3, delay: 0.8, mult: 1.8, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
+      { n: 'Solarstrahl', cdFix: 6.7, sunCd: 3.6, arch: 'aoe', range: 130, r: 29.1, delay: 0.8, mult: 1.8, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
     ],
     electric: [
       { n: 'Funke', arch: 'proj', range: 100, mult: 0.6, cdFix: 2.24 },
@@ -290,7 +290,7 @@
     thunderFang: { k: 'electric', n: 'Donnerzahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 14, vis: 'fangs' },
     psyHammer: { k: 'psychic', n: 'Psychohammer', arch: 'aoe', self: true, r: 42, delay: 1, mult: 1.75, knock: 34, from: 'self', vis: 'psyHammer', cdFix: 9, shake: 0.35, flash: true },
     dreamMist: { k: 'psychic', n: 'Traumnebel', cdFix: 5.1, arch: 'zone', range: 100, r: 24, dur: 2.5, tick: 0.5, mult: 0.8, sleep: SLEEP_T, from: 'rune', delay: 0.5, vis: 'zDream' },
-    spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 31.8, delay: 0.4, mult: 0.9, knock: 26, cdFix: 3, full: 0.2, from: 'self', vis: 'spinKick' },
+    spinKick: { k: 'fighting', n: 'Wirbeltritt', arch: 'aoe', self: true, r: 31.8, delay: 0.2, mult: 1.05, knock: 26, cdFix: 2.7, full: 0.2, from: 'self', vis: 'spinKick' },
     pillar: { k: 'fighting', n: 'Pfeilerschlag', arch: 'aoe', range: 45, r: 36.36, delay: 1.0, mult: 1.6, knock: 28, from: 'sky', fall: 'pillar', vis: 'quake', shake: 0.4, cdFix: 5, column: true }, // v125: lässt eine Säule stehen, die wie ein Baum umkippt
     // v188: Aurasphäre (Lucario): 1 s aufladen, dann fliegt eine blaue Kugel geradeaus durch die Arena und platzt am ersten Gegner oder Gegenstand; volle 200 % für alle im Umkreis
     auraSphere: { k: 'fighting', n: 'Aurasphäre', arch: 'sphere', range: 150, r: 27.27, delay: 1.0, speed: 150, mult: 2.0, flat: true, knock: 14, vis: 'aura', shake: 0.2, cdFix: 5.9 },
