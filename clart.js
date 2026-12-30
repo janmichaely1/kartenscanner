@@ -208,6 +208,12 @@
     Colorless: '<path d="m12 5.8 1.9 4 4.3.5-3.2 2.9.9 4.3L12 15.3l-3.9 2.2.9-4.3-3.2-2.9 4.3-.5z"/>',
     Fairy: '<path d="M12 5.5c.6 3.3 1.8 5.1 5 6.5-3.2 1.4-4.4 3.2-5 6.5-.6-3.3-1.8-5.1-5-6.5 3.2-1.4 4.4-3.2 5-6.5z"/>'
   };
+  // Tafeln (Items): dicke Steinplatte mit abgeschrägten Ecken in Typfarbe, das Typsymbol ist eingemeißelt. Farben wie bei den Steinen, Elektro und Psycho wie bei den Energien
+  const TAFEL_COL = { ...STONE_COL, Lightning: ['#f4c81e', '#fff09a', '#9a7408', '#ffffff', '#7a5a00'], Psychic: ['#a45ad8', '#dcb0ff', '#4e2080', '#fff4c8', '#4a1a7a'] };
+  for (const t in EN_SYM) { const [c, h, d, sy, rand] = TAFEL_COL[t];
+    ITEM_ICON['tafel' + t] = '<path d="M6 1.500H18L21.500 5V19.500L18 23H6L2.500 19.500V5Z" fill="' + d + '" stroke="#14101c" stroke-width="1.400" stroke-linejoin="round"/><path d="M6.400 2.300H17.600L20.700 5.400V16.800L17.600 19.900H6.400L3.300 16.800V5.400Z" fill="' + h + '"/><path d="M7.200 4.300H16.800L18.900 6.400V15.900L16.800 18H7.200L5.100 15.900V6.400Z" fill="' + c + '" stroke="' + d + '" stroke-width=".700" stroke-linejoin="round"/>' +
+      '<path d="M20.700 9.500L18.900 10.600L19.700 12.200M8.500 19.900L9.200 21.400" fill="none" stroke="' + d + '" stroke-width=".900" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<g transform="translate(0 -.850)" fill="' + sy + '" stroke="' + rand + '" stroke-width="1.100" stroke-linejoin="round" paint-order="stroke">' + EN_SYM[t].replace(/#[0-9a-f]{6}/g, d) + '</g>'; }
   const energy = (t, cls) => { const c = EN_COL[t] || EN_COL.Colorless, dark = t === 'Darkness';
     return svg('0 0 24 24', '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="12" cy="12" r="8.6" fill="' + c + '"/><circle cx="9" cy="8.6" r="3" fill="#fff" opacity=".22"/><g fill="' + (dark ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>', cls || 'boostIco'); };
   const energyIn = t => '<circle cx="12" cy="12" r="10.6" fill="#fff" stroke="#1b0a10" stroke-width="1.4"/><circle cx="12" cy="12" r="8.6" fill="' + (EN_COL[t] || EN_COL.Colorless) + '"/><g fill="' + (t === 'Darkness' ? '#f4f4f4' : '#1b1b1b') + '">' + (EN_SYM[t] || EN_SYM.Colorless) + '</g>'; // Inhalt 24×24 für das Glücksrad
