@@ -17,11 +17,6 @@
   const glimmer = (c, x, y, s, a) => { al(c, a, () => { glow(c, x, y, s * 1.6, '#ffffff', 0.7); line(c, '#ffffff', 0.5, x - s, y, x + s, y); line(c, '#ffffff', 0.5, x, y - s, x, y + s); }); };
   const wolke = i => spr('dw' + i, 60, 30, 30, 17, c => D.cloud(c, 0, 0, 15, { seed: i + 7 }));
   const AMB = K.AMB = {
-    volcano(g, c, t, V) {
-      if (rnd() < 0.35) g.part(V.x + rnd() * V.w, V.y + V.h, (rnd() - 0.5) * 8, -30 - rnd() * 24, 2.8, rnd() < 0.5 ? '#ff6a1f' : '#ffb02e', 1); if (rnd() < 0.5) g.part(132 + (rnd() - 0.5) * 8, -5, (rnd() - 0.5) * 34, -26 - rnd() * 34, 1.3, rnd() < 0.5 ? '#ffe36b' : '#ff6a1f', 1, 44);
-      fall(g, c, 36, 10, 73, 96, t, '#fff4b0'); fall(g, c, 182, 12, 71, 96, t + 3, '#fff4b0'); for (let i = 0; i < 6; i++) { const q = fr(up(t) * 0.08 + i / 6); mist(c, 132 + q * 70 + sin(i * 2) * 5, -8 - q * 24, 10 + q * 22, 6 + q * 12, i % 2 ? '#7a3a44' : '#3a1c2c', 0.55 * sin(q * Math.PI)); }
-      for (let i = 0; i < 6; i++) { const q = up(t) * 0.5 + i / 6, p = fr(q), s = fl(q), x = V.x + h1(i, s) * V.w, y = i % 2 ? 318 + h1(s, i) * 10 : 120 + h1(s, i + 3) * 170, xx = i % 2 ? x : h1(i + 2, s) > 0.5 ? V.x + h1(s, 2) * 7 : V.x + V.w - h1(s, 5) * 7; ring(c, xx, y, 1 + p * 4, 0.7 + p * 2.4, A('#fff0a0', 0.8 * (1 - p)), 0.8); }
-    },
     forest(g, c, t, V) {
       fall(g, c, 79, 11, 28, 73, t); for (let i = 0; i < 3; i++) falter(c, 108 + sin(t * 0.31 + i * 2.2) * 100, 180 + sin(t * 0.47 + i * 1.3) * 80 + sin(t * 6 + i) * 2, t, i); motes(g, c, V, t, 16, ['#fff6b0', '#d8ffa0'], 80);
       for (let i = 0; i < 8; i++) { const y = V.y + fr(h1(i, 9) + up(t) * (9 + i) / V.h) * V.h, x = V.x + fr(h1(i, 8) + sin(t * 1.5 + i) * 0.04) * V.w; lf(c, x, y, 3.4, t * 1.6 + i, 1, ['#ffd45a', '#a8d84a', '#f09a4a'][i % 3]); }
@@ -175,11 +170,13 @@
   function drawSwitch(g, c, s, t, on) { if (K.SCHALTER[g.sim.arenaId]) return K.SCHALTER[g.sim.arenaId](g, c, s, t, on || g.sim.env.gateT > t); put(c, spr('sw' + on, 34, 28, 17, 14, c => { oval(c, 1, 2, 14, 8.6, 'rgba(6,4,34,0.45)'); oval(c, 0, 0.8, 13, 8.2, '#4c5480'); oval(c, 0, -0.4, 12.4, 7.6, lin(c, -12, -6, 12, 6, [0, '#d8e0ff'], [0.5, '#8a94c0'], [1, '#5c6694'])); oval(c, 0, -0.4, 8.8, 5.3, '#2e3358'); if (on) { oval(c, 0, 0.2, 7.6, 4.4, rad(c, -2, -1.6, 0, 0, 0, 8, [0, '#f0fff0'], [0.4, '#7affb0'], [1, '#1c9a5c'])); glow(c, 0, 0, 13, '#6affa0', 0.7); } else { oval(c, 0, -0.4, 7.8, 4.6, '#8e1c34'); oval(c, 0, -2.6, 7.6, 4.4, rad(c, -2.6, -4.6, 0, 0, -2.4, 8, [0, '#ffd0c4'], [0.35, '#ff6a5a'], [1, '#c42e42'])); } }), s.x, s.y); if (!on) ring(c, s.x, s.y, 14 + sin(t * 4), 8.8 + sin(t * 4) * 0.6, A('#ff9a8a', 0.5), 0.7); }
   const scholle = (c, s, t) => put(c, spr('slab', 40, 30, 20, 15, c => { oval(c, 0, 2.4, 15, 8.6, 'rgba(255,220,110,0.75)'); stoneArt(c, 0, 9, 14, 5, ROCK.dark, { h: 0.7, sh: false }); }), s.x, s.y + sin(t * 2) * 0.6);
   function geyser(g, c, q, t, id) {
+    if (K.GEYS[id]) return K.GEYS[id].quelle(g, c, q, t);
     const s = AR.geyAt(q, t), lava = q.kind === 'lava', P = lava ? ROCK.dark : ROCK.warm; put(c, spr('gey' + q.kind, 40, 30, 20, 15, c => { oval(c, 1.4, 2, 15, 8.6, 'rgba(20,10,30,0.35)'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - 1.5; stoneArt(c, cos(a) * 11, sin(a) * 6.4 + 2, 3.8, i + 4, P, { sh: false }); } oval(c, 0, 0, 8.6, 4.8, lava ? '#5a120c' : '#1c5a8c'); oval(c, 0, 0.4, 7.4, 3.9, lava ? rad(c, 0, 0, 0, 0, 0, 7.4, [0, '#fff4b0'], [0.4, '#ff9a2c'], [1, '#c8300c']) : rad(c, 0, 0, 0, 0, 0, 7.4, [0, '#f4ffff'], [0.4, '#7ee0f0'], [1, '#2a90c0'])); }), q.x, q.y);
     if (s.st === 'warn') { const k = s.q, a = 0.55 + 0.4 * sin(t * 18); oval(c, q.x, q.y, q.r, q.r * 0.75, A(lava ? '#ff5a3a' : '#5ad0ff', 0.16)); ring(c, q.x, q.y, q.r, q.r * 0.75, A(lava ? '#ff5a3a' : '#5ad0ff', Math.round(a * 20) / 20), 1.1); ring(c, q.x, q.y, q.r * k, q.r * 0.75 * k, 'rgba(255,255,255,0.8)', 0.8); if (rnd() < 0.7) g.part(q.x + (rnd() - 0.5) * 9, q.y - 2, (rnd() - 0.5) * 12, -16 - 20 * k, 0.5, lava ? '#ffb02e' : '#e0f8ff', 1, 30); }
     else for (let i = 0; i < 2; i++) { const p = fr(up(t) * 0.3 + i / 2 + q.x); mist(c, q.x + sin(i * 3 + t) * 2, q.y - p * 14, 4 + p * 5, 3 + p * 4, lava ? '#8a6a68' : '#ffffff', 0.35 * sin(p * Math.PI)); }
   }
   function ausbruch(g, c, q, t) { // Fontäne
+    const eig = K.GEYS[g.sim.arenaId]; if (eig) return eig.strahl(g, c, q, t);
     const s = AR.geyAt(q, t); if (s.st !== 'up') return; const lava = q.kind === 'lava', hh = 64 * sin(Math.min(1, s.q * 1.15) * Math.PI), P = lava ? ['#c8300c', '#ff7a1c', '#ffc04a', '#fff8c0'] : ['#2a90d0', '#6ad0f0', '#c0f2ff', '#ffffff']; if (hh < 2) return; glow(c, q.x, q.y - hh * 0.6, 34, P[1], lava ? 0.7 : 0.3, hh * 0.8);
     const w = y => 8 - y / hh * 2.6 + sin(t * 26 + y * 0.32) * 1.3; for (const [i, k] of [1, 0.74, 0.46, 0.18].entries()) { c.fillStyle = P[i]; c.beginPath(); c.moveTo(q.x - w(0) * k * 1.2, q.y + 1); for (let y = 0; y <= hh; y += 4) c.lineTo(q.x - w(y) * k, q.y - y); c.quadraticCurveTo(q.x, q.y - hh - 7 * k, q.x + w(hh) * k, q.y - hh); for (let y = hh; y >= 0; y -= 4) c.lineTo(q.x + w(y + 3) * k, q.y - y); c.lineTo(q.x + w(0) * k * 1.2, q.y + 1); c.closePath(); c.fill(); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + t * 3, d = 7 + (i % 3) * 2; oval(c, q.x + cos(a) * d, q.y - hh + sin(a) * 3.6, 4.6, 3.6, P[1 + (i % 3)]); } oval(c, q.x, q.y - hh - 1, 7, 4.4, P[3]); for (let i = 0; i < 2; i++) g.part(q.x + (rnd() - 0.5) * 14, q.y - hh, (rnd() - 0.5) * 70, -20 - rnd() * 30, 0.8, P[1 + i], 2, 160);
@@ -246,7 +243,7 @@
     const S = g.sim, W = S.arena, E = S.env, id = S.arenaId, V = g.view; g.windy = !!E.gust; g.burnOver = null; K.tick(g);
     smooth(g, c => {
       lightLayer(g, V, l => lights(g, l, t, V)); if (AMB[id]) AMB[id](g, c, t, V); c.globalAlpha = 1;
-      for (const h of E.haz) drawHaz(g, c, h, t, id); if (W.slab) scholle(c, AR.slabAt(W.slab, t), t); for (const k of E.crumb) drawCrumb(g, c, k, t, id); if (W.sw) drawSwitch(g, c, W.sw, t, t - E.swT < 1.5); for (const p of W.ports || []) { drawPort(g, c, p.a, p.c, t); drawPort(g, c, p.b, p.c, t); } for (const q of W.geys || []) geyser(g, c, q, t, id); for (const q of E.grass) drawGrass(g, c, q, t, id);
+      for (const h of E.haz) drawHaz(g, c, h, t, id); if (W.slab) (K.SCHOLLE[id] || ((g, c, s, t) => scholle(c, s, t)))(g, c, AR.slabAt(W.slab, t), t); for (const k of E.crumb) drawCrumb(g, c, k, t, id); if (W.sw) drawSwitch(g, c, W.sw, t, t - E.swT < 1.5); for (const p of W.ports || []) { drawPort(g, c, p.a, p.c, t); drawPort(g, c, p.b, p.c, t); } for (const q of W.geys || []) geyser(g, c, q, t, id); for (const q of E.grass) drawGrass(g, c, q, t, id);
       if (E.tide && t < E.tide.until) flut(g, c, E, t);
     });
     boden(g, t);
@@ -289,6 +286,7 @@
     });
   }
   function einschlag(g, c, d, t) {
+    const eig = K.EINSCHLAG[g.sim.arenaId]; if (eig && eig(g, c, d, t)) return;
     const q = Math.max(0, (t - d.t1 + 0.5) / 0.5); if (q <= 0) return; const x = d.x, y = d.y;
     if (d.kind === 'meteor') { const u = x + 70 * (1 - q), v = y - 150 * (1 - q); for (let i = 9; i > 0; i--) glow(c, u + i * 4, v - i * 8.4, 15 - i * 1.1, i < 4 ? '#ffc04a' : i < 7 ? '#ff6a1f' : '#a8341c', 0.75 - i * 0.06); glow(c, u, v, 24, '#ff9a3c', 0.9); put(c, spr('met', 26, 26, 13, 13, c => stoneArt(c, 0, 8, 9.4, 31, ['#ffd08a', '#c86a3c', '#7a3a30', '#4a2028', '#200c18'], { sh: false, h: 1 })), u, v, 1, 1, t * 5); glow(c, u + 2, v + 3, 9, '#ffe89a', 0.8); }
     else if (d.kind === 'icicle') { const v = y - 130 * (1 - q); glow(c, x, v - 14, 20, '#9ae8ff', 0.6, 26); put(c, spr('icl', 20, 40, 10, 36, c => cry(c, 0, 2, 32, 8, 0, CR.blue)), x, v - 30, 1, -1); }

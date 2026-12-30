@@ -201,32 +201,9 @@
   });
 
   // ======== Vulkankrater ========
-  const LAVA = ['#8a1a0a', '#d8390e', '#ff7a1c', '#ffb83c', '#fff0a0'], BAS = { hi: '#8a6660', mid: '#54393c', lo: '#2c1c24', gap: '#160c12', rim: '#ff9a4a' };
+  const LAVA = ['#8a1a0a', '#d8390e', '#ff7a1c', '#ffb83c', '#fff0a0'];
   const lavaSea = (c, x, y, w, h, seed) => { const n = fbm(seed), q = cells(seed), R = hexes(LAVA), S = hexes(['#2a1014', '#4a1c18', '#6e2a1c']); field(c, x, y, w, h, 1, (a, b) => { const u = (n(a / 16, b / 11) - 0.5) * 1.1, [d, k] = q(a / 21 + u, b / 11 + u), m = n(a / 50, b / 30), hot = cl(1 - d * 2.4), l = ramp(R, 0.3 + hot * 0.62), e = cl((d - 0.26 - m * 0.2) * 7) * (k > 0.42 ? 1 : 0), z = ramp(S, k * 0.6 + n(a / 5, b / 4) * 0.5); return [l[0] + (z[0] - l[0]) * e, l[1] + (z[1] - l[1]) * e, l[2] + (z[2] - l[2]) * e]; }); };
-  arena('volcano', (c, V, r) => {
-    const Y1 = V.y + V.h, F = ARENAS.volcano.feet.p;
-    skyTo(c, V, 100, [0, '#3a1030'], [0.35, '#8a1f34'], [0.7, '#e2552c'], [1, '#ffb050']); glow(c, 132, 8, 110, '#ff8a3a', 0.7, 70);
-    for (const [x, y, s, a] of [[20, -14, 15, 0.8], [190, -20, 17, 0.9], [230, 4, 12, 0.7], [60, 2, 10, 0.6]]) al2(c, a, () => cloud(c, x, y, s, { P: ['#ff9a5a', '#b8403c', '#5a1c38'], seed: x + 50 }));
-    poly(c, [-27, 92, 20, 44, 44, 62, 70, 92], '#5a2434'); poly(c, [170, 92, 214, 38, 243, 58, 243, 92], '#5a2434');
-    { trace(c, wob(dens([[36, 96], [84, 40], [116, -2], [122, -6], [142, -6], [148, -1], [190, 46], [232, 96]], 5, true), 1.6, 9, 4)); c.fillStyle = lin(c, 60, 0, 215, 0, [0, '#a0503e'], [0.4, '#6a3036'], [1, '#33182a']); c.fill(); c.save(); c.clip(); for (let i = 0; i < 40; i++) { const x = 40 + r() * 190, y = r() * 96; c.strokeStyle = A(r() < 0.5 ? '#c86a4a' : '#200e1c', 0.3); c.lineWidth = 1 + r() * 2; c.beginPath(); c.moveTo(132 + (x - 132) * 0.4, y - 10); c.lineTo(x, y + 20); c.stroke(); } c.restore(); oval(c, 132, -4.5, 11, 2.8, '#5a1408'); oval(c, 132, -4.6, 9, 2, '#ffd86a'); glow(c, 132, -6, 26, '#ffb040', 0.9);
-      for (const [L, w] of [[[[128, -4], [122, 14], [128, 32], [116, 52], [120, 76], [112, 96]], 2.4], [[[136, -4], [146, 16], [142, 34], [158, 54], [160, 78], [172, 96]], 2.1]]) { const p = wob(dens(L, 3), 1, 7, 3); for (const [k, q] of [[w * 3.4, A('#ff5a1a', 0.35)], [w * 1.7, '#d8390e'], [w, '#ff9a2c'], [w * 0.4, '#fff0a0']]) { c.strokeStyle = q; c.lineWidth = k; trace(c, p, true); c.stroke(); } } }
-    // Kraterwand mit Lavafällen
-    { const p = [[V.x - 2, 100], [V.x - 2, 60], [10, 66], [30, 72], [60, 76], [110, 73], [160, 77], [190, 71], [214, 62], [245, 58], [245, 100]]; trace(c, p); c.fillStyle = '#2c1a22'; c.fill(); }
-    lavaSea(c, V.x, 88, V.w, Y1 - 88, 9);
-    // Plateau
-    const edge = wob(dens(growShape(ARENAS.volcano.feet, 9).p, 4, true), 2.4, 13, 5); cast(c, edge, 0, 14, 0.5, '60,8,4'); const lower = edge.slice().sort((a, b) => a[0] - b[0]); const lo = []; { let i0 = edge.reduce((m, p, i) => p[0] < edge[m][0] ? i : m, 0), i1 = edge.reduce((m, p, i) => p[0] > edge[m][0] ? i : m, 0), a = [], n = edge.length; for (let i = i0; i !== i1; i = (i + 1) % n) a.push(edge[i]); const b = []; for (let i = i1; i !== i0; i = (i + 1) % n) b.push(edge[i]); const av = L => L.reduce((s, p) => s + p[1], 0) / L.length; lo.push(...(av(a) > av(b) ? a : b.reverse())); }
-    trace(c, edge); c.save(); c.clip(); slabs(c, { x: V.x, y: 84, w: V.w, h: 232 }, ['#2c1b25', '#412c33', '#594042', '#755852', '#967264'], 17, { sx: 19, sy: 13 });
-    // glühende Risse
-    const riss = (x, y, a, l, w, d) => { const p = [[x, y]]; for (let i = 0; i < l; i++) { a += (r() - 0.5) * 1.1; x += cos(a) * 4; y += sin(a) * 3; p.push([x, y]); if (d && r() < 0.16) riss(x, y, a + (r() < 0.5 ? -1 : 1) * 0.9, l * 0.45, w * 0.7, d - 1); } for (const [k, q] of [[w * 6, A('#ff5a1a', 0.13)], [w * 2.6, A('#c8300c', 0.75)], [w * 1.3, '#ff8a24'], [w * 0.5, '#ffe890']]) { c.strokeStyle = q; c.lineWidth = k; trace(c, p, true); c.stroke(); } };
-    for (const [x, y, a] of [[-14, 170, 0.2], [230, 200, 3], [40, 98, 1.3], [176, 98, 1.7], [60, 304, -1.2], [168, 302, -1.6], [226, 262, 3.4], [-6, 262, -0.3], [108, 172, -1.5]]) riss(x, y, a, 9 + r() * 6, 1, 2);
-    c.restore(); cliff(c, lo.slice(3, -3), 11, BAS, 6, { sh: 'rgba(255,110,30,0.0)' }); { c.strokeStyle = A('#ffb060', 0.35); c.lineWidth = 1; trace(c, edge); c.stroke(); }
-    for (let i = 0; i < lo.length; i += 2) glow(c, lo[i][0], lo[i][1] + 13, 7, '#ff7a1c', 0.3, 4);
-    fallArt(c, 36, 10, 72, 96, ['#fff0a0', '#ffa030', '#d8390e']); fallArt(c, 182, 12, 70, 96, ['#fff0a0', '#ffa030', '#d8390e']); glow(c, 36, 92, 26, '#ff8a2a', 0.5); glow(c, 182, 92, 28, '#ff8a2a', 0.5);
-    for (const [x, y, s, q] of [[-18, 96, 14, 1], [10, 86, 11, 2], [62, 86, 9, 3], [86, 84, 8, 4], [134, 84, 9, 5], [158, 86, 10, 6], [212, 86, 13, 7], [236, 98, 15, 8], [-24, 150, 9, 9], [240, 160, 9, 10], [-25, 300, 13, 11], [242, 296, 13, 12], [20, 324, 9, 13], [196, 326, 10, 14]]) stoneArt(c, x, y, s, q, ROCK.dark, { shc: 'rgba(60,10,4,0.5)' });
-    for (const [x, y, s] of [[-20, 126, 1], [236, 134, 1.05], [-19, 270, 1.1], [234, 270, 1.05], [100, 322, 0.9]]) druse(c, x, y, s, CR.obsid);
-    for (const [x, y, s, q] of [[56, 166, 3.4, 1], [150, 172, 3, 2], [30, 282, 3.6, 3], [190, 288, 3.4, 4], [88, 288, 2.6, 5], [204, 128, 3, 6]]) stoneArt(c, x, y, s, q, ROCK.dark);
-    vignette(c, V, '#2a0618', 0.5);
-  });
+  // gemalt in arena-vulkan.js
   const al2 = (c, a, fn) => { const o = c.globalAlpha; c.globalAlpha = o * a; fn(); c.globalAlpha = o; };
   // untere Kante eines Umrisses von links nach rechts
   const lowerEdge = p => { const n = p.length, i0 = p.reduce((m, q, i) => q[0] < p[m][0] ? i : m, 0), i1 = p.reduce((m, q, i) => q[0] > p[m][0] ? i : m, 0), a = [], b = []; for (let i = i0; i !== i1; i = (i + 1) % n) a.push(p[i]); for (let i = i1; i !== i0; i = (i + 1) % n) b.push(p[i]); a.push(p[i1]); b.push(p[i0]); const av = L => L.reduce((s, q) => s + q[1], 0) / L.length; return av(a) > av(b) ? a : b.reverse(); };

@@ -28,7 +28,7 @@
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
-  const BIG = { x: -27, y: -30, w: 270, h: 360 }, MAX = { x: -51, y: -26, w: 318, h: 424 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }; // HOF: Burghof, am weitesten herausgezoomt. MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
+  const BIG = { x: -27, y: -30, w: 270, h: 360 }, MAX = { x: -51, y: -26, w: 318, h: 424 }, HOF = { x: -72, y: -2, w: 360, h: 480 }, WEIT = { x: -54, y: -30, w: 324, h: 432 }, KRATER = { x: -42, y: -46, w: 300, h: 400 }; // HOF: Burghof, am weitesten herausgezoomt. MAX: Stufenpyramide, auch große Karten am Rand passen ganz ins Bild
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more });
   // Windrose: Ringmauer aus vier Bögen, dazwischen oben, rechts, unten und links je ein Durchgang. hp 0 und stop = unzerstörbar, hält Geschosse und Strahlen auf. a = Winkel, end = Pfosten am Durchgang
   const RING = Array.from({ length: 40 }, (_, i) => { const a = (Math.floor(i / 10) * 90 + 18 + (i % 10) * 6) * Math.PI / 180; return o(108 + Math.cos(a) * 78, 236 + Math.sin(a) * 72, 7, 'ring', 0, { stop: true, fix: true, a, end: i % 10 === 0 || i % 10 === 9 }); });
@@ -58,13 +58,13 @@
   const gring = [-62, -51, -40, -29, -18, -7, 4, 15, 84, 96, 108, 120, 132, 189, 200, 211, 222, 233, 243].map(w => { const a = w * Math.PI / 180, d = 6 * Math.PI / 180; return o(108 + Math.cos(a) * 49, 226 + Math.sin(a) * 44, 4.5, 'gring', 50, { fix: true, low: true, dx: -Math.sin(a) * 49 * 2 * d, dy: Math.cos(a) * 44 * 2 * d }); });
   const ARENAS = {
     classic: { n: 'Steinring', em: '🏛️', view: BIG, feet: { e: [108, 188.6, 96.8, 81.4] }, edge: { e: [108, 182, 114.4, 106.7] }, fall: true, void: true, tags: 'schwebender Ring ohne Besonderheiten', feat: ['Der Ring schwebt im Nirgendwo. Wer über den Rand gestoßen wird, fliegt hinaus und kommt nicht wieder.'] },
-    volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: BIG, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
+    volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: KRATER, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
       haz: [{ k: 'lava', x: 108, y: 196, rx: 34, ry: 21, dps: 0.06, fix: true }, { k: 'lava', x: 26, y: 154, rx: 16, ry: 10, dps: 0.06 }, { k: 'lava', x: 190, y: 246, rx: 16, ry: 10, dps: 0.06 }],
       slab: { x0: 88, x1: 128, y: 196, rx: 13, ry: 8, T: 9 },
       geys: [{ x: 62, y: 262, r: 16, kind: 'lava', T: 11, off: 3 }, { x: 154, y: 138, r: 16, kind: 'lava', T: 11, off: 8.5 }],
       obst: [o(70, 126, 8, 'basalt', 170), o(200, 180, 8, 'basalt', 170), o(16, 220, 8, 'basalt', 170), o(146, 274, 8, 'basalt', 170), o(44, 196, 6, 'firecr', 70, { boom: 'fire' }), o(172, 204, 6, 'firecr', 70, { boom: 'fire' }), o(110, 142, 6, 'firecr', 70, { boom: 'fire' }), o(106, 258, 6, 'firecr', 70, { boom: 'fire' })],
-      ev: ['meteor', 'quake'], wx: { p: 0.1, k: ['sun'] }, tags: 'Lava, Geysire, Glutkristalle, Meteoriten',
-      feat: ['Lava verbrennt. Wasser und Eis lassen sie kurz erstarren.', 'Eine Steinscholle treibt über die Lava und trägt sicher hinüber.', 'Glutkristalle explodieren, wenn sie zerbrechen.', 'Lavageysire kündigen sich mit Blubbern an.', 'Meteoriten und Erdbeben.'] },
+      ev: ['meteor', 'quake'], wx: { p: 0.1, k: ['sun'] }, tags: 'Lava, Geysire, Glutkristalle, Lavabomben',
+      feat: ['Lava verbrennt. Wasser und Eis lassen sie kurz erstarren.', 'Eine Steinscholle treibt über die Lava und trägt sicher hinüber.', 'Glutkristalle explodieren, wenn sie zerbrechen.', 'Lavageysire kündigen sich mit Blubbern an.', 'Vulkanausbrüche schleudern Lavabomben. Dazu Erdbeben.'] },
     forest: { n: 'Waldlichtung', em: '🌲', fall: false, view: BIG, feet: { e: [108, 196, 116, 104] },
       grass: [{ x: 50, y: 226, rx: 28, ry: 14 }, { x: 166, y: 166, rx: 28, ry: 14 }, { x: 110, y: 270, rx: 24, ry: 12 }, { x: 106, y: 122, rx: 24, ry: 12 }],
       haz: [{ k: 'shallow', x: 172, y: 258, rx: 22, ry: 11, dps: 0, slow: true }, { k: 'shallow', x: 46, y: 134, rx: 22, ry: 11, dps: 0, slow: true }],
