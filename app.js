@@ -3476,7 +3476,7 @@ function clEventHtml(s, r, P) {
   }
   CL.endEvent(r); save(); return '<button id="clNext">Weiter</button>';
 }
-// Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Mampfaxo und Relaxo aus den hinteren Bäumen
+// Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Raffel und Schlaraffel aus den hinteren Bäumen
 let clHainBis = 0, clHainTo = 0;
 function clHainPop(r) {
   const b = r.beg, voll = b.z >= CL.HAIN_N;
