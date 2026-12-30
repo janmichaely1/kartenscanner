@@ -135,7 +135,7 @@
     normal: [
       { n: 'Sternschuss', arch: 'proj', twin: true, sure: true, mult: 0.55 }, // v112: trifft immer 2 Gegner (Ziel + nächster weiterer Gegner)
       { n: 'Turbodash', arch: 'dashline', range: 70, len: 86, w: 13, delay: 0.32, mult: 0.8, knock: 14, vis: 'dashLine', shake: 0.12 },
-      { n: 'Schallwelle', arch: 'aoe', self: true, r: 36, delay: 0.3, mult: 0.8374, knock: 18, from: 'self', vis: 'sound' },
+      { n: 'Schallwelle', arch: 'aoe', self: true, r: 35.55, delay: 0.2, mult: 0.9565, cdFix: 3.5, knock: 18, from: 'self', vis: 'sound' },
       { n: 'Wirbelwind', arch: 'zone', range: 80, r: 30.36, dur: 2.6, tick: 0.45, mult: 1, move: 27.5, cdAdd: 0.5, from: 'self', delay: 0.3, vis: 'zWind' },
       { n: 'Hyperstrahl', arch: 'beam', range: 168, w: 21, delay: 1.0, mult: 1.5, knock: 36, vis: 'beamHyper', flash: true, shake: 0.35, cdMul: 1.8, cdAdd: 3.6 }, // v189: 50 % breiter, 20 % weiter, 1 s Aufladen · v101: Schaden +10 %, Rückstoß +50 %, Abklingzeit +3 s
     ],
