@@ -2736,7 +2736,7 @@ function clRender() {
   if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(x.fest ? P[x.id].name + ' kann jetzt ' + x.neu + ' statt ' + x.alt + '.' : P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
-  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Drei Mogelbäume versperren den Weg!', 'lose'); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2809,7 +2809,7 @@ function clRender() {
   }
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
-  if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clPopSet('<div class="wegP"><h3>Zugewachsener Weg</h3><p>Drei Mogelbäume versperren den Weg. Hier kommst du nur mit einem Kampf vorbei.</p><div class="clBtns"><button class="pri" id="clWegGo">Angreifen</button></div></div>');
+  if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -2827,7 +2827,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
-    if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
+    if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
@@ -2911,7 +2911,7 @@ function clPopFit() {
   } else if (!pop.hidden) {
     pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
     const st = X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]];
-    if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, pop.querySelector('.hainP') ? 1 : 1.2)) break; }
+    if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, pop.querySelector('.hainP,.wegP .evWays') ? 1 : 1.2)) break; }
     pop.classList.remove('fit'); clAniFlug(pop);
   }
   clLvShow();
@@ -3496,6 +3496,27 @@ function clHainR(r) {
   save(); clRender();
 }
 function clHainGo(r) { clearTimeout(clHainTo); if (CL.hainWeg(r)) { save(); return clStartFight(); } save(); clRender(); }
+// Zugewachsener Weg (Jan, 30.12.2026): gießen geht nur mit einer Wasser-Attacke in Team oder Pokéball, sonst durchschlagen und kämpfen
+function clWegWer(r) { for (const m of [...r.team, ...(r.bank || [])]) { const f = clFighter(cur, m), z = f && Battle.wasserZug(f); if (z) return { m, f, z }; } return null; }
+function clWegPop(r) {
+  const w = clWegWer(r);
+  clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>Bäume im Weg</h3><p>Da stehen drei Bäume mitten auf dem Weg. Einer pfeift ganz unauffällig. Was tust du?</p><div class="evWays">' +
+    '<button id="clWegNass"' + (w ? '' : ' disabled') + '><span class="arenaEm">💧</span><b>Bäume gießen</b><span>' + (w ? esc(w.f.name) + ' setzt ' + esc(w.z.def.n) + ' ein.' : 'Du brauchst eine Wasser-Attacke.') + '</span></button>' +
+    '<button id="clWegGo"><span class="arenaEm">🪓</span><b>Durchschlagen</b><span>Sind ja nur Bäume. Was soll schon passieren?</span></button></div></div>');
+}
+function clWegNass(s, r) {
+  const w = clWegWer(r), P = clPoolMap(s); if (!w || clFightOn || r.beg?.art !== 'weg') return;
+  const own = clOwnCards(r, P, [w.m]), foes = clFoeMk(r, P, r.beg.team); if (!own.length || !foes.length) return;
+  clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = ''; clFightMap = new Map(); if (arena) arena.stop();
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, arena: 'weg', off: [], wx: null, wxQuiet: true }); for (const f of sim.slots) if (f) f.noDrop = true;
+  Battle.giessen(sim, {
+    schreck: E => { if (arena?.sim === sim && E[1]) arena.stamps.push({ s: 'IIIH! NASS!', x: E[1].x, y: E[1].y - 44, t0: arena.now, c: '#7fd4ff' }); },
+    fertig: () => { if (cur !== s || clActiveFor !== s || arena?.sim !== sim) return; clFightOn = false; CL.wegNass(r, Math.random);
+      clMsg = { cls: 'win', html: '💧 ' + esc(w.f.name) + ' gießt die Bäume mit ' + esc(w.z.def.n) + '. Sie bekommen Beine und rennen davon. Das waren Mogelbäume!' }; clBanner('Der Weg ist frei', 'Die Bäume sind weggerannt', 'win'); save(); clRender(); }
+  });
+  clRender();
+  arena = new Battle.Arena($('clCanvas'), sim, { rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand }); arena.speed = btSpeed; arena.start(); clBackdrop();
+}
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
   const du = CL.duel(r);
@@ -3676,6 +3697,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clGo') return clStartFight();
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
+  if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
   if (d.skt) { if (Date.now() < clSlotBis) return; r.skill.z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); return clSkt(d.skt); }
@@ -3893,7 +3915,7 @@ $('clx').addEventListener('click', e => {
 KI.init({
   get da() { return clOn() && !!cur; }, get run() { return cur?.cardlocke || null; }, get P() { return clPoolMap(cur); }, get ranked() { return clRanked; },
   get sicht() { const r = cur?.cardlocke; if (r?.phase === 'fight' && !clFightOn && CL.duel(r)) clFoeTeam(r); // Team des Arenaleiters steht fest, wie beim Team-Knopf
-    return { pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, frage: !!clRel && clPick != null, vgl: !!clMvAsk, neu: clNew && !clNameFehlt() ? { ...clNew, zu: clLockedTr() } : null }; },
+    return { nass: r?.beg?.art === 'weg' && r.phase === 'event' && !!clWegWer(r), pick: clPick, learn: clLearn, tmRepl: clTmRepl, swap: clBankSwap, frage: !!clRel && clPick != null, vgl: !!clMvAsk, neu: clNew && !clNameFehlt() ? { ...clNew, zu: clLockedTr() } : null }; },
   get kampf() { return clFightOn; }, get tempo() { return btSpeed; }, get bereit() { return clReady() && !clGeistLaedt; }, get sheet() { return !!clSheet || SkilltreeUI.an && !clSktKi; },
   get packt() { return !!clPackT && Date.now() - clPackT < clPackMs || !$('clEl').hidden || Date.now() < Math.max(clSktBis, clDigBis); }, // Booster geht gerade auf oder ein Elite-Rivale tritt auf
   fenster(o) { if (!o) return clSheetClose(); clSheet = { ...o }; clMvOpen = null; clSheetDraw(); clParty(); clBar(); },

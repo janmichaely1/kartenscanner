@@ -3122,6 +3122,23 @@
     if (!ruhig && L.length) sim.t = L[0].ausBaum.t0 - 0.4;
     return sim;
   }
+  // Zugewachsener Weg: Ein eigenes Pokémon gießt die Mogelbäume mit seiner Wasser-Attacke (echter Angriff, macht aber nichts kaputt). Beim ersten Treffer rennen sie den Weg hinauf davon. rufe: { schreck, fertig }
+  const wasserZug = f => f.moves.find(m => m.k === 'water' && m.def.arch !== 'mirror') || null;
+  function giessen(sim, rufe = {}) {
+    const A = sim.slots.find(f => f && f.team === 'p'), E = sim.slots.filter(f => f && f.team !== 'p'), m = wasserZug(A), G = sim.giesst = { t1: 0, ende: false }, step = sim.step.bind(sim);
+    if (m) { A.moves = [m]; A.cur = m; A.k = m.k; A.def = m.def; A.cd = m.cd; A.tier = m.def.tier; A.trig = sim.trigOf(m.def, m.k); A.next = 0; } A.mew = false;
+    for (const f of sim.slots) if (f) f.hp = f.maxHp = 1e9;
+    for (const f of E) { f.next = f.holdUntil = Infinity; for (const q of f.moves) q.next = Infinity; }
+    let tc = 0;
+    sim.step = dt => {
+      const L = E.map(f => [f.x, f.y]); step(dt); const t = sim.t; if (A.castN && !tc) tc = t;
+      if (tc) A.next = Infinity; // ein Einsatz reicht
+      if (!G.t1 && (sim.events.some(e => e.e === 'hit' && E.includes(e.b)) || (tc && t > tc + 2) || t > 7)) { G.t1 = t; E.forEach((f, i) => { f.flucht = t + 0.55 + i * 0.16; }); if (rufe.schreck) rufe.schreck(E); }
+      E.forEach((f, i) => { let [x, y] = L[i]; f.kb = f.dash = null; if (f.flucht && t >= f.flucht && !f.fort) { y -= 78 * dt; x += (108 - x) * dt * 0.9; if (y < 100) f.fort = true; } f.x = x; f.y = y; });
+      if (G.t1 && !G.ende && t > G.t1 + 2.4) { G.ende = true; if (rufe.fertig) rufe.fertig(); }
+    };
+    return sim;
+  }
   class Arena {
     constructor(canvas, sim, opts = {}) {
       this.cv = canvas; this.ctx = canvas.getContext('2d');
@@ -3749,6 +3766,8 @@
         if (t < fa.t0) return; const q = (t - fa.t0) / (fa.t1 - fa.t0), ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.4 * q; this.disc(P.x, P.y + 1, 6 + 8 * q, '#0a1a10', 3); ctx.globalAlpha = ga;
         x += Math.round((fa.x - f.x) * (1 - q)); y += Math.round((fa.y - f.y) * (1 - q) + (fa.y - f.y) * 0.9 * q * (1 - q) - 26 * Math.sin(Math.min(1, q * 1.6) * Math.PI) * (1 - q));
       }
+      if (f.fort) return; // Mogelbaum ist weggerannt
+      if (f.flucht) { if (t < f.flucht) x += Math.round(Math.sin(t * 60)); else { const h = Math.abs(Math.sin((t - f.flucht) * 13)); y -= Math.round(h * 7); if (Math.random() < 0.35) this.part(P.x + (Math.random() - 0.5) * 16, P.y, (Math.random() - 0.5) * 20, -8, 0.5, '#c89c62', 1); } } // erst zittern, dann hüpfend weglaufen
       const ent = t - f.enterT; if (ent < 0.5 && !f.noDrop) { const e = ent / 0.5; y -= Math.round((1 - e) * (1 - e) * 70); } // noDrop: stand schon im Ring (Cardlocke)
       if (f.alive) y += Math.round(Math.sin(t * 2.4 + f.slot) * 0.8);
       const hole = f.alive && f.hole && t < f.hole.t1 ? (t - f.hole.t0) / 0.42 : -1; if (hole > 1) return; // fällt durch den Boden
@@ -4383,7 +4402,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
