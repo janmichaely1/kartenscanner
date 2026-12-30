@@ -1,10 +1,10 @@
 // Aufträge: 1 von 3 Aufgaben. Nach jeder geschafften Stufe kommen zu 5 % neue Aufträge, der alte ist dann weg. In den ersten 5 Stufen nach einem neuen Auftrag kommt sicher keiner (Wunsch des Nutzers). Regeln ohne DOM, in Node testbar. Prüfen: node tools/auftrag-pruefen.js
-// run.auf = { neu: neue Aufträge stehen an, b: Bonusauftrag vom Glücksautomaten (läuft neben a und verfällt nicht), mehr: [weitere geschaffte, ihr Lohn kommt danach], ruhe: so viele geschaffte Stufen kommt noch keiner, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
+// run.auf = { neu: neue Aufträge stehen an, b: Bonusauftrag vom Glücksautomaten (läuft neben a und verfällt nicht), mehr: [weitere geschaffte, ihr Lohn kommt danach], ruhe: so viele geschaffte Stufen kommt noch keiner, w: geschaffte Stufen seit der Ruhe ohne neue Aufträge, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
 // run.aufZ = { voll, heim, brand, gift, … }: wie oft das je Kampf zuletzt gelang (gleitendes Mittel). Danach richten sich Angebot und Ziel, damit das Team es schaffen kann
 // Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), e: Effekt (nur 'fx'), en: Energietyp als Lohn, lv: Level als Lohn, sk: Zahl zufälliger Skills als Lohn }
 (function (root) {
   'use strict';
-  const CHANCE = 0.05, RUHE = 5, SCHNELL = 20, SKILLS = 0.1; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
+  const CHANCE = 0.05, MEHR = 0.01 /* je Stufe ohne neue Aufträge kommt so viel Chance dazu (Jan, 30.12.2026) */, RUHE = 5, SCHNELL = 20, SKILLS = 0.1; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
   // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
   const FX = { brand: ['Feuerteufel', 'Verbrenne'], gift: ['Giftmischer', 'Vergifte'], para: ['Unter Strom', 'Lähme'], slow: ['Zeitlupe', 'Verlangsame'], frost: ['Eiszeit', 'Friere'], conf: ['Durcheinander', 'Verwirre'], stun: ['Sternchen sehen', 'Betäube'], schlaf: ['Gute Nacht', 'Versetze'], fest: ['Festgewachsen', 'Halte'], float: ['Schwerelos', 'Lass'], angst: ['Buh!', 'Jage'] };
@@ -36,7 +36,7 @@
   };
   const mix = (L, rnd) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const dran = run => !!run && run.phase !== 'over' && !run.start && !!(run.team || []).length && !!run.auf && !!run.auf.neu && !run.auf.wahl && !run.auf.lohn; // der Lohn für den alten kommt zuerst
-  function stufe(run, rnd) { if (run.auf && run.auf.ruhe > 0) { run.auf.ruhe--; return; } if (rnd() < CHANCE) (run.auf = run.auf || {}).neu = true; } // nach jeder geschafften Stufe
+  function stufe(run, rnd) { if (run.auf && run.auf.ruhe > 0) { run.auf.ruhe--; return; } const A = run.auf = run.auf || {}, w = A.w || 0; if (rnd() < CHANCE + MEHR * w) { A.neu = true; delete A.w; } else A.w = w + 1; } // nach jeder geschafften Stufe
   const laufend = run => [run.auf && run.auf.a, run.auf && run.auf.b].filter(Boolean);
   // o = { typen: [[Typen je Teammitglied]], energie(): passender Typ oder null, offen(Typ): Zweig braucht noch Energien, gegner: Gegner je Kampf, alle: Zahl der Typen aller eigenen Pokémon, evo: Es kann sich eins entwickeln, skills: 2 Skills sind noch frei, nuz: Nuzlocke, beeren/schaetze: gibt es in dieser Arena }
   function werk(run, o, rnd) {
@@ -62,7 +62,7 @@
   function neuestes(run) { zaehlNeu(run); return run.team.length ? run.team.reduce((a, b) => (b.nr > a.nr ? b : a)).id : null; }
   const ZAHL = { evo: 'evoN', beeren: 'beerN' }; // Zähler im Run, die auch zwischen den Kämpfen steigen
   function start(run, a) { if (ZAHL[a.k]) a.ab = run[ZAHL[a.k]] || 0; if (a.k === 'stark') for (const m of eigene(run)) m.auf0 = m.level; return a; }
-  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = start(run, A.wahl[i]); A.ruhe = RUHE; delete A.neu; delete A.wahl; return A.a; }
+  function nimm(run, i) { const A = run.auf; if (!A || !A.wahl || !A.wahl[i]) return null; A.a = start(run, A.wahl[i]); A.ruhe = RUHE; delete A.w; delete A.neu; delete A.wahl; return A.a; }
   // Glücksautomat: ein zufälliger Bonusauftrag, der neben dem normalen läuft. Nur einer zur Zeit, anders als der normale
   function bonus(run, o, rnd) {
     const A = run.auf = run.auf || {}; if (A.b) return null; const { kann, mach } = werk(run, o, rnd), a = mach(mix(Object.keys(ART).filter(k => kann(k) && !(A.a && A.a.k === k)), rnd)[0]);
@@ -110,6 +110,6 @@
     }
     g.putImageData(B, 0, 0);
   }
-  const api = { pergament, CHANCE, RUHE, SKILLS, FX, stufe, merke, stand, neuestes, bonus, weiter, laufend, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
+  const api = { pergament, CHANCE, MEHR, RUHE, SKILLS, FX, stufe, merke, stand, neuestes, bonus, weiter, laufend, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Auftrag = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -5,7 +5,8 @@ let s = 7; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s
 const NAMEN = ['Mewtwo', 'Lugia', 'Rattata', 'Pidgey', 'Zubat', 'Oddish', 'Meowth', 'Psyduck', 'Mankey', 'Growlithe', 'Poliwag', 'Abra'];
 const R = NAMEN.map((n, i) => ({ id: 'k' + i, name: n, en: n, type: 'Fire', hp: 90, dmg: 50, rank: 0.5, rarEn: 'Common', atk: 'X' + i })), P = Object.fromEntries(R.map(c => [c.id, c]));
 const mon = i => ({ id: 'k' + i, level: 5, moves: [null] });
-const neu = (o = {}) => ({ mode: 'normal', stage: 20, wins: 19, phase: 'event', trainer: 'nurse', boosts: [], log: [], bag: {}, team: [mon(2), mon(3)], bank: [], event: { type: 'slot', n: 0, card: 'k2' }, ...o });
+const BAUM = Math.floor(Math.random() * 1e9); // ein Skilltree für den ganzen Lauf, jedes Mal ein anderer: Bauen dauert am längsten
+const neu = (o = {}) => ({ mode: 'normal', skill: { s: BAUM, v: 1, h: {}, f: {} }, stage: 20, wins: 19, phase: 'event', trainer: 'nurse', boosts: [], log: [], bag: {}, team: [mon(2), mon(3)], bank: [], event: { type: 'slot', n: 0, card: 'k2' }, ...o });
 
 // Trefferchance je Spin 30 %, die Walzen zeigen genau den Gewinn
 const N = 15000, z = {}; let n = 0, falsch = 0, lv = 0;
