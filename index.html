@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 741</p>
+    <p class="ver">Version 742</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -328,7 +328,7 @@ a{color:var(--acc)}
    Ebenen: atmendes, leicht wogendes Bild · Lichtstrahlen · wandernde Lichtflecken · Herzschlag-Welle · aufsteigende Funken · Regenbogenrand */
 /* Alles, was neu gezeichnet werden muss (Farben, Schatten, Ring), läuft in Stufen mit 8 bis 15 Bildern je Sekunde; Bewegungen nur mit transform und opacity */
 @property --aa{syntax:'<angle>';inherits:false;initial-value:0deg}
-.aniWrap{position:relative;display:inline-block;flex:none;line-height:0;border-radius:6px}
+.aniWrap{position:relative;display:inline-block;flex:none;line-height:0;border-radius:6px}.aniWrap,.shineWrap{isolation:isolate} /* Effekte bleiben in der Karte, sonst liegen sie über Item und Beeren */
 .clRow .aniWrap{border-radius:5px}.clList .aniWrap,.bankTile .aniWrap{border-radius:4px}
 .clCard .aniWrap,.aniBig.aniWrap{display:block;width:100%}
 .aniClip{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;isolation:isolate;z-index:1}
