@@ -335,8 +335,8 @@
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
     // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
     timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.7, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
-    // v691: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild)
-    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1.1, full: 0.5, warp: 0.2, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7 },
+    // v733: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild). tear: durchbricht und beendet Schilde, gegnerische Flächen, Fallen, Kugeln und Gefahren der Arena
+    spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1, full: 0.5, warp: 0.2, tear: true, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
     shadowBall: { k: 'psychic', n: 'Spukball', arch: 'sphere', pierce: true, range: 110, r: 14, delay: 0.8, speed: 67, mult: 1.3, stun: 1.5, vis: 'darkPulse', cdFix: 5.5 }, // v330: 20 % langsamer, lädt 0,2 s länger, +0,2 s Abklingzeit
     moonForce: { k: 'psychic', n: 'Mondgewalt', arch: 'aoe', range: 105, r: 26.4, delay: 0.7, mult: 1.4, knock: 0, floatFor: 0.75, cdAdd: 1.44, from: 'sky', fall: 'moonHigh', vis: 'moonForce' },
@@ -508,6 +508,8 @@
   // Typ-Effekt: kurz, ohne Erklärung der Zustände (gleich für alle Attacken eines Typs)
   const TYPE_FX = { fire: 'verbrennt', water: 'verlangsamt', ice: 'verlangsamt und friert oft kurz ein', grass: 'heilt dich um 10 % des Schadens', electric: 'lähmt', psychic: 'verwirrt',
     dark: 'vergiftet', metal: 'Metall-Pokémon: Stahlpanzer in den ersten 4 s im Ring', fairy: 'heilt dich um 5 % deiner max. KP', normal: 'Farblos-Pokémon: +10 % Schaden', fighting: 'Kampf-Pokémon: 30 % stärkerer Rückstoß' };
+  const BOMB_T = 2.6; // Vulkan: so lange fliegen Lavabomben
+  const CLAW_GAP = 0.13; // Kratzfurie: Sekunden zwischen zwei Hieben
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
@@ -524,20 +526,38 @@
   // „max. KP“, wenn der Anteil von den vollen KP zählt, „5 s lang: …“ für Boni auf Zeit. Was ein Effektwort bedeutet, erklärt effekte.js beim Antippen und steht hier nicht noch einmal.
   // Abklingzeit steht nicht hier, sondern als Zahl (inkl. aller Aufschläge) neben der Attacke.
   const num = x => String(x).replace('.', ',');
+  // Schaden über Zeit (v714): wie oft eine Zone trifft und wie viel je Treffer, gerechnet wie in updateZones. Der erste Treffer kommt nach first s, danach alle tick s; die Summe gilt für Gegner, die die ganze Zeit darin stehen
+  // Blizzard (lane): Vorne läuft der Schnee durch, hinten zieht er ab, deshalb steht niemand die ganze Dauer darin
+  const hitsOf = (d, first = 0.05) => Math.floor((d.dur - (d.lane ? d.lane * 0.7 : 0) - first) / d.tick + 1e-6) + 1;
+  const sec = x => num(Math.round(x * 10) / 10), sum = x => Math.round(x * 100) + ' %';
+  function dotOf(d) {
+    const m = d.mult ?? 1, T = (n, per, dur) => ({ n, per, sum: n * per, dur: num(Math.round(dur * 100) / 100) + ' s' });
+    if (d.arch === 'rings') return T(d.ticks, m / d.ticks, d.dur);
+    if (d.arch === 'bonds') return T(Math.round(d.dur / d.tick), m, d.dur);
+    if (d.arch === 'volcano') { const z = { dur: d.dur - 0.4, tick: 0.5 }; return T(hitsOf(z, 0.4), d.lava / (z.dur / z.tick), z.dur); } // Lavasee
+    if (d.arch === 'zone' && !d.blades && !d.storm && isFinite(d.dur)) return T(hitsOf(d), d.perTick ? m : m / Math.max(1, d.dur / d.tick), d.dur);
+    return null;
+  }
+  const dotTxt = q => 'bis zu ' + sum(q.sum) + ' Schaden in ' + q.dur + ': ' + q.n + ' Treffer mit je ' + pct(q.per), dotKurz = q => 'bis ' + sum(q.sum) + ' in ' + q.dur + ': ' + q.n + ' Treffer mit je ' + pct(q.per);
+  const up1 = t => t[0].toUpperCase() + t.slice(1);
+  // mehrere Einschläge: Zeit vom ersten bis zum letzten
+  const multiT = d => { const [a, b] = [d.cnt - (d.vary || 0), d.cnt + (d.vary || 0)].map(n => sec((n - 1) * d.gap)); return (a === b ? a : a + ' bis ' + b) + ' s'; };
+  // mehrere Treffer auf dasselbe Ziel: alles zusammen
+  const allTxt = d => { const n = d.hops || d.volley || d.salvo || d.blades || (d.arch === 'boom' ? d.waves : 0), m = d.mult ?? 1; return n ? ', zusammen bis zu ' + sum(n * m) : ''; };
   function describe(d) {
     if (!d) return [];
     if (d.metronome) return ['Metronom: jedes Mal eine zufällige Attacke irgendeines Typs und jeder Stufe', ...(d.rgb ? ['RGB-Mew: 30 % kürzere Abklingzeit'] : [])];
     const out = [], m = d.mult == null ? 1 : d.mult;
     const shape = {
       melee: d.back ? 'Rast auf ein Ziel zu, trifft es im Nahkampf und fliegt sofort zurück' : d.blink ? 'Taucht hinter dem Ziel auf, dann Nahkampf' : d.dash ? 'Stürmt auf ein Ziel zu, dann Nahkampf' : 'Nahkampf gegen ein Ziel',
-      proj: d.volley ? d.volley + ' Geschosse nacheinander auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
+      proj: d.volley ? d.volley + ' Geschosse in ' + sec((d.volley - 1) * (d.vgap || 0.1)) + ' s auf ein Ziel' : d.twin ? '2 Geschosse auf das Ziel und den nächsten Gegner, treffen immer' : 'Geschoss auf ein Ziel',
       cone: d.wind ? 'Holt ' + num(d.wind) + ' s lang aus (dabei ' + pct(1 - d.windSlow) + ' langsamer), dann Schlag: trifft alle Gegner vor dir' : 'Kurzer Kegel: trifft alle Gegner vor dir',
       beam: d.rend && !d.flood ? 'Strahl: geht durch Hindernisse und trifft alle Gegner in einer Linie' : d.rend ? 'Sichel: fliegt durch die ganze Arena und durch Hindernisse, trifft alle Gegner auf ihrem Weg' : d.crush ? 'Walze: rollt geradeaus durch die Arena, trifft alle Gegner auf ihrem Weg' : 'Strahl: trifft alle Gegner in einer Linie',
-      aoe: d.hops ? d.hops + ' Hüpfer fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
-      boom: d.waves + ' Schallringe laufen nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
-      bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen. Das Feld dazwischen macht ' + pct(d.field) + ' Schaden je Sekunde',
-      multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in einer Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
-      zone: d.lane ? 'Schneesturm: fegt ' + num(d.dur) + ' s lang geradeaus durch das Ziel, bis zu ' + pct(d.laneMax) + ' der Arena weit' : d.lash ? 'Zwei lange Bänder treffen ' + num(d.dur) + ' s lang alle ' + num(d.tick) + ' s alle Gegner in der Nähe' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen Gegner nah bei dir' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen: trifft alle ' + num(d.tick) + ' s alle Gegner nah bei dir. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel, der ' + num(d.dur || 0) + ' s lang durch die Arena wandert' : d.swarm ? d.swarm + ' Feuerwirbel, die ' + num(d.dur || 0) + ' s lang durch die Arena wandern' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + Math.round(d.dur / d.tick) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
+      aoe: d.hops ? d.hops + ' Hüpfer in ' + sec(d.hops * d.delay) + ' s fast auf der Stelle, Fläche um dich bei jedem Aufkommen' : d.self ? 'Fläche um dich' : d.plunge ? 'Sturz aus der Luft auf das Ziel, Fläche beim Aufprall' : d.front ? 'Schlag auf den Boden, Fläche um dich' : d.leap ? 'Sprung auf die Gegner, Fläche beim Aufprall' : 'Fläche um das Ziel',
+      boom: d.waves + ' Schallringe laufen in ' + sec((d.waves - 1) * d.gap + d.grow) + ' s nacheinander von dir nach außen und treffen alle Gegner, die sie erreichen',
+      bonds: 'Setzt 3 zufällige Punkte in die Arena, für Gegner unsichtbar. Nach ' + num(d.wait) + ' s verbinden sie sich ' + num(d.dur) + ' s lang mit Strahlen',
+      multi: (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in ' + multiT(d) + ', verteilt über eine Fläche' + (d.drift ? ', die langsam weiterzieht' : '') + (d.final ? ', dazu ein großer Schlusseinschlag mit ' + pct(d.final.mult) + ' Schaden' : ''),
+      zone: d.lane ? 'Schneesturm: fegt ' + num(d.dur) + ' s lang geradeaus durch das Ziel, bis zu ' + pct(d.laneMax) + ' der Arena weit' : d.lash ? 'Zwei lange Bänder treffen ' + num(d.dur) + ' s lang alle Gegner in der Nähe' : d.blades ? d.blades + (d.ward ? ' Eiszapfen kreisen' : ' Klingen wirbeln') + ' um dich und treffen Gegner nah bei dir' : d.aura ? 'Dein Körper steht ' + num(d.dur) + ' s in Flammen und trifft alle Gegner nah bei dir. Andere Attacken laufen weiter' : d.wander && !d.swarm ? 'Großer Wirbel, der ' + num(d.dur || 0) + ' s lang durch die Arena wandert' : d.swarm ? d.swarm + ' Feuerwirbel, die ' + num(d.dur || 0) + ' s lang durch die Arena wandern' : d.storm ? 'Gewitterwolke für ' + num(d.dur || 0) + ' s: ' + hitsOf(d) * d.bolts + ' Blitze schlagen verteilt ein' : d.move ? 'Wirbel, der ' + num(d.dur || 0) + ' s lang dem Ziel folgt' : 'Bleibende Fläche für ' + num(d.dur || 0) + ' s',
       chain: d.zip ? 'Blitzkugel: springt auf bis zu ' + (d.cnt || 1) + ' Gegner über' : 'Springt auf bis zu ' + (d.cnt || 1) + ' Gegner über',
       dashline: 'Rast in einer Linie durch alle Gegner',
       blaze: 'Verbrennt alle Gegner. Wer schon brennt, lodert aus: ' + pct(d.burst || 2.5) + ' Schaden, danach endet die Verbrennung',
@@ -554,7 +574,7 @@
       rings: 'Bis zu ' + d.cnt + ' Ringe schweben zu verschiedenen Gegnern und legen sich ' + num(d.dur) + ' s um sie',
       hand: 'Eine weiße Hand schwebt zu einem eigenen Pokémon in der Nähe und bleibt bis zu dessen nächster Attacke. Ist keins in der Nähe, hilft sie dir',
       taunt: 'Provoziert alle Gegner in der Nähe: Sie greifen ' + num(d.dur) + ' s lang nur dich an',
-      volcano: 'Vulkan: schleudert ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
+      volcano: 'Vulkan: schleudert ' + num(BOMB_T) + ' s lang ' + (d.cnt - d.vary) + ' bis ' + (d.cnt + d.vary) + ' Lavabomben durch die Arena und hinterlässt einen Lavasee'
     }[d.arch];
     if (shape) out.push(shape);
     // Schaden
@@ -566,8 +586,10 @@
     else if (d.storm) out.push(pct(d.bolt) + ' Schaden je Blitz', 'Jeder Treffer betäubt ' + num(d.boltStun) + ' s');
     else if (d.multMax) out.push(pct(m) + ' bis ' + pct(d.multMax) + ' Schaden (je Einsatz zufällig)');
     else if (d.core) out.push(pct(d.coreMult) + ' Schaden in der Mitte, ' + pct(m) + ' außen');
-    else if (d.arch === 'volcano') out.push(pct(m) + ' Schaden beim Ausbruch, ' + pct(d.bomb) + ' je Lavabombe', pct(d.lava) + ' Schaden je Treffer im Lavasee');
-    else if (d.arch !== 'blaze' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.hops ? ' je Hüpfer' : d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.arch === 'mirror' ? ', wenn die Blase am Ende platzt' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.half ? ', halbiert sich mit jedem weiteren Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : ''));
+    else if (d.arch === 'volcano') out.push(pct(m) + ' Schaden beim Ausbruch, ' + pct(d.bomb) + ' je Lavabombe', 'Lavasee: ' + dotTxt(dotOf(d)));
+    else if (d.arch === 'bonds') out.push('Je Strahl: ' + dotTxt(dotOf(d)), 'Feld dazwischen: ' + dotTxt(dotOf({ ...d, mult: d.field })));
+    else if (dotOf(d)) out.push((d.swarm ? 'Je Wirbel ' : d.arch === 'rings' ? 'Je Ring ' : '') + (d.swarm || d.arch === 'rings' ? dotTxt(dotOf(d)) : up1(dotTxt(dotOf(d)))));
+    else if (d.arch !== 'blaze' && d.arch !== 'taunt') out.push(pct(m) + ' Schaden' + (d.hops ? ' je Hüpfer' : d.volley ? ' je Geschoss' : d.salvo ? ' je Ball' : d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.arch === 'mirror' ? ', wenn die Blase am Ende platzt' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge, jeder Treffer verbraucht eine' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.half ? ', halbiert sich mit jedem weiteren Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe in ' + sec((d.claw[0] - 1) * CLAW_GAP) + ' bis ' + sec((d.claw[1] - 1) * CLAW_GAP) + ' s, zusammen ' + sum(d.claw[0] * m) + ' bis ' + sum(d.claw[1] * m) : '') + allTxt(d));
     if (d.arch === 'chain' && !d.half) out.push('Jeder Sprung macht 25 % weniger Schaden');
     if (d.arch === 'rings') out.push('Setzt der Gegner eine Attacke ein, macht sie nur ' + pct(d.cut) + ' Schaden und der Ring löst sich auf', 'Sonst platzt der Ring am Ende: ' + pct(d.pop) + ' Schaden');
     if (d.arch === 'magsalve') out.push('Dazu ' + pct(d.share) + ' des Schadens, der dich dabei trifft. Je mehr, desto größer die Explosionen', num(d.hold || 4) + ' s lang: Du erleidest ' + pct(d.cut) + ' weniger Schaden, keine Zustände und keinen Rückstoß');
@@ -614,6 +636,7 @@
     if (d.iceFirst) out.push('Friert beim ersten Treffer ' + num(d.iceFirst) + ' s ein');
     if (d.slow) out.push('Verlangsamt');
     if (d.crush) out.push('Beendet gegnerische Zonen, Fallen und Gefahren der Arena, die sie berührt');
+    if (d.tear) out.push('Durchbricht Schilde und Schutz-Attacken getroffener Gegner und beendet sie', 'Beendet gegnerische Zonen, Fallen und Geschosse sowie Gefahren der Arena, die sie berührt');
     if (d.slowFor) out.push('Verlangsamt ' + num(d.slowFor) + ' s');
     if (d.stun) out.push(d.stunP ? pct(d.stunP) + ' Chance: betäubt ' + num(d.stun) + ' s' : 'Betäubt ' + num(d.stun) + ' s');
     if (d.stunFor) out.push('Betäubt ' + num(d.stunFor) + ' s');
@@ -626,7 +649,7 @@
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
     if (d.gifts) out.push(d.gifts > 1 ? 'Vergiftet ' + d.gifts + '-fach' : 'Vergiftet immer');
-    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s lang eine Giftlache: verlangsamt und vergiftet jede Sekunde' + (d.puddleN > 1 ? ' ' + d.puddleN + '-fach' : ''));
+    if (d.puddle) out.push('Hinterlässt ' + num(d.puddle) + ' s lang eine Giftlache: verlangsamt und vergiftet ' + Math.ceil(d.puddle - 0.5) + '-mal' + (d.puddleN > 1 ? ', jedes Mal ' + d.puddleN + '-fach' : ''));
     if (d.floatFor) out.push('Lässt Gegner ' + num(d.floatFor) + ' s schweben');
     if (d.levitate) out.push('Lässt Gegner ' + num(d.levitate) + ' s schweben, dann Absturz');
     if (d.lift) out.push('Lässt das Ziel ' + num(d.delay) + ' s schweben, dann Absturz mit +25 % Schaden');
@@ -674,13 +697,13 @@
     const s = x => num(Math.round((x || 0) * 100) / 100) + ' s', m = d.mult == null ? 1 : d.mult, fx = [], F = (c, t) => { if (c) fx.push(t); };
     const hit = {
       melee: 'ein Ziel, Nahkampf', proj: d.volley ? 'ein Ziel, ' + d.volley + ' Geschosse' : d.twin ? '2 Ziele' : 'ein Ziel', cone: 'alle vor dir', beam: 'alle in einer Linie', dashline: 'alle in einer Linie',
-      aoe: d.hops ? 'alle nah bei dir, ' + d.hops + ' Hüpfer' : d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge', boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Gegner',
-      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? 'Blitze ringsum, ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
+      aoe: d.hops ? 'alle nah bei dir, ' + d.hops + ' Hüpfer' : d.self || d.front ? 'alle um dich' : 'alle um das Ziel', multi: 'Fläche, ' + (d.vary ? d.cnt - d.vary + ' bis ' + (d.cnt + d.vary) : d.cnt || 1) + ' Einschläge in ' + multiT(d), boom: 'alle um dich, ' + d.waves + ' Ringe', bonds: '3 Strahlen und das Feld dazwischen, ' + s(d.dur || 3), chain: 'bis zu ' + (d.cnt || 1) + ' Gegner',
+      zone: d.lane ? 'gerade Bahn durch die Arena, ' + s(d.dur) : d.lash ? 'alle in der Nähe, ' + s(d.dur) : d.blades ? 'alle nah bei dir' : d.aura ? 'alle nah bei dir, ' + s(d.dur) : d.wander || d.swarm ? 'wandernder Wirbel, ' + s(d.dur) : d.storm ? hitsOf(d) * d.bolts + ' Blitze ringsum in ' + s(d.dur) : d.move ? 'folgt dem Ziel, ' + s(d.dur) : 'Fläche, ' + s(d.dur),
       blaze: 'alle Gegner', soulChain: 'ein Ziel', judgment: 'ganze Arena, ' + s(d.dur || 10), dream: 'ein Ziel, von hinten', phantom: 'alle auf dem Weg', runblade: 'alle auf dem Weg und vor dir', zigzag: 'alle auf dem Zickzackweg', trap: 'wer in die Falle tritt', sphere: d.salvo ? d.salvo + ' Bälle, platzen bei Kontakt' : d.spear ? 'alle auf der Flugbahn, platzt am Ende (' + pct(d.pop.mult) + ')' : d.pierce ? 'alle auf der Flugbahn' : 'alle beim Aufprall',
       rings: 'bis zu ' + d.cnt + ' Gegner, ' + s(d.dur), magsalve: 'bis zu ' + d.balls + ' Gegner', mirror: 'alle um dich', taunt: 'alle in der Nähe', hand: 'ein eigenes Pokémon', volcano: 'alle um den Vulkan'
     }[d.arch] || '';
-    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? 'Ausbruch ' + pct(m) + ', ' + pct(d.bomb) + ' je Lavabombe' :
-      pct(m) + (d.hops ? ' je Hüpfer' : d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.luck || d.arch === 'rings' ? ' über die ganze Dauer' : d.arch === 'zone' ? ' je Treffer' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.arch === 'bonds' ? ' je Strahl und Sekunde' : d.half ? ', halbiert sich je Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '');
+    const dmg = d.multMax ? pct(m) + ' bis ' + pct(d.multMax) : d.core ? pct(d.coreMult) + ' Mitte, ' + pct(m) + ' außen' : d.arch === 'runblade' ? pct(m) + ' + Hieb ' + pct(d.slash) : d.arch === 'phantom' ? pct(m) + ' + Klauenhieb ' + pct(d.slash) : d.hpDmg ? pct(d.hpDmg) + ' deiner aktuellen KP' : d.arch === 'soulChain' ? pct(d.pct || 0.5) + ' der max. KP' : d.arch === 'blaze' ? pct(d.burst || 2.5) + ', wenn sie brennen' : d.arch === 'hand' ? 'keiner' : d.arch === 'taunt' ? 'nur Gift' : d.storm ? pct(d.bolt) + ' je Blitz' : d.arch === 'volcano' ? 'Ausbruch ' + pct(m) + ', ' + pct(d.bomb) + ' je Lavabombe, Lavasee ' + dotKurz(dotOf(d)) : d.arch === 'bonds' ? 'je Strahl ' + dotKurz(dotOf(d)) + ', Feld ' + dotKurz(dotOf({ ...d, mult: d.field })) : dotOf(d) ? (d.swarm ? 'je Wirbel ' : d.arch === 'rings' ? 'je Ring ' : '') + dotKurz(dotOf(d)) :
+      pct(m) + (d.hops ? ' je Hüpfer' : d.volley || d.twin ? ' je Geschoss' : d.arch === 'magsalve' ? ' je Kugel' : d.salvo ? ' je Ball' : d.ward ? ' je Zapfen' : d.blades ? ' je Klinge' : d.arch === 'judgment' ? ' je Licht' : d.arch === 'multi' ? ' je Einschlag' : d.arch === 'boom' ? ' je Ring' : d.half ? ', halbiert sich je Ziel' : d.arch === 'chain' ? ' je Ziel' : d.claw ? ' je Hieb, ' + d.claw[0] + ' bis ' + d.claw[1] + ' Hiebe' : '') + allTxt(d).replace('bis zu', 'bis');
     // das Besondere der Attacke
     F(d.bigP, pct(d.bigP || 0) + ': ' + pct(d.big || 0) + ' der max. KP');
     if (d.arch === 'hand') fx.push('nächste Attacke: ' + d.handMul + '-facher Schaden', 'heilt es um ' + pct(d.handHeal) + ' KP', 'du: +' + pct(d.handWalk) + ' Lauftempo');
@@ -691,12 +714,13 @@
     // hält Gegner auf
     F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.sleepAim, 'Ziel schläft ' + s(d.sleepAim)); F(d.sog, 'zieht Gegner in die Mitte'); F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
     // Schaden und Schutz
+    F(d.tear, 'durchbricht Schilde'); F(d.tear, 'beendet Zonen und Fallen');
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, (d.asleep === 2 ? 'doppelter' : num(d.asleep || 0) + '-facher') + ' Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, pct(d.wardP || 0) + ': friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
     F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'lässt Gegner ' + s(d.floatAfter) + ' schweben'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt' + (d.slowFor ? ' ' + s(d.slowFor) : ''));
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] + ' immer' : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
     F(d.pull > 0 || d.knock < 0 || d.drag, 'zieht Gegner mit'); F(d.pull < 0 || d.knock > 0, d.knock >= 26 ? 'starker Rückstoß' : d.hops ? 'leichter Rückstoß' : 'Rückstoß'); F(d.fling, pct(d.fling) + ': schleudert weg'); F(d.boulder || d.column || d.trees, 'lässt ' + (d.trees ? 'Bäume' : d.column ? 'eine Säule' : d.stones ? 'Felsen' : d.rest ? 'den Hammer' : 'einen Fels') + ' stehen');
-    return { hit, dmg, fx: [...new Set(fx)].slice(0, n) };
+    return { hit: dotOf(d) ? hit.replace(/, [0-9,]+ s$/, '') : hit, dmg, fx: [...new Set(fx)].slice(0, n) };
   }
   // c: {id, name, img, type (EN), hp, dmg, retreat, weak[], resist[], level, owner, atk, stars (0/1/2), ex}
   // Seltenheit → Rahmenstufe: 0 grau, 1 grün, 2 blau, 3 gelb, 4 lila, 5 gold
@@ -732,6 +756,9 @@
   // Goldstar-Karten der EX-Ära (Pokémon ☆, alle 27): zählen wie Super Art Rares, also Goldrahmen, +66 % und genauso selten (v687, Wunsch des Nutzers). TCGdex führt sie nur als „Rare“
   const GOLDSTAR = { ex7: [107, 108, 109], ex8: [105, 106, 107], ex10: [113, 114, 115], ex11: [111, 112, 113], ex12: [90, 91, 92], ex13: [102, 103, 104], ex14: [99, 100], ex15: [100, 101], ex16: [100, 101, 102], pop5: [16, 17] };
   const GOLDSTAR_SET = new Set(Object.entries(GOLDSTAR).flatMap(([s, l]) => l.map(n => s + '-' + n))), isGoldStar = id => GOLDSTAR_SET.has(String(id || ''));
+  // Delta-Species-Pokémon (δ hinter dem Namen, alle Karten außer den Goldstars): zählen wie Art Rares, also lila Rahmen, +50 % und genauso selten (v735, Wunsch des Nutzers). TCGdex führt sie nur als Common, Uncommon und Rare
+  const DELTA_TAB = { ex11: '1-19 24 27 30 41-42 49 51 53-54 57-59 65-66 68 73', ex12: '93', ex13: '1-17 19 21-22 24 26 35 37 41-43 48-50 52-54 57 61 65-71 73-74 76-77 79 81 84', ex14: '2 4 6 15 18-19 22 26 30 49 68 96', ex15: '1-31 33-50 52-57 59 61-71 90-99', np: '35', pop4: '1-2 15', pop5: '3 5 10-11 13-15' };
+  const DELTA = new Set(Object.entries(DELTA_TAB).flatMap(([s, l]) => l.split(' ').flatMap(t => { const [a, b = a] = t.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => s + '-' + (a + i)); }))), isDelta = id => DELTA.has(String(id || ''));
   const SAR_RAR = 'Special Illustration Rare';
   function isSarId(id) {
     id = String(id || ''); const i = id.lastIndexOf('-'); if (i < 0) return false;
@@ -769,7 +796,7 @@
     const pr = c && promoRar(c.id); // Promo: echte Seltenheit statt „Promo“
     if (pr) { c.stars = /special illustration/i.test(pr) ? 2 : /illustration/i.test(pr) ? 1 : 0; if ('rar' in c) c.rar = pr; if ('rarEn' in c || !('rar' in c)) c.rarEn = pr; }
     const gal = isGallery(c), galSar = gal && (isV(c) || isSarRar(c.rarEn || c.rar) || (c.stars || 0) >= 2);
-    if (gal && !galSar) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
+    if ((gal && !galSar) || (c && isDelta(c.id))) { c.stars = 1; if ('rar' in c) c.rar = AR_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = AR_RAR; return c; }
     if (c && isCc30(c.id)) { if ('rar' in c) c.rar = CC_RAR; if ('rarEn' in c || !('rar' in c)) c.rarEn = CC_RAR; return c; }
     if (!c || !(galSar || isSarId(c.id) || isGoldStar(c.id) || isSarRar(c.rarEn || c.rar))) return c;
     c.stars = 2; c.sarAlt = true;
@@ -778,7 +805,7 @@
     return c;
   }
   // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
-  // Art Rare (Illustration Rare) +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
+  // Art Rare (Illustration Rare) und Delta Species +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
   const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
   // V, VMAX, VSTAR, V-UNION (Icognito V ist nur ein Buchstabe)
   const isV = c => { const n = String(c.en || c.name || '').trim(); return /[\s-](V|VMAX|VSTAR|V-UNION)$/.test(n) && !/^(unown|icognito)\b/i.test(n); };
@@ -799,7 +826,8 @@
     const hp = c.hp > 0 ? c.hp : 60, exp = Math.round(hp * DMG_RATIO * TIER_DMG[rarTier(c.rar || c.rarEn || c.rarity)]), d = c.dmg > 0 ? c.dmg : 0;
     return ((d < exp * 0.6 ? exp : d) + ALTER.plus(c)) * ALTER.mul(c); // Altersbonus (feste Punkte vor 2010, dann Prozent) zählt zum Basiswert: alles Weitere (Seltenheit, Level, Items, Attackenstufe) rechnet damit
   }
-  const effHp = c => ((c.hp > 0 ? c.hp : 60) + ALTER.plus(c)) * ALTER.mul(c); // KP der Karte mit Altersbonus
+  const RETREAT_HP = 5; // je Rückzugspunkt 5 KP mehr auf den Basiswert, alle Prozente rechnen darauf (Wunsch des Nutzers, 30.12.2026)
+  const effHp = c => ((c.hp > 0 ? c.hp : 60) + RETREAT_HP * Math.max(0, c.retreat || 0) + ALTER.plus(c)) * ALTER.mul(c); // KP der Karte mit Rückzug und Altersbonus
   const RGB_CD = 0.7, isRgbMew = c => /^30th-[rgb]$/i.test(String(c.cid || c.id || '')) || /\brgb\b/i.test(String(c.rar || c.rarEn || c.rarity || '')); // Mew in Rot, Grün, Blau: Abklingzeit zusätzlich −30 % (v205; nach Karten-ID, denn sarFix überschreibt die Seltenheit; v638: cid, weil Kämpfer in Cardlocke „p0:30th-R“ heißen)
   const MEW_CD = 0.8; // Mew: alle Abklingzeiten −20 % (kann dafür keine Attacken lernen)
   // Items (jedes Pokémon trägt höchstens eins); n = Name, d = Wirkung
@@ -2412,9 +2440,10 @@
     // Tsunami: die Wellenfront rollt über das Feld und trifft jeden einmal, sobald sie ihn erreicht. Rollt weiter, auch wenn der Anwender besiegt ist
     tide(p) {
       const { a, def: d } = p, t = this.t, q = Math.min(1, (t - p.tide) / (d.glide ? Math.max(0.05, p.len / d.glide) : d.tempo ? p.len / d.tempo : d.roll)), front = q * p.len, k = a.k; a.k = p.k;
+      if (d.tear) this.crush(p, front);
       for (const f of this.foesOf(a)) {
         const rx = f.x - p.ax, ry = f.y - p.ay, along = rx * p.ux + ry * p.uy; if (p.met.has(f) || along < Math.max(0, front - (d.glide ? 45 : 20)) || along > Math.min(p.len, front + 6) || Math.abs(rx * p.uy - ry * p.ux) > d.w) continue;
-        p.met.add(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
+        p.met.add(f); if (d.tear) this.unshield(f); const hd = this.hitUnit(a, f, p.base * d.mult, d, { fx: 0.6, small: true }); this.knock(f, p.ux, p.uy, d.knock || 0, a); if (d.slowFor && hd > 0 && f.alive) this.slow(a, f, d.slowFor); if (d.cdPlus && hd > 0 && f.alive) this.delayAll(f, d.cdPlus, false, d.vis === 'beamTime');
         if (d.stun && hd > 0 && f.alive && !this.magOn(f)) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); f.dash = null; } // Zeitenlärm: betäubt kurz
         if (d.warp && hd > 0 && f.alive && this.rnd() < d.warp) this.warp(f);
       }
@@ -2434,24 +2463,57 @@
       if (!F || F.mir && !F.par && !F.f.mir) return; // Spiegelblase ist inzwischen weg
       F.hit = p.met; this.beamTurn(p, F, { d, pk: p.k, base: p.base, len, full: p.full, x2, y2 });
     }
-    // Stahlwalze: beendet, was die Walze gerade berührt (front = Weg bis hierher)
+    // Stahlwalze und Raumschlag (tear): beendet, was die Front gerade berührt (front = Weg bis hierher). Raumschlag auch, was am Körper hängt, Spiegelblasen und fliegende Schüsse
     crush(p, front) {
       const { a, def: d } = p, t = this.t, on = (x, y, rx, ry) => { const q = Math.max(Math.max(0, front - 14), Math.min(front, (x - p.ax) * p.ux + (y - p.ay) * p.uy)); return Math.hypot((x - p.ax - p.ux * q) / (rx + d.w), (y - p.ay - p.uy * q) / (ry + d.w * 0.75)) < 1; };
-      const done = (x, y, r, k) => this.events.push({ e: 'crush', x, y, r, k, t });
+      const done = (x, y, r, k, quiet) => this.events.push({ e: 'crush', x, y, r, k, t, tear: !!d.tear, quiet: !!quiet });
       for (let i = this.zones.length - 1; i >= 0; i--) {
-        const z = this.zones[i], D = z.def; if (!this.isFoe(a, z.a) || z.attach || D.blades) continue;
+        const z = this.zones[i], D = z.def; if (!this.isFoe(a, z.a) || (z.attach || D.blades) && !d.tear) continue;
         let hit = false, x = z.x, y = z.y; if (z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1 && !hit; q += 10) { x = l.x + l.ux * q; y = l.y + l.uy * q; hit = on(x, y, D.w, D.w); } } else hit = on(x, y, z.r * (D.wide || 1), z.r * 0.75);
-        if (hit) { this.zones.splice(i, 1); done(x, y, z.lane ? D.w : z.r, D.k || z.a.k); }
+        if (hit) { this.zones.splice(i, 1); this.unzone(z); done(x, y, z.lane ? D.w : z.r, D.k || z.a.k); }
       }
       for (let i = this.bonds.length - 1; i >= 0; i--) { // Schattenfesseln: sobald das Dreieck steht
         const q = this.bonds[i]; if (!q.lit || !this.isFoe(a, q.a)) continue; let at = null;
         for (let j = 0; j < 3 && !at; j++) { const [x, y] = q.pts[j], [X, Y] = q.pts[(j + 1) % 3]; for (let u = 0; u <= 1; u += 0.08) if (on(x + (X - x) * u, y + (Y - y) * u, q.def.w, q.def.w)) { at = [x + (X - x) * u, y + (Y - y) * u]; break; } }
         if (at) { this.bonds.splice(i, 1); done(at[0], at[1], 24, 'dark'); }
       }
-      if (this.env) { this.env.crush(on, done); if (!(p.tq > front - 14)) { p.tq = front; this.env.touch(d.k, p.ax + p.ux * front, p.ay + p.uy * front, d.w, a); } } // ohne def: sonst bräche ihr Gewicht das Eis im Gletscher zu kaltem Wasser
+      if (this.env) { this.env.crush(on, done); if (!d.tear && !(p.tq > front - 14)) { p.tq = front; this.env.touch(d.k, p.ax + p.ux * front, p.ay + p.uy * front, d.w, a); } } // ohne def: sonst bräche ihr Gewicht das Eis im Gletscher zu kaltem Wasser
+      if (d.tear) {
+        for (const f of this.foesOf(a)) {
+          if (f.mir && on(f.x, f.y, f.mir.r, f.mir.r * 0.75)) this.unmirror(f);
+          if (f.kreis && f.kreis.until > t && on(f.x, f.y, f.kreis.r, f.kreis.r * 0.52)) f.kreis.until = t; // Uhr von Zeitenlärm
+        }
+        for (let i = this.dolls.length - 1; i >= 0; i--) { const D = this.dolls[i]; if (this.isFoe(a, D.f) && on(D.x, D.y, D.r, D.r)) { this.dolls.splice(i, 1); this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); } }
+        for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (this.isFoe(a, s.a) && on(s.x, s.y, 5, 5)) { this.shots.splice(i, 1); done(s.x, s.y, 14, s.k || s.a.k, true); } }
+        for (const q of this.pending) { // einfache Geschosse unterwegs
+          if (!q.def || q.def.arch !== 'proj' || q.t0 == null || t < q.t0 || q.at <= t || !this.isFoe(a, q.a)) continue; const u = (t - q.t0) / (q.at - q.t0 || 1), x = q.ax + (q.x - q.ax) * u, y = q.ay + (q.y - q.ay) * u;
+          if (on(x, y, 3, 3)) { q.torn = true; this.events.push({ e: 'shotCut', c: q.c }); done(x, y, 14, q.k || q.a.k, true); }
+        }
+        return;
+      }
       const seen = p.obst = p.obst || new Set(); for (const o of [...this.rocks]) if (o.hp > 0 && !seen.has(o) && on(o.x, o.y, o.r, o.r)) { seen.add(o); this.hitObst(o, p.base * d.mult, a, d.k); }
     }
+    // Nachspiel einer vorzeitig beendeten Fläche, die am Anwender hängt: Klingen laden ab jetzt nach, die Flammenmähne treibt nicht mehr an
+    unzone(z) {
+      const a = z.a, t = this.t, d = z.def;
+      if (d.aura) { a.auraOn = null; if (a.st.swift && a.st.swift.fire) a.st.swift = null; }
+      if (d.blades && a.alive) { z.left = 0; this.bladeHits(z, []); }
+    }
+    unmirror(f) { const m = f.mir; f.mir = null; this.events.push(m.n ? { e: 'crush', x: f.x, y: f.y, r: m.r, k: 'metal', t: this.t, tear: true } : { e: 'mirPop', x: f.x, y: f.y, r: m.r, t: this.t }); } // ohne den Schaden vom Platzen
+    // Raumschlag: beendet alles, was diesen Gegner gerade schützt, bevor der Treffer zählt. Dauerhafter Schutz (Items, Resistenz) und Ausweichen bleiben
+    unshield(f) {
+      const t = this.t, q = f.st; let n = 0;
+      for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; if (z.a === f && (z.attach || z.def.blades)) { this.zones.splice(i, 1); this.unzone(z); n++; } }
+      if (f.mir) { this.unmirror(f); n++; }
+      if (this.magOn(f)) { f.mag = null; f.holdUntil = f.busyUntil = t; n++; } // Magnetsalve: die Kugeln kommen nicht mehr
+      for (const s of ['bubble', 'bubMir', 'shield', 'lingan', 'steel']) if (q[s] > t) { q[s] = 0; n++; }
+      if (f.barrier > 0) { f.barrier = 0; f.rausch = 0; n++; }
+      if (f.deflect && !f.deflected) { f.deflected = true; n++; }
+      this.dolls = this.dolls.filter(D => { if (D.f !== f) return true; n++; this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); return false; });
+      if (n) this.events.push({ e: 'unshield', f, t, x: f.x, y: f.y });
+    }
     resolve(p) {
+      if (p.torn) return; // Geschoss vom Raumschlag zerschnitten
       if (p.sk) return this.skResolve(p);
       if (p.tide) return this.tide(p);
       if (p.maw) { // Bärenfalle: verschlungen, auch durch Fokusband und Schilde hindurch ('fall')
@@ -2547,7 +2609,7 @@
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           if (d.claw && !p.vtc) p.vtc = {}; // jeder Hieb würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
           const hitDef = d.claw && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d;
-          const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + 0.13, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
+          const nth = p.nth || 0, cn = d.claw ? p.cn || d.claw[0] + Math.floor(this.rnd() * (d.claw[1] - d.claw[0] + 1)) : 1; if (nth + 1 < cn) this.pending.push({ ...p, at: t + CLAW_GAP, nth: nth + 1, cn }); // Kratzfurie: 3 bis 5 Hiebe, Rückstoß erst beim letzten
           const l = dist(a, b) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x: b.x, y: b.y, ax: a.x, ay: a.y, ux, uy, alt: ((a.castN || 0) + nth) % 2, r: 12, t, shake: d.shake });
           const hd = this.hitUnit(a, b, a.dmg * d.mult * (d.lowBonus && b.hp < b.maxHp * 0.5 ? 1 + d.lowBonus : 1) * (d.rage ? 1 + d.rage * Math.max(0, (a.rageN || 1) - 1) : 1), hitDef, { fx: 1, small: !!d.claw }); if (nth + 1 >= cn) this.knockHit(b, ux, uy, d.knock, a, d, hd); hits = 1; if (this.env) this.env.touch(d.k || a.k, b.x, b.y, 8, a, d);
@@ -2650,7 +2712,7 @@
           this.events.push({ e: 'volcano', k: a.k, x, y, t, dur: d.dur });
           this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, x, y, r: d.r, t, shake: d.shake, flash: d.flash, big: true });
           hits = this.area(a, x, y, d.r, d.mult, d.knock, d);
-          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = 2.6 / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
+          const near = this.foesOf(a).filter(f => { const q = ell(f.x, f.y, x, y); return q >= d.r && q <= d.spread; }), n = d.cnt - d.vary + Math.floor(this.rnd() * (2 * d.vary + 1)), gap = BOMB_T / n; // 12 bis 20 Bomben, landen alle außerhalb des Ausbruchs
           for (let i = 0; i < n; i++) { // Lavabomben fliegen weit aus dem Krater, ein Teil gezielt auf Gegner weiter weg
             const f = near.length && this.rnd() < d.aim ? near[Math.floor(this.rnd() * near.length)] : null;
             let bx, by;
@@ -3089,7 +3151,7 @@
         else if (ev.e === 'charge') this.charges.push(ev);
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
         else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
-        else if (ev.e === 'crush') { const r = Math.max(14, Math.min(40, ev.r)); this.strikes.push({ vis: 'crushed', k: ev.k, x: ev.x, y: ev.y, r, t0: t, dur: 0.6, seed: Math.random() * 1000 }); this.num(ev.x, ev.y - 20, 'PLATT!', '#e8eef8'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
+        else if (ev.e === 'crush') { const r = Math.max(14, Math.min(40, ev.r)); this.strikes.push({ vis: 'crushed', k: ev.k, x: ev.x, y: ev.y, r, t0: t, dur: 0.6, seed: Math.random() * 1000, tear: ev.tear }); if (!ev.quiet) this.num(ev.x, ev.y - 20, ev.tear ? 'ZERRISSEN!' : 'PLATT!', ev.tear ? '#ff9af0' : '#e8eef8'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
         else if (ev.e === 'mirHit') { this.strikes.push({ vis: 'mirHit', k: 'psychic', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 12, ['#ffffff', '#ffc2f4', '#9fe7ff'], 70, 0.35, 0, 1); }
         else if (ev.e === 'mirPop') { this.strikes.push({ vis: 'mirPop', k: 'psychic', x: ev.x, y: ev.y, r: ev.r, t0: t, dur: 0.45 }); for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; this.part(ev.x + Math.cos(q) * ev.r, ev.y - 13 + Math.sin(q) * ev.r * 0.9, Math.cos(q) * 45, Math.sin(q) * 45, 0.5, ['#ffffff', '#ffc2f4', '#d45bff', '#9fe7ff'][i % 4], i % 3 ? 1 : 2, 40); } }
         else if (ev.e === 'mirStart') this.burst(ev.f.x, ev.f.y - 13, 18, ['#ffffff', '#ffc2f4', '#9fe7ff'], 55, 0.4, 0, 1);
@@ -3220,6 +3282,8 @@
         } else if (ev.e === 'bubHit') { // Rocko: die äußere Blase ist weg, die innere hält noch
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'HÄLT!', '#ffd27a'); this.burst(A.x, A.y - 4, 10, ['#ffd27a', '#e8fbff', '#9fe7ff'], 40, 0.35, 0);
         } else if (ev.e === 'last') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 22, ['#ffd84a', '#c22cff', '#ffffff'], 40, 0.7, -40); this.num(A.x, A.y - 26, 'JETZT ERST RECHT!', '#ffd84a');
+        } else if (ev.e === 'unshield') { // Raumschlag hat den Schutz durchbrochen
+          const A = this.center(ev.f); this.num(A.x, A.y - 30, 'DURCHBROCHEN!', '#ff9af0'); this.burst(A.x, A.y - 4, 22, ['#ffffff', '#ff9af0', '#b45bff', '#9fe7ff'], 65, 0.5, 0, 2); this.strikes.push({ vis: 'shieldUp', k: 'psychic', x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
         } else if (ev.e === 'pop') { // Projektilschild platzt
           const A = this.center(ev.f); this.num(A.x, A.y - 22, 'PLOPP!', '#bfefff'); this.burst(A.x, A.y - 4, 18, ['#e8fbff', '#9fe7ff', '#ffffff'], 55, 0.45, 0);
           this.strikes.push({ vis: 'shieldUp', k: ev.f.k, x: A.x, y: A.y, t0: this.sim.t, dur: 0.35 });
@@ -4231,7 +4295,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
