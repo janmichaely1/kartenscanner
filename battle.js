@@ -2016,7 +2016,7 @@
         const L = Math.min(d.len, Math.max(1, bd - 6)); [ex, ey] = this.clampXY(a.x + ux * L, a.y + uy * L);
         a.kb = null; a.dash = { x: ex, y: ey, until: t + delay }; a.busyUntil = t + delay + 0.2;
       }
-      if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + d.leg * 3 + 0.05; }
+      if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + (d.leg || 0) * 3 + 0.05; if (d.neu) { a.steigT0 = t; a.steigT1 = t + delay; } } // Drachenflug: steigt erst auf
       a.ownDash = a.dash;
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
@@ -3409,9 +3409,12 @@
       if (FX() && FX().begin) FX().begin();
       const ctx = this.ctx, t = this.sim.t;
       const V = this.view; ctx.save(); ctx.setTransform(this.S, 0, 0, this.S, -V.x * this.S, -V.y * this.S); ctx.imageSmoothingEnabled = false;
-      const now = this.now || 0;
-      if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); } } // Kamera-Ruck zum Einschlag
-      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; ctx.translate(Math.round((Math.random() - 0.5) * 2 * A * S) / S, Math.round((Math.random() - 0.5) * 1.5 * A * S) / S); } else this.shakeAmp = 2;
+      const now = this.now || 0; let ruck = null; // ruck: wie das ganze Bild gerade verschoben und vergrößert ist, damit die Fortsetzung am Bildschirmrand mitgeht (app.js, clRuck)
+      if (this.zoom) { const q = (now - this.zoom.t0) / this.zoom.dur; if (q >= 1) this.zoom = null; else { const z = 1 + this.zoom.amt * (1 - q) * (1 - q); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(z, z); ctx.translate(-this.zoom.x, -this.zoom.y); ruck = { x: 0, y: 0, z, zx: this.zoom.x, zy: this.zoom.y }; } } // Kamera-Ruck zum Einschlag
+      if (t < this.shakeUntil && t < this.quakeUntil) { const A = this.shakeAmp * SHAKE, S = this.S; const x = Math.round((Math.random() - 0.5) * 2 * A * S) / S, y = Math.round((Math.random() - 0.5) * 1.5 * A * S) / S;
+        if (this.opts.rand) ctx.clearRect(V.x - 1, V.y - 1, V.w + 2, V.h + 2); // der frei werdende Streifen zeigt die Fortsetzung der Arena statt Resten vom letzten Bild
+        ctx.translate(x, y); ruck = ruck || { z: 1, zx: V.x, zy: V.y }; ruck.x = x; ruck.y = y; } else this.shakeAmp = 2;
+      this.ruck = ruck;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       root.ArenaArt.under(this, t);
       const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn) => { const d = wk ? wk(this, x, t) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit
@@ -3724,7 +3727,10 @@
       }
       const dive = f.alive && f.diveT1 > t && t >= f.diveT0 ? (t - f.diveT0) / (f.diveT1 - f.diveT0) : 0; // Himmelssturz: noch ein Stück hoch, dann im Sturzflug auf die Stelle
       if (f.alive && f.diveT1 > t && t >= f.diveT0) { y -= Math.round(dive < 0.35 ? 40 + 26 * Math.sin(dive / 0.35 * Math.PI / 2) : 66 * (1 - ((dive - 0.35) / 0.65) ** 2)); const ga = ctx.globalAlpha; ctx.globalAlpha = ga * (0.3 + 0.4 * dive); this.disc(P.x, P.y + 1, 7 + 8 * dive, '#0a0618', 4); ctx.globalAlpha = ga; if (FX()) PT().dive(this, x + FW / 2, y + FH / 2, FW, FH, dive, f.diveX || 0, t, true); }
-      if (f.alive && f.leapT1 > t && t >= f.leapT0) y -= Math.round(Math.sin((t - f.leapT0) / (f.leapT1 - f.leapT0) * Math.PI) * 34); // Bauchplatscher: Sprung
+      if (f.alive && f.steigT1 > t && !(f.st.stun > t) && !(f.st.sleep > t)) { // Drachenflug: hebt ab, der Schatten bleibt am Boden
+        const u = (t - f.steigT0) / (f.steigT1 - f.steigT0), h = 34 * u * u * (3 - 2 * u), ga = ctx.globalAlpha; y -= Math.round(h + Math.sin(t * 9) * 1.6 * u); ctx.globalAlpha = ga * 0.45; this.disc(P.x, P.y + 1, 14 - h * 0.12, '#0a0618', 4); ctx.globalAlpha = ga;
+      }
+      if (f.alive && f.leapT1 > t && t >= f.leapT0) { const u = (t - f.leapT0) / (f.leapT1 - f.leapT0); y -= Math.round((f.leapOben === f.leapT0 ? (u < 0.65 ? 1 : Math.cos((u - 0.65) / 0.35 * Math.PI / 2)) : Math.sin(u * Math.PI)) * 34); } // Bauchplatscher: Sprung. Drachenflug: ist schon oben und landet am Ende
       if (f.alive && f.hopT1 > t && t >= f.hopT0) { const h = Math.sin((t - f.hopT0) / (f.hopT1 - f.hopT0) * Math.PI), ga = ctx.globalAlpha; y -= Math.round(h * 19); ctx.globalAlpha = ga * 0.4; this.disc(P.x, P.y + 1, 15 - 5 * h, '#0a1024', 5 - 1.5 * h); ctx.globalAlpha = ga; } // Platscher: kleiner Hüpfer mit Schatten
       if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }

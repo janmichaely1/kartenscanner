@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 740</p>
+    <p class="ver">Version 741</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -601,7 +601,7 @@ button.mv.on{border-color:var(--acc)}
   position:fixed;inset:0;z-index:20;padding:0;overflow:hidden;background:#0b0908;color:var(--parch);font-family:Archivo,system-ui,sans-serif;
   touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #clx.on{display:block;overflow:clip}
-#clBack{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none} /* Fortsetzung der Arena, gemalt in clBackdrop (app.js) */
+#clBack{--ue:0px;position:absolute;left:calc(-1*var(--ue));top:calc(-1*var(--ue));width:calc(100% + 2*var(--ue));height:calc(100% + 2*var(--ue));pointer-events:none;will-change:transform} /* Fortsetzung der Arena, gemalt in clBackdrop (app.js) */
 #clDunkel,#clBlitz{position:absolute;inset:0;opacity:0;background:#0a0414;pointer-events:none}
 #clx::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 55%,rgba(6,5,4,.8) 100%)}
 #clStage{position:absolute;z-index:0;left:0;top:0;width:216px;height:288px}
@@ -1584,7 +1584,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arenas.js?v=737"></script>
 <script src="alter.js?v=698"></script>
 <script src="skills.js?v=716"></script>
-<script src="neue-attacken.js?v=740"></script>
+<script src="neue-attacken.js?v=741"></script>
 <script src="arena-hd.js?v=12"></script>
 <script src="arena-hd2.js?v=5"></script>
 <script src="arena-hd3.js?v=737"></script>
@@ -1601,7 +1601,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-strand.js?v=664"></script>
 <script src="arena-schlucht.js?v=662"></script>
 <script src="arena-turm.js?v=719"></script>
-<script src="arena-himmel.js?v=714"></script>
+<script src="arena-himmel.js?v=740"></script>
 <script src="arena-stadion.js?v=715"></script>
 <script src="arena-champion.js?v=723"></script>
 <script src="arena-tempel.js?v=710"></script>
@@ -1616,8 +1616,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx.js?v=716"></script>
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
-<script src="attack-fx4.js?v=740"></script>
-<script src="battle.js?v=740"></script>
+<script src="attack-fx4.js?v=741"></script>
+<script src="battle.js?v=741"></script>
 <script src="effekte.js?v=732"></script>
 <script src="evo.js?v=693"></script>
 <script src="turnier.js?v=2"></script>
@@ -1637,10 +1637,10 @@ button.mv.on{border-color:var(--acc)}
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=740"></script>
+<script src="ki.js?v=741"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=739"></script>
+<script src="app.js?v=740"></script>
 </body>
 </html>
