@@ -1612,7 +1612,7 @@
   // Traineritems, intern boost (nach Arenaleiter- und Elite-Siegen, 2 zur Wahl)
   const BOOSTS = {
     energy: { n: 'Energie', d: 'Schaltet einen Skill im Skilltree frei.' },
-    candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level-ups, frei auf deine Karten verteilt.' },
+    candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level, je eins für 3 verschiedene Pokémon.' },
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben 25 % weniger Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
     toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
@@ -1689,9 +1689,15 @@
     if (o.k === 'tm') { run.boost.tm = o.move; run.boost.offer = []; return true; }
     endBoost(run); return true;
   }
+  // Sonderbonbons aus der Wahl gehen an verschiedene Pokémon (Jan, 30.12.2026), auch im Pokéball. Hat jedes eins und sind noch welche übrig (weniger Pokémon als Bonbons), geht es von vorn los.
+  // m.bon merkt sich am Pokémon, wer in dieser Runde schon eins hat. Funde aus Schätzen (boost.fund) bleiben frei verteilbar
+  const alleMeine = run => [...run.team, ...(run.bank || [])];
+  function candyOk(run, idx) { const m = at(run, idx), b = run.boost; return !!(m && b && b.candy && (b.fund || !m.bon)); }
   function useCandy(run, idx) {
-    const m = at(run, idx); if (!run.boost || !run.boost.candy || !m) return false;
-    m.level++; if (--run.boost.candy <= 0) endBoost(run); return true;
+    if (!candyOk(run, idx)) return false; const m = at(run, idx), b = run.boost, L = alleMeine(run);
+    m.level++; b.candy--; if (!b.fund) m.bon = 1;
+    if (b.candy <= 0 || L.every(x => x.bon)) for (const x of L) delete x.bon;
+    if (b.candy <= 0) endBoost(run); return true;
   }
   function skipTm(run) { if (!run.boost || !run.boost.tm) return false; endBoost(run); return true; } // niemand kann sie lernen
   function useTm(run, idx, replaceIdx, poolMap) {
@@ -1810,7 +1816,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufCandy, aufLohnOk, chooseBoost, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
