@@ -1869,6 +1869,7 @@
       if (a.hand && d.arch !== 'taunt') { d = { ...d, hand: a.hand.mul }; a.hand = null; a.handOut = t; this.events.push({ e: 'handUse', f: a, t }); } // Rechte Hand: gilt für jeden Treffer dieses Einsatzes (Verhöhner macht keinen Schaden und verbraucht sie nicht)
       if (a.cdHit && (d.k || a.k) === 'psychic') d = { ...d, late: new Set() }; // Top 4 Lucian: je Einsatz jedes Ziel nur einmal
       if (d.sunR && this.env && this.env.wx && this.env.wx.k === 'sun') d = { ...d, r: d.r * d.sunR, vis: 'bloomSun' }; // Riesenblüte: bei Sonne größer, blüht prächtiger
+      if (d.wetterT && this.env && this.env.wx && /^(rain|storm)$/.test(this.env.wx.k)) d = { ...d, chargeT: d.wetterT }; // Donner: bei Regen und Gewitter schneller geladen
       if (a.sk) d = this.skCast(a, d);
       let b = a.tgt; a.lastD = a.def;
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
@@ -3957,6 +3958,7 @@
       const d = c.def, a = c.a, P = this.P(c.k), g = this.ctx, big = d.tier >= 4 ? 1.5 : 1, q = Math.max(0, Math.min(1, (t - c.t0) / (c.t1 - c.t0 || 1))), left = c.t1 - t;
       if (t < c.tc && a.tgt && a.tgt.alive) { const vx = a.tgt.x - a.x, vy = a.tgt.y - a.y, l = Math.hypot(vx, vy) || 1; c.ux = vx / l; c.uy = vy / l; } // zielt mit, bis der Strahl feststeht
       const x = a.x + (c.ux || 0) * 15, y = a.y - 14 + (c.uy || 0) * 11 - (d.hover && a.hovT1 > t ? this.hovH(a, t) : 0), s = (1.5 + 6 * q * (2 - q)) * big, ga = g.globalAlpha;
+      if (d.neu && FX() && FX().neuCharge[d.neu]) { FX().neuCharge[d.neu](this, c, t, q); g.globalAlpha = 1; return; }
       if (d.vis === 'beamTime' && FX()) { if (a.alive) PT().timeCharge(this, c, t, x, y, q, left); g.globalAlpha = 1; return; }
       if (Math.random() < 0.5) this.part(a.x + (Math.random() - 0.5) * 26, a.y + 4, 0, -30 - Math.random() * 20, 0.4, P[Math.random() < 0.5 ? 0 : 1], 1);
       if (FX()) { FX().charge(this, x, y, s, q, t, c.k, big, a.x, a.y + 2, left); return; }
@@ -4157,6 +4159,7 @@
       if (under) { this.neuAus = this.neuAus.filter(o => t - o.aus0 < 0.3); this.neuWege = this.neuWege.filter(s => t - s.t0 < s.dur); }
       for (const L of [this.sim.neu, this.neuAus]) for (const o of L) mit(o.x, () => X.neuDraw(this, o, t, under));
       for (const s of this.neuWege) mit(s.x, () => X.neuStrich(this, s, t, under));
+      if (under) for (const c of this.casts) { const fn = X.neuBoden[c.def.neu]; if (fn && t <= c.t1) fn(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); } // Ausholen: Teil am Boden
     }
     drawStrike(s, t, sohle = false) { // sohle: nur der Teil am Boden, unter den Karten
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return; if (sohle && !(FX() && FX().sohle && FX().sohle.has(s.vis))) return;
