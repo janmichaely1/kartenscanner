@@ -7,7 +7,7 @@
   const DEF = {
     // Feuer
     flammenwand: { k: 'fire', n: 'Flammenwand', arch: 'zone', range: 80, r: 44, len: 88, w: 8, dur: 5, tick: 0.5, perTick: true, mult: 0.15, burnAlways: true, typeP: 0, delay: 0.45, vis: 'nWand', cdFix: 7.3 },
-    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.2, brennt: 1.5, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6 },
+    irrlichter: { k: 'fire', n: 'Irrlichter', arch: 'sphere', range: 105, cnt3: 3, mult: 0.15, brennt: 2, burnAlways: true, typeP: 0, touch: 11, speed: 72, life: 3.5, delay: 0.4, vis: 'nIrr', cdFix: 6 },
     // Wasser
     blasenkaefig: { k: 'water', n: 'Blasenkäfig', arch: 'aoe', range: 95, r: 28, hold: 2.5, fang: 0.3, mult: 1.2, knock: 14, from: 'proj', vis: 'nBlase', cdFix: 5.5 },
     wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.4, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
