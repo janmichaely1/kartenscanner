@@ -112,7 +112,7 @@
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.75, mult: 1.5, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true, cdFix: 4.8 }
     ],
     dark: [
-      { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.0, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
+      { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.1, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 40, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 8 }, // 7 Treffer
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 1, half: true, delay: 0.2, drain: 0.3, soulUp: 0.5, vis: 'chain', cdMul: 1.595 }, // half: Schaden halbiert sich mit jedem weiteren Ziel (100, 50, 25 %); heilt sich um 30 % des Schadens statt Teamkollegen
@@ -169,7 +169,7 @@
       { n: 'Hydropumpe', cdAdd: 0.6, quake: true, arch: 'beam', range: 160, w: 13, delay: 1.3, mult: 1.5, knock: 30, vis: 'beamBubble', shake: 0.35, flash: true, cdMul: 1.5 }
     ],
     ice: [
-      { n: 'Eisspitzen', arch: 'trap', cdFix: 6.5, range: 85, r: 18.18, dur: 7, mult: 0.8, slow: true, iceAfter: 1.5, from: 'proj' },
+      { n: 'Eisspitzen', arch: 'trap', cdFix: 6.5, range: 85, r: 18.18, dur: 7, mult: 0.8667, slow: true, iceAfter: 1.5, from: 'proj' },
       { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, wardP: 0.2, spin: 0.9, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 2, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und abgewehrte Nahkämpfer frieren mit Chance wardP so lange ein; spin: Tempo beim Kreisen
       { n: 'Frostdornen', arch: 'trap', cdFix: 6, range: 95, r: 18.18, dur: 8, mult: 1, iceAfter: 2, from: 'proj' },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
@@ -185,7 +185,7 @@
       { n: 'Urwald', quake: true, arch: 'zone', range: 95, r: 51, dur: 4, tick: 0.5, mult: 1.1, root: true, from: 'ground', delay: 0.4, vis: 'zThorn', cdFix: 8.5, trees: 3 } // lässt 3 Bäume wachsen, die bis Kampfende stehen; hält 4 s fest
     ],
     electric: [
-      { n: 'Donnerwelle', cdFix: 4.2, arch: 'proj', mult: 0.8 / 1.15, para: 1, stun: 0.5, stunToo: true }, // 80 % im Spiel („Welle“ × 1,15); stunToo: betäubt und lähmt
+      { n: 'Donnerwelle', cdFix: 4.2, arch: 'proj', range: 150, mult: 0.8 / 1.15, para: 1, stun: 0.5, stunToo: true }, // 80 % im Spiel („Welle“ × 1,15); stunToo: betäubt und lähmt
       { n: 'Spannungsfalle', arch: 'trap', cdFix: 5.74, range: 90, r: 18.18, dur: 7, mult: 0.8, para: 1, from: 'proj' },
       { n: 'Voltschild', arch: 'aoe', self: true, r: 34, delay: 0.35, mult: 0.75, knock: 14, from: 'self', vis: 'mindRing', bubble: 8, cdFix: 4.2 },
       // v358 (ersetzt Blitzgewitter): rast im Z durch die Gegner (3 Bahnen, a = Länge, b = Versatz, je Bahn leg Sekunden), jeder Gegner höchstens ein Treffer; kostet 10 % der max. KP, danach selfPara Sekunden selbst gelähmt
@@ -221,7 +221,7 @@
       { n: 'Klingenwurf', cdFix: 1.8, arch: 'proj', range: 80, mult: 0.6, delay: 0.1, pspeed: 320, boost: 1 },
       { n: 'Magnetbombe', cdFix: 4, arch: 'aoe', range: 90, r: 20, sog: { r: 30, t: 0.5, v: 60 }, typeP: 0, delay: 0.6, mult: 1.1, knock: 16, from: 'proj', vis: 'boom' }, // sog: zieht erst t Sekunden lang alle im Radius r zur Mitte (v = Tempo), dann die Explosion
       { n: 'Stahlstrahl', cdFix: 5.5, arch: 'beam', range: 140, w: 14, delay: 0.5, mult: 1, shieldUp: 0.5, knock: 12, vis: 'beamHyper' }, // shieldUp: so viel mehr Schaden, wenn der Anwender beim Abfeuern einen Schild, Projektilschild oder Stahlpanzer hat
-      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.4, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 10 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 140 % Schaden, 10 s Abklingzeit; n = Schildplatten im Bild
+      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.5, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 9.5 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 150 % Schaden, 9,5 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
