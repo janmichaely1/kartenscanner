@@ -3108,14 +3108,16 @@ function clGeistIntro(g) { // seine Pokémon steigen als Schemen aus dem Nebel, 
 const geistKarten = new Map(), geistAus = new Set(); let clGeistLaedt = false;
 // Platz 1 (bester beendeter Run): sein Geist kommt immer (Wunsch des Nutzers), auch wenn man die Stufe nach einer Niederlage noch mal erreicht
 const geistEins = e => e === halleNetz.L.find(x => x.ende);
-const geistRuns = (r, bis = 0) => halleNetz.L.filter(e => e.ende && e.stufe >= r.stage && e.stufe <= r.stage + bis && e.id !== r.halle && e.team.length && (geistEins(e) || !(r.gst || []).includes(e.id)));
+const GEIST_EINS_PAUSE = false; // true: Platz 1 hält sich auch an die 3 Stufen Pause nach einem Geisterkampf
+const geistPlatz = e => halleNetz.L.filter(x => x.ende).indexOf(e) + 1; // Platz unter den beendeten Runs, wie bei geistEins
+const geistRuns = (r, bis = 0) => halleNetz.L.filter(e => e.ende && e.stufe >= r.stage && e.stufe <= r.stage + bis && e.id !== r.halle && e.team.length && (geistEins(e) || !(r.gst || []).includes(e.id)) && !((GEIST_EINS_PAUSE || !geistEins(e)) && CL.geistRuht(r, e.stufe - r.stage)));
 function clGeistKommt(s, r) {
   clGeistLaedt = false; if (CL.duel(r) || r.foes?.length || r.arenaChoice) return false;
   for (const e of geistRuns(r)) {
     const eins = geistEins(e); if (geistAus.has(e.id) && !(eins && r.gstNeu !== r.stage)) continue;
     if (eins) r.gstNeu = r.stage; // Platz 1: Laden auf dieser Stufe auf jeden Fall noch einmal versuchen
     const weiter = () => { r.gst = [...new Set([...(r.gst || []), e.id])]; delete r.gstJa; save(); };
-    if (r.gstJa !== e.id) { if (!eins && Math.random() >= CL.GEIST_RATE) { weiter(); continue; } r.gstJa = e.id; save(); }
+    if (r.gstJa !== e.id) { if (!eins && Math.random() >= CL.geistChance(geistPlatz(e))) { weiter(); continue; } r.gstJa = e.id; save(); }
     const K = geistLade(s, e);
     if (K.cards) { const ok = CL.startGeist(r, e, K.cards); weiter(); if (ok) { if (eins) r.geist.eins = true; clLog(r.geist.name + ' steigt aus dem Nebel.', 'lose'); return false; } continue; }
     K.p.finally(() => { if (cur === s && s.cardlocke === r && clOn() && !clFightOn && r.phase === 'fight') clRender(); });
@@ -3985,11 +3987,11 @@ $('btnDel').onclick = () => {
   ask('Session „' + cur.name + '“ mit ' + cur.scans.length + ' Karten löschen? Das lässt sich nicht rückgängig machen.', forgetCur);
 };
 
-// ---------- Ruhmeshalle: die 15 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
+// ---------- Ruhmeshalle: die 20 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
 // Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
-const HALLE_MAX = 15, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
-// Aufheben: die besten 15, dazu alle laufenden und alles, was noch hochgeladen werden muss
+const HALLE_MAX = 20, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
+// Aufheben: die besten 20, dazu alle laufenden und alles, was noch hochgeladen werden muss
 const halleKurz = L => halleOrdne(L).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
 // Reihenfolge: Stufe, Siege, Zeit. Wer gegen den Geist von Platz 1 verloren hat (tod.u), steht immer unter ihm, auch mit mehr Siegen und wenn der nicht mehr Erster ist
 function halleOrdne(L) {
@@ -4121,8 +4123,8 @@ function halleListe() {
 const halleOffen = () => $('halle').classList.contains('on');
 function halleNamen() { for (const l of new Set(halleListe().map(e => e.lang))) if (!setsCache[l]) getSets(l).then(() => { if (halleOffen()) renderHalle(); }).catch(() => { }); } // Setnamen, die beim Merken noch fehlten
 async function halleHolen(lauf) {
-  const L = halleOrdne((await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(45), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))));
-  // Gesamtranking: so viele behalten, dass immer 15 beendete dabei sind (Geister), auch wenn laufende Runs dazwischen stehen. Die Liste selbst zeigt 15 (halleListe)
+  const L = halleOrdne((await Promise.race([lauf ? Shared.halleNeueste(Date.now() - LAUF_ZEIT, 100) : Shared.halleTop(60), new Promise((_, no) => setTimeout(() => no({ code: 'zeit' }), 15000))])).map(halleRein).filter(e => e && (!lauf || halleLaeuft(e))));
+  // Gesamtranking: so viele behalten, dass immer 20 beendete dabei sind (Geister), auch wenn laufende Runs dazwischen stehen. Die Liste selbst zeigt 20 (halleListe)
   let n = 0; const voll = L.findIndex(e => (lauf || e.ende) && ++n === HALLE_MAX); if (voll >= 0) L.length = voll + 1;
   (lauf ? halleLive : halleNetz).L = L; if (!lauf) try { localStorage.setItem(KEY + '.halleAlle', JSON.stringify(L)); } catch (e) { }
 }

@@ -1,8 +1,8 @@
-// Prüft: Ruhmeshalle zeigt 15 Runs, 15 beendete Runs stehen als Geister bereit, auch wenn laufende dazwischen stehen, und das Handy hebt 15 eigene auf.
+// Prüft: Ruhmeshalle zeigt 20 Runs, 20 beendete Runs stehen als Geister bereit, auch wenn laufende dazwischen stehen, und das Handy hebt 20 eigene auf. Dazu Chance je Platz und Pause der Geister.
 // Aufruf: node tools/halle-pruefen.js [Bild.png]   (braucht Playwright; Firebase wird nachgebaut, es geht nichts ins Netz)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const GRIFF = 'window.__t={get db(){return db},get netz(){return halleNetz.L},openHalle,halleKurz:L=>halleKurz(L),geistRuns:(r,n)=>geistRuns(r,n),clGeister:n=>clGeister(n),zeige:t=>halleZeige(t),rein:o=>halleRein(o),nach:s=>halleSkillNach(s),skt:()=>SkilltreeUI._S()};\n';
+const GRIFF = 'window.__t={get db(){return db},get netz(){return halleNetz.L},openHalle,halleKurz:L=>halleKurz(L),geistRuns:(r,n)=>geistRuns(r,n),clGeister:n=>clGeister(n),kommt:(s,r)=>clGeistKommt(s,r),zeige:t=>halleZeige(t),rein:o=>halleRein(o),nach:s=>halleSkillNach(s),skt:()=>SkilltreeUI._S()};\n';
 const srv = http.createServer((q, s) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { s.writeHead(e ? 404 : 200, { 'Content-Type': TYP[path.extname(f)] || 'application/octet-stream' }); s.end(f.endsWith(path.sep + 'app.js') && b ? String(b).replace("const API = '", GRIFF + "const API = '") : b); }); });
 // 60 Runs, Platz 3, 8 und 15 laufen noch. Run 1 hat einen Skilltree (mit Nummern, die es nicht gibt oder die nicht erreichbar sind), Run 2 ist von früher: nur Energien
 const ST = require('../skilltree.js'), baum = ST.build(4711, 1), have = {}, tief = baum.Fire.findIndex(n => n.l === 5); for (let i = 0; i < 24; i++) { const t = ['Fire', 'Fire', 'Water', 'Psychic', 'Grass'][i % 5], o = ST.open(baum, have, t); (have[t] = have[t] || []).push(o[i * 7 % o.length]); }
@@ -18,9 +18,18 @@ let schlecht = 0; const ok = (n, b, x = '') => { if (!b) schlecht++; console.log
   await g.goto('http://localhost:' + srv.address().port + '/'); await g.waitForFunction(() => window.__t); await g.evaluate(() => { document.getElementById('lock').classList.add('off'); __t.openHalle(); });
   await g.waitForSelector('#halleList .hRun', { timeout: 20000 });
   const q = await g.evaluate(() => ({ zeilen: document.querySelectorAll('#halleList .hRun').length, text: document.getElementById('halleSub').textContent, geister: __t.geistRuns({ stage: 1 }, 999).map(e => e.id), lineal: __t.clGeister(999).length, cache: JSON.parse(localStorage['kartenscanner.v1.halleAlle']).length }));
-  ok('Liste zeigt 15 Runs', q.zeilen === 15, q.zeilen); ok('Text nennt 15', /\b15 besten/.test(q.text), q.text);
-  ok('15 Geister stehen bereit', q.geister.length === 15 && !q.geister.some(x => ['r3', 'r8', 'r15'].includes(x)), q.geister.join(' ')); ok('15 Geister auf der Stufenanzeige', q.lineal === 15, q.lineal); ok('Zwischenspeicher reicht bis zum 15. beendeten Run', q.cache === 18, q.cache);
-  const k = await g.evaluate(() => __t.halleKurz(Array.from({ length: 40 }, (_, i) => ({ id: 'h' + i, stufe: 90 - i, siege: 1, ende: true }))).length); ok('Handy hebt 15 eigene Runs auf', k === 15, k);
+  ok('Liste zeigt 20 Runs', q.zeilen === 20, q.zeilen); ok('Text nennt 20', /\b20 besten/.test(q.text), q.text);
+  ok('20 Geister stehen bereit', q.geister.length === 20 && !q.geister.some(x => ['r3', 'r8', 'r15'].includes(x)), q.geister.join(' ')); ok('20 Geister auf der Stufenanzeige', q.lineal === 20, q.lineal); ok('Zwischenspeicher reicht bis zum 20. beendeten Run', q.cache === 23, q.cache);
+  const k = await g.evaluate(() => __t.halleKurz(Array.from({ length: 40 }, (_, i) => ({ id: 'h' + i, stufe: 90 - i, siege: 1, ende: true }))).length); ok('Handy hebt 20 eigene Runs auf', k === 20, k);
+  // Chance je Platz: Math.random festgehalten, der Kampf kommt, wenn der Wurf unter der Chance liegt. Pause: 3 Siege nach dem letzten Geisterkampf
+  const p = await g.evaluate(() => {
+    const E = __t.netz.filter(e => e.ende), echt = Math.random, wurf = (i, z, x = {}) => { Math.random = () => z; const r = { stage: E[i - 1].stufe, wins: 50, phase: 'fight', team: [], bank: [], ...x }; try { return __t.kommt({ lang: 'de', cardlocke: r }, r); } finally { Math.random = echt; } };
+    const kommt = (z, x) => E.map((_, i) => i + 1).filter(i => wurf(i, z, x)).join(' ');
+    return { a: kommt(.32), b: kommt(.34), c: kommt(.49), d: kommt(.51), ruhe: [50, 49, 48, 47].map(w => kommt(0, { geistW: w }).split(' ').length), eins: kommt(0, { geistW: 50 }), vor: [1, 2, 3, 4].map(d => __t.geistRuns({ stage: E[4].stufe - d, wins: 50, geistW: 50 }, d).length) };
+  });
+  const bis = n => Array.from({ length: n }, (_, i) => i + 1).join(' ');
+  ok('Plätze 11 bis 20: 33 %', p.a === bis(20) && p.b === bis(10), p.b); ok('Plätze 2 bis 10: 50 %, Platz 1 immer', p.c === bis(10) && p.d === '1', p.d);
+  ok('Nach einem Geisterkampf 3 Stufen Pause, nur Platz 1 kommt trotzdem', p.ruhe.join() === '1,1,1,20' && p.eins === '1', p.ruhe.join()); ok('Vorladen beachtet die Pause', p.vor.join() === '0,0,1,1', p.vor.join());
   const l = await g.evaluate(async () => { __t.zeige('lauf'); await new Promise(r => setTimeout(r, 1200)); return document.querySelectorAll('#haWeg [data-weg]').length; }); ok('Laufende Runs: die drei laufenden, keine beendeten', l === 3, l);
   // Skilltree ansehen
   await g.evaluate(() => __t.zeige('alle')); await g.waitForTimeout(500); const auf = i => g.click('#halleList [data-run="r' + i + '"]');
