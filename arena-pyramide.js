@@ -93,6 +93,10 @@
   const sturz = (c, x, y0, y1, t, g) => { const w = 9; c.save(); c.beginPath(); c.moveTo(x - w * 0.8, y0); c.quadraticCurveTo(x - w * 0.9, (y0 + y1) / 2, x - w * 1.2, y1); c.lineTo(x + w * 1.2, y1); c.quadraticCurveTo(x + w * 0.9, (y0 + y1) / 2, x + w * 0.8, y0); c.clip(); c.fillStyle = lin(c, x - w, 0, x + w, 0, [0, '#3c9cb4'], [0.28, '#9ce0e4'], [0.6, '#e6fcf8'], [1, '#5cb8c4']); c.fillRect(x - w * 1.4, y0, w * 2.8, y1 - y0); for (let i = 0; i < 32; i++) { const u = x + (h1(i, 3) - 0.5) * w * 2.2, l = 9 + h1(i, 5) * 18, q = fr(up(t) * (1.1 + h1(i, 6) * 0.7) + h1(i, 7)), y = y0 - l + q * (y1 - y0 + l); oval(c, u, y + l / 2, 0.35 + h1(i, 8) * 0.6, l / 2, i % 3 ? 'rgba(255,255,255,0.6)' : 'rgba(30,120,150,0.36)'); } c.restore(); for (let i = 0; i < 7; i++) { const q = fr(up(t) * 0.7 + i / 7); mist(c, x + (h1(i, 9) - 0.5) * 24, y1 + 1 - q * 12, 6 + q * 10, 4 + q * 7, '#f4fffc', 0.55 * sin(q * PI)); } for (let i = 0; i < 3; i++) { const q = fr(up(t) * 0.5 + i / 3); ring(c, x, y1 + 3, 9 + q * 10, 2.4 + q * 2.6, A('#ffffff', Math.round((1 - q) * 14) / 20), 0.6); } };
   const FEUER = [[79, 274], [137, 274], [80, 104], [136, 104]]; // Feuerschalen: vorn auf dem ersten Absatz, hinten am Fuß der Treppe
 
+  // Bäume und Palmen am Rand: [x, y, Bild, gespiegelt, Größe]
+  const BAEUME = [[-50, 88, 0, 3, 1.16], [266, 90, 1, 3, 1.16], [-54, 184, 1, 3, 1.14], [270, 180, 0, 3, 1.14], [-52, 286, 0, 0, 1.2], [268, 296, 1, 3, 1.2], [-46, 392, 1, 3, 1.24], [262, 396, 0, 0, 1.24], [30, 52, 0, 3, 0.66], [186, 52, 1, 3, 0.66]], PALMEN = [[-44, 136, 0, 1], [260, 132, 1, 1], [-46, 340, 0, 1.04], [262, 346, 1, 1.04], [-10, 420, 0, 0.9], [246, 418, 1, 0.9]];
+  const baumB = (v, f, S) => fest('pyb' + v + f, S, k => WALD.eiche(k, v, f, 0.1, 0)), palmB = (v, S) => fest('pyp' + v, S, k => palme(k, v, 0.2));
+
   // ======== Landschaft ========
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.8 : 0.5, wD = raster(V, wegD, 3), welle = (x, y) => 0.5 + 0.24 * sin(x / 22 + 1.4 * sin(y / 26 + 0.6)) + 0.2 * sin(y / 16 + 1.5 * sin(x / 30 + 2)), p = {};
@@ -121,9 +125,9 @@
 
     // ---- Bäume, Farne, Figuren ----
     const Z = [], SW = [], stell = (x, y, s, sf, bf) => { if (sf) SW.push(() => { c.save(); c.translate(x, y); c.scale(s, s); sf(); c.restore(); }); Z.push([y, () => put(c, bf(), x, y, s, s)]); }, fleck = (w = 12, h = 5) => () => { mist(c, w * 0.4, h * 0.4, w * 1.5, h * 1.5, '#04242a', 0.75); };
-    const P = (x, y, v, s) => stell(x, y, s, () => WALD.palmS(c, v, 0.34), () => fest('pyp' + v, BS, k => palme(k, v, 0.2))), B = (x, y, v, f, s) => stell(x, y, s, fleck(24, 10), () => fest('pyb' + v + f, BS, k => WALD.eiche(k, v, f, 0.1, 0))), F = (x, y, v, s) => stell(x, y, s, fleck(), () => fest('pyf' + v, BS, k => WALD.farn(k, v))), G = (x, y, v, s) => stell(x, y, s, fleck(11, 5), () => fest('pyg' + v, BS, k => WALD.blattpflanze(k, v))), U = (x, y, v, f, s) => stell(x, y, s, fleck(13, 5), () => fest('pyu' + v + f, BS, k => WALD.busch(k, v, f, 0, 0)));
-    for (const [x, y, v, f, s] of [[-50, 88, 0, 3, 1.16], [266, 90, 1, 3, 1.16], [-54, 184, 1, 3, 1.14], [270, 180, 0, 3, 1.14], [-52, 286, 0, 0, 1.2], [268, 296, 1, 3, 1.2], [-46, 392, 1, 3, 1.24], [262, 396, 0, 0, 1.24], [30, 52, 0, 3, 0.66], [186, 52, 1, 3, 0.66]]) B(x, y, v, f, s);
-    for (const [x, y, v, s] of [[-44, 136, 0, 1], [260, 132, 1, 1], [-46, 340, 0, 1.04], [262, 346, 1, 1.04], [-14, 404, 0, 0.9], [230, 406, 1, 0.9]]) P(x, y, v, s);
+    const P = (x, y, v, s) => stell(x, y, s, () => WALD.palmS(c, v, 0.34), () => palmB(v, BS)), B = (x, y, v, f, s) => stell(x, y, s, fleck(24, 10), () => baumB(v, f, BS)), F = (x, y, v, s) => stell(x, y, s, fleck(), () => fest('pyf' + v, BS, k => WALD.farn(k, v))), G = (x, y, v, s) => stell(x, y, s, fleck(11, 5), () => fest('pyg' + v, BS, k => WALD.blattpflanze(k, v))), U = (x, y, v, f, s) => stell(x, y, s, fleck(13, 5), () => fest('pyu' + v + f, BS, k => WALD.busch(k, v, f, 0, 0)));
+    for (const [x, y, v, f, s] of BAEUME) B(x, y, v, f, s);
+    for (const [x, y, v, s] of PALMEN) P(x, y, v, s);
     for (const [x, y, k, s] of [[-48, 214, 'G', 0.9], [264, 212, 'F', 0.9], [-42, 246, 'F', 0.8], [258, 252, 'G', 0.85], [-34, 316, 'G', 0.8], [250, 314, 'F', 0.8], [-20, 378, 'F', 1], [34, 398, 'G', 0.9], [236, 380, 'G', 1], [48, 62, 'F', 0.74], [66, 58, 'G', 0.66], [152, 58, 'F', 0.7], [170, 62, 'G', 0.72], [86, 57, 'F', 0.6], [132, 57, 'G', 0.56]]) (k === 'F' ? F : G)(x, y, fl(abs(x)) % 2, s);
     for (const [x, y, v, f, s] of [[-52, 366, 0, 3, 1], [268, 368, 1, 0, 1], [-54, 120, 1, 3, 0.9], [272, 236, 0, 3, 0.9], [170, 386, 0, 3, 1.25]]) U(x, y, v, f, s);
     for (const [x, y, s, i] of [[-32, 232, 0.34, 1], [248, 330, 0.32, 0]]) stell(x, y, s, fleck(13, 5), () => WALD.fels(BS, i, 0));
@@ -138,6 +142,16 @@
   });
   // Fortsetzung am Bildschirmrand: oben ohne Berge, sonst stünden sie dort gespiegelt auf dem Kopf
   let RB = null; (K.RAND = K.RAND || {})[ID] = a => { if (RB && RB.von === a.bg) return RB; const V = a.view, mal = ohne => { const cv = document.createElement('canvas'); cv.width = a.bg.width; cv.height = a.bg.height; const c = cv.getContext('2d'); c.drawImage(a.bg, 0, 0); if (ohne) { const q = document.createElement('canvas'); q.width = cv.width; q.height = cv.height; const d = q.getContext('2d'); d.scale(cv.width / V.w, cv.height / V.h); d.translate(-V.x, -V.y); hinten(d, V, false, true); d.globalCompositeOperation = 'destination-in'; d.fillStyle = lin(d, 24, 0, 192, 0, [0, 'rgba(0,0,0,0)'], [0.12, '#000'], [0.88, '#000'], [1, 'rgba(0,0,0,0)']); d.fillRect(V.x, V.y, V.w, 86); d.fillStyle = lin(d, 0, 34, 0, 56, [0, '#000'], [1, 'rgba(0,0,0,0)']); d.fillRect(V.x, V.y, V.w, V.h); c.drawImage(q, 0, 0); } return cv; }; RB = mal(false); RB.spiegel = mal(true); RB.von = a.bg; return RB; };
+
+  // Bäume stehen vor allem, was hinter ihrem Stamm am Boden liegt (Tore, Teich, Gras). Dafür wird der Baum aus dem fertigen Hintergrund ausgeschnitten und nach dem Boden noch einmal gemalt, aber unter den Karten, sonst verdeckt er sie
+  let VG = null; const davor = g => {
+    if (VG && VG.von === g.bg) return VG; const V = g.view, S = g.bg.width / V.w, A = g.sim.arena, FL = [...A.haz.map(h => [h.x, h.y, h.rx * 1.3, h.ry * 1.4, h.ry * 1.4]), ...A.grass.map(h => [h.x, h.y, h.rx * 1.2, h.ry + 14, h.ry * 1.2]), ...A.ports.flatMap(p => [p.a, p.b]).map(([x, y]) => [x, y, 20, 16, 13])]; VG = []; VG.von = g.bg;
+    for (const [x, y, q, s] of [...BAEUME.map(([x, y, v, f, s]) => [x, y, () => baumB(v, f, sk(g)), s]), ...PALMEN.map(([x, y, v, s]) => [x, y, () => palmB(v, sk(g)), s])]) {
+      if (!FL.some(([a, b, rx, o, u]) => b < y && abs(a - x) < rx + 34 * s && b + u > y - 58 * s)) continue;
+      const b = q(), w = b.w * s, h = b.h * s, x0 = x - b.ox * s, y0 = y - b.oy * s, cv = document.createElement('canvas'); cv.width = Math.ceil(w * S); cv.height = Math.ceil(h * S); const c = cv.getContext('2d'); c.scale(S, S); c.translate(-x0, -y0); put(c, b, x, y, s, s); c.globalCompositeOperation = 'source-in'; c.drawImage(g.bg, V.x, V.y, V.w, V.h); VG.push([cv, x0, y0, cv.width / S, cv.height / S]);
+    } return VG; };
+  K.WARM[ID] = S => [...[...new Set(BAEUME.map(([, , v, f]) => v + ',' + f))].map(q => q.split(',')).map(([v, f]) => () => baumB(+v, +f, S)), () => palmB(0, S), () => palmB(1, S)]; // im Voraus rechnen, damit der Kampf ohne Ruckler beginnt
+  (K.TEILE = K.TEILE || {})[ID] = g => [[-1e3, c => { for (const q of davor(g)) c.drawImage(...q); }]];
 
   // ======== Leben: Wasserfälle, Feuer, leuchtende Augen ========
   K.LI[ID] = [[108, SY, 36, '#5affe0', 0.2], ...FEUER.map(([x, y]) => [x, y, 24, '#ffa04a', 0.32, 1]), [-2, 48, 30, '#c0fff0', 0.14], [218, 48, 30, '#c0fff0', 0.14]];
