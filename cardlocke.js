@@ -640,7 +640,7 @@
     run.gymNext = false; run.gymSince = 0; // Arenakampf kommt: Chance fängt wieder klein an
     if (!ranked.length) { if (run.seen) delete run.seen.duel; return null; } // keine Karten geladen: zählt nicht als Auftritt
     const ph = ligaPhase(run);
-    if (ph === 'champ') { const k = pickOne(Object.keys(CHAMPS), rnd); return run.gym = { champ: k, n: CHAMPS[k].n, pick: [], deko: 1 + Math.floor(rnd() * 1e9) }; }
+    if (ph === 'champ') { const k = pickOne(Object.keys(CHAMPS), rnd); return run.gym = { champ: k, n: CHAMPS[k].n, pick: [] }; }
     if (ph === 'top') { run.top4 = run.top4 || { who: mix(Object.keys(TOP4), rnd).slice(0, 4), won: 0 }; return run.gym = { top: run.top4.who[run.top4.won], n: TOP_N, pick: [], deko: 1 + Math.floor(rnd() * 1e9) }; } // nach einer Niederlage kommt dasselbe Mitglied wieder
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
     const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), types = neu.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist
@@ -1637,7 +1637,7 @@
   function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; run.arenaUp = null; return true; }
   // Wo der nächste Kampf stattfindet: gegen die Top 4 und den Champion in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
   const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
-  const stadionDeko = run => stadion(run) ? run.gym.deko || run.stage * 7919 + (run.gym.top || run.gym.champ).length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
+  const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
   const kampfArena = run => stadion(run) ? 'stadion-' + (run.gym.top || run.gym.champ) : run.arena || 'classic';
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
