@@ -365,7 +365,7 @@
     if (run && run.trainer === 'flo') { const q = [...(run.team || []), ...(run.bank || [])].find(x => x.id === c.id); return !m.item2 ? '' : 'Flo: 50 % mehr KP, isst Beeren schon unter 60 % KP, trägt immer Überreste' + (!isMunchlax(c) ? ', kann immer ' + FLO_MV : q ? '. Beeren gegessen: ' + Math.min(FLO_FED, q.fed || 0) + ' von ' + FLO_FED + ', dann wird es zu Relaxo' : run.start ? '. Wird nach ' + FLO_FED + ' gegessenen Beeren zu Relaxo' : ''); }
     if (run && run.trainer === 'heiko') return c.canEvo ? 'Heiko: steigt beim Entwickeln um ' + HEIKO_UP + ' Level' : '';
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
-    return m.chainP ? 'Volkner: 15 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 50 % mehr KP und Schaden' : m.guard ? 'Jarry: nimmt 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
+    return m.chainP ? 'Volkner: 15 % Chance auf Kettenblitz bei Treffern' : m.hpMul ? 'Christoph: 50 % mehr KP und Schaden' : m.guard ? 'Jarry: erleidet 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -939,7 +939,7 @@
     { const P = Object.fromEntries(ranked.map(c => [c.id, c])), S = L.filter(c => gleichesSet(m.id, c.id, P)); if (S.length) L = S; } // am liebsten aus dem gleichen Set
     let c; if (L.length) { let x = rnd() * L.reduce((a, q) => a + cardChance(q), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++; c = L[i]; } else c = E.length && pickOne(E, rnd);
     if (!c) return null;
-    erbeRar(m, da(m.id), c); neueKarte(run, m, c.id); delete m.fed;
+    erbeRar(m, da(m.id), c); neueKarte(run, m, c.id); run.evoN = (run.evoN || 0) + 1; delete m.fed;
     return m;
   }
   function trainerEvolve(run, ranked, rnd = Math.random) {
@@ -1176,7 +1176,8 @@
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
   // energy gibt eine Energie für den Skilltree (Typ steht vorher fest: evEnergy). tree schaltet sofort 2 zufällige aufgedeckte Skills frei, in zwei verschiedenen Zweigen, ohne Energie. pack und gold wirken nicht auf die Karte: Booster (3 Karten eines Typs) und Premium-Booster (alle Typen, Seltenheit nach PREMIUM), eine davon nimmt man. gold kommt SLOT_GOLD-mal so oft wie die anderen Symbole
   // egg (Jan, 29.12.2026): ein Ei wie das vom Wegesrand, wirkt nicht auf die Karte (winEgg)
-  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
+  // auftrag (Jan, 30.12.2026): ein zufälliger Bonusauftrag, der neben dem normalen läuft (run.auf.b). Gewinnt nur, solange noch keiner läuft
+  const SLOT_GOLD = 0.5, SLOT = ['rip', 'swap', 'tm', 'shiny', 'up2', 'neulv', 'hp', 'dmg', 'item', 'pack', 'energy', 'tree', 'gold', 'egg', 'auftrag'], SLOT_N = 5, SLOT_WIN = 0.3, SLOT_HP = 10, SLOT_DMG = 5;
   const slotN = run => (neutral(run, 'Nau') ? 8 : SLOT_N) + (run.event && run.event.type === 'slot' && run.event.extra || 0); // extra: Spins aus „Glücksspielsucht“
   const idxOf = (run, id) => { const i = run.team.findIndex(m => m.id === id); if (i >= 0) return i; const b = (run.bank || []).findIndex(m => m.id === id); return b >= 0 ? -1 - b : null; };
   function slotCard(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'slot' || !m || e.tm || e.ask || e.pack || (e.n || 0) >= slotN(run)) return false; if (e.spin) e.g = e.spin.g; e.card = m.id; e.spin = null; e.wahl = false; delete e.plus; return true; }
@@ -1190,7 +1191,7 @@
     e.extra = (e.extra || 0) + n; e.plus = { id: m.id, n }; e.wahl = false; delete e.auf; popFind(run); return n;
   }
   function slotSyms(run, idx, ranked, poolMap) {
-    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */ };
+    const m = at(run, idx), c = poolMap[m.id] || {}, ids = teamIds(run), no = { rip: run.team.length + (run.bank || []).length < 2, swap: !ranked.some(x => !ids.has(x.id)), tm: !canLearn(run, idx, poolMap), shiny: !!m.shiny || B.isShinyRar(c), pack: !packTypes(run, ranked).length, gold: ranked.filter(x => cardOpen(x, run.stage)).length < 3, tree: freeTypes(run).length < 2, egg: maxBank(run) <= (run.eiDa || 0) /* nur Eier im Pokéball */, auftrag: !!(run.auf && run.auf.b) };
     return SLOT.filter(k => !no[k]);
   }
   function slotWin(run, syms, rnd) { // welches Symbol gewinnt
@@ -1216,6 +1217,7 @@
     else if (win === 'energy') { sp.en = evEnergy(run, rnd); giveEnergy(run, sp.en); }
     else if (win === 'tree') sp.sk = freeSkills(run, 2, rnd);
     else if (win === 'egg') sp.voll = !winEgg(run, rnd);
+    else if (win === 'auftrag') sp.auf = { ...AU.bonus(run, aufOpts(run, poolMap, rnd), rnd) };
     else if (win === 'pack' || win === 'gold') e.pack = win; // wartet, bis man es öffnet
     e.n = (e.n || 0) + 1; e.spin = sp; e.spinShown = false; delete e.plus; return sp;
   }
@@ -1246,7 +1248,7 @@
   const twoB = run => !!run && run.trainer === 'pepper', berryKeys = () => Object.keys(ITEMS).filter(k => ITEMS[k].berry);
   const platz = (run, m, k) => slotOf(k) === 'item' ? 'item' : !twoB(run) || !m.berry || m.berry === k ? 'berry' : !m.berry2 || m.berry2 === k ? 'berry2' : 'berry'; // wohin k kommt: Trägt es die gleiche Beere schon, auf deren Platz
   const rueck = m => { if (!m.berry && m.berry2) m.berry = m.berry2, delete m.berry2; };
-  function putItem(m, k, run) { m[platz(run, m, k)] = k; }
+  function putItem(m, k, run, alt) { m[platz(run, m, k)] = k; if (run && !alt && slotOf(k) === 'berry') run.beerN = (run.beerN || 0) + 1; } // beerN: bekommene Beeren (Aufträge); alt: gehörte einem schon
   // Was für das neue Item weichen müsste (null = Platz frei)
   const heldFor = (run, idx, k) => { const m = at(run, idx), o = m && m[platz(run, m, k)]; return o && ITEMS[o] ? o : null; };
   const heldAt = (run, m, k) => m[platz(run, m, k)] || null;
@@ -1292,7 +1294,7 @@
     if (!ITEMS[key]) return false; const weg = () => { const e = run.event; if (e && e.items) { e.neu = key; e.items = e.items.filter(k => k !== key); } };
     if (ITEMS[key].life) { if (run.mode === 'nuzlocke') return false; weg(); run.extraLives = (run.extraLives || 0) + 1; return true; }
     const m = at(run, idx); if (!m) return false;
-    putItem(m, key, run); weg(); return true;
+    putItem(m, key, run, run.event && run.event.found === 'erbe'); weg(); return true;
   }
   // Legendäre Begegnung (v273): ein legendäres oder mysteriöses Pokémon aus den Sets, das man noch nicht hat. Sperrstufen wie bei der Kartenwahl, Seltenheit zählt wie dort
   const LEGEND_UP = 1.5, legendLevel = stage => Math.ceil(Math.max(1, Math.ceil(stage / 10)) * LEGEND_UP); // v579: 50 % höher als Stufe durch 10, aufgerundet (Wunsch des Nutzers)
@@ -1381,7 +1383,7 @@
   const rarV = m => m && m.rv ? { rarEn: m.rv.r, stars: m.rv.s, fullArt: !!m.rv.f } : {};
   const mitRar = (c, m) => c && m && m.rv ? { ...c, ...rarV(m) } : c;
   // Karte eines Pokémon wechseln (Entwicklung oder seltenere Version). Eine wartende Attacke geht mit
-  function neueKarte(run, m, id) { const alt = m.id; m.id = id; for (const q of run.learnQ || []) if (q.id === alt) q.id = id; return alt; }
+  function neueKarte(run, m, id) { const alt = m.id; m.id = id; for (const q of run.learnQ || []) if (q.id === alt) q.id = id; return alt; } // zählt nicht als Entwicklung, das macht evoN
   // Entwicklung: Ab Lila bleiben Rahmen und Bonus, wenn die neue Karte weniger selten ist. ex, V und GX zählen immer mit ihren eigenen Werten, auch wenn sie schwächer sind
   function erbeRar(m, alt, neu) {
     const a = mitRar(alt, m), t = stufe(a), n = stufe(neu);
@@ -1495,7 +1497,7 @@
     return poolMap;
   }
   const HEIKO_UP = 3; // Heiko: so viele Level gibt jede Entwicklung dazu
-  function entwickle(run, m, id, poolMap) { erbeRar(m, poolMap[m.id], poolMap[id]); neueKarte(run, m, id); if (run.trainer === 'heiko') m.level += HEIKO_UP; }
+  function entwickle(run, m, id, poolMap) { erbeRar(m, poolMap[m.id], poolMap[id]); neueKarte(run, m, id); run.evoN = (run.evoN || 0) + 1; /* für Aufträge */ if (run.trainer === 'heiko') m.level += HEIKO_UP; }
   function useStone(run, type, idx, targetId, poolMap) {
     const m = at(run, idx), c = m && poolMap[m.id];
     if (!run.bag[type] || !c || c.type !== type || !stoneTargets(run, idx, poolMap).includes(targetId)) return false;
@@ -1589,7 +1591,7 @@
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
     for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
-    const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
+    const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
     const h2 = B.halb(c, 1), k2 = B.kindOf(h2), eigen = B.onlyMove(B.pairOf(h2, k2), rnd() < 0.5 ? 0 : 1), neu2 = { k: k2, tier: eigen.tier, v: eigen.v }, frage = [];
@@ -1660,10 +1662,18 @@
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
   // Aufträge (auftrag.js)
-  function aufAngebot(run, poolMap, rnd) { const P = poolMap || {}; return AU.angebot(run, { typen: run.team.map(m => typenVon(m, P).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n }, rnd); }
-  function aufKampf(run, q, rnd) { const z = AU.kampf(run, { ...q, duell: !!(run.gym || run.rival || run.rocket) }); if (z && z.fertig) giveEnergy(run, z.a.en); if (q.won) AU.stufe(run, rnd || Math.random); return z; }
-  function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) delete run.auf.lohn; return true; }
-  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0) return false; delete run.auf.lohn; return true; }
+  function aufOpts(run, P, rnd) {
+    const alle = [...run.team, ...(run.bank || [])], art = m => typenVon(m, P);
+    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), schaetze: B.AR.schaetze(run.arena),
+      evo: run.stage < EVENT_END && alle.some((m, i) => stoneTargets(run, i < run.team.length ? i : run.team.length - 1 - i, P).length > 0) };
+  }
+  function aufAngebot(run, poolMap, rnd) { return AU.angebot(run, aufOpts(run, poolMap || {}, rnd), rnd); }
+  // Lohn: Energie und Skills gibt es sofort, Level verteilt man danach. Sind keine 2 Zweige mehr offen, gibt es für jeden fehlenden Skill 2 Level
+  function aufLohn(run, l, rnd) { giveEnergy(run, l.en); if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
+  function aufKampf(run, q, rnd) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd); if (q.won) AU.stufe(run, rnd); return L; }
+  function aufStand(run, rnd) { return AU.stand(run).map(l => aufLohn(run, l, rnd)); }
+  function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
+  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0) return false; AU.weiter(run); return true; }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
@@ -1817,7 +1827,7 @@
   const api = {
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, ELITE_LV, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,

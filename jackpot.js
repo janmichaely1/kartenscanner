@@ -7,8 +7,8 @@
 (function (root) {
   'use strict';
   const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree
-  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500 };
-  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'] };
+  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500, auftrag: 1330 };
+  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'], auftrag: ['#e8bd78', '#fff0c8', '#d8483a'] };
   let el = null, cv = null, g = null, raf = 0, W = 0, H = 0, dpr = 1, L = [], rings = [], bolts = [], streams = [], last = 0, T = [], run = 0, o = null, ends = 0, slow = 0;
   const pics = {}, R = Math.random, pick = a => a[Math.floor(R() * a.length)], at = (ms, f) => { const n = run; T.push(setTimeout(() => { if (n === run) f(); }, ms)); };
   const EN = () => Object.keys(root.ClArt.EN_COL), energie = () => pic('energy', o && o.en || pick(EN())); // gewinnt man eine Energie, fliegt nur dieser Typ
@@ -116,7 +116,7 @@
       for (const d of [420, 760]) at(B + d, () => { const px = x + (R() - .5) * box.width, py = y + (R() - .5) * box.height; ring(px, py, '#ffb02a', big * .5, 16); shake(S, 11, 300); burst(26, px, py, big * 1.2, () => ({ z: 14 + R() * 30, e: .5 + R() * .5, d: 2.4, s: pic('glow', pick(C)) })); });
       at(B, () => stream(2.2, 34, () => add({ x: R() * W, y: H + 10, vx: (R() - .5) * 60, vy: -H * (.4 + R() * .6), z: 8 + R() * 16, e: 1.5, blink: true, s: pic('glow', pick(C)) })));
     }
-    if (o.k === 'item' || o.k === 'energy' || o.k === 'tree' || o.k === 'neulv') {
+    if (o.k === 'item' || o.k === 'energy' || o.k === 'tree' || o.k === 'neulv' || o.k === 'auftrag') {
       at(B, () => { boom(1.12, 14); sparks(56); an(q('.jpI'), [{ transform: 'scale(1.7)' }, { transform: 'scale(.9)', offset: .5 }, { transform: 'none' }], { duration: 420 }); burst(30, x, y, big * 1.4, () => ({ z: 16 + R() * 32, e: 1 + R(), d: 1.7, blink: true, s: pic('star', pick(C)) })); });
     }
     if (o.k === 'neulv') at(B, () => stream(2.2, 22, () => add({ x: R() * W, y: H + 20, vx: 0, vy: -H * (.6 + R() * .8), z: 16 + R() * 30, e: 1.5, up: true, solid: true, s: pic('arrow', '#8dff86') })));

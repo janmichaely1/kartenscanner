@@ -42,7 +42,7 @@
   function neutral(tree, seed, g = 1) {
     const R = rng(seed + 777767 * g), L = Object.keys(SK.NEUT).filter(k => (SK.NEUT[k].g || 1) === g); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
     for (const s of L) {
-      const l = 2 + Math.floor(R() * 4), da = TYPES.flatMap(t => tree[t].map((n, i) => [t, i])).filter(([t, i]) => { const n = tree[t][i]; return !n.n && n.l === l && !n.m && n.s !== 'Qm' && !n.k.some(j => tree[t][j].n); }), [t, i] = da[Math.floor(R() * da.length)], N = tree[t], k = N[i].k;
+      const l = 2 + Math.floor(R() * 4), auf = l => TYPES.flatMap(t => tree[t].map((n, i) => [t, i])).filter(([t, i]) => { const n = tree[t][i]; return !n.n && n.l === l && !n.m && n.s !== 'Qm' && !n.k.some(j => tree[t][j].n); }), da = [l, 5, 4, 3, 2].map(auf).find(L => L.length) /* ganz selten ist auf der Ebene kein Platz mehr, dann eine andere */, [t, i] = da[Math.floor(R() * da.length)], N = tree[t], k = N[i].k;
       N.push({ p: i, l: l + 1, k: [], s, n: 1 }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1);
     }
     return tree;
