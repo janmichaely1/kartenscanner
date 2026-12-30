@@ -2472,7 +2472,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
 const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
 // Gegner als Kämpfer. Rivale und Arenaleiter: Ihre Fähigkeit gilt für ihr Team
-const clFoeMk = (r, P, list) => { const tr = CL.foeTrainer(r), t = tr && { trainer: tr, team: list }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), item: e.item || null, berry: e.berry || null, ...(r.geist ? CL.geistExtra(e) : {}) }); }).filter(Boolean); };
+const clFoeMk = (r, P, list) => { const tr = CL.foeTrainer(r), t = tr && { trainer: tr, team: list }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, P[e.id], i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(r.geist ? CL.geistExtra(e) : {}) }); }).filter(Boolean); };
 // Team von Arenaleiter, Rivale oder Team Rocket, so wie es gleich antritt
 function clFoeTeam(r) {
   if (r.geist || r.rival || r.rocket) return (r.geist || r.rival || r.rocket).team;
