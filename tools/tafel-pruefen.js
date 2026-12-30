@@ -1,11 +1,11 @@
-// Prüft die Typ-Tafeln: +10 % Schaden, Arceus und Urteilskraft bekommen ihren Typ, Häufigkeit.  Aufruf: node tools/tafel-pruefen.js
+// Prüft die Typ-Tafeln: +12 % Schaden, Arceus und Urteilskraft bekommen ihren Typ, Häufigkeit.  Aufruf: node tools/tafel-pruefen.js
 const assert = require('node:assert'), B = require('../battle.js'), CL = require('../cardlocke.js'), ST = require('../skilltree.js'), { karte } = require('./skills-pruefen.js');
 const T = Object.keys(B.TYPE_KEY), I = CL.ITEMS, tf = T.map(t => 'tafel' + t);
 assert.deepEqual(Object.keys(I).filter(k => I[k].tafel).sort(), [...tf].sort(), 'eine Tafel je Typ');
 const nah = (a, b, t) => assert(Math.abs(a - b) < 0.01, t + ': ' + a), A = x => ({ id: 'a', name: 'Arceus', en: 'Arceus', type: 'Colorless', hp: 120, dmg: 100, retreat: 1, weak: ['Fighting'], resist: [], level: 5, moves: [null], ...x });
 const schaden = (own, k) => { let sum = 0; for (let i = 0; i < 200; i++) { const s = new B.Sim([karte(0, 'p', { id: 'p', ...own }), karte(9, 'e', { id: 'e' })], ST.rng(5), { teams: true, arena: 'classic' }), g = id => s.slots.find(f => f && f.id === id), b = g('e'); s.rnd = ST.rng(i); b.hp = b.maxHp = 1e6; s.hitUnit(g('p'), b, 1000, { n: 'Test', k, arch: 'proj', tier: 1, mult: 1 }, {}); sum += 1e6 - b.hp; } return sum; };
-for (const t of T) for (const k of [...Object.values(B.TYPE_KEY), 'ice']) nah(schaden({ item: 'tafel' + t }, k) / schaden({}, k), k === B.TYPE_KEY[t] || (k === 'ice' && t === 'Water') ? 1.1 : 1, t + '-Tafel, Attacke ' + k);
-console.log('ok    +10 % nur für den eigenen Attackentyp (Wasser auch für Eis)');
+for (const t of T) for (const k of [...Object.values(B.TYPE_KEY), 'ice']) nah(schaden({ item: 'tafel' + t }, k) / schaden({}, k), k === B.TYPE_KEY[t] || (k === 'ice' && t === 'Water') ? 1.12 : 1, t + '-Tafel, Attacke ' + k);
+console.log('ok    +12 % nur für den eigenen Attackentyp (Wasser auch für Eis)');
 for (const typ of ['Colorless', 'Fire', 'Dragon']) for (const en of ['Arceus', 'Arceus VSTAR', 'Arceus & Dialga & Palkia GX']) for (const pick of [0, 1]) {
   const o = B.makeFighter(A({ type: typ, en, pick })); assert.equal(o.moves[1].def.n, 'Urteilskraft');
   for (const t of T) {
