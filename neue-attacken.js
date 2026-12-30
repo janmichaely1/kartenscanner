@@ -18,13 +18,13 @@
     gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.22, saug: 0.4, delay: 0.3, vis: 'nSauger', cdFix: 5.5 },
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.5, betaeubt: 1, schlaf: 1.5, slowFor: 2, delay: 0.35, vis: 'nPilz', cdFix: 3.5 },
     // Elektro
-    donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 1.75, wetterT: 0.75, delay: 0.25, mult: 1.6, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 8 },
+    donner: { k: 'electric', n: 'Donner', quake: true, arch: 'aoe', range: 125, r: 36, flat: true, chargeT: 2.75, wetterT: 0.75, delay: 0.25, mult: 1.75, stunFor: 2, knock: 0, typeP: 0, vis: 'nDonner', shake: 0.55, cdFix: 7.5 },
     elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 38, dur: 3, tick: 0.5, perTick: true, mult: 0.2, speed: 55, platz: 0.7, pr: 30, knock: 10, delay: 0.45, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 16 },
     seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 105, r: 30, mult: 1.1, knock: 14, delay: 0.45, vis: 'nTausch', cdFix: 5 },
     // Kampf
-    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.3, wucht: 0.75, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.2 },
+    ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
