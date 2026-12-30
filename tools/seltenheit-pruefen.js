@@ -19,8 +19,17 @@ for (const id of GS) {
   ok(B.isGoldStar(id) && B.rarTier(c.rar) === 5, id + ': Goldrahmen'); ok(nah(a.maxHp / b.maxHp / (B.effHp(c) / B.effHp(v)), 1.66) && nah(a.dmg / b.dmg / (B.effDmg(c) / B.effDmg(v)), 1.66), id + ': +66 % KP und Schaden');
   ok(CL.cardChance(c) === CL.cardChance(sar), id + ': so selten wie Super Art Rare'); ok(FK.von(id, FK.art(c, true)).art === 'norm', id + ': normaler Bildausschnitt');
 }
-ok(B.rarMul(K('ex15-4', 'Rare')) === 1 && B.rarMul(K('ex16-103', 'Rare')) === 1, 'andere Karten der EX-Ära: kein Bonus');
+ok(B.rarMul(K('ex15-32', 'Rare')) === 1 && B.rarMul(K('ex16-103', 'Rare')) === 1, 'andere Karten der EX-Ära: kein Bonus');
 ok(B.rarMul(CL.TRAINERS.christoph.fixed.card) === 1.66, 'Christophs Flemmli ★: +66 %')
+// Delta-Species-Pokémon (v724): im Datensatz nur Common, Uncommon und Rare
+const DELTA = { ex11: 35, ex12: 1, ex13: 49, ex14: 12, ex15: 77, np: 1, pop4: 3, pop5: 7 }; let dn = 0;
+for (const s in DELTA) { let k = 0; for (let i = 1; i < 120; i++) if (B.isDelta(s + '-' + i)) {
+  const id = s + '-' + i, c = K(id, 'Common', { name: 'Test δ', en: 'Test δ', stars: 0 }), v = K('test-5', 'Rare', { name: 'Test', en: 'Test', stars: 0 }), a = kampf(c), b = kampf(v); k++; dn++;
+  ok(B.rarTier(c.rar) === 4 && !B.isGoldStar(id), id + ': lila Rahmen'); ok(nah(a.maxHp / b.maxHp / (B.effHp(c) / B.effHp(v)), 1.5) && nah(a.dmg / b.dmg / (B.effDmg(c) / B.effDmg(v)), 1.5), id + ': +50 % KP und Schaden');
+  ok(CL.cardChance(c) === CL.cardChance(ar), id + ': so selten wie Art Rare'); ok(FK.von(id, FK.art(c, true)).art === 'norm', id + ': normaler Bildausschnitt');
+} ok(k === DELTA[s], s + ': ' + k + ' Delta-Karten statt ' + DELTA[s]); }
+ok(B.rarMul(K('ex15-90', 'Rare', { name: 'Altaria ex δ', en: 'Altaria ex δ', ex: true })) === 1.5, 'ex δ: +50 %');
+for (const id of ['ex15-32', 'ex15-51', 'ex11-20', 'ex13-18']) ok(B.rarMul(K(id, 'Common')) === 1, id + ' ohne δ: kein Bonus');
 // Kein Abzug mehr für ex- und V-Karten (v699, vorher −10 % KP und Schaden)
 for (const o of [{ ex: true, name: 'Test-ex', en: 'Test ex' }, { name: 'Test V', en: 'Test V' }, { name: 'Test VMAX', en: 'Test VMAX' }]) {
   const c = K('test-6', 'Double rare', o), v = K('test-7', 'Rare', { name: 'Test', en: 'Test' }), a = kampf(c), b = kampf(v);
