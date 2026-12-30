@@ -2598,13 +2598,13 @@ function clCardBtn(c, f, attr, tag, shiny, sub, ani, cls) {
 const PACK_MS = 2100; let clPackT = 0, clPackNo = false, clPackV = .85, clPackMs = PACK_MS; // No: neu gezogen, dann ohne Tüte, aber mit Aufdecken und allen Effekten; V: ab wann (s) die Karten kommen; Ms: so lange dauert dieses Öffnen
 // Legendäre (Goldrahmen, legendäre Pokémon ab gelbem Rahmen) und Animatic bleiben erst verdeckt liegen und drehen sich danach einzeln mit eigenem Auftritt um
 // Lila Karten (ohne eigenen Auftritt) drehen sich nur langsamer um und leuchten dabei leicht. Goldkarten: großer Auftritt in der Mitte (Risse, Gold, Explosion, keine Drehung), Goldkarten mit Animatic behalten den Animatic-Auftritt
-const PACK_SP0 = 1.8, PACK_SP = 1.45, PACK_GOLD = 3.1, PACK_LILA = 1.15; // s: Beginn und Dauer je Auftritt, Goldkarten; so viel länger brauchen lila Karten
+const PACK_SP0 = 1.8, PACK_SP = 1.45, PACK_GOLD = 3.1, PACK_LILA = 1.15, PACK_ANI = .9; // s: Beginn und Dauer je Auftritt, Goldkarten; so viel länger brauchen lila Karten; Flug der großen Animatic-Karte
 const clPackLeg = c => { const t = c ? CL.rarTier(c.rarEn || c.rarity) : 0; return t >= 5 || t >= 3 && !!Orden.legendOf(c.en); }; // graue, grüne und blaue Karten nie
 const clPackSp = (r, P) => { // Reihenfolge: legendäre Pokémon, Goldkarten, Animatic. t, d: Beginn und Dauer in s; sp.end: Ende von allem
   const tier = o => { const c = P[o.id]; return c ? CL.rarTier(c.rarEn || c.rarity) : 0; }, sp = r.offer.map((o, i) => ({ i, leg: clPackLeg(P[o.id]), ani: !!o.ani, gold: tier(o) >= 5 && !o.ani })).filter(x => x.leg || x.ani).sort((a, b) => a.ani - b.ani || a.gold - b.gold || a.i - b.i);
   const extra = r.offer.some((o, i) => tier(o) === 4 && !sp.some(x => x.i === i)) ? PACK_LILA : 0; let t = sp.t0 = PACK_SP0 - .85 + clPackV + extra;
   for (const x of sp) { x.t = t; t += x.d = x.gold ? PACK_GOLD : PACK_SP; }
-  sp.end = sp.length ? t + .15 : PACK_MS / 1000 - .85 + clPackV + extra; return sp;
+  sp.end = sp.length ? t + .15 : PACK_MS / 1000 - .85 + clPackV + extra; sp.te = sp.end - .35; if (sp.some(x => x.ani)) sp.end += PACK_ANI; return sp; // te: ab hier geht das Dunkel weg, bei Animatic fliegt dann die große Karte nach oben
 };
 function clPackOpen(s, r) { // läuft das Öffnen gerade? Startet es bei einem neuen Angebot, sobald das Pop-up wirklich zu sehen ist
   const key = r.stage + ':' + (r.rerolls || 0) + ':' + r.offer.map(o => o.id).join();
@@ -2633,7 +2633,7 @@ function clPackCard(op, i, c, h, sp, n) {
   return '<span class="pkC sp' + (x.leg ? ' leg' : '') + (x.ani ? ' ani' : '') + '" style="' + pos + ';--t:' + x.t.toFixed(2) + 's;--c:' + col + '"><span class="fx fxR"></span>' + (x.leg ? '<span class="fx fxB"></span>' : '') +
     '<span class="pkF">' + h + (x.leg ? '<span class="fx fxS"></span>' : '') + back + '</span><span class="fx fxW"></span>' + (x.leg && x.ani ? '<span class="fx fxW w2"></span>' : '') + '<span class="fx fxP">' + clPackBits(x.ani ? 18 : 14) + '</span></span>';
 }
-const clPackHtml = (sp, only, box) => (sp.length ? '<div class="pkD" style="--n:' + (sp.end - .15 - sp.t0).toFixed(2) + 's;--d0:' + (sp.t0 - .15).toFixed(2) + 's"></div>' : '') + (clPackV < .85 ? '' : '<div class="pkP' + (only === 'glow' || only === 'gold' ? ' glow' : '') + '" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop(only === 'gold') + '</div><div class="pkB">' + ClArt.packBody(!!only && only !== 'glow' && !box, only === 'gold') + '</div></div>');
+const clPackHtml = (sp, only, box) => (sp.length ? '<div class="pkD" style="--n:' + (sp.te + .2 - sp.t0).toFixed(2) + 's;--d0:' + (sp.t0 - .15).toFixed(2) + 's"></div>' : '') + (clPackV < .85 ? '' : '<div class="pkP' + (only === 'glow' || only === 'gold' ? ' glow' : '') + '" aria-hidden="true"><i class="pkL"></i><div class="pkT">' + ClArt.packTop(only === 'gold') + '</div><div class="pkB">' + ClArt.packBody(!!only && only !== 'glow' && !box, only === 'gold') + '</div></div>');
 // Auswahl-Liste: erst das Team, danach die Pokémon im Pokéball (Index −1, −2, …); teamOnly z. B. beim Abgeben fürs volle Team
 function clTeamList(s, attr, filter, teamOnly) {
   const P = clPoolMap(s), r = s.cardlocke;
@@ -2777,7 +2777,7 @@ function clRender() {
     } else {
       const aniO = r.offer.find(o => o.ani), fresh = !!(aniO && (!aniO.seen || (typeof aniO.seen === 'number' && Date.now() - aniO.seen < 6000))); // Animatic: großer Auftritt beim ersten Anzeigen
       const st = r.start, all = st?.all, op = clPackOpen(s, r), sp = op ? clPackSp(r, P) : [];
-      p = '<div class="ev pick' + (op ? ' op" style="--te:' + (clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3' + (r.only ? ' class="only"' : '') + '>' + (r.only ? r.only === 'glow' ? 'Dein Team schillert!' : r.only === 'gold' ? 'Premium-Booster!' : (r.box ? 'Booster' : 'Resealed') + ': nur ' + esc(TYPE_DE[r.only] || r.only) + '!' : all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.' + (!st && r.team.length && CL.pickLevel(r) > 1 ? ' Neue Karten starten auf Level ' + CL.pickLevel(r) + '.' : '')) + '</p>' + (op ? '<div class="pk" style="--v:' + clPackV + 's' + (sp.some(x => x.gold) ? ';animation:' + sp.filter(x => x.gold).map(x => 'pkBeben .55s ' + (x.t + x.d * .6).toFixed(2) + 's linear').join() : '') + '">' : '') + '<div class="clCards' + (r.offer.length < 3 ? ' wenig" style="--n:' + r.offer.length : r.offer.length > 3 ? ' vier' : '') + '">' +
+      p = '<div class="ev pick' + (op ? ' op" style="--te:' + (sp.te ?? clPackMs / 1000 - .35).toFixed(2) + 's' : '') + '">' + (aniO ? clAniKicker(P[aniO.id], aniO, fresh && !op) : '') + '<h3' + (r.only ? ' class="only"' : '') + '>' + (r.only ? r.only === 'glow' ? 'Dein Team schillert!' : r.only === 'gold' ? 'Premium-Booster!' : (r.box ? 'Booster' : 'Resealed') + ': nur ' + esc(TYPE_DE[r.only] || r.only) + '!' : all ? 'Deine ersten Pokémon' : st?.picks > 1 ? 'Wähle Pokémon ' + (st.picks - st.left + 1) + ' von ' + st.picks : st && r.team.length ? 'Wähle einen Begleiter' : r.team.length ? 'Wähle eine Karte' : 'Wähle deine erste Karte') + '</h3><p class="muted pickTip">' + (all ? 'Antippen zeigt Werte und Attacken.' : 'Bild antippen: nehmen. Text darunter: Werte.' + (!st && r.team.length && CL.pickLevel(r) > 1 ? ' Neue Karten starten auf Level ' + CL.pickLevel(r) + '.' : '')) + '</p>' + (op ? '<div class="pk" style="--v:' + clPackV + 's' + (sp.some(x => x.gold) ? ';animation:' + sp.filter(x => x.gold).map(x => 'pkBeben .55s ' + (x.t + x.d * .6).toFixed(2) + 's linear').join() : '') + '">' : '') + '<div class="clCards' + (r.offer.length < 3 ? ' wenig" style="--n:' + r.offer.length : r.offer.length > 3 ? ' vier' : '') + '">' +
         r.offer.map((o, i) => clPackCard(op, i, P[o.id], clCardBtn(CL.mitRar(P[o.id], CL.previewPick(r, o, P).m), clOfferF(s, r, o), 'data-pick="' + i + '"', (v => v.tausch ? 'Upgrade' : v.evo ? 'Entwicklung' : v.up && v.slot >= 0 ? 'Level-Up' : '')(CL.previewPick(r, o, P)) ||([...r.team, ...(r.bank || [])].some(m => CL.gleicheKarte(m.id, o.id)) ? '' : [...r.team, ...(r.bank || [])].some(m => Legende.partner(m.id, o.id)) ? 'Fusion' : ''), o.shiny, [o.shiny ? '✨ schillernd' : Battle.isShinyRar(P[o.id]) ? '✨ im Kampf schillernd' : '', o.ani ? clAniTxt('sm') : ''].filter(Boolean).join(' · '), o.ani, o.ani && fresh && !op ? 'reveal' : ''), sp, r.offer.length)).join('') + '</div>' + (op ? clPackHtml(sp, r.only, r.box) + '</div>' : '') +
         (!CL.canReroll(r) ? '' : '<button id="clReroll">🎲 Neu ziehen (' + r.rerolls + ' übrig)</button>') +
         (all ? '<button class="pri" id="clTake">Alle ins Team</button>' : '') +
@@ -2869,6 +2869,14 @@ function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; 
   pop.classList.toggle('ruhe', neu); clPopFit(); pop.classList.remove('ruhe'); // ruhe: neuer Inhalt wird ohne laufende Effekte ausgemessen (viel schneller), danach starten sie
   pop.classList.toggle('reveal', !!(html && reveal));
 }
+// Animatic im Booster: von wo die große Karte losfliegt (Bild der kleinen) und wie weit die Karten bis dahin höher liegen (Mitte). Alles in Prozent, damit der Zoom egal ist
+function clAniFlug(pop) { // offset…: Lage ohne laufende Animationen, stimmt also auch mitten im Aufdecken
+  const k = pop.querySelector('.pick.op'), g = k?.querySelector('.aniBig'), q = k?.querySelector('.sp.ani .clCard .aniWrap'), ci = k?.parentElement; if (!g || !q) return;
+  const lage = el => { let x = 0, y = 0; for (let e = el; e && e !== ci && ci.contains(e); e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; if (e !== el) { x += e.clientLeft; y += e.clientTop; } } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
+  const a = lage(g), b = lage(q), o = lage(k.querySelector('.aniKicker')), y = lage(k.querySelector('.pk')), set = (n, v) => ci.style.setProperty(n, v); if (!a.w || !a.h || !b.w) return;
+  set('--te', k.style.getPropertyValue('--te')); set('--fx', ((b.x + b.w / 2 - a.x - a.w / 2) / a.w * 100).toFixed(1) + '%'); set('--fy', ((b.y + b.h / 2 - a.y - a.h / 2) / a.h * 100).toFixed(1) + '%');
+  set('--fs', (b.w / a.w).toFixed(3)); set('--sy', y.y >= o.y + o.h - 1 ? (-o.h / 2 / ci.offsetHeight * 100).toFixed(1) + '%' : '0%'); // Querformat: Karten liegen daneben, nichts rückt
+}
 // Pop-ups und Info-Fenster ohne Scrollen: Inhalt so groß wie möglich (Zoom). Reicht der Platz nicht, wächst das Fenster:
 // Stufe 1 über Schaden und Trainerkarte, Stufe 2 auch über Leiste und Team. Erst danach wird der Inhalt kleiner.
 let clPopLv = 0, clShLv = 0;
@@ -2892,7 +2900,7 @@ function clPopFit() {
     pop.classList.add('fit'); // Effekte beim Kartenöffnen zählen nicht zur Größe
     const st = X.classList.contains('wide') ? [[0, 1], [2, 0.6]] : [[0, 1], [1, 0.9], [2, 0.6]];
     if (!tr) for (const [lv, min] of st) { clPopLv = lv; mid.dataset.lv = lv; if (clZoomFit(pop, min, 1.2)) break; }
-    pop.classList.remove('fit');
+    pop.classList.remove('fit'); clAniFlug(pop);
   }
   clLvShow();
 }
