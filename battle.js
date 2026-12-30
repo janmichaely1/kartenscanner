@@ -170,7 +170,7 @@
     ],
     ice: [
       { n: 'Eisspitzen', arch: 'trap', cdFix: 6.5, range: 85, r: 18.18, dur: 7, mult: 0.8, slow: true, iceAfter: 1.5, from: 'proj' },
-      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 1.5, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und Nahkämpfer frieren so lange ein
+      { n: 'Zapfenpanzer', arch: 'zone', attach: true, range: 60, r: 22.75, dur: Infinity, tick: 0.5, blades: 6, bladeCut: 0, ward: 2, wardP: 0.2, spin: 0.9, typeP: 0, mult: 0.55, boost: 1, from: 'self', delay: 0.3, vis: 'zIcicles', cdFix: 2, varP: 0.225 }, // v424: Zapfen (seit v427 6) kreisen wie beim Klingenwirbel; jeder trifft einmal (42 %) oder wehrt einen Angriff ganz ab und ist dann weg; ward: getroffene Gegner und abgewehrte Nahkämpfer frieren mit Chance wardP so lange ein; spin: Tempo beim Kreisen
       { n: 'Frostdornen', arch: 'trap', cdFix: 6, range: 95, r: 18.18, dur: 8, mult: 1, iceAfter: 2, from: 'proj' },
       // v99: Wolken über dem Feld, 10 Einschläge zu je 80 %, Fläche 50 % größer, Einschläge 20 % länger, Abklingzeit +30 %
       { n: 'Hagelschauer', arch: 'multi', range: 100, r: 63.7, cnt: 15, vary: 3, stun: 0.2, sr: 16.55, gap: 0.22, drift: 18, fall: 0.36, delay: 0.35, mult: 0.8, drop: 'hail', vis: 'hailHit', cloud: true, cdUp: 1.3 },
@@ -510,7 +510,7 @@
   const pct = x => num(Math.round(x * 1000) / 10) + ' %';
   const MAG_STEP = (dmg, max) => Math.max(0, Math.min(9, Math.floor(dmg / max * 10 + 1e-6))); // Magnetsalve: Größenstufe 0–9 (je 10 % der max. KP)
   const WARD_OPEN = new Set(['zone', 'aoe', 'multi', 'volcano', 'trap', 'boom', 'bonds', 'blaze', 'judgment']); // Zapfenpanzer: Zonen und Flächen gehen durch und kosten keinen Zapfen
-  const BLADE_SPIN = 5, bladeAng = (t, i, n) => t * BLADE_SPIN + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
+  const BLADE_SPIN = 5, bladeAng = (t, i, n, spin = 1) => t * BLADE_SPIN * spin + i * Math.PI * 2 / n; // Klingenwirbel: Winkel der Klinge i (Treffer und Bild gleich)
   const ANIMATIC_CD = 0.7; // Animatic-Karten: 30 % kürzere Abklingzeit
   // v390: Zufalls-Effekte treten zu 33 % ein; Pflanze, Metall und Fee wirken bei jedem Treffer (dafür schwächer)
   const TYPE_P = 0.33, TYPE_ALWAYS = { grass: 1, metal: 1, fairy: 1 }, GRASS_HEAL = 0.1, GRASS_P1 = 0.15, FAIRY_HEAL = 0.05, STEEL_CUT = 0.3, STEEL_M1 = 0.45, STEEL_ADD = true, STEEL_START = true, BURN_T = 3.05, BLAZE_GAP = 1.5; // seit dem Skilltree: Metall startet mit Stahlpanzer (−30 %), Schild und Stahlpanzer addieren sich, Verbrennung 3 s
@@ -647,7 +647,7 @@
     if (d.healPer) out.push('Jeder getroffene Gegner heilt dich um ' + pct(d.healPer) + ' deiner max. KP');
     if (d.heal) out.push('Trifft sie, heilt sie dich um ' + pct(d.heal) + ' deiner max. KP');
     if (d.aura) out.push(num(d.dur) + ' s lang: Du bekommst +' + pct(d.swift - 1) + ' Lauftempo');
-    if (d.ward) out.push('Friert ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal: Er trifft oder wehrt einen Angriff ganz ab (nicht Flächen und Zonen). Nahkämpfer frieren dabei ' + num(d.ward) + ' s ein', 'Abklingzeit beginnt erst, wenn alle Zapfen weg sind');
+    if (d.ward) out.push(pct(d.wardP) + ' Chance je Zapfen: friert ' + num(d.ward) + ' s ein', 'Jeder Zapfen wirkt einmal: Er trifft oder wehrt einen Angriff ganz ab (nicht Flächen und Zonen). Nahkämpfer frieren dabei zu ' + pct(d.wardP) + ' ein', 'Abklingzeit beginnt erst, wenn alle Zapfen weg sind');
     if (d.blades && !d.ward) { out.push('Solange Klingen wirbeln: Du erleidest ' + pct(d.bladeCut) + ' weniger Schaden und bekommst +' + pct(d.bladeSpd) + ' Lauftempo'); out.push('Abklingzeit beginnt erst, wenn alle Klingen weg sind'); }
     if (d.selfShield) out.push('Schild für ' + num(d.selfShield) + ' s: Du erleidest 30 % weniger Schaden');
     if (d.fort) out.push('Wirft ' + num(d.fort.dur) + ' s lang gegnerische Geschosse, Kugeln, Strahlen und Ketten zurück. Nahkampf und Flächen gehen durch', num(d.fort.dur) + ' s lang: Du erleidest ' + pct(d.fort.cut) + ' weniger Schaden, bekommst aber −' + pct(d.fort.slow) + ' Lauftempo');
@@ -690,7 +690,7 @@
     // hält Gegner auf
     F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.sleepAim, 'Ziel schläft ' + s(d.sleepAim)); F(d.sog, 'zieht Gegner in die Mitte'); F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
     // Schaden und Schutz
-    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, (d.asleep === 2 ? 'doppelter' : num(d.asleep || 0) + '-facher') + ' Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, 'friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
+    F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, (d.asleep === 2 ? 'doppelter' : num(d.asleep || 0) + '-facher') + ' Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, pct(d.wardP || 0) + ': friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
     F(d.iceAfter, 'friert ' + num(d.iceAfter || 0) + ' s ein'); F(d.floatAfter, 'lässt Gegner ' + s(d.floatAfter) + ' schweben'); F(d.toss, 'schleudert weg'); F(d.iceFirst, 'friert ' + num(d.iceFirst || 0) + ' s ein'); F(d.slow || d.slowFor, 'verlangsamt' + (d.slowFor ? ' ' + s(d.slowFor) : ''));
     const own = d.k === 'fire' ? d.burnAlways : d.k === 'dark' ? d.poisonAll : d.k === 'electric' ? d.paraFix || d.para : d.k === 'water' || d.k === 'ice' ? d.slow || d.slowFor : 0; // steht schon da
     if (TYPE_SHORT[d.k] && !own && d.arch !== 'blaze' && d.typeP !== 0) fx.push(d.typeP === 1 ? TYPE_SHORT[d.k] + ' immer' : (typeChance(d.k, d.typeP) === 1 ? '' : pct(typeChance(d.k, d.typeP)) + ': ') + TYPE_SHORT[d.k] + (d.tm ? ' (nur gleicher Typ)' : ''));
@@ -1770,15 +1770,15 @@
       const t = this.t, d = z.def, a = z.a, n = d.blades;
       if (t - z.t0 >= 0.35) for (const f of foes) { // erst alle Klingen zeigen, dann treffen sie
         if (!(z.left > 0) || !a.alive) break;
-        if (!f.alive || ell(f.x, f.y, z.x, z.y) > z.r || t - (z.last.get(f) ?? -9) < 0.2 || (d.ward && f.st.iced > t)) continue; // Zapfen: Eingefrorene erst wieder treffen, wenn sie auftauen
+        if (!f.alive || ell(f.x, f.y, z.x, z.y) > z.r || t - (z.last.get(f) ?? -9) < 0.2 ) continue;
         const ang = Math.atan2((f.y - z.y) / 0.55, f.x - z.x);
-        const i = z.on.findIndex((on, j) => { if (!on) return false; const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < 0.35; });
+        const i = z.on.findIndex((on, j) => { if (!on) return false; const q = bladeAng(t, j, n, d.spin) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < 0.35; });
         if (i < 0) continue;
         z.last.set(f, t);
         const hit = d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: z.vtc = z.vtc || {} } : d; // Zapfen: jeder würfelt selbst, die Abklingzeit sinkt je Einsatz nur einmal
         if (!(this.hitUnit(a, f, a.dmg * d.mult, hit, { fx: 0.25, small: true }) > 0)) continue; // geblockt oder ausgewichen: Klinge bleibt
         z.on[i] = false; z.left--;
-        this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward) this.iceUp(f, d.ward, z.a);
+        this.events.push({ e: 'blade', ice: !!d.ward, x: (f.x + z.x) / 2, y: (f.y + z.y) / 2, t }); if (d.ward && this.rnd() < d.wardP) this.iceUp(f, d.ward, z.a);
       }
       if (z.left > 0 || !a.alive) return;
       const { cd, m } = z.cd, nx = t + cd * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
@@ -1791,13 +1791,13 @@
       const t = this.t, u = t + s, q = f.st; // st kürzt bei Elite und Siegfrieds Drachen selbst
       for (const k of ['stun', 'root', 'frost', 'iced']) q[k] = Math.max(q[k] || 0, u); this.iceFrom(f, by); f.dash = null; this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t });
     }
-    // Zapfenpanzer: der Zapfen auf der Seite des Angreifers fängt den Angriff ganz ab und zerspringt; Nahkämpfer frieren ein
+    // Zapfenpanzer: der Zapfen auf der Seite des Angreifers fängt den Angriff ganz ab und zerspringt; Nahkämpfer frieren vielleicht ein
     wardOff(a, b, def) {
       const z = this.zones.find(z => z.a === b && z.def.ward && z.left > 0); if (!z) return false;
-      const t = this.t, n = z.def.blades, ang = Math.atan2((a.y - b.y) / 0.55, a.x - b.x), off = j => { const q = bladeAng(t, j, n) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); };
+      const t = this.t, n = z.def.blades, ang = Math.atan2((a.y - b.y) / 0.55, a.x - b.x), off = j => { const q = bladeAng(t, j, n, z.def.spin) - ang; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); };
       const i = z.on.map((on, j) => (on ? j : -1)).filter(j => j >= 0).sort((j, k) => off(j) - off(k))[0]; z.on[i] = false; z.left--;
       this.events.push({ e: 'ward', f: b, x: b.x + Math.cos(ang) * z.r * 0.8, y: b.y + Math.sin(ang) * z.r * 0.5, t });
-      if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.iceUp(a, z.def.ward, b);
+      if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && this.rnd() < z.def.wardP) this.iceUp(a, z.def.ward, b);
       return true;
     }
     // Zeitenlärm: wer in Dialgas Uhr steht (nicht er selbst), läuft halb so schnell. Turbotreter und Magnetsalve schützen wie sonst auch
@@ -4135,7 +4135,7 @@
       const p = (t - s.t0) / s.dur; if (p < 0 || p > 1) return; if (sohle && !(FX() && FX().sohle && FX().sohle.has(s.vis))) return;
       const f = VIS('strike', s.vis); if (f) f(this, s, t, p, sohle); this.ctx.globalAlpha = 1;
     }
-    bladeAng(t, i, n) { return bladeAng(t, i, n); } // Lage der Klingen (Klingenwirbel), auch für die Zeichnung
+    bladeAng(t, i, n, spin) { return bladeAng(t, i, n, spin); } // Lage der Klingen (Klingenwirbel), auch für die Zeichnung
     // Bärenfalle, ganz selten: ein riesiges Maul kommt aus dem Boden, klappt über der Karte zu, kaut und versinkt
     drawMaw(m, t, under) {
       const q = t - m.t0, g = this.ctx, ga = g.globalAlpha, k = m.k, rise = Math.min(1, q / 0.35), shut = Math.max(0, Math.min(1, (q - 0.55) / 0.2)), sink = Math.max(0, (q - 1.3) / 0.4);
