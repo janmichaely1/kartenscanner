@@ -271,7 +271,7 @@
       d: 'Wird eines seiner Pokémon besiegt, machen alle anderen 10 % mehr Schaden.',
       extra: [
         { id: 'sv09-098', name: 'Ns Zoroark-ex', en: 'N\'s Zoroark ex', img: TCG + 'de/sv/sv09/098/low.webp', type: 'Darkness', hp: 280, dmg: 0, atk: 'Nachtjoker', retreat: 2, weak: ['Grass'], resist: [], rarEn: 'Double rare', stage: 'Stage1', evolveFrom: 'N\'s Zorua', stars: 0, ex: true },
-        { id: 'sv10.5w-062', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/sv/sv10.5w/062/low.webp', type: 'Darkness', hp: 120, dmg: 30, atk: 'Gedankenstoß', retreat: 1, weak: [], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false },
+        { id: 'sv10.5w-062', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/sv/sv10.5w/062/low.webp', type: 'Darkness', hp: 120, dmg: 30, atk: 'Gedankenstoß', retreat: 1, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false },
         { id: 'sv06.5-032', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/sv/sv06.5/032/low.webp', type: 'Darkness', hp: 120, dmg: 110, atk: 'Klauenschlitzer', retreat: 1, weak: ['Grass'], resist: [], rarEn: 'Rare', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false },
         { id: 'swsh8-171', name: 'Zoroark', en: 'Zoroark', img: TCG + 'de/swsh/swsh8/171/low.webp', type: 'Darkness', hp: 120, dmg: 100, atk: 'Nachtflut', retreat: 2, weak: ['Grass'], resist: [], rarEn: 'Uncommon', stage: 'Stage1', evolveFrom: 'Zorua', stars: 0, ex: false }
       ] },
