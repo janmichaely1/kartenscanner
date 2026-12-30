@@ -2726,7 +2726,7 @@ function clRender() {
   if (r.fusion) return clFusionPop(s, r, P);
   if (r.learnQ?.length && r.phase !== 'over' && !(['event', 'pick'].includes(r.phase) && ['slot', 'wheel'].includes(r.event?.type))) return clLearnPop(s, r, P); // neue Attacke zuerst
   if (r.phase !== 'over') { // Aufträge: erst die Belohnung, dann das neue Angebot
-    if (Auftrag.dran(r) || CL.aufWeg(r, P)) { const alt = CL.aufAngebot(r, P, Math.random); if (alt) r.auf.alt = alt; else delete r.auf.alt; save(); }
+    if (Auftrag.dran(r)) { const alt = CL.aufAngebot(r, P, Math.random); if (alt) r.auf.alt = alt; else delete r.auf.alt; save(); }
     if (r.auf?.lohn || r.auf?.wahl) { clPopSet('<div class="ev">' + (r.auf.lohn ? clAufLohn(s, r) : clAufWahl(r)) + '</div>', true); return clPgMal($('clPop')); }
   }
   geistVor(s, r);
@@ -3286,7 +3286,7 @@ function clPgMal(el) { for (const c of el.querySelectorAll('.pgC')) { const w = 
 const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level'].filter(Boolean).join(' und ');
 const clAufSiegel = a => '<span class="pgS">' + [a.en && '<i>' + ClArt.energy(a.en) + '</i>', a.lv && '<i class="lv">' + clBoostIcon({ k: 'candy' }) + (a.lv > 1 ? '<em>' + a.lv + '</em>' : '') + '</i>'].filter(Boolean).join('') + '</span>';
 const clAufBlatt = a => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><small>Lohn: ' + clAufLohnT(a) + '</small>';
-const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', r.auf.alt ? 'Du hast kein ' + esc(TYP_W[r.auf.alt.t] || '') + '-Pokémon mehr. Darum gibt es einen neuen.' : 'Den nächsten gibt es erst, wenn er geschafft ist.',
+const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', r.auf.alt ? 'Der alte Auftrag „' + esc(clAufN(r.auf.alt)) + '“ ist damit weg.' : '',
   '<div class="pgL">' + r.auf.wahl.map((a, i) => '<button class="pg" data-auf="' + i + '">' + clPgC(clAufSeed(a) + i) + '<span class="pgT">' + clAufBlatt(a) + '</span>' + clAufSiegel(a) + '</button>').join('') + '</div>').replace('class="evx"', 'class="evx aux"');
 const clAufLohn = (s, r) => { const a = r.auf.lohn; return clEvScene('auftrag', '#d8b070', '<div class="pg gross">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span></span>' + clAufSiegel(a) + '<strong class="pgZ">Geschafft</strong></div>', 'Auftrag erfüllt!', 'Du bekommst <b>' + clAufLohnT(a) + '</b>.', a.bon ? (a.bon > 1 ? 'Noch ' + a.bon + ' Level. ' : '') + 'Wer bekommt +1 Level?' : '', a.bon ? clEvTeam(s, 'data-aufb') : '<button class="pri" id="clAufOk">Weiter</button>'); };
 const clAufZahl = r => { const a = r.auf.a, sm = clFightOn && arena?.sim; if (!sm) return a.p; const m = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p').map(f => ({ id: f.cid, k: f.kills || 0, ko: false, level: f.level, typen: Battle.typesOf(f) })); return m.length ? Math.min(a.n, a.p + Auftrag.ART[a.k].kampf({ won: false, t: sm.t, mine: m }, a)) : a.p; }; // im Kampf zählen Besiegte sofort mit
@@ -3295,7 +3295,7 @@ function clAufDraw() { // kleiner Pergamentstreifen unter der Trainerkarte
   const neu = el.dataset.k && el.dataset.k.slice(0, a.k.length) === a.k; el.dataset.k = key; el.setAttribute('aria-label', 'Auftrag ' + clAufN(a) + ': ' + n + ' von ' + a.n + '. Anzeigen'); if (!el.firstChild) el.innerHTML = clPgC(77) + '<small>Auftrag</small><b></b>'; el.lastChild.textContent = n + '/' + a.n; clPgMal(el); el.classList.toggle('voll', n >= a.n);
   if (neu) { el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus'); }
 }
-function clShAuf(r) { const a = r?.auf?.a; if (!a) return '<h3>Kein Auftrag</h3>'; const n = clAufZahl(r); return '<div class="pg gross shPg">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><span class="pgF"><i style="--k:' + n / a.n + '"></i><em>' + n + ' von ' + a.n + '</em></span><small>Lohn: ' + clAufLohnT(a) + '</small></span>' + clAufSiegel(a) + '</div>' + (clFightOn ? '' : clSheet.weg ? '<p class="muted" style="text-align:center">Der Auftrag ist dann weg. Der nächste kommt frühestens nach 10 Siegen.</p><div class="clBtns"><button data-aufbleib="1">Behalten</button><button class="pri" data-aufweg="1">Ja, abgeben</button></div>' : '<button data-aufweg="1">Auftrag abgeben</button>'); }
+function clShAuf(r) { const a = r?.auf?.a; if (!a) return '<h3>Kein Auftrag</h3>'; const n = clAufZahl(r); return '<div class="pg gross shPg">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><span class="pgF"><i style="--k:' + n / a.n + '"></i><em>' + n + ' von ' + a.n + '</em></span><small>Lohn: ' + clAufLohnT(a) + '</small></span>' + clAufSiegel(a) + '</div><p class="muted" style="text-align:center">Kommen neue Aufträge, ist dieser weg.</p>'; }
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
   const art = () => clEvFig(clEvArt(e), '', '', 'foil'), nm = id => esc(P[id]?.name || '');
@@ -3732,8 +3732,6 @@ $('clSheet').onclick = e => {
     halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = clRel = clMvAsk = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
   if (!r || clFightOn) return;
-  if (d.aufbleib) { delete clSheet.weg; return clSheetDraw(); }
-  if (d.aufweg) { if (!d.now && !clSheet.weg) { clSheet.weg = true; return clSheetDraw(); } const a = Auftrag.weg(r); if (a) clLog('Auftrag „' + clAufN(a) + '“ abgegeben.'); clSheetClose(); save(); return clRender(); }
   if (d.ward != null) { const [i, j] = d.ward.split(':'); if (!CL.setWard(r, +i, j === '' ? null : +j)) return; save(); clSheetDraw(); $('clSheet').querySelector('[data-ward="' + d.ward + '"]')?.focus({ preventScroll: true }); return; }
   if (d.stil != null) { const [i, k] = d.stil.split(':'); if (!CL.setStyle(r, +i, k)) return; save(); clParty(); clSheetDraw(); $('clSheet').querySelector('[data-stil="' + d.stil + '"]')?.focus({ preventScroll: true }); return; }
   const P = clPoolMap(s);
