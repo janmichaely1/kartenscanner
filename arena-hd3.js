@@ -270,10 +270,17 @@
     if (k === 'bonbon') { for (const s of [-1, 1]) poly(c, [x + s * 4, y, x + s * 10, y - 4.4, x + s * 8.6, y, x + s * 10, y + 4.4], '#1d5f8a'), poly(c, [x + s * 4.4, y, x + s * 9, y - 3, x + s * 7.8, y, x + s * 9, y + 3], '#8ad3ff'); oval(c, x, y, 6.2, 5.4, '#1d5f8a'); oval(c, x, y, 5.4, 4.6, rad(c, x - 2, y - 2, 0, x, y, 6, [0, '#ffffff'], [0.35, '#8ad3ff'], [1, '#3a8fe0'])); line(c, '#ffe066', 1.3, x - 4, y + 1.6, x + 4, y + 1.6); }
     else { oval(c, x, y + 1, 7, 6.2, '#6a3c10'); oval(c, x, y + 1, 6.1, 5.3, rad(c, x - 2, y - 1.6, 0, x, y + 1, 7, [0, '#fff6c8'], [0.4, '#f0b83c'], [1, '#b87414'])); poly(c, [x - 4, y - 8, x + 4, y - 8, x + 2, y - 4, x - 2, y - 4], '#f0b83c'); line(c, '#6a3c10', 1.2, x - 2.6, y - 4.2, x + 2.6, y - 4.2); star5(c, x, y + 1.4, 2.8, '#ffffff'); }
   }
+  // Beeren liegen auf dem Boden (Jan, 30.12.2026): auf die Seite gekippt, Schatten nach rechts unten, der Tiefe nach zwischen Pokémon und Hindernissen (battle.js). Neu gefallene hüpfen zweimal auf und rollen aus
+  const beeren = (g, t) => (g.sim.env ? g.sim.env.picks : []).filter(p => AR.BERRY_COL[p.k]).map(p => [p.y, c => {
+    if (p.until - t < 3 && fl(up(t) * 8) % 2) return;
+    const q = cl((t - p.t0) / 0.7), hoch = (1 - q) * abs(cos(q * Math.PI * 2.5)) * 15, s = fr(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453), dr = (s < 0.4 ? -0.75 - s : 0.6 + s * 0.6) - (1 - q) * (1 - q) * 4, luft = 1 - hoch / 22;
+    oval(c, p.x + 2.6 + hoch * 0.3, p.y + 0.2, 8.2 * luft, 2.7 * luft, 'rgba(12,22,34,' + (0.34 * luft).toFixed(2) + ')'); oval(c, p.x + 0.7 + hoch * 0.3, p.y - 0.1, 5.2 * luft, 1.7 * luft, 'rgba(8,14,26,' + (0.6 * luft).toFixed(2) + ')');
+    root.Beeren.malen(c, p.k, p.x, p.y - 5 - hoch, 17, dr);
+  }, p.x]);
   function over(g, t) {
     const S = g.sim, W = S.arena, E = S.env, V = g.view;
     smooth(g, c => {
-      for (const p of E.picks) { if (p.until - t < 3 && fl(up(t) * 8) % 2) continue; const b = AR.BERRY_COL[p.k], C = b || ICON[p.k], pop = Math.min(1, (t - p.t0) / 0.35), y = p.y - 7 + sin(t * 4 + p.x) * 2 - sin(pop * Math.PI) * 14; oval(c, p.x, p.y + 1, 5.6, 2, 'rgba(10,10,40,0.35)'); if (AR.FUND_COL[p.k]) { fund(c, p.k, p.x, y, t); continue; } if (b) { glow(c, p.x, y, 15, b[1], 0.55); root.Beeren.malen(c, p.k, p.x, y, 19, sin(t * 2 + p.x) * 0.08); continue; } glow(c, p.x, y, 15, C[0], 0.6); oval(c, p.x, y, 6.4, 6.4, '#ffffff'); oval(c, p.x, y, 5.6, 5.6, rad(c, p.x - 2, y - 2.4, 0, p.x, y, 6, [0, '#ffffff'], [0.3, C[1]], [1, C[0]]));
+      for (const p of E.picks) { if (AR.BERRY_COL[p.k]) continue; /* liegen am Boden: beeren() */ if (p.until - t < 3 && fl(up(t) * 8) % 2) continue; const C = ICON[p.k], pop = Math.min(1, (t - p.t0) / 0.35), y = p.y - 7 + sin(t * 4 + p.x) * 2 - sin(pop * Math.PI) * 14; oval(c, p.x, p.y + 1, 5.6, 2, 'rgba(10,10,40,0.35)'); if (AR.FUND_COL[p.k]) { fund(c, p.k, p.x, y, t); continue; } glow(c, p.x, y, 15, C[0], 0.6); oval(c, p.x, y, 6.4, 6.4, '#ffffff'); oval(c, p.x, y, 5.6, 5.6, rad(c, p.x - 2, y - 2.4, 0, p.x, y, 6, [0, '#ffffff'], [0.3, C[1]], [1, C[0]]));
         if (p.k === 'heal') { c.fillStyle = '#ffffff'; c.fillRect(p.x - 3, y - 1, 6, 2); c.fillRect(p.x - 1, y - 3, 2, 6); } else if (p.k === 'haste') poly(c, [p.x + 1.6, y - 4, p.x - 2.4, y + 0.6, p.x - 0.2, y + 0.6, p.x - 1.4, y + 4, p.x + 2.6, y - 0.8, p.x + 0.4, y - 0.8], '#ffffff'); else if (p.k === 'shield') { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(p.x - 3, y - 3); c.lineTo(p.x + 3, y - 3); c.quadraticCurveTo(p.x + 3, y + 2, p.x, y + 3.8); c.quadraticCurveTo(p.x - 3, y + 2, p.x - 3, y - 3); c.fill(); } else star5(c, p.x, y, 4, '#ffffff'); }
       for (const q of W.geys || []) ausbruch(g, c, q, t);
       for (const q of E.ghosts) { const a = Math.min(0.92, (t - q.t0) * 2, (q.until - t) * 1.5), y = q.y - 17 + sin(t * 5 + q.t0) * 3; if (a > 0) al(c, a, () => { glow(c, q.x, y, 24, '#a08aff', 0.7); c.fillStyle = rad(c, q.x - 3, y - 5, 0, q.x, y, 13, [0, '#ffffff'], [0.6, '#e4d8ff'], [1, '#a08ae0']); c.beginPath(); c.moveTo(q.x - 8, y + 8); c.quadraticCurveTo(q.x - 9.6, y - 9.6, q.x, y - 9.6); c.quadraticCurveTo(q.x + 9.6, y - 9.6, q.x + 8, y + 8); for (let i = 3; i >= -3; i--) { const u = q.x + i * 2.67 - 1.3; c.quadraticCurveTo(u + 1.3, y + 11.4 + sin(t * 9 + i) * 1.6, u, y + 7.6 + sin(t * 9 + i) * 0.8); } c.closePath(); c.fill(); for (const u of [-3, 3]) { oval(c, q.x + u, y - 1.6, 1.7, 2.5, '#2a1450'); oval(c, q.x + u + 0.4, y - 1, 0.7, 0.9, '#ff7ac4'); } oval(c, q.x, y + 3.8, 1.8, 1.5 + sin(t * 4) * 0.4, '#2a1450'); }); }
@@ -321,5 +328,5 @@
       if (fr(T / 7) < 0.1) { const q = fr(T / 7) / 0.1, s = fl(T / 7), x = V.x + 30 + h1(s, 2) * 190 + q * 70, y = V.y + 8 + h1(s, 6) * 60 + q * 26; line(c, A('#ffffff', Math.round(sin(q * Math.PI) * 18) / 20), 1, x - 22, y - 8, x, y); glow(c, x, y, 5, '#dfe8ff', sin(q * Math.PI)); } // Sternschnuppe
     });
   }
-  root.ArenaHD3 = { under, over, boden, weather, classic, grassOver, fels };
+  root.ArenaHD3 = { under, over, boden, beeren, weather, classic, grassOver, fels };
 })(typeof self !== 'undefined' ? self : this);

@@ -3468,9 +3468,9 @@
       for (const f of this.sim.slots) if (f && f.mag && f.alive) this.magField(f, t, true);
       this.drawParts(true, this.hd || this.sm);
       this.sm = false;
-      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y })), ...(root.ArenaHD?.kit.TEILE?.[this.sim.arenaId]?.(this, t) || []).map(([y, teil]) => ({ teil, y }))].sort((a, b) => a.y - b.y); // teil: Bauwerke der Arena, die mit den Pokémon nach hinten und vorn sortiert werden (alter Turm)
+      const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y })), ...(root.ArenaHD?.kit.TEILE?.[this.sim.arenaId]?.(this, t) || []).map(([y, teil]) => ({ teil, y })), ...(root.ArenaHD3?.beeren(this, t) || []).map(([y, teil, x]) => ({ teil, y, x }))].sort((a, b) => a.y - b.y); // teil: Bauwerke der Arena, die mit den Pokémon nach hinten und vorn sortiert werden (alter Turm)
       for (const f of fs) {
-        if (f.teil) { root.ArenaHD.kit.smooth(this, f.teil); continue; }
+        if (f.teil) { const mal = () => root.ArenaHD.kit.smooth(this, f.teil); f.x == null ? mal() : mit(f.x, mal); continue; }
         if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t)); continue; }
         if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t)); continue; }
         const wd = wk && f.alive ? wk(this, f.x, t) : 0; if (wd) ctx.translate(0, wd);
