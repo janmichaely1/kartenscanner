@@ -105,7 +105,7 @@
       { n: 'Zukunftssicht', arch: 'aoe', range: 120, r: 34, delay: 1.1, mult: 1.3, knock: 0, floatFor: 0.5, cdFix: 5.4, from: 'rune', vis: 'pillar', flash: true, shake: 0.3 }
     ],
     fighting: [
-      { n: 'Steinwurf', arch: 'proj', range: 45, air: 0.25, stun: 0.5, fat: 2, mult: 1.3, cdFix: 2.5 }, // betäubt 0,5 s; air = fliegt so viele Sekunden länger; fat = Stein so viel größer, trifft auch so viel weiter
+      { n: 'Steinwurf', arch: 'proj', range: 65, air: 0.25, stun: 0.5, fat: 2, mult: 1.3, cdFix: 2.5 }, // betäubt 0,5 s; air = fliegt so viele Sekunden länger; fat = Stein so viel größer, trifft auch so viel weiter
       { n: 'Kraftschlag', arch: 'melee', range: 32, mult: 1.2, full: 0.4, knock: 26, vis: 'punch', shake: 0.15 },
       { n: 'Felsgrab', cdFix: 3.6, arch: 'aoe', range: 90, r: 20, stones: 3, stun: 2, delay: 0.85, mult: 0.9, knock: 20, from: 'sky', fall: 'boulder', vis: 'quake', shake: 0.4, boulder: 3 }, // v292: 3 Felsen (einer aufs Ziel, zwei daneben), jeder Gegner wird höchstens einmal getroffen
       { n: 'Erdbeben', arch: 'aoe', self: true, r: 77.3, delay: 0.4, mult: 0.8, multMax: 1.2, from: 'self', vis: 'quake', shake: 0.45, slowFor: 1, cdFix: 5.8 }, // multMax: Schaden je Einsatz zufällig zwischen mult und multMax; v126: doppelte Fläche, verlangsamt 1 s
