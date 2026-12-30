@@ -87,7 +87,7 @@
       // v213: großer Blätterwirbel (Radius × 3), wandert 4 s langsam über die Karte; Schaden verteilt auf die 4 s, Typ-Effekt Pflanze wirkt (v396), Abklingzeit 7,5 s bei Rückzug 2
       { n: 'Blättersturm', arch: 'zone', range: 85, r: 54.55, delay: 0.4, dur: 4, tick: 0.4, mult: 1.05, pull: 12, wander: 20, from: 'proj', vis: 'zLeafStorm', cdFix: 9 },
       // v100: riesiger Sonnenstrahl knallt leicht schräg aus dem Himmel auf eine Stelle
-      { n: 'Solarstrahl', cdFix: 6.7, sunCd: 3.6, arch: 'aoe', range: 130, r: 29.1, delay: 0.8, mult: 1.8, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
+      { n: 'Solarstrahl', cdFix: 6.7, sunCd: 3.6, arch: 'aoe', range: 130, r: 30.9, delay: 0.8, mult: 1.8, knock: 16, from: 'sky', vis: 'solarFall', shake: 0.35, flash: true }
     ],
     electric: [
       { n: 'Funke', arch: 'proj', range: 100, mult: 0.6, cdFix: 2.24 },
