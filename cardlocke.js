@@ -194,6 +194,7 @@
   // Begegnung beginnt: Die Sperre steht. Ausweichen geht nicht, also gleich mit Kämpferwahl in den Kampf (wegLos)
   const wegStart = (run, ranked, rnd) => run.beg || (run.beg = { art: 'weg', team: wegTeam(run, ranked, rnd), n: WEG_N, pick: [] });
   function wegLos(run) { if (!run.beg || run.beg.art !== 'weg') return false; run.event = null; run.phase = 'fight'; return true; }
+  function wegEnde(run, won, rnd) { run.arenaWeg = true; run.arenaSince = 0; if (!run.arenaChoice) zweiOrte(run, andereArenen(run), rnd || Math.random); return null; } // danach immer die Wahl zwischen zwei Orten, auch ohne Wegekreuz und nach einer Niederlage
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
   const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
@@ -907,16 +908,18 @@
   }
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
+  const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && (B.ARENAS[k].from || 1) <= run.stage); // from: manche Arenen gibt es erst ab einer Stufe (Feld from in arenas.js, zum Beispiel Tempelruine und Burghof: 100)
+  function zweiOrte(run, ids, rnd) {
+    const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
+    delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
+  }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
     const since = run.arenaSince || 0;
     if (rnd() < 0.03 + 0.01 * since) {
-      const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && (B.ARENAS[k].from || 1) <= run.stage); // from: manche Arenen gibt es erst ab einer Stufe (Feld from in arenas.js, zum Beispiel Tempelruine und Burghof: 100)
+      const ids = andereArenen(run);
       run.arenaSince = 0;
-      if (hasBoost(run, 'cross') && ids.length > 1) { // Wegekreuz: 2 Arenen zur Wahl
-        const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
-        delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
-      }
+      if (hasBoost(run, 'cross') && ids.length > 1) return zweiOrte(run, ids, rnd); // Wegekreuz: 2 Arenen zur Wahl
       run.arena = pickOne(ids, rnd); run.arenaUp = null; if (rnd() < DIG_RATE) run.dig = true; return run.arena;
     }
     run.arenaSince = since + 1; return null;
@@ -1204,7 +1207,7 @@
   ];
   const BEGEGNUNG = {
     hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { from: 200, rate: 0.03, arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL } // Stufe und Chance vorläufig wie beim Beerenhain, Jan hat noch keine genannt
+    weg: { from: 100, rate: 0.01, arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // Stufe, Chance und Wahl danach: Vorgabe von Jan
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1223,7 +1226,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
-    const lohn = run.team.length && B0.ende ? B0.ende(run, won, rnd, b) : null;
+    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
@@ -1800,7 +1803,7 @@
     if (!run.boost || !run.boost.tm || !learn(run, idx, run.boost.tm, replaceIdx, poolMap)) return false;
     endBoost(run); return true;
   }
-  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; const dig = id === 'dig'; run.arena = dig ? run.arenaDig : id; run.arenaChoice = null; run.arenaUp = null; delete run.arenaDig; if (dig && run.team.length) { run.event = { type: 'dig' }; run.phase = 'event'; } return true; }
+  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; const dig = id === 'dig'; run.arena = dig ? run.arenaDig : id; run.arenaChoice = null; run.arenaUp = null; delete run.arenaDig; delete run.arenaWeg; if (dig && run.team.length) { run.event = { type: 'dig' }; run.phase = 'event'; } return true; }
   // Wo der nächste Kampf stattfindet: gegen die Top 4 und den Champion in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
   const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
   const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl

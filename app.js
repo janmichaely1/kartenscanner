@@ -2821,7 +2821,7 @@ function clRender() {
   if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   if (r.phase === 'fight' && r.arenaChoice) { // Wegekreuz: Arena wählen
     for (const id of r.arenaChoice) if (id !== 'dig') ArenaArt.vor(id);
-    p = '<div class="ev">' + clEvScene('cross', '#e0a050', clTiFig('cross'), 'Wegekreuz', 'Wohin geht es?', '', '<div class="evWays arWays">' +
+    p = '<div class="ev">' + clEvScene('cross', '#e0a050', r.arenaWeg ? clEvFig('<img alt="" src="' + esc(Bilder.gross(CL.MOGEL[4].img)) + '">') : clTiFig('cross'), r.arenaWeg ? 'Weggabelung' : 'Wegekreuz', 'Wohin geht es?', '', '<div class="evWays arWays">' +
       r.arenaChoice.map(id => { if (id === 'dig') return '<button data-arena="dig"><span class="arenaEm">' + CL_DIGW.hacke + '</span><b>Untergrund</b><span>Energien und Sonderbonbons ausgraben. Danach geht es in eine zufällige Arena.</span></button>'; const a = Battle.ARENAS[id]; return '<button data-arena="' + id + '"><span class="arenaEm">' + a.em + '</span><b>' + esc(a.n) + '</b><span>' + clArenaTags(a) + '</span></button>'; }).join('') + '</div>') + '</div>';
     return clPopSet(p, true);
   }
