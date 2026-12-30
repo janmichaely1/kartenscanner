@@ -191,6 +191,9 @@
     const da = mix(ranked.filter(isMogel), rnd).slice(0, WEG_N), ids = new Set(da.map(c => c.id)), L = [...da, ...mix(MOGEL.filter(c => !ids.has(c.id)), rnd)].slice(0, WEG_N), level = curve(run.stage).lvl;
     return L.map(c => ({ id: c.id, level, hpMul: WEG_HP }));
   }
+  // Begegnung beginnt: Die Sperre steht. Ausweichen geht nicht, also gleich mit Kämpferwahl in den Kampf (wegLos)
+  const wegStart = (run, ranked, rnd) => run.beg || (run.beg = { art: 'weg', team: wegTeam(run, ranked, rnd), n: WEG_N, pick: [] });
+  function wegLos(run) { if (!run.beg || run.beg.art !== 'weg') return false; run.event = null; run.phase = 'fight'; return true; }
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
   const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
@@ -1183,7 +1186,8 @@
   // from: ab dieser Stufe · rate: Chance je freier Stufe · n: Name · gegner: gegen wen man kämpft (Text) · arena: eigene Arena, auch schon vor dem Kampf · karten: mitgelieferte Karten, falls die Sets keine passenden haben · ende(run, won, rnd): was es nach dem Kampf gibt (darf run.event setzen)
   // run.begDa = wartet (popFind macht daraus das Event vom Typ art), run.beg = { art, team: Gegner, n: nur mit Kämpferwahl }. Der Kampf zählt nicht als Stufe und kostet kein Leben
   const BEGEGNUNG = {
-    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Mampfaxo und Relaxo', karten: () => TRAINERS.flo.extra, ende: hainEnde }
+    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Mampfaxo und Relaxo', karten: () => TRAINERS.flo.extra, ende: hainEnde },
+    weg: { from: 200, rate: 0.03, arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL } // Stufe und Chance vorläufig wie beim Beerenhain, Jan hat noch keine genannt
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1875,7 +1879,7 @@
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
   // Vor der Auswertung aufrufen, solange das Team noch feststeht. Karten, die man schon hat oder die es nicht in den Sets gibt, zählen nicht
   function snatch(run, ranked, rnd) {
-    const g = duel(run); if (!g || !g.team || run.geist || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
+    const g = duel(run); if (!g || !g.team || run.geist || g === run.beg || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
     const ids = new Set(ranked.map(c => c.id)), own = teamIds(run), L = g.team.filter(e => ids.has(e.id) && !own.has(e.id)); if (!L.length) return null;
     const e = pickOne(L, rnd), leg = { id: e.id, level: e.level, shiny: !!e.shiny }; if (e.animatic) leg.ani = true;
     if (e.moves) leg.moves = e.moves.map(m => { if (!m) return null; const { up, ...x } = m; return x; }); // up: Verstärkung der Elite-Rivalen, die bleibt beim Trainer
@@ -1893,7 +1897,7 @@
     BEGEGNUNG, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
-    MOGEL, WEG_N, WEG_HP, isMogel, wegTeam,
+    MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
