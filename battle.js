@@ -978,7 +978,7 @@
     return st;
   }
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
-  const poisonT = a => a && a.sk && a.sk.D2 ? 60 : 5.2; // Finsternis-Skill: Gift hält den ganzen Kampf
+  const poisonT = a => (a && a.sk && a.sk.D2 ? 60 : 5.2) + ((a && a.giftLang) || 0); // Finsternis-Skill: Gift hält den ganzen Kampf
   const RES_CUT = 0.9;
   const STAND = 0.5; // Standfest (Skilltree): Schaden beim Ausholen
   const DOT_KINDS = new Set(['seed', 'tree', 'burn', 'poison', 'lava', 'swamp', 'spikes', 'lake', 'gas', 'blast', 'shock', 'meteor', 'icefall', 'rockfall', 'arrow', 'vine', 'geyser', 'weather', 'ghost', 'fallen', 'spore', 'bite', 'stomp', 'crash', 'shatter']); // Zustände und Umgebung (arenas.js)
@@ -1128,7 +1128,7 @@
     // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
-      const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g; if (a.focus) return g;
+      const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
       if (k && k < n) {
         if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
         if (a.baitBy && foes.includes(a.baitBy)) return a.baitBy;
@@ -1139,7 +1139,6 @@
     ownTgt(f) { return this.lured(f) ? f.nat : f.tgt; } // Ziel ohne Klebeköder und Beschützer: danach richten sich die Kampfstile, sonst liefe das ganze Rudel dauerhaft hinterher
     chooseTarget(a, foes) {
       if (!foes.length) return null;
-      if (a.focus) return foes.reduce((m, x) => x.hp + (x.barrier || 0) < m.hp + (m.barrier || 0) ? x : m); // Top 4 Melanie: alle zusammen auf den mit den wenigsten KP, vor Kampfstil und Klebeköder
       if (this.teams && a.style) { const g = this.styleTarget(a, foes); if (g) return g; }
       if (this.rnd() < (this.teams && !this.ffa ? 0.4 : 0.6)) return foes.reduce((m, x) => dist(x, a) < dist(m, a) ? x : m);
       return foes[Math.floor(this.rnd() * foes.length)];
@@ -1195,7 +1194,7 @@
     divert(a, w, foes) {
       const t = this.t; if (dist(a, w) > 100) return;
       for (const x of foes) {
-        if (x.tgt !== w || x.focus || x.taunt || x.tgt === x.baitBy || x.divT > t) continue; x.divT = t + 3;
+        if (x.tgt !== w || x.taunt || x.tgt === x.baitBy || x.divT > t) continue; x.divT = t + 3;
         if (this.rnd() < 0.6) { x.divBy = a; x.nat = w; x.tgt = a; x.retgt = t + 3; }
       }
     }
@@ -1223,7 +1222,7 @@
     // Kampfstil: Bewegung. to/stop: wohin und bis auf welchen Abstand · vx, vy: feste Richtung (null = wie ohne Stil)
     styleMove(f, b, trig) {
       if (f.taunt) return null; // Verhöhner geht vor
-      if (!f.focus && !this.lured(f) && !(f.style === 'assassin' && this.waits(f))) b = f.goalT && this.goal(f) || b; // Melanie und Klebeköder gehen vor
+      if (!this.lured(f) && !(f.style === 'assassin' && this.waits(f))) b = f.goalT && this.goal(f) || b; // Klebeköder geht vor
       if (f.style === 'aggro' || f.style === 'pack') { const stop = f.style === 'pack' ? trig * 0.85 : trig < 60 ? Math.min(trig * 0.85, 22) : trig * 0.35; return this.flank(f, b, trig, stop) || { to: b, stop }; }
       if (f.style === 'finisher') return { to: b, stop: trig * 0.85 };
       if (f.style === 'assassin') return { to: b, stop: trig * (b === f.goalT ? 0.85 : 0.95) };
@@ -1287,7 +1286,7 @@
       if (!firm && (f.st.root > t || f.st.sleep > t || f.liftUntil > t) || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
       if (f.swim) return this.swimBack(f, dt);
       if (f.taunt) { if (f.taunt.until > t && f.taunt.by.alive && !f.taunt.by.sh) { f.tgt = f.taunt.by; f.retgt = f.taunt.until; } else f.taunt = null; } // Verhöhner
-      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (f.focus ? 0.3 : this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
+      if (!f.tgt || !f.tgt.alive || f.tgt.sh || t > f.retgt) { f.tgt = this.pickTarget(f); f.retgt = t + (this.teams && f.style && STYLES[f.style] && STYLES[f.style].re || 3 + this.rnd() * 3); }
       let vx = 0, vy = 0;
       const trig = f.trig * (env ? env.rng(f) : 1), au = f.auraOn && f.auraOn.until > t ? f.auraOn : null, sm = this.teams && f.style && f.tgt && !au ? this.styleMove(f, f.tgt, trig) : null; // au: Flammenmähne brennt, er rennt dicht an die Gegner heran
       const b = sm && sm.to || f.tgt, stop = sm && sm.to ? sm.stop : au ? Math.min(trig * 0.85, au.r * 0.7) : trig * 0.85, way = env && b && !(sm && !sm.to) ? env.aim(f, b) : null, far = way && (way[0] !== b.x || way[1] !== b.y);
@@ -1857,6 +1856,7 @@
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
       let d = (a.def.full && !a.def.fullEach && rnd() < a.def.full) || (this.luckAt(a) > 0 && rnd() < this.luckAt(a)) /* Sternenregen und Glücksduft addieren sich */ || a.vtN > 0 || (a.item === 'lens' && rnd() < (isBeam(a.def) ? LENS_BEAM : LENS_P)) ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
+      if (a.golf && (a.castN || 0) % 2 === 0 && d.arch !== 'taunt') { d = { ...d, abschlag: a.golf }; this.events.push({ e: 'abschlag', a, x: a.x, y: a.y, t }); } // Top 4 Kahili: die 1., 3., 5. … Attacke ist ein Abschlag, der Schaden gilt für jeden Treffer dieses Einsatzes
       if (d.multMax) d = { ...d, mult: d.mult + rnd() * (d.multMax - d.mult) }; // Erdbeben: ein Wurf je Einsatz, gilt für alle Getroffenen
       if (this.rings.length && d.arch !== 'taunt') { const c = this.breakRings(a); if (c) d = { ...d, ringCut: 1 - c }; } // Feenringe
       if (a.hand && d.arch !== 'taunt') { d = { ...d, hand: a.hand.mul }; a.hand = null; a.handOut = t; this.events.push({ e: 'handUse', f: a, t }); } // Rechte Hand: gilt für jeden Treffer dieses Einsatzes (Verhöhner macht keinen Schaden und verbraucht sie nicht)
@@ -2074,7 +2074,7 @@
     delayAll(f, s, still, zeit) { const t = this.t; s = Math.round(fxDur(f, s) * 10) / 10; f.pushN = (f.pushN || 0) + 1; f.next = Math.max(f.next, t) + s; if (f.moves.length > 1 && !f.duo) for (const m of f.moves) m.next = Math.max(m.next, t) + s; if (!still) this.events.push({ e: 'delay', f, s, zeit, x: f.x, y: f.y, t }); }
     burnUp(f, a, kurz) { f.st.burn = { until: this.t + (!kurz && a && a.sk && a.sk.F2 ? 5.05 : BURN_T), src: a }; } // Verbrennung
     // 1 Stapel Gift mehr (wie der Typ-Effekt von Finsternis)
-    addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; }
+    addPoison(a, b) { const t = this.t; if (!b.alive) return; const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; if (a && a.giftLang) this.slow(a, b, fxDur(b, poisonT(a))); } // giftLang: Arenaleiter Astor, Gift hält länger und verlangsamt so lange
     // Traumfresser: taucht genau dort wieder auf, wo es verschwunden ist, und heilt sich dabei
     surface(f) { const s = f.sh; f.sh = null; f.x = s.x; f.y = s.y; f.riseT = this.t; f.kb = null; f.dash = null; if (s.heal > 0) this.heal(f, s.heal); if (s.lola) { this.clearSt(f); this.ready(f); } this.events.push({ e: 'rise', f, x: f.x, y: f.y, t: this.t }); }
     // Lola: Das erste Pokémon des Teams mit wenig KP verschwindet kurz im Schatten, danach im selben Kampf keins mehr (hidBy; Nutzer, 29.12.2026). Läuft über f.sh wie bei Traumfresser. Es kommt ohne Zustände und mit bereiten Attacken zurück. Gerade in der Luft oder gefangen: sobald es wieder steht
@@ -2231,6 +2231,8 @@
         if (resists(b, a)) d *= 0.8;
         if (def.vt) { d *= VT.dmg + (a.sk ? this.skVt(a) : 0); crit = true; const o = def.vtc || def; if (!o.vtDone) { o.vtDone = true; this.fullHit(a, b, def); } }
         if (def.hand) { d *= def.hand; crit = true; } // Rechte Hand
+        if (def.abschlag) { d *= def.abschlag; crit = true; } // Kahili: Abschlag
+        if (a.trotz && a !== b && b.hp > a.hp) d *= a.trotz; // Top 4 Melanie: stark oder schwach ist ihr gleich
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
         if (def.asleep && b.st.sleep > t) { d *= def.asleep; crit = true; } // Traumfresser: gegen Schlafende
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
@@ -2273,6 +2275,7 @@
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (a.floatDuo && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fld', b) && this.alive().some(f => f.team === a.team && f.duoN && f.duoN !== a.duoN)) { this.float(b, a.floatDuo); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Ben & Svenja: Lunastein und Sonnfel, solange beide stehen
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
+      if (def.abschlag && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'abs', b)) this.flingAway(b, a, def); // Kahili
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
       if (a.chainP && !o.self && !o.pop && a !== b && !def.bonusChain && a.alive && a.chainCast !== a.castN && rnd() < a.chainP) { // Volkner: höchstens ein Kettenblitz pro Attacke
         const g = b.alive ? b : this.foesOf(a).sort((x, y) => dist(x, b) - dist(y, b))[0];
@@ -2367,7 +2370,7 @@
         case 'grass': { const q = (a.sap || 0) + d * (a.sk && a.sk.P1 ? GRASS_P1 : GRASS_HEAL), h = Math.floor(q + 1e-9); a.sap = q - h; if (h) this.heal(a, h); break; } // Bruchteile kleiner Treffer sammeln sich an
         case 'electric': if (b.alive) this.paralyze(b, undefined, a); break; // `PARA_DUR`
         case 'psychic': b.st.conf = true; break;
-        case 'dark': if (b.alive) { const p = b.st.poison && b.st.poison.until > t ? b.st.poison.stacks : 0; b.st.poison = { until: t + poisonT(a), stacks: p + 1, src: a }; } break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
+        case 'dark': this.addPoison(a, b); break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
         case 'metal': if (!STEEL_START) a.st.steel = t + 4; break; // seit dem Skilltree startet Metall mit Stahlpanzer
         case 'fairy': this.heal(a, Math.max(1, Math.round(a.maxHp * (a.sk && a.sk.A1 ? 0.07 : FAIRY_HEAL))), a); break;
       }
@@ -3159,6 +3162,7 @@
         } else if (ev.e === 'poolTick') { this.burst(ev.x, ev.y - 4, 8, ['#a04de0', '#d8a0ff', '#8ad84a'], 25, 0.5, -10);
         } else if (ev.e === 'shatter') { this.burst(ev.x, ev.y - 14, 22, ['#ffffff', '#d4f6ff', '#9fe7ff', '#3a8ab8'], 75, 0.5, 90, 2); // Splittereis
         } else if (ev.e === 'wachs') { const A = this.center(ev.f); this.burst(ev.x, ev.y - 12, 14, ['#c4f4a8', '#5ac84a', '#ffffff'], 26, 0.7, -30); this.num(A.x, A.y - 22, 'WACHSTUM +' + Math.round(ev.p * 100) + ' %', '#8ae06a');
+        } else if (ev.e === 'abschlag') { this.num(ev.x, ev.y - 40, 'ABSCHLAG!', '#d8f7ff');
         } else if (ev.e === 'fling') { this.num(ev.x, ev.y - 34, 'WEGGESCHLEUDERT', '#ffb03a'); this.burst(ev.x, ev.y - 8, 14, ['#ffffff', '#ffcf7a', '#8a7f9e'], 90, 0.4);
         } else if (ev.e === 'crash') { this.burst(ev.x, ev.y - 10, 22, ['#ffffff', '#ffcc33', '#8a7f9e', '#5d5470'], 100, 0.45, 60, 2); this.strikes.push({ vis: 'dust', k: 'fighting', x: ev.x, y: ev.y, r: 16, t0: t, dur: 0.45, seed: Math.random() * 1000 }); this.stoss(ev.x, 0.6); this.shakeAmp = Math.max(this.shakeAmp, 3); this.shakeUntil = Math.max(this.shakeUntil, t + 0.18);
         } else if (ev.e === 'full') {
