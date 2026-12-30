@@ -1635,10 +1635,10 @@
     endBoost(run); return true;
   }
   function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; run.arena = id; run.arenaChoice = null; run.arenaUp = null; return true; }
-  // Wo der nächste Kampf stattfindet: gegen die Top 4 in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
-  const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!d.top; };
-  const stadionDeko = run => stadion(run) ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
-  const kampfArena = run => stadion(run) ? 'stadion-' + run.gym.top : run.arena || 'classic';
+  // Wo der nächste Kampf stattfindet: gegen die Top 4 und den Champion in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
+  const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
+  const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
+  const kampfArena = run => stadion(run) ? 'stadion-' + (run.gym.top || run.gym.champ) : run.arena || 'classic';
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
     const id = run.arena || 'classic';
@@ -1652,7 +1652,9 @@
   const curWx = run => (run.arenaUp && run.arenaUp.id === (run.arena || 'classic') && run.arenaUp.wx) || null;
   function wxAfter(run, rnd) { const k = stadion(run) ? null : curWx(run); if (!k || (rnd || Math.random)() >= WX_END) return null; run.arenaUp.wx = null; return k; } // Rückgabe: Wetter, das gerade aufgehört hat
   // nach dem Kampf: Zerstörtes wächst zum Teil nach (arenas.js: regrow). lost = Zerstörtes, das noch fehlt; was schon beim Betreten nicht ausgelost war, bleibt weg
+  // Alter Wachturm: Schäden, Trümmer und Einsturz gelten für den ganzen Run, auch bei späteren Besuchen (Wunsch von Jan: Er regeneriert nicht)
   function arenaLost(run, sim, rnd) {
+    if (sim.turm) run.turm = sim.turmEnde || sim.turm.stand();
     const U = run.arenaUp; if (!U || U.id !== sim.arenaId) return;
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];

@@ -9,7 +9,7 @@
   const T_MAX = 60; // wie im echten Kampf (FIGHT_MAX in cardlocke.js): danach zählen Pokémon, dann KP
   function kampf(own, foes, x, seed) {
     const rnd = rng(seed), mk = c => ({ ...c, pick: c.pick == null ? (rnd() < 0.5 ? 0 : 1) : c.pick }); // Attacke noch unbekannt: auslosen
-    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], deko: x.deko || 0, wx: x.wx || null, wxFix: !!x.wxFix, limit: T_MAX });
+    const s = new B.Sim([...own.map(mk), ...foes.map(mk)], rnd, { teams: true, arena: x.arena || 'classic', off: x.off || [], deko: x.deko || 0, turm: x.turm || null, wx: x.wx || null, wxFix: !!x.wxFix, limit: T_MAX });
     while (!s.done && s.t < T_MAX + 1) { s.step(0.05); s.events.length = 0; }
     let hp = 0, lebt = 0, fhp = foes.length;
     for (const f of s.alive()) if (f.team === 'p') { hp += f.hp / f.maxHp; lebt++; }
@@ -55,8 +55,8 @@
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
-    const st = art === 'gym' && r.gym && r.gym.top, off = (!st && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st ? null : CL.curWx(r), out = [];
-    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: st ? 'stadion-' + st : r.arena || 'classic', deko: st ? r.gym.deko || 0 : 0, off, wx, wxFix }); }
+    const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), off = (!st && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st ? null : CL.curWx(r), out = [];
+    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: st ? 'stadion-' + st : r.arena || 'classic', deko: st ? r.gym.deko || 0 : 0, turm: r.turm || null, off, wx, wxFix }); }
     return out;
   }
   async function werte(x, opts, o = {}) {
@@ -353,7 +353,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'arenas', 'alter', 'skills', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'skills', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
