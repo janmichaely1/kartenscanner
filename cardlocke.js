@@ -32,7 +32,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 1], legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
+  const EVENT_PCT = { shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
@@ -176,6 +176,27 @@
       lolaCard('swsh3-81', 'swsh/swsh3/81', 30, 'Klauenschlitzer', 'Claw Slash', ['Darkness'], 'Rare'),
       lolaCard('sv02-097', 'sv/sv02/097', 0, 'Geisterauge', 'Ghost Eye', ['Metal'], 'Rare')
     ] };
+  // Zugewachsener Weg (Jan, 30.12.2026): Drei Mogelbäume versperren einen engen Weg, 3 gegen 3, doppelte KP. Weitergehen kann man nur durch den Kampf.
+  // Mogelbäume aus den Sets der Session gehen vor, extra springt ein, wenn es zu wenige gibt. Arena: weg (arenas.js)
+  const WEG_N = 3, WEG_HP = 2, isMogel = c => /\b(sudowoodo|mogelbaum)\b/i.test(nameOf(c));
+  const mogelCard = (id, path, hp, dmg, atk, atkEn, retreat, weak, rarEn) => ({ id, name: 'Mogelbaum', en: 'Sudowoodo', img: TCG + 'de/' + path + '/low.webp', type: 'Fighting', hp, dmg, atk, atkEn, retreat, weak, resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const MOGEL = [
+    mogelCard('hgss2-9', 'hgss/hgss2/9', 90, 40, 'Grollen', 'Rumble', 2, ['Water'], 'Holo Rare'),
+    mogelCard('sm2-66', 'sm/sm2/66', 100, 40, 'Steinwurf', 'Rock Throw', 2, ['Water'], 'Uncommon'),
+    mogelCard('swsh10-074', 'swsh/swsh10/074', 110, 90, 'Risikotackle', 'Double-Edge', 2, ['Grass'], 'Common'),
+    mogelCard('swsh11-094', 'swsh/swsh11/094', 110, 50, 'Festsetzen', 'Impound', 2, [], 'Common'),
+    mogelCard('sv02-109', 'sv/sv02/109', 110, 90, 'Ellbogenstoß', 'Elbow Strike', 1, ['Grass'], 'Uncommon')
+  ];
+  function wegTeam(run, ranked, rnd) { // drei verschiedene Karten auf dem Level normaler Gegner dieser Stufe
+    const da = mix(ranked.filter(isMogel), rnd).slice(0, WEG_N), ids = new Set(da.map(c => c.id)), L = [...da, ...mix(MOGEL.filter(c => !ids.has(c.id)), rnd)].slice(0, WEG_N), level = curve(run.stage).lvl;
+    return L.map(c => ({ id: c.id, level, hpMul: WEG_HP }));
+  }
+  // Begegnung beginnt: Die Sperre steht. Ausweichen geht nicht, also gleich mit Kämpferwahl in den Kampf (wegLos)
+  const wegStart = (run, ranked, rnd) => run.beg || (run.beg = { art: 'weg', team: wegTeam(run, ranked, rnd), n: WEG_N, pick: [] });
+  function wegLos(run) { if (!run.beg || run.beg.art !== 'weg') return false; run.event = null; run.phase = 'fight'; return true; }
+  // Mit einer Wasser-Attacke gegossen: Die Mogelbäume rennen davon, kein Kampf
+  function wegNass(run, rnd) { if (!run.beg || run.beg.art !== 'weg') return false; run.event = null; delete run.beg; wegEnde(run, true, rnd); run.phase = popFind(run) ? 'event' : 'fight'; return true; }
+  function wegEnde(run, won, rnd) { run.arenaWeg = true; run.arenaSince = 0; if (!run.arenaChoice) zweiOrte(run, andereArenen(run), rnd || Math.random); return null; } // danach immer die Wahl zwischen zwei Orten, auch ohne Wegekreuz und nach einer Niederlage
   // Karten, die ein Trainer unabhängig von den Sets mitbringt (fester Starter, seine Entwicklung, Ersatzkarten für die Startwahl)
   const trainerCards = tr => { const T = TRAINERS[tr] || ELITE_RIVALS[tr]; return T ? [T.fixed && T.fixed.card, T.fixed && T.fixed.evo && T.fixed.evo.card, ...(T.extra || [])].filter(Boolean) : []; };
   // Zweite Runde Trainer (v233), alle vom Nutzer ausgesucht
@@ -889,16 +910,18 @@
   }
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
+  const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && (B.ARENAS[k].from || 1) <= run.stage); // from: manche Arenen gibt es erst ab einer Stufe (Feld from in arenas.js, zum Beispiel Tempelruine und Burghof: 100)
+  function zweiOrte(run, ids, rnd) {
+    const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
+    delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
+  }
   // Arenawechsel nach jedem Kampf: 3 %, +1 % pro Kampf ohne Wechsel; neue Arena ist eine andere
   function rollArena(run, rnd) {
     const since = run.arenaSince || 0;
     if (rnd() < 0.03 + 0.01 * since) {
-      const ids = Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && (B.ARENAS[k].from || 1) <= run.stage); // from: manche Arenen gibt es erst ab einer Stufe (Feld from in arenas.js, zum Beispiel Tempelruine und Burghof: 100)
+      const ids = andereArenen(run);
       run.arenaSince = 0;
-      if (hasBoost(run, 'cross') && ids.length > 1) { // Wegekreuz: 2 Arenen zur Wahl
-        const a = ids.splice(Math.floor(rnd() * ids.length), 1)[0], b = pickOne(ids, rnd);
-        delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
-      }
+      if (hasBoost(run, 'cross') && ids.length > 1) return zweiOrte(run, ids, rnd); // Wegekreuz: 2 Arenen zur Wahl
       run.arena = pickOne(ids, rnd); run.arenaUp = null; if (rnd() < DIG_RATE) run.dig = true; return run.arena;
     }
     run.arenaSince = since + 1; return null;
@@ -1185,13 +1208,14 @@
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
   const BEGEGNUNG = {
-    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN }
+    hain: { from: 200, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN },
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from); if (!L.length || run.begDa || run.beg || resting(run, 'beg')) return null;
-    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg'); return run.begDa = k; }
+    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
     return null;
   }
   // Ende des Kampfs einer Begegnung: Erfahrung zählt, sonst wie bei Team Rocket
@@ -1204,7 +1228,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
-    const lohn = run.team.length && B0.ende ? B0.ende(run, won, rnd, b) : null;
+    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
@@ -1784,7 +1808,7 @@
     if (!run.boost || !run.boost.tm || !learn(run, idx, run.boost.tm, replaceIdx, poolMap)) return false;
     endBoost(run); return true;
   }
-  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; const dig = id === 'dig'; run.arena = dig ? run.arenaDig : id; run.arenaChoice = null; run.arenaUp = null; delete run.arenaDig; if (dig && run.team.length) { run.event = { type: 'dig' }; run.phase = 'event'; } return true; }
+  function chooseArena(run, id) { if (!run.arenaChoice || !run.arenaChoice.includes(id)) return false; const dig = id === 'dig'; run.arena = dig ? run.arenaDig : id; run.arenaChoice = null; run.arenaUp = null; delete run.arenaDig; delete run.arenaWeg; if (dig && run.team.length) { run.event = { type: 'dig' }; run.phase = 'event'; } return true; }
   // Wo der nächste Kampf stattfindet: gegen die Top 4 und den Champion in ihrem Stadion, sonst in der Arena des Runs (die bleibt solange unverändert, auch ihr Wetter und ihre Schäden)
   const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
   const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
@@ -1880,7 +1904,7 @@
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
   // Vor der Auswertung aufrufen, solange das Team noch feststeht. Karten, die man schon hat oder die es nicht in den Sets gibt, zählen nicht
   function snatch(run, ranked, rnd) {
-    const g = duel(run); if (!g || !g.team || run.geist || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
+    const g = duel(run); if (!g || !g.team || run.geist || g === run.beg || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
     const ids = new Set(ranked.map(c => c.id)), own = teamIds(run), L = g.team.filter(e => ids.has(e.id) && !own.has(e.id)); if (!L.length) return null;
     const e = pickOne(L, rnd), leg = { id: e.id, level: e.level, shiny: !!e.shiny }; if (e.animatic) leg.ani = true;
     if (e.moves) leg.moves = e.moves.map(m => { if (!m) return null; const { up, ...x } = m; return x; }); // up: Verstärkung der Elite-Rivalen, die bleibt beim Trainer
@@ -1898,6 +1922,7 @@
     BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainBeere, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
+    MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
     BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
