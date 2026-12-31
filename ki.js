@@ -118,13 +118,14 @@
       return { sel: '[data-lrn="' + (b.i == null ? 'add' : b.i) + '"]', txt: nm + ' lernt ' + mn + (b.i == null ? '' : ' statt ' + (CL.at(r, b.j).moves[b.i] ? move(CL.at(r, b.j).moves[b.i]) : 'der eigenen Attacke')), why: vergleich(b.q, b.n, 0) };
     }
     if (r.auf && r.auf.lohn) { // Auftrag geschafft: Level für das stärkste Pokémon
+      if (r.auf.lohn.plan) { const z = CL.planZiel(r), L = alle(r).filter(l => CL.planOk(r, l[1])), T = L.filter(l => l[1] >= 0), t = (T.length ? T : L).reduce((a, b) => (b[0].level < a[0].level ? b : a)); return { sel: '[data-aufp="' + t[1] + '"]', txt: name(x, t[0].id) + ' steigt auf Level ' + z, why: 'Der Trainingsplan bringt ihm die meisten Level.' }; }
       if (!(r.auf.lohn.bon > 0)) return { sel: '#clAufOk', txt: 'Nimmt den Lohn für den Auftrag', why: '' };
       const t = (await sortiert(x, alle(r)))[0]; return { sel: '[data-aufb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Level', why: 'Der Auftrag ist geschafft, und es ist das stärkste Pokémon.' };
     }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
-      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
-      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
+      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
+      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
     }
     if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
@@ -219,10 +220,10 @@
       const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
       if (o.k === 'candy' && R.team[stark]) { const W = [...rang, ...(r.bank || []).map((m, b) => -1 - b)]; for (let n = 0; n < CL.candyN(r); n++) CL.at(R, W[n % W.length]).level++; } // reihum, erst das Team
       if (o.k === 'tm' && CL.canLearn(R, stark, P, o.move)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
-      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
+      if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'lball') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', lball: 'den Levelball', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 
