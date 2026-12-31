@@ -1427,7 +1427,7 @@
         while (j.at.length && j.at[0] <= t) { j.at.shift(); const [x, y] = this.randomSpot(4); this.events.push({ e: 'drop', def: d, k: j.k, drop: 'judge', x, y, t0: t, t1: t + d.fall }); this.pending.push({ sub: true, at: t + d.fall, a: j.a, def: d, x, y }); }
         if (!j.at.length) this.judg.splice(i, 1);
       }
-      if (this.neu.length) this.updateNeu(dt);
+      if (this.neu.length || this.schub) this.updateNeu(dt);
       if (this.bonds.length) this.updateBonds();
       if (this.rings.length) this.updateRings();
       if (this.booms.length) this.updateBooms();
@@ -3035,7 +3035,7 @@
     }
   }
   SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, scoped, CHAIN: BONUS_CHAIN }); // Skilltree
-  NEU.install(Sim, { dist, ell, inShape, fxDur, unmoved, BOOST, boosted, cdFor, CD_GRUND }); // neue Attacken
+  NEU.install(Sim, { dist, ell, inShape, fxDur, unmoved, BOOST, boosted, cdFor, CD_GRUND, lineWalk: AR.lineWalk }); // neue Attacken
   function simulate(cards, rnd, opts) {
     const s = new Sim(cards, rnd, opts); let n = 0;
     while (!s.done && n++ < 200000) { s.step(0.05); s.events.length = 0; }

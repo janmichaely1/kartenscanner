@@ -26,7 +26,7 @@
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
-    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 85, jump: 95, weit: 34, cnt3: 5, mult: 0.15, abfall: -0.1, speed: 170, tempoJe: 0.12, touch: 19, delay: 0.4, vis: 'nWalz', cdFix: 6 },
+    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 110, len: 230, mult: 1, speed: 240, touch: 19, knock: 40, delay: 0.4, vis: 'nWalz', cdFix: 6 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
@@ -115,7 +115,7 @@
       case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
-      case 'walzer': { const F = folge(d); o.push('Wird zur Steinkugel und rollt durch das Ziel, kehrt um und rollt wieder los, bis zu ' + d.cnt3 + '-mal', 'Jeder Treffer ist stärker und schneller als der letzte: ' + F.slice(0, -1).map(pct).join(', ') + ' und ' + pct(F[F.length - 1]) + ' Schaden, zusammen ' + pct(F.reduce((n, x) => n + x, 0)), 'Rollt es am Ziel vorbei, ist Schluss', 'Wird das Ziel besiegt, rollt es zum nächsten Gegner weiter', 'Unterwegs kann dich nichts wegstoßen'); break; }
+      case 'walzer': o.push('Wird zur Steinkugel und rollt einmal weit geradeaus, immer schneller', m + ' Schaden für jeden Gegner auf dem Weg, stößt ihn zur Seite', 'Leichte Hindernisse schiebt sie weg oder bricht hindurch, an schweren und am Rand zerspringt sie', 'Unterwegs kann dich nichts wegstoßen'); break;
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
       case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden' + (d.art && !d.fuer ? ' (bei Moruda ' + pct(d.art.dhelmise.mult) + ')' : ''), 'Hält ' + s(d.kette) + ' fest'); break;
@@ -147,7 +147,7 @@
       seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel', 'lähmt', 'Projektilschild', pct(d.spiegelP) + ' Chance: wirft ' + s(d.spiegel) + ' Angriffe zurück']],
       ueberwurf: () => ['ein Ziel, dann alle am Aufprall', m + ' + Aufprall ' + pct(d.wucht), ['wirft das Ziel auf andere', 'betäubt ' + s(d.stunFor)]],
       schaufler: () => ['alle um das Ziel', m, ['du bist ' + s(d.dig) + ' nicht angreifbar', 'lässt Gegner ' + s(d.floatFor) + ' schweben']],
-      walzer: () => ['ein Ziel, bis zu ' + d.cnt3 + '-mal', folge(d).map(pct).join(', '), ['jeder Treffer stärker', 'daneben: Schluss']],
+      walzer: () => ['alle auf dem Weg, weit geradeaus', m, ['stößt zur Seite', 'schiebt leichte Hindernisse weg']],
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
       nachtsichel: () => ['alle auf dem Weg, zweimal', m + ' je Treffer', [pct(d.full) + ' Volltreffer']],
       ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'hält ' + s(d.kette) + ' fest']],
@@ -165,7 +165,8 @@
   // ---------- Verhalten im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
   // this.neu: laufende Attacken { n: Name, a: Anwender, def, k, t0, until, x, y … }. attach: hängt am Körper und endet mit dem Anwender
   function install(Sim, H) {
-    const { dist, ell, inShape, fxDur, unmoved, BOOST, boosted, cdFor, CD_GRUND } = H;
+    const { dist, ell, inShape, fxDur, unmoved, BOOST, boosted, cdFor, CD_GRUND, lineWalk } = H;
+    const FEST = new Set(['wall', 'gmauer', 'gring', 'zaun', 'twall', 'barr', 'stall', 'rack', 'slamp', 'lantern', 'koralle', 'vine', 'kettle']), leicht = r => r.maxHp > 0 && r.maxHp <= 100 && !r.only && !r.secret && !r.stop; // Walzer: leichte Hindernisse, FEST: verankert, brechen an Ort und Stelle
     const near = (sim, a, p, r = Infinity, not = () => false) => sim.foesOf(a).filter(f => !f.sh && !not(f) && dist(f, p) <= r).sort((f, g) => dist(f, p) - dist(g, p));
     const hold = (f, u) => { f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.dash = null; };
     const hit = (sim, o, f, m, e) => sim.hitUnit(o.a, f, (o.base ?? o.a.dmg) * m * (o.mul || 1), o.def, { fx: 0.5, small: true, ...e });
@@ -205,18 +206,25 @@
         a.kb = null; a.holdUntil = 0; a.st.root = 0; a.dash = { x, y, until: o.at }; a.flyUntil = a.busyUntil = o.at + 0.05; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
         this.events.push({ e: 'neuStrich', vis: 'nDuese', k: 'water', x: a.x, y: a.y, x2: x, y2: y, rush: d.leg, f: a, t });
       },
-      walzer(o) { // je Strecke ein Treffer; das Ziel wird am Anfang der Strecke anvisiert, wer schnell genug ausweicht, beendet den Walzer
-        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = null; a.busyUntil = a.flyUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: 17 + o.zahl, o, t, small: true }); a.rolle = null; return true; };
+      walzer(o, dt) { // eine lange Bahn geradeaus: wird immer schneller, stößt Gegner und leichte Hindernisse zur Seite
+        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = a.cell = null; a.busyUntil = a.flyUntil = a.holdUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: 17 + o.glut, o, t, small: true, shake: 0.12 }); a.rolle = null; return true; };
         if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
-        const g = o.g; if (g && !o.traf && g.alive && !g.sh && ell(g.x, g.y, a.x, a.y) <= d.touch) {
-          o.traf = true; o.trafT = t; const i = o.zahl++; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 });
-          hit(this, o, g, folge(d)[i], { fx: i ? 0.4 : 0.8 }); if (this.env) this.env.touch('fighting', g.x, g.y, 9, a, d); if (!a.alive || a.sh) return ende();
+        if (!a.rolle) { const z = o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0], l = z ? dist(z, a) : 0; if (l > 1) { o.ux = (z.x - a.x) / l; o.uy = (z.y - a.y) / l; } o.len = this.walzWeg(a, o.ux, o.uy, d.len); a.rolle = { t0: t, o }; }
+        a.kb = a.dash = null; a.st.root = 0; a.holdUntil = a.flyUntil = a.busyUntil = t + 0.12;
+        const seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 }); };
+        const weg = d.speed * Math.min(1, 0.25 + (t - a.rolle.t0) * 1.3) * dt, n = Math.max(1, Math.ceil(weg / 5)), q = weg / n;
+        for (let j = 0; j < n; j++) {
+          if (o.way >= o.len) return ende(); const s = Math.min(q, o.len - o.way); a.x += o.ux * s; a.y += o.uy * s; o.way += s; o.glut = 4 * Math.min(1, o.way / 150);
+          for (const f of this.foesOf(a)) if (!o.hit.has(f) && !f.sh && ell(f.x, f.y, a.x, a.y) <= d.touch) {
+            o.hit.add(f); stoss(f.x, f.y); const m = seite(f); hit(this, o, f, d.mult, { fx: 0.8, area: true }); if (f.alive) this.knock(f, -o.uy * m * 0.9 + o.ux * 0.44, o.ux * m * 0.9 + o.uy * 0.44, d.knock, a); if (!a.alive || a.sh) return ende();
+          }
+          for (const r of [...this.rocks]) { // nur was vor der Kugel liegt
+            if (o.hit.has(r) || r.kind === 'turm' || !(r.until > t) || ell(r.x, r.y, a.x, a.y) > r.r + 9 || (r.x - a.x) * o.ux + (r.y - a.y) * o.uy <= 0) continue; if (r.low && !(r.hp > 0)) continue; o.hit.add(r); stoss(r.x, r.y);
+            if (!leicht(r)) { this.hitObst(r, a.dmg * d.mult, a, 'fighting'); if (r.hp > 0 || !(r.maxHp > 0)) return ende(); continue; }
+            if (!this.walzSchub(r, o, seite(r))) this.hitObst(r, 999, a, 'fighting');
+          }
+          if (this.env && (o.tq += s) > 16) { o.tq = 0; this.env.touch('fighting', a.x, a.y, 9, a, d); }
         }
-        if (t < o.at) return; if (g && !o.traf) { this.events.push({ e: 'miss', a, b: g, k: 'fighting', x: a.x, y: a.y, t }); return ende(); }
-        const z = o.zahl >= d.cnt3 ? null : o.b.alive && !o.b.sh && dist(o.b, a) <= d.range + 40 ? o.b : near(this, a, a, d.jump)[0]; if (!z) return ende();
-        const l = dist(z, a) || 1, ux = l > 1 ? (z.x - a.x) / l : 1, uy = l > 1 ? (z.y - a.y) / l : 0; let x = z.x, y = z.y; for (let q = d.weit; q > 0; q -= 8) { const [X, Y] = this.clampXY(z.x + ux * q, z.y + uy * q, 0.96); if (!this.env || this.env.free(X, Y)) { x = X; y = Y; break; } }
-        const s = Math.max(0.18, hyp(x - a.x, y - a.y) / (d.speed * (1 + d.tempoJe * o.zahl))); o.b = o.g = z; o.traf = false; o.ux = ux; o.uy = uy; o.at = t + s;
-        a.kb = null; a.holdUntil = 0; a.st.root = 0; a.dash = { x, y, until: o.at }; a.flyUntil = a.busyUntil = o.at + 0.05; a.rolle = { t0: o.t0, o };
       },
       lawinenkugel(o, dt) {
         const t = this.t, d = o.def, u = Math.min(1, o.way / d.weg); o.r = 4.5 + 18.5 * Math.min(1, o.way / d.wachs); const m = d.mult + (d.multEnd - d.mult) * u;
@@ -341,7 +349,7 @@
         if (!(this.hitUnit(a, b, a.dmg * d.fang, d, { fx: 0.5, small: true }) > 0) || !b.alive) return null; const s = fxDur(b, d.hold); if (!this.magOn(b)) this.float(b, d.hold); const o = { f: b, x: b.x, y: b.y, until: t + s, attach: false }; b.cage = o; return o;
       },
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
-      walzer(p, a, b, d) { return { b, at: this.t, zahl: 0, until: Infinity, x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
+      walzer(p, a, b, d) { return { b, until: Infinity, way: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
       lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
       auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },
@@ -403,6 +411,16 @@
     };
     Object.assign(Sim.prototype, {
       // Hindernis an dieser Stelle (Brunnen und anderes Niedriges zählt nicht)
+      // Walzer: So weit kommt die Kugel, höchstens l. Schluss am Rand, an Mauern und Kanten, und nie über einem Loch
+      walzWeg(a, ux, uy, l) {
+        const A = this.arena, E = this.env; let gut = 0, x = a.x, y = a.y; for (let q = 6; q <= l; q += 6) { const X = a.x + ux * q, Y = a.y + uy * q; if (!inShape(A.feet, X, Y) || E && A.levels && !lineWalk(A, x, y, X, Y) || this.turm && this.turm.halt(x, y, X, Y)) break; x = X; y = Y; if (!E || E.maze || E.free(X, Y)) gut = q; } return gut;
+      },
+      // Walzer: loses Hindernis rutscht zur Seite und nimmt dort Schaden. false = kein Platz oder fest verankert
+      walzSchub(r, o, m) {
+        if (r.topple || FEST.has(r.kind)) return false; const A = this.arena, E = this.env;
+        for (const s of [m, -m]) for (const w of [30, 22]) { const x = r.x + (-o.uy * s * 0.9 + o.ux * 0.44) * w, y = r.y + (o.ux * s * 0.9 + o.uy * 0.44) * w; if (!inShape(A.feet, x, y) || E && A.levels && !lineWalk(A, r.x, r.y, r.x + (x - r.x) * 1.3, r.y + (y - r.y) * 1.3) || this.rocks.some(q => q !== r && q.until > this.t && ell(q.x, q.y, x, y) < q.r + r.r)) continue; (this.schub = this.schub || []).push({ r, x0: r.x, y0: r.y, x, y, t0: this.t, a: o.a, d: o.a.dmg * o.def.mult }); return true; }
+        return false;
+      },
       neuFels(x, y, r) { return this.rocks.find(o => o.until > this.t && !o.low && hyp(o.x - x, (o.y - y) / 0.75) <= o.r + r); },
       // Was hält einen Strahl oder eine Ranke auf? Poképuppe, Spiegelblase, Hindernis
       neuSperre(a, x, y, x2, y2, fels) {
@@ -429,7 +447,7 @@
         a.k = d.k; const o = los.call(this, p, a, p.b, d); a.k = k; if (o) for (const q of [].concat(o)) { const g = { n, a, def: d, k: d.k, t0: t, ...q }; if (g.f && g.f.cage === q) g.f.cage = g; this.neu.push(g); } return true;
       },
       updateNeu(dt) {
-        const t = this.t;
+        const t = this.t; if (this.schub) { this.schub = this.schub.filter(s => { const r = s.r; if (!(r.until > t)) return false; const v = Math.min(1, (t - s.t0) / 0.3), e = 1 - (1 - v) * (1 - v); r.x = s.x0 + (s.x - s.x0) * e; r.y = s.y0 + (s.y - s.y0) * e; if (v < 1) return true; this.hitObst(r, s.d, s.a, 'fighting'); return false; }); if (!this.schub.length) this.schub = null; }
         for (const o of [...this.neu]) {
           if (o.attach && o.a.alive && !o.frei && !o.f && !o.b) { o.x = o.a.x; o.y = o.a.y; }
           const k = o.a.k; o.a.k = o.k; this.flaeche = o.def.tick || o.L ? o : null; let ende = o.aus || (o.attach && !o.a.alive);
