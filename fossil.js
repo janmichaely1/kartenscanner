@@ -1,12 +1,12 @@
 // Event „Fossil-Labor“ auf der Zinnoberinsel (Kanto): Eine Fossilkarte ist zerbrochen. Auf dem Leuchttisch zusammensetzen, dann erwacht im Tank das Urzeit-Pokémon.
 // Oben die Regeln (ohne DOM, in Node testbar), darunter gemalte Insel, Werkbank und Labor und das Spiel. Karten und Pokémon: fossil-daten.js. Prüfen: node tools/fossil-pruefen.js
-// Die Teile findet man vorher in den Kämpfen (fossilFund in cardlocke.js). Je mehr Teile eine Karte hat, desto stärker wird das Pokémon
+// Die Teile findet man vorher in den Kämpfen (fossilFund in cardlocke.js). Ab der Hälfte der Teile geht es, die Lücken füllt das Labor mit Licht. Jedes weitere Teil macht das Pokémon stärker
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2, kl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), weich = (a, b, x) => { const t = kl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const zufall = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const TEILE = [3, 5, 7, 3, 5, 3, 5, 3, 5, 7, 3, 7, 5], DREH = 0.7, BREIT = 63 / 88; // Teile je Art (Reihenfolge wie in fossil-daten.js) · Anteil verdrehter Teile · Seitenverhältnis der Karte
-  const stufe = n => n >= 7 ? 3 : n >= 5 ? 2 : 1; // Boni: 1 mehr Level, 2 dazu eine zweite Attacke, 3 dazu schillernd
+  const halb = n => Math.ceil(n / 2), stufe = (n, da) => Math.max(0, Math.min(n, da) - halb(n)); // ab halb(n) Teilen erwacht es, jedes weitere ist ein Bonus: 1 mehr Level, 2 dazu eine zweite Attacke, 3 dazu schillernd
   const hz = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   const korn = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b); return (hz(i, j, s) * (1 - f) + hz(i + 1, j, s) * f) * (1 - g) + (hz(i, j + 1, s) * (1 - f) + hz(i + 1, j + 1, s) * f) * g; }, wolke = (x, y, s) => korn(x, y, s) * 0.55 + korn(x * 2.1, y * 2.1, s + 1) * 0.3 + korn(x * 4.3, y * 4.3, s + 2) * 0.15;
   function platte(S) { const drin = new Uint8Array(S * S), b = S * BREIT / 2, r = S * 0.036; for (let i = 0, y = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const dx = Math.max(0, Math.abs(x + 0.5 - S / 2) - b + r), dy = Math.max(0, Math.abs(y + 0.5 - S / 2) - S / 2 + r); if (Math.abs(x + 0.5 - S / 2) < b && dx * dx + dy * dy <= r * r) drin[i] = 1; } return drin; } // Umriss der Karte in einem S × S großen Feld
@@ -18,7 +18,7 @@
     return { id, M: sum.map(s => [s[0] / s[2], s[1] / s[2], s[2]]) };
   }
   const drehung = (n, seed) => { const z = zufall(seed + 71), v = Math.ceil(n * DREH), L = Array.from({ length: n }, (_, i) => i < v ? 1 + Math.floor(z() * 3) : 0); for (let i = n - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }; // Vierteldrehungen je Teil
-  const api = { TEILE, BREIT, stufe, platte, bruch, drehung, zufall };
+  const api = { TEILE, BREIT, halb, stufe, platte, bruch, drehung, zufall };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---------- Zeichenhilfen ----------
@@ -154,9 +154,9 @@
   }
 
   // ---------- Das Spiel ----------
-  // el: Bühne mit zwei Leinwänden, .foH (Kopf), .foT, .foI, sonst nichts · o = { n: Zahl der Teile, z: { s, da } (wird gespeichert), bild: [Adressen der Karte, die beste zuerst], ruhig, ki, merk(), ende(), weg() }
+  // el: Bühne mit zwei Leinwänden, .foH (Kopf), .foT, .foI, sonst nichts · o = { n: Zahl der Teile, da: [gefundene Teile], z: { s, da } (wird gespeichert), bild: [Adressen der Karte, die beste zuerst], ruhig, ki, merk(), ende(), weg() }
   function spiel(el, o) {
-    const z = o.z, ruhig = o.ruhig, Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, hoch = H > W, [hi, vo] = el.querySelectorAll('canvas'), gh = hi.getContext('2d'), g = vo.getContext('2d'), TX = el.querySelector('.foT'), TI = el.querySelector('.foI'), n0 = o.n, oben = el.querySelector('.foH').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    const z = o.z, ruhig = o.ruhig, Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, hoch = H > W, [hi, vo] = el.querySelectorAll('canvas'), gh = hi.getContext('2d'), g = vo.getContext('2d'), TX = el.querySelector('.foT'), TI = el.querySelector('.foI'), n0 = o.n, hab = o.da, ganz = hab.length >= n0, oben = el.querySelector('.foH').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
     for (const c of [hi, vo]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } const s = hoch ? Math.min(W / 390, H / 760) : Math.min(H / 420, W / 860);
     const vib = v => { try { navigator.vibrate?.(v); } catch { } }, sag = (t, c = '') => { TX.textContent = t; TX.className = 'foT ' + c; void TX.offsetWidth; TX.classList.add('da'); }, info = t => { TI.textContent = t || ''; };
     const hof = f => { const c = blatt(96, 96), q = c.getContext('2d'); q.fillStyle = rad(q, 48, 48, 48, [[0, 'rgba(' + f + ',.95)'], [0.28, 'rgba(' + f + ',.4)'], [1, 'rgba(' + f + ',0)']]); q.fillRect(0, 0, 96, 96); return c; }, CY = hof('130,240,255'), WS = hof('255,255,255');
@@ -166,19 +166,23 @@
     const staub = (x, y, n, f, m = 1) => { if (ruhig) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Z() * TAU, v = (20 + 130 * Z()) * s * m; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30 * s, t: 0, d: 0.35 + 0.6 * Z(), f, r: (1.6 + 3.4 * Z()) * s, sw: 340 }); } };
 
     // ---- Karte: scharf auf eine Leinwand, dazu das Röntgenbild für den Leuchttisch
-    let karte = null, roe = null; const karteAn = im => { [karte, roe] = karteMal(im); };
+    let karte = null, roe = null, karte0 = null, licht = null; const karteAn = im => { [karte, roe] = karteMal(im); };
     const S = 440, HD = (() => { const b = Math.min((W - 40) / BREIT, hoch ? H * 0.48 : H - 34, 640), y = hoch ? oben + 21 + b / 2 : H / 2, bw = hoch ? Math.min(W - 34, b * 0.96) : b * 0.86, x = hoch ? W / 2 : bw / 2 + 24, r = x + bw / 2 + 18; return { b, bw, x, y, s, ab: hoch ? { x: 0, y: y + b / 2 + 20, w: W, h: H - y - b / 2 - 22 } : { x: r, y: oben + 4, w: W - r - 4, h: H - oben - 10 } }; })(), KW = HD.b * BREIT;
     let T = [], risse, griff = null, tisch = null, kiT = 1; const DR = drehung(n0, z.s);
+    function lueckeMal(id) { // fehlende Teile: aus Licht
+      const M = new Uint8ClampedArray(S * S * 4); for (let i = 0; i < S * S; i++) if (id[i] < 255 && hab.includes(id[i])) M[i * 4 + 3] = 255; const x = -(KH - KB) / 2, t = blatt(KB, KH), q = t.getContext('2d'); q.drawImage(pixel(M, S), x, 0, KH, KH); q.globalCompositeOperation = 'source-in'; q.drawImage(karte, 0, 0); licht = blatt(KB, KH); const k = licht.getContext('2d'); k.drawImage(roe, 0, 0); k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(150,245,255,.28)'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'source-over'; k.drawImage(t, 0, 0); karte0 = karte; karte = licht;
+    }
     function baue() {
       const B = bruch(n0, z.s, platte(S), S), id = B.id, m = Math.max(1, HD.b * D / S), RD = new Uint8ClampedArray(S * S * 4); tisch = bank(W, H, D, HD, roe);
-      for (let i = S * 2; i < S * S - S * 2; i++) if (id[i] < 255 && [i + 1, i - 1, i + S, i - S].some(j => id[j] < 255 && id[j] !== id[i])) { RD[i * 4] = 190; RD[i * 4 + 1] = RD[i * 4 + 2] = RD[i * 4 + 3] = 255; } risse = pixel(RD, S); const f = HD.b / S;
-      T = B.M.map(([mx, my], n) => { let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let i = 0; i < S * S; i++) if (id[i] === n) { const x = i % S, y = i / S | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const w = x1 - x0 + 1, h = y1 - y0 + 1, A = new Uint8ClampedArray(w * h * 4), K = new Uint8ClampedArray(w * h * 4); let r = 0;
+      for (let i = S * 2; i < S * S - S * 2; i++) if (id[i] < 255 && [i + 1, i - 1, i + S, i - S].some(j => id[j] < 255 && id[j] !== id[i]) && (hab.includes(id[i]) || [i + 1, i - 1, i + S, i - S].some(j => hab.includes(id[j])))) { RD[i * 4] = 190; RD[i * 4 + 1] = RD[i * 4 + 2] = RD[i * 4 + 3] = 255; } risse = pixel(RD, S); const f = HD.b / S;
+      if (!ganz) lueckeMal(id);
+      T = B.M.map((p, n) => [...p, n]).filter(p => hab.includes(p[3])).map(([mx, my, , n]) => { let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let i = 0; i < S * S; i++) if (id[i] === n) { const x = i % S, y = i / S | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const w = x1 - x0 + 1, h = y1 - y0 + 1, A = new Uint8ClampedArray(w * h * 4), K = new Uint8ClampedArray(w * h * 4); let r = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * S + x + x0, a = (y * w + x) * 4; if (id[i] !== n) continue; A[a + 3] = 255; r = Math.max(r, Math.abs(x + x0 - mx), Math.abs(y + y0 - my)); const li = id[i - 2 * S - 2] !== n, re = id[i + 2 * S + 2] !== n; if (li !== re) { K[a] = K[a + 1] = K[a + 2] = li ? 255 : 0; K[a + 3] = li ? 150 : 130; } } // K: helle Kante oben links, dunkle unten rechts
-        const aus = D => { const c = blatt(w, h); c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); return c; }, form = aus(A), kante = aus(K), ton = f => { const q = blatt(w * m, h * m), e = q.getContext('2d'); e.drawImage(form, 0, 0, q.width, q.height); e.globalCompositeOperation = 'source-in'; if (f) { e.fillStyle = f; e.fillRect(0, 0, q.width, q.height); } else { e.drawImage(karte, (S * (1 - BREIT) / 2 - x0) * m, -y0 * m, S * BREIT * m, S * m); e.globalCompositeOperation = 'source-atop'; e.drawImage(kante, 0, 0, q.width, q.height); } return q; };
+        const aus = D => { const c = blatt(w, h); c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); return c; }, form = aus(A), kante = aus(K), ton = f => { const q = blatt(w * m, h * m), e = q.getContext('2d'); e.drawImage(form, 0, 0, q.width, q.height); e.globalCompositeOperation = 'source-in'; if (f) { e.fillStyle = f; e.fillRect(0, 0, q.width, q.height); } else { e.drawImage(karte0 || karte, (S * (1 - BREIT) / 2 - x0) * m, -y0 * m, S * BREIT * m, S * m); e.globalCompositeOperation = 'source-atop'; e.drawImage(kante, 0, 0, q.width, q.height); } return q; };
         return { n, c: ton(), A, w, h, ox: mx - x0, oy: my - y0, tief: ton('#8d7a66'), tiefer: ton('#4a3c38'), hell: ton('#e8ffff'), schatten: ton('#04040c'), zx: HD.x - HD.b / 2 + mx * f, zy: HD.y - HD.b / 2 + my * f, r: r * f, dr: DR[n], dw: z.da.includes(n) ? 0 : DR[n] * Math.PI / 2, da: z.da.includes(n), glut: 0, m: 1 }; });
       // Ablage: gleichmäßig verteilen, gemischt
       const A = HD.ab, n = T.length, gr = 2 * T.reduce((a, q) => Math.max(a, q.r), 0); let best = { m: 0 }; for (let co = 2; co <= 6; co++) { const ro = Math.ceil(n / co), m = Math.min(1, (A.w - 40) / co / gr * 1.12, (A.h - 34) / ro / gr * 1.12); if (m > best.m) best = { m, co, ro }; }
-      const M = T.map(q => q.n), q = zufall(z.s + 5); for (let i = n - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; } M.forEach((i, p) => { const ro = p / best.co | 0, inR = Math.min(best.co, n - ro * best.co), e = T[i]; e.hx = A.x + 20 + (A.w - 40) * ((p % best.co + 0.5) / inR); e.hy = A.y + 12 + (A.h - 34) * ((ro + 0.5) / best.ro); e.hm = best.m; if (e.da) { e.x = e.zx; e.y = e.zy; } else if (ruhig || z.da.length) { e.x = e.hx; e.y = e.hy; e.m = e.hm; } else { e.x = e.zx; e.y = e.zy; e.wart = 0.75 + 0.03 * p; } }); // am Anfang liegt die Karte ganz da und zerspringt
+      const M = T.map((_, i) => i), q = zufall(z.s + 5); for (let i = n - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; } M.forEach((i, p) => { const ro = p / best.co | 0, inR = Math.min(best.co, n - ro * best.co), e = T[i]; e.hx = A.x + 20 + (A.w - 40) * ((p % best.co + 0.5) / inR); e.hy = A.y + 12 + (A.h - 34) * ((ro + 0.5) / best.ro); e.hm = best.m; if (e.da) { e.x = e.zx; e.y = e.zy; } else if (ruhig || z.da.length) { e.x = e.hx; e.y = e.hy; e.m = e.hm; } else { e.x = e.zx; e.y = e.zy; e.wart = 0.75 + 0.03 * p; } }); // am Anfang liegt die Karte ganz da und zerspringt
     }
     const ort = e => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
     const triff = (e, x, y, rand) => { const f = HD.b / S * e.m, c = Math.cos(-e.dw), q = Math.sin(-e.dw), a = (x - e.x) / f, b = (y - e.y) / f, u = a * c - b * q + e.ox, v = a * q + b * c + e.oy; if (u >= 0 && v >= 0 && u < e.w && v < e.h && e.A[((v | 0) * e.w + (u | 0)) * 4 + 3]) return 0; const d = Math.hypot(x - e.x, y - e.y) - e.r * e.m * 0.8; return d < rand ? 1 + Math.max(0, d) : 1e9; };
@@ -189,7 +193,7 @@
     function leg(q) { // loslassen: nah genug und richtig gedreht rastet ein
       const d = Math.hypot(q.x - q.zx, q.y - q.zy), tol = Math.max(24, HD.b * 0.085); if (d < tol && !q.dr) return rein(q); if (d < tol) { q.zitter = 1; vib([10, 30, 10]); }
       const T0 = HD.ab, inA = q.x > T0.x && q.x < T0.x + T0.w && q.y > T0.y - 20 && q.y < T0.y + T0.h; if (inA) { q.hx = kl(q.x, T0.x + 40, T0.x + T0.w - 40); q.hy = kl(q.y, T0.y + 30, T0.y + T0.h - 34); } }
-    function rein(q) { q.da = true; q.x = q.zx; q.y = q.zy; q.dw = 0; q.dz = null; q.m = 1; q.glut = 1; z.da.push(q.n); T.unshift(...T.splice(T.indexOf(q), 1)); vib(18); staub(q.zx, q.zy, 26, '#d8c6a4'); RI.push({ x: q.zx, y: q.zy, t: 0, r: q.r }); const n = T.filter(e => !e.da).length; o.merk(); if (n) sag(n === 1 ? 'Ein Teil noch!' : 'Noch ' + n + ' Teile'); else { phase('heil'); sag('Geschafft!', 'gut'); info(''); vib([30, 40, 60]); } }
+    function rein(q) { q.da = true; q.x = q.zx; q.y = q.zy; q.dw = 0; q.dz = null; q.m = 1; q.glut = 1; z.da.push(q.n); T.unshift(...T.splice(T.indexOf(q), 1)); vib(18); staub(q.zx, q.zy, 26, '#d8c6a4'); RI.push({ x: q.zx, y: q.zy, t: 0, r: q.r }); const n = T.filter(e => !e.da).length; o.merk(); if (n) sag(n === 1 ? 'Ein Teil noch!' : 'Noch ' + n + ' Teile'); else { phase('heil'); sag('Geschafft!', 'gut'); info(ganz ? '' : 'Das Labor füllt die Lücken'); vib([30, 40, 60]); } }
     function teil(q, dt) {
       const G = griff?.e === q ? griff : null; if (q.wart) { q.wart -= dt; if (q.wart <= 0) { q.wart = 0; if (T.every(e => !e.wart)) info('Ziehen und antippen zum Drehen'); } }
       if (q.da) q.glut = Math.max(0, q.glut - dt * 1.7); else if (G) { G.heb = Math.min(1, G.heb + dt * 7); const hb = G.touch ? 44 * s * G.heb : 0, w = Math.min(1, dt * 26); G.dx *= 1 - dt * 5; G.dy *= 1 - dt * 5; q.x += (G.x + G.dx - q.x) * w; q.y += (G.y + G.dy - hb - q.y) * w; q.m += (1 - q.m) * Math.min(1, dt * 12); } else if (!q.auto && !q.wart) { const w = Math.min(1, dt * 11); q.x += (q.hx - q.x) * w; q.y += (q.hy - q.y) * w; q.m += (q.hm - q.m) * w; }
@@ -236,7 +240,7 @@
       g.globalCompositeOperation = 'source-over'; if (blitz > 0.003) { g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = Math.min(1, blitz) * (ruhig ? 0.85 : 1); g.fillStyle = '#eafeff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1; requestAnimationFrame(rahmen);
     }
     el.addEventListener('pointerdown', ab); el.addEventListener('pointermove', zieh); el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
-    ladeBild(o.bild).then(im => { if (aus) return; karteAn(im); if (z.da.length < n0) { baue(); gh.drawImage(tisch, 0, 0); phase('puzzle'); if (z.da.length || ruhig) { bruchDa = true; info('Ziehen und antippen zum Drehen'); } sag('Setz die Karte zusammen!'); } else tank(); requestAnimationFrame(rahmen); });
+    ladeBild(o.bild).then(im => { if (aus) return; karteAn(im); if (z.da.length < hab.length) { baue(); gh.drawImage(tisch, 0, 0); phase('puzzle'); if (z.da.length || ruhig) { bruchDa = true; info('Ziehen und antippen zum Drehen'); } sag('Setz die Karte zusammen!'); } else { if (!ganz) lueckeMal(bruch(n0, z.s, platte(S), S).id); tank(); } requestAnimationFrame(rahmen); });
     zu.stand = () => ({ ph, pt, wart: T.some(q => q.wart), T: T.map(q => ({ n: q.n, da: q.da, x: q.x, y: q.y, zx: q.zx, zy: q.zy, dr: q.dr })) }); return zu;
   }
 

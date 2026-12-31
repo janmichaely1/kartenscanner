@@ -2890,7 +2890,7 @@ function clPopSet(html, reveal, foot) { // Pop-up in der Mitte über der Arena; 
   if (html && wait > 0) { pop.hidden = true; clEvBg(); clearTimeout(clPopSet.to); clPopSet.to = setTimeout(() => clOn() && clRender(), wait + 20); return; }
   const neu = all !== clPopHtml; if (neu) { pop.innerHTML = html ? '<div class="scr"><div class="ci">' + html + '</div></div>' + (foot ? '<div class="pfoot">' + foot + '</div>' : '') : ''; clPopHtml = all; }
   pop.hidden = !html; clEvBg();
-  pop.classList.toggle('ruhe', neu); clPopFit(); if (all.includes('"pgC"')) clPgMal(pop); pop.classList.remove('ruhe'); // ruhe: neuer Inhalt wird ohne laufende Effekte ausgemessen (viel schneller), danach starten sie
+  pop.classList.toggle('ruhe', neu); clPopFit(); if (all.includes('"pgC"')) clPgMal(pop); if (neu && all.includes('data-fok')) clFoMal(pop); pop.classList.remove('ruhe'); // ruhe: neuer Inhalt wird ohne laufende Effekte ausgemessen (viel schneller), danach starten sie
   pop.classList.toggle('reveal', !!(html && reveal));
 }
 // Animatic im Booster: von wo die große Karte losfliegt (Bild der kleinen) und wie weit die Karten bis dahin höher liegen (Mitte). Alles in Prozent, damit der Zoom egal ist
@@ -3394,18 +3394,18 @@ function clFoInsel(an) { // Hintergrund: gemalte Insel
   const bg = $('evBg'); let c = bg.querySelector('.foIn'); if (!an) { c?.remove(); return; }
   const g = bg.offsetWidth + 'x' + bg.offsetHeight; if (c?.dataset.g === g) return; c?.remove(); c = document.createElement('canvas'); c.className = 'foIn'; c.dataset.g = g; bg.append(c); Fossil.insel(c);
 }
-const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd']; // 3, 5 und 7 Teile (Fossil.stufe), jeder Bonus kommt dazu
+const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd']; // je Teil über der Hälfte einer dazu (Fossil.stufe)
 const foBild = c => [...(cur?.lang === 'en' ? [] : [c.pfad]), c.pfad.replace(/^de/, 'en')].filter((p, i, L) => L.indexOf(p) === i).map(p => 'https://assets.tcgdex.net/' + p + '/high.webp'), foName = c => c.n.replace('Alt', 'Alt\u00ad').replace('Unbekann', 'Unbekann\u00ad').replace(/(.)fossil/, '$1\u00adfossil');
 const foImg = c => { const [a, b] = foBild(c); return '<img alt="" data-evart="fossil"' + (b ? ' data-en="' + b + '"' : '') + ' src="' + a + '">'; };
 function clFoScene(s, r, P, e, next, no) {
   if (!e.leg) {
     if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Die Fossilkarte liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
-    const W = CL.fossilVoll(r).slice(0, 3);
-    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', W.length > 1 ? 'Welches Fossil willst du wecken?' : 'Dein Fossil ist vollständig!', 'Setz die Karte zusammen, dann erwacht das Pokémon.', '<div class="foWahl">' + W.map(f => '<button data-fo="' + f.k + '"><span class="evT">' + foImg(f.karte) + '</span><b>' + foName(f.karte) + '</b><span class="foG">' + f.n + ' Teile</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
+    const W = CL.fossilReif(r).slice(0, 3), mehr = W.some(f => !f.voll);
+    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', W.length > 1 ? 'Welches Fossil willst du wecken?' : mehr ? 'Dein Fossil kann erwachen!' : 'Dein Fossil ist vollständig!', mehr ? 'Du kannst es jetzt wecken oder weiter sammeln. Jedes weitere Teil gibt einen Bonus.' : 'Setz die Karte zusammen, dann erwacht das Pokémon.', '<div class="foWahl">' + W.map(f => '<button data-fo="' + f.k + '"><span class="evT">' + (f.voll ? foImg(f.karte) : '<canvas data-fok="' + f.k + '"></canvas>') + '</span><b>' + foName(f.karte) + '</b><span class="foG">' + f.da.length + ' von ' + f.n + ' Teilen</span></button>').join('') + '</div>' + clEvBtns(no(mehr ? 'Weiter sammeln' : 'Weitergehen')));
   }
   const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Erweckt aus ' + Fossil.TEILE[e.k] + ' Teilen',
-    '<div class="foLohn">' + FO_LOHN.map((t, i) => '<span class="' + (i < e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
+  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Erweckt aus ' + e.m + ' von ' + Fossil.TEILE[e.k] + ' Teilen',
+    '<div class="foLohn">' + FO_LOHN.slice(0, Fossil.stufe(Fossil.TEILE[e.k], 9)).map((t, i) => '<span class="' + (i < e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
 }
 function clFoStart(s, r) {
   const e = r.event, el = $('clFo'); if (e?.type !== 'fossil' || e.k == null || e.leg || clFoAb) return;
@@ -3414,22 +3414,22 @@ function clFoStart(s, r) {
   if (KI.an && btSpeed === 2) return fertig();
   el.innerHTML = '<canvas></canvas><canvas></canvas><div class="foH"><p class="foT" role="status"></p><p class="foI"></p></div>';
   el.hidden = false; $('clx').classList.add('foOn'); EvFx.hide();
-  clFoAb = Fossil.spiel(el, { n: Fossil.TEILE[e.k], z: e, bild: foBild(c), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
+  clFoAb = Fossil.spiel(el, { n: Fossil.TEILE[e.k], da: r.fot[e.k].da, z: e, bild: foBild(c), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
 }
 // Gefundene Fossil-Teile: Anzeige unter dem Schaden des Teams, sobald man eins hat. Ein neuer Fund erscheint kurz darüber, Tippen zeigt die Übersicht
 const FO_ICO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500 33 7l5 12-5 14-13 4.500L7 34 2 21 6 8z" fill="#8a7763" stroke="#1d130d" stroke-width="2.200" stroke-linejoin="round"/><path d="M20 5 32 9l4 10-4 11" fill="none" stroke="#c9b596" stroke-width="2" stroke-linejoin="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#2c1d13" stroke-width="5.500" stroke-linecap="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#f0d9a8" stroke-width="2.600" stroke-linecap="round"/></svg>';
 let clFoZeigt = 0;
 function clFoDraw() {
-  const r = cur?.cardlocke, L = r && r.phase !== 'over' && CL.fossilDa(r) ? CL.fossilTeile(r).filter(f => !f.wach) : [], el = $('clFot'), voll = L.some(f => f.voll); if (el.hidden === !!L.length) { el.hidden = !L.length; clLayoutSoon(); }
-  if (!L.length) { if (r?.fotNeu) delete r.fotNeu; $('clFotN').hidden = true; return; } if (!el.firstChild) el.innerHTML = FO_ICO; el.classList.toggle('voll', voll); el.setAttribute('aria-label', 'Fossilien' + (voll ? ', eins ist vollständig' : '') + '. Anzeigen');
+  const r = cur?.cardlocke, L = r && r.phase !== 'over' && CL.fossilDa(r) ? CL.fossilTeile(r).filter(f => !f.wach) : [], el = $('clFot'), voll = L.some(f => f.reif); if (el.hidden === !!L.length) { el.hidden = !L.length; clLayoutSoon(); }
+  if (!L.length) { if (r?.fotNeu) delete r.fotNeu; $('clFotN').hidden = true; return; } if (!el.firstChild) el.innerHTML = FO_ICO; el.classList.toggle('voll', voll); el.setAttribute('aria-label', 'Fossilien' + (voll ? ', eins kann erwachen' : '') + '. Anzeigen');
   if (!r.fotNeu?.length || clFightOn || clFoZeigt || Date.now() < clPopHold || $('clBanner').firstChild || getComputedStyle(el).visibility === 'hidden') return; // zu sehen sein muss es: Ein hohes Fenster verdeckt die Leiste, dann kommt es danach
   const [k, t] = r.fotNeu.shift(), f = CL.fossilTeile(r).find(f => f.k === k), N = $('clFotN'); if (!r.fotNeu.length) delete r.fotNeu; save(); if (!f) return;
-  N.innerHTML = '<canvas></canvas><b>' + (f.voll && t === f.da[f.da.length - 1] ? 'Fossil vollständig!' : 'Fossil-Teil gefunden!') + '</b>'; N.hidden = false; Fossil.teileBild(N.firstChild, { ...f, bild: foBild(f.karte), nur: t }); el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus');
+  N.innerHTML = '<canvas></canvas><b>' + (t !== f.da[f.da.length - 1] ? 'Fossil-Teil gefunden!' : f.voll ? 'Fossil vollständig!' : f.da.length === Fossil.halb(f.n) ? 'Fossil kann erwachen!' : 'Fossil-Teil gefunden!') + '</b>'; N.hidden = false; Fossil.teileBild(N.firstChild, { ...f, bild: foBild(f.karte), nur: t }); el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus');
   clFoZeigt = setTimeout(() => { N.hidden = true; clFoZeigt = 0; if (clOn()) clFoDraw(); }, 3200);
 }
 function clShFot(r) { // nur Fossilien, von denen man mindestens ein Teil hat
   const L = CL.fossilTeile(r).filter(f => !f.wach); if (!L.length) return '<h3>Keine Fossilien</h3>';
-  return '<h3>Fossilien</h3><div class="foL">' + L.map(f => '<div class="' + (f.voll ? 'voll' : '') + '"><canvas data-fok="' + f.k + '"></canvas><b>' + foName(f.karte) + '</b><span>' + (f.voll ? 'Vollständig' : f.da.length + ' von ' + f.n + ' Teilen') + '</span></div>').join('') + '</div><p class="muted" style="text-align:center">' + (L.some(f => f.voll) ? 'Vollständige Fossilien weckst du im Fossil-Labor.' : 'Teile findest du nach gewonnenen Stufen.') + '</p>';
+  return '<h3>Fossilien</h3><div class="foL">' + L.map(f => '<div class="' + (f.reif ? 'voll' : '') + '"><canvas data-fok="' + f.k + '"></canvas><b>' + foName(f.karte) + '</b><span>' + (f.voll ? 'Vollständig' : f.da.length + ' von ' + f.n + ' Teilen' + (f.reif ? '<br>Kann erwachen' : '')) + '</span></div>').join('') + '</div><p class="muted" style="text-align:center">' + 'Ab der Hälfte der Teile kannst du ein Fossil im Fossil-Labor wecken. Jedes weitere Teil gibt einen Bonus.' + '</p>';
 }
 function clFoMal(el) { const r = cur?.cardlocke; for (const c of el.querySelectorAll('[data-fok]')) { const f = CL.fossilTeile(r).find(f => f.k === +c.dataset.fok); if (f) Fossil.teileBild(c, { ...f, bild: foBild(f.karte) }); } }
 function clEventHtml(s, r, P) {
