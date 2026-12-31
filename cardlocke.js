@@ -396,7 +396,7 @@
       case 'narcisse': return { leech: 0.15 };
       case 'melanie': return { trotz: 1.5 }; // Wunsch von Jan: Fähigkeit passend zum Charakter
       case 'poppy': return B.hasType(c, 'Metal') ? { parryP: 0.5 } : {};
-      case 'levy': return B.hasType(c, 'Dragon') ? { dmgMul: 1.15, cdStart: true } : {}; // Wunsch von Jan, 31.12.2026, vorher −25 % Abklingzeit
+      case 'levy': return B.hasType(c, 'Dragon') ? { dmgMul: 1.25, cdStart: true } : {}; // Wunsch von Jan, 31.12.2026, vorher −25 % Abklingzeit
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
