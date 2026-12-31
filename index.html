@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 787</p>
+    <p class="ver">Version 788</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1480,6 +1480,26 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop .smGo{min-height:58px;font-size:20px;touch-action:manipulation}#clx .smF{position:absolute;left:0;top:0;z-index:60;pointer-events:none}#clx .smF svg{width:100%;height:100%;display:block}
 #clx.wide .evx.smx.smx{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
 @media (prefers-reduced-motion:reduce){#clx .smW::before{animation:none}}
+/* Alph-Ruinen: Steinbild zum Schieben */
+#clx .evx.alx{grid-template-rows:minmax(0,1fr) auto}#clx .alW{--w:min(100cqh,100cqw,560px);position:relative;width:var(--w);height:var(--w);flex:none;filter:drop-shadow(0 12px 22px #000c)}#clx .alW>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#clx .alB{position:absolute;inset:8.5%}#clx #clPop .alB button{position:absolute;left:0;top:0;width:calc(100%/3);height:calc(100%/3);min-width:0;min-height:0;margin:0;padding:0;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%));transition:transform .16s cubic-bezier(.3,.7,.3,1);touch-action:none;-webkit-tap-highlight-color:transparent}
+#clx .alB canvas{display:block;width:100%;height:100%;pointer-events:none}#clx #clPop .alB button:focus-visible{outline:2px solid #ffe3a6;outline-offset:-4px;z-index:1}#clx #clPop .alB button.kiPick{outline:3px solid #7fd0ff!important;outline-offset:-4px;animation:none}
+#clx #clPop .alB .alS{opacity:0;visibility:hidden}#clx #clPop .fertig .alS{opacity:1;visibility:visible}#clx .alW .alG{inset:8.5%;width:83%;height:83%;opacity:0;pointer-events:none}#clx .fertig .alG{opacity:1}#clx .fertig .alB button{pointer-events:none}
+#clx .neu.fertig .alS canvas{animation:alFall .34s .12s cubic-bezier(.5,0,.8,.6) backwards}@keyframes alFall{0%{opacity:0;transform:scale(1.5)}40%{opacity:1}}#clx .neu.fertig .alG{transition:opacity .9s .5s}#clx .neu.fertig{animation:dgRuck .16s .46s linear 2}
+#clx .alF{position:absolute;inset:0;pointer-events:none}#clx .alF i{position:absolute;left:50%;top:50%;width:17%;margin:-8.5% 0 0 -8.5%;transform:translate(calc(var(--x)*1%),calc(var(--y)*1%)) rotate(var(--r));animation:alRaus .8s calc(var(--i)*.07s) cubic-bezier(.2,.9,.3,1) backwards}@keyframes alRaus{0%{opacity:0;transform:scale(.1) rotate(200deg)}}
+#clx .alF .ico{animation:alSchweb 3.2s calc(var(--i)*-.7s) ease-in-out infinite alternate}@keyframes alSchweb{from{transform:translateY(-9%) rotate(-5deg)}to{transform:translateY(9%) rotate(5deg)}}#clx .ico{display:block;width:100%;height:auto;overflow:visible}
+#clx .ico .pu{animation:alBlick 5s calc(var(--i,0)*-.9s) infinite}@keyframes alBlick{0%,22%{transform:none}26%,48%{transform:translate(4px,1px)}52%,74%{transform:translate(-4px,-1px)}78%,100%{transform:none}}
+#clx .alI{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;font:500 14px/1.25 Archivo,system-ui,sans-serif;color:#e5dcc6}#clx .alI canvas{width:62px;height:62px;grid-row:1/3;box-shadow:0 0 0 2px #0a0706,0 0 0 3px #8d744490}#clx .alI b{color:#ffe3ad}#clx .alI .dgBar{align-self:end;grid-template-columns:1fr}#clx .alI small{align-self:start;font-size:13px;color:#cfc4ab}
+#clx .alL{display:grid;gap:7px}#clx #clPop .alL button{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:12px;height:auto;min-height:62px;padding:7px 12px;text-align:left;background:linear-gradient(180deg,#4a3f2cf2,#2d2519f2);border-color:var(--c)}#clx #clPop .alL button:active{background:#5d5038}#clx .alL button>span:last-child{display:flex;flex-direction:column;gap:2px;font:500 13px/1.3 Archivo,system-ui,sans-serif;color:#f0e6cf}#clx .alL b{font:700 16px/1.2 Archivo,system-ui,sans-serif;color:var(--c)}
+#clx .icW{display:flex;justify-content:center;align-items:center;gap:1%}#clx .icW i{flex:0 1 calc(100%/max(var(--n),5));min-width:0}#clx .alL .icW{height:46px;padding:0 6px;box-sizing:border-box;border-radius:3px;background:linear-gradient(180deg,#b9a47c,#8d7852);box-shadow:0 0 0 1px #0a0706,inset 0 1px 0 #fff3cf55,inset 0 -2px 0 #0005}#clx .alL .icW i{flex:0 1 32px}
+#clx .alT{width:min(100cqw,520px)}#clx .alT .icW i{animation:alWort .7s calc(.25s + var(--i)*.2s) cubic-bezier(.2,1.2,.4,1) backwards;filter:drop-shadow(0 0 12px var(--ec))}@keyframes alWort{0%{opacity:0;transform:translate(calc((var(--i) - 2)*90px),-34cqh) rotate(320deg) scale(.4)}40%{opacity:1}}#clx .alT .ico{animation:alSchweb 2.6s calc(var(--i)*-.5s) ease-in-out infinite alternate}
+#clx.wide .evx.alx.alx{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}#clx.wide .evx.alx .evHero{justify-content:flex-end}
+/* Wörter der Icognito, die gerade wirken: oben links unter dem Schaden des Teams */
+#clIcog{grid-area:team;position:absolute;left:0;top:calc(100% + 7px);z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:4px}#clIcog[hidden]{display:none}
+#clx #clIcog button{position:relative;display:flex;align-items:center;gap:6px;width:auto;height:31px;min-width:0;min-height:0;margin:0;padding:0 5px 0 4px;border:0;border-image:none;border-radius:3px;box-shadow:0 0 0 1px #0a0706,inset 0 1px 0 #fff3cf55,inset 0 -2px 0 #0005,0 3px 7px #000a;clip-path:none;background:linear-gradient(180deg,#b9a47c,#8d7852);color:#241809;font:800 12.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.03em}
+#clx #clIcog button::after{content:"";position:absolute;inset:-3px -6px}#clx #clIcog .ico{flex:none;width:25px}#clx #clIcog em{min-width:20px;padding:4px 3px;box-sizing:border-box;border-radius:2px;background:#1d1710;color:var(--c);font-style:normal;text-align:center;font-variant-numeric:tabular-nums}#clx #clIcog .um em{animation:aufP .6s}
+#clx.wide #clIcog{left:0;top:calc(clamp(98px,24vh,190px) + 7px)}#clx.wide.low #clIcog{flex-direction:row}#clx.pl1 #clIcog{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#clx .alF i,#clx .alT .icW i,#clx .ico,#clx .ico .pu,#clx .neu.fertig,#clx .neu.fertig .alS canvas,#clx #clIcog .um em{animation:none!important}#clx #clPop .alB button{transition:none}}
 /* Aufträge: Pergament */
 #clx .pg{position:relative;display:flex;align-items:center;gap:10px;color:#38220f;font-family:Alegreya,Palatino,Georgia,serif;text-align:left}#clx .pgC{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}#clx .pg{isolation:isolate}
 #clx .pgL{display:grid;gap:7px;padding:3px 0 6px}#clx #clPop .pgL button.pg{width:100%;min-height:84px;margin:0;padding:14px 16px 14px 22px;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transition:transform .12s}#clx #clPop .pgL button.pg:active{transform:scale(.975)}#clx #clPop .pgL button.pg:focus-visible{outline:2px solid #ffd98a}#clx #clPop .pgL button.pg.kiPick{outline:3px solid #7fd0ff;animation:none}
@@ -1524,6 +1544,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
     <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
+    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
@@ -1663,25 +1684,26 @@ button.mv.on{border-color:var(--acc)}
 <script src="beeren.js?v=759"></script>
 <script src="clart.js?v=769"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=769"></script>
+<script src="evfx.js?v=788"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
 <script src="schmiede.js?v=785"></script>
+<script src="alph.js?v=788"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=787"></script>
+<script src="cardlocke.js?v=788"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=785"></script>
+<script src="ki.js?v=788"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=787"></script>
+<script src="app.js?v=788"></script>
 </body>
 </html>
