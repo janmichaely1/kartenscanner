@@ -254,7 +254,7 @@
       obst: [o(46, 156, 9, 'sfels', 170, { fix: true, v: 0 }), o(170, 276, 9, 'sfels', 170, { fix: true, v: 0 }), o(176, 148, 8, 'sfels', 150, { fix: true, v: 1 }), o(40, 284, 8, 'sfels', 150, { fix: true, v: 1 }),
         o(12, 196, 6, 'kaktus', 60, { v: 0 }), o(204, 236, 6, 'kaktus', 60, { v: 0 }), o(74, 122, 6, 'kaktus', 60, { v: 1, loot: 'heal' }), o(142, 310, 6, 'kaktus', 60, { v: 1, loot: 'heal' }),
         o(202, 166, 6, 'fossil', 50, { loot: 'mix' }), o(14, 266, 6, 'fossil', 50, { loot: 'mix' }), o(146, 124, 4, 'pot', 14, { loot: 'haste', low: true }), o(70, 308, 4, 'pot', 14, { loot: 'haste', low: true }),
-        o(108, 112, 9, 'ruinentor', 120, { fix: false, secret: 'loot', only: ['fighting', 'water', 'grass', 'metal'] })],
+        o(108, 112, 9, 'ruinentor', 60, { fix: false, secret: 'loot', only: ['fighting', 'water', 'grass', 'metal'] })],
       ev: ['wunderturm', 'wind'], wx: { p: 0.2, k: ['sandstorm', 'sun'] }, tags: 'Treibsand, Kakteen, eine Luftspiegelung über den Dünen',
       feat: ['Über den Dünen flimmert der Wunderturm. Zeigt er sich ganz, gehen 8 Sekunden lang Geschosse öfter daneben. Dann zerfällt er und Sandsteinblöcke stürzen herab. Zwei Beeren bleiben zurück.', 'Treibsand zieht alle zur Mitte und bremst. Ganz innen tut er weh. Wasser macht ihn 8 Sekunden lang fest.', 'Wer gegen einen Kaktus gestoßen wird, verletzt sich.', 'In Fossilien, Krügen und blühenden Kakteen liegen Beeren.', 'Hinter dem Ruinentor liegt ein Schatz (Kampf, Wasser, Pflanze oder Metall öffnet es): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Baumhausen: große Plattform in den Baumkronen, punktgespiegelt um (108, 208). pads = Lianen

@@ -15,17 +15,18 @@
     const a = WI(x, z), q = Q(x, z) + glatt(x / 34, z / 34) * 0.075 + glatt(x / 12, z / 12) * 0.018, auf = Math.exp(-(((x - MX) / 58) ** 4)) * (z < MZ ? 1 : 0), vorn = 0.26 + 0.74 * weich(0.66 - sin(a) * 0.62);
     let h = weich((q - 0.97) / 0.1) * 3; for (const [r, d] of [[1.08, 30], [1.29, 26], [1.5, 20]]) h += weich((q + 0.012 * sin(a * 46 + r * 20 + 3 * glatt(a * 6, r * 4)) - r) / 0.055) * d * (0.82 + 0.3 * glatt(a * 1.7 + r * 9, 3)) * (1 + 0.1 * glatt(x / 16, z / 16));
     h *= vorn * (1 - auf * 0.96); if (auf > 0.02) h += auf * (weich((q - 1.02) / 0.5) * 7 + sin(z * 0.075 + x * 0.018) * 2.4 * weich((q - 1.05) / 0.3)); return h; };
+  const MIX = 16, misch = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join(''); // Farben zwischen Sandboden und Terrasse, damit nirgends eine harte Kante liegt
   const boden = (x, y, z, na, nb) => {
     const steil = 1 - nb; if (steil > 0.16) { const s = schicht(x, y, z); return [s[0] + 0.05 - s[1] * 0.17, 1 + s[1]]; }
-    const q = Q(x, z), n = glatt(x / 30, z / 30), weh = glatt(x / 24 + 7, z / 19) + glatt(x / 9, z / 8) * 0.4, r = hyp(x - MX, z - MZ), ri = rippel(x, z); let v = -0.03 + n * 0.07, p = 0; if (y > 9) return [-0.05 + n * 0.1 + glatt(x / 13 + 4, z / 11) * 0.07 + glatt(x / 4, z / 4) * 0.03 + ri * 0.012, 4];
+    const q = Q(x, z), n = glatt(x / 30, z / 30), weh = glatt(x / 24 + 7, z / 19) + glatt(x / 9, z / 8) * 0.4, r = hyp(x - MX, z - MZ), ri = rippel(x, z); let v = -0.03 + n * 0.07, p = 0; const ho = weich((y + n * 3 - 4.5) / 8); if (ho > 0.99) return [-0.05 + n * 0.1 + glatt(x / 13 + 4, z / 11) * 0.07 + glatt(x / 4, z / 4) * 0.03 + ri * 0.012, 4];
     const kreis = weich((weh + 0.42) / 0.16); // 0 = Sand liegt darüber
     if (r < 62 && kreis > 0.02) { // Steinkreis mit Fossilspirale
       const a = Math.atan2(z - MZ, x - MX), R = [0, 47, 61]; let s = 0; if (r > 47.5) { const m = 18, w = fr(a / TAU * m + 0.3), j = Math.min(w, 1 - w) / m * TAU * r, e = Math.min(r - 47.5, 61.5 - r); s = (Math.min(j, e) < 0.8 ? -0.16 : Math.min(j, e) < 1.5 ? 0.05 : 0) + (h1(fl(a / TAU * m + 0.3), 5) - 0.5) * 0.08; if (e > 5.4 && abs(j - 7) < 1.3) s -= 0.1; }
       else { const u = Math.log(Math.max(r, 2) / 3) / 0.185, w = fr((u - a) / TAU), k = (u - a) / TAU; if (r > 45.6) s = -0.14; else if (r < 45) { const kam = abs(sin(a * 0 + u * 0 + (a + fl(k) * TAU) * 5.5 + w * 0.9)); s = w < 0.1 || w > 0.94 ? -0.17 : (sin(w * PI) - 0.55) * 0.09 + (kam < 0.28 ? -0.075 : 0.02); } }
       const st = 0.02 + s + glatt(x / 4, z / 4) * 0.035; if (kreis > 0.5) { p = 3; v = v * (1 - kreis) + st * kreis; } else v += st * kreis * 0.7; if (kreis > 0.4 && kreis < 0.6) v -= 0.05;
     }
-    if (p === 0) v += ri * 0.045 * cl(0.35 + n * 1.4 + (q - 0.6) * 1.2, 0.12, 1) + glatt(x / 2.2, z / 2.2) * 0.018 + steil * 0.1; return [v, p]; };
-  const BODEN = { P: SAND, Q: [ROT, HELL, ['#583226', '#905c44', '#bc8a62', '#dab484', '#f6deb2'], TERR], f: boden };
+    if (p === 0) v += ri * 0.045 * cl(0.35 + n * 1.4 + (q - 0.6) * 1.2, 0.12, 1) + glatt(x / 2.2, z / 2.2) * 0.018 + steil * 0.1; if (p === 0 && ho > 0.02) return [v * (1 - ho) + (-0.05 + n * 0.1 + glatt(x / 13 + 4, z / 11) * 0.07) * ho, 5 + Math.round(ho * (MIX - 1))]; return [v, p]; };
+  const BODEN = { P: SAND, Q: [ROT, HELL, ['#583226', '#905c44', '#bc8a62', '#dab484', '#f6deb2'], TERR, ...Array.from({ length: MIX }, (_, i) => SAND.map((q, j) => misch(q, TERR[j], i / (MIX - 1))))], f: boden };
 
   // ======== Modelle ========
   const wulst = s => (a, y) => 1 + glatt(cos(a) * 1.6 + s * 5, sin(a) * 1.6 + y * 0.13) * 0.16 + glatt(cos(a) * 4 + s, sin(a) * 4 + y * 0.4) * 0.05;
