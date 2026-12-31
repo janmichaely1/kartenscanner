@@ -183,7 +183,7 @@
   const inEn = l => { const R = new RegExp('\\b(' + l.join('|') + ')\\b', 'i'); return c => R.test((c && c.en) || '') && !/&/.test(c.en); }, isStarter = inEn(STARTER.map(l => l[0])), isStarterLine = inEn(STARTER.flat());
   const fabiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, retreat) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [{ Grass: 'Fire', Fire: 'Water', Water: 'Lightning' }[type]], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
   TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
-    s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte. Sonderbonbons zählen nicht doppelt.',
+    s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte.',
     extra: [
       fabiCard('sv03.5-001', 'sv/sv03.5/001', 'Bisasam', 'Bulbasaur', 'Grass', 70, 20, 'Egelsamen', 'Leech Seed', 2),
       fabiCard('sv03.5-004', 'sv/sv03.5/004', 'Glumanda', 'Charmander', 'Fire', 70, 30, 'Stetiger Feuerhauch', 'Steady Firebreathing', 1),
