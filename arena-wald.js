@@ -61,6 +61,8 @@
     for (let i = 0; i < 8; i++) { if (st && i % 3 === 1) continue; const x = -9.6 + i * 2.75, s = i % 2 ? 1 : -1; b.kette([[x * 1.3, -0.6, 7, 0.9], [x + s * 1.6, 5, 4.6, 1.35], [x - s * 1.8, 13, 3.4, 1.2], [x * 0.9 + s, 21, 2.4, 1.05], [x * 0.7, 27, 1, 0.8]], 2, (h1(i, 3) - 0.5) * 0.12, 0.3); } for (const [a, e, y0, y1] of [[-10, 10, 8, 15], [10, -9, 11, 20]]) b.kette([[a, y0, 5, 0.9], [0, (y0 + y1) / 2 + 1.4, 5.6, 1], [e, y1, 4, 0.8]], 2, 0.05, 0.3);
     for (let i = 0; i < (st ? 26 : 60); i++) { const x = (h1(i, 1) - 0.5) * 30, o = h1(i, 2) < 0.6, y = o ? 26 + h1(i, 4) * 7 - abs(x) * 0.3 : h1(i, 5) * 24; b.laub(x, y, o ? 3 : 6, 1.7 + h1(i, 6) * 1.1, 0, 0.6, 0.6, 3, (h1(i, 7) - 0.5) * 0.3, h1(i, 8) * TAU); } return b.bild([STEINF[0], { P: ['#02100c', '#041a14', '#08281e', '#0e3a2a', '#145038'] }, { P: HOLZ, rau: 0.3 }, { P: LINDE }], 37); };
   const fels = (k, i) => WALD.fels(k, i, 0, STEINF, 'wl');
+  // Bausteine auch für die Arenen der Begegnungen (arena-hain.js)
+  K.WALDMODELL = { Bau, KRONE, baum, baumS, farn, fingerhut, pilze, stamm, fels, busch: (k, v, f) => busch(k, v, f), krone: (k, a, f) => krone(k, a, f), BF, BW, SM, WIESE, GRUND, SEE, FELS, MOOS, ERDE, HOLZ, HALM };
 
   // ======== Landschaft ========
   const FX = 78, FY = 73, SX = 177, SY = 76; // Wasserfall und Schrein
