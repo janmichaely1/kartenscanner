@@ -237,7 +237,7 @@
     if (e.type === 'alph') {
       if (!e.b) return { sel: '#clAlGo', txt: 'Sieht sich das Steinbild an', why: 'Die Icognito helfen dem ganzen Team.' };
       if (e.wort || e.ende === 'zu') return weiter;
-      if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.DAUER + ' Stufen lang.' }; }
+      if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
       const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
     if (e.type === 'dig') {

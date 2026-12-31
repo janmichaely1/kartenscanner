@@ -1794,7 +1794,7 @@
   const alphE = run => run.event && run.event.type === 'alph' ? run.event : null;
   function alphStart(run, rnd) { const e = alphE(run); if (!e || e.b) return false; ALP.neu(e, rnd); return true; }
   function alphZieh(run, i, rnd) { const e = alphE(run), z = e && ALP.schieb(e, i); if (z && e.ende === 'klar') e.w = ALP.woerter(run, rnd); return z || null; }
-  function alphWort(run, w) { const e = alphE(run); if (!e || e.ende !== 'klar' || e.wort || !(e.w || []).includes(w)) return false; e.wort = w; return ALP.nimm(run, w); }
+  function alphWort(run, w) { const e = alphE(run); if (!e || e.ende !== 'klar' || e.wort || !(e.w || []).includes(w)) return false; e.wort = w; return ALP.nimm(run, w, ALP.dauer(e)); }
   // Aufträge (auftrag.js)
   // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
   const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte
