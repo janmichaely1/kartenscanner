@@ -26,7 +26,7 @@
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
-    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 110, len: 230, mult: 0.5, jeTreffer: 0.5, speed: 240, touch: 19, knock: 40, delay: 0.4, vis: 'nWalz', cdFix: 6 },
+    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 110, len: 230, mult: 0.6, jeTreffer: 0.5, speed: 240, touch: 19, knock: 40, delay: 0.4, vis: 'nWalz', cdFix: 5.5 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
