@@ -2732,7 +2732,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
 }
 // Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
-  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
+  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'schmiede'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
   const z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); if (r.skill.z === z) return; r.skill.z = z; save(); setTimeout(() => clOn() && !clFightOn && !SkilltreeUI.an && clSkt(), Math.max(0, clPopHold - Date.now()));
 }
 for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => { if (clSktKi && e.isTrusted) { KI.ende(); clSktKi = false; clearTimeout(clSktT); } }, true); // Mensch tippt in den Baum, den die KI geöffnet hat: Er übernimmt
@@ -2825,7 +2825,7 @@ function clRender() {
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
     if (first && r.event) { e.seen = true; save(); }
-    clPopSet(p, first); if (e.type === 'wheel') clRadGriff(); if (e.type === 'dig') clDigMal(e);
+    clPopSet(p, first); if (e.type === 'wheel') clRadGriff(); if (e.type === 'dig') clDigMal(e); if (e.type === 'schmiede') clSmZeiger();
     if (e.type === 'rival' && CL.ELITE_RIVALS[e.tr] && !e.intro && !$('clPop').hidden) { e.intro = true; save(); clEliteIntro(e, P); } // erst, wenn die Szene wirklich zu sehen ist
     return;
   }
@@ -2959,7 +2959,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -2977,7 +2977,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
   return clEvCard(e.card, type);
 }
 // Kleines Bild für die Auswahl der Urlauberin
-const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), schmiede: () => ClArt.stone('Psychic'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
 const clEvPack = glow => '<span class="evPack' + (glow ? ' glow' : '') + '"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(!glow) + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
@@ -3156,7 +3156,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3180,6 +3180,7 @@ function clSlotMachine(s, r, P, e, now) {
 const HEB_U = -0.64, HEB_WEG = 29.75 / 58; // Länge des Hebels als Anteil der Knopfhöhe
 let clZug = null, clHebG = null, clHebZu = 0; // clZug: Stellung beim Auslösen, clHebG: laufender Griff, clHebZu: bis dahin zählt ein Tippen nicht (gehört noch zum Zug)
 const clHebel = () => $('clPop').querySelector('.slLev:not(:disabled)');
+$('clPop').addEventListener('pointerdown', e => { if (KI.an || e.button || !e.target.closest('[data-sm]') || !cur?.cardlocke) return; e.preventDefault(); clSmHau(cur, cur.cardlocke, e.timeStamp); }); // Amboss: der Moment des Aufsetzens zählt
 $('clPop').addEventListener('pointerdown', e => {
   const el = e.target.closest?.('.slLev'); if (!el || el.disabled || e.button || clHebG || KI.an || Date.now() < clSlotBis) return;
   clHebZu = 0; clHebG = { id: e.pointerId, y: e.clientY, weg: el.getBoundingClientRect().height * HEB_WEG, z: 1, zieht: false, raste: 0 };
@@ -3346,6 +3347,64 @@ function clDigHit(s, r, i) {
   if (!e.ende) return; pop.querySelector('.dgG').inert = true;
   const d = ruhig ? 500 : zu ? ms + 250 : 1100; clDigBis = Date.now() + d; clearTimeout(clDigT); clDigT = setTimeout(() => clOn() && cur === s && clRender(), d);
 }
+// Edelsteine (schmiede.js): Granforgita schlägt deinen Stein auf, Zobiris frisst drei bestimmte Steine
+const SM_KARTE = { gran: 'sv/sv02/105', zob: 'me/me02/059' };
+let clSmT0 = 0, clSmZu = 0, clSmLauf = 0, clSmKaut = -1; // clSmKaut: diesen Stein frisst Zobiris gerade · Start des Zeigers, bis dahin zählt kein Schlag, laufende Nummer der Zeigerbewegung
+const clSmRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2;
+const clSmLeiste = e => { const n = Math.min(e.q.length, Schmiede.SCHLAEGE - 1), z = e.z[n], b = (w, c) => '<i class="' + c + '" style="left:' + ((z - w / 2) * 100).toFixed(2) + '%;width:' + (w * 100).toFixed(2) + '%"></i>'; return '<div class="smL" aria-hidden="true">' + b(Schmiede.GUT[n], 'gut') + b(Schmiede.PERFEKT[n], 'perf') + '<b></b></div>'; };
+const clSmMarken = e => '<div class="smM">' + e.z.map((_, i) => { const q = e.q[i]; return '<span class="' + (q == null ? i === e.q.length && !e.ende ? 'dran' : '' : ['weg', 'gut', 'perf'][q]) + '">' + (q == null ? 'Schlag ' + (i + 1) : ['Daneben', 'Gut', 'Perfekt'][q]) + '</span>'; }).join('') + '</div>';
+const clSmInfo = e => clSmMarken(e) + clSmLeiste(e) + '<p class="evSub">Triff den hellen Bereich. Dreimal die goldene Mitte gibt 2 Energien.</p><button class="pri smGo" data-sm="schlag">Zuschlagen</button>';
+function clSmScene(s, r, e, next) {
+  const P = clPoolMap(s), f = k => clEvFig(clEvCard(SM_KARTE[k], k), '', '', 'foil'), w = t => esc(TYP_W[t] || t);
+  if (!e.wer) { CL.schmiedeStart(r, Math.random, P); save(); }
+  if (e.wer === 'gran') {
+    const S = (h, t, key, sub, b, fx) => clEvScene('gran', '#e08a4a', h, t, key, sub, b, fx);
+    if (!e.t) {
+      const L = e.mit ? [e.mit] : Object.keys(CL.STONES).filter(t => r.bag[t] > 0);
+      return S(f('gran'), 'Granforgita', e.mit ? 'Es hat einen <b>' + esc(CL.STONES[e.mit]) + '</b> für dich dabei.' : 'Welchen Stein soll es zerschlagen?', 'Triffst du dreimal, bekommst du <b>1 Energie</b> seines Typs. Schlägst du daneben, ist er weg.',
+        '<div class="smS' + (L.length > 4 ? ' eng' : '') + '">' + L.map(t => '<button data-smst="' + t + '"' + (e.mit || CL.typOffen(r, t) ? '' : ' disabled') + '>' + ClArt.stone(t) + '<b>' + esc(CL.STONES[t]) + '</b>' + (e.mit ? '' : '<small>' + (CL.typOffen(r, t) ? r.bag[t] + ' im Beutel' : 'Zweig ist fertig') + '</small>') + '</button>').join('') + '</div><button id="clNo">Weggehen</button>');
+    }
+    if (!e.ende) return S('<div class="smW" data-sm="buehne"><div class="smK">' + clEvCard(SM_KARTE.gran, 'gran') + '</div>' + Schmiede.AMBOSS + '<div class="smSt">' + ClArt.stone(e.t) + '<div class="smRi">' + Schmiede.risse(e.q.length, ClArt.STONE_COL[e.t][1]) + '</div></div>' + Schmiede.HAMMER + '<canvas width="800" height="800"></canvas></div>', '', '', '', clSmInfo(e)).replace('class="evx"', 'class="evx smx"').replace('<h3></h3>', '');
+    if (!e.n) return S(f('gran'), 'Zersprungen!', 'Vom <b>' + esc(CL.STONES[e.t]) + '</b> sind nur Splitter übrig.', '', next);
+    return clSmLohn(r, Array(e.n).fill(e.t), e.n > 1 ? 'Dreimal perfekt!' : 'Der Stein ist offen!', next);
+  }
+  const da = e.w.filter((t, i) => !e.ab[i] && r.bag[t] > 0), fertig = i => e.ab[i] && i !== clSmKaut, satt = e.w.every((_, i) => fertig(i)), n = e.w.filter((_, i) => fertig(i)).length;
+  return clEvScene('zob', '#8f6ad8', f('zob'), satt ? 'Zobiris ist satt!' : 'Zobiris', satt ? 'Du hast <b>3 Energien</b> bekommen.' : n ? 'Es will noch mehr.' : 'Es will genau diese <b>3 Steine</b> fressen.', satt ? '' : da.length ? 'Für jeden bekommst du 1 Energie seines Typs.' : n ? 'Was noch fehlt, will es auch beim nächsten Treffen.' : 'Du hast keinen davon. Es will sie auch beim nächsten Treffen.',
+    '<div class="smS">' + e.w.map((t, i) => { const kaut = i === clSmKaut, hat = kaut || r.bag[t] > 0; return fertig(i) ? '<span class="ab">' + ClArt.energy(t) + '<b>' + w(t) + '-Energie</b><small>Erhalten</small></span>' : '<button data-smgib="' + i + '"' + (kaut ? ' class="leer"' : '') + (hat ? '' : ' disabled') + '>' + ClArt.stone(t) + '<b>' + esc(CL.STONES[t]) + '</b><small>' + (hat ? 'Abgeben' : 'Fehlt dir') + '</small></button>'; }).join('') + '</div>' + (n ? next : '<button id="clNo">Weggehen</button>'));
+}
+function clSmLohn(r, L, titel, next) { // 1 Energie: als Körper wie im Kraftwerk, 2 gleiche nebeneinander
+  const t = L[0], o = clTiLook({ k: 'energy', t }), wt = esc(TYP_W[t] || t), key = '<b>' + L.length + ' ' + wt + '-Energie' + (L.length > 1 ? 'n' : '') + '</b>: ' + L.length + (L.length > 1 ? ' Skills' : ' Skill') + ' für ' + wt + '-Pokémon', knopf = CL.skillFree(r).includes(t) ? '<button class="pri" data-skt="' + esc(t) + '">Skill wählen</button><button id="clNext">Später</button>' : next;
+  if (L.length > 1) return clEvScene('gran', o.a, '<div class="dgErg">' + L.map(t => '<span>' + ClArt.energy(t) + '</span>').join('') + '</div>', titel, key, 'Gilt den ganzen Run.', knopf, 'plantOn');
+  return clEvScene('gran', o.a, '<figure class="evFig tiFig tiI">' + clBoostIcon({ k: 'energy', t }) + '</figure>', titel, key, 'Gilt den ganzen Run.', knopf, 'plantOn').replace('data-ev="gran"', 'data-ev="gran" data-item="energy" data-t="' + t + '" data-col2="' + o.b + '"');
+}
+function clSmZeiger() { // Zeiger läuft, solange der Balken zu sehen ist
+  const b = $('clPop').querySelector('.smL b'), e = cur?.cardlocke?.event; if (!b || !e?.z || b.dataset.an) return; b.dataset.an = 1; const id = ++clSmLauf; clSmT0 = Math.max(performance.now(), clSmZu);
+  const bild = now => { if (id !== clSmLauf || !b.isConnected || e.ende) return; b.style.left = (Schmiede.lage(Math.max(0, now - clSmT0), e.q.length) * 100).toFixed(2) + '%'; requestAnimationFrame(bild); }; requestAnimationFrame(bild);
+}
+function clSmHau(s, r, zeit) { // zeit: wann getippt wurde (wie performance.now()). Die KI trifft so gut wie ein geübter Mensch
+  const e = r.event; if (!e?.z || e.ende || zeit < clSmZu || !$('clPop').querySelector('.smW')) return;
+  const x = Schmiede.lage(Math.max(0, zeit - clSmT0), e.q.length), z = Math.random(), q = KI.an ? z < 0.6 ? 2 : z < 0.97 ? 1 : 0 : Schmiede.wert(e, x); if (!CL.schmiedeSchlag(r, q)) return;
+  if (e.ende) { delete e.seen; clLog(e.n ? 'Granforgita: ' + e.n + ' ' + (TYP_W[e.t] || e.t) + '-Energie' + (e.n > 1 ? 'n' : '') + '.' : 'Der ' + CL.STONES[e.t] + ' ist zersprungen.', e.n ? 'gain' : ''); } save();
+  const pop = $('clPop'), W = pop.querySelector('.smW'), ruhig = clSmRuhig(), C = ClArt.STONE_COL[e.t], H = W.querySelector('.smH'), St = W.querySelector('.smSt'), cv = W.querySelector('canvas'), hin = ruhig ? 0 : 120, body = pop.querySelector('.evBody'), bb = pop.querySelector('.smL b');
+  clSmLauf++; if (bb && !KI.an) bb.style.left = (x * 100).toFixed(2) + '%'; body.querySelector('.smL')?.classList.add(['weg', 'gut', 'perf'][q]); const M = body.querySelector('.smM'); if (M) M.outerHTML = clSmMarken(e);
+  const ms = e.ende ? ruhig ? 500 : 1150 : 620; clSmZu = performance.now() + ms; clDigBis = Date.now() + ms; const go = body.querySelector('.smGo'); if (go) go.setAttribute('aria-disabled', 'true');
+  if (!ruhig) H.animate([{ transform: 'rotate(21deg)' }, { transform: 'rotate(29deg)', offset: .1, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'rotate(0deg)', offset: .24 }, { transform: 'rotate(0deg)', offset: .36, easing: 'ease-out' }, { transform: 'rotate(21deg)' }], { duration: 500 });
+  setTimeout(() => { if (!W.isConnected) return; navigator.vibrate?.(q === 2 ? [24, 30, 24] : q ? 26 : 60);
+    if (!e.ende) W.querySelector('.smRi').innerHTML = Schmiede.risse(e.q.length, C[1]); else St.classList.add('weg');
+    if (ruhig) return; Schmiede.splitter(cv, .5, .6, e.ende === 'kaputt' ? 'bruch' : e.ende ? 'licht' : 'funken', C, q); W.classList.remove('ruck'); void W.offsetWidth; W.classList.add('ruck'); if (e.ende === 'offen') W.style.setProperty('--li', C[1]), W.classList.add('auf');
+  }, hin);
+  setTimeout(() => { if (!clOn() || cur !== s) return; if (e.ende) return clRender(); if (!W.isConnected || r.event !== e) return; body.innerHTML = clSmInfo(e); clPopHtml = '<div class="ev">' + clEventHtml(s, r, clPoolMap(s)) + '</div>'; clSmZeiger(); }, ms);
+}
+function clSmGib(s, r, i) { // Stein fliegt ins Maul, Zobiris kaut, die Energie springt heraus
+  const e = r.event, t = e?.w?.[i], pop = $('clPop'), b = pop.querySelector('[data-smgib="' + i + '"]'), fig = pop.querySelector('.evHero .evCard'); if (!b || performance.now() < clSmZu || !CL.schmiedeGib(r, i)) return;
+  clLog('Zobiris frisst deinen ' + CL.STONES[t] + ': 1 ' + (TYP_W[t] || t) + '-Energie.', 'gain'); save(); if (clSmRuhig() || !fig) return clRender(); clSmKaut = i;
+  const X = $('clx').getBoundingClientRect(), a = b.querySelector('svg').getBoundingClientRect(), k = fig.getBoundingClientRect(), ziel = [k.left + k.width * .47, k.top + k.height * .27], el = document.createElement('div'), flug = (von, nach, ms, gross, klein) => el.animate([{ transform: 'translate(' + von[0] + 'px,' + von[1] + 'px) scale(' + gross + ')' }, { transform: 'translate(' + (von[0] + nach[0]) / 2 + 'px,' + (Math.min(von[1], nach[1]) - 40) + 'px) scale(1.15) rotate(120deg)', offset: .5 }, { transform: 'translate(' + nach[0] + 'px,' + nach[1] + 'px) scale(' + klein + ') rotate(' + (gross ? 260 : 360) + 'deg)' }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  const start = [a.left - X.left, a.top - X.top], mund = [ziel[0] - X.left - a.width / 2, ziel[1] - X.top - a.height / 2]; el.className = 'smF'; el.style.width = el.style.height = a.width + 'px'; el.innerHTML = ClArt.stone(t); $('clx').append(el); b.classList.add('leer'); clSmZu = performance.now() + 1750; clDigBis = Date.now() + 1750;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 600; cv.className = 'smF'; cv.style.cssText = 'width:300px;height:300px;transform:translate(' + (ziel[0] - X.left - 150) + 'px,' + (ziel[1] - X.top - 150) + 'px)'; $('clx').append(cv);
+  flug(start, mund, 480, 1, .5).onfinish = () => { el.innerHTML = ''; navigator.vibrate?.([18, 60, 18, 60, 18]); let n = 0; const biss = () => { Schmiede.splitter(cv, .5, .5, n === 2 ? 'bruch' : 'funken', ClArt.STONE_COL[t], 0); if (++n < 3) setTimeout(biss, 170); }; biss();
+    fig.animate([0, -3, 2.5, -3, 2.5, -2, 0].map((g, i) => ({ transform: 'rotate(' + g + 'deg) scale(' + (i % 2 ? 1.035 : 1) + ')' })), { duration: 560 }).onfinish = () => { el.innerHTML = ClArt.energy(t); flug(mund, start, 560, .2, 1); }; };
+  setTimeout(() => { el.remove(); cv.remove(); clSmKaut = -1; if (clOn() && cur === s) clRender(); }, 1750);
+}
 // Aufträge (auftrag.js): Pergamentblätter auf dem Schreibtisch von Zelestis (Team Galaktik, Hisui)
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
 const clPgC = n => '<canvas class="pgC" data-pg="' + n + '" aria-hidden="true"></canvas>', clAufSeed = a => a.k.length * 31 + a.k.charCodeAt(0) * 7 + a.n;
@@ -3461,6 +3520,7 @@ function clEventHtml(s, r, P) {
       esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + '<br>' + ClArt.itemIcon(o.item, 'msgIco') + ' ' + esc(CL.ITEMS[o.item].n), '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'eggUp');
   }
   if (e.type === 'dig') return clDigScene(s, r, e, art, next);
+  if (e.type === 'schmiede') return clSmScene(s, r, e, next);
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
     if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
     if (e.t2) { // Überspannung: zwei verschiedene Energien, dazwischen eine Blitznaht (clEvFx)
@@ -3815,6 +3875,9 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clAufOk') CL.aufLohnOk(r);
   else if (b.id === 'clAufNeu') { if (r.auf) delete r.auf.alt; }
   else if (b.id === 'clDigGo' && r.event?.type === 'dig') CL.digStart(r, Math.random, P, clRanked);
+  else if (d.smst && r.event?.wer === 'gran') { if (!CL.schmiedeStein(r, d.smst, Math.random)) return; delete r.event.seen; clSmZu = performance.now() + 500; }
+  else if (d.sm) { if (!e?.detail) clSmHau(s, r, performance.now()); return; } // Finger und Maus zählen schon beim Aufsetzen (pointerdown), hier nur Tastatur und KI
+  else if (d.smgib != null && r.event?.wer === 'zob') return clSmGib(s, r, +d.smgib);
   else if (d.dig != null && r.event?.T) return clDigHit(s, r, +d.dig);
   else if (d.digw && r.event?.T) { if (CL.digTool(r, d.digw)) { save(); $('clPop').querySelector('.evBody').innerHTML = clDigInfo(r.event); clPopHtml = '<div class="ev">' + clEventHtml(s, r, P) + '</div>'; } return; }
   else if (d.digb != null && r.event?.ende) { const m = CL.at(r, +d.digb); if (m && CL.digCandy(r, +d.digb)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' }; }
