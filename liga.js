@@ -1,7 +1,7 @@
 // Liga in Cardlocke: nach 8 Orden kommen die Top 4, danach der Champion (nur Daten, Regeln in cardlocke.js)
 (function (root) {
   const TCG = 'https://assets.tcgdex.net/';
-  // Die 12 möglichen Mitglieder der Top 4 (vom Nutzer bestätigt), je Runde 4 zufällige. card = TCGdex: Sprache/Serie/Set/Nummer (Herbaro, Teresa und Ignaz gibt es dort nur auf Englisch).
+  // Die möglichen Mitglieder der Top 4 (vom Nutzer bestätigt), je Runde 4 zufällige. card = TCGdex: Sprache/Serie/Set/Nummer (Herbaro, Teresa und Ignaz gibt es dort nur auf Englisch).
   // type = Kartentyp ihrer 5 Pokémon, real = Typ wie in den Spielen, der zuerst drankommt, solange die Sets genug davon haben
   const TOP4 = {
     herbaro: { name: 'Herbaro', title: 'der Käferfreund', fx: 'Seine Pokémon heilen jede Sekunde 5\u00a0% ihrer max. KP.', card: 'en/pl/pl2/88', type: 'Grass', quote: 'Ich habe jeden Käfer im Wald um Rat gefragt. Alle setzen auf mich!', win: 'Du bist über dich hinausgewachsen. So wie meine Raupen!', lose: 'Klein anfangen, groß gewinnen. Merk dir das!' },
@@ -15,7 +15,10 @@
     levy: { name: 'Levy', title: 'der Drachenkumpel', fx: 'Drachen-Pokémon müssen ihre Attacken erst laden, haben dafür 25\u00a0% weniger Abklingzeit.', card: 'de/sv/sv08/244', type: 'Dragon', quote: 'Jo! Lass mich nur eben aufessen. So, die Drachen sind auch satt.', win: 'Haha, stark! Darauf teilen wir uns einen Keks.', lose: 'Nicht traurig sein. Iss was, dann versuch es nochmal.' },
     tara: { name: 'Tara', title: 'die Prinzipientreue', fx: 'Von Fee-Attacken Getroffene machen 2 s lang 50\u00a0% weniger Schaden.', card: 'de/sv/sv07/172', type: 'Fairy', quote: 'Süß heißt nicht schwach! Das ist kein bisschen verhandelbar!', win: 'Korrekt gewonnen. Volle Punktzahl für dich!', lose: 'Durchgefallen! Aber Nachprüfungen sind erlaubt.' },
     kahili: { name: 'Kahili', title: 'die Überfliegerin', fx: 'Jede zweite Attacke, gleich die erste, ist ein Abschlag: dreifacher Schaden, und Getroffene fliegen weg.', card: 'de/sm/sm8/210', type: 'Colorless', real: 'flying', quote: 'Der Wind steht gut. Ein Schlag, und du fliegst raus!', win: 'Volltreffer von dir. Sauber eingelocht!', lose: 'Weit über dem Platzrekord. Üb deinen Schwung.' },
-    antonia: { name: 'Antonia', title: 'die Geisterfreundin', fx: 'Attacken lassen Getroffene zu 17,5\u00a0% für 1,5 s schweben.', card: 'de/swsh/swsh5/161', type: 'Psychic', real: 'ghost', quote: 'Huhu! Siehst du die Geister? Sie tanzen schon um dich herum!', win: 'Die Geister mögen dich. Sie lassen dich durch!', lose: 'Hihi, da hat dich wohl jemand am Fuß festgehalten.' }
+    antonia: { name: 'Antonia', title: 'die Geisterfreundin', fx: 'Attacken lassen Getroffene zu 17,5\u00a0% für 1,5 s schweben.', card: 'de/swsh/swsh5/161', type: 'Psychic', real: 'ghost', quote: 'Huhu! Siehst du die Geister? Sie tanzen schon um dich herum!', win: 'Die Geister mögen dich. Sie lassen dich durch!', lose: 'Hihi, da hat dich wohl jemand am Fuß festgehalten.' },
+    // Willi (Johto) und Frosina (Hoenn), Wunsch von Jan, 31.12.2026. Frosina ist nur auf ihrer englischen Stadionkarte zu sehen
+    willi: { name: 'Willi', title: 'der Maskenmagier', fx: 'Alle 8\u00a0s teleportieren sich seine Pokémon aus der Gefahr, sobald ein Gegner nah ist oder sie getroffen werden.', card: 'de/sm/sm12/208', type: 'Psychic', quote: 'Meine Damen und Herren! Jetzt sehen Sie mich, und jetzt … nicht mehr!', win: 'Bravo! Du hast hinter die Maske geschaut.', lose: 'Simsalabim, und schon ist dein Sieg verschwunden!' },
+    frosina: { name: 'Frosina', title: 'die Herrin des Eises', fx: 'Treffer ihrer Pokémon verlangsamen 2\u00a0s lang. Jeder dritte Treffer friert stattdessen 1\u00a0s ein.', card: 'en/ex/ex16/76', type: 'Water', real: 'ice', quote: 'Ich kam in dieses warme Land, um das Eis zu meistern. Bring mich ins Schwitzen!', win: 'Welch ein Feuer in dir! Mein Eis ist geschmolzen.', lose: 'Kühler Kopf, kaltes Eis. Dir fehlte beides.' }
   };
   // Zeile: id|Serie|Name|englisch|Typ|KP|Schaden|Attacke|englisch (leer = gleich)|Rückzug|Schwäche|Seltenheit|Phase|entwickelt aus
   const karten = t => t.trim().split('\n').map(z => {

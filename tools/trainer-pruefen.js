@@ -77,7 +77,7 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
 }
 { // Ben & Svenja
   const P = pool(), R = CL.rank(P), eig = pool(k('l1', 'Psychic', { name: 'Lunastein', en: 'Lunatone' }), k('s1', 'Psychic', { name: 'Sonnfel', en: 'Solrock' }), k('s2', 'Psychic', { name: 'Sonnfel ex', en: 'Solrock ex', ex: true })), RE = CL.rank(eig); let bs = 0, n = 0;
-  wdh(4000, rnd => { const r = CL.newRun('normal'); r.stage = 30; CL.chooseGym(r, R, rnd); if (r.gym.type !== 'Psychic') return assert(!r.gym.who); n++; if (r.gym.who) bs++; }); assert(Math.abs(bs / n - 0.5) < 0.09, bs + '/' + n);
+  wdh(4000, rnd => { const r = CL.newRun('normal'); r.stage = 30; CL.chooseGym(r, R, rnd); if (r.gym.who) assert.equal(CL.GYMS2[r.gym.who].type, r.gym.type); if (r.gym.type !== 'Psychic') return; n++; if (r.gym.who === 'bensvenja') bs++; }); assert(Math.abs(bs / n - 1 / 3) < 0.09, bs + '/' + n);
   for (const stage of [9, 30, 100]) wdh(100, (rnd, i) => { const r = CL.newRun('normal'); r.stage = stage; r.gym = { type: 'Psychic', who: 'bensvenja', n: 2 + i % 4, pick: [] }; const own = i % 2, Q = own ? eig : P, C = Object.fromEntries(CL.champCards(r).map(c => [c.id, c])), t = CL.gymTeam(r, own ? RE : R, rnd).map(e => Q[e.id] || C[e.id]);
     assert.equal(t.length, 2 + i % 4); assert(CL.isLunatone(t[0]) && CL.isSolrock(t[1])); assert.equal(t.filter(c => CL.isLunatone(c) || CL.isSolrock(c)).length, 2); if (own) assert.deepEqual([t[0].id, t[1].id], ['l1', 's1']); });
   const r = CL.newRun('normal'); r.gym = { type: 'Psychic', who: 'bensvenja', n: 2, pick: [] }; assert.equal(CL.gymOf(r.gym).name, 'Ben & Svenja'); assert.equal(CL.foeTrainer(r), 'bensvenja');
