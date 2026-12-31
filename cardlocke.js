@@ -1753,7 +1753,7 @@
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
-    rball: { n: 'Team Rockets Superball', d: '60 % Chance nach jedem Sieg gegen einen Trainer, eins seiner Pokémon mitzunehmen. Welches, entscheidet der Zufall.', once: true },
+    rball: { n: 'Team Rockets Superball', d: 'Chance nach jedem Sieg gegen einen Trainer, eins seiner Pokémon mitzunehmen. Welches, entscheidet der Zufall.', once: true },
     helm: { n: 'Glückshelm', d: 'Beim Glücksautomaten und am Glücksrad hast du mehr Glück.', once: true },
     rainbow: { n: 'Regenbogenorden', d: 'Alle deine Pokémon haben 2 % weniger Abklingzeit für jeden verschiedenen Typ in deinem Team.', once: true },
     bonus: { n: 'Bonuskarte', d: 'Bei jeder Kartenwahl hast du 4 statt 3 Karten zur Auswahl.', once: true },
