@@ -1054,13 +1054,14 @@
   const PAIR_COL = ['#ff5a5a', '#3fa7ff', '#3ddc84', '#ffcc33', '#d45bff', '#ff9a3c', '#7ff0ff'];
   const KING_KEEP = new Set(['kills', 'dealt', 'rings', 'xpPlus', 'ringSum', 'enterT', 'wait']); // Kill-King: das bleibt, wenn ein Pokémon den Ring verlässt
 
+  const BOSS_WARTE = 1.8, BOSS_ORT = [108, 176];
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = []; this.dolls = []; this.neu = [];
       // Turnier (Free for all): ffa = Teamkampf ohne die Cardlocke-Beeren, tag = Paare (Karte.team = Nummer des Paars), king = Kill-King
       this.tag = !!opts.tag; this.king = !!opts.king; this.sides = !!opts.teams || this.tag; this.ffa = !opts.teams || !!opts.ffa;
-      this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; this.spiegel = !!opts.spiegel; /* Darkrais Albtraum: Jeder sucht zuerst seine eigene Kopie */ this.muede = opts.muede || 0; /* so viele Sekunden schläft das eigene Team am Anfang */ /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
+      this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; this.spiegel = !!opts.spiegel; /* Darkrais Albtraum: Jeder sucht zuerst seine eigene Kopie */ this.boss = opts.boss || null; this.bossAt = null; /* Darkrais Albtraum: kommt, wenn alle Kopien besiegt sind (bossKommt) */ this.muede = opts.muede || 0; /* so viele Sekunden schläft das eigene Team am Anfang */ /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
@@ -1131,6 +1132,12 @@
       for (const k of Object.keys(f)) if (!(k in this.base.get(f)) && !KING_KEEP.has(k)) delete f[k];
       Object.assign(f, this.base.get(f), { st: {}, alive: false, wait: true, slot: -1 });
       this.slots[i] = null; this.queue.push(f); this.refill.push({ slot: i, at: this.t + 0.9 });
+    }
+    // Darkrais Albtraum: Sind alle Kopien besiegt oder ist ihre Zeit um, verschwindet Darkrai aus dem Mond (bossAt) und steigt BOSS_WARTE Sekunden später aus seinem Schatten in den Ring. Dann läuft die Kampfzeit neu
+    bossKommt(t) {
+      if (this.bossAt == null) { if (!this.alive().some(f => f.team === 'p') || (this.alive().some(f => f.team !== 'p') && !(this.limit && t >= this.limit))) return; this.bossAt = t; if (this.limit) this.limit = t + BOSS_WARTE + this.limit; this.events.push({ e: 'boss', t }); for (const f of this.alive()) if (f.team === 'p' && f.hp < f.maxHp) { this.events.push({ e: 'heal', f, h: Math.round(f.maxHp - f.hp), t }); f.hp = f.maxHp; } return; } // ein neuer Kampf: Wer noch steht, ist wieder bei vollen KP
+      if (t < this.bossAt + BOSS_WARTE) return;
+      const f = makeFighter(this.boss); this.boss = null; this.total++; this.queue.unshift(f); this.enter(this.slots.push(null) - 1, null, -Math.PI / 2); [f.x, f.y] = this.clampXY(...BOSS_ORT); f.noDrop = true; f.steigt = t + 0.9; f.next = Math.max(f.next, t + 1.4); for (const m of f.moves) if (m.next < t + 1.4) m.next = t + 1.4;
     }
     left() { return this.alive().length + this.queue.length; } // noch nicht besiegt: im Ring und in der Warteschlange
     // Zeit im Ring; beim Kill-King alle Auftritte zusammen
@@ -1436,7 +1443,8 @@
       for (const f of this.slots) if (f && f.item === 'boots' && f.st.slow) f.st.slow = 0; // Turbotreter: auch die Arena (Flut, Beben, Sporen) verlangsamt nicht
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
-      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].map(f => f.team)).size <= 1;
+      if (this.boss) this.bossKommt(t);
+      const teamEnd = this.teams && new Set([...this.alive(), ...this.queue, ...(this.boss ? [this.boss] : [])].map(f => f.team)).size <= 1;
       if (this.teams && this.limit && !teamEnd && t >= this.limit) this.timeUp = this.standing();
       if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
@@ -3394,6 +3402,7 @@
           if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
           if (this.opts.ghosts && ev.b.team === 'p') this.ghosts.push({ x: B.x, y: B.y - 6, t0: this.sim.t, ph: Math.random() * 6 }); // Nuzlocke: Geist verlässt das Feld
           this.opts.onKo?.(ev);
+        } else if (ev.e === 'boss') { this.opts.onBoss?.(ev); this.shakeUntil = this.quakeUntil = t + 0.5; this.shakeAmp = 2; this.burst(108, 78, 40, ['#0c0620', '#2a1660', '#8a4dff', '#d9c2ff'], 60, 0.8, -10, 2);
         } else if (ev.e === 'enter' && ev.f.ausBaum) this.img(ev.f);
         else if (ev.e === 'enter') {
           const p = { x: ev.f.x, y: ev.f.y }; this.img(ev.f);
@@ -3781,6 +3790,8 @@
       } catch (e) { }
     }
     drawFighter(f, t) {
+      if (f.steigt > t && !f.steigtJa) { // Darkrai: steigt aus seinem Schatten am Boden auf
+        const g = this.ctx, q = 1 - (f.steigt - t) / 0.9, e = 1 - (1 - q) ** 3; g.save(); g.beginPath(); g.rect(f.x - 80, f.y - 140, 160, 142); g.clip(); g.translate(0, Math.round((1 - e) * 52)); f.steigtJa = true; this.drawFighter(f, t); f.steigtJa = false; g.restore(); return; }
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
@@ -3844,7 +3855,7 @@
       if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
-      if (f.traum && f.alive) this.traumRauch(x, y, FW, FH, t, f.slot, false); // dunkle Kopie aus Darkrais Albtraum
+      if ((f.traum || f.nacht) && f.alive) this.traumRauch(x, y, FW, FH, t, f.slot, false); // dunkle Kopie aus Darkrais Albtraum
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
       ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben

@@ -2490,7 +2490,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && clOn() && 
 const clIsMew = c => /^mew$/i.test(Recog.speciesName(String(c.en || c.name || '')).trim());
 const clMk = (P, id, i, extra) => { const c = P[id]; return c ? { ...c, id: extra.team + i + ':' + id, cid: id, owner: '', mew: clIsMew(c), pick: clAtkPick(cur?.cardlocke, id), ...extra } : null; };
 // Gegner als Kämpfer. Rivale und Arenaleiter: Ihre Fähigkeit gilt für ihr Team
-const clFoeMk = (r, P, list) => { if (r.beg?.art === 'traum') return list.map((e, i) => { const m = r.team.find(m => m.id === e.id) || e; return clMk(P, e.id, i, { ...CL.rarV(m), team: 'e', traum: true, level: m.level, shiny: !!m.shiny, animatic: !!m.animatic, moves: m.moves || null, item: m.item || null, berry: m.berry || null, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style }); }).filter(Boolean); /* dunkle Kopien: Werte, Attacken und Items wie das eigene Pokémon, ohne Skills, Trainer und Traineritems */ const tr = CL.foeTrainer(r), t = tr && { trainer: tr, team: list }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, Battle.mitTafel(P[e.id], e.item), i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(r.geist ? CL.geistExtra(e) : {}) }); }).filter(Boolean); };
+const clFoeMk = (r, P, list) => { if (r.beg?.art === 'traum') return list.map((e, i) => { const m = r.team.find(m => m.id === e.id) || e; return clMk(P, e.id, i, { ...CL.rarV(m), team: 'e', traum: true, hpMul: CL.KOPIE_HP, level: m.level, shiny: !!m.shiny, animatic: !!m.animatic, moves: m.moves || null, item: m.item || null, berry: m.berry || null, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style }); }).filter(Boolean); /* dunkle Kopien: halbe KP, sonst Werte, Attacken und Items wie das eigene Pokémon, ohne Skills, Trainer und Traineritems */ const tr = CL.foeTrainer(r), t = tr && { trainer: tr, team: list }; return list.map((e, i) => { const md = t ? CL.trainerMods(t, Battle.mitTafel(P[e.id], e.item), i) : {}; return clMk(P, e.id, i, { ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(r.geist ? CL.geistExtra(e) : {}) }); }).filter(Boolean); };
 // Team von Arenaleiter, Rivale oder Team Rocket, so wie es gleich antritt
 function clFoeTeam(r) {
   if (r.geist || r.rival || r.rocket || r.beg) return (r.geist || r.rival || r.rocket || r.beg).team;
@@ -2746,7 +2746,7 @@ function clRender() {
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
-  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'traum' && !r.beg && r.team.every(m => P[m.id])) { if (CL.traumStart(r, P)) clLog('🌑 Dein Team wird plötzlich sehr müde …', 'gain'); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'traum' && !r.event.ende && !r.beg && r.team.every(m => P[m.id])) { if (CL.traumStart(r, P)) clLog('🌑 Dein Team wird plötzlich sehr müde …', 'gain'); save(); }
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2822,7 +2822,7 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
-  if (r.phase === 'event' && r.event?.type === 'traum') return r.beg ? clTraumPop() : clPopSet('<div class="enc"><p class="muted">Kartenwerte werden geladen …</p></div>');
+  if (r.phase === 'event' && r.event?.type === 'traum') return r.event.ende ? clTraumEndePop(r, P) : r.beg ? clTraumPop() : clPopSet('<div class="enc"><p class="muted">Kartenwerte werden geladen …</p></div>');
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -3544,6 +3544,13 @@ function clWegNass(s, r) {
 function clTraumPop() { // Was es zu gewinnen gibt, verrät erst der Skilltree
   clPopSet('<div class="wegP traumP" style="--ec:#8a5ae0"><h3>Darkrais Albtraum</h3><p>Deinem Team fallen die Augen zu …</p><div class="clBtns"><button id="clTraumWeg">Wach bleiben</button><button class="pri" id="clTraumLos">Einschlafen</button></div></div>');
 }
+// Danach spricht Darkrai: Alle leben wieder, aber wer im Traum besiegt wurde, hat seine Items verloren
+function clTraumEndePop(r, P) {
+  const { won, weg, lohn } = r.event.ende, opfer = weg.filter(([, L]) => L.length), nm = L => L.map(([id]) => esc(P[id]?.name || 'Pokémon')).join(', ');
+  const rede = won ? ['Ihr habt eure Schatten besiegt. Und mich.', weg.length ? 'Wer gefallen ist, steht wieder auf.' + (opfer.length ? ' Doch was er bei sich trug, gehört jetzt der Nacht.' : '') : 'Nicht einer von euch ist gefallen.', lohn.length ? 'Geht. Und schlaft nie wieder so fest.' : 'Geht. Der Morgen wartet.']
+    : ['Hier endet euer Traum, nicht euer Leben.', 'Alle, die gefallen sind, wachen wieder auf.' + (opfer.length ? ' Doch was sie bei sich trugen, behält die Nacht.' : ''), 'Beim nächsten Neumond warte ich wieder.'];
+  clPopSet('<div class="wegP traumP traumE" style="--ec:#8a5ae0"><h3>Darkrai</h3><p>„' + rede.join('<br>') + '“</p>' + (opfer.length ? '<p class="muted">Ohne Items: ' + nm(opfer) + '</p>' : '') + (won ? '' : '<p class="muted">Dein Team ist noch müde und schläft im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.</p>') + '<div class="clBtns"><button class="pri" id="clTraumWach">Aufwachen</button></div></div>');
+}
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
   const du = CL.duel(r);
@@ -3556,7 +3563,7 @@ function clStartFight() {
   clLog(r.beg?.art === 'traum' ? 'Dein Team schläft ein. Dunkle Kopien steigen aus dem Schatten!' : r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const traum = r.beg?.art === 'traum', rs = traum ? null : CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
-  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, spiegel: traum, muede: r.muede && !traum ? CL.MUEDE : 0, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, spiegel: traum, boss: traum && r.beg.boss ? clMk(P, r.beg.boss.id, 9, { ...r.beg.boss, team: 'e', nacht: true }) : null, muede: r.muede && !traum ? CL.MUEDE : 0, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (r.muede && !traum) clLog('💤 Dein Team ist noch müde vom Albtraum.', 'lose');
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
   clFightMap = new Map();
@@ -3570,6 +3577,7 @@ function clStartFight() {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke' && !traum) { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); }
     },
+    onBoss() { clLog('Darkrai verschwindet aus dem Mond und steigt aus dem Schatten!', 'lose'); clBanner('Darkrai', 'Elite-Pokémon', 'lose'); },
     onRevive(ev) { clLog(ev.f.name + ' steht wieder auf!', 'ko'); }, // Top 4 Antonia
     onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
     ghosts: r.mode === 'nuzlocke' && !traum,
@@ -3626,12 +3634,11 @@ function clFightEnd(s, sm) {
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = traum ? [] : mine.filter(f => !f.alive && !f.carried).map(f => f.cid), typen = traum ? CL.traumSieger(all).flatMap(id => CL.typenVon(r.team.find(m => m.id === id) || { id }, PM)) : null, names = lost.map(id => PM[id]?.name).filter(Boolean), B0 = CL.begVon(r);
     halleTot(s, lost, stage, geg);
-    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, typen, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
+    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, gefallen: traum ? mine.filter(f => !f.alive && !f.carried).map(f => f.cid) : [], typen, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (traum ? '<br>' + (won ? 'Dein Team wacht auf.' + (rr.lohn.length ? ' Darkrai stattet dich mit einem neuen Skill aus.' + rr.lohn.map(([t]) => '<br>' + ClArt.energy(t, 'msgIco') + ' Am ' + esc(TYP_W[t] || t) + '-Zweig wächst <b>Wacher Geist</b>.').join('') : ' ' + (typen.length ? 'Diese Zweige haben Wacher Geist schon.' : 'Niemand hat seine eigene Kopie besiegt, deshalb wächst kein Skill.')) : 'Zum Glück war alles nur ein Traum. Dein Team ist aber noch müde und schläft im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (traum ? '<br>' + (won ? 'Dein Team wacht auf.' + (rr.lohn.length ? ' Darkrai stattet dich mit einem neuen Skill aus.' + rr.lohn.map(([t]) => '<br>' + ClArt.energy(t, 'msgIco') + ' Am ' + esc(TYP_W[t] || t) + '-Zweig wächst <b>Wacher Geist</b>.').join('') : ' ' + (typen.length ? 'Diese Zweige haben Wacher Geist schon.' : 'Niemand hat seine eigene Kopie besiegt, deshalb wächst kein Skill.')) : 'Zum Glück war alles nur ein Traum. Dein Team ist aber noch müde und schläft im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.') + (r.event?.ende?.weg.some(x => x[1].length) ? '<br>Ohne Items aufgewacht: ' + esc(r.event.ende.weg.filter(x => x[1].length).map(([id]) => PM[id]?.name || '').join(', ')) : '') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
-    if (traum && rr.lohn?.length && !KI.an) setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && !SkilltreeUI.an) clSkt(null, rr.lohn, true); }, 1600); // Der Baum zeigt, wo es wächst
     halleMerken(s); save(); return clRender();
   }
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
@@ -3727,6 +3734,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clTraumWeg') { CL.traumWeg(r); save(); return clRender(); }
+  if (b.id === 'clTraumWach') { const e = CL.traumWach(r); save(); clRender(); if (e?.lohn.length && !KI.an) clSkt(null, e.lohn, true); return; } // Der Baum zeigt, wo es wächst
   if (b.id === 'clTraumLos') { if (CL.traumLos(r)) { save(); return clStartFight(); } return; }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }

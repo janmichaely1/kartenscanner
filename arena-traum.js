@@ -57,7 +57,10 @@
   K.LI[ID] = [[MX, MY, 60, '#8a7cff', 0.12], [MX, 128, 80, '#a070ff', 0.1]];
   K.AMB[ID] = (g, c, t) => { neu(); const z = up(t), V = C.view;
     mond(c, z); for (let i = 0; i < 3; i++) { const p = fr(z * 0.014 + i / 3); al(c, sin(p * Math.PI) * 0.8, () => put(c, nebel(), V.x - 40 + p * (V.w + 80), 92 + i * 9, 1.2, 1)); }
-    darkrai(c, z);
+    const bA = g.sim.bossAt, u = bA == null ? -1 : g.sim.t - bA; if (u < 0) darkrai(c, z); // sind die Kopien besiegt, verschwindet er augenblicklich
+    else if (u < 3.2) { // und sein Schatten läuft über den Boden zu der Stelle, an der er gleich auftaucht
+      const q = cl(u / 1.3), e = q * q * (3 - 2 * q), aus = cl((3.2 - u) / 0.6); for (let i = 0; i < 9; i++) { const p = e - i * 0.05; if (p > 0 && q < 1) mist(c, MX + sin(p * 9) * 9, 118 + 58 * p, 15 - i, 6 - i * 0.4, '#05020e', 0.75); }
+      const w = cl((u - 0.7) / 0.9) * aus; if (w > 0) { glow(c, MX, 177, 46 * w, '#8a4cf4', 0.5); for (let i = 0; i < 3; i++) mist(c, MX + sin(z * 3 + i * 2) * 3, 177, (34 - i * 5) * w, (13 - i * 2) * w, '#05020e', 0.9); } }
     glow(c, MX, MY, 46, '#7c8cff', 0.16 + 0.1 * sin(z * 1.3)); // die Sichel atmet
     for (const o of g.sim.rocks || []) if (o.hp > 0 && o.kind === 'deadtree') { mist(c, o.x + 6, o.y + 2, 17, 7, '#05020e', 0.5); mist(c, o.x, o.y, 11, 5, '#05020e', 0.55); } };
   K.OBER[ID] = (g, c, t, V) => { K.brkMalen(g, c, t); const z = up(t);
