@@ -9,18 +9,12 @@
   // von einer Strecke wegsteuern
   const weg = (f, vx, vy, q, r, k = 1.5) => { if (q.d > r) return null; const a = k * (1.25 - q.d / r); return [vx * 0.5 + q.nx * q.s * a, vy * 0.5 + q.ny * q.s * a]; };
 
-  // ======== See des Zorns: Steg mit zwei Becken, ringsum Wasser ========
-  const STEG = { hx: 118, hy: 114, r: 34, tuempel: [[54, 194, 28, 25], [162, 230, 28, 25]] };
-  // > 0: so weit draußen im See (Pixel), < 0: auf dem Steg oder über einem Becken
-  const rand = (x, y) => { const a = abs(x - MX) - STEG.hx + STEG.r, b = abs(y - MY) - STEG.hy + STEG.r; return hyp(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - STEG.r; };
-  const becken = (x, y) => { let m = 1e9; for (const [a, b, p, q] of STEG.tuempel) m = Math.min(m, (hyp((x - a) / p, (y - b) / q) - 1) * q); return m; }; // < 0: über einem Becken
-  const imWasser = (x, y) => rand(x, y) > 0 || becken(x, y) < 0;
-  const ufer = (x, y) => { // nächste Stelle auf dem Steg
-    for (const [a, b, p, q] of STEG.tuempel) { const u = (x - a) / p, v = (y - b) / q, l = hyp(u, v); if (l < 1.12) { const w = l > 0.01 ? 1.13 / l : 0; return l > 0.01 ? [a + u * w * p, b + v * w * q] : [a, b + q * 1.13]; } }
-    const d = rand(x, y); if (d <= -3) return [x, y]; const e = 0.5, gx = rand(x + e, y) - rand(x - e, y), gy = rand(x, y + e) - rand(x, y - e), l = hyp(gx, gy) || 1; return [x - gx / l * (d + 4), y - gy / l * (d + 4)];
-  };
-  // Sprünge des roten Garados: von wo nach wo. Immer aus dem Wasser über den Steg ins Wasser
-  const [T1, T2] = STEG.tuempel, SPRUNG = [[T1[0], T1[1], T2[0], T2[1]], [T1[0], T1[1], 70, 78], [T1[0], T1[1], -34, 214]].flatMap(([a, b, c, d]) => [[a, b, c, d], [c, d, a, b], [216 - a, 424 - b, 216 - c, 424 - d], [216 - c, 424 - d, 216 - a, 424 - b]]);
+  // ======== See des Zorns: das Ufer läuft als Ring um das Seebecken ========
+  const SEE = { rx: 78, ry: 68 }, buchtig = a => 1 + 0.07 * Math.cos(2 * a - 0.7) + 0.035 * Math.cos(4 * a + 1.1); // punktgleich um die Mitte, damit beide Seiten gleiche Wege haben
+  const becken = (x, y) => { const u = (x - MX) / SEE.rx, v = (y - MY) / SEE.ry; return (hyp(u, v) / buchtig(Math.atan2(v, u)) - 1) * SEE.ry; }; // < 0: im See, > 0: so weit weg vom Wasser (Pixel, ungefähr)
+  const imWasser = (x, y) => becken(x, y) < 0;
+  const amUfer = (a, d) => { const k = buchtig(a) * (1 + d / SEE.ry); return [MX + Math.cos(a) * SEE.rx * k, MY + Math.sin(a) * SEE.ry * k]; }; // Stelle am Ufer: Winkel, Abstand zum Wasser
+  const ufer = (x, y) => becken(x, y) >= 4 ? [x, y] : amUfer(Math.atan2((y - MY) / SEE.ry, (x - MX) / SEE.rx), 5);
 
   // ======== Dukatia: Gleis des Magnetzugs ========
   const GLEIS = { y: 212, h: 15, v: 430, lang: 196, x0: -70, x1: 286 };
@@ -36,13 +30,13 @@
         o(136, 108, 9, 'altar', 110, { secret: 'loot', only: ['fire', 'water', 'electric', 'psychic'] })],
       ev: ['lichter', 'balken'], wx: { p: 0.12, k: ['rain', 'dark'] }, tags: 'morscher Holzboden, drei rasende Lichter, Klarglocken',
       feat: ['Drei Lichter jagen durch den Turm. Das gelbe lähmt, das rote verbrennt (je 4 % Schaden). Das blaue heilt 6 % der max. KP und löscht Verbrennungen.', 'Klarglocken links und rechts: Elektro, Feuer oder Wasser ruft das passende Licht. Es trifft dann nur Gegner, das blaue heilt nur das eigene Team.', 'Morsche Dielen: Wer zu lange darauf steht, bricht ein und fällt durch. Die Löcher bleiben bis zum Ende des Kampfes.', 'Brennende Balken stürzen von oben herab: 7 % Schaden und Verbrennung.', 'Glutnester verbrennen. Wasser und Eis löschen sie, Feuer entfacht sie wieder.', 'Verkohlte Pfosten kippen um und treffen alle darunter. In Urnen liegen Beeren.', 'Im Altar liegt ein Schatz (Feuer, Wasser, Elektro oder Psycho öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
-    // See des Zorns: ein breiter Holzsteg im See. Zwei Sender von Team Rocket machen das rote Garados wütend
-    zornsee: { n: 'See des Zorns', em: '🎣', from: 100, fall: false, maze: true, view: KASTEN, feet: { p: [[-24, 84], [240, 84], [240, 340], [-24, 340]] }, levels: [], see: true, ufer, zone: (x, y) => imWasser(x, y) ? { w: true, z: 0 } : { z: 0 },
+    // See des Zorns: gekämpft wird rund um den See. Das rote Garados ist nie zu sehen, nur sein Schatten im Wasser (Wunsch von Jan). Zwei Sender von Team Rocket machen es wütend
+    zornsee: { n: 'See des Zorns', em: '🎣', from: 100, fall: false, maze: true, view: KASTEN, feet: { p: [[14, 88], [202, 88], [238, 124], [238, 300], [202, 336], [14, 336], [-22, 300], [-22, 124]] }, levels: [], see: true, ufer, zone: (x, y) => imWasser(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[24, 122], [54, 112], [90, 128], [126, 128], [162, 112], [192, 122]], [[24, 302], [54, 312], [90, 296], [126, 296], [162, 312], [192, 302]]],
-      obst: [...paar(108, 108, 6, 'sender', 90, { fix: true }), ...paar(210, 172, 8, 'kahn', 130, { fix: true }), ...paar(30, 112, 5, 'steglampe', 70, { boom: 'fire', small: true }), ...paar(146, 106, 6, 'seefass', 60, { loot: 'heal' }), ...paar(4, 160, 6, 'seefass', 60, { loot: 'mix', v: 1 }),
-        o(190, 116, 9, 'seetruhe', 110, { secret: 'loot', only: ['water', 'fighting', 'metal', 'dragon'] })],
-      ev: ['zorn', 'woge'], wx: { p: 0.3, k: ['rain', 'fog', 'storm'] }, tags: 'Holzsteg mit zwei Becken, das rote Garados, hohe Wellen',
-      feat: ['Der Kampfplatz ist ein breiter Holzsteg mit zwei offenen Becken, ringsum liegt der See.', 'Wer ins Wasser gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Das rote Garados springt aus dem See über den Steg. Ein Schatten im Wasser zeigt vorher, wo. Wen es trifft, der erleidet 8 % Schaden und wird weggeschleudert.', 'Zwei Sender von Team Rocket machen es wütend. Elektro am Sender lockt es sofort an.', 'Sind beide Sender zerstört, wird der See ruhig: Garados kommt nicht wieder, und zwei Beeren treiben an.', 'Hohe Wellen rollen über den Steg und schieben alle ein Stück mit, nicht Wasser-Pokémon.', 'Lampen gehen in Flammen auf. Umgedrehte Kähne bieten Deckung, in Fässern liegen Beeren.', 'In der Truhe liegt ein Schatz (Wasser, Kampf, Metall oder Drache öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      obst: [...paar(108, 100, 6, 'sender', 90, { fix: true }), ...paar(224, 176, 8, 'kahn', 130, { fix: true }), ...paar(22, 104, 5, 'steglampe', 70, { boom: 'fire', small: true }), ...paar(152, 98, 6, 'seefass', 60, { loot: 'heal' }), ...paar(-10, 168, 6, 'seefass', 60, { loot: 'mix', v: 1 }),
+        o(200, 114, 9, 'seetruhe', 110, { secret: 'loot', only: ['water', 'fighting', 'metal', 'dragon'] })],
+      ev: ['zorn', 'woge'], wx: { p: 0.3, k: ['rain', 'fog', 'storm'] }, tags: 'Ufer rund um den See, Schatten im Wasser, Flutwellen',
+      feat: ['Gekämpft wird auf dem Ufer rund um den See.', 'Wer ins Wasser gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Im See lauert das rote Garados. Man sieht nur seinen Schatten. Schwimmt er ans Ufer, schlägt dort eine Welle ein: 8 % Schaden, und alle in der Nähe werden weggeschleudert.', 'Zwei Sender von Team Rocket machen es wütend. Elektro am Sender lockt es sofort an.', 'Sind beide Sender zerstört, wird der See ruhig: Der Schatten kommt nicht wieder, und zwei Beeren treiben ans Ufer.', 'Der See tritt über das Ufer: Die Welle schiebt alle nach außen, nicht Wasser-Pokémon, und löscht Feuer.', 'Lampen gehen in Flammen auf. Umgedrehte Kähne bieten Deckung, in Fässern liegen Beeren.', 'In der Truhe liegt ein Schatz (Wasser, Kampf, Metall oder Drache öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Dukatia City: nächtlicher Platz, mitten hindurch fährt der Magnetzug
     dukatia: { n: 'Dukatia City', em: '🌃', from: 100, fall: false, view: KASTEN, feet: { p: [[4, 94], [212, 94], [232, 114], [232, 310], [212, 330], [4, 330], [-16, 310], [-16, 114]] }, zug: true,
       obst: [...paar(16, 114, 7, 'automat', 80), ...paar(224, 156, 5, 'neonsaeule', 60, { boom: 'electric', small: true }), ...paar(-8, 160, 5, 'neonsaeule', 60, { boom: 'electric', small: true, v: 1 }), ...paar(56, 156, 7, 'telefonzelle', 120, { topple: true }),
@@ -89,43 +83,39 @@
     }
   }
 
-  // ---- See des Zorns ---- Garados: Vorwarnung, Dauer des Sprungs, halbe Breite, Schaden · Aufprall im Wasser: Umkreis · Woge: Vorwarnung, Tempo, Schub
-  const GA_WARN = 1.8, GA_RUN = 1.15, GA_B = 16, GA_HIT = 0.08, GA_CD = 10, PL_R = 36, WO_WARN = 1.3, WO_V = 150, WO_SCHUB = 24, WO_X = 60;
-  const wogeX = (w, t) => { const q = (t - w.t0 - WO_WARN) * WO_V; return w.dir > 0 ? -WO_X + q : 216 + WO_X - q; };
+  // ---- See des Zorns ---- Schatten: Vorwarnung, Dauer des Einschlags, Umkreis, Schaden, Pause der Sender · Woge: Vorwarnung, Tempo, Schub, Reichweite
+  const GA_WARN = 1.9, GA_RUN = 0.7, GA_B = 32, GA_HIT = 0.08, GA_CD = 10, WO_WARN = 1.3, WO_V = 85, WO_SCHUB = 24, WO_X = 95;
+  const wogeR = (w, t) => (t - w.t0 - WO_WARN) * WO_V; // so weit ist die Welle schon über das Ufer gelaufen
   class Zornsee {
     constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.sprung = null; this.woge = null; this.ruhe = 0; this.ruf = -99; }
     get sender() { return this.S.rocks.filter(o => o.kind === 'sender' && o.hp > 0).length; }
-    springe(x, y, dt = 0) { // der Sprung, der am nächsten an (x, y) vorbeiführt
-      if (this.sprung || this.ruhe) return false; const L = SPRUNG.map(p => [strecke(x, y, ...p).d + this.S.rnd() * 8, p]).sort((a, b) => a[0] - b[0]), [x0, y0, x1, y1] = L[0][1];
-      this.sprung = { x0, y0, x1, y1, t0: this.S.t + dt, hit: new Set(), auf: false, ab: false }; return true;
+    springe(x, y, dt = 0) { // der Schatten schwimmt zu der Uferstelle, die (x, y) am nächsten liegt
+      if (this.sprung || this.ruhe) return false; const a = Math.atan2((y - MY) / SEE.ry, (x - MX) / SEE.rx) + (this.S.rnd() - 0.5) * 0.3, [x1, y1] = amUfer(a, 10), [x0, y0] = amUfer(a + 2.5, -40);
+      this.sprung = { a, x0, y0, x1, y1, t0: this.S.t + dt, da: false }; return true;
     }
     touch(k, x, y, r, a) { const t = this.S.t; if (k !== 'electric' || t < this.ruf + GA_CD) return; const s = this.S.rocks.find(o => o.kind === 'sender' && o.hp > 0 && ell(o.x, o.y, x, y) <= r + o.r + 3); if (!s) return; const z = a && this.S.foesOf(a)[0]; if (this.springe(z ? z.x : 108, z ? z.y : 212, 0.2)) { this.ruf = t; this.E.ev('funkruf', { x: s.x, y: s.y }); } }
     broken(o) {
-      const E = this.E; if (o.kind !== 'sender' || this.sender || this.ruhe) return; this.ruhe = this.S.t; if (this.sprung && !this.sprung.auf) this.sprung = null;
-      E.ev('event', { k: 'ruhe', n: 'DER SEE WIRD RUHIG' }); for (const [x, y] of [[96, 180], [120, 244]]) E.drop('mix', x, y);
+      const E = this.E; if (o.kind !== 'sender' || this.sender || this.ruhe) return; this.ruhe = this.S.t; if (this.sprung && !this.sprung.da) this.sprung = null;
+      E.ev('event', { k: 'ruhe', n: 'DER SEE WIRD RUHIG' }); for (const a of [-1.2, 1.94]) E.drop('mix', ...amUfer(a, 8));
     }
     event(k, spot) {
       const t = this.S.t; if (k === 'zorn' && !this.ruhe) { const [x, y] = spot(); this.springe(x, y, 0.2); return true; }
-      if (k === 'woge' || k === 'zorn') { this.woge = { t0: t, dir: this.S.rnd() < 0.5 ? -1 : 1, hit: new Set() }; return true; }
+      if (k === 'woge' || k === 'zorn') { this.woge = { t0: t, hit: new Set() }; return true; }
       return false;
-    }
-    platsch(x, y, stark) { // Wasser spritzt über den Steg
-      const E = this.E, S = this.S; E.ev('platsch', { x, y, stark }); for (const f of E.near(x, y, PL_R)) { f.st.burn = null; if (stark && f.alive) E.push(f, x, y, 14); }
-      for (const o of S.rocks) if (o.burn && ell(o.x, o.y, x, y) < PL_R + 8) o.burn = 0;
     }
     step(t, dt, al) {
       const E = this.E, S = this.S, p = this.sprung, w = this.woge;
-      if (p) { const u = (t - p.t0 - GA_WARN) / GA_RUN; if (u >= 0 && !p.auf) { p.auf = true; this.platsch(p.x0, p.y0, false); } if (u >= 1 && !p.ab) { p.ab = true; this.platsch(p.x1, p.y1, true); } if (u > 1.7) this.sprung = null;
-        if (u >= 0 && u < 1.05) for (const f of al) { if (!f.alive || p.hit.has(f) || f.sh || f.flyUntil > t) continue; const s = strecke(f.x, f.y, p.x0, p.y0, p.x1, p.y1); if (s.d > GA_B || abs(s.u - u) > 0.2) continue; p.hit.add(f); E.ev('garahit', { x: f.x, y: f.y }); E.hurt(f, GA_HIT, 'stomp'); if (f.alive) S.knock(f, s.nx * s.s, s.ny * s.s, 30, null); } }
-      if (w) { const x = wogeX(w, t); if (w.dir > 0 ? x > 216 + WO_X : x < -WO_X) this.woge = null; else if (t > w.t0 + WO_WARN) {
-          for (const f of al) if (f.alive && !w.hit.has(f) && (x - f.x) * w.dir > 0) { w.hit.add(f); if (f.flyUntil > t || f.floatUntil > t || f.sh || f.hop) continue; f.st.burn = null; if (f.ck === 'water' || f.ck2 === 'water') continue; E.ev('gischt', { x: f.x, y: f.y }); S.knock(f, w.dir, 0, WO_SCHUB, null); }
-          for (const o of S.rocks) if (o.burn && abs(o.x - x) < 8) o.burn = 0; } }
+      if (p) { const u = (t - p.t0 - GA_WARN) / GA_RUN; if (u >= 0 && !p.da) { p.da = true; E.ev('platsch', { x: p.x1, y: p.y1 });
+          for (const f of E.near(p.x1, p.y1, GA_B)) { if (!f.alive || f.sh || f.flyUntil > t) continue; f.st.burn = null; E.ev('garahit', { x: f.x, y: f.y }); E.hurt(f, GA_HIT, 'stomp'); if (f.alive) { const [a, b] = amUfer(p.a, -30); S.knock(f, f.x - a, f.y - b, 32, null); } }
+          for (const o of S.rocks) if (o.burn && ell(o.x, o.y, p.x1, p.y1) < GA_B + 8) o.burn = 0; } if (u > 1) this.sprung = null; }
+      if (w) { const d = wogeR(w, t); if (d > WO_X) this.woge = null; else if (d > 0) {
+          for (const f of al) { const b = f.alive ? becken(f.x, f.y) : 0; if (!f.alive || w.hit.has(f) || b > d || b < 0) continue; w.hit.add(f); if (f.flyUntil > t || f.floatUntil > t || f.sh || f.hop) continue; f.st.burn = null; if (f.ck === 'water' || f.ck2 === 'water') continue; E.ev('gischt', { x: f.x, y: f.y }); S.knock(f, f.x - MX, f.y - MY, WO_SCHUB, null); }
+          for (const o of S.rocks) if (o.burn && abs(becken(o.x, o.y) - d) < 8) o.burn = 0; } }
     }
     speed() { return 1; }
-    steer(f, vx, vy, out) {
-      const p = this.sprung, t = this.S.t; if (p && t > p.t0 + 1 && !p.hit.has(f) && t < p.t0 + GA_WARN + GA_RUN * 0.8) { const q = weg(f, vx, vy, strecke(f.x, f.y, p.x0, p.y0, p.x1, p.y1), GA_B + 9, 1.4); if (q) { vx = q[0]; vy = q[1]; } }
-      const e = 7, d0 = rand(f.x, f.y), b0 = becken(f.x, f.y); // Abstand zur Kante
-      if (d0 > -e) { const gx = rand(f.x + 1, f.y) - rand(f.x - 1, f.y), gy = rand(f.x, f.y + 1) - rand(f.x, f.y - 1); vx -= gx * 0.35; vy -= gy * 0.35; } else if (b0 < e) { const gx = becken(f.x + 1, f.y) - becken(f.x - 1, f.y), gy = becken(f.x, f.y + 1) - becken(f.x, f.y - 1); vx += gx * 0.35; vy += gy * 0.35; }
+    steer(f, vx, vy) {
+      const p = this.sprung, t = this.S.t; if (p && !p.da && t > p.t0 + 1.1) { const dx = f.x - p.x1, dy = (f.y - p.y1) / 0.75, l = hyp(dx, dy) || 1; if (l < GA_B + 8) { const k = 1.5 * (1.25 - l / (GA_B + 8)); vx = vx * 0.5 + dx / l * k; vy = vy * 0.5 + dy / l * k; } }
+      const e = 8, b0 = becken(f.x, f.y); if (b0 < e) { const gx = becken(f.x + 1, f.y) - becken(f.x - 1, f.y), gy = becken(f.x, f.y + 1) - becken(f.x, f.y - 1); vx += gx * 0.35; vy += gy * 0.35; } // Abstand zum Wasser
       return [vx, vy];
     }
   }
@@ -165,8 +155,8 @@
   }
 
   const api = { arenen, KLASSEN: { turmruine: Turmruine, zornsee: Zornsee, dukatia: Dukatia }, ids: ['turmruine', 'zornsee', 'dukatia'],
-    TITEL: { lichter: 'DREI LICHTER!', balken: 'BRENNENDE BALKEN!', zorn: 'DAS ROTE GARADOS!', woge: 'HOHE WELLE!', funk: 'MUSIK AUS DEM RADIOTURM', pakete: 'PAKETE VOM KAUFHAUS!', blackout: 'STROMAUSFALL!' },
+    TITEL: { lichter: 'DREI LICHTER!', balken: 'BRENNENDE BALKEN!', zorn: 'EIN SCHATTEN IM SEE!', woge: 'DER SEE TRITT ÜBER!', funk: 'MUSIK AUS DEM RADIOTURM', pakete: 'PAKETE VOM KAUFHAUS!', blackout: 'STROMAUSFALL!' },
     FARBEN: { lichter: '#ffe07a', balken: '#ff8a3a', zorn: '#ff5a5a', woge: '#7ae0e8', ruhe: '#9af0e0', funk: '#ff9ad8', pakete: '#ffcf48', blackout: '#8a8ae0' },
-    STEG, rand, becken, imWasser, ufer, SPRUNG, GLEIS, FUNK, FUNK_T, strecke, wogeX, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, WO_WARN, ZUG_WARN, GLOCKE_CD };
+    SEE, becken, imWasser, amUfer, ufer, GLEIS, FUNK, FUNK_T, strecke, wogeR, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, WO_WARN, WO_X, ZUG_WARN, GLOCKE_CD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Johto = api;
 })(typeof self !== 'undefined' ? self : this);
