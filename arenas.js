@@ -258,8 +258,8 @@
       obst: [o(130, 162, 8, 'wstein', 170, { fix: true, v: 0 }), o(130, 262, 8, 'wstein', 170, { fix: true, v: 0 }), o(178, 172, 8, 'wstein', 150, { fix: true, v: 1 }), o(178, 252, 8, 'wstein', 150, { fix: true, v: 1 }),
         o(206, 190, 7, 'wbusch', 60, { loot: 'heal', v: 0 }), o(206, 234, 7, 'wbusch', 60, { loot: 'heal', v: 0 }), o(152, 122, 7, 'wbusch', 60, { loot: 'mix', v: 1 }), o(152, 302, 7, 'wbusch', 60, { loot: 'mix', v: 1 }), o(182, 140, 7, 'wheu', 70), o(182, 284, 7, 'wheu', 70),
         o(118, 114, 9, 'honigbaum', 110, { fix: false, secret: 'loot', only: ['grass', 'fire', 'fighting', 'normal'] })],
-      ev: ['windkraft', 'petals', 'wind'], wx: { p: 0.15, k: ['rain', 'sun', 'fog'] }, tags: 'großes Windrad mit Blitzen, kleiner Fluss, Holzbrücke',
-      feat: ['Volle Windkraft: Das Windrad dreht voll auf und schleudert vier Blitze auf den Boden. Wer getroffen wird, ist kurz gelähmt.', 'Neben dem Windrad steht ein Stromkasten hinter dem Zaun. Eine Elektro- oder Metall-Attacke in seiner Nähe wirft das Windrad an. Dann treffen seine Blitze nur die Gegner.', 'Der Fluss bremst, treibt alle langsam flussabwärts und löscht Verbrennungen. Wasser-Pokémon bremst er nicht. Über die Holzbrücke kommt man trocken hinüber.', 'Elektro setzt den Fluss unter Strom, Eis friert ihn 9 Sekunden lang zu.', 'Auf den Feldwegen laufen alle 15 % schneller.', 'Blumenwiesen verstecken wie hohes Gras und brennen. Beim Blütensturm gehen Geschosse öfter daneben.', 'In den Büschen stecken Beeren. Im Honigbaum liegt ein Schatz (Pflanze, Feuer, Kampf oder Farblos öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      ev: ['windkraft', 'petals', 'wind'], wx: { p: 0.15, k: ['rain', 'sun', 'fog'] }, tags: 'großes Windrad mit Rückenwind, kleiner Fluss, Holzbrücke',
+      feat: ['Rückenwind: Ab und zu dreht das Windrad voll auf. Alle Pokémon bekommen einen Temposchub und −0,6 s Abklingzeit. Schaden macht der Wind nicht.', 'Neben dem Windrad steht ein Stromkasten hinter dem Zaun. Eine Elektro- oder Metall-Attacke in seiner Nähe wirft das Windrad an. Dann bekommt nur das eigene Team den Rückenwind.', 'Der Fluss bremst, treibt alle langsam flussabwärts und löscht Verbrennungen. Wasser-Pokémon bremst er nicht. Über die Holzbrücke kommt man trocken hinüber.', 'Elektro setzt den Fluss unter Strom, Eis friert ihn 9 Sekunden lang zu.', 'Auf den Feldwegen laufen alle 15 % schneller.', 'Blumenwiesen verstecken wie hohes Gras und brennen. Beim Blütensturm gehen Geschosse öfter daneben.', 'In den Büschen stecken Beeren. Im Honigbaum liegt ein Schatz (Pflanze, Feuer, Kampf oder Farblos öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -360,7 +360,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', windkraft: 'VOLLE WINDKRAFT!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', windkraft: 'RÜCKENWIND!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -1196,7 +1196,7 @@
     steer() { return null; }
   }
   // ---- Windkraftwerk (Sinnoh). Alle Werte von Claude gesetzt. kraft = Windrad dreht voll auf, a = wer es angeworfen hat ----
-  const WK_T = 6, WK_CD = 14, WK_R = 15, WK_DPS = 0.06, FL_ZUG = 9, FL_EIS = 9, FL_STROM = 2, WEG_B = 11, WEG_V = 1.15;
+  const WK_T = 3.4, WK_AN = 1.2, WK_CD = 14, WK_WEG = 0.6, /* wie die Attacke Rückenwind */ FL_ZUG = 9, FL_EIS = 9, FL_STROM = 2, WEG_B = 11, WEG_V = 1.15;
   const KASTEN = { x: 53, y: 88, r: 56 }; // Stromkasten hinter dem Zaun neben dem Windrad. r = wie nah eine Attacke einschlagen muss
   class Windrad {
     constructor(E) { this.E = E; this.S = E.sim; this.kraft = null; this.ruhe = 0; this.eis = 0; this.ch = 0; this.chA = null; this.zap = 0; }
@@ -1212,9 +1212,9 @@
     broken() { }
     start(a) {
       const E = this.E, S = this.S, t = S.t; this.kraft = { t0: t, until: t + WK_T, a: a || null }; this.ruhe = t + WK_CD;
-      for (let i = 0; i < (a ? 3 : 4); i++) E.later(t + 1.3 + i * 0.9, () => {
-        let p; if (a) { const L = S.foesOf(a).filter(f => f.alive && !f.sh); if (!L.length) return; const f = L[Math.floor(S.rnd() * L.length)]; p = [f.x, f.y]; } else { const L = S.alive().filter(f => !f.sh), f = L[Math.floor(S.rnd() * L.length)]; p = f && S.rnd() < 0.5 ? S.clampXY(f.x + (S.rnd() - 0.5) * 24, f.y + (S.rnd() - 0.5) * 18, 0.98) : S.randomSpot(10); }
-        const [x, y] = p; E.warn(x, y, WK_R, 1.1, 'wblitz', L => { for (const f of L) { if (a && !E.foe(a, f)) continue; E.hurt(f, WK_DPS, 'shock', a); if (f.alive) S.paralyze(f, 1.2); } if (imFluss(x, y)) this.touch('electric', x, y, 4, a); }); });
+      E.later(t + WK_AN, () => { // Jan (31.12.2026): „die allen den Bonus gibt, aber keinen Schaden macht“. Alle im selben Moment, sonst hätte die obere Seite einen Vorsprung
+        for (const f of S.alive()) { if (a && f !== a && E.foe(a, f)) continue; S.skShove(f); if (f.next < Infinity) f.next -= WK_WEG; if (f.moves.length > 1) for (const m of f.moves) if (m.next < Infinity) m.next -= WK_WEG; S.events.push({ e: 'neuSchub', f, x: f.x, y: f.y, t: S.t }); }
+        E.ev('rueckenwind', { x: KASTEN.x, y: KASTEN.y }); });
       E.later(t + WK_T, () => { this.kraft = null; });
     }
     event(k) { if (k !== 'windkraft') return false; this.start(null); return true; }
