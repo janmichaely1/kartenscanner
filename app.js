@@ -1716,19 +1716,19 @@ const clPoolIdCache = new WeakMap();
 let clPoolC = null; // Karten des Pools: gilt nur innerhalb eines Schritts, dort wird clPoolMap oft hintereinander gebraucht (große Sets: spürbar)
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
-  const c = s.cardlocke, I = l => (l || []).map(m => m.id), k = c ? JSON.stringify([I(c.team), I(c.bank), I(CL.careMembers(c)), c.trainer, c.rival?.tr, c.event?.type === 'rival' && c.event.tr, I(CL.champCards(c)), I(CL.begKarten(c)), Object.keys(c.gast || {}), Object.keys(c.geist?.cards || {})]) : '', ids = clPoolIdCache.get(s), Q = clPoolC;
+  const c = s.cardlocke, I = l => (l || []).map(m => m.id), k = c ? JSON.stringify([I(c.team), I(c.bank), I(CL.careMembers(c)), I(CL.gefallene(c)), c.trainer, c.rival?.tr, c.event?.type === 'rival' && c.event.tr, I(CL.champCards(c)), I(CL.begKarten(c)), Object.keys(c.gast || {}), Object.keys(c.geist?.cards || {})]) : '', ids = clPoolIdCache.get(s), Q = clPoolC;
   if (Q && Q.s === s && Q.c === c && Q.ids === ids && Q.P === clPool[s.lang] && Q.k === k) return Q.out;
   if (!Q) queueMicrotask(() => { clPoolC = null; });
   const out = clPoolNeu(s); clPoolC = { s, c, ids, P: clPool[s.lang], k, out }; return out;
 }
 function clPoolNeu(s) {
   const P = clPool[s.lang] || {}, out = {};
-  const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {})].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar
+  const team = new Set([...(s.cardlocke?.team || []), ...(s.cardlocke?.bank || []), ...CL.careMembers(s.cardlocke || {}), ...CL.gefallene(s.cardlocke)].map(m => m.id)); // eigene Karten (Team, Pokéball, Pension) bleiben sichtbar, auch die zuletzt gestorbenen (Speersäule)
   for (const id of clPoolIdCache.get(s) || []) if (P[id] && !P[id].skip && ((P[id].ik === 1 && !Bilder.leer(P[id].img)) || team.has(id))) out[id] = Battle.sarFix({ ...P[id], id }); // Alternate Arts von V/VMAX = Super Art Rare (Gold)
   for (const c of CL.trainerCards(s.cardlocke?.trainer)) if (!out[c.id] || CL.trainerOf(s.cardlocke).fixed) out[c.id] = { ...c, noPool: !out[c.id] }; // Angler: auch das Garados, zu dem sein Karpador wird
   const rv = s.cardlocke?.rival?.tr || (s.cardlocke?.event?.type === 'rival' && s.cardlocke.event.tr); // Rivale Christoph bringt sein Flemmli ★ mit
   for (const c of CL.champCards(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Champion: seine Karten, die nicht in den Sets sind
-  for (const c of [...Object.values(s.cardlocke?.gast || {}), ...Object.values(s.cardlocke?.geist?.cards || {})]) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Geist aus der Ruhmeshalle und was man von ihm mitgenommen hat, auch aus fremden Sets
+  for (const c of [...Object.values(s.cardlocke?.gast || {}), ...Object.values(s.cardlocke?.geist?.cards || {}), ...(s.cardlocke?.gefallen || []).map(x => x.c).filter(Boolean)]) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Geist aus der Ruhmeshalle und was man von ihm mitgenommen hat, auch aus fremden Sets
   for (const c of CL.begKarten(s.cardlocke)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // Begegnung: mitgelieferte Karten
   if (rv) for (const c of CL.trainerCards(rv)) if (!out[c.id]) out[c.id] = { ...c, noPool: true }; // fester Starter des Trainers: eigene Karte, aber nicht im Angebot, wenn sein Set nicht gewählt ist
   return CL.markEvo(out);
@@ -2948,6 +2948,7 @@ const EV_CARDS = {
   rocket: ['sm/sm115/68'], // Jessie & James
   dig: ['sm/sm7/168'], // Expedition ins Unterirdische
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
+  speer: ['xy/xyp/XY77'], // Dialga
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
   legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
@@ -3011,8 +3012,9 @@ function clEvTeam(s, attr, filter, moves) { // Team und Pokéball als ganze Kart
 }
 function clEvBg() { // Hintergrund zur gerade sichtbaren Szene
   const x = $('clPop').hidden ? null : $('clPop').querySelector('.evx'), b = $('evBg'); b.hidden = !x; $('clx').classList.toggle('evOn', !!x);
-  if (!x) return EvFx.hide();
+  if (!x) { Speer.szene($('spCv'), null); return EvFx.hide(); }
   b.dataset.ev = x.dataset.ev; b.style.setProperty('--ec', x.dataset.col); const [h1, h2, h3] = (x.dataset.halves || '').split(','); b.dataset.n = x.dataset.n || ''; b.style.setProperty('--h1', h1 || ''); b.style.setProperty('--h3', h3 || h2 || ''); b.style.setProperty('--h2', h2 || h1 || '');
+  Speer.szene($('spCv'), x.dataset.ev === 'speer' && x.querySelector('.evHero'), !x.querySelector('.evTeam')); // ohne Auswahl ist es geschafft: Die Säulen stehen wieder
   $('clPop').style.setProperty('--t0', (-performance.now() / 1000).toFixed(2) + 's'); // die Karte wiegt beim Neuzeichnen weiter, statt zu springen
 }
 function clTiFx(x, b) { // Traineritem-Wahl: zwei Hälften mit je eigenem Licht und 3D-Item, die Blitznaht läuft leicht schräg dazwischen
@@ -3156,7 +3158,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], speer: ['Speersäule', 'Ein besiegtes Pokémon kehrt zurück.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3315,6 +3317,26 @@ function clRadStart(s, r) {
 function clRadGriff() { // Rad mit dem Finger anschubsen
   const el = $('clPop').querySelector('.whl.bereit'); if (el && !$('clPop').hidden) Rad.greifen(el, v => { const b = $('clPop').querySelector('[data-dreh]'); if (!b || KI.an) return; clRadV = v; b.click(); });
 }
+// Speersäule (speer.js malt den Tempel): erst ein gestorbenes Pokémon wählen, ist alles voll, dann wer dafür geht. Danach dreht Dialga die Zeit zurück
+const clSpItems = m => [m.berry, m.berry2, m.item].filter(k => k && CL.ITEMS[k]);
+function clSpeerScene(s, r, P, e, next, no) {
+  const S = (hero, h, key, sub, body, fx) => clEvScene('speer', '#5fb4ff', hero, h, key, sub, body, fx), dialga = clEvFig(clEvCard(EV_CARDS.speer[0], 'speer'), '', '', 'foil');
+  if (e.da) {
+    const m = [...r.team, ...(r.bank || [])].find(m => m.id === e.da.id), c = m && P[m.id]; if (!c) return S(dialga, 'Speersäule', 'Die Zeit läuft wieder vorwärts.', '', next);
+    const L = clSpItems(m).map(k => ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n));
+    return S(clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic), '', '', 'foil'), esc(c.name) + ' ist zurück!', '<b>Level ' + m.level + '</b>, ' + (e.da.bank ? 'wartet im Pokéball' : 'wieder im Team'), L.join(', ') + (e.da.weg ? (L.length ? '<br>' : '') + esc(P[e.da.weg]?.name || '') + ' ist dafür gegangen.' : ''), next);
+  }
+  const L = CL.speerWahl(r); if (!L.length) { r.event = CL.rollEvent(r, Math.random); save(); return clEventHtml(s, r, P); } // inzwischen hat man sie alle wieder
+  const w = e.wen && L.find(x => x.m.id === e.wen);
+  if (w) return S(clEvPoke(P[w.m.id] || { name: w.m.id }, w.m, 'Level ' + w.m.level, 'gone'), 'Alles voll', 'Wer geht dafür <b>für immer</b>?', '', clEvTeam(s, 'data-spweg') + '<button id="clSpBack">Andere Wahl</button>');
+  return S(dialga, 'Speersäule', 'Dialga dreht die Zeit zurück. <b>Wer kommt wieder?</b>', 'Level, Items und Attacken sind wie damals.', '<div class="evTeam spWahl" style="--n:3">' + L.map(x => '<button data-spw="' + esc(x.m.id) + '">' + clEvTile(x.m, P[x.m.id] || { name: x.m.id }, false, 'Stufe ' + x.st + (x.g ? ', ' + esc(x.g) : '')) + '</button>').join('') + '</div>' + no('Weitergehen'));
+}
+const SP_MS = 4600;
+function clSpeerIntro(c, m) { // die Karte setzt sich rückwärts aus ihren Scherben zusammen, dann kommt die Farbe zurück
+  const b = clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, false, m.animatic), src = esc(Bilder.gross(c.img || '')), T = Speer.scherben();
+  clElite('i-speer', '<div class="elC"><i class="spG"></i><i class="fuR"></i><i class="fuR z"></i><div class="elF">' + T.map(t => '<img alt="" class="spS" src="' + src + '" style="clip-path:polygon(' + t.p + ');transform-origin:' + t.o + ';--dx:' + t.dx + ';--dy:' + t.dy + ';--dr:' + t.dr + 'deg;--sd:' + t.d + 's">').join('') + '<span class="spK">' + b + '</span><b class="spL"></b><b class="fuG"></b></div></div><i class="elB"></i><div class="elT"><small>Die Zeit läuft rückwärts</small><b class="lang">' + esc(c.name) + '</b><span>kehrt zurück!</span></div>', SP_MS);
+  if (!$('clEl').hidden) Speer.zurueck(SP_MS);
+}
 // Expedition ins Unterirdische (grabung.js): Karte, dann die Felswand, am Ende die Funde
 let clDigBis = 0, clDigT = 0; // bis dahin fliegen Steine oder stürzt die Wand ein
 const clDigIco = f => f.k === 'energy' ? ClArt.energy(f.t) : f.k === 'stone' ? ClArt.stone(f.t) : f.k === 'item' ? ClArt.itemIcon(f.t) : clBoostIcon({ k: 'candy' }), clDigN = f => f.k === 'energy' ? (TYP_W[f.t] || f.t) + '-Energie' : f.k === 'stone' ? CL.STONES[f.t] : f.k === 'item' ? CL.ITEMS[f.t].n : 'Sonderbonbon';
@@ -3461,6 +3483,7 @@ function clEventHtml(s, r, P) {
       esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + '<br>' + ClArt.itemIcon(o.item, 'msgIco') + ' ' + esc(CL.ITEMS[o.item].n), '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'eggUp');
   }
   if (e.type === 'dig') return clDigScene(s, r, e, art, next);
+  if (e.type === 'speer') return clSpeerScene(s, r, P, e, next, no);
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
     if (!e.t) return clEvScene('plant', '#ffd23a', art(), 'Verlassenes Kraftwerk', 'Hier steckt noch <b>eine Energie</b>.', '', '<button class="pri" id="clPlant">Strom einschalten</button>').replace('class="evx"', 'class="evx plx"');
     if (e.t2) { // Überspannung: zwei verschiedene Energien, dazwischen eine Blitznaht (clEvFx)
@@ -3827,6 +3850,11 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     if (d.eiweg != null && !frei) r.event.weg = m?.id; // geht für immer: erst nachfragen
     else if (CL.takeEgg(r, Math.random, i)) clMsg = { cls: 'win', html: '🥚 Das Ei liegt jetzt im Pokéball.' + (n ? '<br>' + n + (frei ? ' kommt ins Team.' : ' geht.') : '') };
   }
+  else if (r.event?.type === 'speer' && (d.spw || d.spweg != null || b.id === 'clSpBack')) {
+    const id = d.spw || r.event.wen, da = b.id === 'clSpBack' ? null : CL.speerHole(r, id, d.spweg != null ? +d.spweg : null);
+    if (b.id === 'clSpBack') delete r.event.wen; else if (!da) r.event.wen = id; // alles voll: erst fragen, wer geht
+    else { const m = [...r.team, ...(r.bank || [])].find(m => m.id === da.id), Q = clPoolMap(s); clLog('⏳ Dialga dreht die Zeit zurück: ' + (Q[da.id]?.name || '') + ' ist wieder da.', 'gain'); if (da.weg) clLog((Q[da.weg]?.name || '') + ' geht dafür.', 'hurt'); clMsg = null; halleMerken(s); save(); clRender(); if (Q[da.id]) clSpeerIntro(Q[da.id], m); return; }
+  }
   else if (b.id === 'clEiBack' && r.event?.ei) delete r.event.weg;
   else if (b.id === 'clEiAuf' && r.event?.type === 'egg') r.event.auf = true;
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
@@ -4060,7 +4088,7 @@ function halleSkillNach(s) {
 const halleTod = (st, g) => 'Gestorben auf Stufe ' + st + (g ? ' (gegen ' + esc(g) + ')' : '');
 const TOT_MAX = 60; // die letzten 60, damit der Eintrag klein bleibt
 function halleTot(s, ids, stage, g) { // g: Gegner (halleGegner)
-  const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return;
+  const r = s.cardlocke; if (r.mode !== 'nuzlocke' || !ids.length) return; CL.fallen(r, ids, stage, g);
   const P = clPoolMap(s), L = [...r.team, ...(r.bank || [])].filter(m => ids.includes(m.id)).map(m => {
     let k = {}; try { k = halleKarte(s, m); } catch (err) { console.warn('Ruhmeshalle', err); }
     const q = r.st?.[m.id]; if (q) { q.st = stage; q.g = g || ''; }

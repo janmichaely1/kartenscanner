@@ -33,6 +33,7 @@
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
   const EVENT_PCT = { shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
+  EVENT_PCT.speer = [0, 0, 0]; // Speersäule mit Dialga: fertig, aber abgeschaltet. Kommt mit den Regionen in Sinnoh und soll sehr selten sein (Jan, 31.12.2026), Vorschlag 0,5. Den Anteil geben dann andere Events ab
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
@@ -982,7 +983,7 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 });
+    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni') || (k === 'speer' && !speerWahl(run).length), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 });
     const a = roll() || 'shop', b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
@@ -1448,6 +1449,23 @@
     const e = run.event; if (!e || !e.ei) return false; const bank = run.bank = run.bank || [];
     if (bank.length >= maxBank(run)) { if (idx == null || !bank[idx]) return false; const m = bank.splice(idx, 1)[0]; if (run.team.length < MAX_TEAM) run.team.push(m); else erben(run, m); }
     legEi(run, rnd); endEvent(run); return true;
+  }
+  // Speersäule (Event für Sinnoh, Jan, 31.12.2026): Dialga dreht die Zeit zurück, eins der letzten 3 gestorbenen Pokémon kommt wieder ins Team, mit Level, Items und Attacken von damals.
+  // Gestorben wird nur im Nuzlocke-Modus: Sonst, oder solange noch keins fehlt, kommt das Event nicht. run.gefallen = [{ m, st: Stufe, g: Gegner, c: Kartenwerte, falls die Karte in keinem Set steht }], das neueste zuerst
+  const SPEER_N = 3;
+  function fallen(run, ids, st, g) { // vor der Auswertung des Kampfs aufrufen, solange sie noch im Team stehen
+    if (run.mode !== 'nuzlocke') return; const L = [...run.team, ...(run.bank || [])].filter(m => ids.includes(m.id)).map(m => ({ m: JSON.parse(JSON.stringify(m)), st, g: g || '', ...((run.gast || {})[m.id] ? { c: run.gast[m.id] } : {}) }));
+    if (L.length) run.gefallen = [...L.reverse(), ...(run.gefallen || [])].slice(0, SPEER_N);
+  }
+  const gefallene = run => (run && run.gefallen || []).map(x => x.m);
+  function speerWahl(run) { const own = teamIds(run); return run.mode === 'nuzlocke' ? (run.gefallen || []).filter((x, i, L) => !own.has(x.m.id) && L.findIndex(y => y.m.id === x.m.id) === i) : []; } // was man inzwischen wieder hat, zählt nicht
+  const speerVoll = run => run.team.length >= MAX_TEAM && (run.bank || []).length >= maxBank(run);
+  function speerHole(run, id, idx) { // idx: Ist alles voll, geht dieses Pokémon dafür für immer (nach seinen Items fragt das Spiel gleich danach)
+    const e = run.event, x = e && e.type === 'speer' && !e.da && speerWahl(run).find(x => x.m.id === id), voll = speerVoll(run), alt = voll && idx != null ? at(run, idx) : null; if (!x || (voll && !alt)) return null;
+    let bank = false; if (alt) { erben(run, alt); setAt(run, idx, x.m); bank = idx < 0; } else if (run.team.length < MAX_TEAM) run.team.push(x.m); else { (run.bank = run.bank || []).push(x.m); bank = true; }
+    run.gefallen = run.gefallen.filter(y => y.m.id !== id); if (x.c) run.gast = { ...(run.gast || {}), [id]: x.c };
+    { const T = run.tote || [], i = T.map(k => k.id).lastIndexOf(id); if (i >= 0) { T.splice(i, 1); run.toteN = Math.max(0, (run.toteN || 1) - 1); } if (run.stark) run.stark = run.stark.filter(k => k.id !== id); const q = run.st && run.st[id]; if (q) { delete q.st; delete q.g; } } // Ruhmeshalle: gilt nicht mehr als gestorben
+    delete e.wen; e.da = { id, bank, ...(alt ? { weg: alt.id } : {}) }; return e.da;
   }
   function legEi(run, rnd) { (run.eier = run.eier || []).push((run.wins || 0) + EI_MIN + Math.floor(rnd() * (EI_MAX - EI_MIN + 1))); }
   // Ei von Glücksrad oder Glücksautomat: kommt gleich in den Pokéball. Ist er voll, wartet es (run.eiDa) und popFind fragt nach dem Event, wer Platz macht
@@ -1969,7 +1987,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, SPEER_N, fallen, gefallene, speerWahl, speerVoll, speerHole, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
