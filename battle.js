@@ -630,7 +630,6 @@
     if (d.sleep) out.push('Jeder Gegner darin schläft einmal ' + num(d.sleep) + ' s ein' + (d.sleepNot === 'dark' ? ' (Finsternis-Pokémon nicht)' : ''));
     if (d.sleepAim) out.push('Ziel schläft ' + num(d.sleepAim) + ' s ein');
     if (d.asleep) out.push((d.asleep === 2 ? 'Doppelter' : num(d.asleep) + '-facher') + ' Schaden gegen Schlafende');
-    if (d.trPush) out.push('Trainer: doppelter Rückstoß');
     if (d.trAqua) out.push(d.trAquaCd === d.trAqua ? 'Trainer: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1) : 'Trainer: Größe, Reichweite und Schaden +' + pct(d.trAqua - 1) + ', Abklingzeit +' + pct(d.trAquaCd - 1));
     if (d.sog) out.push('Zieht Gegner erst ' + num(d.sog.t) + ' s lang in die Mitte, dann Explosion');
     if (d.pull > 0) out.push('Zieht Gegner in die Mitte');
@@ -907,7 +906,7 @@
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
-  // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
+  // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken schleudern weg)
   const hasKnock = d => d.knock > 0 || !!(d.final && d.final.knock > 0);
   // Arceus (alle Varianten, auch im Tag Team): zweite Attacke ist immer Urteilskraft
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
@@ -961,7 +960,7 @@
     if (c.item === 'wide') d = widened(d); else if (c.item === 'glass') d = focused(d);
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
-    if (c.knockUp && hasKnock(d)) d = { ...d, trPush: c.knockUp.push }; // nur für den Text, die Wirkung steckt in knock
+    if (c.flingKb && hasKnock(d)) d = { ...d, trFling: c.flingKb }; // Arenaleiter Mastrich (gewürfelt wird in hitUnit)
     if (c.bubbleN && d.bubble) d = { ...d, bubbleN: c.bubbleN }; // Rocko: Projektilschild hält mehr Angriffe aus
     if (c.trapUp && d.arch === 'trap') d = { ...d, dur: d.dur * c.trapUp.dur, stunFor: d.stunFor && c.trapUp.stun }; // Koga
     return d;
@@ -2095,7 +2094,7 @@
       this.knock(b, ux, uy, Math.max(30, d.knock || 0) * FLING.push, a);
       if (b.kb && b.kb !== alt) { b.kb.hold = this.t; b.kb.fling = Math.max(1, Math.round(a.dmg * FLING.dmg)); this.events.push({ e: 'fling', f: b, x: b.x, y: b.y, t: this.t }); }
     }
-    knock(b, ux, uy, k, src) { if (!k || this.spared(b) || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH * (src && src.knockUp ? src.knockUp.push : 1) : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
+    knock(b, ux, uy, k, src) { if (src && src.flingKb && this.flung(b)) return; if (!k || this.spared(b) || !b.alive || b.sh || b.flyUntil > this.t || b.floatUntil > this.t || unmoved(b) || this.magOn(b)) return; k *= (this.arena.kb || 1) * (this.env ? this.env.kb(b) : 1) * (k > 0 ? KB_PUSH : 1); b.kb = { vx: ux * k / 0.28, vy: uy * k / 0.28, until: this.t + 0.28, src }; }
     // Volltreffer: Abklingzeit der Attacke sinkt um 1 s (Klingenwirbel: die Pause nach der letzten Klinge)
     // Aufträge: wie oft Gegner (Team e) in einen Zustand geraten sind. fxN = { brand: 3, … }, Schlüssel wie in effekte.js. Ändert am Kampf nichts
     zaehlFx() {
@@ -2344,6 +2343,7 @@
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (a.floatDuo && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fld', b) && this.alive().some(f => f.team === a.team && f.duoN && f.duoN !== a.duoN)) { this.float(b, a.floatDuo); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Ben & Svenja: Lunastein und Sonnfel, solange beide stehen
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
+      if (a.flingKb && hasKnock(def) && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flk', b) && rnd() < a.flingKb) this.flingAway(b, a, def); // Mastrich
       if (def.abschlag && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'abs', b)) this.flingAway(b, a, def); // Kahili
       if (!o.self && def.paraFix && def.arch === 'melee' && b.alive) this.paralyze(b, def.paraFix); // Bisse, Krabbhammer (Flächen: area)
       if (a.chainP && !o.self && !o.pop && a !== b && !def.bonusChain && a.alive && a.chainCast !== a.castN && rnd() < a.chainP) { // Volkner: höchstens ein Kettenblitz pro Attacke

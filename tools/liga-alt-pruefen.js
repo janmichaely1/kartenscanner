@@ -23,4 +23,7 @@ const spiel = (a, b, seed, f) => { const s = new B.Sim([mk('a', 'p', a), mk('b',
     assert.equal(boom, x.koBomb ? 1 : 0); assert.equal(b.hp < v[1], !!x.koBomb); assert.equal(!!b.st.burn && b.st.burn.until > s.t, !!x.koBomb); assert.equal(a2.hp, v[0]); assert.equal(c.hp, v[2]); } }
 // Kate (v793): Wasser-Attacken wie bei Marinus, aber Abklingzeit nur +10 %
 { const f = t => B.makeFighter(mk('a', 'p', { type: 'Water', ...(t ? CL.trainerMods({ trainer: t }, {}, 0) : {}) })), [n, m, k] = [null, 'marinus', CL.GYMS.Water.tr].map(f); assert(Math.abs(m.cd / n.cd - 1.3) < 0.02 && Math.abs(k.cd / n.cd - 1.1) < 0.02, [n.cd, m.cd, k.cd].join(' ')); assert.equal(k.def.mult, m.def.mult); assert.equal(k.def.range, m.def.range); }
+// Mastrich (v793): Attacken mit Rückstoß schleudern zu 50 % weg, andere nie. Der normale Rückstoß danach überschreibt es nicht
+{ const M = CL.trainerMods({ trainer: CL.GYMS.Fighting.tr }, {}, 0); assert.deepEqual(M, { flingKb: 0.5 });
+  for (const [x, knock, w, soll] of [[M, 15, 0.49, 1], [M, 15, 0.51, 0], [M, 0, 0.49, 0], [{}, 15, 0.49, 0]]) { const s = new B.Sim([mk('a', 'e', x), mk('b', 'p', {})], () => w, { teams: true }), [a, b] = ['a', 'b'].map(i => s.alive().find(f => f.id === i)), d = { k: 'fighting', tier: 1, arch: 'melee', knock }; a.x = 90; b.x = 110; a.y = b.y = 150; a.castN = 1; s.events.length = 0; s.hitUnit(a, b, 5, d, {}); const v = b.kb && b.kb.vx; s.knock(b, 1, 0, knock, a); assert.equal(s.events.filter(e => e.e === 'fling').length, soll); if (soll) assert.equal(b.kb.vx, v); } }
 console.log('Alles richtig');
