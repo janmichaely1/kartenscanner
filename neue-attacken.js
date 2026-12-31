@@ -231,9 +231,9 @@
         }
         return !da;
       },
-      elektroball(o, dt) { // schwebt zum nächsten Gegner und bleibt kurz vor ihm stehen, damit die Karte frei bleibt
-        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (l - 25 * (d.gr || 1)) / 12)); } else o.v = 0.4;
-        const s = d.speed * o.v * Math.min(1, 0.3 + (t - o.t0) * 2) * dt / n; [o.x, o.y] = this.clampXY(o.x + o.ux * s, o.y + o.uy * s, 0.95);
+      elektroball(o, dt) { // schwebt zum nächsten Gegner und bleibt kurz vor ihm stehen, damit die Karte frei bleibt (in Bodenmaßen wie die Treffer, sonst reicht die Explosion nach oben und unten nicht hin)
+        const t = this.t, d = o.def, z = near(this, o.a, o)[0], n = hyp(o.ux, o.uy) || 1; if (z) { const l = dist(z, o) || 1, w = Math.min(1, dt * 3); o.ux += ((z.x - o.x) / l - o.ux) * w; o.uy += ((z.y - o.y) / l - o.uy) * w; o.v = Math.max(0, Math.min(1, (ell(z.x, z.y, o.x, o.y) - 25 * (d.gr || 1)) / 12)); } else o.v = 0.4;
+        const s = d.speed * o.v * Math.min(1, 0.3 + (t - o.t0) * 2) * dt / n; [o.x, o.y] = this.clampXY(o.x + o.ux * s, o.y + o.uy * s); // ohne Faktor: clampXY mit m < 1 zieht in eckigen Arenen auch von drinnen jedes Bild zur Mitte
         if (o.i < takte(d) && t >= o.next) { o.next += d.tick; o.i++; o.puls = t; o.B = []; for (const f of this.foesOf(o.a)) if (!f.sh && ell(f.x, f.y, o.x, o.y) <= d.r) { o.B.push({ f, x: f.x, y: f.y }); hit(this, o, f, d.mult, { tick: true, area: true }); } if (this.env) this.env.touch('electric', o.x, o.y, 12, o.a, d); }
         if (t < o.t0 + d.dur) return; this.events.push({ e: 'strike', def: d, vis: 'nBallHit', k: 'electric', x: o.x, y: o.y, r: d.pr, t, shake: d.shake, big: true }); this.area(o.a, o.x, o.y, d.pr, d.platz, d.knock, { ...d, flat: true }); return true;
       },
