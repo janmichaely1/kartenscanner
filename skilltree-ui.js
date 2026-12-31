@@ -200,13 +200,13 @@
   // ---------- Bedienung ----------
   // open(el, o): Baum im Element el zeigen. o: tree, have() und frei() (Stand des Runs), an (Typ, auf den gleich gezoomt wird), de (Typnamen), wer(skill, typ) → [Text, trifft zu], geht(typ, nr) → Energien, mit denen man ihn gerade bezahlen kann, nimm(typ, nr, energie) → true, zu(), ruhig (Bewegung reduzieren),
   // titel: Überschrift statt „Skilltree“, schau: nur ansehen, nichts freischalten (Ruhmeshalle),
-  // auf: [[typ, nr], …] schon freigeschaltete Skills, die der Baum von selbst nacheinander aufdeckt (Glücksautomat), vonSelbst: danach von allein schließen (KI)
+  // auf: [[typ, nr], …] schon freigeschaltete Skills, die der Baum von selbst nacheinander aufdeckt (Glücksautomat), vonSelbst: danach von allein schließen (KI), intro: Karte (HTML), die vorher kurz zu sehen ist
   let A = null; const X = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', esc = x => String(x).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), ZMIN = 0.12, ZMAX = 2.4, FXT = 1.5, NEUT = 0.75;
   function open(el, o) {
     close(true); el.hidden = false; el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="stT"><div><b>' + esc(o.titel || 'Skilltree') + '</b><small aria-live="polite"></small></div><button class="stX" data-st="x" aria-label="Skilltree schließen">' + X('M6 6l12 12M18 6L6 18') + '</button></div><div class="stZ"><button data-st="+" aria-label="Vergrößern">' + X('M12 5v14M5 12h14') + '</button><button data-st="-" aria-label="Verkleinern">' + X('M5 12h14') + '</button><button data-st="0" aria-label="Alles zeigen">' + X('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '</button></div><div class="stU"><div class="stK" hidden></div><div class="stL" role="group" aria-label="Zweige"></div></div><div class="stS"></div>';
     const cv = el.querySelector('canvas'), S = { el, o, cv, g: cv.getContext('2d'), st: { tree: o.tree, have: ohne(o.have(), o.auf || [], o.tree), pos: null }, auf: o.auf?.length ? o.auf : null, nr: 0, uhr: 0, v: null, ziel: null, sel: null, fx: null, von: null, an: null, t0: performance.now(), pt: new Map(), raf: 0, letzt: 0, dirty: true, vx: 0, vy: 0 }; A = S;
     S.st.pos = place(S.st.tree, S.st.have); S.ro = new ResizeObserver(() => { groesse(); if (S.v && !S.beruehrt) S.v = blick(S.an); S.dirty = true; }); S.ro.observe(el);
-    groesse(); leiste(); kopf(); S.v = blick(null); const f = S.auf ? null : o.an || o.frei()[0]; if (S.auf) { kopf(anzahl()); S.uhr = setTimeout(zeige, 550); } if (f) { S.an = f; leiste(); fahr(blick(f), o.ruhig ? 0 : 700); }
+    groesse(); leiste(); kopf(); S.v = blick(null); const f = S.auf ? null : o.an || o.frei()[0]; if (S.auf) { kopf(anzahl()); if (o.intro) { const k = el.querySelector('.stK'); k.hidden = false; k.style.setProperty('--c', '#8a5ae0'); k.innerHTML = o.intro; kopf('Darkrais Albtraum'); } S.uhr = setTimeout(zeige, o.intro ? 2800 : 550); } if (f) { S.an = f; leiste(); fahr(blick(f), o.ruhig ? 0 : 700); }
     el.onclick = klick; cv.onpointerdown = runter; cv.onpointermove = zieh; cv.onpointerup = cv.onpointercancel = hoch; cv.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0016), e.offsetX, e.offsetY); }; el.onkeydown = taste;
     warm(() => { sprites.clear(); if (A === S) S.dirty = true; }); S.raf = requestAnimationFrame(bild); el.tabIndex = -1; el.focus({ preventScroll: true }); return S;
   }
@@ -215,7 +215,7 @@
   function ohne(have, L, tree) { for (const [t, i] of L) { const weg = new Set([i, ...(tree[t][i].s === 'Qm' ? tree[t][i].k : [])]); have[t] = (have[t] || []).filter(j => !weg.has(j)); if (!have[t].length) delete have[t]; } return have; } // Stand, als es diese Skills noch nicht gab (Knospe: samt den beiden dahinter)
   const anzahl = () => { const S = A, n = S.auf.length; return n === 1 ? 'Neuer Skill' : S.nr ? 'Skill ' + S.nr + ' von ' + n : n + ' neue Skills'; };
   function zeige() {
-    const S = A, [t, i] = S.auf[S.nr++]; waehle(t, i, true); kopf(anzahl()); leiste();
+    const S = A, [t, i] = S.auf[S.nr++]; waehle(t, i, true); if (S.st.tree[t][i].w) { S.el.querySelector('.stK').hidden = true; } /* erst wachsen, dann erklären */ kopf(anzahl()); leiste();
     const p = S.st.pos[t][i] || S.st.pos[t][S.st.tree[t][i].p], [o, r, u, l] = raender(), z = klemm(S.v.z, 0.85, 1); // „Wacher Geist“ hat vorher keinen Platz: zum Skill, an dem er wächst
     S.beruehrt = true; fahr({ x: p.x + (r - l) / 2 / z, y: p.y + (u - o) / 2 / z, z }, 750); S.uhr = setTimeout(decke, 1050);
   }

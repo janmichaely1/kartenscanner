@@ -1,4 +1,4 @@
-// Neumondinsel im Traum (Wunsch von Jan, 31.12.2026): eine schwebende Insel unter schwarzem Mond, dahinter wacht Darkrai. Nur für Darkrais Albtraum.
+// Neumondinsel im Traum (Wunsch von Jan, 31.12.2026): eine schwebende Insel unter schwarzem Mond, davor wacht Darkrai. Nur für Darkrais Albtraum.
 // Gleicher Stil wie Trickhaus und Zugewachsener Weg: gerechnete, glatte Flächen mit Licht und Schatten, Bäume und Steine als kleine 3D-Modelle. Regeln in cardlocke.js (traumStart …), Ablauf in app.js (clTraumPop).
 (function (root) {
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, up, h1, cl, lin, rad, oval, glow, mist, spr, put, al } = K;
@@ -37,25 +37,19 @@
     const Z = [], stell = (x, y, s, w, h, bf) => { mist(c, x + 6 * s, y + 2, w * 1.5, h * 1.3, '#05020e', 0.5); mist(c, x, y, w, h, '#05020e', 0.55); Z.push([y, () => put(c, bf(), x, y, s, s)]); };
     for (const [x, y, s] of [[-4, 168, 0.86], [222, 172, 0.9], [16, 340, 0.8], [204, 336, 0.84], [56, 134, 0.62], [164, 133, 0.64]]) stell(x, y, s, 11, 5, () => fest('tt0', BS, k => baum(k, 0)));
     for (const [x, y, s, i] of [[-14, 232, 0.8, 1], [230, 246, 0.86, 2], [78, 340, 0.6, 3], [148, 344, 0.7, 1], [84, 126, 0.5, 2], [206, 150, 0.6, 3], [4, 296, 0.6, 2]]) stell(x, y, s, 9, 4, () => fest('tk' + i, BS, k => kristall(k, i)));
-    if (klein) { for (const o of C.obst) stell(o.x, o.y, 1, 11, 5, () => baum(BS, 0)); neu(); mond(c, 0); darkrai(c, MOND[0], 122, 0, 1); }
+    if (klein) { for (const o of C.obst) stell(o.x, o.y, 1, 11, 5, () => baum(BS, 0)); neu(); mond(c, 0); darkrai(c, 0); }
     for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f(); vignette(c, V, '#04020e', 0.4);
   });
   // ======== Mond und Darkrai ========
   function mond(c, t) { const [x, y, R] = MOND, p = 0.5 + 0.5 * sin(t * 0.7); glow(c, x, y, R * 3.1, '#6a34d8', 0.4 + 0.08 * p); glow(c, x, y, R * 1.75, '#b48aff', 0.6 + 0.12 * p);
     put(c, spr('tmo', 96, 96, 48, 48, c => { c.fillStyle = rad(c, 7, 8, 4, 0, 0, R, [0, '#7a5cc8'], [0.6, '#4a2f92'], [1, '#1c0f48']); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); for (const [a, b, s] of [[-12, -9, 7], [9, -15, 4], [13, 7, 6], [-8, 13, 5], [-21, 6, 3]]) { oval(c, a, b, s, s * 0.86, 'rgba(160,130,230,0.35)'); oval(c, a + 0.8, b + 0.9, s * 0.84, s * 0.7, 'rgba(40,22,90,0.55)'); } c.strokeStyle = '#d8c0ff'; c.lineWidth = 1.1; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, R, 3.5, 5.3); c.stroke(); }), x, y); }
-  // Darkrai, Ursprung unten in der Mitte: rauchiger Leib, roter Zackenkragen, weißes Haar, ein leuchtendes Auge
-  function darkrai(c, x, y, t, wach) {
-    const w = sin(t * 1.1) * 1.8, h = (i, a = 1) => sin(t * 1.5 + i * 1.7) * a, form = (k, L) => { c.fillStyle = k; c.beginPath(); c.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 4) c.quadraticCurveTo(L[i], L[i + 1], L[i + 2], L[i + 3]); c.closePath(); c.fill(); };
-    c.save(); c.translate(x, y + w); c.scale(1.35, 1.35); glow(c, 0, -34, 40, '#7a3cf0', 0.25);
-    const DU = lin(c, 0, -60, 0, 0, [0, '#1a1132'], [0.55, '#0c0620'], [1, 'rgba(8,3,22,0.35)']);
-    for (const s of [-1, 1]) { form('#0c0620', [s * 5, -43, s * 15, -52, s * 25, -47 + h(s), s * 20, -43, s * 25, -36 + h(s + 2), s * 18, -38, s * 19, -29 + h(s + 4), s * 12, -34, s * 5, -36]); // Umhang an den Schultern
-      c.strokeStyle = '#191030'; c.lineCap = 'round'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(s * 9, -39); c.quadraticCurveTo(s * 18, -30, s * 15, -20 + h(s, 0.8)); c.stroke(); for (let j = -1; j < 2; j++) line(c, '#2a1c4c', 1.2, s * 15, -20 + h(s, 0.8), s * (15 + j * 2.6), -14.5 + h(s, 0.8) + abs(j) * 0.8); }
-    form(DU, [-9, -43, -8, -31, -4.5, -26, -13, -15, -15 + h(1, 2), -2, -9, -9, -7 + h(2, 2), 4, -3, -6, 0 + h(3, 2), 6, 3, -6, 7 + h(4, 2), 3, 9, -9, 15 + h(5, 2), -3, 13, -15, 4.5, -26, 8, -31, 9, -43, 0, -46, -9, -43]);
-    c.strokeStyle = 'rgba(150,110,240,0.5)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-9, -42); c.quadraticCurveTo(-8, -31, -4.5, -26); c.quadraticCurveTo(-12, -16, -14, -6); c.stroke();
-    oval(c, 0, -51, 6.6, 7.2, '#140c2a');
-    form(lin(c, -8, -50, 20, -74, [0, '#cfc6ee'], [0.5, '#ffffff'], [1, '#a898d8']), [-6.6, -50, -11, -62, -1, -68 + h(6), 9, -76, 20 + h(7, 1.6), -76, 13, -71, 15, -68, 21, -70, 26 + h(8, 1.8), -66, 15, -64, 10, -57, 6, -55, 1, -56, -2, -55, -1, -48, -4, -52, -6.6, -50]);
-    poly(c, [-11, -42, -13.5, -50, -8, -46.6, -6.4, -51, -3, -45.6, 0, -48.6, 3, -45.6, 6.4, -51, 8, -46.6, 13.5, -50, 11, -42, 5, -38.6, 0, -37.4, -5, -38.6], '#5a0c18'); poly(c, [-10, -42.6, -12, -48, -7.6, -45, -5.8, -49, -2.8, -44.4, 0, -47, 2.8, -44.4, 5.8, -49, 7.6, -45, 12, -48, 10, -42.6, 4.6, -39.6, 0, -38.6, -4.600, -39.6], '#d8283c');
-    const auf = fr(t / 5.3) > 0.965 ? 0.15 : 1; glow(c, 3, -52, 9, '#4ad8ff', 0.8 * wach); oval(c, 3, -52, 2.5, 1.7 * auf, '#58e4ff', -0.25); oval(c, 3.2, -52, 0.9, 1.2 * auf, '#06263c'); c.restore();
+  // Darkrai aus der Karte dp4-4, freigestellt (Wunsch von Jan, 31.12.2026: lieber die echte Karte als eine gemalte Figur). Schwebt vor dem Mond, das Auge leuchtet. Bis das Bild da ist, steht nur der Mond dort
+  const DB = 144, DH = DB * 680 / 976, DX = MOND[0] - DB * 0.46, DY = 27; let fig = null;
+  if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { const da = () => { fig = im; }; im.decode ? im.decode().then(da, da) : da(); }; im.src = 'darkrai.webp?v=1'; }
+  function darkrai(c, t) {
+    if (!fig) return; const y = DY + sin(t * 1.1) * 1.8, p = 0.5 + 0.5 * sin(t * 1.9);
+    glow(c, DX + DB * 0.46, y + DH * 0.5, 58, '#8a4cf4', 0.3); put(c, spr('tda', DB, DH, 0, 0, c => { c.imageSmoothingQuality = 'high'; c.drawImage(fig, 0, 0, DB, DH); }), DX, y);
+    glow(c, DX + DB * 0.499, y + DH * 0.441, 7, '#4ad8ff', 0.35 + 0.4 * p);
   }
   const nebel = () => spr('tne', 120, 44, 60, 22, c => { for (let i = 0; i < 9; i++) mist(c, (h1(i, 1) - 0.5) * 66, (h1(i, 2) - 0.5) * 14, 26, 10, i % 2 ? '#5a34b0' : '#2a1a66', 0.34); });
   ersetze(ID, { deadtree(g, c, o, x, y) { const st = stufe(o); put(c, fest('tt' + st, sk(g), k => baum(k, st)), x, y); if (st) riss(c, x, y - 3, 14, 0.9); return 38; } });
@@ -63,7 +57,7 @@
   K.LI[ID] = [[MX, MY, 60, '#8a7cff', 0.12], [MX, 128, 80, '#a070ff', 0.1]];
   K.AMB[ID] = (g, c, t) => { neu(); const z = up(t), V = C.view;
     mond(c, z); for (let i = 0; i < 3; i++) { const p = fr(z * 0.014 + i / 3); al(c, sin(p * Math.PI) * 0.8, () => put(c, nebel(), V.x - 40 + p * (V.w + 80), 92 + i * 9, 1.2, 1)); }
-    darkrai(c, MOND[0], 122, z, 1);
+    darkrai(c, z);
     glow(c, MX, MY, 46, '#7c8cff', 0.16 + 0.1 * sin(z * 1.3)); // die Sichel atmet
     for (const o of g.sim.rocks || []) if (o.hp > 0 && o.kind === 'deadtree') { mist(c, o.x + 6, o.y + 2, 17, 7, '#05020e', 0.5); mist(c, o.x, o.y, 11, 5, '#05020e', 0.55); } };
   K.OBER[ID] = (g, c, t, V) => { K.brkMalen(g, c, t); const z = up(t);

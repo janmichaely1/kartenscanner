@@ -2714,12 +2714,12 @@ function clTrainerPick() {
 }
 // ---------- Skilltree ---------- Aufbau: skilltree.js, Zeichnung und Bedienung: skilltree-ui.js, Zustand: run.skill (cardlocke.js)
 let clSktKi = false, clSktBis = 0, clSktT = 0; // Ki: von der KI geöffnet · Bis: so lange läuft bei der KI noch der Effekt
-function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander aufdeckt (Glücksautomat)
+function clSkt(an, auf, traum) { // auf: Skills, die der Baum von selbst nacheinander aufdeckt (Glücksautomat)
   const s = cur, r = s?.cardlocke; if (!r || !clOn()) return; const P = clPoolMap(s), X = $('clx'), neu = !r.skill; CL.skillOf(r); if (neu) save();
   if (clSheet) clSheetClose(); clearTimeout(clSktT); X.classList.add('sktOn'); EvFx.hide(); if (arena?.opts.idle) { arena.stop(); clIdleKey = ''; } // darunter steht alles still
   const mine = t => [...r.team, ...(r.bank || [])].filter(m => CL.typenVon(m, P).includes(t)), namen = L => [...new Set(L.map(m => P[m.id].name))].join(', ');
   SkilltreeUI.open($('clSkt'), {
-    auf, vonSelbst: !!auf && KI.an,
+    auf, vonSelbst: !!auf && KI.an, intro: traum && '<div class="stI"><img src="darkrai.webp?v=1" alt=""><div><p>Darkrai stattet dich mit einem neuen Skill aus</p></div></div>',
     tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => CL.skillPay(r, t, i), an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
     wer(k, t) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
     nimm(t, i, mit) {
@@ -2822,7 +2822,7 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
-  if (r.phase === 'event' && r.event?.type === 'traum') return r.beg ? clTraumPop(r, P) : clPopSet('<div class="enc"><p class="muted">Kartenwerte werden geladen …</p></div>');
+  if (r.phase === 'event' && r.event?.type === 'traum') return r.beg ? clTraumPop() : clPopSet('<div class="enc"><p class="muted">Kartenwerte werden geladen …</p></div>');
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -3541,9 +3541,8 @@ function clWegNass(s, r) {
   arena = new Battle.Arena($('clCanvas'), sim, { rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand }); arena.speed = btSpeed; arena.start(); clBackdrop();
 }
 // Darkrais Albtraum (Jan, 31.12.2026): einschlafen und gegen die dunklen Kopien kämpfen oder wach bleiben und weitergehen
-function clTraumPop(r, P) {
-  const T = CL.traumTypen(r, P);
-  clPopSet('<div class="wegP traumP" style="--ec:#8a5ae0"><h3>Darkrais Albtraum</h3><p>Deinem Team fallen die Augen zu. Wer im Traum seine <b>dunkle Kopie</b> besiegt, lässt am Skilltree seines Typs etwas wachsen:</p><p class="trS"><span class="trE">' + T.map(t => ClArt.energy(t)).join('') + '</span>' + eff(CL.skillInfo('Zw').d) + '</p><p class="muted">Bei einer Niederlage schläft dein Team im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.</p><div class="clBtns"><button id="clTraumWeg">Wach bleiben</button><button class="pri" id="clTraumLos">Einschlafen</button></div></div>');
+function clTraumPop() { // Was es zu gewinnen gibt, verrät erst der Skilltree
+  clPopSet('<div class="wegP traumP" style="--ec:#8a5ae0"><h3>Darkrais Albtraum</h3><p>Deinem Team fallen die Augen zu …</p><div class="clBtns"><button id="clTraumWeg">Wach bleiben</button><button class="pri" id="clTraumLos">Einschlafen</button></div></div>');
 }
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
@@ -3629,10 +3628,10 @@ function clFightEnd(s, sm) {
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, typen, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (traum ? '<br>' + (won ? 'Dein Team wacht auf.' + (rr.lohn.length ? rr.lohn.map(([t]) => '<br>' + ClArt.energy(t, 'msgIco') + ' Am ' + esc(TYP_W[t] || t) + '-Zweig wächst <b>Wacher Geist</b>.').join('') : ' ' + (typen.length ? 'Diese Zweige haben Wacher Geist schon.' : 'Niemand hat seine eigene Kopie besiegt, deshalb wächst kein Skill.')) : 'Zum Glück war alles nur ein Traum. Dein Team ist aber noch müde und schläft im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (traum ? '<br>' + (won ? 'Dein Team wacht auf.' + (rr.lohn.length ? ' Darkrai stattet dich mit einem neuen Skill aus.' + rr.lohn.map(([t]) => '<br>' + ClArt.energy(t, 'msgIco') + ' Am ' + esc(TYP_W[t] || t) + '-Zweig wächst <b>Wacher Geist</b>.').join('') : ' ' + (typen.length ? 'Diese Zweige haben Wacher Geist schon.' : 'Niemand hat seine eigene Kopie besiegt, deshalb wächst kein Skill.')) : 'Zum Glück war alles nur ein Traum. Dein Team ist aber noch müde und schläft im nächsten Kampf die ersten ' + CL.MUEDE + '\u00a0s.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
-    if (traum && rr.lohn?.length && !KI.an) setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && !SkilltreeUI.an) clSkt(null, rr.lohn); }, 1600); // Der Baum zeigt, wo es wächst
+    if (traum && rr.lohn?.length && !KI.an) setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && !SkilltreeUI.an) clSkt(null, rr.lohn, true); }, 1600); // Der Baum zeigt, wo es wächst
     halleMerken(s); save(); return clRender();
   }
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben

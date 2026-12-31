@@ -80,7 +80,7 @@
   // Mutationsknospe: ein Skill, der selbst nichts bewirkt. Dahinter liegen genau 2 verborgene Skills, die er sofort mit freischaltet (skilltree.js: knospen)
   const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
   // Skills aus Darkrais Albtraum (Jan, 31.12.2026): liegen nicht im ausgelosten Baum, sondern wachsen erst im Run an einen Zweig (skilltree.js: traum) und kosten keine Energie
-  const TRAUM = { Zw: { n: 'Wacher Geist', d: 'Wacher Geist: Schläft nicht ein und beginnt jeden Kampf mit einem Schild mit 10 % der max. KP' } };
+  const TRAUM = { Zw: { n: 'Wacher Geist', d: 'Wacher Geist: Pokémon schlafen nicht ein und beginnen jeden Kampf mit einem Schild mit 10 % der max. KP' } };
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
   const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : (LIST[k] || TRAUM[k] || { d: '' }).d;
