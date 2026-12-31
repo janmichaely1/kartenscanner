@@ -1,7 +1,7 @@
 // Prüft die Anteile der Events je Stufe (Steine ab 50 halb, ab 100 weg): node tools/events-pruefen.js
 const assert = require('node:assert'), CL = require('../cardlocke.js');
 const KEYS = Object.keys(CL.EVENT_PCT), N = 400000;
-const SOLL = { 1: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2, flunschlik: 1, weg: 0 }, 49: { stone: 20, shop: 12, find: 8, attack: 5, legend: 2, flunschlik: 1, weg: 0 }, 50: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5, flunschlik: 1, weg: 0 }, 99: { stone: 10, shop: 14.5, find: 8, attack: 10, legend: 4.5, flunschlik: 1, weg: 0 }, 100: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7, flunschlik: 0, weg: 1 }, 250: { stone: 0, shop: 17, find: 8, attack: 15, legend: 7, flunschlik: 0, weg: 1 } };
+const SOLL = { 1: { stone: 15, shop: 12, find: 8, attack: 5, fossil: 5, legend: 2, flunschlik: 1, weg: 0 }, 49: { stone: 15, shop: 12, find: 8, attack: 5, fossil: 5, legend: 2, flunschlik: 1, weg: 0 }, 50: { stone: 5, shop: 14.5, find: 8, attack: 10, fossil: 5, legend: 4.5, flunschlik: 1, weg: 0 }, 99: { stone: 5, shop: 14.5, find: 8, attack: 10, fossil: 5, legend: 4.5, flunschlik: 1, weg: 0 }, 100: { stone: 0, shop: 17, find: 8, attack: 10, fossil: 5, legend: 7, flunschlik: 0, weg: 1 }, 250: { stone: 0, shop: 17, find: 8, attack: 10, fossil: 5, legend: 7, flunschlik: 0, weg: 1 } };
 for (const [stage, soll] of Object.entries(SOLL)) {
   assert.equal(KEYS.reduce((a, k) => a + CL.eventPct(k, +stage), 0), 100, 'Summe auf Stufe ' + stage);
   const z = {}; for (let i = 0; i < N; i++) { const k = CL.pickEvent(Math.random, +stage); z[k] = (z[k] || 0) + 1; }
