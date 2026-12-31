@@ -647,6 +647,7 @@
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
+    if (!run.event && !run.beg && run.team.length && run.siegel && run.siegel.n >= SEELEN) run.event = { type: 'kryppuk' }; // 108 Seelen: Das Siegel bricht
     return !!run.event;
   }
   // Funde aus Schätzen in der Arena (Jan, 30.12.2026): sim.funde = [{ k: 'bonbon' | 'item', von: Karten-ID }]. Nach einem gewonnenen Kampf zeigt das Spiel sie einzeln, noch vor Kartenwahl, Event und Traineritem.
@@ -1243,14 +1244,36 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  // Kryppuks Siegelstein (Jan, 31.12.2026): Man findet ihn am Wegesrand. Ab dann ist jedes besiegte Pokémon eine Seele (run.siegel.n), auch in verlorenen Kämpfen. Bei 108 bricht das Siegel: Kampf gegen ein einzelnes Kryppuk,
+  // zu 80 % schillernd, sonst Animatic, immer mit 2 Attacken. Level: Mitte aus zweit- und dritthöchstem Pokémon des Spielers (steht absichtlich nicht im Spiel, Wunsch von Jan). Sieg: man darf es behalten. Niederlage: Der Stein beginnt wieder bei 0.
+  // KP und Schaden im Kampf sind von Claude gesetzt: gemessen in 40 Kämpfen: ein Fünferteam ohne Items und Skills gewinnt damit 85 %
+  const SEELEN = 108, KRYPPUK_SHINY = 0.8, KRYPPUK_HP = 8, KRYPPUK_DMG = 1.5;
+  const KRYPPUK = { id: 'me01-148', name: 'Kryppuk', en: 'Spiritomb', img: TCG + 'de/me/me01/148/low.webp', type: 'Darkness', hp: 80, dmg: 10, atk: 'Bergbrecher', atkEn: 'Mountain Breaker', retreat: 1, weak: ['Grass'], resist: [], rarEn: 'Illustration rare', stage: 'Basic', evolveFrom: '', stars: 1, ex: false };
+  const siegelLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a), a = L[1] || L[0] || 1; return Math.round((a + (L[2] || a)) / 2); };
+  function siegelNimm(run) { if (!run.event || run.event.type !== 'siegel') return false; run.siegel = { n: 0 }; endEvent(run); return true; }
+  function siegelSeelen(run, n) { const s = run.siegel; if (!s || (run.beg && run.beg.art === 'kryppuk')) return null; const alt = s.n; s.n = Math.min(SEELEN, s.n + Math.max(0, n | 0)); return { plus: s.n - alt, n: s.n, voll: s.n >= SEELEN }; } // nach jedem Kampf
+  function kryppukStart(run, rnd) {
+    if (run.beg) return run.beg; const mv = animaticMove(KRYPPUK, rnd, run), shiny = rnd() < KRYPPUK_SHINY;
+    return run.beg = { art: 'kryppuk', team: [{ id: KRYPPUK.id, level: siegelLevel(run), shiny, animatic: !shiny, moves: [null, mv], elite: true, hpMul: KRYPPUK_HP, dmgMul: KRYPPUK_DMG }] };
+  }
+  function kryppukLos(run) { if (!run.beg || run.beg.art !== 'kryppuk') return false; run.event = null; run.phase = 'fight'; return true; }
+  function kryppukEnde(run, won, rnd, b) {
+    if (!won || !run.team.length) { if (run.siegel) run.siegel.n = 0; return null; }
+    const e = b.team[0], leg = { id: e.id, level: e.level + neuPlus(run), shiny: e.shiny, moves: e.moves.map(m => m && { ...m }) }; if (e.animatic) { leg.ani = true; leg.mv = { ...e.moves[1] }; }
+    delete run.siegel; run.kryppuk = true; (run.gast = run.gast || {})[e.id] = { ...KRYPPUK }; run.event = { type: 'kryppukDa', leg }; return leg; // gast: Kartenwerte, falls die Karte nicht in den Sets ist
+  }
+  // Schon ein gleiches Kryppuk im Team: Es bekommt Level und zweite Attacke des neuen, statt nur eines Levels
+  function kryppukGleich(run, m, leg) { if (m.level < leg.level) m.level = leg.level; if ((m.moves || [null]).length < 2) m.moves = [...(m.moves && m.moves.length ? m.moves : [null]), { ...leg.moves[1] }]; }
   const BEGEGNUNG = {
+    siegel: { from: Infinity /* fertig, aber abgeschaltet: kommt mit den Regionen in Sinnoh */, rate: 0.03, n: 'Siegelstein', darf: run => !run.siegel && !run.kryppuk }, // einmal je Run, kein Kampf
+    kryppuk: { arena: 'graveyard', n: 'Kryppuk', gegner: 'Kryppuk', karten: () => [KRYPPUK], ende: kryppukEnde }, // kommt aus popFind, sobald 108 Seelen im Stein sind
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k) && (!BEGEGNUNG[k].darf || BEGEGNUNG[k].darf(run))); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
     return null;
   }
@@ -1264,7 +1287,7 @@
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
-    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
+    const lohn = B0.ende && (run.team.length || b.art !== 'hain') ? B0.ende(run, won, rnd, b) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
@@ -1435,9 +1458,10 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'kryppukDa'].includes(e.type) || !e.leg) return null;
+    const da = e.type === 'kryppukDa' && alleMeine(run).find(m => m.id === e.leg.id || gleicheKarte(m.id, e.leg.id));
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
-    return applyPick(run, e.leg);
+    const res = applyPick(run, e.leg); if (da) kryppukGleich(run, da, e.leg); return res;
   }
   // Ei am Wegesrand (Jan, 29.12.2026): zu 15 % liegt beim Event „find“ statt eines Items ein Ei. Es liegt im Pokéball und belegt dort einen Platz (run.eier: Zahl der Siege, bei der es schlüpft)
   // und schlüpft nach 5 bis 100 gewonnenen Stufen: 90 % lila, 10 % legendär (gold), 2 Attacken, trägt ein Glücks-Ei. Nur unterste Entwicklungsformen (EV.unterste). Sperrstufen und Stärkefenster gelten dafür nicht
@@ -1854,7 +1878,7 @@
   const stadion = run => { const d = duel(run); return !!d && d === run.gym && !!(d.top || d.champ); };
   const stadionDeko = run => stadion(run) && run.gym.top ? run.gym.deko || run.stage * 7919 + run.gym.top.length : 0; // bestimmt, wo die Gegenstände im Stadion stehen; ältere Spielstände haben noch keine Zahl
   const kampfArena = run => stadion(run) ? 'stadion-' + (run.gym.top || run.gym.champ) : (begVon(run) || {}).arena || run.arena || 'classic';
-  const fremd = run => stadion(run) || !!begVon(run); // Kampf außerhalb der Arena des Runs: deren Wetter und Schäden bleiben unberührt
+  const fremd = run => stadion(run) || !!(begVon(run) || {}).arena; // Kampf außerhalb der Arena des Runs: deren Wetter und Schäden bleiben unberührt
   // Welche Arena-Elemente fehlen: beim Betreten ausgelost (je 50 %), gilt für alle Kämpfe bis zum Arenawechsel
   function arenaOff(run, rnd) {
     const id = run.arena || 'classic';
@@ -1961,7 +1985,7 @@
   }
 
   const api = {
-    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    BEGEGNUNG, SEELEN, KRYPPUK, siegelLevel, siegelNimm, siegelSeelen, kryppukStart, kryppukLos, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
