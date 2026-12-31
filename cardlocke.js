@@ -119,7 +119,7 @@
       quote: 'Miltank kommt ins Rollen, und dann hält es keiner mehr auf!', win: 'Wäääh! Das ist gemein! … Na gut, du warst echt stark.', lose: 'Juhu! Einfach überrollt!',
       extra: [exCard('sv08.5-081', 'Miltank', 'Miltank', 'Colorless', 130, 100, 'Kuhmuh-Walze', 'Moomoo Rolling', 2), exCard('me01-106', 'Miltank', 'Miltank', 'Colorless', 120, 60, 'Tackle', 'Tackle', 2), exCard('sm4-78', 'Miltank', 'Miltank', 'Colorless', 100, 60, 'Platzierter Platscher', 'Sitdown Splash', 2, 'Uncommon')] },
     flavia: { type: 'Fire', name: 'Flavia', card: 'swsh/swsh6/191', title: 'die Vulkanerbin', emoji: '🌋', badge: GYMS.Fire.badge, tr: 'flavia', pair: [isTorkoal],
-      wx: 'sun', fx: 'Im Kampf gegen sie scheint immer die Sonne (' + B.AR.WEATHER.sun.d + '). Ihr Qurtel ist immer dabei und hat 100\u00a0% mehr KP.',
+      wx: 'sun', fx: 'Im Kampf gegen sie scheint immer die Sonne (' + B.AR.WEATHER.sun.d + '). Ihr Qurtel ist immer dabei und hat 50\u00a0% mehr KP.',
       quote: 'Willkommen, Wicht! Äh … ich meine: Schön, dass du da bist. Jetzt wird es heiß!', win: 'Ich wollte zu cool sein. Dabei kämpfe ich am besten, wenn ich koche!', lose: 'Je enger es wird, desto heißer brennen wir!',
       extra: [exCard('sv06-030', 'Qurtel', 'Torkoal', 'Fire', 130, 110, 'Feuerwirbel', 'Fire Spin', 3), exCard('swsh9-023', 'Qurtel', 'Torkoal', 'Fire', 120, 90, 'Schutzdruck', 'Guard Press', 2, 'Uncommon'), exCard('sm1-23', 'Qurtel', 'Torkoal', 'Fire', 110, 50, 'Bodyslam', 'Body Slam', 3)] },
     enigmara: { type: 'Lightning', name: 'Enigmara', card: 'sv/sv02/254', title: 'der Streaming-Star', emoji: '⚡', badge: GYMS.Lightning.badge, tr: 'enigmara', pair: [], extra: [],
@@ -402,7 +402,7 @@
       // Arenaleiter aus Johto und Hoenn
       case 'jens': return { fluch: 0.05 };
       case 'bianka': return isMiltank(c) ? { ownMv: 'Walzer', kugel: 2, hpMul: 2 } : {}; // Jan: Ihr Miltank hat Walzer mit doppelt so großer Kugel und 100 % mehr KP
-      case 'flavia': return isTorkoal(c) ? { hpMul: 2 } : {}; // dazu immer Sonne: GYMS2.flavia.wx, foeWx
+      case 'flavia': return isTorkoal(c) ? { hpMul: 1.5 } : {}; // dazu immer Sonne: GYMS2.flavia.wx, foeWx
       case 'enigmara': return { strom: 0.08 };
       case 'bromley': return { lastUp: 0.3 };
       case 'rocko': return { bubbleN: 2 };
