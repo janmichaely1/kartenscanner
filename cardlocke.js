@@ -202,7 +202,7 @@
   // Fossil-Teile und Fossil-Labor (fossil.js, fossil-daten.js, Jan, 31.12.2026): Für jedes Fossil in den Sets der Session gibt es nach jeder geschafften Stufe zu 5 % ein Teil. Ab der Hälfte der Teile (FO.TEILE, FO.halb) kann man die Karte im Labor zusammensetzen, jedes weitere gibt einen Bonus (Jan, 1.1.2027). Einmal geweckt, ist das Fossil fertig. Nur in Kanto, jede Art einmal je Run
   // Das Labor kommt nur, wenn von einem Fossil mindestens die Hälfte da ist, dann bei 7,5 % der Events. Über den ganzen Run sind das rund 3 %, mehr, wenn man lieber weiter sammelt. Die übrigen Events behalten ihre Anteile. Zahl der Teile, 7,5 % und Boni von Claude
   // run.fot = { Art: { c: Fossilkarte, s: Bruch, da: [gefundene Teile], wach: 1 } }, run.fotNeu = [[Art, Teil]] noch nicht gezeigte Funde, run.foNoch: nach dem Wecken wartet noch ein Fossil
-  const FOSSIL_TEIL = 0.05, FOSSIL_P = 0.075, FOSSIL_LV = 2, FOSSIL_EX = 0.3; // Chance je Fossil und Stufe · Anteil des Labors · zusätzliche Level · Anteil von V und GX, sobald sie erlaubt sind
+  const FOSSIL_TEIL = 0.05, FOSSIL_P = 0.075, FOSSIL_EX = 0.3; // Chance je Fossil und Stufe · Anteil des Labors · Anteil von V und GX, sobald sie erlaubt sind
   const FOSSIL_K = FD.POKEMON, FOSSIL_ARTEN = FD.ARTEN.length; // Karten springen ein, wenn die Sets der Session keins davon haben
   const fossilVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'fossil' ? e : null; }, fossilDa = run => (run.region || 1) === 1;
   const fossilTeile = run => Object.entries(run && run.fot || {}).map(([k, f]) => ({ k: +k, ...f, n: FO.TEILE[k], voll: f.da.length >= FO.TEILE[k], reif: f.da.length >= FO.halb(FO.TEILE[k]), karte: FD.KARTEN.find(c => c.id === f.c) })).filter(f => f.karte); // alles, wovon man mindestens ein Teil hat
@@ -219,8 +219,9 @@
     const L = (ranked || []).filter(c => !ids.has(c.id) && art(c)), X = FOSSIL_K.filter(c => c.k === k && art(c)), frei = X.filter(c => !ids.has(c.id)), T = t => { const a = L.filter(c => art(c) === t); return a.length ? a : frei.filter(c => art(c) === t); };
     const A = (rnd() < FOSSIL_EX ? [3, 2, 1] : [2, 1, 3]).map(T).find(l => l.length) || X; let x = rnd() * A.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < A.length - 1 && (x -= cardChance(A[i])) >= 0) i++; return A[i];
   }
+  const fossilLevel = (run, k, m) => Math.max(1, Math.round(foeLevel(run.stage) * m / FO.TEILE[k]), newLevel(run)) + neuPlus(run); // Jan, 31.12.2026: Anteil der gefundenen Teile mal Gegnerlevel. Professor Eich und Glücksautomat gelten wie bei jeder neuen Karte
   function fossilEnde(run, ranked, rnd) {
-    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(FO.TEILE[e.k], e.m), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run) + (n > 0 ? FOSSIL_LV : 0), shiny: n > 2 || rnd() < shinyRate(run) };
+    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(FO.TEILE[e.k], e.m), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: fossilLevel(run, e.k, e.m), shiny: n > 2 || rnd() < shinyRate(run) };
     const mv = n > 1 ? animaticMove(c, rnd, run) : null; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv || animaticMove(c, rnd, run); } else if (mv) o.moves = [null, mv];
     e.leg = o; run.fot[e.k].wach = 1; if (fossilReif(run).length) run.foNoch = 1; delete e.seen; return true;
   }
@@ -1989,7 +1990,7 @@
   }
 
   const api = {
-    FOSSIL_K, FOSSIL_LV, FOSSIL_EX, FOSSIL_P, FOSSIL_TEIL, fossilDa, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, fossilLevel, FOSSIL_EX, FOSSIL_P, FOSSIL_TEIL, fossilDa, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

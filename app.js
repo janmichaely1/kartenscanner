@@ -3394,18 +3394,17 @@ function clFoInsel(an) { // Hintergrund: gemalte Insel
   const bg = $('evBg'); let c = bg.querySelector('.foIn'); if (!an) { c?.remove(); return; }
   const g = bg.offsetWidth + 'x' + bg.offsetHeight; if (c?.dataset.g === g) return; c?.remove(); c = document.createElement('canvas'); c.className = 'foIn'; c.dataset.g = g; bg.append(c); Fossil.insel(c);
 }
-const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd']; // je Teil über der Hälfte einer dazu (Fossil.stufe)
 const foBild = c => [...(cur?.lang === 'en' ? [] : [c.pfad]), c.pfad.replace(/^de/, 'en')].filter((p, i, L) => L.indexOf(p) === i).map(p => 'https://assets.tcgdex.net/' + p + '/high.webp'), foName = c => c.n.replace('Alt', 'Alt\u00ad').replace('Unbekann', 'Unbekann\u00ad').replace(/(.)fossil/, '$1\u00adfossil');
 const foImg = c => { const [a, b] = foBild(c); return '<img alt="" data-evart="fossil"' + (b ? ' data-en="' + b + '"' : '') + ' src="' + a + '">'; };
 function clFoScene(s, r, P, e, next, no) {
   if (!e.leg) {
     if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Die Fossilkarte liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
     const W = CL.fossilReif(r).slice(0, 3), mehr = W.some(f => !f.voll);
-    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', W.length > 1 ? 'Welches Fossil willst du wecken?' : mehr ? 'Dein Fossil kann erwachen!' : 'Dein Fossil ist vollständig!', mehr ? 'Du kannst es jetzt wecken oder weiter sammeln. Jedes weitere Teil gibt einen Bonus.' : 'Setz die Karte zusammen, dann erwacht das Pokémon.', '<div class="foWahl">' + W.map(f => '<button data-fo="' + f.k + '"><span class="evT">' + (f.voll ? foImg(f.karte) : '<canvas data-fok="' + f.k + '"></canvas>') + '</span><b>' + foName(f.karte) + '</b><span class="foG">' + f.da.length + ' von ' + f.n + ' Teilen</span></button>').join('') + '</div>' + clEvBtns(no(mehr ? 'Weiter sammeln' : 'Weitergehen')));
+    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', W.length > 1 ? 'Welches Fossil willst du wecken?' : mehr ? 'Dein Fossil kann erwachen!' : 'Dein Fossil ist vollständig!', mehr ? 'Du kannst es jetzt wecken oder weiter sammeln.' : 'Setz die Karte zusammen, dann erwacht das Pokémon.', '<div class="foWahl">' + W.map(f => '<button data-fo="' + f.k + '"><span class="evT">' + (f.voll ? foImg(f.karte) : '<canvas data-fok="' + f.k + '"></canvas>') + '</span><b>' + foName(f.karte) + '</b><span class="foG">' + f.da.length + ' von ' + f.n + ' Teilen</span></button>').join('') + '</div>' + clEvBtns(no(mehr ? 'Weiter sammeln' : 'Weitergehen')));
   }
   const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
   return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Erweckt aus ' + e.m + ' von ' + Fossil.TEILE[e.k] + ' Teilen',
-    '<div class="foLohn">' + FO_LOHN.slice(0, Fossil.stufe(Fossil.TEILE[e.k], 9)).map((t, i) => '<span class="' + (i < e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
+    '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
 }
 function clFoStart(s, r) {
   const e = r.event, el = $('clFo'); if (e?.type !== 'fossil' || e.k == null || e.leg || clFoAb) return;
@@ -3429,7 +3428,7 @@ function clFoDraw() {
 }
 function clShFot(r) { // nur Fossilien, von denen man mindestens ein Teil hat
   const L = CL.fossilTeile(r).filter(f => !f.wach); if (!L.length) return '<h3>Keine Fossilien</h3>';
-  return '<h3>Fossilien</h3><div class="foL">' + L.map(f => '<div class="' + (f.reif ? 'voll' : '') + '"><canvas data-fok="' + f.k + '"></canvas><b>' + foName(f.karte) + '</b><span>' + (f.voll ? 'Vollständig' : f.da.length + ' von ' + f.n + ' Teilen' + (f.reif ? '<br>Kann erwachen' : '')) + '</span></div>').join('') + '</div><p class="muted" style="text-align:center">' + 'Ab der Hälfte der Teile kannst du ein Fossil im Fossil-Labor wecken. Jedes weitere Teil gibt einen Bonus.' + '</p>';
+  return '<h3>Fossilien</h3><div class="foL">' + L.map(f => '<div class="' + (f.reif ? 'voll' : '') + '"><canvas data-fok="' + f.k + '"></canvas><b>' + foName(f.karte) + '</b><span>' + (f.voll ? 'Vollständig' : f.da.length + ' von ' + f.n + ' Teilen' + (f.reif ? '<br>Kann erwachen' : '')) + '</span></div>').join('') + '</div><p class="muted" style="text-align:center">' + 'Ab der Hälfte der Teile kannst du ein Fossil im Fossil-Labor wecken. Je mehr Teile, desto stärker das Pokémon.' + '</p>';
 }
 function clFoMal(el) { const r = cur?.cardlocke; for (const c of el.querySelectorAll('[data-fok]')) { const f = CL.fossilTeile(r).find(f => f.k === +c.dataset.fok); if (f) Fossil.teileBild(c, { ...f, bild: foBild(f.karte) }); } }
 function clEventHtml(s, r, P) {
