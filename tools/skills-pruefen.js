@@ -20,7 +20,7 @@ const zahl = {}; for (let s = 0; s < 3000; s++) {
     const std = M => M.filter(x => SK.STD[x.s]).length; if (std(T0[t]) - std(N) !== Q.length || N.some((x, i) => x.s !== T0[t][i].s) !== !!Q.length) ok(false, 'Knospe ersetzt nicht genau einen Standard-Skill');
     N.forEach((x, i) => { const y = T0[t][i]; if (x.p !== y.p || x.l !== y.l) ok(false, 'Knospe ändert den Aufbau'); if (ST.AB4.has(x.s) && x.l < 4) ok(false, x.s + ' liegt vor Ebene 4'); if (!x.s) ok(false, 'leerer Platz'); });
   }
-  const zw = TY.filter(t => V[t].some(x => x.s === 'Ns2')); if (zw.length !== 1 || V[zw[0]].length !== T[zw[0]].length + 1 || V[zw[0]].at(-1).s !== 'Ns2' || V[zw[0]][V[zw[0]].at(-1).p].s === 'Qm') ok(false, 'Ns2 falsch gesetzt, Startwert ' + seed);
+  const zw = TY.filter(t => V[t].some(x => x.s === 'Ns2')); /* ganz hinten steht der Platz für Darkrais Albtraum (w), Ns2 direkt davor */ if (TY.some(t => !V[t].at(-1).w || V[t].filter(x => x.w).length !== 1) || zw.length !== 1 || V[zw[0]].length !== T[zw[0]].length + 1 || V[zw[0]].at(-2).s !== 'Ns2' || V[zw[0]][V[zw[0]].at(-2).p].s === 'Qm') ok(false, 'Ns2 falsch gesetzt, Startwert ' + seed);
   zahl[kn] = (zahl[kn] || 0) + 1;
 }
 ok(zahl[5] > 2850 && Object.keys(zahl).every(k => k >= 3 && k <= 5), 'fast immer 5 Knospen, gefunden: ' + JSON.stringify(zahl));

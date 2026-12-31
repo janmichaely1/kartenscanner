@@ -905,6 +905,8 @@
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
+  let traumC = null; // weicher Rauch und violettes Glimmen für die dunklen Kopien, einmal gemalt
+  function traumBilder() { return traumC || (traumC = [[[0, 'rgba(10,4,24,0.95)'], [0.45, 'rgba(16,7,38,0.7)'], [1, 'rgba(16,7,38,0)']], [[0, 'rgba(150,90,255,0.9)'], [0.5, 'rgba(90,40,200,0.45)'], [1, 'rgba(60,20,160,0)']]].map(L => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [p, f] of L) r.addColorStop(p, f); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; })); }
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken)
@@ -1058,7 +1060,7 @@
       this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = []; this.dolls = []; this.neu = [];
       // Turnier (Free for all): ffa = Teamkampf ohne die Cardlocke-Beeren, tag = Paare (Karte.team = Nummer des Paars), king = Kill-King
       this.tag = !!opts.tag; this.king = !!opts.king; this.sides = !!opts.teams || this.tag; this.ffa = !opts.teams || !!opts.ffa;
-      this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
+      this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; this.spiegel = !!opts.spiegel; /* Darkrais Albtraum: Jeder sucht zuerst seine eigene Kopie */ this.muede = opts.muede || 0; /* so viele Sekunden schläft das eigene Team am Anfang */ /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
       if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
@@ -1179,6 +1181,7 @@
     // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
+      if (this.spiegel) { const g = this.foesOf(a).find(f => f.cid === a.cid); if (g) return a.nat = g; }
       const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
       if (k && k < n) {
         if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
@@ -1381,6 +1384,7 @@
       this.t += dt; const t = this.t;
       if (this.teams && t >= this.cureAt) this.autoCure();
       if (this.skOn) this.skTick();
+      if (this.muede && t >= 0.1) { for (const f of this.alive()) if (f.team === 'p') this.sleep(f, this.muede); this.muede = 0; } // nach verlorenem Albtraum
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
         if (f.item || f.berry) this.nibble(f);
@@ -2404,7 +2408,7 @@
     }
     // Schlaf: bleibt an Ort und Stelle, setzt keine Attacken ein, Abklingzeiten laufen nicht weiter. Ein Treffer weckt, bei Flächen nur ihr erster (hitUnit), Gift und Verbrennung nicht. Wer gerade eine Attacke ausführt, schläft noch nicht ein
     sleep(f, dur = SLEEP_T, by) {
-      const t = this.t; if (!f.alive || f.sh || f.hole || f.hop || this.magOn(f) || f.busyUntil > t || (f.dash && f.dash.until > t) || this.pending.some(p => p.a === f && p.c)) return false;
+      const t = this.t; if (!f.alive || (f.sk && f.sk.Zw) /* Wacher Geist */ || f.sh || f.hole || f.hop || this.magOn(f) || f.busyUntil > t || (f.dash && f.dash.until > t) || this.pending.some(p => p.a === f && p.c)) return false;
       if (!(f.st.sleep > t)) this.events.push({ e: 'sleep', f, by, t });
       f.st.sleep = Math.max(f.st.sleep || 0, t + dur); f.dodgeUntil = 0; return true;
     }
@@ -3595,6 +3599,18 @@
       }
     }
     grassOver(x, yb, w, t, seed) { root.ArenaHD.grassOver(this, x, yb, w, t, seed); }
+    // Dunkle Kopien (Darkrais Albtraum): Das Bild ist fahl und nachtblau, der Rand glimmt violett, schwarzer Rauch steigt auf. Ohne Math.random
+    traumRauch(x, y, w, h, t, seed, vorn) {
+      const g = this.ctx, S = traumBilder(), a0 = g.globalAlpha, sm = g.imageSmoothingEnabled, z = (i, v) => { const s = Math.sin((i + seed * 7 + (vorn ? 31 : 0)) * v) * 43758.5; return s - Math.floor(s); }; g.imageSmoothingEnabled = true;
+      if (!vorn) { g.globalAlpha = a0 * (0.62 + 0.18 * Math.sin(t * 2.1 + seed)); g.drawImage(S[1], x - w * 0.36, y - h * 0.42, w * 1.72, h * 1.84); }
+      for (let i = 0; i < (vorn ? 4 : 10); i++) { const u = (t * (0.26 + 0.18 * z(i, 12.9)) + z(i, 78.2)) % 1, X = x + w * (vorn ? z(i, 39.3) : z(i, 39.3) * 1.16 - 0.08) + Math.sin(t * 1.6 + i) * 2, Y = y + h * (vorn ? 0.96 : 0.9 - 0.5 * z(i, 5.1)) - u * h * (vorn ? 0.34 : 0.78), r = (vorn ? 5.5 : 8.5) * (0.7 + 0.6 * z(i, 3.7)) * (0.65 + 0.7 * u); g.globalAlpha = a0 * Math.sin(u * Math.PI) * (vorn ? 0.5 : 0.85); g.drawImage(S[i % 4 === 3 ? 1 : 0], X - r, Y - r, 2 * r, 2 * r); }
+      g.globalAlpha = a0; g.imageSmoothingEnabled = sm;
+    }
+    traumBild(x, y, w, h, t, seed) {
+      const g = this.ctx; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#6a5ab4'; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.globalCompositeOperation = 'source-over';
+      const p = 0.5 + 0.5 * Math.sin(t * 2.4 + seed), q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, 'rgba(12,4,34,0)'); q.addColorStop(1, 'rgba(12,4,34,0.6)'); g.fillStyle = q; g.fillRect(x + 1, y + 1, w - 2, h - 2);
+      g.strokeStyle = '#140a2a'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); g.globalAlpha *= 0.55 + 0.45 * p; g.strokeStyle = '#a86aff'; g.lineWidth = 0.7; g.strokeRect(x - 0.2, y - 0.2, w + 0.4, h + 0.4); g.restore();
+    }
     // Elite-Aura: pulsierender roter Rahmen mit Glut, Funken steigen auf
     eliteAura(x, y, w, h, t) {
       const ctx = this.ctx, p = (Math.sin(t * 4) + 1) / 2;
@@ -3820,6 +3836,7 @@
       if (f.alive && boosted(f, t)) this.windTrail(x + FW / 2, y + FH / 2, FW, FH, f, t); // Temposchub: Windbänder hinter der Karte
       if (this.sim.teams && f.alive) this.ringPx(P.x, P.y + 2, f.elite ? 20 : 13, f.elite ? 6.5 : 4.5, f.team === 'p' ? '#3fa7ff' : '#ff4d4d', 0.85); // Team-Ring
       if (this.sim.tag && f.alive) { this.ringPx(P.x, P.y + 2, 15, 5.4, f.tcol, 0.95); this.ringPx(P.x, P.y + 2, 13, 4.5, f.tcol, 0.95); } // Tag-Team: beide Partner mit gleicher Farbe
+      if (f.traum && f.alive) this.traumRauch(x, y, FW, FH, t, f.slot, false); // dunkle Kopie aus Darkrais Albtraum
       if (f.elite && f.alive) this.eliteAura(x, y, FW, FH, t); // Elite: rotes Leuchten um die Karte
       if (this.sim.tag && f.alive) { ctx.fillStyle = f.tcol; ctx.fillRect(x - 2, y - 2, FW + 4, FH + 4); } // Tag-Team: Rand in der Farbe des Paars
       ctx.fillStyle = f.alive || f.exDraw ? (f.elite ? (Math.sin(t * 4) > 0 ? '#ff2a3c' : '#c8102a') : COL[f.ck || f.k]) : '#666'; ctx.fillRect(x, y, FW, FH); if (f.ck2 && f.alive && !f.elite) { ctx.fillStyle = COL[f.ck2]; ctx.fillRect(x, y + FH / 2, FW, FH / 2); } // Elite: roter Rahmen · LEGENDE: beide Typfarben
@@ -3834,6 +3851,7 @@
         ctx.imageSmoothingEnabled = false;
       } else { ctx.fillStyle = COL[f.k]; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = ga; text(ctx, f.name.slice(0, 1), x + FW / 2 - 1, y + 10, '#fff'); }
       if (f.alive && !f.elite && (f.gold ?? (f.gold = rarTier(f.rar || f.rarEn) >= 5))) this.goldRand(x, y, FW, FH, t, f.slot); // Goldkarte: Goldrahmen um die Typfarbe
+      if (f.traum && f.alive) { this.traumBild(x, y, FW, FH, t, f.slot); this.traumRauch(x, y, FW, FH, t, f.slot, true); }
       if (f.shiny && f.alive) this.drawShine(x + 1, y + 1, IW, IH, t, f.slot); // Schillernd: Glanz läuft übers Bild wie auf der Karte
       if (f.animatic && f.alive) this.aniFx(x, y, FW, FH, t, f.slot); // Animatic: Regenbogenrand und Funken
       if (f.elite && f.alive) { ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 4); ctx.fillStyle = '#ff1a2e'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.globalAlpha = 1; this.drawShine(x + 1, y + 1, IW, IH, t, f.slot, ELITE_SHINE); } // Elite: rot getönt + roter Schimmer

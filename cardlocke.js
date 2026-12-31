@@ -932,7 +932,7 @@
   const fightDone = run => { delete run.live; delete run.foes; };
   function abortFight(run) {
     const L = run.live; if (!L) return null; delete run.live;
-    const ko = new Set(run.mode === 'nuzlocke' ? L.ko : []);
+    const ko = new Set(run.mode === 'nuzlocke' && !(run.beg && run.beg.art === 'traum') ? L.ko : []);
     if (ko.size && ko.size >= L.n && !run.rival && !run.rocket && !run.beg) { fightDone(run); run.phase = 'over'; return { over: true, dead: [], down: 0 }; } // alle Kämpfer waren schon gefallen: Der Kampf war verloren
     run.team = run.team.filter(m => !ko.has(m.id)); if (run.bank) run.bank = run.bank.filter(m => !ko.has(m.id));
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -1245,7 +1245,8 @@
   ];
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    traum: { from: Infinity /* kommt mit den Regionen, ab Sinnoh (Region 4) */, rate: 0.02, arena: 'albtraum', n: 'Darkrais Albtraum', gegner: 'die dunklen Kopien', ende: traumEnde }
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1261,10 +1262,10 @@
       const k = (res && res.kills && res.kills[m.id]) || 0, lvB = m.level; m.kos = (m.kos || 0) + k;
       if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
-    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
+    if (run.mode === 'nuzlocke' && b.art !== 'traum') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
-    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
+    const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b, res) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
@@ -1287,6 +1288,19 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
+  // Darkrais Albtraum (Jan, 31.12.2026): Das Team kämpft im Traum gegen dunkle Kopien von sich selbst. Nach einem Sieg wächst „Wacher Geist“ an den Zweig jedes Typs, dessen Pokémon seine eigene Kopie besiegt hat, sofort aktiv und ohne Energie, je Typ einmal.
+  // Im Traum geht nichts verloren: keine Beeren, keine Tränke, im Nuzlocke auch kein Pokémon. Niederlage: Im nächsten Kampf schläft das Team am Anfang MUEDE Sekunden (run.muede)
+  const MUEDE = 3, traumDa = run => run.beg && run.beg.art === 'traum' && !run.beg.team ? run.beg : null;
+  const traumTypen = (run, P) => { const w = skillOf(run).w || {}; return [...new Set(run.team.flatMap(m => typenVon(m, P)))].filter(t => ST.TYPES.includes(t) && w[t] == null); }; // Zweige, an denen noch etwas wachsen kann
+  function traumStart(run, P) { if (run.beg) return run.beg; if (!traumTypen(run, P).length) { endEvent(run); return null; } return run.beg = { art: 'traum' }; }
+  function traumWeg(run) { if (!traumDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; }
+  function traumLos(run) { const b = traumDa(run); if (!b || !run.team.length) return false; b.team = run.team.map(m => ({ id: m.id, level: m.level })); run.event = null; run.phase = 'fight'; return true; }
+  const traumSieger = all => all.filter(f => f.team === 'e' && !f.alive && f.killer && f.killer.team === 'p' && f.killer.cid === f.cid).map(f => f.cid); // wer seine eigene Kopie besiegt hat
+  function wachse(run, t, rnd) { // hängt „Wacher Geist“ an einen zufälligen freigeschalteten Skill des Zweigs, sonst an die Startkugel. Rückgabe [Typ, Nummer]
+    const S = skillOf(run); if (S.w && S.w[t] != null) return null; const T = skillTree(run), L = (S.h[t] || []).filter(i => i && ST.wuchs(T, t, i)), i = ST.traumNr(T, t);
+    S.w = { ...S.w, [t]: L.length ? pickOne(L, rnd) : 0 }; (S.h[t] = S.h[t] || []).push(i); return [t, i];
+  }
+  function traumEnde(run, won, rnd, b, res) { if (!won) { run.muede = true; return []; } return [...new Set(res && res.typen || [])].map(t => wachse(run, t, rnd)).filter(Boolean); }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -1875,8 +1889,8 @@
     const old = new Set(U.lost || []), roll = U.off.filter(k => !old.has(k));
     U.lost = B.AR.regrow(U.id, [...old, ...B.AR.lostKeys(sim)], rnd || Math.random); U.off = [...roll, ...U.lost];
   }
-  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf} }
-  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0 } = skillOf(run), q = s + ':' + v; if (q !== baumS) { baum = ST.build(s, v); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
+  // ---- Skilltree ---- run.skill = { s: Startwert (legt den Baum für den ganzen Run fest), v: 1 = mit Mutationsknospen (Runs ab v613), h: {Typ: Nummern der freigeschalteten Skills}, f: {Typ: Energien, für die man noch einen Skill wählen darf}, w: {Typ: Skill, an dem „Wacher Geist“ gewachsen ist} (nur nach Darkrais Albtraum) }
+  let baumS = null, baum = null, baumN = {}; const skillTree = run => { const { s, v = 0, w } = skillOf(run), q = s + ':' + v + (w ? JSON.stringify(w) : ''); if (q !== baumS) { baum = ST.build(s, v, w); baumS = q; baumN = {}; for (const t of ST.TYPES) baum[t].forEach((n, i) => { if (n.n) baumN[n.s] = [t, i]; }); } return baum; };
   function neutral(run, k) { if (!run || !run.skill || !run.skill.h) return false; skillTree(run); return !!baumN[k] && ST.hat(run.skill.h, ...baumN[k]); } // hat man den neutralen Skill k?
   // Einwechseln: das Pokémon mit dem höchsten Level aus dem Pokéball, das nicht schon kämpft
   const reserve = (run, pick) => neutral(run, 'New') ? (run.bank || []).filter(m => !(pick || []).includes(m.id)).sort((a, b) => b.level - a.level)[0] || null : null;
@@ -1890,7 +1904,7 @@
   const skillPay = (run, t, i) => ST.pays(skillTree(run), t, i).filter(x => skillOf(run).f[x] > 0); // mit welchen vorhandenen Energien man diesen Skill bezahlen kann
   const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpts(run, t).length); // Energien, für die gerade eine Wahl offen ist
   const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
-  const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
+  const energyLeft = (run, t) => skillTree(run)[t].filter(n => !n.w).length - (skillOf(run).h[t] || []).filter(i => !skillTree(run)[t][i].w).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
   function energyType(run, rnd, no) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
     const da = ST.TYPES.filter(t => t !== no && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : null;
   }
@@ -1961,7 +1975,7 @@
   }
 
   const api = {
-    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, MUEDE, traumTypen, traumStart, traumWeg, traumLos, traumSieger, wachse,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

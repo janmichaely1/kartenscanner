@@ -72,15 +72,22 @@
     }
     return tree;
   }
-  // g: 3 kommt ganz zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(v ? knospen(T, seed) : T, seed, 3); };
+  // Darkrais Albtraum: Hinten in jedem Zweig ist ein Platz (w) frei, der nirgends hängt und den weder Energien noch Zufall erreichen. Er wächst erst im Run an einen Skill: w = { Typ: Nummer des Skills, an dem er hängt }.
+  // Der Platz steht in jedem Baum an derselben Stelle. Was später dazukommt, gehört deshalb dahinter
+  function traum(tree, w) {
+    for (const t of TYPES) { const N = tree[t], n = { p: 0, l: 2, k: [], s: 'Zw', w: 1 }, i = N.push(n) - 1; if (w && w[t] != null) { const p = wuchs(tree, t, w[t]) ? w[t] : 0; n.p = p; n.l = N[p].l + 1; N[p].k.push(i); } }
+    return tree;
+  }
+  const wuchs = (tree, t, i) => { const n = tree[t][i]; return !!n && !n.n && !n.w && n.s !== 'Qm' && n.l < 6; }, traumNr = (tree, t) => tree[t].findIndex(n => n.w); // darf hier ein Skill anwachsen? · Nummer des Platzes
+  // g: 3 kommt nach allem anderen dazu, damit die Bäume laufender Runs sonst gleich bleiben
+  const build = (seed, v = 0, w) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return traum(neutral(v ? knospen(T, seed) : T, seed, 3), w); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
-  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
+  const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !n.w && !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
-  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
-  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
+  const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k] || SK.TRAUM[k];
+  const api = { TYPES, AB4, wuchs, traumNr, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
