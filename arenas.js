@@ -279,11 +279,11 @@
     narcisse: ['STRUDEL!', 'Drei Strudel ziehen alle Pokémon an und verletzen sie (nicht Wasser)'], melanie: ['FINSTERNIS!', 'Nur ein großer Halbmond bleibt hell. Im Dunkeln haben Finsternis-Pokémon 20 % Ausweichchance'],
     poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe'],
-    cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
+    cynthia: ['STERNENSTRAHL!', 'Ein Strahl trifft ein Pokémon von Cynthia, am liebsten Knakrack. Er betäubt es 0,5 s und macht es zum Elite-Pokémon: 4-fache KP, −10 % Abklingzeit, kein Rückstoß, Effekte 75 % kürzer. Sein Level bleibt gleich'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
     troy: ['MEGA-STEIN!', 'Alle 3 Sekunden schießt eine zufällige der vier Säulen einen Lichtstrahl in die Mitte. Getroffene Pokémon von dir verlieren 3 % KP, Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden']
   };
   const CHAMP_KO = 3; // Champion: so viele seiner Pokémon müssen besiegt sein, dann beginnt sein Effekt (Wunsch von Jan). Gegenstände gibt es dort keine
-  const STERN_R = 22, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Feuerring: Radius d Sekunden nach dem Auslösen
+  const ELITE_LADEN = 1.4, ELITE_STUN = 0.5, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Sternenstrahl (Wunsch von Jan): lädt so lange, dann wird das Ziel zum Elite-Pokémon und ist kurz betäubt. Feuerring: Radius d Sekunden nach dem Auslösen
   // Mega-Stein (Wunsch von Jan): alle 3 s lädt der leuchtende Stein auf einem zufälligen der vier Ecktürme auf und schießt einen Strahl hinab in die Mitte, der wieder verschwindet. Linie wie im Bild, vom Stein bis zur Mitte. Schaden je Schuss, Schutz für Troys Pokémon
   const STRAHL_VON = [[-24, 21], [240, 21], [-24, 311], [240, 311]], STRAHL_B = 9, STRAHL_KP = 0.03, STRAHL_SCHUTZ = 0.85, STRAHL_TAKT = 3, STRAHL_LADEN = 1, STRAHL_DAUER = 1.3;
   const strahlTurm = (F, nr) => { const v = Math.sin((F.w0 + nr * 7.13) * 127.1) * 43758.5453; return Math.floor((v - Math.floor(v)) * 4); }; // welcher Turm schießt: aus dem Startwert, damit Bild und Regeln denselben nehmen
@@ -342,9 +342,9 @@
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
     // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
-    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
-    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
-    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
+    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +15 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +15 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +15 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +15 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
+    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +15 %, Reichweite −15 %, Tempo −10 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.9, dps: 0.01, imm: ['ice'] },
+    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −20 %', n: 'NEBEL', rng: 0.8 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
@@ -362,7 +362,7 @@
   const DR_FIRST = [3.5, 2], DR_GAP = [8.5, 3], DR_ROAR = 0.8, DR_FLY = 1, DR_STEP = 0.28, DR_CD = 14, DR_WET = 9, DR_R = 19, PETAL_DUR = 6;
   // Herbstschlucht: Seile. KP je Stück, ab dieser Wucht (Weg des Stoßes in Pixeln) reißt es sofort, Brenndauer, so viel nehmen Treffer mit
   const SEIL_N = 4, SEIL_HP = 90, SEIL_HALT = 22, SEIL_BRAND = 2.4, SEIL_TREFFER = 8;
-  const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
+  const WX_UP = 1.15, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
   // ---- reine Zeitfunktionen (Bewegung hängt nur von t ab, läuft also auch im Leerlauf) ----
@@ -736,13 +736,18 @@
       this.fin = { k, t0: t, next: t + 1, L, n: S.t, w0 }; if (k === 'narcisse') platz(3, 62); else if (k === 'tara') platz(3, 56); else if (k === 'kahili') platz(3, 88); else if (k === 'lucian') platz(6, 64);
       this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
     }
+    // Cynthia: Der Strahl sucht Knakrack, sonst zufällig ein anderes ihrer Pokémon. Fällt das Ziel vorher, nimmt er das nächste. Wer gerade nicht zu sehen ist, wird erst danach getroffen
+    eliteStrahl(F, t, al) {
+      if (F.traf) return; const S = this.sim, L = al.filter(f => f.alive && f.team !== 'p' && !f.elite); if (!L.length) return;
+      if (!L.includes(F.ziel)) F.ziel = L.find(f => /\bgarchomp\b/i.test(f.en || f.name)) || L[Math.floor(S.rnd() * L.length)];
+      const f = F.ziel; if (t < F.t0 + ELITE_LADEN || f.sh || f.hole) return; F.traf = t; S.zumElite(f, ELITE_STUN); this.ev('elite', { x: f.x, y: f.y });
+    }
     finStep(t, dt, al) {
-      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (t < F.t0 + 1) return;
+      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (k === 'cynthia') return this.eliteStrahl(F, t, al); if (t < F.t0 + 1) return;
       const takt = F.next <= t; if (takt) F.next = t + 1;
       if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
       else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
       else if (k === 'levy') { if (takt) { F.next = t + 2; const [x, y] = S.randomSpot(8); this.warn(x, y, KOMET_R, 1, 'komet', H => { for (const f of H) { this.hurt(f, 0.08, 'meteor'); this.push(f, x, y, 14); } }); } }
-      else if (k === 'cynthia') { if (takt) { F.next = t + 2; for (let i = 0; i < 3; i++) this.later(t + i * 0.28, () => { const [x, y] = S.randomSpot(8); this.warn(x, y, STERN_R, 0.9, 'stern', H => { for (const f of H) if (f.team === 'p') this.hurt(f, 0.05, 'meteor'); else S.heal(f, Math.max(1, Math.round(f.maxHp * 0.05))); }); }); } }
       else if (k === 'delion') { const r = feuerR(t - F.t0); for (const f of L) { const d = ell(f.x, f.y, 108, 212); if (d < r - 6) continue; if (!luft(f) && !fest(f) && d > r + 4) this.shift(f, (108 - f.x) / d * 7 * dt, (212 - f.y) / d * 7 * dt); if (takt && !typ(f, 'fire') && !luft(f)) this.hurt(f, 0.03, 'lava'); } }
       else if (k === 'troy') { const P = strahlPhase(F, t); if (P.trifft) for (const f of al) if (f.alive && f.strahlNr !== P.nr && imStrahl(f.x, f.y, P.turm)) { // jeder Schuss zählt je Pokémon einmal
         f.strahlNr = P.nr; this.ev('strahl', { x: f.x, y: f.y, p: f.team === 'p' }); if (f.team === 'p') this.hurt(f, STRAHL_KP, 'meteor'); else f.megaT = t + 2; } }
@@ -1183,6 +1188,6 @@
   }
   const EIGEN = { rocket: Rocket, riff: Riff };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
