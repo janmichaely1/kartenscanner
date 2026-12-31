@@ -10,7 +10,7 @@
   const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
-  const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil; // Fossil-Labor
+  const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
@@ -199,39 +199,25 @@
       fabiCard('sv06-031', 'sv/sv06/031', 'Panflam', 'Chimchar', 'Fire', 60, 20, 'Feuerhauch', 'Firebreathing', 1),
       fabiCard('swsh9-035', 'swsh/swsh9/035', 'Plinfa', 'Piplup', 'Water', 60, 10, 'Blubber', 'Bubble', 1)
     ] };
-  // Event Fossil-Labor (fossil.js, Jan, 31.12.2026): Fossil zusammensetzen, dann im Tank das Herz zum Schlagen bringen. Wach wird das Pokémon immer, die Lebenskraft bestimmt, wie stark. Nur in Kanto, jedes der drei Fossilien einmal je Run. Werte von Claude
-  const FOSSIL_LV = 2, FOSSIL_EX = 0.3; // Level ab der ersten Stufe der Lebenskraft · Anteil von V und GX, sobald sie erlaubt sind
-  const fossilK = (k, path, name, en, type, hp, dmg, atk, atkEn, retreat, weak, resist, rarEn, stage, evolveFrom, stars = 0) => ({ k, id: path.split('/').slice(1).join('-'), name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak, resist, rarEn, stage, evolveFrom, stars, ex: false });
-  const FOSSIL_K = [ // springen ein, wenn die Sets der Session keins davon haben. k = Fossil (0 Helixfossil, 1 Domfossil, 2 Altbernstein). Werte genau wie aus den Sets geladen
-    fossilK(0, 'sv/sv03.5/138', 'Amonitas', 'Omanyte', 'Water', 100, 50, 'Tentakelrückkehr', 'Tentacular Return', 2, ['Lightning'], [], 'Uncommon', 'Stage1', 'Antikes Helixfossil'),
-    fossilK(0, 'sv/sv03.5/180', 'Amonitas', 'Omanyte', 'Water', 100, 50, 'Tentakelrückkehr', 'Tentacular Return', 2, ['Lightning'], [], 'Illustration rare', 'Stage1', 'Antikes Helixfossil', 1),
-    fossilK(0, 'sv/sv03.5/139', 'Amoroso', 'Omastar', 'Water', 150, 90, 'Wasserteiler', 'Aqua Split', 3, ['Lightning'], [], 'Rare', 'Stage2', 'Amonitas'),
-    fossilK(0, 'swsh/swsh12/035', 'Amoroso V', 'Omastar V', 'Water', 190, 110, 'Tentakelgriff', 'Tentacle Lock', 1, ['Lightning'], [], 'Holo Rare V', 'Basic', ''),
-    fossilK(0, 'swsh/swsh12/174', 'Amoroso V', 'Omastar V', 'Water', 190, 110, 'Tentakelgriff', 'Tentacle Lock', 1, ['Lightning'], [], 'Ultra Rare', 'Basic', ''),
-    fossilK(1, 'sm/sm9/77', 'Kabuto', 'Kabuto', 'Fighting', 90, 40, 'Rammende Schale', 'Ramming Shell', 1, ['Grass'], [], 'Uncommon', 'Stage1', 'Unbekanntes Fossil'),
-    fossilK(1, 'sv/sv03.5/140', 'Kabuto', 'Kabuto', 'Fighting', 90, 70, 'Doppelkratzer', 'Double Scratch', 2, ['Grass'], [], 'Uncommon', 'Stage1', 'Antikes Domfossil'),
-    fossilK(1, 'sm/sm9/78', 'Kabutops', 'Kabutops', 'Fighting', 140, 80, 'Steinhagel', 'Rock Slide', 2, ['Grass'], [], 'Rare', 'Stage2', 'Kabuto'),
-    fossilK(1, 'sv/sv03.5/141', 'Kabutops', 'Kabutops', 'Fighting', 160, 100, 'Zehrende Klinge', 'Draining Blade', 2, ['Grass'], [], 'Rare', 'Stage2', 'Kabuto'),
-    fossilK(2, 'sm/sm9/130', 'Aerodactyl', 'Aerodactyl', 'Colorless', 130, 90, 'Fossile Reißer', 'Fossil Fangs', 1, ['Lightning'], ['Fighting'], 'Rare', 'Stage1', 'Unbekanntes Fossil'),
-    fossilK(2, 'sv/sv03.5/142', 'Aerodactyl', 'Aerodactyl', 'Colorless', 130, 100, 'Rückentwicklungsstrahl', 'Devolution Ray', 0, ['Lightning'], ['Fighting'], 'Rare', 'Stage1', 'Antiker Altbernstein'),
-    fossilK(2, 'sm/sm11/106', 'Aerodactyl GX', 'Aerodactyl GX', 'Fighting', 210, 120, 'Felsenquetscher', 'Boulder Crush', 0, ['Grass'], [], 'Ultra Rare', '', 'Unbekanntes Fossil'),
-    fossilK(2, 'swsh/swsh11/092', 'Aerodactyl V', 'Aerodactyl V', 'Fighting', 210, 120, 'Felsenmalmer', 'Rock Crush', 1, [], [], 'Holo Rare V', 'Basic', ''),
-    fossilK(2, 'swsh/swsh11/180', 'Aerodactyl V', 'Aerodactyl V', 'Fighting', 210, 120, 'Felsenmalmer', 'Rock Crush', 1, [], [], 'Ultra Rare', 'Basic', '')
-  ];
-  const FOSSIL_ART = [[/\b(amonitas|omanyte)\b/i, /\b(amoroso|omastar)\b/i], [/\bkabuto\b/i, /\bkabutops\b/i], [/\baerodactyl\b/i, null]];
+  // Event Fossil-Labor (fossil.js, fossil-daten.js, Jan, 31.12.2026): eine zerbrochene Fossilkarte zusammensetzen, daraus erwacht das Urzeit-Pokémon. Wach wird es immer, je schneller, desto stärker. Nur in Kanto. Drei Karten zur Wahl aus allen Fossilkarten, jede Art einmal je Run, Geheimnis-Fossilien immer wieder. Werte von Claude
+  const FOSSIL_LV = 2, FOSSIL_EX = 0.3; // zusätzliche Level · Anteil von V und GX, sobald sie erlaubt sind
+  const FOSSIL_K = FD.POKEMON, FOSSIL_ARTEN = FD.ARTEN.length; // Karten springen ein, wenn die Sets der Session keins davon haben
   const fossilVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'fossil' ? e : null; };
-  const fossilFrei = (run, k) => k >= 0 && k < FO.FOSSIL.length && !(run.foss || []).includes(k), fossilDa = run => (run.region || 1) === 1 && FO.FOSSIL.some((f, k) => fossilFrei(run, k));
-  function fossilStart(run, k, rnd) { const e = fossilVon(run); if (!e || e.k != null || !fossilFrei(run, k)) return false; Object.assign(e, { k, s: Math.floor(rnd() * 1e9), da: [], hits: [], p: 0 }); return true; }
+  const fossilFrei = (run, k) => k === FOSSIL_ARTEN || !(run.foss || []).includes(k), fossilDa = run => (run.region || 1) === 1;
+  function fossilWahl(run, rnd) { // die drei Karten: erst die Art, dann einer ihrer Drucke
+    const e = fossilVon(run); if (!e) return []; if (!e.w) { const A = [...Array(FOSSIL_ARTEN + 1).keys()].filter(k => fossilFrei(run, k)); e.w = []; while (e.w.length < 3 && A.length) { const k = A.splice(Math.floor(rnd() * A.length), 1)[0], L = FD.KARTEN.filter(c => c.k === k); e.w.push(L[Math.floor(rnd() * L.length)].id); } } return e.w.map(id => FD.KARTEN.find(c => c.id === id)).filter(Boolean);
+  }
+  function fossilStart(run, i, rnd) { const e = fossilVon(run), c = e && e.k == null && fossilWahl(run, rnd)[i]; if (!c) return false; Object.assign(e, { c: c.id, k: c.k, s: Math.floor(rnd() * 1e9), da: [], t: 0 }); return true; }
   // Welche Karte? Aus den Sets der Session, sonst eine mitgelieferte. Es gelten die Sperrstufen der Kartenwahl, nur die unterste Form geht immer. Ist die Entwicklung erlaubt, kommt sie, und zu 30 % ein V oder GX
   function fossilKarte(run, ranked, rnd) {
-    const e = fossilVon(run), ids = teamIds(run), [klein, gross] = FOSSIL_ART[e.k], art = c => /&/.test(nameOf(c)) || isExV(c) && !cardOpen(c, run.stage) ? 0 : klein.test(nameOf(c)) ? isExV(c) ? 3 : 1 : gross && gross.test(nameOf(c)) && cardOpen(c, run.stage) ? isExV(c) ? 3 : 2 : 0;
-    const L = (ranked || []).filter(c => !ids.has(c.id) && art(c)), X = FOSSIL_K.filter(c => c.k === e.k && art(c)), frei = X.filter(c => !ids.has(c.id)), T = t => { const a = L.filter(c => art(c) === t); return a.length ? a : frei.filter(c => art(c) === t); };
+    const e = fossilVon(run), k = e.k === FOSSIL_ARTEN ? e.s % FOSSIL_ARTEN : e.k, ids = teamIds(run), [klein, gross] = FD.ARTEN[k], art = c => /&/.test(nameOf(c)) || isExV(c) && !cardOpen(c, run.stage) ? 0 : klein.test(nameOf(c)) ? isExV(c) ? 3 : 1 : gross && gross.test(nameOf(c)) && cardOpen(c, run.stage) ? isExV(c) ? 3 : 2 : 0;
+    const L = (ranked || []).filter(c => !ids.has(c.id) && art(c)), X = FOSSIL_K.filter(c => c.k === k && art(c)), frei = X.filter(c => !ids.has(c.id)), T = t => { const a = L.filter(c => art(c) === t); return a.length ? a : frei.filter(c => art(c) === t); };
     const A = (rnd() < FOSSIL_EX ? [3, 2, 1] : [2, 1, 3]).map(T).find(l => l.length) || X; let x = rnd() * A.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < A.length - 1 && (x -= cardChance(A[i])) >= 0) i++; return A[i];
   }
   function fossilEnde(run, ranked, rnd) {
-    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(e.p), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run) + (n > 0 ? FOSSIL_LV : 0), shiny: n > 2 || rnd() < shinyRate(run) };
+    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(e.t), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run) + (n > 0 ? FOSSIL_LV : 0), shiny: n > 2 || rnd() < shinyRate(run) };
     const mv = n > 1 ? animaticMove(c, rnd, run) : null; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv || animaticMove(c, rnd, run); } else if (mv) o.moves = [null, mv];
-    e.leg = o; (run.foss = run.foss || []).push(e.k); delete e.seen; return true;
+    e.leg = o; if (e.k < FOSSIL_ARTEN) (run.foss = run.foss || []).push(e.k); delete e.seen; return true;
   }
   // Zugewachsener Weg (Jan, 30.12.2026): Drei Mogelbäume versperren einen engen Weg, 3 gegen 3, doppelte KP. Weitergehen kann man nur durch den Kampf.
   // Mogelbäume aus den Sets der Session gehen vor, extra springt ein, wenn es zu wenige gibt. Arena: weg (arenas.js)
@@ -1997,7 +1983,7 @@
   }
 
   const api = {
-    FOSSIL_K, FOSSIL_LV, FOSSIL_EX, fossilDa, fossilFrei, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, FOSSIL_LV, FOSSIL_EX, fossilDa, fossilFrei, fossilWahl, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

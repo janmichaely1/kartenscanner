@@ -247,7 +247,7 @@
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
-    if (e.type === 'fossil' && !e.leg) { if (e.k != null) return { sel: '#clFoGo', txt: 'Macht im Fossil-Labor weiter', why: '' }; const k = [2, 1, 0].find(k => CL.fossilFrei(r, k)); return k == null ? { sel: '#clNo', txt: 'Geht weiter', why: '' } : { sel: '[data-fo="' + k + '"]', txt: 'Erweckt ein Fossil', why: 'Ein Urzeit-Pokémon gibt es nur hier.' }; }
+    if (e.type === 'fossil' && !e.leg) { if (e.k != null) return { sel: '#clFoGo', txt: 'Macht im Fossil-Labor weiter', why: '' }; return { sel: '[data-fo="0"]', txt: 'Erweckt ein Fossil', why: 'Ein Urzeit-Pokémon gibt es nur hier.' }; }
     if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'fossil') { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
@@ -375,7 +375,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'fossil', 'auftrag', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'fossil', 'fossil-daten', 'auftrag', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

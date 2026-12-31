@@ -2878,7 +2878,7 @@ const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) 
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + /* hier brennt meist Gras und friert Wasser */ Effekte.mark(esc(x), ['brand', 'frost', 'gift']) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was zerstört wird, wächst zwischen den Kämpfen zum Teil nach.</p>' : '');
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
 $('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichnung zeigen
-  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = d.evart.startsWith('fossil') ? '<img alt="" src="' + Fossil.bild(+d.evart.slice(6)) + '">' : ClArt.eventArt(d.evart); clPopFit(); }
+  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { if (d.en) { t.src = d.en; delete d.en; return; } t.outerHTML = d.evart === 'fossil' ? ClArt.cardBack() : ClArt.eventArt(d.evart); clPopFit(); }
 }, true);
 $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirgends (auch kein Ersatz aus bilder.js): Emoji zeigen
   const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.em) return;
@@ -2948,7 +2948,7 @@ const EV_CARDS = {
   rocket: ['sm/sm115/68'], // Jessie & James
   dig: ['sm/sm7/168'], // Expedition ins Unterirdische
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
-  fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel), Reihenfolge wie in fossil.js
+  fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel); hier für die Urlauberin
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
   legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
@@ -3393,24 +3393,27 @@ function clFoInsel(an) { // Hintergrund: gemalte Insel
   const bg = $('evBg'); let c = bg.querySelector('.foIn'); if (!an) { c?.remove(); return; }
   const g = bg.offsetWidth + 'x' + bg.offsetHeight; if (c?.dataset.g === g) return; c?.remove(); c = document.createElement('canvas'); c.className = 'foIn'; c.dataset.g = g; bg.append(c); Fossil.insel(c);
 }
-const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd'], FO_SCHWER = ['leicht', 'mittel', 'schwer'];
+const FO_LOHN = ['Schillernd', 'Zweite Attacke', '+' + CL.FOSSIL_LV + ' Level'], FO_WER = ['Amonitas', 'Kabuto', 'Aerodactyl', 'Liliep', 'Anorith', 'Koknodon', 'Schilterus', 'Galapaflos', 'Flapteryx', 'Balgoras', 'Amarino', 'aus Galar', 'Zufall']; // Lohn in der Reihenfolge von Fossil.FRIST
+const foKarte = e => FossilDaten.KARTEN.find(c => c.id === e.c), foBild = c => [...(cur?.lang === 'en' ? [] : [c.pfad]), c.pfad.replace(/^de/, 'en')].filter((p, i, L) => L.indexOf(p) === i).map(p => 'https://assets.tcgdex.net/' + p + '/high.webp');
+const foImg = c => { const [a, b] = foBild(c); return '<img alt="" data-evart="fossil"' + (b ? ' data-en="' + b + '"' : '') + ' src="' + a + '">'; };
 function clFoScene(s, r, P, e, next, no) {
   if (!e.leg) {
-    if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Dein <b>' + Fossil.FOSSIL[e.k].n + '</b> liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
-    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Welches Fossil soll wieder leben?', 'Setz es zusammen, dann bring sein Herz zum Schlagen.', '<div class="foWahl">' + Fossil.FOSSIL.map((f, k) => '<button data-fo="' + k + '"' + (CL.fossilFrei(r, k) ? '' : ' disabled') + '><span class="evT">' + clEvCard(EV_CARDS.fossil[k], 'fossil' + k) + '</span><b>' + f.n.replace('Alt', 'Alt\u00ad').replace('fossil', '\u00adfossil') + '</b><span class="foG">' + (CL.fossilFrei(r, k) ? FO_SCHWER[k] : 'erweckt') + '</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
+    if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Die Fossilkarte liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
+    const neu = !e.w, W = CL.fossilWahl(r, Math.random); if (neu) save();
+    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Welches Fossil soll wieder leben?', 'Setz die zerbrochene Karte zusammen. Je schneller, desto stärker wird das Pokémon.', '<div class="foWahl">' + W.map((c, i) => '<button data-fo="' + i + '"><span class="evT">' + foImg(c) + '</span><b>' + c.n.replace('Alt', 'Alt\u00ad').replace('Unbekann', 'Unbekann\u00ad').replace(/(.)fossil/, '$1\u00adfossil') + '</b><span class="foG">' + FO_WER[c.k] + '</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
   }
   const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Lebenskraft ' + Math.round(e.p) + ' %',
-    '<div class="foLohn">' + FO_LOHN.map((t, i) => '<span class="' + (i < e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
+  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Nach ' + Math.ceil(e.t) + ' Sekunden fertig',
+    '<div class="foLohn">' + FO_LOHN.map((t, i) => '<span class="' + (i >= 3 - e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
 }
 function clFoStart(s, r) {
   const e = r.event, el = $('clFo'); if (e?.type !== 'fossil' || e.k == null || e.leg || clFoAb) return;
   const raus = () => { clFoAb = null; el.hidden = true; el.innerHTML = ''; $('clx').classList.remove('foOn'); };
   const fertig = () => { raus(); if (cur?.cardlocke !== r || r.event !== e || !CL.fossilEnde(r, clRanked, Math.random)) return; clPoolC = null; clLog('🦴 ' + (clPoolMap(s)[e.leg.id]?.name || 'Ein Pokémon') + ' im Fossil-Labor erweckt.', 'gain'); save(); if (clOn()) clRender(); };
-  if (KI.an && btSpeed === 2) { e.p = Fossil.STUFEN[0] + Math.random() * 50; return fertig(); }
-  el.innerHTML = '<canvas></canvas><canvas></canvas><canvas></canvas><div class="foH"><div class="foZ">Lebenskraft<div class="foB"><i></i>' + Fossil.STUFEN.map(p => '<u style="left:' + p + '%"></u>').join('') + '</div></div><div class="foM">' + Fossil.STUFEN.map((p, i) => '<b><em>ab ' + p + ' %</em>' + FO_LOHN[i] + '</b>').join('') + '</div><p class="foT" role="status"></p><p class="foI"></p></div>';
+  if (KI.an && btSpeed === 2) { e.t = 20 + Math.random() * 30; return fertig(); }
+  el.innerHTML = '<canvas></canvas><canvas></canvas><div class="foH"><div class="foZ"><span>Je schneller, desto stärker</span><b class="foS"></b></div><div class="foM">' + FO_LOHN.map((t, i) => '<b><i></i><span>' + t + '</span><em>bis ' + Fossil.FRIST[i] + ' s</em></b>').join('') + '</div><p class="foT" role="status"></p><p class="foI"></p></div>';
   el.hidden = false; $('clx').classList.add('foOn'); EvFx.hide();
-  clFoAb = Fossil.spiel(el, { k: e.k, z: e, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
+  clFoAb = Fossil.spiel(el, { z: e, bild: foBild(foKarte(e)), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
 }
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
