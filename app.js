@@ -2284,7 +2284,9 @@ function clSheetBody() {
 }
 // Live-Werte im laufenden Kampf: alle Kämpfer einer Seite (auch aus dem Pokéball), Besiegte bleiben stehen, sortiert nach Schaden bzw. Heilung
 const clDmgCls = side => (side === 'e' ? ' foe' : '') + (clHeal ? ' heal' : '');
-const clDmgLiveList = side => [...new Set([...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])])].filter(f => f && f.team === side).map(f => ({ f, d: Math.round((clHeal ? f.healed : f.dealt) || 0) })).sort((a, b) => b.d - a.d);
+// Schaden (oder Heilung) samt Kopien (Champion Diantha): Sie zählen beim Original mit, statt eigene Zeilen zu bekommen
+const clMitKopien = (L, f, k) => L.reduce((a, x) => a + (x === f || x.kopieVon === f ? x[k] || 0 : 0), 0);
+const clDmgLiveList = side => [...new Set([...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])])].filter(f => f && f.team === side).map((f, i, L) => ({ f, d: f.kopieVon ? 0 : Math.round(clMitKopien(L, f, clHeal ? 'healed' : 'dealt')) })).filter(x => !x.f.kopieVon).sort((a, b) => b.d - a.d);
 let clDmgOrder = '';
 function clDmgLiveHtml(P, side) {
   const L = clDmgLiveList(side), mx = Math.max(1, ...L.map(x => x.d)), sum = L.reduce((a, x) => a + x.d, 0); clDmgOrder = L.map(x => x.f.cid).join();
@@ -3611,7 +3613,7 @@ function clFightEnd(s, sm) {
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten
   if (r.trainer === 'flo') for (const f of mine) if (f.ate && CL.isMunchlax(f)) { const n = [...r.team, ...(r.bank || [])].find(m => m.id === f.cid)?.fed || 0; if (n < CL.FLO_FED) clLog('🫐 ' + f.name + ' hat ' + n + ' von ' + CL.FLO_FED + ' Beeren gegessen.', 'gain'); }
-  const dl = L => L.map(f => ({ id: f.cid, n: f.name, d: Math.round(f.dealt || 0), h: Math.round(f.healed || 0), k: f.kills || 0, ko: !f.alive && !f.carried })).sort((a, b) => b.d - a.d);
+  const dl = L => L.filter(f => !f.kopieVon).map(f => ({ id: f.cid, n: f.name, d: Math.round(clMitKopien(L, f, 'dealt')), h: Math.round(clMitKopien(L, f, 'healed')), k: clMitKopien(L, f, 'kills'), ko: !f.alive && !f.carried })).sort((a, b) => b.d - a.d);
   r.lastDmg = { stage, won: sm.winTeam === 'p', list: dl(mine), foes: dl(all.filter(f => f.team === 'e')) }; // verursachter Schaden, geheilte KP
   halleZaehlen(s, r.lastDmg.list);
   if (r.beg) { // Begegnung: eigene Auswertung, keine Stufe, kein Leben
