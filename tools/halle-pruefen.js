@@ -2,7 +2,7 @@
 // Aufruf: node tools/halle-pruefen.js [Bild.png]   (braucht Playwright; Firebase wird nachgebaut, es geht nichts ins Netz)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const GRIFF = 'window.__t={get db(){return db},get netz(){return halleNetz.L},openHalle,halleKurz:L=>halleKurz(L),geistRuns:(r,n)=>geistRuns(r,n),clGeister:n=>clGeister(n),kommt:(s,r)=>clGeistKommt(s,r),zeige:t=>halleZeige(t),rein:o=>halleRein(o),nach:s=>halleSkillNach(s),skt:()=>SkilltreeUI._S()};\n';
+const GRIFF = 'window.__t={get db(){return db},get netz(){return halleNetz.L},openHalle,nurEigene(an){halleLive={L:[],st:an?"lädt":""}},halleKurz:L=>halleKurz(L),geistRuns:(r,n)=>geistRuns(r,n),clGeister:n=>clGeister(n),kommt:(s,r)=>clGeistKommt(s,r),zeige:t=>halleZeige(t),rein:o=>halleRein(o),nach:s=>halleSkillNach(s),skt:()=>SkilltreeUI._S()};\n';
 const srv = http.createServer((q, s) => { let f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { s.writeHead(e ? 404 : 200, { 'Content-Type': TYP[path.extname(f)] || 'application/octet-stream' }); s.end(f.endsWith(path.sep + 'app.js') && b ? String(b).replace("const API = '", GRIFF + "const API = '") : b); }); });
 // 60 Runs, Platz 3, 8 und 15 laufen noch. Run 1 hat einen Skilltree (mit Nummern, die es nicht gibt oder die nicht erreichbar sind), Run 2 ist von früher: nur Energien
 const ST = require('../skilltree.js'), baum = ST.build(4711, 1), have = {}, tief = baum.Fire.findIndex(n => n.l === 5); for (let i = 0; i < 24; i++) { const t = ['Fire', 'Fire', 'Water', 'Psychic', 'Grass'][i % 5], o = ST.open(baum, have, t); (have[t] = have[t] || []).push(o[i * 7 % o.length]); }
@@ -31,6 +31,19 @@ let schlecht = 0; const ok = (n, b, x = '') => { if (!b) schlecht++; console.log
   ok('Plätze 11 bis 20: 33 %', p.a === bis(20) && p.b === bis(10), p.b); ok('Plätze 2 bis 10: 50 %, Platz 1 immer', p.c === bis(10) && p.d === '1', p.d);
   ok('Nach einem Geisterkampf 3 Stufen Pause, nur Platz 1 kommt trotzdem', p.ruhe.join() === '1,1,1,20' && p.eins === '1', p.ruhe.join()); ok('Vorladen beachtet die Pause', p.vor.join() === '0,0,1,1', p.vor.join());
   const l = await g.evaluate(async () => { __t.zeige('lauf'); await new Promise(r => setTimeout(r, 1200)); return document.querySelectorAll('#haWeg [data-weg]').length; }); ok('Laufende Runs: die drei laufenden, keine beendeten', l === 3, l);
+  // 7 laufende: alle auf der Treppe, keine Karte ragt heraus oder liegt auf einer anderen. Verteilt, dicht beieinander, alle weit oben oder unten
+  for (const br of [390, 360, 320]) {
+    await g.setViewportSize({ width: br, height: 844 }); const F = { verteilt: [212, 168, 131, 97, 64, 31, 8, 3], gleich: [50, 50, 50, 50, 50, 50, 50, 50], oben: [300, 299, 298, 297, 296, 295, 294, 2], unten: [300, 7, 6, 5, 4, 3, 2, 1] };
+    for (const [n, St] of Object.entries(F)) {
+      const w = await g.evaluate(async St => {
+        const alt = __t.netz.find(e => e.id === 'r1'); __t.db.halle = St.map((stufe, i) => ({ ...alt, id: 'w' + i, name: ['Maximilian', 'Flo', 'Christoph', 'Henri', 'Jan', 'Annabell', 'Troy', 'Zuviel'][i], stufe, siege: stufe - 1, t: Date.now() - i * 4e6, ende: false })); __t.nurEigene(true); __t.zeige('lauf'); await new Promise(r => setTimeout(r, 700));
+        const B = document.getElementById('haWeg').getBoundingClientRect(), K = [...document.querySelectorAll('#haWeg [data-weg]')].map(e => { const a = e.getBoundingClientRect(), b = e.querySelector('.haB').getBoundingClientRect(), t = e.querySelector('.haT').getBoundingClientRect(); return { l: a.left, r: a.right, o: Math.min(a.top, b.top, t.top), u: Math.max(a.bottom, b.bottom, t.bottom) }; });
+        return { n: K.length, raus: K.filter(k => k.o < B.top - 1 || k.u > B.bottom + 1 || k.l < 0 || k.r > innerWidth).length, drauf: K.filter((a, i) => K.some((b, j) => j > i && a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u)).length, text: document.getElementById('halleSub').textContent };
+      }, St);
+      ok('Laufende Runs, ' + br + ' px, ' + n + ': 7 Karten passen', w.n === 7 && !w.raus && !w.drauf && /\b7 besten/.test(w.text), JSON.stringify(w)); if (process.argv[3]) await g.screenshot({ path: process.argv[3] + '-' + br + '-' + n + '.png' });
+    }
+  }
+  await g.setViewportSize({ width: 390, height: 844 }); await g.evaluate(() => { __t.db.halle = []; __t.nurEigene(false); });
   // Skilltree ansehen
   await g.evaluate(() => __t.zeige('alle')); await g.waitForTimeout(500); const auf = i => g.click('#halleList [data-run="r' + i + '"]');
   await auf(2); ok('Alter Run: kein Knopf, dafür Hinweis und Energien', await g.evaluate(() => !document.querySelector('.hSkt') && !!document.querySelector('.hSktN') && document.querySelectorAll('.hBoR button').length) === ITEMS.length + EN.length);
