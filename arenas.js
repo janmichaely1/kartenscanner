@@ -25,6 +25,13 @@
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
   // zone: Ebene eines Punkts aus einer Karte statt aus Rechtecken (Kanto-Garten) · spots: feste Startplätze je Team · warp: Pokémon nutzen die Teleporter für lange Wege
+  // Xeneroville: runde Insel im Kratersee, feet reicht etwas ins Wasser hinein. ufer = nächste Stelle auf der Insel
+  // Heiße Quellen (Hoenn): neun runde Becken, die ineinander übergehen: [x, y, r, Art], Kreise wie im Bild gestaucht (0,83). Art: 0 Geysir, 1 warm, 2 heiß, 3 warm, 4 grün
+  const BECKEN = [[108, 208, 50, 0], [72, 148, 48, 1], [144, 268, 48, 1], [152, 154, 42, 2], [64, 262, 42, 2], [26, 200, 36, 3], [190, 216, 36, 3], [112, 98, 30, 4], [104, 318, 30, 4]], QST = 0.83;
+  const becken = (x, y) => { let i = 0, d = 1e9; BECKEN.forEach((b, j) => { const e = Math.hypot(x - b[0], (y - b[1]) / QST) - b[2]; if (e < d) { d = e; i = j; } }); return [d, i]; }, beckenUfer = (x, y) => { const [d, i] = becken(x, y); if (d <= -2) return [x, y]; const b = BECKEN[i], k = (b[2] - 3) / (d + b[2]); return [b[0] + (x - b[0]) * k, b[1] + (y - b[1]) * k]; };
+  // Floßbrunn (Hoenn): fünf Flöße nebeneinander, jedes 44,8 breit. NAHT = Seile zwischen den äußeren und den mittleren Flößen
+  const FLOSS = { x: 108, y: 212, rx: 112, ry: 108 }, flossQ = (x, y) => (Math.abs((x - FLOSS.x) / FLOSS.rx) ** 2.7 + Math.abs((y - FLOSS.y) / FLOSS.ry) ** 2.7) ** (1 / 2.7), flossUfer = (x, y) => { const q = flossQ(x, y); return q <= 0.97 ? [x, y] : [FLOSS.x + (x - FLOSS.x) / q * 0.95, FLOSS.y + (y - FLOSS.y) / q * 0.95]; }, NAHT = [40.8, 175.2], SEILE_Y = [152, 182, 212, 242, 272], DRIFT = 13, DRIFT_T = 12;
+  const rundum = (x, y, a, b) => ({ p: Array.from({ length: 28 }, (_, i) => [x + Math.cos(i / 28 * 2 * Math.PI) * a, y + Math.sin(i / 28 * 2 * Math.PI) * b]) });
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
@@ -246,6 +253,44 @@
       grass: [{ x: 62, y: 214, rx: 19, ry: 10 }, { x: 154, y: 210, rx: 19, ry: 10 }],
       ev: ['leck', 'sunbeam'], wx: { p: 0.12, k: ['dark'] }, tags: 'große Luftkuppel am Meeresgrund, federnde Wand, Wassereinbrüche',
       feat: ['Eine große Luftkuppel steht fest über dem ganzen Platz. Darin haben alle Luft, das Meer bleibt draußen.', 'Die Kuppelwand federt: Wer dagegen gestoßen wird, prallt ab und fliegt zurück.', 'Wassereinbruch: An drei Stellen schießt Wasser durch die Kuppel. Wer getroffen wird, erleidet 5 % und wird weggespült, nicht Wasser-Pokémon. Verbrennungen erlöschen.', 'Danach bleiben 12 s lang Pfützen. Elektro setzt sie unter Strom, Eis friert sie ein.', 'In der Mitte schwebt der Blaue Edelstein. Wasser-Attacken dort lassen es 8 s lang in der Kuppel regnen.', 'Blasenquellen am Boden: Wer darin steht, bekommt einen Projektilschild.', 'Säulen kippen um und treffen alle darunter. In Korallen und Amphoren liegen Beeren, Seegras versteckt.', 'Das versiegelte Tor öffnen Wasser, Kampf, Metall oder Psycho.'] },
+    // ---- Hoenn (Wunsch von Jan): fünf eigene Orte. Regeln: Klassen Wueste, Baum, Moosbach, Flossbrunn, Quellen. Grafik: arena-wueste.js, arena-baumhausen.js, arena-moosbach.js, arena-flossbrunn.js, arena-quellen.js, gemeinsamer Maler arena-hoenn.js ----
+    // Wüste mit Wunderturm: punktgespiegelt um (108, 216). trichter = Treibsand
+    wueste: { n: 'Wüste am Wunderturm', em: '🏜️', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 216, 112, 110] }, trichter: [{ x: 44, y: 238, r: 24 }, { x: 172, y: 194, r: 24 }],
+      obst: [o(46, 156, 9, 'sfels', 170, { fix: true, v: 0 }), o(170, 276, 9, 'sfels', 170, { fix: true, v: 0 }), o(176, 148, 8, 'sfels', 150, { fix: true, v: 1 }), o(40, 284, 8, 'sfels', 150, { fix: true, v: 1 }),
+        o(12, 196, 6, 'kaktus', 60, { v: 0 }), o(204, 236, 6, 'kaktus', 60, { v: 0 }), o(74, 122, 6, 'kaktus', 60, { v: 1, loot: 'heal' }), o(142, 310, 6, 'kaktus', 60, { v: 1, loot: 'heal' }),
+        o(202, 166, 6, 'fossil', 50, { loot: 'mix' }), o(14, 266, 6, 'fossil', 50, { loot: 'mix' }), o(146, 124, 4, 'pot', 14, { loot: 'haste', low: true }), o(70, 308, 4, 'pot', 14, { loot: 'haste', low: true }),
+        o(108, 112, 9, 'ruinentor', 60, { fix: false, secret: 'loot', only: ['fighting', 'water', 'grass', 'metal'] })],
+      ev: ['wunderturm', 'wind'], wx: { p: 0.2, k: ['sandstorm', 'sun'] }, tags: 'Treibsand, Kakteen, eine Luftspiegelung über den Dünen',
+      feat: ['Über den Dünen flimmert der Wunderturm. Zeigt er sich ganz, gehen 8 Sekunden lang Geschosse öfter daneben. Dann zerfällt er und Sandsteinblöcke stürzen herab. Zwei Beeren bleiben zurück.', 'Treibsand zieht alle zur Mitte und bremst. Ganz innen tut er weh. Wasser macht ihn 8 Sekunden lang fest.', 'Wer gegen einen Kaktus gestoßen wird, verletzt sich.', 'In Fossilien, Krügen und blühenden Kakteen liegen Beeren.', 'Hinter dem Ruinentor liegt ein Schatz (Kampf, Wasser, Pflanze oder Metall öffnet es): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Baumhausen: große Plattform in den Baumkronen, punktgespiegelt um (108, 208). pads = Lianen
+    baumhausen: { n: 'Baumhausen', em: '🌳', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 208, 110, 106] }, pads: [{ x: 30, y: 208, r: 9 }, { x: 186, y: 208, r: 9 }],
+      obst: [o(34, 160, 6, 'wspiel', 0, { fix: true, low: true }), o(182, 256, 6, 'wspiel', 0, { fix: true, low: true }), o(62, 136, 8, 'rfass', 130, { fix: true, v: 0 }), o(154, 280, 8, 'rfass', 130, { fix: true, v: 1 }), o(166, 158, 8, 'rfass', 130, { fix: true, v: 1 }), o(50, 258, 8, 'rfass', 130, { fix: true, v: 0 }),
+        o(148, 122, 6, 'rkelch', 36, {}), o(68, 294, 6, 'rkelch', 36, {}), o(202, 176, 7, 'beerbaum', 60, { loot: 'heal' }), o(14, 240, 7, 'beerbaum', 60, { loot: 'heal' }), o(84, 116, 5, 'korb', 24, { loot: 'mix', low: true }), o(132, 300, 5, 'korb', 24, { loot: 'mix', low: true }),
+        o(108, 106, 9, 'geheimbasis', 120, { fix: false, secret: 'loot', only: ['grass', 'fire', 'fighting', 'psychic'] })],
+      ev: ['platzregen', 'obstregen', 'wind'], wx: { p: 0.3, k: ['rain'] }, tags: 'Plattform hoch in den Baumkronen, Lianen, Windspiele',
+      feat: ['Lianen schwingen dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Windspiele: Wer sie mit einer Attacke trifft, löst eine Böe aus, die seine Gegner wegstößt.', 'Regenkelche sammeln Regenwasser. Zerbrechen sie, heilt die Pfütze 12 Sekunden lang alle, die darin stehen.', 'Aus Regenfässern läuft Wasser aus: Es bremst, Elektro setzt es unter Strom, Eis friert es ein.', 'Platzregen löscht Feuer und lässt Pfützen zurück. Früchteregen tut weh, lässt aber Beeren liegen.', 'In Körben und Beerenbäumen liegen Beeren.', 'In der Geheimbasis liegt ein Schatz (Pflanze, Feuer, Kampf oder Psycho öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Moosbach City: Startplatz der Rakete auf der Klippeninsel, punktgespiegelt um (108, 212)
+    moosbach: { n: 'Moosbach City', em: '🚀', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 212, 110, 106] },
+      obst: [o(16, 204, 7, 'msender', 0, { fix: true, low: true }), o(200, 220, 7, 'msender', 0, { fix: true, low: true }), o(82, 144, 9, 'mblock', 180, { fix: true, v: 0 }), o(134, 280, 9, 'mblock', 180, { fix: true, v: 0 }), o(178, 186, 8, 'mblock', 180, { fix: true, v: 1 }), o(38, 238, 8, 'mblock', 180, { fix: true, v: 1 }),
+        o(164, 142, 7, 'mtank', 60, { boom: 'fire' }), o(52, 282, 7, 'mtank', 60, { boom: 'fire' }), o(44, 156, 7, 'mkiste', 60, { loot: 'mix' }), o(172, 268, 7, 'mkiste', 60, { loot: 'mix' }), o(136, 124, 5, 'mpflanze', 40, { loot: 'heal', low: true }), o(80, 300, 5, 'mpflanze', 40, { loot: 'heal', low: true }),
+        o(108, 122, 9, 'mkapsel', 110, { fix: false, secret: 'loot', only: ['electric', 'metal', 'psychic', 'fighting'] })],
+      ev: ['raketenstart', 'meteor'], wx: { p: 0.15, k: ['sun', 'storm'] }, tags: 'Raketenstart mit Druckwelle, Satellitenstrahl, Treibstofftanks',
+      feat: ['Raketenstart: Nach einem Countdown hebt die Rakete ab. Die Druckwelle schiebt alle vom Starttisch weg, wer zu nah steht, verbrennt sich. Später landet sie wieder und bringt Beeren mit.', 'Eine Feuer-Attacke am Starttisch zündet die Rakete früher. Dann trifft sie nur die Gegner.', 'Sendeschüsseln: Elektro oder Metall ruft einen Strahl vom Satelliten auf den Gegner, der am weitesten weg steht.', 'Treibstofftanks explodieren, wenn sie zerbrechen.', 'In Frachtkisten und Pflanzkübeln liegen Beeren.', 'In der gelandeten Raumkapsel liegt ein Schatz (Elektro, Metall, Psycho oder Kampf öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Floßbrunn: fünf Flöße im Korallenmeer, punktgespiegelt um (108, 212)
+    flossbrunn: { n: 'Floßbrunn', em: '🛶', from: 100, fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: rundum(108, 212, 134, 130), levels: [], see: true, ufer: flossUfer, zone: (x, y) => flossQ(x, y) > 0.985 ? { w: true, z: 0 } : { z: 0 },
+      spots: [[[50, 136], [80, 124], [108, 137], [136, 124], [166, 136]], [[50, 284], [80, 296], [108, 282], [136, 296], [166, 284]]],
+      obst: [o(62, 172, 8, 'fbreuse', 150, { fix: true, v: 0 }), o(154, 252, 8, 'fbreuse', 150, { fix: true, v: 0 }), o(156, 166, 8, 'fbreuse', 150, { fix: true, v: 1 }), o(60, 258, 8, 'fbreuse', 150, { fix: true, v: 1 }),
+        o(22, 162, 7, 'fbfass', 110, {}), o(194, 262, 7, 'fbfass', 110, {}), o(190, 158, 7, 'fbkiste', 50, { loot: 'mix' }), o(26, 266, 7, 'fbkiste', 50, { loot: 'mix' }), o(16, 214, 6, 'fbtopf', 40, { loot: 'heal', low: true }), o(200, 210, 6, 'fbtopf', 40, { loot: 'heal', low: true }),
+        o(108, 116, 9, 'fbtruhe', 110, { fix: false, secret: 'loot', only: ['water', 'grass', 'fighting', 'metal'] })],
+      ev: ['wellengang', 'wind'], evGap: [17, 7], wx: { p: 0.25, k: ['rain', 'storm'] }, tags: 'schwankende Flöße, reißende Seile, Korallenmeer',
+      feat: ['Fünf Flöße sind mit Seilen verbunden. Attacken neben den Knoten zerreißen sie. Sind alle Seile einer Seite gerissen, treibt das äußere Floß 12 Sekunden lang ab.', 'Dann klafft dort eine Lücke: Wer hindurch will, muss durchs Wasser und ist langsamer. Verbrennungen löscht es.', 'Wellengang: Zwei hohe Wellen lassen alles schwanken, werfen die Pokémon hin und her und zerren an den Seilen.', 'Wer ins Meer gestoßen wird, schwimmt zurück und ist 2 Sekunden langsamer.', 'Aus Wasserfässern läuft Wasser aus: Es bremst, Elektro setzt es unter Strom, Eis friert es ein.', 'In Kisten und Blumenkübeln liegen Beeren. In der Schatztruhe liegt mehr (Wasser, Pflanze, Kampf oder Metall öffnet sie): mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Heiße Quellen (Jans Wunsch: sehr eigene Form): neun runde Becken wie eine Blüte, punktgespiegelt um (108, 208)
+    quellen: { n: 'Heiße Quellen', em: '♨️', from: 100, fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: rundum(108, 208, 122, 142), levels: [], see: true, ufer: beckenUfer, zone: (x, y) => becken(x, y)[0] > -1 ? { w: true, z: 0 } : { z: 0 },
+      spots: [[[54, 126], [82, 118], [112, 102], [142, 126], [168, 138]], [[162, 282], [134, 288], [104, 304], [74, 280], [48, 270]]],
+      obst: [o(48, 154, 8, 'qstein', 170, { fix: true, v: 0 }), o(168, 262, 8, 'qstein', 170, { fix: true, v: 0 }), o(170, 168, 8, 'qstein', 170, { fix: true, v: 1 }), o(46, 248, 8, 'qstein', 170, { fix: true, v: 1 }), o(14, 200, 7, 'qkristall', 50, { loot: 'heal' }), o(202, 216, 7, 'qkristall', 50, { loot: 'heal' }),
+        o(128, 98, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(88, 318, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(104, 88, 8, 'qtruhe', 110, { fix: false, secret: 'loot', only: ['water', 'fire', 'fighting', 'metal'] })],
+      ev: ['geysir', 'geysire', 'dampf'], evGap: [15, 6], wx: { p: 0.15, k: ['rain', 'sun'] }, tags: 'neun Becken wie eine Blüte, Geysir in der Mitte',
+      feat: ['Türkise und grüne Becken sind angenehm warm: Wer darin steht, heilt langsam.', 'Goldene Becken sind zu heiß und tun weh, außer Feuer- und Wasser-Pokémon. Eis kühlt ein Becken 9 Sekunden lang ab, Feuer heizt ein warmes Becken 9 Sekunden lang auf.', 'In der Mitte bricht der große Geysir aus und schleudert alle hoch in die Luft, danach fallen sie herunter. Eine Wasser-Attacke dort löst ihn früher aus, dann trifft er nur die Gegner.', 'Elektro setzt das Becken unter Strom und trifft alle Gegner darin.', 'Kleine Geysire schießen überall hoch und werfen Pokémon ein Stück in die Luft. Dichter Dampf lässt Geschosse öfter danebengehen.', 'Wer über den Rand gestoßen wird, landet in den unteren Becken und ist 2 Sekunden langsamer.', 'In Kristallen und Krügen liegen Beeren. In der versinterten Truhe liegt ein Schatz (Wasser, Feuer, Kampf oder Metall öffnet sie).'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -336,7 +381,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum', 'beerbaum', 'korb', 'fbkiste', 'fbreuse']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -346,7 +391,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', wunderturm: 'DER WUNDERTURM!', platzregen: 'PLATZREGEN!', obstregen: 'FRÜCHTEREGEN!', raketenstart: 'RAKETENSTART!', wellengang: 'WELLENGANG!', geysir: 'DER GEYSIR BRICHT AUS!', geysire: 'GEYSIRE!', dampf: 'DICHTER DAMPF' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -590,7 +635,7 @@
         if (s.until <= t) this.seilWeg(s); }
     }
     // nächste trockene Stelle: Ufer oder Brücke
-    ufer(x, y) { if (this.A.see) return TU.ufer(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
+    ufer(x, y) { if (this.A.see) return (this.A.ufer || TU.ufer)(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
     // Stoß über die Kante: Auf der Brücke fängt das Seil leichte Stöße ab, volle Wucht reißt es. Ohne Seil und am Ufer geht es in den Strom
     kante(f, ox, oy) {
       const A = this.A, t = this.sim.t, S = A.strom; if (!cellAt(A, f.x, f.y).w || cellAt(A, ox, oy).w) return; const src = f.kb && f.kb.src;
@@ -626,6 +671,13 @@
       if (d > 34) [x, y] = S.clampXY(g.x - (g.x - f.x) / d * 14, g.y - (g.y - f.y) / d * 11, 0.95);
       p.t0 = t; f.padT = t + 4; f.kb = null; f.dash = null; f.hop = { t0: t, t1: t + HOP, x0: f.x, y0: f.y, x, y }; f.flyUntil = Math.max(f.flyUntil || 0, t + HOP); f.busyUntil = Math.max(f.busyUntil || 0, t + HOP); this.ev('boing', { x: p.x, y: p.y });
       this.later(t + HOP, () => { if (!f.alive) return; S.collide(f); S.clamp(f); this.ev('thump', { x: f.x, y: f.y }); for (const b of this.near(f.x, f.y, 22)) if (this.foe(f, b)) { this.hurt(b, 0.05, 'stomp', f); this.push(b, f.x, f.y, 12, f); } });
+    }
+    // Fontäne: schleudert f im hohen Bogen hoch (h = Höhe im Bild, dur = Flugzeit) und weit weg von (x, y). Wer sich nicht bewegen lässt, bleibt stehen
+    wirf(f, x, y, weit, h, dur, a) {
+      const S = this.sim, t = S.t; if (!f.alive || f.sh || f.hole || f.hop || f.elite || f.item === 'heavy' || S.magOn(f) || S.spared(f) || f.flyUntil > t || f.liftUntil > t || f.holdUntil > t || f.st.root > t) { if (f.alive) this.push(f, x, y, weit, a); return false; }
+      const l = Math.hypot(f.x - x, f.y - y), w = l > 1 ? Math.atan2(f.y - y, f.x - x) : S.rnd() * Math.PI * 2; let [X, Y] = S.clampXY(f.x + Math.cos(w) * weit, f.y + Math.sin(w) * weit * 0.8, 0.95); if (this.A.ufer) [X, Y] = this.A.ufer(X, Y);
+      f.kb = null; f.dash = null; f.hop = { t0: t, t1: t + dur, x0: f.x, y0: f.y, x: X, y: Y, h }; f.flyUntil = Math.max(f.flyUntil || 0, t + dur); f.busyUntil = Math.max(f.busyUntil || 0, t + dur);
+      this.later(t + dur, () => { if (!f.alive) return; S.collide(f); S.clamp(f); this.ev('platsch', { x: f.x, y: f.y, gr: h > 70 }); }); return true;
     }
     push(f, x, y, k, a) { const l = Math.hypot(f.x - x, f.y - y) || 1; this.sim.knock(f, (f.x - x) / l || 0.7, (f.y - y) / l, k, a); }
     ignite(g, a) { const t = this.sim.t; if ((this.wx && this.wx.k === 'rain')) { this.ev('douse', { x: g.x, y: g.y }); return; } g.st = 'burn'; g.t0 = t; g.until = t + 3.6; g.a = a; g.spread = t + 1.3; this.ev('ignite', { x: g.x, y: g.y }); }
@@ -770,6 +822,7 @@
 
     // ---- Ereignisse ----
     event(k) {
+      if (k === 'raketenstart' && this.eig.rk.st !== 'steht') k = 'meteor'; // Rakete ist noch unterwegs
       const S = this.sim, t = S.t, rnd = S.rnd; this.lastEv = k;
       this.ev('event', { k, n: EV_NAME[k] || k });
       if (k === 'wind') { this.gust = { k: 'wind', t0: t, until: t + GUST_DUR, dir: rnd() < 0.5 ? -1 : 1 }; return; }
@@ -852,7 +905,7 @@
     // ---- je Rechenschritt ----
     step(dt) {
       const S = this.sim, t = S.t, A = this.A, al = S.alive().filter(f => !f.sh); // im Boden versunken (Traumfresser): Umgebung wirkt nicht
-      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
+      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); const G = A.evGap || EV_GAP; this.nextEv = t + G[0] + S.rnd() * G[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
@@ -1181,8 +1234,106 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff };
+  // ---- Hoenn. Alle Werte von Claude gesetzt ----
+  const luftig = (f, t) => !!f.hop || f.flyUntil > t || f.floatUntil > t || f.liftUntil > t || (f.dash && f.dash.until > t);
+  const pfuetze = (E, x, y, rx, ry, dur) => { const t = E.sim.t; E.haz.push({ k: 'shallow', x, y, rx, ry, dps: 0, slow: true, st: 'norm', base: 'norm', until: 0, cd: t + 0.4, t0: t, die: t + dur, off: false }); };
+  // Wüste: Treibsand, Kakteen, Wunderturm
+  const TR_FEST = 8, TR_ZUG = 8, TR_DPS = 0.02, WT_T = 8, WT_RUHE = 14;
+  class Wueste {
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.tr = this.A.trichter.map(q => ({ ...q, hart: -9 })); this.turm = null; this.weg = -9; }
+    touch(k, x, y, r) { const t = this.S.t; if (k === 'water') for (const q of this.tr) if (ell(q.x, q.y, x, y) <= r + q.r) { if (!(q.hart > t)) { q.h0 = t; this.E.ev('hart', { x: q.x, y: q.y }); } q.hart = t + TR_FEST; } }
+    broken() { }
+    event(k, spot) { // Wunderturm: erst flimmert die Luft, dann zerfällt er
+      if (k !== 'wunderturm') return false; const E = this.E, S = this.S, t = S.t; this.turm = { t0: t, until: t + WT_T }; E.petal = { t0: t, until: t + WT_T, dir: 1 };
+      E.later(t + WT_T, () => { this.turm = null; this.weg = S.t + WT_RUHE; this.w0 = S.t; E.ev('turmfall', { x: 108, y: 60 }); });
+      for (let i = 0; i < 5; i++) { E.later(t + WT_T + 0.2 + i * 0.35, () => { const [x, y] = spot(); E.warn(x, y, 15, 1.1, 'wblock', L => { for (const f of L) { E.hurt(f, 0.06, 'rockfall'); E.push(f, x, y, 12); } E.smash(x, y, 15, null); if (i === 1 || i === 3) E.drop('mix', x, y); }); }); }
+      return true;
+    }
+    step(t, dt, al) {
+      const E = this.E, S = this.S; for (const q of this.tr) { if (q.hart > t) continue; for (const f of al) { if (!f.alive || luftig(f, t)) continue; const d = ell(f.x, f.y, q.x, q.y); if (d > q.r) continue; f.st.slow = Math.max(f.st.slow || 0, t + 0.2); if (d > 2 && !f.elite && f.item !== 'heavy') { const u = TR_ZUG * dt / d; E.shift(f, (q.x - f.x) * u, (q.y - f.y) * u); } if (d < 8 && !(f.trT > t)) { f.trT = t + 2; E.ev('sinkt', { x: f.x, y: f.y }); E.hurt(f, TR_DPS, 'swamp'); } } }
+      for (const f of al) if (f.alive && f.kb && f.kb.until > t && !(f.spkT > t) && Math.hypot(f.kb.vx, f.kb.vy) > 24) { const o = S.rocks.find(o => o.kind === 'kaktus' && o.hp > 0 && ell(f.x, f.y, o.x, o.y) < o.r + 11 && f.kb.vx * (o.x - f.x) + f.kb.vy * (o.y - f.y) > 0); if (o) { const src = f.kb.src; f.spkT = t + 1; f.kb = null; E.ev('prick', { x: f.x, y: f.y }); E.hurt(f, 0.05, 'spikes', src); S.hitObst(o, 20, null, null); } }
+    }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Baumhausen: Windspiele, Regenkelche, Regenfässer
+  const SPIEL_CD = 9, SPIEL_R = 78, KELCH_T = 12, FASS_T = 10;
+  class Baum {
+    constructor(E) { this.E = E; this.S = E.sim; }
+    touch(k, x, y, r, a) { const E = this.E, S = this.S, t = S.t; if (!a) return; for (const o of S.rocks) if (o.kind === 'wspiel' && !(o.devT > t) && ell(o.x, o.y, x, y) <= r + o.r + 14) { const L = S.foesOf(a).filter(f => f.alive && !f.sh && ell(f.x, f.y, o.x, o.y) <= SPIEL_R); if (!L.length) continue; o.devT = t + SPIEL_CD; o.actT = t; E.ev('spiel', { x: o.x, y: o.y, r: SPIEL_R }); for (const f of L) if (!f.elite && f.item !== 'heavy') E.push(f, o.x, o.y, 24, a); } }
+    broken(o) { const E = this.E, t = this.S.t; if (o.kind === 'rkelch') E.haz.push({ k: 'spring', x: o.x, y: o.y + 3, rx: 21, ry: 12, dps: 0, st: 'norm', base: 'norm', until: 0, cd: 0, t0: t, die: t + KELCH_T, off: true }); else if (o.kind === 'rfass') pfuetze(E, o.x, o.y + 3, 23, 13, FASS_T); }
+    event(k, spot) {
+      const E = this.E, S = this.S, t = S.t;
+      if (k === 'platzregen') { if (!E.wxFix) E.weather('rain', 9, true); for (let i = 0; i < 4; i++) E.later(t + 1.2 + i * 0.6, () => { const [x, y] = S.randomSpot(26); pfuetze(E, x, y, 20, 11, 9); }); return true; }
+      if (k === 'obstregen') { for (let i = 0; i < 7; i++) E.later(t + 0.3 + i * 0.4, () => { const [x, y] = spot(); E.warn(x, y, 12, 1, 'frucht', L => { for (const f of L) { E.hurt(f, 0.05, 'fallen'); if (f.alive) f.st.slow = Math.max(f.st.slow || 0, S.t + 1); } if (i % 3 === 0) E.drop('heal', x, y); }); }); return true; }
+      return false;
+    }
+    step() { }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Moosbach City: Rakete, Sendeschüsseln. rk.st: steht, count (Countdown), flug, weg, landung
+  const RK = { x: 108, y: 100, count: 3, flug: 2.6, weg: 10, landung: 2.4 }, SAT_CD = 12;
+  class Moosbach {
+    constructor(E) { this.E = E; this.S = E.sim; this.rk = { st: 'steht', t0: 0 }; }
+    touch(k, x, y, r, a) {
+      if (!a) return; const E = this.E, S = this.S, t = S.t; if (k === 'fire' && this.rk.st === 'steht' && ell(x, y, RK.x, RK.y + 8) <= r + 24) { E.ev('event', { k: 'raketenstart', n: EV_NAME.raketenstart }); this.start(a); }
+      if (k === 'electric' || k === 'metal') for (const o of S.rocks) if (o.kind === 'msender' && !(o.devT > t) && ell(o.x, o.y, x, y) <= r + o.r + 12) {
+        const L = S.foesOf(a).filter(f => f.alive && !f.sh); if (!L.length) continue; const f = L.sort((p, q) => ell(q.x, q.y, o.x, o.y) - ell(p.x, p.y, o.x, o.y))[0]; o.devT = t + SAT_CD; o.actT = t; E.ev('funk', { x: o.x, y: o.y });
+        const [X, Y] = [f.x, f.y]; E.warn(X, Y, 17, 1.2, 'satstrahl', T => { for (const g of T) { if (!E.foe(a, g)) continue; E.hurt(g, 0.08, 'beam', a); E.push(g, X, Y, 12, a); } }); return; }
+    }
+    broken() { }
+    start(a) {
+      const E = this.E, S = this.S, t = S.t, rk = this.rk = { st: 'count', t0: t, a: a || null }; for (let i = 0; i < 3; i++) E.later(t + i, () => E.ev('count', { x: RK.x, y: RK.y, n: 3 - i }));
+      E.later(t + RK.count, () => { rk.st = 'flug'; rk.t0 = S.t; E.ev('lift', { x: RK.x, y: RK.y }); for (const f of S.alive()) { if (f.sh || (a && !E.foe(a, f))) continue; const d = ell(f.x, f.y, RK.x, RK.y); E.push(f, RK.x, RK.y - 20, 12 + 30 * Math.max(0, 1 - d / 240), a); if (d < 62) { E.hurt(f, 0.05, 'blast', a); if (f.alive) f.st.burn = { until: S.t + 2.4, src: a || null }; } } });
+      E.later(t + RK.count + RK.flug, () => { rk.st = 'weg'; rk.t0 = S.t; }); const z = t + RK.count + RK.flug + RK.weg; E.later(z, () => { rk.st = 'landung'; rk.t0 = S.t; });
+      E.later(z + RK.landung, () => { rk.st = 'steht'; rk.t0 = S.t; E.ev('land', { x: RK.x, y: RK.y }); for (const f of E.near(RK.x, RK.y, 64)) E.push(f, RK.x, RK.y - 10, 14); E.drop('mix', RK.x - 24, RK.y + 34); E.drop('heal', RK.x + 24, RK.y + 34); });
+    }
+    event(k) { if (k !== 'raketenstart') return false; if (this.rk.st === 'steht') this.start(null); return true; }
+    step() { }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Floßbrunn: zwei Nähte mit je fünf Seilen. Reißt das letzte, treibt das äußere Floß ab
+  class Flossbrunn {
+    constructor(E) { this.E = E; this.S = E.sim; this.naht = NAHT.map((x, i) => ({ x, i, seil: SEILE_Y.map(() => 0), cd: 0, weg: 0, ch: 0 })); this.welle = null; }
+    riss(n, j) { const t = this.S.t; if (n.seil[j] || n.weg > t) return; n.seil[j] = t; this.E.ev('riss', { x: n.x, y: SEILE_Y[j] }); if (n.seil.every(q => q)) { n.weg = t + DRIFT_T; n.w0 = t; this.E.ev('treibt', { x: n.x, y: 212, i: n.i }); this.E.later(t + DRIFT_T, () => { n.weg = 0; n.w1 = this.S.t; n.seil.fill(0); this.E.ev('bund', { x: n.x, y: 212 }); }); } }
+    drift(n, t) { if (n.weg > t) return DRIFT * Math.min(1, (t - n.w0) / 1.2, Math.max(0, n.weg - t) / 1.2); return 0; }
+    touch(k, x, y, r, a) { const t = this.S.t; for (const n of this.naht) { if (Math.abs(x - n.x) > r + 9) continue; if (n.weg > t) { if (k === 'electric' && !(n.ch > t)) { n.ch = t + 2; n.chA = a; this.E.ev('charge', { x: n.x, y }); } continue; } if (n.cd > t || !a) continue; let b = -1, d = r * 0.75 + 20; SEILE_Y.forEach((q, j) => { if (!n.seil[j] && Math.abs(q - y) < d) { d = Math.abs(q - y); b = j; } }); if (b >= 0) { n.cd = t + 0.8; this.riss(n, b); } } }
+    broken(o) { if (o.kind === 'fbfass') pfuetze(this.E, o.x, o.y + 3, 23, 13, 10); }
+    event(k) {
+      if (k !== 'wellengang') return false; const E = this.E, S = this.S, t = S.t, dir = S.rnd() < 0.5 ? -1 : 1; this.welle = { t0: t, until: t + 7.8, dir };
+      for (let i = 0; i < 2; i++) { const d = i % 2 ? -dir : dir; E.later(t + 1.6 + i * 3, () => E.ev('welle', { x: 108, y: 212, dir: d })); E.later(t + 2 + i * 3, () => { for (const f of S.alive()) if (!f.sh && !luftig(f, S.t)) { S.knock(f, d, 0.15, 16, null); if (flossQ(f.x, f.y) > 0.8) { f.st.burn = null; if (!typ(f, 'water')) f.st.slow = Math.max(f.st.slow || 0, S.t + 1.2); } } for (const n of this.naht) { const L = n.seil.map((q, j) => q ? -1 : j).filter(j => j >= 0); if (L.length) this.riss(n, L[Math.floor(S.rnd() * L.length)]); } }); } return true;
+    }
+    step(t, dt, al) { for (const n of this.naht) { const d = this.drift(n, t); if (d < 4) continue; const x0 = n.i ? n.x : n.x - d, x1 = n.i ? n.x + d : n.x; for (const f of al) { if (!f.alive || f.x < x0 - 2 || f.x > x1 + 2 || luftig(f, t)) continue; if (!(f.lueT > t)) this.E.ev('splash', { x: f.x, y: f.y }); f.lueT = t + 1; f.st.burn = null; if (!typ(f, 'water')) f.st.slow = Math.max(f.st.slow || 0, t + 0.5); if (n.ch > t && !(f.tideZ > t)) { f.tideZ = t + 0.6; this.E.hurt(f, 0.03, 'shock', n.chA); } } } }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Heiße Quellen: warme und heiße Becken, Geysir in der Mitte
+  const WARM_HP = 0.006, HEISS_HP = 0.012, BECKEN_T = 9, GEYSIR_CD = 18, GEYSIR_R = 40;
+  class Quellen {
+    constructor(E) { this.E = E; this.S = E.sim; this.b = BECKEN.map(b => ({ art: b[3], st: null, until: 0, ch: 0 })); this.next = 0; this.ruhe = 0; this.gey = null; }
+    heiss(i, t) { const b = this.b[i]; if (!b.art) return false; return b.until > t ? b.st === 'heiss' : b.art === 2; }
+    touch(k, x, y, r, a) {
+      if (!a) return; const E = this.E, t = this.S.t, [d, i] = becken(x, y), b = this.b[i]; if (d > 4) return;
+      if (k === 'water' && !i && this.ruhe <= t && ell(x, y, 108, 208) <= r + 16) return this.geysir(a, 0.7);
+      if (i && k === 'ice' && this.heiss(i, t)) { b.st = 'kalt'; b.t0 = t; b.until = b.art === 2 ? t + BECKEN_T : t; E.ev('kuehlt', { x: BECKEN[i][0], y: BECKEN[i][1], r: BECKEN[i][2] }); }
+      else if (i && k === 'fire' && !this.heiss(i, t)) { b.st = 'heiss'; b.t0 = t; b.until = b.art === 2 ? t : t + BECKEN_T; b.a = a; E.ev('kocht', { x: BECKEN[i][0], y: BECKEN[i][1], r: BECKEN[i][2] }); }
+      else if (k === 'electric' && !(b.ch > t)) { b.ch = t + 4; b.chT = t; E.ev('charge', { x, y, i }); for (const f of this.S.foesOf(a)) if (f.alive && !f.sh && !luftig(f, t) && becken(f.x, f.y)[1] === i) E.hurt(f, 0.03, 'shock', a); }
+    }
+    broken() { }
+    geysir(a, warn) { const E = this.E, S = this.S, t = S.t; this.ruhe = t + GEYSIR_CD; this.gey = { t0: t, at: t + warn, until: t + warn + 1.6 }; E.warn(108, 208, GEYSIR_R, warn, 'geysir', L => { for (const f of L) { if (a && !E.foe(a, f)) continue; E.hurt(f, 0.06, 'geyser', a); E.wirf(f, 108, 208, 34, 112, 1.25, a); } }); }
+    event(k, spot) {
+      const E = this.E, t = this.S.t; if (k === 'geysir') { this.geysir(null, 1.8); return true; }
+      if (k === 'geysire') { for (let i = 0; i < 5; i++) E.later(t + 0.3 + i * 0.6, () => { const [x, y] = beckenUfer(...spot()); E.warn(x, y, 14, 1.1, 'geysirchen', L => { for (const f of L) { E.hurt(f, 0.05, 'geyser'); E.wirf(f, x, y, 16, 58, 0.85, null); } if (i % 3 === 0) E.drop('heal', x, y); }); }); return true; }
+      if (k === 'dampf') { E.petal = { t0: t, until: t + 8, dir: 1 }; return true; } return false;
+    }
+    step(t, dt, al) { if (t < this.next) return; this.next = t + 1; for (const f of al) { if (!f.alive || luftig(f, t)) continue; const [d, i] = becken(f.x, f.y); if (!i || d > -2) continue; if (this.heiss(i, t)) { if (typ(f, 'fire') || typ(f, 'water')) continue; const b = this.b[i], a = b.until > t && b.st === 'heiss' ? b.a : null; if (a && !this.E.foe(a, f)) continue; this.E.hurt(f, HEISS_HP, 'lava', a); if (!(f.hsT > t)) { f.hsT = t + 3; this.E.ev('heiss', { x: f.x, y: f.y }); } } else if (f.hp < f.maxHp) { f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.round(f.maxHp * WARM_HP))); if (!(f.wmT > t)) { f.wmT = t + 2.5; this.E.ev('warm', { x: f.x, y: f.y }); } } } }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
