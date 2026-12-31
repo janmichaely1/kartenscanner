@@ -4,7 +4,7 @@
 // Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), e: Effekt (nur 'fx'), en: Energietyp als Lohn, lv: Level als Lohn, sk: Zahl zufälliger Skills als Lohn }
 (function (root) {
   'use strict';
-  const CHANCE = 0.05, MEHR = 0.01 /* je Stufe ohne neue Aufträge kommt so viel Chance dazu (Jan, 30.12.2026) */, RUHE = 5, SCHNELL = 20, SKILLS = 0.1; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
+  const CHANCE = 0.01 /* erste Stufe nach der Ruhe (Jan, 31.12.2026, vorher 5 %) */, MEHR = 0.01 /* je Stufe ohne neue Aufträge kommt so viel Chance dazu (Jan, 30.12.2026) */, RUHE = 5, SCHNELL = 20, SKILLS = 0.1; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
   // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
   const FX = { brand: ['Feuerteufel', 'Verbrenne'], gift: ['Giftmischer', 'Vergifte'], para: ['Unter Strom', 'Lähme'], slow: ['Zeitlupe', 'Verlangsame'], frost: ['Eiszeit', 'Friere'], conf: ['Durcheinander', 'Verwirre'], stun: ['Sternchen sehen', 'Betäube'], schlaf: ['Gute Nacht', 'Versetze'], fest: ['Festgewachsen', 'Halte'], float: ['Schwerelos', 'Lass'], angst: ['Buh!', 'Jage'] };
