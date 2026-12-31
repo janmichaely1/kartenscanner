@@ -1003,7 +1003,7 @@
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: BELLY_BIG, snorlax: true } : d; };
     const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick))), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite && c.team !== 'w' ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit, nicht für Raikou, Entei und Suicune (Jan: normaler Schaden); Kugelblitz (Pikachu): −25 %
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite && c.team !== 'w' ? ELITE_CD : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit, nicht für Raikou, Entei und Suicune (Jan: normaler Schaden); Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
@@ -1018,7 +1018,7 @@
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
-  const ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
+  const ELITE_KP = 4, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
     newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
     steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
@@ -2954,6 +2954,13 @@
       const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
       this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
+    // Champion Cynthia: wird mitten im Kampf zum Elite-Pokémon, mit denselben Werten wie ein Elite-Gegner. Das Level bleibt, der Anteil der KP auch. stun: so lange betäubt, ungekürzt
+    zumElite(f, stun) {
+      if (f.elite || !f.alive) return; const t = this.t, alt = f.st;
+      f.elite = true; f.eliteT = t; for (const k of ['maxHp', 'hp', 'barrier', 'barrierMax']) f[k] *= ELITE_KP;
+      f.cdK *= ELITE_CD; f.cd *= ELITE_CD; for (const m of f.moves) m.cd *= ELITE_CD;
+      f.st = Object.assign(eliteSt(f, this), alt); f.st.stun = f.st.root = t + stun / fxOf(f); f.kb = f.dash = null;
+    }
     // Geisterstadion (Top 4 Antonia): ihre bisher Besiegten stehen wieder auf, wo sie gefallen sind. Wer auf die Bank getragen wurde, bleibt dort. Plätze für Einwechsler bleiben frei
     weckeAlle(pct, wer) {
       for (const f of this.ko.filter(f => !f.carried && wer.includes(f))) {
@@ -3518,6 +3525,7 @@
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t);
         else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
+        else if (f.alive && t - f.eliteT < 0.35) { const u = (t - f.eliteT) / 0.35, k = 0.66 + 0.34 * u + 0.22 * Math.sin(u * Math.PI); ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); ctx.translate(-f.x, -f.y); this.drawFighter(f, t); ctx.restore(); } // wächst zum Elite-Pokémon
         else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);
