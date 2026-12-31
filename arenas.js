@@ -254,12 +254,11 @@
       spots: [[[-4, 60], [36, 60], [78, 58], [138, 58], [180, 60], [220, 60]], [[-4, 342], [36, 342], [78, 344], [138, 344], [180, 342], [220, 342]]], // oben, unten
       fallen: [{ x: 229, y: 178, k: 'blase' }, { x: -13, y: 238, k: 'blase' }, { x: 42, y: 209, k: 'rauch' }, { x: 174, y: 207, k: 'rauch' }, { x: 92, y: 138, k: 'feuer' }, { x: 124, y: 278, k: 'feuer' }],
       funde: [[14, 62], [202, 354], [-13, 104], [229, 312], [229, 124], [-13, 292], [92, 112], [124, 304], [152, 62], [64, 354]],
-      obst: [...ERDE.map(([x, y, r]) => o(x, y, r, 'erde', 0, { stop: true, fix: true })), ...[[-15, 156, 15, 0], [164, 140, 15, 1]].flatMap(([x, y, r, v]) => [o(x, y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v }), o(216 - x, 416 - y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v: 1 - v })]),
-        o(108, 208, 8, 'prisma', 0, { fix: true, low: true }), o(-28, 122, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 294, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 150, 7, 'erz', 70, { loot: 'heal', v: 1 }), o(-28, 266, 7, 'erz', 70, { loot: 'heal', v: 1 }),
-        o(240, 84, 6, 'ukiste', 50, { loot: 'mix' }), o(-24, 332, 6, 'ukiste', 50, { loot: 'mix' }), o(-26, 206, 5, 'ulampe', 50, { boom: 'fire', small: true }), o(242, 210, 5, 'ulampe', 50, { boom: 'fire', small: true }),
-        o(108, 60, 9, 'ubasis', 110, { secret: 'loot', only: ['fighting', 'metal', 'electric', 'normal'] })],
+      obst: [...ERDE.map(([x, y, r]) => o(x, y, r, 'erde', 0, { stop: true, fix: true })), ...[[164, 140, 15, 1]].flatMap(([x, y, r, v]) => [o(x, y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v }), o(216 - x, 416 - y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v: 1 - v })]),
+        o(-28, 122, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 294, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 150, 7, 'erz', 70, { loot: 'heal', v: 1 }), o(-28, 266, 7, 'erz', 70, { loot: 'heal', v: 1 }),
+        o(240, 84, 6, 'ukiste', 50, { loot: 'mix' }), o(-24, 332, 6, 'ukiste', 50, { loot: 'mix' }), o(-26, 206, 5, 'ulampe', 50, { boom: 'fire', small: true }), o(242, 210, 5, 'ulampe', 50, { boom: 'fire', small: true })],
       ev: ['quake', 'funkeln'], wx: { p: 0.12, k: ['dark'] }, tags: 'Gänge unter der Erde, verschüttete Durchgänge, versteckte Fallen',
-      feat: ['Zwischen den Erdblöcken laufen Gänge. Die Erde hält Pokémon, Geschosse und Strahlen auf und geht nie kaputt.', 'Vier Durchgänge sind verschüttet. Angriffe legen sie frei: Dann ist der Weg offen und eine Beere kommt heraus. Ein Erdbeben verschüttet sie wieder.', 'Prismasphäre in der Mitte: Wer sie mit einer Attacke trifft, bringt sie zum Leuchten. Das eigene Team in ihrer Nähe macht 6 Sekunden lang 20 % mehr Schaden. Danach ruht sie 12 Sekunden.', 'Im Boden stecken Fallen: Die Blasenfalle hält kurz fest, die Rauchfalle lässt Geschosse öfter danebengehen, die Feuerfalle verbrennt.', 'Sphärenfunkeln: Es glitzert in den Wänden, dann brechen drei Beeren heraus.', 'In Sphärenfelsen und Kisten liegen Beeren. Grubenlampen gehen in Flammen auf.', 'In der Geheimbasis liegt ein Schatz (Kampf, Metall, Elektro oder Farblos öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      feat: ['Zwischen den Erdblöcken laufen Gänge. Die Erde hält Pokémon, Geschosse und Strahlen auf und geht nie kaputt.', 'Zwei schräge Durchgänge sind verschüttet. Angriffe legen sie frei: Dann ist der Weg offen und eine Beere kommt heraus. Ein Erdbeben verschüttet sie wieder.', 'Im Boden stecken Fallen: Die Blasenfalle hält kurz fest, die Rauchfalle lässt Geschosse öfter danebengehen, die Feuerfalle verbrennt.', 'Sphärenfunkeln: Es glitzert in den Wänden, dann brechen drei Beeren heraus.', 'In Sphärenfelsen und Kisten liegen Beeren. Grubenlampen gehen in Flammen auf.'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -1196,14 +1195,11 @@
     steer() { return null; }
   }
   // ---- Untergrund (Sinnoh). Alle Werte von Claude gesetzt ----
-  // Prismasphäre: Umkreis der Attacke, Umkreis fürs Team, Dauer, Pause · Fallen: Umkreis, Pause, so lange hält die Blase, Rauch: Umkreis und Dauer
-  const PRI_R = 14, PRI_NAH = 66, PRI_T = 6, PRI_CD = 12, FA_R = 9, FA_CD = 10, BL_T = 1.5, RA_R = 34, RA_T = 5;
+  // Fallen: Umkreis, Pause, so lange hält die Blase, Rauch: Umkreis und Dauer
+  const FA_R = 9, FA_CD = 10, BL_T = 1.5, RA_R = 34, RA_T = 5;
   class Untergrund {
-    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.fa = this.A.fallen.map(q => ({ ...q, at: -99 })); this.pri = null; this.ruhe = 0; this.zu = []; this.rauch = []; }
-    touch(k, x, y, r, a) { // Prismasphäre nimmt die Farbe der Attacke an
-      const S = this.S, t = S.t; if (!a || this.ruhe > t || ell(x, y, 108, 208) > r + PRI_R) return; this.ruhe = t + PRI_T + PRI_CD; this.pri = { k, t0: t, until: t + PRI_T, a }; this.E.ev('prisma', { x: 108, y: 208, k });
-      for (const f of S.alive()) if ((f === a || (S.sides && f.team === a.team)) && ell(f.x, f.y, 108, 208) <= PRI_NAH) f.st.rally = { until: t + PRI_T, mul: 1.2 };
-    }
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.fa = this.A.fallen.map(q => ({ ...q, at: -99 })); this.zu = []; this.rauch = []; }
+    touch() {}
     broken(o) { if (o.kind === 'lehm') { this.zu.push({ ...o }); this.E.ev('frei', { x: o.x, y: o.y }); } }
     event(k) {
       const E = this.E, S = this.S, t = S.t;
@@ -1212,7 +1208,7 @@
       for (let i = 0; i < 3; i++) { const [x, y] = L.splice(Math.floor(S.rnd() * L.length), 1)[0]; E.ev('glitzer', { x, y }); E.later(t + 1.6 + i * 0.25, () => { E.ev('fund', { x, y }); E.drop(i ? 'mix' : 'heal', x, y); }); } return true;
     }
     step(t, dt, al) {
-      const E = this.E; if (this.pri && this.pri.until <= t) this.pri = null; if (this.rauch.length) this.rauch = this.rauch.filter(q => q.until > t);
+      const E = this.E; if (this.rauch.length) this.rauch = this.rauch.filter(q => q.until > t);
       for (const q of this.fa) { if (q.at + FA_CD > t) continue; const f = al.find(f => f.alive && !f.sh && !f.hop && !f.hole && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.dash && f.dash.until > t) && t - f.enterT > 1 && ell(f.x, f.y, q.x, q.y) < FA_R); if (!f) continue;
         q.at = t; E.ev('falle', { x: q.x, y: q.y, k: q.k });
         if (q.k === 'blase') { f.kb = null; f.st.root = Math.max(f.st.root || 0, t + BL_T); f.ugB = t + BL_T; } else if (q.k === 'rauch') this.rauch.push({ x: q.x, y: q.y, t0: t, until: t + RA_T }); else { E.hurt(f, 0.03, 'blast'); if (f.alive) f.st.burn = { until: t + 2.2, src: null }; } }
@@ -1223,6 +1219,6 @@
   }
   const EIGEN = { rocket: Rocket, riff: Riff, untergrund: Untergrund };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, ERDE, RA_R, PRI_NAH };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, ERDE, RA_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
