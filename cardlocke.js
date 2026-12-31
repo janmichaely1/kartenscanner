@@ -78,10 +78,10 @@
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
-  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Mastrich und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
+  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Glutfried, Kate, Mastrich, Astor und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
   const GYM_FX = {
-    Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
-    Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
+    Fire: ['glutfried', 'Geht eins seiner Pokémon K.o., explodiert es und verbrennt alle Getroffenen.'],
+    Water: ['kate', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
     Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
@@ -358,6 +358,8 @@
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
+      case 'glutfried': return { koBomb: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026, vorher überspringendes Feuer wie der Feuerspucker)
+      case 'kate': return { aqua: 1.3, aquaCd: 1.1 }; // Arenaleiterin (Wunsch von Jan, 31.12.2026: Abklingzeit nur +10 %, sonst wie Marinus)
       case 'astor': return { giftSlow: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026: Gift verlangsamt nur noch, hält nicht mehr länger)
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };

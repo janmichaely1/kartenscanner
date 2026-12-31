@@ -631,7 +631,7 @@
     if (d.sleepAim) out.push('Ziel schläft ' + num(d.sleepAim) + ' s ein');
     if (d.asleep) out.push((d.asleep === 2 ? 'Doppelter' : num(d.asleep) + '-facher') + ' Schaden gegen Schlafende');
     if (d.trPush) out.push('Trainer: doppelter Rückstoß');
-    if (d.trAqua) out.push('Trainer: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1));
+    if (d.trAqua) out.push(d.trAquaCd === d.trAqua ? 'Trainer: Größe, Reichweite, Schaden und Abklingzeit +' + pct(d.trAqua - 1) : 'Trainer: Größe, Reichweite und Schaden +' + pct(d.trAqua - 1) + ', Abklingzeit +' + pct(d.trAquaCd - 1));
     if (d.sog) out.push('Zieht Gegner erst ' + num(d.sog.t) + ' s lang in die Mitte, dann Explosion');
     if (d.pull > 0) out.push('Zieht Gegner in die Mitte');
     if (d.pull < 0) out.push('Drückt Gegner weg');
@@ -953,9 +953,9 @@
     if (c.item === 'dice') d = diced(d);
     if (c.item === 'scope' && !d.self && isShot(d)) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE, weit: true }; // v591: nur Geschosse, Kugeln und Strahlen (weit: für die Anzeige, ob es etwas bringt)
     if (c.aqua && k === 'water') { // Marinus: Breite, Radius, Reichweite, Schaden und Abklingzeit aller Wasser-Attacken (w0: Hindernisse stoppen den Strahl wie bisher)
-      const q = c.aqua, up = { trAqua: q, range: (d.range || RANGE[k]) * q, mult: Math.round((d.mult == null ? 1 : d.mult) * q * 1000) / 1000 };
+      const q = c.aqua, cq = c.aquaCd || q, up = { trAqua: q, trAquaCd: cq, range: (d.range || RANGE[k]) * q, mult: Math.round((d.mult == null ? 1 : d.mult) * q * 1000) / 1000 };
       if (d.w) { up.w = d.w * q; up.w0 = d.w; } if (d.r) up.r = d.r * q; if (d.sr) up.sr = d.sr * q;
-      if (d.cdFix) up.cdFix = d.cdFix * q; else up.cdAll = (d.cdAll || 1) * q;
+      if (d.cdFix) up.cdFix = d.cdFix * cq; else up.cdAll = (d.cdAll || 1) * cq; // aquaCd: Arenaleiterin Kate, Abklingzeit nur +10 %
       d = { ...d, ...up };
     }
     if (c.item === 'wide') d = widened(d); else if (c.item === 'glass') d = focused(d);
@@ -2935,6 +2935,7 @@
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
         if (bs && bs.burnJump) for (const f of this.foesOf(bs).filter(f => f !== b).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, bs.burnJump)) { this.burnUp(f, bs); this.events.push({ e: 'burnJump', x0: b.x, y0: b.y, x: f.x, y: f.y, t: this.t }); }
+        if (b.koBomb) this.pending.push({ bomb: true, at: this.t + 0.12, a: b, def: BOMB, x: b.x, y: b.y }); // Arenaleiter Glutfried: seine besiegten Pokémon explodieren wie bei Tremendous Bomb
         this.events.push({ e: 'ko', b, a, t: this.t, fall: kind === 'fall' });
         if (this.reserve && b.team === 'p' && this.teams) { const f = makeFighter(this.reserve); this.reserve = null; this.queue.push(f); this.total++; this.reserveIn = f; this.events.push({ e: 'reserve', f, b, t: this.t }); }
         if (this.skOn) this.skKo(b, a, kind, this.hitDef);
