@@ -25,6 +25,17 @@
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
   // zone: Ebene eines Punkts aus einer Karte statt aus Rechtecken (Kanto-Garten) · spots: feste Startplätze je Team · warp: Pokémon nutzen die Teleporter für lange Wege
+  // Schneelandschaft (Wunsch von Jan): zwei Eisschollen im Meer, nur an einer Ecke leicht verbunden. Punktgespiegelt um (108, 182). form = begehbarer Rand, feet reicht etwas ins Wasser hinein
+  const SCHOLLEN = (() => {
+    const dreh = L => L.map(([x, y]) => [216 - x, 364 - y]), OBEN = [[90, 180], [76, 168], [40, 150], [-14, 124], [-28, 98], [-14, 74], [30, 52], [100, 48], [168, 54], [206, 80], [216, 116], [200, 140], [170, 154], [142, 170]];
+    let form = [...OBEN, ...dreh(OBEN)]; for (let k = 0; k < 2; k++) form = form.flatMap(([a, b], i) => { const [c, d] = form[(i + 1) % form.length]; return [[a * 0.75 + c * 0.25, b * 0.75 + d * 0.25], [a * 0.25 + c * 0.75, b * 0.25 + d * 0.75]]; }); // Ecken abrunden
+    const aussen = OBEN.slice(3, 12).map(([x, y]) => { const u = x - 100, v = y - 106, l = Math.hypot(u, v); return [x + u / l * 12, y + v / l * 12]; }), R = new Uint8Array(320 * 320);
+    const land = (x, y) => { const u = Math.floor(x) + 52, v = Math.floor(y) - 22; if (u < 0 || v < 0 || u > 319 || v > 319) return false; const i = v * 320 + u; return (R[i] || (R[i] = inPoly(form, u - 51.5, v + 22.5) ? 2 : 1)) === 2; }; // wird sehr oft gefragt: je Bildpunkt gemerkt
+    const RAND = []; form.forEach(([a, b], i) => { const [c, d] = form[(i + 1) % form.length], l = Math.hypot(c - a, d - b); for (let q = 0; q < l; q += 3) for (const s of [3, -3]) { const x = a + (c - a) * q / l + (d - b) / l * s, y = b + (d - b) * q / l - (c - a) / l * s; if (land(x, y)) RAND.push([x, y]); } });
+    const ufer = (x, y) => { if (land(x, y)) return [x, y]; let b = RAND[0], bd = 1e9; for (const p of RAND) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = p; } } return b; };
+    return { form, feet: { p: [...aussen, ...dreh(aussen)] }, land, ufer };
+  })();
+
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
@@ -78,11 +89,12 @@
       bubble: { x: 108, y: 194, ax: 58, ay: 40, r: 24, T: 26 },
       ev: ['quake'], wx: { p: 0.15, k: ['sandstorm', 'sun'] }, tags: 'Zeitblase, brüchiger Boden, kippende Säulen',
       feat: ['In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um, auch bei Erdbeben.'] },
-    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, kb: 1.35, view: KRATER, feet: { e: [108, 196, 114, 102] }, pond: { x: 108, y: 198, rx: 40, ry: 24 },
-      haz: [{ k: 'lake', x: 108, y: 198, rx: 40, ry: 24, dps: 0.02, slow: true, st: 'ice', fix: true }],
-      obst: [o(40, 160, 7, 'pine', 120), o(176, 236, 7, 'pine', 120), o(18, 222, 7, 'pine', 120), o(160, 142, 7, 'snowman', 100, { loot: 'shield' }), o(80, 128, 6, 'icecr', 70, { boom: 'ice' }), o(136, 268, 6, 'icecr', 70, { boom: 'ice' }), o(56, 254, 6, 'crystal', 90), o(200, 174, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
-      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zugefrorener See, Frostkristalle, Eiszapfen',
-      feat: ['Rückstoß rutscht hier weiter.', 'Feuer schmilzt den See, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
+    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, maze: true, kb: 1.35, view: KRATER, feet: SCHOLLEN.feet, form: SCHOLLEN.form, levels: [], see: true, ufer: SCHOLLEN.ufer, zone: (x, y) => SCHOLLEN.land(x, y) ? { z: 0 } : { w: true, z: 0 },
+      spots: [[[4, 80], [42, 68], [74, 74], [140, 72], [196, 110]], [[20, 254], [76, 292], [142, 290], [174, 296], [212, 284]]],
+      haz: [[98, 108], [118, 256]].map(([x, y]) => ({ k: 'lake', x, y, rx: 29, ry: 17, dps: 0.02, slow: true, st: 'ice', fix: true })),
+      obst: [o(-6, 104, 7, 'pine', 120), o(108, 68, 7, 'pine', 120), o(222, 260, 7, 'pine', 120), o(108, 296, 7, 'snowman', 100, { loot: 'shield' }), o(46, 122, 6, 'icecr', 70, { boom: 'ice' }), o(170, 242, 6, 'icecr', 70, { boom: 'ice' }), o(40, 280, 6, 'crystal', 90), o(176, 84, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
+      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zwei Eisschollen im Meer, zugefrorene Teiche, Frostkristalle',
+      feat: ['Zwei Eisschollen treiben im Meer. Sie hängen nur an einer Ecke zusammen, hinüber geht es nur dort.', 'Wer ins Meer gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Rückstoß rutscht hier weiter.', 'Feuer schmilzt die Teiche, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
     bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, view: WEIT, feet: { p: [[-42, 138], [258, 138], [258, 240], [-42, 240]] }, edge: { p: [[-58, 126], [274, 126], [274, 252], [-58, 252]] },
       obst: [o(48, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(168, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(-6, 160, 6, 'lantern', 90, { boom: 'fire', small: true }), o(222, 218, 6, 'lantern', 90, { boom: 'fire', small: true }), o(108, 154, 6, 'coil', 200)],
       crumb: [{ x: 18, y: 214, r: 11 }, { x: 78, y: 170, r: 11 }, { x: 108, y: 216, r: 11 }, { x: 138, y: 206, r: 11 }, { x: 198, y: 164, r: 11 }],
@@ -590,7 +602,7 @@
         if (s.until <= t) this.seilWeg(s); }
     }
     // nächste trockene Stelle: Ufer oder Brücke
-    ufer(x, y) { if (this.A.see) return TU.ufer(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
+    ufer(x, y) { if (this.A.see) return (this.A.ufer || TU.ufer)(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
     // Stoß über die Kante: Auf der Brücke fängt das Seil leichte Stöße ab, volle Wucht reißt es. Ohne Seil und am Ufer geht es in den Strom
     kante(f, ox, oy) {
       const A = this.A, t = this.sim.t, S = A.strom; if (!cellAt(A, f.x, f.y).w || cellAt(A, ox, oy).w) return; const src = f.kb && f.kb.src;
