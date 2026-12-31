@@ -247,7 +247,9 @@
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
-    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+    if (e.type === 'siegel') return { sel: '#clSgJa', txt: 'Nimmt den Siegelstein mit', why: 'Mit 108 Seelen kommt Kryppuk heraus.' };
+    if (e.type === 'kryppuk') return r.beg ? { sel: '#clKryGo', txt: 'Kämpft gegen Kryppuk', why: 'Wer gewinnt, darf es behalten.' } : null;
+    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'kryppukDa') { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');

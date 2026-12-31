@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 784</p>
+    <p class="ver">Version 787</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1482,6 +1482,13 @@ button.mv.on{border-color:var(--acc)}
 #clx .clAufS.voll b{color:#8d1d17}#clx .clAufS.plus{animation:aufP .6s}@keyframes aufP{35%{transform:scale(1.25)}}
 #clx.wide .clAufS{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 1px);margin:0 -4px 0 0}#clx.pl1 .clAufS,#clx.trPick .clAufS{visibility:hidden}
 #clx .slPg{padding:14px 16px 16px 22px;margin:2px 0 6px}#clx #clAuf2{margin-bottom:-63px;z-index:1}#clx.wide #clAuf2{margin-bottom:0;top:calc(clamp(96px,24vh,190px) + 35px)}#clx .pgB{margin:14px 0 8px;text-align:center}
+/* Kryppuks Siegelstein: Anzeige unter den Aufträgen, --z = Zahl der Streifen darüber */
+#clx #clSiegel{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:1;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;gap:5px;height:32px;min-width:0;min-height:0;margin:0 0 calc(-31px - 34px*var(--z,0)) -60px;padding:0 11px 0 34px;border:1px solid #a77be0;border-image:none;border-radius:16px;background:linear-gradient(#3a2560,#150c28);box-shadow:0 2px 6px #0009,inset 0 1px 0 #d9b8ff55;clip-path:none;color:#e6ffcf}#clx #clSiegel[hidden]{display:none}
+#clx #clSiegel canvas{position:absolute;left:-5px;top:-4px;width:38px;height:38px;filter:drop-shadow(0 2px 3px #000a)}#clx #clSiegel b{font:800 15px/30px Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}#clx #clSiegel.voll{box-shadow:0 0 14px #b6ff6a}#clx #clSiegel.plus canvas{animation:aufP .6s .8s}
+#clx.wide #clSiegel{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 4px + 34px*var(--z,0));margin:0}#clx.pl1 #clSiegel,#clx.trPick #clSiegel{visibility:hidden}
+#clx .sgS{position:absolute;left:-15px;top:-15px;z-index:3;width:30px;height:30px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 12%,#c8ff88 26%,#a45cf0aa 48%,#a45cf000 70%)}
+#clx .sgSz{display:block;width:100%;height:100cqh}#clx .sgGross{display:block;width:min(100%,280px);height:240px;margin:0 auto}#clx .sgZ{margin:0 0 4px;text-align:center;font-size:18px}#clx .sgZ b{font-size:26px;color:#c8ff88}
+#clEl .sgB{position:absolute;inset:0;width:100%;height:100%;z-index:3}#clEl.i-krypp{--ec:#9b5be0;--ec2:#c8ff88;--tb:2.9s;--te:4.7s}#clEl.i-krypp .elF{animation:sgF .7s var(--tb) cubic-bezier(.15,1.3,.4,1) both}@keyframes sgF{0%{opacity:0;transform:scale(.25) rotate(-12deg);filter:brightness(5)}25%{opacity:1}100%{transform:none;filter:none}}#clEl.i-krypp .elC{animation:elQ .55s var(--tb) linear both}#clEl.i-krypp .elT b.lang{animation-delay:calc(var(--tb) + .1s)}#clEl.i-krypp .elT small{animation-delay:.4s}#clEl.i-krypp .elB{background:#e2ffc0}
 @media (prefers-reduced-motion:reduce){#clx .pgZ,#clx .clAufS.plus,#clx .dgI.da svg{animation:none}}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
@@ -1507,7 +1514,7 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgP" class="dmF" data-dm="p" aria-label="Schaden deines Teams"></button>
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
-    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
+    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clSiegel" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
@@ -1644,23 +1651,24 @@ button.mv.on{border-color:var(--acc)}
 <script src="clart.js?v=769"></script>
 <script src="rad.js?v=700"></script>
 <script src="evfx.js?v=769"></script>
+<script src="siegel.js?v=787"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=778"></script>
+<script src="cardlocke.js?v=787"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=769"></script>
+<script src="ki.js?v=787"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=778"></script>
+<script src="app.js?v=787"></script>
 </body>
 </html>
