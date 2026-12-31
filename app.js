@@ -3386,7 +3386,7 @@ function clSiegelDraw(r, z) { // z: so viele Aufträge hängen darüber
   if (el.style.getPropertyValue('--z') !== String(z)) { el.style.setProperty('--z', z); clLayoutSoon(); }
   const n = clSeelen(r), alt = el.dataset.n; if (alt === String(n)) return; el.dataset.n = n;
   if (!el.firstChild) { el.innerHTML = '<canvas data-siegel="klein" data-n="' + n + '"></canvas><b></b>'; Siegel.auf(el); }
-  Siegel.zahl(el.firstChild, n); el.lastChild.textContent = n + '/' + CL.SEELEN; el.classList.toggle('voll', n >= CL.SEELEN); el.setAttribute('aria-label', 'Siegelstein: ' + n + ' von ' + CL.SEELEN + ' Seelen. Anzeigen');
+  Siegel.zahl(el.firstChild, n); el.lastChild.textContent = n; el.classList.toggle('voll', n >= CL.SEELEN); el.setAttribute('aria-label', 'Siegelstein: ' + n + (n === 1 ? ' Seele' : ' Seelen') + '. Anzeigen');
   if (alt != null && n > +alt) { el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus'); }
 }
 function clSeele(f) { // die Seele eines besiegten Gegners fliegt vom Ring in den Stein
@@ -3398,13 +3398,12 @@ function clSeele(f) { // die Seele eines besiegten Gegners fliegt vom Ring in de
 }
 function clShSiegel(r) {
   if (!r?.siegel) return '<h3>Kein Siegelstein</h3>'; const n = clSeelen(r);
-  return '<h3>Kryppuks Siegelstein</h3><canvas class="sgGross" data-siegel="stein" data-n="' + n + '"></canvas><p class="sgZ"><b>' + n + '</b> von ' + CL.SEELEN + ' Seelen</p><p class="muted" style="text-align:center">' + SIEGEL_T + '</p>';
+  return '<h3>Kryppuks Siegelstein</h3><canvas class="sgGross" data-siegel="stein" data-n="' + n + '"></canvas><p class="sgZ"><b>' + n + '</b> ' + (n === 1 ? 'Seele' : 'Seelen') + '</p>';
 }
-const SIEGEL_T = 'Jedes besiegte Pokémon ist eine Seele. Bei 108 bricht das Siegel.';
-// Auftritt: 108 Seelen stürzen in den Stein, das Siegel zerspringt, Kryppuk steht da
+// Auftritt: 108 Seelen stürzen in den Stein, das Siegel zerspringt, dunkle Energie wabert darüber und gibt Kryppuk frei
 function clSiegelIntro(P) {
   const c = P[CL.KRYPPUK.id]; if (!c) return;
-  clElite('i-krypp', '<i class="elV"></i><canvas class="sgB"></canvas><div class="elC"><div class="elF">' + elImg(c) + '</div></div><i class="elB"></i><div class="elT"><small>Das Siegel bricht</small><b class="lang">Kryppuk</b><span>108 Seelen sind frei!</span></div>', 5000);
+  clElite('i-krypp', '<i class="elV"></i><canvas class="sgB"></canvas><div class="elC"><div class="elF">' + elImg(c) + '</div></div><i class="elB"></i><div class="elT"><small>Das Siegel bricht</small><b class="lang">Kryppuk</b><span>108 Seelen sind frei!</span></div>', 7000);
   const el = $('clEl'), q = k => parseFloat(el.style.getPropertyValue(k)), cv = el.querySelector('.sgB'); if (cv) Siegel.bruch(cv, { x: q('--x'), y: q('--y'), h: q('--h'), tb: 2.9 });
 }
 function clAufDraw() { // kleine Pergamentstreifen unter der Trainerkarte: der Auftrag, darunter der Bonusauftrag
@@ -3478,7 +3477,7 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'booster') { const neu = e.glow == null, gl = CL.boosterGlow(r, clRanked, Math.random); if (neu) save();
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
-  if (e.type === 'siegel') return clEvScene('siegel', '#7d4fd0', obj('<canvas class="sgSz" data-siegel="schrein" data-n="6"></canvas>', 'evEiB'), 'Kryppuks Siegelstein', 'Aus dem Stein <b>flüstert</b> es.', SIEGEL_T, '<button class="pri" id="clSgJa">Mitnehmen</button>' + clEvBtns(no('Liegen lassen')));
+  if (e.type === 'siegel') return clEvScene('siegel', '#7d4fd0', obj('<canvas class="sgSz" data-siegel="schrein" data-n="6"></canvas>', 'evEiB'), 'Kryppuks Siegelstein', 'Aus dem Stein <b>flüstert</b> es.', '', '<button class="pri" id="clSgJa">Mitnehmen</button>' + clEvBtns(no('Liegen lassen')));
   if (e.type === 'kryppuk' || e.type === 'kryppukDa') { // erst der Kampf, nach dem Sieg gehört es dir
     const da = e.type === 'kryppukDa', o = da ? e.leg : r.beg?.team[0], c = o && P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>' + (clLoadDone && da ? next : '');
     return clEvScene('siegel', '#7d4fd0', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani || o.animatic), '', '', 'foil'), da ? 'Kryppuk folgt dir!' : 'Kryppuk ist frei!', '<b>Level ' + o.level + '</b>, 2 Attacken', (o.shiny ? 'Schillernd' : clAniTxt('sm')) + (da ? '' : '<br>Besiege es, dann gehört es dir.'),
@@ -3646,7 +3645,7 @@ function clFightEnd(s, sm) {
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
   const au = CL.aufKampf(r, { won: sm.winTeam === 'p', ...clAufQ(sm, mine, f => !f.alive && !f.carried) }); // Aufträge zählen mit
   for (const z of au) if (z.plus) tUp += '<br>📜 Auftrag „' + esc(clAufN(z.a)) + '“: ' + (z.fertig ? 'geschafft!' : z.a.p + ' von ' + z.a.n);
-  const sg = CL.siegelSeelen(r, clSeelenN(sm)); if (sg?.plus) tUp += '<br>🪨 Siegelstein: ' + (sg.voll ? '<b>' + CL.SEELEN + ' Seelen!</b> Er bebt.' : '+' + sg.plus + (sg.plus === 1 ? ' Seele' : ' Seelen') + ' (' + sg.n + ' von ' + CL.SEELEN + ')');
+  const sg = CL.siegelSeelen(r, clSeelenN(sm)); if (sg?.plus) tUp += '<br>🪨 Siegelstein: ' + (sg.voll ? '<b>' + CL.SEELEN + ' Seelen!</b> Er bebt.' : '+' + sg.plus + (sg.plus === 1 ? ' Seele' : ' Seelen'));
   const geg = halleGegner(s, r, all.find(f => f.team === 'e' && f.elite)?.cid); // für „Gestorben auf Stufe … (gegen …)“
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
   const nach = CL.keepBerries(r, mine); if (nach.length) clLog('🫐 Nachgewachsen: die Beere von ' + nach.map(id => clPoolMap(s)[id]?.name || '').join(', ') + '.', 'gain'); // gegessene Beeren weg, eingesammelte behalten

@@ -45,19 +45,43 @@
       const c = neu(W, H), g = c.getContext('2d'); g.beginPath(); Q.forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](...q)); g.closePath(); g.save(); g.clip(); g.drawImage(B, 0, 0, W, H); g.restore(); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(' + GRUEN + ',.9)'; g.lineWidth = 3; g.stroke();
       const a = Math.atan2(y - H / 2, x - W / 2) + (random() - .5) * .4; return { c, x: x / W - .5, y: y / H - .5, a, v: 1.1 + random() * 1.5, w: (random() - .5) * 9 }; });
   }
+  // Wabernde, dunkel-violette Energie (Jan, 31.12.2026): quillt um den Stein, verdeckt beim Bruch die Karte und reißt dann von der Mitte her auf.
+  // Kleiner Shader in halber Auflösung; a = Größe der Wolke, o = wie weit sie aufgerissen ist (0..1). Ohne WebGL weiche dunkle Schwaden.
+  const NEBEL = `precision highp float;uniform vec2 R,C;uniform float H,t,a,o;
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,k=.5;for(int i=0;i<4;i++){s+=k*no(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;k*=.5;}return s/.94;}
+void main(){vec2 p=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)-C)/H;float r=length(p*vec2(1.2,1.)),w=1.5*exp(-r*1.6)+t*.35,c=cos(w),s=sin(w);
+vec2 q=mat2(c,s,-s,c)*p*3.1+20.;vec2 v=vec2(fb(q+vec2(0,t*.55)),fb(q+vec2(5.2,1.3-t*.45)));float n=fb(q+v*2.6+vec2(t*.2,-t*.3));n=clamp((n-.5)*1.7+.5,0.,1.);
+float m=smoothstep(0.,.42,a-r+(n-.5)*.75),z=n+r*.45-mix(-.45,1.75,o),u=smoothstep(-.1,.16,z),A=m*u*(.86+.14*n);
+float g=pow(1.-abs(2.*fract(v.x*1.5+n*.8)-1.),5.);vec3 K=mix(vec3(.022,.004,.05),vec3(.2,.045,.42),smoothstep(.35,.95,n));
+K+=vec3(.5,.2,.95)*g*.42*smoothstep(.15,.7,n);K+=vec3(.62,.25,1.)*u*(1.-u)*2.4*step(.001,o);gl_FragColor=vec4(K*A,A);}`;
+  function nebel() {
+    const c = neu(2, 2), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); let U = null;
+    if (g) { const P = g.createProgram(); for (const [a, q] of [[g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'], [g.FRAGMENT_SHADER, NEBEL]]) { const s = g.createShader(a); g.shaderSource(s, q); g.compileShader(s); g.attachShader(P, s); } g.bindAttribLocation(P, 0, 'p'); g.linkProgram(P);
+      if (g.getProgramParameter(P, g.LINK_STATUS)) { g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); U = n => g.getUniformLocation(P, n); } }
+    const D = neu(64, 64), d = D.getContext('2d'), v = d.createRadialGradient(32, 32, 0, 32, 32, 32); v.addColorStop(0, 'rgba(20,5,42,.9)'); v.addColorStop(1, 'rgba(40,12,80,0)'); d.fillStyle = v; d.fillRect(0, 0, 64, 64);
+    return { male(z, w, h, x, y, H, t, a, o, al = 1) {
+      z.globalAlpha = al;
+      if (U && !g.isContextLost()) { const W = Math.ceil(w / 2), V = Math.ceil(h / 2); if (c.width !== W || c.height !== V) { c.width = W; c.height = V; } g.viewport(0, 0, W, V); g.uniform2f(U('R'), W, V); g.uniform2f(U('C'), x / 2, y / 2); for (const [n, q] of [['H', H / 2], ['t', t], ['a', a], ['o', o]]) g.uniform1f(U(n), q); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); z.drawImage(c, 0, 0, w, h); }
+      else { z.globalAlpha = al * (1 - o); for (let i = 0; i < 26; i++) { const b = i * 2.4 + t * .5, l = H * a * .7 * Math.sqrt(i / 26) * (1 + o), q = H * .34; z.drawImage(D, x + cos(b) * l - q, y + sin(b) * l - q, 2 * q, 2 * q); } }
+      z.globalAlpha = 1; },
+      weg() { g?.getExtension('WEBGL_lose_context')?.loseContext(); } };
+  }
   async function bruch(cv, o) {
     let B, M; try { [B, M] = await Promise.all([lade('siegelstein'), lade('siegelrisse')]); } catch (e) { return; }
-    const T = splitter(B, 22), S = Array.from({ length: N }, (_, i) => ({ a: random() * TAU, r: 1.5 + random() * 1.6, t: .1 + i / N * (o.tb - 1), d: .75 + random() * .35, k: random(), z: .7 + random() * .6 })); let R = null, stand = -1, t0 = 0;
+    const T = splitter(B, 22), S = Array.from({ length: N }, (_, i) => ({ a: random() * TAU, r: 1.5 + random() * 1.6, t: .1 + i / N * (o.tb - 1), d: .75 + random() * .35, k: random(), z: .7 + random() * .6 })); let R = null, stand = -1, t0 = 0; const E = nebel();
     const bild = ms => {
-      if (!cv.isConnected) return; if (!cv.closest('.go')) return requestAnimationFrame(bild); t0 = t0 || ms;
+      if (!cv.isConnected) return E.weg(); if (!cv.closest('.go')) return requestAnimationFrame(bild); t0 = t0 || ms;
       const t = (ms - t0) / 1000, [g, w, h] = groesse(cv), k = cl((t - .15) / (o.tb - .55)), H = o.h * .78, u = t - o.tb;
       if (u < 0) { // Seelen stürzen hinein, die Risse laufen zu Ende, der Stein bebt immer stärker
         const s = Math.round(k * 27); if (s !== stand) { stand = s; R = risse(M, .35 + .65 * s / 27); }
-        const b = k * k * H * .022, x = o.x + (random() - .5) * 2 * b, y = o.y + (random() - .5) * 2 * b, L = licht(LILA), q = H * (.75 + .5 * k + .05 * sin(t * 20)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .25 + .55 * k; g.drawImage(L, x - q, y - q, 2 * q, 2 * q); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        const b = k * k * H * .022, x = o.x + (random() - .5) * 2 * b, y = o.y + (random() - .5) * 2 * b, L = licht(LILA), q = H * (.72 + .3 * k + .04 * sin(t * 20)); E.male(g, w, h, o.x, o.y, o.h, t, .3 + .45 * k, 0, min(1, t * 1.6)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .12 + .2 * k; g.drawImage(L, x - q, y - q, 2 * q, 2 * q); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         const fliegt = v => { g.globalCompositeOperation = 'lighter'; for (const e of S) { const p = (t - e.t) / e.d; if (p <= 0 || p >= 1 || (e.k > .5) !== v) continue; const f = r => { const a = e.a + r * r * 3.4, l = H * e.r * (1 - r ** 1.7); return [x + cos(a) * l, y + sin(a) * l * .8]; }, [X, Y] = f(p), [U, V] = f(max(0, p - .02)); seele(g, X, Y, H * .034 * e.z * (1 - p * .4), X - U, Y - V, min(1, p * 5), e.k * 7 % 1 < .3); } g.globalCompositeOperation = 'source-over'; };
-        fliegt(false); stein(g, B, R, x, y, H * (1 + .03 * k), .5 + .5 * sin(t * (6 + 16 * k))); fliegt(true);
-      } else if (u < 1.9) { // das Siegel bricht
-        g.globalCompositeOperation = 'lighter'; for (const [d, c] of [[0, GRUEN], [.14, LILA]]) { const p = cl((u - d) / .9); if (p > 0 && p < 1) { g.strokeStyle = 'rgba(' + c + ',' + (1 - p) * .9 + ')'; g.lineWidth = H * .05 * (1 - p) + 1; g.beginPath(); g.arc(o.x, o.y, H * (.3 + 1.7 * (1 - (1 - p) ** 3)), 0, TAU); g.stroke(); } }
+        fliegt(false); stein(g, B, R, x, y, H * (1 + .03 * k), .5 + .5 * sin(t * (6 + 16 * k))); fliegt(true); E.male(g, w, h, o.x, o.y, o.h, t + 9, .1 + .42 * k, .42 - .12 * k, .5 * k);
+      } else if (u < 3.4) { // das Siegel bricht: die Energie quillt über die Karte, wabert und gibt sie dann frei
+        const q = cl((u - 1) / 2.3); E.male(g, w, h, o.x, o.y, o.h, t + u * 1.3, .75 + .55 * (1 - (1 - cl(u / .45)) ** 3), q * q * (3 - 2 * q), 1);
+        g.globalCompositeOperation = 'lighter'; for (const [d, c] of [[0, GRUEN], [.14, LILA]]) { const p = cl((u - d) / .9); if (p > 0 && p < 1) { g.strokeStyle = 'rgba(' + c + ',' + (1 - p) * .5 + ')'; g.lineWidth = H * .05 * (1 - p) + 1; g.beginPath(); g.arc(o.x, o.y, H * (.3 + 1.7 * (1 - (1 - p) ** 3)), 0, TAU); g.stroke(); } }
         for (const e of S) { const p = cl(u / (1 + e.k * .8)), r = H * (.25 + (e.r - .4) * (1 - (1 - p) ** 2)), a = e.a + p * 1.6; seele(g, o.x + cos(a) * r, o.y + sin(a) * r * .9, H * .036 * e.z * (1 - p * .5), cos(a + .5), sin(a + .5), (1 - p) ** .7, e.k * 7 % 1 < .4); }
         g.globalCompositeOperation = 'source-over';
         for (const e of T) { const W = H * B.width / B.height, l = H * e.v * (1 - Math.exp(-u * 2.2)); g.save(); g.globalAlpha = cl(1.5 - u * 1.15); g.translate(o.x + e.x * W + cos(e.a) * l, o.y + e.y * H + sin(e.a) * l + H * 1.1 * u * u); g.rotate(e.w * u); g.drawImage(e.c, -W * (.5 + e.x), -H * (.5 + e.y), W, H); g.restore(); }
