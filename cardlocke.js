@@ -182,7 +182,7 @@
     ['treecko', 'grovyle', 'sceptile'], ['torchic', 'combusken', 'blaziken'], ['mudkip', 'marshtomp', 'swampert'], ['turtwig', 'grotle', 'torterra'], ['chimchar', 'monferno', 'infernape'], ['piplup', 'prinplup', 'empoleon']];
   const inEn = l => { const R = new RegExp('\\b(' + l.join('|') + ')\\b', 'i'); return c => R.test((c && c.en) || '') && !/&/.test(c.en); }, isStarter = inEn(STARTER.map(l => l[0])), isStarterLine = inEn(STARTER.flat());
   const fabiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, retreat) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [{ Grass: 'Fire', Fire: 'Water', Water: 'Lightning' }[type]], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
-  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
+  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
     s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte.',
     extra: [
       fabiCard('sv03.5-001', 'sv/sv03.5/001', 'Bisasam', 'Bulbasaur', 'Grass', 70, 20, 'Egelsamen', 'Leech Seed', 2),
@@ -251,8 +251,8 @@
     pepper: { n: 'Pepper', img: TCG + 'de/sv/sv01/166/high.webp', ...normStart, d: 'Jedes deiner Pokémon kann 2 verschiedene Beeren tragen und kommt mit einer zufälligen Beere ins Team.' },
     heiko: { n: 'Heiko', img: TCG + 'de/xy/xy6/94/high.webp', start: { flt: 'evo', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon, die sich entwickeln können.', d: 'Entwickelt sich eins deiner Pokémon, steigt es dabei um 3 Level.' }
   });
-  // Freischalten pro Session (free = Liste der freigeschalteten): Nur Christoph, Henri und Flo sind immer frei (Jan, 29.12.2026), alle anderen besiegt man als Rivalen
-  const FREE_TRAINERS = ['christoph', 'henri', 'flo'];
+  // Freischalten pro Session (free = Liste der freigeschalteten): Nur Christoph, Henri, Flo und Fabi sind immer frei (Jan, 29. und 31.12.2026), alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph', 'henri', 'flo', 'fabi'];
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
@@ -1089,7 +1089,7 @@
       return pick(l.length ? l : ranked, n, 0.1, true).map(x => { const i = B.hasBubble(x), k = B.kindOf(x), m = i >= 0 && B.pairOf(x, k)[i]; return { id: x.id, level: lv, ...(m ? { moves: [{ k, tier: m.tier, v: m.v }] } : {}) }; });
     }
     if (tr === 'lola') { const o = lolaOffer(run, ranked, rnd)[0], g = ranked.filter(x => B.isGhost(x) && !isMimikyu(x)); return [{ id: o.id, level: lv + 1 }, ...pick(g.length ? g : typed('Psychic'), n - 1, 0.1, true).map(x => ({ id: x.id, level: lv }))]; }
-    if (tr === 'fabi') { const g = pick(ranked.filter(isStarterLine), 1, 0.3, false)[0] || pickOne(T.extra, rnd); return [{ id: g.id, level: lv + 3 }, ...pick(ranked.filter(x => x.id !== g.id), n - 1, 0, true).map(x => ({ id: x.id, level: lv }))]; } // ein Starter (auch entwickelt), der die anderen überragt
+    if (tr === 'fabi') { /* kein Rivale mehr (Jan, 31.12.2026), nur für Begegnungen, die in v767 und v768 schon liefen */ const g = pick(ranked.filter(isStarterLine), 1, 0.3, false)[0] || pickOne(T.extra, rnd); return [{ id: g.id, level: lv + 3 }, ...pick(ranked.filter(x => x.id !== g.id), n - 1, 0, true).map(x => ({ id: x.id, level: lv }))]; } // ein Starter (auch entwickelt), der die anderen überragt
     if (tr === 'achromas') return pick(ranked, n, 0.1, true).map((x, i) => ({ id: x.id, level: i ? lv + 1 : Math.max(1, lv - 3) })); // eins mit niedrigem Level, das seine Fähigkeit stark macht
     if (tr === 'pepper') return pick(ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, berry: pickItem(berryKeys(), rnd) }));
     if (tr === 'heiko') { const e = ranked.filter(x => EV.entwickelt(x) && cardOpen(x, run.stage, GATE_FOE)); if (e.length >= 3) return pick(e, n, 0.1, true).map(x => ({ id: x.id, level: lv + 1 })); } // schon entwickelt; am Anfang gibt es das noch nicht, dann wie bei seiner Startwahl
