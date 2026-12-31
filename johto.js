@@ -29,18 +29,18 @@
     turmruine: { n: 'Turmruine', em: '🔔', from: 100, fall: false, view: KASTEN, feet: { p: [[24, 94], [192, 94], [228, 130], [228, 294], [192, 330], [24, 330], [-12, 294], [-12, 130]] },
       crumb: [{ x: 62, y: 170, r: 14 }, { x: 154, y: 254, r: 14 }, { x: 158, y: 164, r: 12 }, { x: 58, y: 260, r: 12 }],
       haz: [{ k: 'lava', x: 24, y: 160, rx: 15, ry: 9, dps: 0.04 }, { k: 'lava', x: 192, y: 264, rx: 15, ry: 9, dps: 0.04 }],
-      obst: [...paar(8, 212, 7, 'klarglocke', 0, { fix: true }), ...[...paar(40, 120, 7, 'glutpfosten', 110, { still: true, fix: true }), ...paar(178, 122, 7, 'glutpfosten', 110, { still: true, fix: true })].map((q, v) => ({ ...q, v })),
+      obst: [o(108, 212, 12, 'klarglocke', 0, { fix: true }), ...[...paar(40, 120, 7, 'glutpfosten', 110, { still: true, fix: true }), ...paar(178, 122, 7, 'glutpfosten', 110, { still: true, fix: true })].map((q, v) => ({ ...q, v })),
         ...paar(76, 112, 5, 'urne', 24, { loot: 'heal', low: true, v: 0 }), ...paar(210, 176, 5, 'urne', 24, { loot: 'mix', low: true, v: 1 }),
         o(136, 108, 9, 'altar', 110, { secret: 'loot', only: ['fire', 'water', 'electric', 'psychic'] })],
-      ev: ['lichter', 'balken'], wx: { p: 0.12, k: ['rain', 'dark'] }, tags: 'morscher Holzboden, drei rasende Lichter, Klarglocken',
-      feat: ['Drei Lichter jagen durch den Turm. Das gelbe lähmt, das rote verbrennt (je 4 % Schaden). Das blaue heilt 6 % der max. KP und löscht Verbrennungen.', 'Klarglocken links und rechts: Elektro, Feuer oder Wasser ruft das passende Licht. Es trifft dann nur Gegner, das blaue heilt nur das eigene Team.', 'Morsche Dielen: Wer zu lange darauf steht, bricht ein und fällt durch. Die Löcher bleiben bis zum Ende des Kampfes.', 'Brennende Balken stürzen von oben herab: 7 % Schaden und Verbrennung.', 'Glutnester: Wer darin steht, erleidet 4 % Schaden pro Sekunde. Wasser und Eis löschen sie, Feuer entfacht sie wieder.', 'Vier hohe Holzsäulen verglühen langsam, Treffer beschleunigen es. Dann wankt die Säule, jede verschieden lange, und stürzt um. Wer darunter steht, erleidet 20 % Schaden. Danach brennt dort 7 s lang der Boden: Verbrennung und 4 % Schaden pro Sekunde. Wasser und Eis löschen das Feuer.', 'Liegen alle vier Säulen, stürzt Decke herab: An vielen Stellen fallen Holz und Ziegel, je 4 % Schaden. Einige Stücke brennen kurz weiter.', 'In Urnen liegen Beeren.', 'Im Altar liegt ein Schatz (Feuer, Wasser, Elektro oder Psycho öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      ev: ['lichter', 'balken'], wx: { p: 0.12, k: ['rain', 'dark'] }, tags: 'morscher Holzboden, drei rasende Lichter, große Klarglocke',
+      feat: ['Drei Lichter jagen durch den Turm. Das gelbe lähmt, das rote verbrennt (je 4 % Schaden). Das blaue heilt 6 % der max. KP und löscht Verbrennungen.', 'Die große Klarglocke in der Mitte: Elektro, Feuer oder Wasser daran ruft das passende Licht. Es trifft dann nur Gegner, das blaue heilt nur das eigene Team.', 'Morsche Dielen: Wer zu lange darauf steht, bricht ein und fällt durch. Die Löcher bleiben bis zum Ende des Kampfes.', 'Brennende Balken stürzen von oben herab: 7 % Schaden und Verbrennung.', 'Glutnester: Wer darin steht, erleidet 4 % Schaden pro Sekunde. Wasser und Eis löschen sie, Feuer entfacht sie wieder.', 'Vier hohe Holzsäulen verglühen langsam, Treffer beschleunigen es. Dann wankt die Säule, jede verschieden lange, und stürzt um. Wer darunter steht, erleidet 20 % Schaden. Danach brennt dort 7 s lang der Boden: Verbrennung und 4 % Schaden pro Sekunde. Wasser und Eis löschen das Feuer.', 'Liegen alle vier Säulen, stürzt Decke herab: An vielen Stellen fallen Holz und Ziegel, je 4 % Schaden. Einige Stücke brennen kurz weiter.', 'In Urnen liegen Beeren.', 'Im Altar liegt ein Schatz (Feuer, Wasser, Elektro oder Psycho öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // See des Zorns: gekämpft wird rund um den See. Das rote Garados ist nie zu sehen, nur sein Schatten im Wasser (Wunsch von Jan). Zwei Sender von Team Rocket machen es wütend
     zornsee: { n: 'See des Zorns', em: '🎣', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-6, 56], [222, 56], [258, 92], [258, 332], [222, 368], [-6, 368], [-42, 332], [-42, 92]] }, levels: [], see: true, ufer, zone: (x, y) => imWasser(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[12, 104], [44, 86], [82, 88], [134, 88], [172, 86], [204, 104]], [[12, 320], [44, 338], [82, 336], [134, 336], [172, 338], [204, 320]]],
       obst: [...paar(108, 70, 6, 'sender', 90, { fix: true }), ...paar(245, 168, 8, 'kahn', 130, { fix: true }), ...paar(2, 72, 5, 'steglampe', 70, { boom: 'fire', small: true }), ...paar(156, 68, 6, 'seefass', 60, { loot: 'heal' }), ...paar(-31, 158, 6, 'seefass', 60, { loot: 'mix', v: 1 }),
         o(220, 84, 9, 'seetruhe', 110, { secret: 'loot', only: ['water', 'fighting', 'metal', 'dragon'] })],
-      ev: ['zorn', 'woge'], wx: { p: 0.3, k: ['rain', 'fog', 'storm'] }, tags: 'Ufer rund um den See, Schatten im Wasser, Flutwellen',
-      feat: ['Gekämpft wird auf dem Ufer rund um den See.', 'Wer ins Wasser gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Im See lauert das rote Garados. Man sieht nur seinen Schatten. Schwimmt er ans Ufer, schlägt dort eine Welle ein: 8 % Schaden, und alle in der Nähe werden weggeschleudert.', 'Zwei Sender von Team Rocket machen es wütend. Elektro am Sender lockt es sofort an.', 'Sind beide Sender zerstört, wird der See ruhig: Der Schatten kommt nicht wieder, und zwei Beeren treiben ans Ufer.', 'Der See tritt über das Ufer: Die Welle schiebt alle nach außen, nicht Wasser-Pokémon, und löscht Feuer.', 'Lampen gehen in Flammen auf. Umgedrehte Kähne bieten Deckung, in Fässern liegen Beeren.', 'In der Truhe liegt ein Schatz (Wasser, Kampf, Metall oder Drache öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      ev: ['zorn'], wx: { p: 0.3, k: ['rain', 'fog', 'storm'] }, tags: 'Ufer rund um den See, Schatten im Wasser',
+      feat: ['Gekämpft wird auf dem Ufer rund um den See.', 'Wer ins Wasser gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Im See lauert das rote Garados. Man sieht nur seinen Schatten. Schwimmt er ans Ufer, spritzt dort das Wasser auf: 8 % Schaden, und alle in der Nähe werden weggeschleudert.', 'Zwei Sender von Team Rocket machen es wütend. Elektro am Sender lockt es sofort an.', 'Sind beide Sender zerstört, wird der See ruhig: Der Schatten kommt nicht wieder, und zwei Beeren treiben ans Ufer.', 'Lampen gehen in Flammen auf. Umgedrehte Kähne bieten Deckung, in Fässern liegen Beeren.', 'In der Truhe liegt ein Schatz (Wasser, Kampf, Metall oder Drache öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Dukatia City: nächtlicher Platz, mitten hindurch fährt der Magnetzug
     dukatia: { n: 'Dukatia City', em: '🌃', from: 100, fall: false, view: KASTEN, feet: { p: [[4, 94], [212, 94], [232, 114], [232, 310], [212, 330], [4, 330], [-16, 310], [-16, 114]] }, zug: true,
       obst: [...paar(16, 114, 7, 'automat', 80), ...paar(224, 156, 5, 'neonsaeule', 60, { boom: 'electric', small: true }), ...paar(-8, 160, 5, 'neonsaeule', 60, { boom: 'electric', small: true, v: 1 }), ...paar(56, 156, 7, 'telefonzelle', 120, { topple: true }),
@@ -51,7 +51,7 @@
 
   // ======== Eigene Regeln. E = Env, siehe arenas.js ========
   // ---- Turmruine ---- Licht: Vorwarnung, Dauer, halbe Breite, Schaden, Heilung, Pause der Glocken · Balken: Umkreis, Schaden
-  const LI_WARN = 1.4, LI_RUN = 0.6, LI_B = 14, LI_HIT = 0.04, LI_HEIL = 0.06, LI_NACH = 0.9, GLOCKE_CD = 12, GLOCKE_R = 8, BALK_R = 16, BALK_HIT = 0.07, FARBE = { gelb: 'electric', rot: 'fire', blau: 'water' };
+  const LI_WARN = 1.4, LI_RUN = 0.6, LI_B = 14, LI_HIT = 0.04, LI_HEIL = 0.06, LI_NACH = 0.9, GLOCKE_CD = 12, GLOCKE_R = 13, BALK_R = 16, BALK_HIT = 0.07, FARBE = { gelb: 'electric', rot: 'fire', blau: 'water' };
   class Turmruine {
     constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.lichter = []; this.glocke = -99; this.laeut = null; this.saeulen = []; this.schutt = []; }
     // Licht der Farbe k quer durch (x, y) im Winkel a. src = wer es gerufen hat
@@ -76,7 +76,8 @@
     feuer(x, y, rx, ry, dauer, gross) { const t = this.S.t, h = { k: 'lava', brand: true, gross, x, y, rx, ry, dps: 0.04, st: 'norm', base: 'norm', until: 0, cd: t + 0.3, t0: t, die: t + dauer, off: false }; this.E.haz.push(h); return h; }
     decke() { // Holz, Ziegel und Kram fallen einzeln über den ganzen Kampfplatz verteilt herab
       const E = this.E, S = this.S, t = S.t, P = Array.from({ length: DECKE_N }, (_, i) => [24 + (i % 4) * 56 + (S.rnd() - 0.5) * 38, 126 + fl(i / 4) * 57 + (S.rnd() - 0.5) * 40]); E.ev('event', { k: 'decke', n: 'DIE DECKE STÜRZT EIN!' });
-      for (let i = 0; i < DECKE_N; i++) { const [x, y] = P.splice(fl(S.rnd() * P.length), 1)[0], w = S.rnd(); E.later(t + 0.5 + i * 0.22 + S.rnd() * 0.2, () => { const d = E.warn(x, y, DECKE_R, DECKE_WARN, 'decke', L => { for (const f of L) E.hurt(f, DECKE_HIT, 'rockfall'); this.schutt.push({ x, y, art: i, w, t0: S.t }); if (i % 4 === 0) this.feuer(x, y, 11, 7, 5); }); d.art = i; d.w = w; }); }
+      for (let i = 0; i < DECKE_N; i++) { let [x, y] = P.splice(fl(S.rnd() * P.length), 1)[0]; const w = S.rnd(), gl = ell(x, y, MX, MY); if (gl < 28) { x = MX + (x - MX) * 28 / gl; y = MY + (y - MY) * 28 / gl; } // nicht auf die Glocke
+        E.later(t + 0.5 + i * 0.22 + S.rnd() * 0.2, () => { const d = E.warn(x, y, DECKE_R, DECKE_WARN, 'decke', L => { for (const f of L) E.hurt(f, DECKE_HIT, 'rockfall'); this.schutt.push({ x, y, art: i, w, t0: S.t }); if (i % 4 === 0) this.feuer(x, y, 11, 7, 5); }); d.art = i; d.w = w; }); }
     }
     event(k, spot) {
       const E = this.E, S = this.S, t = S.t, rnd = S.rnd;
@@ -105,11 +106,10 @@
     }
   }
 
-  // ---- See des Zorns ---- Schatten: Vorwarnung, Dauer des Einschlags, Umkreis, Schaden, Pause der Sender · Woge: Vorwarnung, Tempo, Schub, Reichweite
-  const GA_WARN = 1.9, GA_RUN = 0.7, GA_B = 36, GA_HIT = 0.08, GA_CD = 10, WO_WARN = 1.3, WO_V = 90, WO_SCHUB = 24, WO_X = 95;
-  const wogeR = (w, t) => (t - w.t0 - WO_WARN) * WO_V; // so weit ist die Welle schon über das Ufer gelaufen
+  // ---- See des Zorns ---- Schatten: Vorwarnung, Dauer des Einschlags, Umkreis, Schaden, Pause der Sender
+  const GA_WARN = 1.9, GA_RUN = 0.7, GA_B = 36, GA_HIT = 0.08, GA_CD = 10;
   class Zornsee {
-    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.sprung = null; this.woge = null; this.ruhe = 0; this.ruf = -99; }
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.sprung = null; this.ruhe = 0; this.ruf = -99; }
     get sender() { return this.S.rocks.filter(o => o.kind === 'sender' && o.hp > 0).length; }
     springe(x, y, dt = 0) { // der Schatten schwimmt zu der Uferstelle, die (x, y) am nächsten liegt
       if (this.sprung || this.ruhe) return false; const a = Math.atan2((y - MY) / SEE.ry, (x - MX) / SEE.rx) + (this.S.rnd() - 0.5) * 0.3, [x1, y1] = amUfer(a, 10), [x0, y0] = amUfer(a + 2.5, -40);
@@ -117,22 +117,18 @@
     }
     touch(k, x, y, r, a) { const t = this.S.t; if (k !== 'electric' || t < this.ruf + GA_CD) return; const s = this.S.rocks.find(o => o.kind === 'sender' && o.hp > 0 && ell(o.x, o.y, x, y) <= r + o.r + 3); if (!s) return; const z = a && this.S.foesOf(a)[0]; if (this.springe(z ? z.x : 108, z ? z.y : 212, 0.2)) { this.ruf = t; this.E.ev('funkruf', { x: s.x, y: s.y }); } }
     broken(o) {
-      const E = this.E; if (o.kind !== 'sender' || this.sender || this.ruhe) return; this.ruhe = this.S.t; if (this.sprung && !this.sprung.da) this.sprung = null;
+      const E = this.E; if (o.kind !== 'sender' || this.sender || this.ruhe) return; this.ruhe = this.S.t; E.nextEv = Infinity; if (this.sprung && !this.sprung.da) this.sprung = null;
       E.ev('event', { k: 'ruhe', n: 'DER SEE WIRD RUHIG' }); for (const a of [-1.2, 1.94]) E.drop('mix', ...amUfer(a, 8));
     }
     event(k, spot) {
       const t = this.S.t; if (k === 'zorn' && !this.ruhe) { const [x, y] = spot(); this.springe(x, y, 0.2); return true; }
-      if (k === 'woge' || k === 'zorn') { this.woge = { t0: t, hit: new Set() }; return true; }
       return false;
     }
     step(t, dt, al) {
-      const E = this.E, S = this.S, p = this.sprung, w = this.woge;
+      const E = this.E, S = this.S, p = this.sprung;
       if (p) { const u = (t - p.t0 - GA_WARN) / GA_RUN; if (u >= 0 && !p.da) { p.da = true; E.ev('platsch', { x: p.x1, y: p.y1 });
           for (const f of E.near(p.x1, p.y1, GA_B)) { if (!f.alive || f.sh || f.flyUntil > t) continue; f.st.burn = null; E.ev('garahit', { x: f.x, y: f.y }); E.hurt(f, GA_HIT, 'stomp'); if (f.alive) { const [a, b] = amUfer(p.a, -30); S.knock(f, f.x - a, f.y - b, 32, null); } }
           for (const o of S.rocks) if (o.burn && ell(o.x, o.y, p.x1, p.y1) < GA_B + 8) o.burn = 0; } if (u > 1) this.sprung = null; }
-      if (w) { const d = wogeR(w, t); if (d > WO_X) this.woge = null; else if (d > 0) {
-          for (const f of al) { const b = f.alive ? becken(f.x, f.y) : 0; if (!f.alive || w.hit.has(f) || b > d || b < 0) continue; w.hit.add(f); if (f.flyUntil > t || f.floatUntil > t || f.sh || f.hop) continue; f.st.burn = null; if (f.ck === 'water' || f.ck2 === 'water') continue; E.ev('gischt', { x: f.x, y: f.y }); S.knock(f, f.x - MX, f.y - MY, WO_SCHUB, null); }
-          for (const o of S.rocks) if (o.burn && abs(becken(o.x, o.y) - d) < 8) o.burn = 0; } }
     }
     speed() { return 1; }
     steer(f, vx, vy) {
@@ -177,8 +173,8 @@
   }
 
   const api = { arenen, KLASSEN: { turmruine: Turmruine, zornsee: Zornsee, dukatia: Dukatia }, ids: ['turmruine', 'zornsee', 'dukatia'],
-    TITEL: { lichter: 'DREI LICHTER!', balken: 'BRENNENDE BALKEN!', zorn: 'EIN SCHATTEN IM SEE!', woge: 'DER SEE TRITT ÜBER!', funk: 'MUSIK AUS DEM RADIOTURM', pakete: 'PAKETE VOM KAUFHAUS!', blackout: 'STROMAUSFALL!' },
-    FARBEN: { lichter: '#ffe07a', balken: '#ff8a3a', decke: '#ffb070', zorn: '#ff5a5a', woge: '#7ae0e8', ruhe: '#9af0e0', funk: '#ff9ad8', pakete: '#ffcf48', blackout: '#8a8ae0' },
-    SEE, becken, imWasser, amUfer, ufer, GLEIS, FUNK, FUNK_T, strecke, wogeR, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, WO_WARN, WO_X, ZUG_WARN, GLOCKE_CD, SAEULEN, DECKE_R };
+    TITEL: { lichter: 'DREI LICHTER!', balken: 'BRENNENDE BALKEN!', zorn: 'EIN SCHATTEN IM SEE!', funk: 'MUSIK AUS DEM RADIOTURM', pakete: 'PAKETE VOM KAUFHAUS!', blackout: 'STROMAUSFALL!' },
+    FARBEN: { lichter: '#ffe07a', balken: '#ff8a3a', decke: '#ffb070', zorn: '#ff5a5a', ruhe: '#9af0e0', funk: '#ff9ad8', pakete: '#ffcf48', blackout: '#8a8ae0' },
+    SEE, becken, imWasser, amUfer, ufer, GLEIS, FUNK, FUNK_T, strecke, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, ZUG_WARN, GLOCKE_CD, SAEULEN, DECKE_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Johto = api;
 })(typeof self !== 'undefined' ? self : this);
