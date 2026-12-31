@@ -26,7 +26,7 @@
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
-    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 110, len: 230, mult: 1, speed: 240, touch: 19, knock: 40, delay: 0.4, vis: 'nWalz', cdFix: 6 },
+    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 110, len: 230, mult: 0.5, jeTreffer: 0.5, speed: 240, touch: 19, knock: 40, delay: 0.4, vis: 'nWalz', cdFix: 6 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
@@ -115,7 +115,7 @@
       case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
-      case 'walzer': o.push('Wird zur Steinkugel und rollt einmal weit geradeaus, immer schneller', m + ' Schaden für jeden Gegner auf dem Weg, stößt ihn zur Seite', 'Leichte Hindernisse schiebt sie weg oder bricht hindurch, an schweren und am Rand zerspringt sie', 'Unterwegs kann dich nichts wegstoßen'); break;
+      case 'walzer': o.push('Wird zur Steinkugel und rollt einmal weit geradeaus, immer schneller', 'Trifft jeden Gegner auf dem Weg und stößt ihn zur Seite', m + ' Schaden beim ersten Treffer, jeder weitere macht ' + pct(d.jeTreffer) + ' mehr: ' + [1, 2].map(i => pct(d.mult + d.jeTreffer * i)).join(', ') + ' und so weiter', 'Leichte Hindernisse schiebt sie weg oder bricht hindurch, an schweren und am Rand zerspringt sie', 'Unterwegs kann dich nichts wegstoßen'); break;
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
       case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden' + (d.art && !d.fuer ? ' (bei Moruda ' + pct(d.art.dhelmise.mult) + ')' : ''), 'Hält ' + s(d.kette) + ' fest'); break;
@@ -147,7 +147,7 @@
       seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel', 'lähmt', 'Projektilschild', pct(d.spiegelP) + ' Chance: wirft ' + s(d.spiegel) + ' Angriffe zurück']],
       ueberwurf: () => ['ein Ziel, dann alle am Aufprall', m + ' + Aufprall ' + pct(d.wucht), ['wirft das Ziel auf andere', 'betäubt ' + s(d.stunFor)]],
       schaufler: () => ['alle um das Ziel', m, ['du bist ' + s(d.dig) + ' nicht angreifbar', 'lässt Gegner ' + s(d.floatFor) + ' schweben']],
-      walzer: () => ['alle auf dem Weg, weit geradeaus', m, ['stößt zur Seite', 'schiebt leichte Hindernisse weg']],
+      walzer: () => ['alle auf dem Weg, weit geradeaus', m + ', je Treffer +' + pct(d.jeTreffer), ['stößt zur Seite', 'schiebt leichte Hindernisse weg']],
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
       nachtsichel: () => ['alle auf dem Weg, zweimal', m + ' je Treffer', [pct(d.full) + ' Volltreffer']],
       ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'hält ' + s(d.kette) + ' fest']],
@@ -211,16 +211,16 @@
         if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
         if (!a.rolle) { const z = o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0], l = z ? dist(z, a) : 0; if (l > 1) { o.ux = (z.x - a.x) / l; o.uy = (z.y - a.y) / l; } o.len = this.walzWeg(a, o.ux, o.uy, d.len); a.rolle = { t0: t, o }; }
         a.kb = a.dash = null; a.st.root = 0; a.holdUntil = a.flyUntil = a.busyUntil = t + 0.12;
-        const seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 }); };
+        const kraft = () => d.mult + d.jeTreffer * o.zahl, seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 }); };
         const weg = d.speed * Math.min(1, 0.25 + (t - a.rolle.t0) * 1.3) * dt, n = Math.max(1, Math.ceil(weg / 5)), q = weg / n;
         for (let j = 0; j < n; j++) {
           if (o.way >= o.len) return ende(); const s = Math.min(q, o.len - o.way); a.x += o.ux * s; a.y += o.uy * s; o.way += s; o.glut = 4 * Math.min(1, o.way / 150);
           for (const f of this.foesOf(a)) if (!o.hit.has(f) && !f.sh && ell(f.x, f.y, a.x, a.y) <= d.touch) {
-            o.hit.add(f); stoss(f.x, f.y); const m = seite(f); hit(this, o, f, d.mult, { fx: 0.8, area: true }); if (f.alive) this.knock(f, -o.uy * m * 0.9 + o.ux * 0.44, o.ux * m * 0.9 + o.uy * 0.44, d.knock, a); if (!a.alive || a.sh) return ende();
+            o.hit.add(f); stoss(f.x, f.y); const m = seite(f); hit(this, o, f, kraft(), { fx: 0.8, area: true }); o.zahl++; if (f.alive) this.knock(f, -o.uy * m * 0.9 + o.ux * 0.44, o.ux * m * 0.9 + o.uy * 0.44, d.knock, a); if (!a.alive || a.sh) return ende();
           }
           for (const r of [...this.rocks]) { // nur was vor der Kugel liegt
             if (o.hit.has(r) || r.kind === 'turm' || !(r.until > t) || ell(r.x, r.y, a.x, a.y) > r.r + 9 || (r.x - a.x) * o.ux + (r.y - a.y) * o.uy <= 0) continue; if (r.low && !(r.hp > 0)) continue; o.hit.add(r); stoss(r.x, r.y);
-            if (!leicht(r)) { this.hitObst(r, a.dmg * d.mult, a, 'fighting'); if (r.hp > 0 || !(r.maxHp > 0)) return ende(); continue; }
+            if (!leicht(r)) { this.hitObst(r, a.dmg * kraft(), a, 'fighting'); if (r.hp > 0 || !(r.maxHp > 0)) return ende(); continue; }
             if (!this.walzSchub(r, o, seite(r))) this.hitObst(r, 999, a, 'fighting');
           }
           if (this.env && (o.tq += s) > 16) { o.tq = 0; this.env.touch('fighting', a.x, a.y, 9, a, d); }
@@ -349,7 +349,7 @@
         if (!(this.hitUnit(a, b, a.dmg * d.fang, d, { fx: 0.5, small: true }) > 0) || !b.alive) return null; const s = fxDur(b, d.hold); if (!this.magOn(b)) this.float(b, d.hold); const o = { f: b, x: b.x, y: b.y, until: t + s, attach: false }; b.cage = o; return o;
       },
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
-      walzer(p, a, b, d) { return { b, until: Infinity, way: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
+      walzer(p, a, b, d) { return { b, until: Infinity, way: 0, zahl: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
       lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
       auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },
@@ -418,7 +418,7 @@
       // Walzer: loses Hindernis rutscht zur Seite und nimmt dort Schaden. false = kein Platz oder fest verankert
       walzSchub(r, o, m) {
         if (r.topple || FEST.has(r.kind)) return false; const A = this.arena, E = this.env;
-        for (const s of [m, -m]) for (const w of [30, 22]) { const x = r.x + (-o.uy * s * 0.9 + o.ux * 0.44) * w, y = r.y + (o.ux * s * 0.9 + o.uy * 0.44) * w; if (!inShape(A.feet, x, y) || E && A.levels && !lineWalk(A, r.x, r.y, r.x + (x - r.x) * 1.3, r.y + (y - r.y) * 1.3) || this.rocks.some(q => q !== r && q.until > this.t && ell(q.x, q.y, x, y) < q.r + r.r)) continue; (this.schub = this.schub || []).push({ r, x0: r.x, y0: r.y, x, y, t0: this.t, a: o.a, d: o.a.dmg * o.def.mult }); return true; }
+        for (const s of [m, -m]) for (const w of [30, 22]) { const x = r.x + (-o.uy * s * 0.9 + o.ux * 0.44) * w, y = r.y + (o.ux * s * 0.9 + o.uy * 0.44) * w; if (!inShape(A.feet, x, y) || E && A.levels && !lineWalk(A, r.x, r.y, r.x + (x - r.x) * 1.3, r.y + (y - r.y) * 1.3) || this.rocks.some(q => q !== r && q.until > this.t && ell(q.x, q.y, x, y) < q.r + r.r)) continue; (this.schub = this.schub || []).push({ r, x0: r.x, y0: r.y, x, y, t0: this.t, a: o.a, d: o.a.dmg * (o.def.mult + o.def.jeTreffer * o.zahl) }); return true; }
         return false;
       },
       neuFels(x, y, r) { return this.rocks.find(o => o.until > this.t && !o.low && hyp(o.x - x, (o.y - y) / 0.75) <= o.r + r); },
