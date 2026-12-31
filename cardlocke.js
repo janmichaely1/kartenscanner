@@ -1802,8 +1802,9 @@
   ];
   const rotomVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'rotom' ? e : null; };
   function rotomFrei(run, i) { const ids = teamIds(run); return !!ROTOM[i] && (!ids.has(ROTOM[i].id) || ROTOM.every(c => ids.has(c.id))); } // eine Form, die man schon hat, gibt es nicht doppelt
-  function rotomEnde(run, ok, rnd) { const e = rotomVon(run); if (!e || e.ok != null) return false; e.ok = !!ok; if (ok) { e.lv = Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run); e.shiny = rnd() < shinyRate(run); rotomForm(run, ROTOM.findIndex((c, i) => rotomFrei(run, i))); } return true; }
-  function rotomForm(run, i) { const e = rotomVon(run); if (!e || !e.ok || !rotomFrei(run, i)) return false; e.sel = i; e.leg = { id: ROTOM[i].id, level: e.lv, shiny: e.shiny, moves: [null, B.moveNamed(ROTOM[i].zwei)] }; return true; }
+  const ROTOM_ANI = 0.1; // Jan, 31.12.2026: zu 10 % Animatic, sonst schillernd, also nie normal und nie beides. Gilt für alle fünf Formen, wird nur einmal gelost
+  function rotomEnde(run, ok, rnd) { const e = rotomVon(run); if (!e || e.ok != null) return false; e.ok = !!ok; if (ok) { e.lv = Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run); e.ani = rnd() < ROTOM_ANI; rotomForm(run, ROTOM.findIndex((c, i) => rotomFrei(run, i))); } return true; }
+  function rotomForm(run, i) { const e = rotomVon(run); if (!e || !e.ok || !rotomFrei(run, i)) return false; e.sel = i; const mv = B.moveNamed(ROTOM[i].zwei); e.leg = { id: ROTOM[i].id, level: e.lv, shiny: !e.ani, moves: [null, mv], ...(e.ani ? { ani: true, mv } : {}) }; return true; }
   // Aufträge (auftrag.js)
   // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
   const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte

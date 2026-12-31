@@ -3328,7 +3328,7 @@ function clRoScene(s, r, P, e, next, no) {
   if (e.ok == null) return S('Alte Villa', 'Hier wohnt seit Jahren niemand mehr. Trotzdem <b>brennt Licht</b>.', 'Ein Blitz springt von Gerät zu Gerät. Merk dir die Reihenfolge und tippe sie nach.', clEvBtns('<button class="pri" id="clRoGo">Hineingehen</button>', no('Weitergehen')));
   if (!e.ok) return S('Entwischt!', 'Was immer es war, jetzt ist es still.', '', next);
   const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>'; const [fx, col] = RO_FX[e.sel];
-  return clEvScene('rotom', col, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false), '', '', 'foil'), esc(c.name) + '!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>, kann auch <b>' + esc(CL.ROTOM[e.sel].zwei) + '</b>', (o.shiny ? 'Es schillert! ' : '') + 'In welches Gerät soll Rotom fahren?',
+  return clEvScene('rotom', col, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>, kann auch <b>' + esc(CL.ROTOM[e.sel].zwei) + '</b>', (o.ani ? clAniTxt('sm') + '! ' : 'Es schillert! ') + 'In welches Gerät soll Rotom fahren?',
     '<div class="roWahl">' + CL.ROTOM.map((f, i) => '<button data-rof="' + i + '" aria-label="' + esc(f.name) + '" aria-pressed="' + (i === e.sel) + '" style="--rc:' + RO_FX[i][1] + '"' + (CL.rotomFrei(r, i) ? '' : ' disabled') + '><img alt="" src="' + Rotom.bild(i, i === e.sel) + '"></button>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), fx);
 }
 function clRoStart(s, r) {
