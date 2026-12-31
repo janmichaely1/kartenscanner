@@ -25,16 +25,21 @@
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
   // zone: Ebene eines Punkts aus einer Karte statt aus Rechtecken (Kanto-Garten) · spots: feste Startplätze je Team · warp: Pokémon nutzen die Teleporter für lange Wege
-  // Schneelandschaft (Wunsch von Jan): zwei Eisschollen im Meer, nur an einer Ecke leicht verbunden. Punktgespiegelt um (108, 182). form = begehbarer Rand, feet reicht etwas ins Wasser hinein
+  // Schneelandschaft (Wunsch von Jan): zwei Eisschollen im Packeis, an einer Ecke leicht verbunden, links und rechts führt je ein Weg über zwei Trittschollen. Punktgespiegelt um (108, 182).
+  // rand = sichtbarer Rand der Schollen, begehbar ist alles ab 7 Pixel dahinter; tritt = Trittschollen [x, y, Radius]
   const SCHOLLEN = (() => {
-    const dreh = L => L.map(([x, y]) => [216 - x, 364 - y]), OBEN = [[90, 180], [76, 168], [40, 150], [-14, 124], [-28, 98], [-14, 74], [30, 52], [100, 48], [168, 54], [206, 80], [216, 116], [200, 140], [170, 154], [142, 170]];
-    let form = [...OBEN, ...dreh(OBEN)]; for (let k = 0; k < 2; k++) form = form.flatMap(([a, b], i) => { const [c, d] = form[(i + 1) % form.length]; return [[a * 0.75 + c * 0.25, b * 0.75 + d * 0.25], [a * 0.25 + c * 0.75, b * 0.25 + d * 0.75]]; }); // Ecken abrunden
-    const aussen = OBEN.slice(3, 12).map(([x, y]) => { const u = x - 100, v = y - 106, l = Math.hypot(u, v); return [x + u / l * 12, y + v / l * 12]; }), R = new Uint8Array(320 * 320);
-    const land = (x, y) => { const u = Math.floor(x) + 52, v = Math.floor(y) - 22; if (u < 0 || v < 0 || u > 319 || v > 319) return false; const i = v * 320 + u; return (R[i] || (R[i] = inPoly(form, u - 51.5, v + 22.5) ? 2 : 1)) === 2; }; // wird sehr oft gefragt: je Bildpunkt gemerkt
-    const RAND = []; form.forEach(([a, b], i) => { const [c, d] = form[(i + 1) % form.length], l = Math.hypot(c - a, d - b); for (let q = 0; q < l; q += 3) for (const s of [3, -3]) { const x = a + (c - a) * q / l + (d - b) / l * s, y = b + (d - b) * q / l - (c - a) / l * s; if (land(x, y)) RAND.push([x, y]); } });
-    const ufer = (x, y) => { if (land(x, y)) return [x, y]; let b = RAND[0], bd = 1e9; for (const p of RAND) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = p; } } return b; };
-    return { form, feet: { p: [...aussen, ...dreh(aussen)] }, land, ufer };
+    const p1 = ([x, y, ...r]) => [216 - x, 364 - y, ...r], dreh = L => L.map(p1), OBEN = [[84, 187], [52, 178], [10, 172], [-19, 140], [-32, 96], [-12, 58], [30, 34], [84, 41], [122, 28], [166, 40], [199, 74], [194, 112], [203, 142], [172, 166], [132, 182]], UNTEN = dreh(OBEN);
+    const T = [[-14, 178, 15], [0, 208, 13]], tritt = [...T, ...dreh(T)], WEG = [[8, 158], [-14, 178], [0, 208], [24, 222]], WEGE = [WEG, dreh(WEG)], R = new Uint8Array(320 * 320);
+    const innen = (P, x, y) => { let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[j], [c, d] = P[i], q = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); m = Math.min(m, Math.hypot(x - a - (c - a) * q, y - b - (d - b) * q)); } return inPoly(P, x, y) ? m : -m; };
+    const strecke = (L, x, y) => { let m = 1e9; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i], q = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); m = Math.min(m, Math.hypot(x - a - (c - a) * q, y - b - (d - b) * q)); } return m; };
+    const fest = (x, y) => innen(OBEN, x, y) > 7 || innen(UNTEN, x, y) > 7 || Math.abs(x - 108) < 19 && Math.abs(y - 182) < 16 || WEGE.some(L => strecke(L, x, y) < 8.5);
+    const land = (x, y) => { const u = Math.floor(x) + 52, v = Math.floor(y) - 22; if (u < 0 || v < 0 || u > 319 || v > 319) return false; const i = v * 320 + u; return (R[i] || (R[i] = fest(u - 51.5, v + 22.5) ? 2 : 1)) === 2; }; // wird sehr oft gefragt: je Bildpunkt gemerkt
+    let RAND = null; const ufer = (x, y) => { if (land(x, y)) return [x, y]; if (!RAND) { RAND = []; for (let v = 24; v < 342; v += 2) for (let u = -44; u < 262; u += 2) if (land(u, v) && ![[4, 0], [-4, 0], [0, 4], [0, -4]].every(([a, b]) => land(u + a, v + b)) && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => land(u + a, v + b))) RAND.push([u, v]); } let b = RAND[0], bd = 1e9; for (const p of RAND) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = p; } } return b; };
+    const aussen = [...OBEN.slice(3, 13).map(([x, y]) => { const u = x - 90, v = y - 106, l = Math.hypot(u, v); return [x + u / l * 5, y + v / l * 5]; }), [234, 138], [252, 160], [252, 194]];
+    return { rand: [OBEN, UNTEN], tritt, feet: { p: [...aussen, ...dreh(aussen)] }, land, ufer };
   })();
+
+  const EISWALL = [[[12, 74], [26, 66], [40, 63]], [[136, 78], [147, 88], [152, 102]], [[22, 130], [35, 138], [50, 140]]];
 
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
@@ -89,12 +94,14 @@
       bubble: { x: 108, y: 194, ax: 58, ay: 40, r: 24, T: 26 },
       ev: ['quake'], wx: { p: 0.15, k: ['sandstorm', 'sun'] }, tags: 'Zeitblase, brüchiger Boden, kippende Säulen',
       feat: ['In der Zeitblase läuft alles halb so schnell.', 'Brüchige Platten brechen unter Gewicht ein.', 'Säulen kippen um, auch bei Erdbeben.'] },
-    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, maze: true, kb: 1.35, view: KRATER, feet: SCHOLLEN.feet, form: SCHOLLEN.form, levels: [], see: true, ufer: SCHOLLEN.ufer, zone: (x, y) => SCHOLLEN.land(x, y) ? { z: 0 } : { w: true, z: 0 },
-      spots: [[[4, 80], [42, 68], [74, 74], [140, 72], [196, 110]], [[20, 254], [76, 292], [142, 290], [174, 296], [212, 284]]],
-      haz: [[98, 108], [118, 256]].map(([x, y]) => ({ k: 'lake', x, y, rx: 25, ry: 20, dps: 0.02, slow: true, st: 'ice', fix: true })),
-      obst: [o(-6, 104, 7, 'pine', 120), o(108, 68, 7, 'pine', 120), o(222, 260, 7, 'pine', 120), o(108, 296, 7, 'snowman', 100, { loot: 'shield' }), o(46, 122, 6, 'icecr', 70, { boom: 'ice' }), o(170, 242, 6, 'icecr', 70, { boom: 'ice' }), o(40, 280, 6, 'crystal', 90), o(176, 84, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
-      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zwei Eisschollen im Meer, zugefrorene Teiche, Frostkristalle',
-      feat: ['Zwei Eisschollen treiben im Meer. Sie hängen nur an einer Ecke zusammen, hinüber geht es nur dort.', 'Wer ins Meer gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Rückstoß rutscht hier weiter.', 'Feuer schmilzt die Teiche, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
+    glacier: { n: 'Schneelandschaft', em: '❄️', fall: false, maze: true, kb: 1.35, view: KRATER, feet: SCHOLLEN.feet, rand: SCHOLLEN.rand, tritt: SCHOLLEN.tritt, levels: [], see: true, ufer: SCHOLLEN.ufer, zone: (x, y) => SCHOLLEN.land(x, y) ? { z: 0 } : { w: true, z: 0 },
+      spots: [[[-12, 114], [44, 104], [88, 66], [130, 92], [178, 116]], [[228, 250], [172, 260], [128, 298], [86, 272], [38, 248]]],
+      haz: [[88, 106], [128, 258]].map(([x, y]) => ({ k: 'lake', x, y, rx: 25, ry: 23, dps: 0.02, slow: true, st: 'ice', fix: true })),
+      // Eiswälle: je drei Stücke stehen dicht an dicht und lassen sich einzeln zerschlagen. w = Richtung des Walls, v = Form
+      obst: [...EISWALL.flatMap(L => [L, L.map(([x, y]) => [216 - x, 364 - y])]).flatMap((L, n) => L.map(([x, y], i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(2, i + 1)]; return o(x, y, 7, 'eiswall', 90, { fix: true, w: (Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI) % Math.PI, v: ((n >> 1) * 3 + i) % 6 }); })),
+        o(148, 146, 7, 'icecr', 70, { boom: 'ice' }), o(68, 218, 7, 'icecr', 70, { boom: 'ice' }), o(108, 306, 8, 'iceblk', 70, { loot: 'shield', selten: true }), o(108, 54, 9, 'icegate', 110, { secret: 'spring', only: ['fire', 'fighting', 'metal'] })],
+      ev: ['icefall'], wx: { p: 0.2, k: ['blizzard', 'hail'] }, tags: 'zwei Eisschollen, Trittschollen, Eiswälle, zugefrorene Teiche',
+      feat: ['Zwei Eisschollen treiben im Packeis. In der Mitte hängen sie zusammen, links und rechts führen Trittschollen außen herum.', 'Eiswälle geben Deckung und lassen sich Stück für Stück zerschlagen. Feuer schmilzt sie schneller.', 'Wer ins Meer gestoßen wird, schwimmt zurück und ist 2 s langsamer. Verbrennungen löscht das Wasser.', 'Rückstoß rutscht hier weiter.', 'Feuer schmilzt die Teiche, schwere Schläge brechen das Eis: kaltes Wasser bremst und schadet.', 'Frostkristalle zerspringen und frieren alle in der Nähe fest.', 'In einem Eisblock steckt etwas zum Einsammeln. Feuer, Kampf oder Metall öffnet die Eishöhle mit Heilquelle.', 'Eiszapfen fallen herab.'] },
     bridge: { n: 'Himmelsbrücke', em: '🌉', fall: true, view: WEIT, feet: { p: [[-42, 138], [258, 138], [258, 240], [-42, 240]] }, edge: { p: [[-58, 126], [274, 126], [274, 252], [-58, 252]] },
       obst: [o(48, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(168, 189, 6, 'lantern', 90, { boom: 'fire', small: true }), o(-6, 160, 6, 'lantern', 90, { boom: 'fire', small: true }), o(222, 218, 6, 'lantern', 90, { boom: 'fire', small: true }), o(108, 154, 6, 'coil', 200)],
       crumb: [{ x: 18, y: 214, r: 11 }, { x: 78, y: 170, r: 11 }, { x: 108, y: 216, r: 11 }, { x: 138, y: 206, r: 11 }, { x: 198, y: 164, r: 11 }],
@@ -354,14 +361,14 @@
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
     // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
-    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
-    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
-    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
+    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +15 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +15 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +15 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +15 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
+    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +15 %, Reichweite −15 %, Tempo −10 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.9, dps: 0.01, imm: ['ice'] },
+    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −20 %', n: 'NEBEL', rng: 0.8 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
-  const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
+  const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin', 'eiswall']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
   const waveX = (w, t) => { const q = (t - w.t0 - WAVE_WARN) / WAVE_DUR; return w.dir > 0 ? -46 + q * 308 : 262 - q * 308; };
   const lee = (o, dir) => o.hp > 0 && o.kind !== 'icecr' && o.kind !== 'icewin' ? { x: o.x + dir * (o.r + 15), y: o.y } : null; // geschützte Stelle hinter einem Hindernis
   // Schiffswrack: Reichweite der Sprengkisten; Brandung zieht sich erst zurück, läuft dann bis SURF_X auf und wieder ab; Krakenarm (Vorwarnung)
@@ -374,7 +381,7 @@
   const DR_FIRST = [3.5, 2], DR_GAP = [8.5, 3], DR_ROAR = 0.8, DR_FLY = 1, DR_STEP = 0.28, DR_CD = 14, DR_WET = 9, DR_R = 19, PETAL_DUR = 6;
   // Herbstschlucht: Seile. KP je Stück, ab dieser Wucht (Weg des Stoßes in Pixeln) reißt es sofort, Brenndauer, so viel nehmen Treffer mit
   const SEIL_N = 4, SEIL_HP = 90, SEIL_HALT = 22, SEIL_BRAND = 2.4, SEIL_TREFFER = 8;
-  const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
+  const WX_UP = 1.15, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
   // ---- reine Zeitfunktionen (Bewegung hängt nur von t ab, läuft also auch im Leerlauf) ----
@@ -1195,6 +1202,6 @@
   }
   const EIGEN = { rocket: Rocket, riff: Riff };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && !o.selten), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
