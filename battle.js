@@ -1029,7 +1029,7 @@
     return st;
   }
   // Arenaleiter und Top 4 aus Johto und Hoenn (31.12.2026, Zahlen von Claude). FLUCH_T: Jens, etwas über 4 s, damit es vier Mal KP kostet · TELE_NAH: Willi, so nah gilt ein Gegner als Gefahr
-  const FLUCH_T = 4.05, WALZER_MAX = 5, HITZE_AB = 0.5, STROM_T = 10, STROM_PARA = 2, TELE_NAH = 48, FROST_SLOW = 2, FROST_ICE = 1, RAMPE_T = 6;
+  const FLUCH_T = 4.05, STROM_T = 10, STROM_PARA = 2, TELE_NAH = 48, FROST_SLOW = 2, FROST_ICE = 1, RAMPE_T = 6;
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const poisonT = a => (a && a.sk && a.sk.D2 ? 60 : 5.2) + ((a && a.giftLang) || 0); // Finsternis-Skill: Gift hält den ganzen Kampf
   const RES_CUT = 0.9;
@@ -1392,7 +1392,6 @@
         if (this.skOn) { this.skStep(f); if (!f.alive) continue; }
         if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
         if (f.tele) this.teleport(f); // Willi
-        if (f.hitze && !f.heiss && f.hp < f.maxHp * HITZE_AB) { f.heiss = true; this.events.push({ e: 'hitze', f, x: f.x, y: f.y, t }); } // Flavia: Ansage beim ersten Mal
         if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
         if (f.item === 'doll' && !f.dolled && f.hp < f.maxHp * DOLL_AT) this.putDoll(f);
         if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
@@ -1938,7 +1937,7 @@
       }
       if (this.skOn) this.skSpark(a, d);
       if (d.aura && a.duo) { a.mirNext = a.next; a.next = t + 0.6; } // Flammenmähne, Free for all: die andere Attacke geht weiter
-      a.lungeT = t; a.castN = (a.castN || 0) + 1; if (a.walzer && !d.self && d.arch !== 'taunt') a.walzC = (a.walzC || 0) + 1;
+      a.lungeT = t; a.castN = (a.castN || 0) + 1;
       if (a.st.conf) { a.st.conf = false; if (rnd() < (this.skOn ? this.skConf(a) : 0.5)) { this.events.push({ e: 'confused', a, t }); this.hitUnit(a, this.skOn ? this.skConfAt(a) : a, a.dmg * 0.5, d, { fx: 0, self: true }); return; } }
       if (d.blades) { a.bladeCd = { cd: a.cd, m: a.cur }; a.next = Infinity; } // Klingenwirbel: Abklingzeit startet erst nach der letzten Klinge
       if (d.arch === 'magsalve') {
@@ -2307,9 +2306,7 @@
         if (def.hand) { d *= def.hand; crit = true; } // Rechte Hand
         if (def.abschlag) { d *= def.abschlag; crit = true; } // Kahili: Abschlag
         if (a.trotz && a !== b && b.hp > a.hp) d *= a.trotz; // Top 4 Melanie: stark oder schwach ist ihr gleich
-        if (a.walzer && a !== b) { const n = this.walzerN(a); if (n) d *= 1 + a.walzer * n; } // Bianka
         if (a.rampe && a !== b && this.star === a) d *= 1 + a.rampe; // Kamilla
-        if (a.hitze && a !== b && a.hp < a.maxHp * HITZE_AB) d *= 1 + a.hitze; // Flavia
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
         if (def.asleep && b.st.sleep > t) { d *= def.asleep; crit = true; } // Traumfresser: gegen Schlafende
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
@@ -2382,11 +2379,6 @@
       const t = this.t; if (!f.alive || this.magOn(f) || f.sh || f.hole || f.hop || f.liftUntil > t || f.flyUntil > t) return; let b = null;
       for (let i = 0; i < 8; i++) { b = this.randomSpot(12); if (!this.rocks.some(o => ell(b[0], b[1], o.x, o.y) < (o.r || 0) + 9)) break; }
       this.events.push({ e: 'warp', f, x0: f.x, y0: f.y, x1: b[0], y1: b[1], t }); f.x = b[0]; f.y = b[1]; f.dash = null; f.kb = null; f.swim = 0; f.cell = null; f.track = 0; f.flee = null; f.retgt = 0; this.clamp(f); for (const o of this.foesOf(f)) if (o.tgt === f && !o.taunt) o.retgt = 0; // alle suchen sich neu ein Ziel
-    }
-    // Bianka: Wievielter Treffer in Folge ist das (0 bis 5)? walzC zählt ihre Angriffe, je Angriff zählt der erste Treffer
-    walzerN(a) {
-      const c = a.walzC || 0; if (a.walzAt !== c) { a.walzN = a.walzAt === c - 1 ? Math.min(WALZER_MAX, (a.walzN || 0) + 1) : 0; a.walzAt = c; if (a.walzN) this.events.push({ e: 'walzer', f: a, n: a.walzN, p: a.walzer * a.walzN, x: a.x, y: a.y, t: this.t }); }
-      return a.walzN;
     }
     // Kamilla: Eins ihrer Pokémon steht im Rampenlicht, alle 6 s ein anderes. Ist es besiegt, wechselt das Licht sofort
     rampenlicht() {
@@ -3341,8 +3333,6 @@
         } else if (ev.e === 'fluch') { // Jens: Die Seele des Besiegten fährt in den Sieger
           for (let i = 0; i < 20; i++) { const T = 0.35 + Math.random() * 0.35, X = ev.x0 + (Math.random() - 0.5) * 20, Y = ev.y0 - 14 - Math.random() * 12; this.part(X, Y, (ev.x - X) / T, (ev.y - 16 - Y) / T, T, ['#7a3cff', '#c9a0ff', '#2b1148', '#8affc8'][i % 4], i % 3 ? 2 : 1, 0); }
           this.burst(ev.x, ev.y - 14, 14, ['#7a3cff', '#c9a0ff', '#2b1148'], 40, 0.6, -30); this.num(ev.x, ev.y - 34, 'VERFLUCHT', '#c9a0ff');
-        } else if (ev.e === 'walzer') { this.burst(ev.x, ev.y - 2, 8 + ev.n * 3, ['#ffffff', '#ffb8d8', '#e8d8c0'], 34 + ev.n * 5, 0.45, 40, 2); this.num(ev.x, ev.y - 40, 'IN FAHRT +' + Math.round(ev.p * 100), '#ffb8d8');
-        } else if (ev.e === 'hitze') { this.burst(ev.x, ev.y - 12, 24, ['#ff5a1c', '#ffb030', '#fff0a0'], 55, 0.7, -60, 2); this.num(ev.x, ev.y - 38, 'JETZT ERST RECHT!', '#ff9a3c');
         } else if (ev.e === 'rampe') { this.burst(ev.x, ev.y - 12, 18, ['#ffffff', '#ffe86a', '#ff5ad0', '#5ae8ff'], 56, 0.6, -20, 2); this.num(ev.x, ev.y - 40, 'RAMPENLICHT!', '#ffe86a');
         } else if (ev.e === 'strom') { this.strikes.push({ vis: 'stormBolt', k: 'electric', x: ev.x, y: ev.y, r: 14, t0: t, dur: 0.6, seed: Math.random() * 1000 }); this.burst(ev.x, ev.y - 10, 16, ['#ffffff', '#ffe14d', '#ffb800'], 70, 0.4, 20); this.num(ev.x, ev.y - 40, 'STROMSCHLAG!', '#ffe14d'); this.shakeAmp = Math.max(this.shakeAmp, 2); this.shakeUntil = Math.max(this.shakeUntil, t + 0.16);
         } else if (ev.e === 'tele') { // Willi: Konfetti und Funken an beiden Stellen
@@ -3485,7 +3475,6 @@
         const c = this.center(f);
         if (f.st.burn && f.st.burn.until > t && Math.random() < dt * 8) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 4, 0, -18, 0.5, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1, 0);
         if (f.st.fluch && f.st.fluch.until > t && Math.random() < dt * 14) this.part(c.x + (Math.random() - 0.5) * 26, c.y + 10 - Math.random() * 14, (Math.random() - 0.5) * 6, -20, 0.8, Math.random() < 0.6 ? '#7a3cff' : '#c9a0ff', 2, 0); // Jens: Geisterflammen
-        if (f.hitze && f.hp < f.maxHp * HITZE_AB && Math.random() < dt * 12) this.part(c.x + (Math.random() - 0.5) * 26, c.y + 14, 0, -26, 0.6, Math.random() < 0.5 ? '#ff6a1c' : '#ffc04a', 2, 0); // Flavia
         if (f.st.poison && f.st.poison.until > t && Math.random() < dt * 5) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 6, 0, -10, 0.8, '#b45cff', 1, 0);
         // Rückstoß: Staub an den Füßen · Sprung: Nachbilder
         if (f.kb && f.kb.until > t && Math.random() < dt * 40) this.part(f.x + (Math.random() - 0.5) * 16, f.y, -f.kb.vx * 0.1, -6, 0.4, Math.random() < 0.5 ? '#8a7f9e' : '#5d5470', 1, 20);

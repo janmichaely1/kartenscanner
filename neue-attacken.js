@@ -206,20 +206,20 @@
         a.kb = null; a.holdUntil = 0; a.st.root = 0; a.dash = { x, y, until: o.at }; a.flyUntil = a.busyUntil = o.at + 0.05; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
         this.events.push({ e: 'neuStrich', vis: 'nDuese', k: 'water', x: a.x, y: a.y, x2: x, y2: y, rush: d.leg, f: a, t });
       },
-      walzer(o, dt) { // eine lange Bahn geradeaus: wird immer schneller, stößt Gegner und leichte Hindernisse zur Seite
-        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = a.cell = null; a.busyUntil = a.flyUntil = a.holdUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: 17 + o.glut, o, t, small: true, shake: 0.12 }); a.rolle = null; return true; };
+      walzer(o, dt) { // big: Biankas Miltank hat eine doppelt so große Kugel. Eine lange Bahn geradeaus: wird immer schneller, stößt Gegner und leichte Hindernisse zur Seite
+        const t = this.t, a = o.a, d = o.def, big = a.kugel || 1, ende = () => { if (a.alive && !a.sh) { a.dash = a.cell = null; a.busyUntil = a.flyUntil = a.holdUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: (17 + o.glut) * big, o, t, small: true, shake: 0.12 }); a.rolle = null; return true; };
         if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
         if (!a.rolle) { const z = o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0], l = z ? dist(z, a) : 0; if (l > 1) { o.ux = (z.x - a.x) / l; o.uy = (z.y - a.y) / l; } o.len = this.walzWeg(a, o.ux, o.uy, d.len); a.rolle = { t0: t, o }; }
         a.kb = a.dash = null; a.st.root = 0; a.holdUntil = a.flyUntil = a.busyUntil = t + 0.12;
-        const kraft = () => d.mult + d.jeTreffer * o.zahl, seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 }); };
+        const kraft = () => d.mult + d.jeTreffer * o.zahl, seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: (13 + i * 2.5) * (big > 1 ? 1.4 : 1), i, t, small: i < 3 && big === 1, shake: 0.05 + i * 0.05 }); };
         const weg = d.speed * Math.min(1, 0.25 + (t - a.rolle.t0) * 1.3) * dt, n = Math.max(1, Math.ceil(weg / 5)), q = weg / n;
         for (let j = 0; j < n; j++) {
           if (o.way >= o.len) return ende(); const s = Math.min(q, o.len - o.way); a.x += o.ux * s; a.y += o.uy * s; o.way += s; o.glut = 4 * Math.min(1, o.way / 150);
-          for (const f of this.foesOf(a)) if (!o.hit.has(f) && !f.sh && ell(f.x, f.y, a.x, a.y) <= d.touch) {
+          for (const f of this.foesOf(a)) if (!o.hit.has(f) && !f.sh && ell(f.x, f.y, a.x, a.y) <= d.touch * big) {
             o.hit.add(f); stoss(f.x, f.y); const m = seite(f); hit(this, o, f, kraft(), { fx: 0.8, area: true }); o.zahl++; if (f.alive) this.knock(f, -o.uy * m * 0.9 + o.ux * 0.44, o.ux * m * 0.9 + o.uy * 0.44, d.knock, a); if (!a.alive || a.sh) return ende();
           }
           for (const r of [...this.rocks]) { // nur was vor der Kugel liegt
-            if (o.hit.has(r) || r.kind === 'turm' || !(r.until > t) || ell(r.x, r.y, a.x, a.y) > r.r + 9 || (r.x - a.x) * o.ux + (r.y - a.y) * o.uy <= 0) continue; if (r.low && !(r.hp > 0)) continue; o.hit.add(r); stoss(r.x, r.y);
+            if (o.hit.has(r) || r.kind === 'turm' || !(r.until > t) || ell(r.x, r.y, a.x, a.y) > r.r + 9 * (leicht(r) ? big : 1) || (r.x - a.x) * o.ux + (r.y - a.y) * o.uy <= 0) continue; if (r.low && !(r.hp > 0)) continue; o.hit.add(r); stoss(r.x, r.y);
             if (!leicht(r)) { this.hitObst(r, a.dmg * kraft(), a, 'fighting'); if (r.hp > 0 || !(r.maxHp > 0)) return ende(); continue; }
             if (!this.walzSchub(r, o, seite(r))) this.hitObst(r, 999, a, 'fighting');
           }

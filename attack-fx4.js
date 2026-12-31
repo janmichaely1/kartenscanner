@@ -370,7 +370,7 @@
     let z = lage.get(o); if (!z) lage.set(o, z = { M: EINS.slice(), x, y }); const dx = x - z.x, dy = (y - z.y) / 0.75, l = hyp(dx, dy); z.x = x; z.y = y; if (l < 0.05) return z.M;
     const a = min(1.1, l / r), kx = -dy / l, ky = dx / l, c = cos(a), s = sin(a), v = 1 - c, Q = [c + kx * kx * v, kx * ky * v, ky * s, kx * ky * v, c + ky * ky * v, -kx * s, -ky * s, kx * s, c], M = z.M; z.M = [0, 1, 2].flatMap(i => [0, 1, 2].map(j => Q[i * 3] * M[j] + Q[i * 3 + 1] * M[3 + j] + Q[i * 3 + 2] * M[6 + j])); return z.M;
   }
-  const kugelR = (f, n) => (f.elite ? 24 : 16.5) * (1 + 0.055 * n);
+  const kugelR = (f, n) => (f.elite ? 24 : 16.5) * (f.kugel || 1) * (1 + 0.055 * n);
   F.neuRolle = (A, f, t) => {
     const g = A.ctx, r = f.rolle; if (!r) { // Ausholen: Karte zittert und wird kleiner, Platten fliegen heran
       const p = cl((t - f.rolleT0) / (f.rolleT1 - f.rolleT0)), R = kugelR(f, 0), X = f.x, Y = f.y - R * 0.86, e = ease(cl((p - 0.25) / 0.75)), s = 1 - 0.3 * e; shade(g, f.x, f.y + 2, R * 1.15, '#120a06', 0.6 * p, R * 0.42);
@@ -386,8 +386,8 @@
     for (let i = 0; i < 2 + (n > 2); i++) if (rnd() < 0.7) A.part(f.x - o.ux * R * 0.7 + (rnd() - 0.5) * 14, f.y, -o.ux * 50 + (rnd() - 0.5) * 40, -18 - rnd() * (30 + 12 * n), 0.45, wahl(n > 3 && rnd() < 0.4 ? ['#ff8a2a', '#ffe08a'] : ERDE.slice(2, 6)), rnd() < 0.5 ? 2 : 1, 190);
   };
   N.walzer = (A, o, t, f, under) => {
-    if (!under) return; const g = A.ctx, a = o.a; if (!o.aus0 && (o.x = a.x, o.y = a.y)) weg(o, t, 100); const L = spur.get(o) || []; if (L.length < 4) return; const alt = q => cl(1 - (t - q[2]) / 1.1); // Rollspur im Boden: gequetschte Rinne mit aufgeworfenem Rand
-    for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], v = alt(q) * f; if (v <= 0) continue; al(g, 0.5 * v, () => line(g, ERDE[0], 12, p[0], p[1] + 1, q[0], q[1] + 1)); al(g, 0.55 * v, () => line(g, ERDE[1], 7, p[0], p[1] + 1.6, q[0], q[1] + 1.6)); if (i % 2 === 0) { const w = Math.atan2(q[1] - p[1], q[0] - p[0]) + PI / 2, m = i % 4 ? 1 : -1; al(g, v, () => stone(g, q[0] + cos(w) * m * 8, q[1] + 1 + sin(w) * m * 6, 1 + 1.3 * h1(i, 6), i, i)); } const e = cl((t - q[2]) / 0.5); if (i % 4 === 0 && e < 1) al(g, (1 - e) * 0.6 * f, () => shade(g, q[0] + (h1(i, 3) - 0.5) * 14, q[1] - 7 * e, 5 + 9 * e, ERDE[4], 0.8, 4 + 6 * e)); }
+    if (!under) return; const g = A.ctx, a = o.a, B = a.kugel || 1; if (!o.aus0 && (o.x = a.x, o.y = a.y)) weg(o, t, 100); const L = spur.get(o) || []; if (L.length < 4) return; const alt = q => cl(1 - (t - q[2]) / 1.1); // Rollspur im Boden: gequetschte Rinne mit aufgeworfenem Rand
+    for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], v = alt(q) * f; if (v <= 0) continue; al(g, 0.5 * v, () => line(g, ERDE[0], 12 * B, p[0], p[1] + 1, q[0], q[1] + 1)); al(g, 0.55 * v, () => line(g, ERDE[1], 7 * B, p[0], p[1] + 1.6, q[0], q[1] + 1.6)); if (i % 2 === 0) { const w = Math.atan2(q[1] - p[1], q[0] - p[0]) + PI / 2, m = i % 4 ? 1 : -1; al(g, v, () => stone(g, q[0] + cos(w) * m * 8 * B, q[1] + 1 + sin(w) * m * 6 * B, 1 + 1.3 * h1(i, 6), i, i)); } const e = cl((t - q[2]) / 0.5); if (i % 4 === 0 && e < 1) al(g, (1 - e) * 0.6 * f, () => shade(g, q[0] + (h1(i, 3) - 0.5) * 14, q[1] - 7 * e, 5 + 9 * e, ERDE[4], 0.8, 4 + 6 * e)); }
   };
   D.nWalzHit = 0.55; S.nWalzHit = (A, s, t, p, sohle) => { const g = A.ctx, x = s.x, y = s.y, R = s.r * 1.25, f = 1 - p, i = s.i || 0, w0 = Math.atan2(s.uy, s.ux); if (sohle) { druck(g, x, y, R * 1.25, p, KA[3], 3 + i); if (i > 1) risse(g, x, y, R * auf(p, 0.15), 5 + i, s.seed, f * 0.9, i > 3 ? '#ff9a3a' : null); return; }
     glow(g, x, y - 12, R * 0.9 * f, KA[2], 0.45 * f * f); staub(g, x, y, R * 0.95, p, 6 + i, s.seed); brocken(g, x + s.ux * 6 * p, y - 6, R * 1.2, p, 5 + i * 2, s.seed, (X, Y, r, w, j) => { stone(g, X, Y, r, w, j); });
