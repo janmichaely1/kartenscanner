@@ -102,8 +102,9 @@ c+=vec3(.86,.12,.2)*exp(-pow(length(p)-.02,2.)*3.)*.35;return c+vec3(1.,.42,.28)
     legend: `vec3 fx(vec2 p,vec2 uv){float n=fbm(vec2(p.x*2.2+sin(p.y*2.+T*.3)*.4,p.y*.7-T*.12));vec3 c=mix(vec3(.02,.012,.055),A*.34,pow(n,1.6));for(int i=0;i<3;i++){float k=float(i),y=p.x*.6-p.y*.12+(vn(vec2(p.x*1.4+T*.16+k*3.,k*2.))-.5)*.9;c+=mix(A,B,k*.5)*exp(-pow((p.y-.45-y*.35+k*.2)*4.5,2.))*.17;}float w=.17+.02*sin(T*1.7);c+=mix(A,vec3(1),.5)*(exp(-p.x*p.x/w/w*2.4)*(.42+.4*vn(vec2(p.x*16.,p.y*1.4-T*1.6)))+exp(-pow(abs(p.x/w),8.))*.12);
 float s=0.;for(int i=0;i<14;i++){float k=float(i),t=T*(.5+h1(k)*.45)+k*2.4,y=fract(h1(k+5.)+T*.07*(1.+h1(k+2.)))*1.9-.95;vec2 o=vec2(cos(t)*(.42+.16*h1(k+3.)),y+sin(t)*.05);float z=.6+.4*sin(t);float l=length(p-o);s+=(.006/(l+.004)*.55+smoothstep(.016*z,.0,l))*z;}return c+mix(A,vec3(1),.6)*min(s,2.)+vec3(1)*glint(p,5.,.25,2.)*1.1;}`,
     // Entwicklungsstein: derselbe facettierte Stein wie im Untergrund und im Beutel (clart.js, stoneSvg), als Körper, der sich langsam wendet und vorn und hinten kurz stehen bleibt.
-    // Y = seine Vorderseite (ClArt.stoneTafel). en: eine Schlifffläche
+    // Y = drei Lagen nebeneinander: Flächen, Symbol, Glas (ClArt.stoneTafel). en: eine Schlifffläche
     gem: `uniform sampler2D Y;
+vec4 la(vec2 k,float n){vec2 u=vec2(k.x,-k.y)*.44167+.5;if(u.x<.004||u.y<.004||u.x>.996||u.y>.996)return vec4(0);return texture2D(Y,vec2((u.x+n)/3.,u.y));}
 vec4 en(int i){STEINKANTEN}
 const float HO=.40;
 vec2 hit(vec3 ro,vec3 rd,float g,out vec3 na,out float se){float a=-99.,b=99.;na=vec3(0);se=-99.;for(int i=0;i<30;i++){vec3 n;float o;if(i<28){float z=i<14?1.:-1.;vec4 e=en(i<14?i:i-14);float l=1./length(vec2(HO,e.w));n=vec3(e.xy*HO,z*e.w)*l;o=e.z*HO*l;}else{n=vec3(0,0,i<29?1.:-1.);o=HO;}
@@ -114,7 +115,10 @@ vec3 L=vec3(-.52,.66,-.55);L.yz=q*L.yz;L.xz=m*L.xz;L.z=-L.z;vec3 n,n0;float se,s
 c=mix(c,vec3(.030,.022,.045),smoothstep(0.,px*1.6,h0.y-h0.x));
 if(h.x<h.y){vec3 P=ro+rd*h.x;vec2 k=P.xy;
 // Bild der Vorderseite (hinten spiegelverkehrt, damit die Kanten auf den Flächen liegen), darauf das Licht: heller oder dunkler, je nachdem wie die Fläche gerade steht
-vec3 g=texture2D(Y,vec2(k.x,-k.y)*.44167+.5).rgb;float li=dot(n,normalize(L)),l0=dot(vec3(n.xy,abs(n.z)),normalize(vec3(-.52,.66,.55)));l0=li-l0;g=l0>0.?mix(g,B,min(l0*.55,.6)):mix(g,A*A*.62,min(-l0*.85,.72));
+vec3 g=la(k,0.).rgb;float li=dot(n,normalize(L)),l0=dot(vec3(n.xy,abs(n.z)),normalize(vec3(-.52,.66,.55)));l0=li-l0;g=l0>0.?mix(g,B,min(l0*.55,.6)):mix(g,A*A*.62,min(-l0*.85,.72));
+// Symbol: zehn Scheiben um die Mitte des Steins, gesehen durch die Fläche (gebrochener Strahl). Die vorderste zeigt das Bild, die anderen sind seine Dicke. Lange Wege durchs Glas schlucken es
+vec3 rr=refract(rd,n,.76);float vz=rd.z<0.?1.:-1.;if(abs(rr.z)>.05)for(int i=0;i<10;i++){float tt=(vz*(-.08+.0178*float(i))-P.z)/rr.z;if(tt>0.){vec4 y=la((P+rr*tt).xy,1.);if(i<9)y.rgb=mix(y.rgb*.5,(A*.42+B*.10)*y.a,.62)*(.72+.035*float(i));y*=smoothstep(1.15,.5,tt);g=g*(1.-y.a)+y.rgb;}}
+vec4 gv=la(k,2.);g=g*(1.-gv.a)+gv.rgb;
 vec3 rf=reflect(rd,n);float bl=pow(max(dot(rf,normalize(L)),0.),24.);g+=mix(B,vec3(1),.6)*bl*.55;
 float sw=k.x*.8+k.y*.6-mod(T*.9,5.)+2.;g+=mix(B,vec3(1),.5)*smoothstep(.16,.0,abs(sw))*.30; // Lichtstreif
 g+=mix(B,vec3(1),.35)*smoothstep(px*2.5,0.,h.x-se)*.14;
@@ -311,9 +315,9 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
   // Typ-Symbol als Bild für die Glaskugel, Tafel für den Entwicklungsstein; bis es geladen ist, bleibt es schwarz (= kein Symbol)
   function symbol(svg) {
     if (tex[svg]) return tex[svg];
-    const t = tex[svg] = gl.createTexture(), im = new Image(), set = src => { gl.bindTexture(gl.TEXTURE_2D, t); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+    const t = tex[svg] = gl.createTexture(), im = new Image(), set = src => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
     set(null); if (!svg) return t;
-    im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); const n = c.width = c.height = im.width || 256; c.getContext('2d').drawImage(im, 0, 0, n, n); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
+    im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); c.width = im.width || 256; c.height = im.height || 256; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
     im.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return t;
   }
   function get(mode, item) {

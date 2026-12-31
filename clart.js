@@ -203,25 +203,33 @@
     Fairy: '<path d="M8.300 10.700c.1-1 .7-1.500 1.500-1.600" fill="none" stroke="#ffb0de" stroke-width=".8" stroke-linecap="round"/>'
   };
   const mische = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-  function stoneSym(t) { // Typ-Symbol auf der Tafel, mit Schatten darunter und Licht darin
-    const c = STONE_COL[t] || STONE_COL.Colorless, sym = STONE_SYM[t] || STONE_SYM.Colorless, line = t === 'Grass';
+  const BLATT = 'M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z';
+  function stoneSym(t) { // Typ-Symbol, schwebt im Inneren: vom Glas eingefärbt, mit dünnem Rand
+    const c = STONE_COL[t] || STONE_COL.Colorless, sym = t === 'Grass' ? BLATT : STONE_SYM[t] || STONE_SYM.Colorless, f = mische(c[3], c[0], t === 'Metal' ? 0 : .12), r = mische(c[4], c[2], .4);
     const extra = t === 'Darkness' ? '<circle cx="12" cy="12.6" r="1.8" fill="#140c1e"/>' : t === 'Metal' ? '<circle cx="12" cy="12" r="1.7" fill="' + c[0] + '" stroke="#2a3040" stroke-width=".8"/>' : '';
-    return '<g transform="translate(1.680 2.700) scale(.86)"><path d="' + sym + '" transform="translate(.4 .55)" fill="' + (line ? 'none' : c[2]) + '" stroke="' + c[2] + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>' +
-      (line ? '<path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z" fill="#7fd06a" stroke="' + c[4] + '" stroke-width="1.9" stroke-linejoin="round"/><path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-3 2-6 5.400-9.2 9.400z" fill="#b8f090"/><path d="M7.200 16.800L14.200 9.700M9.900 14.100L9.700 11.500M11.700 12.300L11.700 9.700M9.900 14.100L12.700 14.200M11.700 12.300L14.500 12.200" fill="none" stroke="' + c[4] + '" stroke-width=".55" stroke-linecap="round"/><path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z" fill="none" stroke="' + c[3] + '" stroke-width=".7" stroke-linejoin="round"/>'
-        : '<path d="' + sym + '" fill="' + c[3] + '" stroke="' + c[4] + '" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round"/>') + extra + (STONE_GL[t] || '') + '</g>';
+    return '<g transform="translate(1.920 2.980) scale(.84)"><path d="' + sym + '" fill="' + (t === 'Grass' ? '#a4e67c' : f) + '" stroke="' + r + '" stroke-width=".7" stroke-linejoin="round"/>' +
+      (t === 'Grass' ? '<path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-3 2-6 5.400-9.2 9.400z" fill="#d2f8a4"/><path d="M7.200 16.800L14.200 9.700M9.900 14.100L9.700 11.500M11.700 12.300L11.700 9.700M9.900 14.100L12.700 14.200M11.700 12.300L14.500 12.200" fill="none" stroke="' + r + '" stroke-width=".5" stroke-linecap="round"/>' : '') + extra + (STONE_GL[t] || '') + '</g>';
   }
-  function stoneFace(t) { // Flächen, Kanten und Einschlüsse ohne Umriss
+  // Der Stein in drei Lagen: hinten Flächen und Tiefe, in der Mitte das Symbol, vorn das Glas mit Spiegelung und Schliffkanten
+  function stoneHinten(t) {
     const c = STONE_COL[t] || STONE_COL.Colorless, h = c[1], d = c[2], ton = l => l < .4 ? mische(d, c[0], Math.min(1, Math.max(0, (l + .55) / .95))) : mische(c[0], h, Math.min(1, (l - .4) / .5));
-    return STONE_FL.slice(0, 14).map(([p, l]) => '<path d="' + p + '" fill="' + ton(l) + '"/>').join('') + '<path d="' + STONE_FL[14][0] + '" fill="' + c[0] + '"/>' +
-      '<path d="M7.600 9.100L9.310 7.900L13.930 7.560L14.440 7.820L6.900 15.350L5.750 12.980Z" fill="' + h + '" opacity=".28"/><path d="M17.900 13.700L17.600 16.790L13.670 19.470L13.370 19.510L11 18.800Z" fill="' + d + '" opacity=".3"/>' + // Tafel: oben links hell, unten rechts dunkel
-      (STONE_IN[t] || STONE_IN.Colorless)(h, d) +
+    const R = [[5.75, 12.98], [7.6, 9.1], [9.31, 7.9], [13.93, 7.56], [14.44, 7.82], [18.06, 12.07], [17.6, 16.79], [13.67, 19.47], [13.37, 19.51], [8.15, 17.89]], K = [.42, .3, .5, .2, .34, .12, 0, .16, .26, .1]; // Tafel: Blick hinab auf die hinteren Flächen, sie laufen in der Mitte zusammen
+    return STONE_FL.slice(0, 14).map(([p, l]) => '<path d="' + p + '" fill="' + ton(l) + '"/>').join('') + R.map((p, i) => { const q = R[(i + 1) % 10], k = K[(i + 5) % 10]; return '<path d="M' + p.join(' ') + 'L' + q.join(' ') + 'L12 13.600z" fill="' + mische(c[0], d, .28 + k * .9) + '" stroke="' + mische(c[0], d, .28 + k * .9) + '" stroke-width=".12"/>'; }).join('') +
+      ln(R.filter((_, i) => ![2, 4, 8].includes(i)).map(p => 'M' + p.join(' ') + 'L12 13.600').join(''), h, .14, .4) + (STONE_IN[t] || STONE_IN.Colorless)(h, d) +
+      '<ellipse cx="12.100" cy="13.500" rx="4.900" ry="4.800" fill="' + c[3] + '" opacity=".1"/><ellipse cx="12.100" cy="13.500" rx="3.800" ry="3.800" fill="' + c[3] + '" opacity=".13"/>'; // das Symbol leuchtet in den Stein
+  }
+  function stoneVorn(t) {
+    const c = STONE_COL[t] || STONE_COL.Colorless, h = c[1], d = c[2];
+    return '<path d="M7.600 9.100L9.310 7.900L13.930 7.560L14.440 7.820L6.900 15.350L5.750 12.980Z" fill="' + h + '" opacity=".3"/><path d="M16.050 9.700L17.100 10.950L9.700 18.350L8.150 17.890L7.850 17.300Z" fill="#fff" opacity=".13"/><path d="M17.900 13.700L17.600 16.790L13.670 19.470L13.370 19.510L11 18.800Z" fill="' + d + '" opacity=".28"/>' + // Spiegelung auf der Tafel, liegt über dem Symbol
       ln(STONE_FL.slice(0, 14).map(q => q[0]).join(''), h, .16, .55) + // feine Schliffkanten
       ln('M8.150 17.890L5.750 12.980L7.600 9.100L9.310 7.900L13.930 7.560L14.440 7.820L18.060 12.070', '#ffffff', .3, .75) + ln('M18.060 12.070L17.600 16.790L13.670 19.470L13.370 19.510L8.150 17.890', d, .35, .8) + // Rand der Tafel
-      stoneSym(t) + '<path d="M4.700 7.500L8.700 4.750" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".88"/><path d="M9.900 3.950L10.500 3.550" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".88"/><circle cx="17.700" cy="6.200" r=".7" fill="#fff" opacity=".9"/><path d="M9 20.700L12.600 19.950" stroke="' + h + '" stroke-width=".6" stroke-linecap="round" opacity=".7"/>';
+      '<path d="M4.700 7.500L8.700 4.750" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".88"/><path d="M9.900 3.950L10.500 3.550" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".88"/><circle cx="17.700" cy="6.200" r=".7" fill="#fff" opacity=".9"/><path d="M9 20.700L12.600 19.950" stroke="' + h + '" stroke-width=".6" stroke-linecap="round" opacity=".7"/>';
   }
-  const stone = (t, cls) => svg('0 0 24 24', '<path d="M12 1.6L19.6 5.4 22 13 17.6 21 8.4 22.2 2.6 17 2 8.6z" fill="#14101c" stroke="#14101c" stroke-width="1.1" stroke-linejoin="round"/>' + stoneFace(t), cls || 'stoneIco'); // so liegt er im Untergrund, im Beutel und auf den Knöpfen
-  // Dieselbe Vorderseite als Bild für den drehenden Stein (evfx.js, gem)
-  const stoneTafel = t => '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24"><path d="M0 0H24V24H0z" fill="' + (STONE_COL[t] || STONE_COL.Colorless)[0] + '"/>' + stoneFace(t) + '</svg>';
+  const stone = (t, cls) => { const c = STONE_COL[t] || STONE_COL.Colorless, S = STONE_SYM[t] || STONE_SYM.Colorless; return svg('0 0 24 24', '<path d="M12 1.6L19.6 5.4 22 13 17.6 21 8.4 22.2 2.6 17 2 8.6z" fill="#14101c" stroke="#14101c" stroke-width="1.1" stroke-linejoin="round"/>' + stoneHinten(t) +
+    '<path d="' + (t === 'Grass' ? BLATT : S) + '" transform="translate(2.420 3.680) scale(.84)" fill="' + c[2] + '" stroke="' + c[2] + '" stroke-width=".9" stroke-linejoin="round" opacity=".6"/>' + // Rückseite des Symbols: gibt ihm Dicke
+    stoneSym(t) + stoneVorn(t), cls || 'stoneIco'); }; // so liegt er im Untergrund, im Beutel und auf den Knöpfen
+  // Die drei Lagen nebeneinander als Bild für den drehenden Stein (evfx.js, gem)
+  const stoneTafel = t => '<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="512" viewBox="0 0 72 24"><path d="M0 0H24V24H0z" fill="' + (STONE_COL[t] || STONE_COL.Colorless)[0] + '"/>' + stoneHinten(t) + '<g transform="translate(24)">' + stoneSym(t) + '</g><g transform="translate(48)">' + stoneVorn(t) + '</g></svg>';
 
   // Traineritem-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Toxinrezept, EP-Teiler, Supertrank, Hyperheiler, Pokéball, Itemradar, Premium Power Pro, Superball, Glückshelm, Regenbogenorden, Bonuskarte, Schillerpin, Wegekreuz
   const EN_COL = { Fire: '#e8502a', Water: '#2f8fe6', Grass: '#3daa3d', Lightning: '#f4c81e', Psychic: '#9b4fcf', Fighting: '#c46a2c', Darkness: '#33404c', Metal: '#9ea7b1', Dragon: '#b89a26', Colorless: '#ececec', Fairy: '#ec7fbe' };
