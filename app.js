@@ -2746,6 +2746,7 @@ function clRender() {
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'trick' && !r.beg) { CL.trickStart(r, Math.random); clLog('🥋 Ein altes Dojo steht am Weg: das Trickhaus.', 'gain'); save(); }
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2821,6 +2822,7 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
+  if (r.phase === 'event' && r.event?.type === 'trick' && r.beg) return clTrickPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -2838,6 +2840,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
+    if (r.beg?.art === 'trick') return clPopSet('<div class="wegP" style="--ec:#c8503c"><h3>Dojo-Schüler</h3><p>„Falsche Tür! Jetzt musst du an uns vorbei!“</p><p class="muted">' + r.beg.team.length + ' Pokémon · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>');
     if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
@@ -3427,8 +3430,8 @@ function clEventHtml(s, r, P) {
     if (e.type === 'shop' && !e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
     const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found || e.type === 'find';
     const sw = it && e.swap != null && CL.heldFor(r, e.swap, e.pick);
-    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (['erbe', 'schatz'].includes(e.found) ? P[e.von]?.img ? clEvFig(clImg(P[e.von], false, false)) : '' : e.found === 'dig' ? clEvFig(clEvCard(EV_CARDS.dig[0], 'dig'), '', '', 'foil') : e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
-      clItKurz(e.pick), e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
+    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (['erbe', 'schatz'].includes(e.found) ? P[e.von]?.img ? clEvFig(clImg(P[e.von], false, false)) : '' : e.found === 'trick' ? '' : e.found === 'dig' ? clEvFig(clEvCard(EV_CARDS.dig[0], 'dig'), '', '', 'foil') : e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
+      clItKurz(e.pick), e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'trick' ? 'Es lag hinter der Tür im Trickhaus.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
     return clEvScene('shop', '#ff7a90', art(), e.gross ? 'Großes Pokémon-Center' : 'Pokémon-Center', (n => (e.zwei ? 'Noch <b>' : 'Such dir <b>') + ['ein Geschenk', 'zwei Geschenke', 'drei Geschenke'][n - 1] + (e.zwei ? '</b> für dich.' : '</b> aus.'))(CL.shopN(r) - (e.zwei | 0)), e.refill && !e.zwei ? [['potion', 'Supertrank'], ['cure', 'Hyperheiler']].filter(x => CL.hasBoost(r, x[0])).map(x => x[1]).join(' und ') + ' wieder aufgefüllt.' : '', '<div class="evShelf' + (e.gross ? ' gross' : '') + '">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItKurz(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
@@ -3537,6 +3540,32 @@ function clWegNass(s, r) {
   clRender();
   arena = new Battle.Arena($('clCanvas'), sim, { rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand }); arena.speed = btSpeed; arena.start(); clBackdrop();
 }
+// Trickhaus (Jan, 31.12.2026): Türen antippen, im Bild oder unten im Fenster. Erst geht die Tür auf, dann wirkt sie
+const TRICK_N = ['Links', 'Mitte', 'Rechts'];
+let clTrickAn = null; // Run, dessen Tür gerade aufgeht
+function clTrickPop(r) {
+  if (clTrickAn === r) return clPopSet('');
+  const b = r.beg, t = ['Die linke Tür', 'Die mittlere Tür', 'Die rechte Tür'][b.tipp];
+  clPopSet('<div class="wegP trickP" style="--ec:#c8503c"><h3>Trickhaus, Raum ' + (b.raum + 1) + ' von 3</h3><p>' + (b.raum === 2 ? 'Der Trickmeister verbeugt sich: „Hinter jeder Tür liegt ein Schatz. Eine darfst du öffnen!“' : 'Der Trickmeister kichert: „' + t + ' führt weiter. Oder schwindle ich?“') + '</p><div class="evWays">' +
+    TRICK_N.map((n, i) => { const o = b.auf.includes(i); return '<button data-trick="' + i + '"' + (o ? ' disabled' : '') + '><span class="arenaEm">' + (o ? '🥋' : '🚪') + '</span><b>' + n + '</b>' + (o ? '<span>Besiegt</span>' : '') + '</button>'; }).join('') + '</div><div class="clBtns"><button id="clTrickWeg">Trickhaus verlassen</button></div></div>');
+}
+const clTrickBei = (x, y) => { const q = $('clCanvas').getBoundingClientRect(), V = arena.view, u = V.x + (x - q.left) / q.width * V.w, v = V.y + (y - q.top) / q.height * V.h; return v > 40 && v < 112 ? Battle.ARENAS.trickhaus.tueren.findIndex(m => Math.abs(u - m) < 30) : -1; }; // Tür im Bild angetippt
+function clTrickTuer(s, r, i) {
+  const art = CL.trickArt(r, i); if (!art || clTrickAn || clFightOn || r.event?.type !== 'trick') return;
+  const b = r.beg, da = arena?.sim.arenaId === 'trickhaus'; clTrickAn = r; if (da) ArenaHD.kit.TRICKHAUS?.oeffne(arena, i, art, b.raum === 2 ? b.T[2] : null); clRender();
+  setTimeout(() => {
+    clTrickAn = null; if (cur !== s || s.cardlocke !== r || !clOn()) return;
+    const q = CL.trickTuer(r, i, clRanked, Math.random); if (da) ArenaHD.kit.TRICKHAUS?.zu(arena); if (!q) return clRender();
+    if (q.art === 'weiter') clLog('🚪 Die Tür führt weiter in Raum ' + (r.beg.raum + 1) + '.', 'gain');
+    if (q.art === 'zurueck') clMsg = { cls: 'lose', html: '🌀 Du stehst wieder am Eingang, und alle Türen sind vertauscht.' };
+    if (q.art === 'kampf') clLog('🥋 Dojo-Schüler springen aus der Tür!', 'lose');
+    if (q.art === 'item') clMsg = { cls: 'win', html: ClArt.itemIcon(q.item, 'msgIco') + ' Hinter der Tür liegt ein Item: ' + esc(CL.ITEMS[q.item].n) + '!' };
+    if (q.art === 'candy') clMsg = { cls: 'win', html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' Hinter der Tür liegen ' + CL.TRICK_BONBON + ' Sonderbonbons!' };
+    if (q.art === 'energy') { clMsg = { cls: 'win', html: q.en.map(t => ClArt.energy(t, 'msgIco')).join(' ') + ' Hinter der Tür liegen 2 Energien: ' + q.en.map(t => esc(TYP_W[t] || t)).join(' und ') + '!' }; clBanner('2 Energien', q.en.map(t => TYP_W[t] || t).join(' und '), 'win'); }
+    if (q.art === 'egg') { clMsg = { cls: 'win', html: '🥚 Hinter der Tür liegt ein Ei! ' + clEiDa(q.voll) }; clBanner('Ein Ei', clEiDa(q.voll), 'win'); }
+    save(); clRender();
+  }, da ? (b.raum === 2 ? 2300 : art === 'kampf' ? 1300 : 1700) : 0);
+}
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
   const du = CL.duel(r);
@@ -3546,7 +3575,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
+  clLog(r.beg?.art === 'trick' ? 'Kampf gegen die Dojo-Schüler!' : r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
@@ -3620,7 +3649,7 @@ function clFightEnd(s, sm) {
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'trick' ? '<br>' + (won ? 'Der Weg zu den anderen Türen ist frei.' : 'Die Schüler werfen dich aus dem Trickhaus.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
@@ -3717,6 +3746,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clGo') return clStartFight();
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
+  if (d.trick != null) return clTrickTuer(cur, r, +d.trick);
+  if (b.id === 'clTrickWeg') { CL.trickWeg(r); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
@@ -3924,6 +3955,7 @@ $('clx').addEventListener('click', e => {
   const dm = e.target.closest('[data-dm]'); if (dm) return clSheetToggle('dmg', dm.dataset.dm);
   if (e.target.closest('#clAuf,#clAuf2')) return clSheetToggle('auf');
   if (e.target.closest('#clTrainer')) return clSheetToggle('trainer');
+  if (!clFightOn && !clSheet && !$('clPop').hidden && r.event?.type === 'trick' && r.beg && arena?.sim.arenaId === 'trickhaus') { const i = clTrickBei(e.clientX, e.clientY); if (i >= 0) return clTrickTuer(cur, r, i); }
   const f = clFightOn && e.target.closest('#clStage') && arena?.pick(e.clientX, e.clientY); // Pokémon im Ring: Werte, Schwäche und Attacken
   if (f) {
     if (f.team !== 'p') return clSheetToggle('foe', f.id);
