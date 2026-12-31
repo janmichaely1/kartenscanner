@@ -3545,9 +3545,9 @@ const TRICK_N = ['Links', 'Mitte', 'Rechts'];
 let clTrickAn = null; // Run, dessen Tür gerade aufgeht
 function clTrickPop(r) {
   if (clTrickAn === r) return clPopSet('');
-  const b = r.beg, t = ['Die linke Tür', 'Die mittlere Tür', 'Die rechte Tür'][b.tipp];
+  const T = ArenaHD.kit.TRICKHAUS, b = r.beg, t = ['Die linke Tür', 'Die mittlere Tür', 'Die rechte Tür'][b.tipp];
   clPopSet('<div class="wegP trickP" style="--ec:#c8503c"><h3>Trickhaus, Raum ' + (b.raum + 1) + ' von 3</h3><p>' + (b.raum === 2 ? 'Der Trickmeister verbeugt sich: „Hinter jeder Tür liegt ein Schatz. Eine darfst du öffnen!“' : 'Der Trickmeister kichert: „' + t + ' führt weiter. Oder schwindle ich?“') + '</p><div class="evWays">' +
-    TRICK_N.map((n, i) => { const o = b.auf.includes(i); return '<button data-trick="' + i + '"' + (o ? ' disabled' : '') + '><span class="arenaEm">' + (o ? '🥋' : '🚪') + '</span><b>' + n + '</b>' + (o ? '<span>Besiegt</span>' : '') + '</button>'; }).join('') + '</div><div class="clBtns"><button id="clTrickWeg">Trickhaus verlassen</button></div></div>');
+    TRICK_N.map((n, i) => { const o = b.auf.includes(i); return '<button data-trick="' + i + '"' + (o ? ' disabled' : '') + ' class="trT r' + b.raum + (o ? ' auf' : '') + '" aria-label="' + n + (o ? ', besiegt' : '') + '"><span class="trB">' + (o ? '<img alt="" src="' + T.bild(0, 0, 2) + '">' : '<i></i>' + [0, 1].map(k => '<img alt="" src="' + T.bild(b.raum, i, k) + '">').join('')) + '</span><b>' + (o ? 'Besiegt' : n) + '</b></button>'; }).join('') + '</div><div class="clBtns"><button id="clTrickWeg">Trickhaus verlassen</button></div></div>');
 }
 const clTrickBei = (x, y) => { const q = $('clCanvas').getBoundingClientRect(), V = arena.view, u = V.x + (x - q.left) / q.width * V.w, v = V.y + (y - q.top) / q.height * V.h; return v > 40 && v < 112 ? Battle.ARENAS.trickhaus.tueren.findIndex(m => Math.abs(u - m) < 30) : -1; }; // Tür im Bild angetippt
 function clTrickTuer(s, r, i) {
