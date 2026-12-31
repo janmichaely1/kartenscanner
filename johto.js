@@ -1,7 +1,7 @@
 // Drei Arenen aus der Johto-Region (Wunsch von Jan): Turmruine (Teak City), See des Zorns und Dukatia City. Hier stehen Aufbau, Texte und eigene Regeln, gemalt wird in arena-johto.js.
 // Alles ist punktgespiegelt um (108, 212), damit beide Seiten gleich viel davon haben. Ohne DOM, in Node testbar. arenas.js trägt alles ein.
 (function (root) {
-  const hyp = Math.hypot, abs = Math.abs, sg = Math.sign, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ell = (x, y, a, b) => hyp(x - a, (y - b) / 0.75);
+  const hyp = Math.hypot, abs = Math.abs, fl = Math.floor, sg = Math.sign, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ell = (x, y, a, b) => hyp(x - a, (y - b) / 0.75);
   const MX = 108, MY = 212, um = o => ({ ...o, x: MX * 2 - o.x, y: MY * 2 - o.y });
   const o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more }), paar = (...a) => { const q = o(...a); return [q, um(q)]; };
   // Abstand zur Strecke von a nach b und Anteil darauf (0 bis 1); senkrecht wird wie überall gestaucht gemessen
@@ -19,19 +19,21 @@
   // ======== Dukatia: Gleis des Magnetzugs ========
   const GLEIS = { y: 212, h: 15, v: 430, lang: 196, x0: -70, x1: 286 };
 
-  const SAEULE_L = 52, SAEULE_T = 0.6, SAEULE_BRAND = 7; // Holzsäulen der Turmruine: Länge, Dauer des Falls, so lange brennt der Boden
+  // Holzsäulen der Turmruine: Höhe, Dicke, Fallrichtung (Winkel am Boden). Das Feuer zehrt an ihnen (ohne Treffer halten sie 8 bis 26 s), Treffer beschleunigen es. Erst wanken sie verschieden lange, dann stürzen sie um, dann brennt der Boden
+  const SAEULEN = [{ h: 64, r: 1.12, a: 0.17 }, { h: 54, r: 0.94, a: Math.PI + 0.12 }, { h: 45, r: 0.82, a: Math.PI - 0.34 }, { h: 59, r: 1.02, a: -0.3 }], SAEULE_LEBEN = [8, 18], SAEULE_WANK = [0.5, 2.1], SAEULE_FALL = [0.85, 0.4], SAEULE_HIT = 0.2, SAEULE_B = 10, SAEULE_BRAND = 7;
+  const saeuleEnde = (x, y, v) => { const q = SAEULEN[v]; return [x + Math.cos(q.a) * q.h, y + Math.sin(q.a) * q.h * 0.83]; };
+  const DECKE_N = 16, DECKE_R = 12, DECKE_HIT = 0.04, DECKE_WARN = 1.15; // liegen alle Säulen, stürzt Decke herab: so viele Stücke, Umkreis, Schaden, Vorwarnung
   const KASTEN = { x: -36, y: -12, w: 288, h: 384 }, WEIT = { x: -60, y: -44, w: 336, h: 448 }; // WEIT: See des Zorns, weiter weg (Wunsch von Jan)
   const arenen = () => ({
     // Turmruine: der abgebrannte Turm in Teak City. Oben offen, morscher Boden, drei Lichter jagen hindurch (gelb, rot, blau, keine Tiere)
     turmruine: { n: 'Turmruine', em: '🔔', from: 100, fall: false, view: KASTEN, feet: { p: [[24, 94], [192, 94], [228, 130], [228, 294], [192, 330], [24, 330], [-12, 294], [-12, 130]] },
       crumb: [{ x: 62, y: 170, r: 14 }, { x: 154, y: 254, r: 14 }, { x: 158, y: 164, r: 12 }, { x: 58, y: 260, r: 12 }],
       haz: [{ k: 'lava', x: 24, y: 160, rx: 15, ry: 9, dps: 0.04 }, { k: 'lava', x: 192, y: 264, rx: 15, ry: 9, dps: 0.04 }],
-      obst: [...paar(8, 212, 7, 'klarglocke', 0, { fix: true }), ...[[40, 120, 0], [178, 122, 1]].flatMap(([x, y, v]) => paar(x, y, 7, 'glutpfosten', 110, { topple: true, v, len: SAEULE_L, fallT: SAEULE_T })).map(q => ({ ...q, kippt: q.x < MX ? 1 : -1 })), // Säulen kippen zur Mitte
-       
+      obst: [...paar(8, 212, 7, 'klarglocke', 0, { fix: true }), ...[...paar(40, 120, 7, 'glutpfosten', 110, { still: true, fix: true }), ...paar(178, 122, 7, 'glutpfosten', 110, { still: true, fix: true })].map((q, v) => ({ ...q, v })),
         ...paar(76, 112, 5, 'urne', 24, { loot: 'heal', low: true, v: 0 }), ...paar(210, 176, 5, 'urne', 24, { loot: 'mix', low: true, v: 1 }),
         o(136, 108, 9, 'altar', 110, { secret: 'loot', only: ['fire', 'water', 'electric', 'psychic'] })],
       ev: ['lichter', 'balken'], wx: { p: 0.12, k: ['rain', 'dark'] }, tags: 'morscher Holzboden, drei rasende Lichter, Klarglocken',
-      feat: ['Drei Lichter jagen durch den Turm. Das gelbe lähmt, das rote verbrennt (je 4 % Schaden). Das blaue heilt 6 % der max. KP und löscht Verbrennungen.', 'Klarglocken links und rechts: Elektro, Feuer oder Wasser ruft das passende Licht. Es trifft dann nur Gegner, das blaue heilt nur das eigene Team.', 'Morsche Dielen: Wer zu lange darauf steht, bricht ein und fällt durch. Die Löcher bleiben bis zum Ende des Kampfes.', 'Brennende Balken stürzen von oben herab: 7 % Schaden und Verbrennung.', 'Glutnester: Wer darin steht, erleidet 4 % Schaden pro Sekunde. Wasser und Eis löschen sie, Feuer entfacht sie wieder.', 'Hohe, glühende Holzsäulen: Zerbricht eine, stürzt sie um und trifft alle darunter (20 % Schaden). Danach brennt dort 7 s lang der Boden: Wer darin steht, erleidet Verbrennung und 4 % Schaden pro Sekunde. Wasser und Eis löschen das Feuer.', 'In Urnen liegen Beeren.', 'Im Altar liegt ein Schatz (Feuer, Wasser, Elektro oder Psycho öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+      feat: ['Drei Lichter jagen durch den Turm. Das gelbe lähmt, das rote verbrennt (je 4 % Schaden). Das blaue heilt 6 % der max. KP und löscht Verbrennungen.', 'Klarglocken links und rechts: Elektro, Feuer oder Wasser ruft das passende Licht. Es trifft dann nur Gegner, das blaue heilt nur das eigene Team.', 'Morsche Dielen: Wer zu lange darauf steht, bricht ein und fällt durch. Die Löcher bleiben bis zum Ende des Kampfes.', 'Brennende Balken stürzen von oben herab: 7 % Schaden und Verbrennung.', 'Glutnester: Wer darin steht, erleidet 4 % Schaden pro Sekunde. Wasser und Eis löschen sie, Feuer entfacht sie wieder.', 'Vier hohe Holzsäulen verglühen langsam, Treffer beschleunigen es. Dann wankt die Säule, jede verschieden lange, und stürzt um. Wer darunter steht, erleidet 20 % Schaden. Danach brennt dort 7 s lang der Boden: Verbrennung und 4 % Schaden pro Sekunde. Wasser und Eis löschen das Feuer.', 'Liegen alle vier Säulen, stürzt Decke herab: An vielen Stellen fallen Holz und Ziegel, je 4 % Schaden. Einige Stücke brennen kurz weiter.', 'In Urnen liegen Beeren.', 'Im Altar liegt ein Schatz (Feuer, Wasser, Elektro oder Psycho öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // See des Zorns: gekämpft wird rund um den See. Das rote Garados ist nie zu sehen, nur sein Schatten im Wasser (Wunsch von Jan). Zwei Sender von Team Rocket machen es wütend
     zornsee: { n: 'See des Zorns', em: '🎣', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-6, 56], [222, 56], [258, 92], [258, 332], [222, 368], [-6, 368], [-42, 332], [-42, 92]] }, levels: [], see: true, ufer, zone: (x, y) => imWasser(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[12, 104], [44, 86], [82, 88], [134, 88], [172, 86], [204, 104]], [[12, 320], [44, 338], [82, 336], [134, 336], [172, 338], [204, 320]]],
@@ -51,7 +53,7 @@
   // ---- Turmruine ---- Licht: Vorwarnung, Dauer, halbe Breite, Schaden, Heilung, Pause der Glocken · Balken: Umkreis, Schaden
   const LI_WARN = 1.4, LI_RUN = 0.6, LI_B = 14, LI_HIT = 0.04, LI_HEIL = 0.06, LI_NACH = 0.9, GLOCKE_CD = 12, GLOCKE_R = 8, BALK_R = 16, BALK_HIT = 0.07, FARBE = { gelb: 'electric', rot: 'fire', blau: 'water' };
   class Turmruine {
-    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.lichter = []; this.glocke = -99; this.laeut = null; }
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.lichter = []; this.glocke = -99; this.laeut = null; this.saeulen = []; this.schutt = []; }
     // Licht der Farbe k quer durch (x, y) im Winkel a. src = wer es gerufen hat
     licht(k, x, y, a, t0, src) { const c = Math.cos(a), s = Math.sin(a) * 0.9, q = { k, x0: x - c * 230, y0: y - s * 230, x1: x + c * 230, y1: y + s * 230, t0, src: src || null, hit: new Set(), los: false, b: (this.S.rnd() - 0.5) * 24 }; this.lichter.push(q); return q; }
     touch(k, x, y, r, a) {
@@ -60,9 +62,21 @@
       const L = (f === 'blau' ? this.S.alive().filter(b => !this.E.foe(a, b)) : this.S.foesOf(a)).filter(b => !b.sh).sort((p, q) => f === 'blau' ? p.hp / p.maxHp - q.hp / q.maxHp : ell(p.x, p.y, g.x, g.y) - ell(q.x, q.y, g.x, g.y)), z = L[0]; if (!z) return;
       this.glocke = t; this.laeut = { g, t0: t, k: f }; this.E.ev('glocke', { x: g.x, y: g.y, k: f }); this.licht(f, z.x, z.y, Math.atan2((z.y - g.y) / 0.9, z.x - g.x), t + 0.1, a);
     }
-    broken(o) { // Holzsäule stürzt um: der Boden darunter brennt
+    broken(o) { // Holzsäule ist durch: sie wankt, jede verschieden lange, und stürzt dann um
       const E = this.E, S = this.S; if (o.kind !== 'glutpfosten') return;
-      E.later(S.t + SAEULE_T, () => E.haz.push({ k: 'lava', brand: true, x: o.x + o.dir * SAEULE_L * 0.54, y: o.y, rx: SAEULE_L * 0.52, ry: 11, dps: 0.04, st: 'norm', base: 'norm', until: 0, cd: S.t + 0.3, t0: S.t, die: S.t + SAEULE_BRAND, off: false, fuss: o.x, dir: o.dir, v: o.v || 0 }));
+      const t0 = S.t, ab = t0 + SAEULE_WANK[0] + S.rnd() * SAEULE_WANK[1], auf = ab + SAEULE_FALL[0] + S.rnd() * SAEULE_FALL[1], [x1, y1] = saeuleEnde(o.x, o.y, o.v), q = { x: o.x, y: o.y, x1, y1, v: o.v, t0, ab, auf, da: false, brand: null };
+      this.saeulen.push(q); E.ev('knarz', { x: o.x, y: o.y }); E.later(auf, () => this.schlag(q));
+    }
+    schlag(q) {
+      const E = this.E, S = this.S, t = S.t; q.da = true; E.ev('saeule', { x: (q.x + q.x1) / 2, y: (q.y + q.y1) / 2, q });
+      for (const f of S.alive()) { if (f.sh || f.hole || f.flyUntil > t || strecke(f.x, f.y, q.x, q.y, q.x1, q.y1).d > SAEULE_B) continue; E.hurt(f, SAEULE_HIT, 'tree'); E.stun(f, 0.5); }
+      q.brand = this.feuer(q.x + (q.x1 - q.x) * 0.55, q.y + (q.y1 - q.y) * 0.55, abs(q.x1 - q.x) * 0.5, 9 + abs(q.y1 - q.y) * 0.3, SAEULE_BRAND, true);
+      if (this.saeulen.length === SAEULEN.length && this.saeulen.every(p => p.da)) E.later(t + 1, () => this.decke());
+    }
+    feuer(x, y, rx, ry, dauer, gross) { const t = this.S.t, h = { k: 'lava', brand: true, gross, x, y, rx, ry, dps: 0.04, st: 'norm', base: 'norm', until: 0, cd: t + 0.3, t0: t, die: t + dauer, off: false }; this.E.haz.push(h); return h; }
+    decke() { // Holz, Ziegel und Kram fallen einzeln über den ganzen Kampfplatz verteilt herab
+      const E = this.E, S = this.S, t = S.t, P = Array.from({ length: DECKE_N }, (_, i) => [24 + (i % 4) * 56 + (S.rnd() - 0.5) * 38, 126 + fl(i / 4) * 57 + (S.rnd() - 0.5) * 40]); E.ev('event', { k: 'decke', n: 'DIE DECKE STÜRZT EIN!' });
+      for (let i = 0; i < DECKE_N; i++) { const [x, y] = P.splice(fl(S.rnd() * P.length), 1)[0], w = S.rnd(); E.later(t + 0.5 + i * 0.22 + S.rnd() * 0.2, () => { const d = E.warn(x, y, DECKE_R, DECKE_WARN, 'decke', L => { for (const f of L) E.hurt(f, DECKE_HIT, 'rockfall'); this.schutt.push({ x, y, art: i, w, t0: S.t }); if (i % 4 === 0) this.feuer(x, y, 11, 7, 5); }); d.art = i; d.w = w; }); }
     }
     event(k, spot) {
       const E = this.E, S = this.S, t = S.t, rnd = S.rnd;
@@ -72,6 +86,7 @@
     }
     step(t, dt, al) {
       const E = this.E, S = this.S; for (const c of E.crumb) if (c.st === 'hole') c.until = Infinity; // Löcher bleiben offen
+      for (const o of [...S.rocks]) if (o.kind === 'glutpfosten' && o.hp > 0) { if (!o.leben) o.leben = SAEULE_LEBEN[0] + S.rnd() * SAEULE_LEBEN[1]; o.hp -= o.maxHp / o.leben * dt; if (o.hp < 1) { o.hp = 1; S.hitObst(o, 1, null, null); } }
       for (const h of E.haz) if (h.brand && !h.off) for (const f of al) if (f.alive && hyp((f.x - h.x) / h.rx, (f.y - h.y) / h.ry) < 1 && !E.safe(f) && !(f.st.burn && f.st.burn.until > t + 0.5)) f.st.burn = { until: t + 1.6, src: null };
       if (!this.lichter.length) return;
       for (const q of this.lichter) { const u = (t - q.t0 - LI_WARN) / LI_RUN; if (u < 0) continue; if (!q.los) { q.los = true; E.ev('licht', { k: q.k, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }); for (let i = 1; i < 10; i++) { const x = q.x0 + (q.x1 - q.x0) * i / 10, y = q.y0 + (q.y1 - q.y0) * i / 10; for (const h of E.haz) if (ell(h.x, h.y, x, y) < 34) E.react(h, FARBE[q.k], q.src); } }
@@ -82,6 +97,7 @@
     }
     speed() { return 1; }
     steer(f, vx, vy) {
+      for (const q of this.saeulen) if (!q.da && this.S.t > q.auf - 1) { const w = weg(f, vx, vy, strecke(f.x, f.y, q.x, q.y, q.x1, q.y1), SAEULE_B + 8); if (w) return w; }
       const t = this.S.t; for (const q of this.lichter) { if (t < q.t0 || q.los || q.hit.has(f)) continue; const s = strecke(f.x, f.y, q.x0, q.y0, q.x1, q.y1), geg = !q.src || this.E.foe(q.src, f);
         if (q.k === 'blau') { if (q.src && geg || f.hp > f.maxHp * 0.85 || s.d < 7 || s.d > 60) continue; return [vx * 0.4 - s.nx * s.s * 1.2, vy * 0.4 - s.ny * s.s * 1.2]; } // ins blaue Licht hinein
         if (!geg) continue; const w = weg(f, vx, vy, s, LI_B + 9); if (w) return w; }
@@ -162,7 +178,7 @@
 
   const api = { arenen, KLASSEN: { turmruine: Turmruine, zornsee: Zornsee, dukatia: Dukatia }, ids: ['turmruine', 'zornsee', 'dukatia'],
     TITEL: { lichter: 'DREI LICHTER!', balken: 'BRENNENDE BALKEN!', zorn: 'EIN SCHATTEN IM SEE!', woge: 'DER SEE TRITT ÜBER!', funk: 'MUSIK AUS DEM RADIOTURM', pakete: 'PAKETE VOM KAUFHAUS!', blackout: 'STROMAUSFALL!' },
-    FARBEN: { lichter: '#ffe07a', balken: '#ff8a3a', zorn: '#ff5a5a', woge: '#7ae0e8', ruhe: '#9af0e0', funk: '#ff9ad8', pakete: '#ffcf48', blackout: '#8a8ae0' },
-    SEE, becken, imWasser, amUfer, ufer, GLEIS, FUNK, FUNK_T, strecke, wogeR, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, WO_WARN, WO_X, ZUG_WARN, GLOCKE_CD, SAEULE_L, SAEULE_T };
+    FARBEN: { lichter: '#ffe07a', balken: '#ff8a3a', decke: '#ffb070', zorn: '#ff5a5a', woge: '#7ae0e8', ruhe: '#9af0e0', funk: '#ff9ad8', pakete: '#ffcf48', blackout: '#8a8ae0' },
+    SEE, becken, imWasser, amUfer, ufer, GLEIS, FUNK, FUNK_T, strecke, wogeR, zugX, zugWeg, LI_WARN, LI_RUN, LI_B, GA_WARN, GA_RUN, GA_B, WO_WARN, WO_X, ZUG_WARN, GLOCKE_CD, SAEULEN, DECKE_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Johto = api;
 })(typeof self !== 'undefined' ? self : this);
