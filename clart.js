@@ -172,18 +172,24 @@
     Colorless: 'M12 5.8l1.4 5.2 5.2 1.4-5.2 1.4-1.4 5.2-1.4-5.2-5.2-1.4 5.2-1.4z',
     Fairy: 'M12 17.4c-3.4-2.4-5.2-4.4-5.2-6.4a2.8 2.8 0 0 1 5.2-1.4 2.8 2.8 0 0 1 5.2 1.4c0 2-1.8 4-5.2 6.4z'
   };
-  function stoneSvg(t) {
+  function stoneSym(t) { // Typ-Symbol auf der Tafel
     const c = STONE_COL[t] || STONE_COL.Colorless, sym = STONE_SYM[t] || STONE_SYM.Colorless, line = t === 'Grass' || t === 'Dragon';
     const extra = t === 'Darkness' ? '<circle cx="12" cy="12.6" r="1.8" fill="#140c1e"/>' : t === 'Metal' ? '<circle cx="12" cy="12" r="1.7" fill="' + c[0] + '" stroke="#2a3040" stroke-width=".8"/>' : '';
+    return '<path d="' + sym + '" fill="' + (line ? 'none' : c[3]) + '" stroke="' + (line ? c[3] : c[4]) + '" stroke-width="' + (line ? 1.5 : 0.9) + '" stroke-linejoin="round" stroke-linecap="round"/>' + extra +
+      (t === 'Grass' ? '<path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z" fill="' + c[3] + '" opacity=".35"/>' : '');
+  }
+  function stoneSvg(t) { // so liegt er im Untergrund, im Beutel und auf den Knöpfen. Umriss und Tafel stehen auch in evfx.js (STEIN, TAFEL)
+    const c = STONE_COL[t] || STONE_COL.Colorless;
     return '<path d="M12 1.6L19.6 5.4 22 13 17.6 21 8.4 22.2 2.6 17 2 8.6z" fill="' + c[2] + '" stroke="#14101c" stroke-width="1.1" stroke-linejoin="round"/>' +
       '<path d="M12 1.6L19.6 5.4 17.6 9.4 12 8.6 6.6 9.8 2 8.6z" fill="' + c[1] + '"/>' + // obere Facette, hell
       '<path d="M6.6 9.8L12 8.6 17.6 9.4 18.6 15.6 14.2 19.4 8.6 18.6 5.6 14.8z" fill="' + c[0] + '"/>' + // Tafel
       '<path d="M2 8.6L6.6 9.8 5.6 14.8 2.6 17z" fill="' + c[1] + '" opacity=".55"/><path d="M19.6 5.4L22 13 18.6 15.6 17.6 9.4z" fill="' + c[2] + '" opacity=".6"/>' +
-      '<path d="' + sym + '" fill="' + (line ? 'none' : c[3]) + '" stroke="' + (line ? c[3] : c[4]) + '" stroke-width="' + (line ? 1.5 : 0.9) + '" stroke-linejoin="round" stroke-linecap="round"/>' + extra +
-      (t === 'Grass' ? '<path d="M7.4 16.6c0-5.6 3.8-8.8 9.2-9.4-.2 5.8-3.6 9.6-9.2 9.4z" fill="' + c[3] + '" opacity=".35"/>' : '') +
+      stoneSym(t) +
       '<path d="M5 6.6l3.4-2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><circle cx="17.6" cy="6.6" r=".9" fill="#fff" opacity=".9"/>';
   }
   const stone = (t, cls) => svg('0 0 24 24', stoneSvg(t), cls || 'stoneIco');
+  // Tafel mit Symbol als Bild für den drehenden Stein (evfx.js, gem); die Ecke oben links trägt die dunkle Farbe
+  const stoneTafel = t => { const c = STONE_COL[t] || STONE_COL.Colorless; return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="5 5.5 14.5 14.5"><path d="M0 0H30V30H0z" fill="' + c[0] + '"/>' + stoneSym(t) + '<path d="M5 5.500h.6v.6h-.6z" fill="' + c[2] + '"/></svg>'; };
 
 
   // Traineritem-Symbole 24×24 (eigene Entwürfe): Energie je Typ als Scheibe mit Symbol, Bonbon, Kugelblitz, TM-Scheibe, Toxinrezept, EP-Teiler, Supertrank, Hyperheiler, Pokéball, Itemradar, Premium Power Pro, Superball, Glückshelm, Regenbogenorden, Bonuskarte, Schillerpin, Wegekreuz
@@ -287,5 +293,5 @@
   // Ordenschatulle: aufgeklapptes Etui mit drei Ansteckern (Symbol in der Aktionsleiste)
   const caseIcon = () => svg('0 0 32 32', '<path d="M5 14 7.500 4.500H24.500L27 14Z" fill="#7d2234" stroke="#1d0a10" stroke-width="1.300" stroke-linejoin="round"/><path d="M8.300 12.500 9.800 6.700H22.200L23.700 12.500Z" fill="#4c101e"/><rect x="3.500" y="14" width="25" height="14" rx="2.200" fill="#a3324a" stroke="#1d0a10" stroke-width="1.300"/><rect x="6" y="16.300" width="20" height="9.400" rx="1.200" fill="#2a0a12"/>' +
     '<path d="M10.500 18.200 12 20 10.500 23.800 9 20Z" fill="#ffc83a"/><circle cx="16" cy="21" r="2.500" fill="#6fc3ff"/><path d="M21.500 18.300 22.300 20.200 24.200 21 22.300 21.800 21.500 23.700 20.700 21.800 18.800 21 20.700 20.200Z" fill="#ff9ccb"/><rect x="14" y="13" width="4" height="2.800" rx=".8" fill="#ecc665" stroke="#3a2608" stroke-width=".7"/>');
-  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, EN_COL, ball, eventArt, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, STONE_COL };
+  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, EN_COL, ball, eventArt, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, stoneTafel, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);
