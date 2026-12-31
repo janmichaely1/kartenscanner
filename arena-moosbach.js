@@ -9,10 +9,10 @@
   const { RK } = AR, ID = 'moosbach', C = AR.ARENAS[ID], MX = 108, MY = 212, MZ = MY / ST, RX = 112, RZ = 108 / ST, Q = (x, z) => hyp((x - MX) / RX, (z - MZ) / RZ), WI = (x, z) => Math.atan2((z - MZ) / RZ, (x - MX) / RX);
   TG[ID] = LAUB;
  const BETON=['#3c4458','#6c7688','#a4acb4','#d8dad4','#fcfaf0'],KLIPPE=['#40303c','#7c6058','#b89880','#e8d0ac','#fff4dc'],MEER=['#04305c','#0c5c98','#1c90c4','#68d0e0','#f0ffff'],SAND=['#8c6444','#c89c68','#ecd09c','#fff0cc','#ffffff'];
- const R0=1.06,k=(x,z)=>Q(x,z)+glatt(x/34+3,z/34)*.09+glatt(x/11,z/11)*.02-(z<MZ-60?weich((MZ-60-z)/40)*.75:0);
+ const R0=1.06,k=(x,z)=>Q(x,z)+glatt(x/34+3,z/34)*.09+glatt(x/11,z/11)*.02-(z<MZ-60?weich((MZ-60-z)/40)*.75:0)+(z<72?weich((72-z)/34)*weich((125-abs(x-MX))/60):0); // hinten eine Bucht: Dort führt die Straße als Brücke übers Meer
  const hoehe=(x,z)=>{const q=k(x,z);return 0-weich((q-1.2)/.045)*20-weich((q-1.31)/.05)*16-weich((q-1.42)/.2)*5+(q>1.1?glatt(x/9,z/9)*.6*weich((q-1.1)/.05):0)};
  const boden=(x,y,z,na,nb)=>{const q=Q(x,z),n=glatt(x/26,z/26),a=WI(x,z);if(nb<.8&&y<-1)return[sin(y*1.1+n*5)*.05+glatt(x/5,y/4+z/5)*.1+.02,1];if(y<-30)return[-.04+n*.05,4];
-  const weg=abs(x-MX)<26&&z<MZ;if(q<R0||weg){let v=-.09+n*.06+glatt(x/2.4,z/2.4)*.025+glatt(x/9,z/5)*.03;if(weg&&q>R0-.02){const d=abs(x-MX);if(abs(d-22)<1)return[-.06,3];if(d>9&&d<16)return[v-.17+(fr(z/5)<.2?-.06:0),0];return[v-.02+(abs(fr(z/18)-.5)>.48?-.1:0),0]}
+  const weg=abs(x-MX)<26&&z<MZ&&y>-1.2;if(q<R0||weg){let v=-.09+n*.06+glatt(x/2.4,z/2.4)*.025+glatt(x/9,z/5)*.03;if(weg&&q>R0-.02){const d=abs(x-MX);if(abs(d-22)<1)return[-.06,3];if(d>9&&d<16)return[v-.17+(fr(z/5)<.2?-.06:0),0];return[v-.02+(abs(fr(z/18)-.5)>.48?-.1:0),0]}
    const r=q*RX;if(q>1.02)return[v+.06,0];if(q>.975)return fr(a/TAU*52+q*6)<.5?[-.04,3]:[-.3,0];
    if(abs(r-62)<1.7)return[-.02+glatt(x/3,z/3)*.12,3];
    const g=36,u=abs(fr((x-MX)/g+.5)-.5)*g,w=abs(fr((z-MZ)/g+.5)-.5)*g;if(min(18-u,18-w)<.6)v-=.13;else v+=(h1(fl((x-MX)/g+.5),fl((z-MZ)/g+.5))-.5)*.07;
@@ -23,6 +23,9 @@
    const q = szene(V, BS, { L, hoch: [-46, 130], ks: 2.2, amb: 0.34, sonne: 0.52, dunst: (x, y, z) => [cl((60 - z) / 160) * 0.25, 220, 240, 255] }, w => {
   w.vier([V.x-40,-37,V.y/ST-60],[V.x+V.w+40,-37,V.y/ST-60],[V.x+V.w+40,-37,540],[V.x-40,-37,540],1);
   w.land(V.x-24,V.y/ST-60,V.x+V.w+24,(V.y+V.h)/ST+20,klein?3:.95,hoehe,0);
+  // Brücke: Die Straße führt nach oben übers Meer aus dem Bild (Wunsch von Jan). Pfeiler stehen seitlich im Wasser, Leitplanken und Lampen am Rand
+  const BE=66,BA=V.y/ST-56,BM=(BE+BA)/2,BL=(BE-BA)/2;w.kiste(MX,-.45,BM,26,.5,BL,0);w.kiste(MX,-3,BM,25,2,BL,5,-.12);for(const s of[-1,1]){w.kiste(MX+s*27.2,-1,BM,1.8,2.6,BL,5,.05,0,.6);w.kiste(MX+s*27.2,4.6,BM,.7,.7,BL,2,.06,0,.4);
+   for(let z=BE-5,i=0;z>BA;z-=8,i++)w.kiste(MX+s*27.2,2.6,z,.7,2,.7,2,-.02);for(const z of[42,-14,-70]){w.kegel(MX+s*31,-40,z,4.6,3.8,41,5,.02);w.kegel(MX+s*31,-38.4,z,6.4,6,2.6,2,.1);w.kegel(MX+s*31,1,z,4.4,4,1.8,2,.04);w.kegel(MX+s*31,2.6,z,1,.8,9,4);w.kugel(MX+s*31,12.6,z,1.9,10)}}
   // Rakete auf dem Starttisch
   w.ort(MX,96,0,0,1);w.kiste(0,3,0,25,3.4,20,5,-.03,0,1.4);w.kiste(0,6.2,0,20,.8,16,9,-.04);w.kegel(0,6,0,12,11,3.4,4);
   // Versorgungsturm
