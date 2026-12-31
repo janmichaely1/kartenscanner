@@ -34,11 +34,11 @@ const johto = x => { const r = lauf({ champs: [CH[0]], ...x }); assert(CL.reisen
 { // Items erst ab Johto
   for (const k of CL.JOHTO_ITEMS) { assert(CL.ITEMS[k], k); assert(!CL.lootKeys(lauf()).includes(k)); assert(CL.lootKeys(johto()).includes(k)); } let n = 0; for (let i = 0; i < 4000; i++) { if (CL.shopOffer(lauf(), R).some(k => CL.JOHTO_ITEMS.has(k))) assert.fail('im Center schon in Kanto'); n += CL.shopOffer(johto(), R).some(k => CL.JOHTO_ITEMS.has(k)); } assert(n > 0);
 }
-{ // Resistenzen: jeder Typ genau dreimal, Schwäche geht vor, Schaden stimmt, eigene Pokémon haben keine
-  const z = {}; for (const L of Object.values(CL.REGION_RES)) { assert.equal(new Set(L).size, 3); for (const t of L) z[t] = (z[t] || 0) + 1; } assert.equal(Object.keys(z).length, 10); assert(Object.values(z).every(n => n === 3));
-  const r = johto(), c = (type, weak = []) => ({ id: type, name: type, en: type, type, hp: 200, dmg: 60, atk: 'A', atkEn: 'A', retreat: 1, weak, resist: [], level: 20 }); assert.deepEqual(CL.regionMods(lauf(), c('Fire')), {}); assert.deepEqual(CL.regionMods(r, c('Fire', ['Metal'])).reg.typ, ['Grass', 'Fairy']); assert.deepEqual(CL.regionMods(r, c('Colorless')).reg.typ, []);
+{ // Resistenzen: jeder Typ genau zweimal, Schwäche geht vor, Schaden stimmt, eigene Pokémon haben keine
+  const z = {}; for (const L of Object.values(CL.REGION_RES)) { assert.equal(new Set(L).size, 2); for (const t of L) z[t] = (z[t] || 0) + 1; } assert.equal(Object.keys(z).length, 10); assert(Object.values(z).every(n => n === 2));
+  const r = johto(), c = (type, weak = []) => ({ id: type, name: type, en: type, type, hp: 200, dmg: 60, atk: 'A', atkEn: 'A', retreat: 1, weak, resist: [], level: 20 }); assert.deepEqual(CL.regionMods(lauf(), c('Fire')), {}); assert.deepEqual(CL.regionMods(r, c('Fire', ['Metal'])).reg.typ, ['Fairy']); assert.deepEqual(CL.regionMods(r, c('Colorless')).reg.typ, []);
   const hit = (mods, k) => { const s = new B.Sim([{ ...c('Water'), team: 'p', id: 'p' }, { ...c('Fire'), hp: 9000, ...mods, team: 'e', id: 'e' }], () => 0.5, { teams: true }), [a, b] = ['p', 'e'].map(i => s.slots.find(f => f && f.id === i)); return s.hitUnit(a, b, 1000, { k, tier: 1, n: 'x' }, {}), s.events.filter(e => e.e === 'hit').pop().d; };
-  for (const [k, f] of [['grass', 0.9], ['metal', 0.9], ['fairy', 0.9], ['normal', 0.95], ['water', 1], ['fire', 1]]) assert(Math.abs(hit(CL.regionMods(r, c('Fire')), k) / hit({}, k) - f) < 0.002, k);
+  for (const [k, f] of [['grass', 1], ['metal', 0.9], ['fairy', 0.9], ['normal', 0.95], ['water', 1], ['fire', 1]]) assert(Math.abs(hit(CL.regionMods(r, c('Fire')), k) / hit({}, k) - f) < 0.002, k);
 }
 { // Geist aus der Zeit in Kanto: Level im selben Verhältnis niedriger wie bei den Gegnern; aus Johto: unverändert
   const K = { q: { id: 'q', name: 'Q', en: 'Q', type: 'Fire', hp: 100, dmg: 50, atk: 'A', atkEn: 'A', retreat: 1, weak: [], resist: [] } }, e = x => ({ id: 'g', name: 'G', stufe: 250, team: [{ id: 'q', lv: 100, hp: 500, dmg: 100, mv: [] }], bank: [], stark: [], tote: [], ...x }), r = johto(), lv = (e, r) => CL.geistTeam(e, K, r)[0].level;

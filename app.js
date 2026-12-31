@@ -1891,7 +1891,7 @@ const clRegion = r => CL.REGIONEN[CL.regionVon(r)];
 const clPz = v => Math.round(v * 100) + '\u00a0%';
 function clResiTafel(r) { // welcher Gegnertyp gegen welche Attacken wie viel Schaden weniger erleidet
   const q = CL.regionMods(r, { type: 'Fire' }).reg, ty = t => '<span>' + ClArt.energy(t, 'wkI') + esc(TYPE_DE[t] || t) + '</span>'; if (!q) return '<p class="muted">In Kanto haben die Gegner keine zusätzlichen Resistenzen.</p>';
-  return '<p class="muted">Jeder Gegner erleidet durch Attacken von drei Typen ' + clPz(q.cut) + ' weniger Schaden, durch Farblos-Attacken immer ' + clPz(q.farblos) + '.</p><table class="regT"><thead><tr><th>Gegner</th><th>Schwächer wirken</th><th></th></tr></thead><tbody>' +
+  return '<p class="muted">Jeder Gegner erleidet durch Attacken von zwei Typen ' + clPz(q.cut) + ' weniger Schaden, durch Farblos-Attacken immer ' + clPz(q.farblos) + '.</p><table class="regT"><thead><tr><th>Gegner</th><th>Schwächer wirken</th><th></th></tr></thead><tbody>' +
     Object.entries(CL.REGION_RES).map(([t, L]) => '<tr><th>' + ty(t) + '</th><td>' + L.map(ty).join('') + '</td><td>−' + clPz(q.cut) + '</td></tr>').join('') + '<tr><th>Alle</th><td>' + ty('Colorless') + '</td><td>−' + clPz(q.farblos) + '</td></tr></tbody></table><p class="muted">Steht ein Typ als Schwäche auf der Karte, gilt die Schwäche.</p>';
 }
 // Bewusst kurz (Jan, 31.12.2026): nur dass es Neues gibt, nicht was. Resistenzen antippen zeigt die Tabelle

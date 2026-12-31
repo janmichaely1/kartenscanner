@@ -494,10 +494,10 @@
   const REGION_LV = 1.1, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
   function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeRoh(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeRoh(s) - foeRoh(ab)) * REGION_LV ** (n - 1)); }
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
-  // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von drei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau dreimal da.
+  // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da.
   // Farblos-Attacken machen bei allen Gegnern 5 % weniger, Farblos-Gegner haben nur das. Ist der Typ auf der Karte eine Schwäche, gilt die Schwäche
-  const REGION_RES = { Fire: ['Grass', 'Metal', 'Fairy'], Water: ['Fire', 'Water', 'Metal'], Grass: ['Water', 'Lightning', 'Fighting'], Lightning: ['Lightning', 'Metal', 'Dragon'], Psychic: ['Psychic', 'Fighting', 'Grass'], Fighting: ['Fire', 'Lightning', 'Darkness'],
-    Darkness: ['Darkness', 'Psychic', 'Fairy'], Metal: ['Psychic', 'Fairy', 'Dragon'], Dragon: ['Fire', 'Water', 'Grass'], Fairy: ['Fighting', 'Darkness', 'Dragon'] }, REGION_CUT = 0.1, FARBLOS_CUT = 0.05;
+  const REGION_RES = { Fire: ['Metal', 'Fairy'], Water: ['Fire', 'Water'], Grass: ['Water', 'Lightning'], Lightning: ['Lightning', 'Metal'], Psychic: ['Psychic', 'Fighting'],
+    Fighting: ['Darkness', 'Grass'], Darkness: ['Darkness', 'Psychic'], Metal: ['Fairy', 'Dragon'], Dragon: ['Fire', 'Grass'], Fairy: ['Fighting', 'Dragon'] }, REGION_CUT = 0.1, FARBLOS_CUT = 0.05;
   function regionMods(run, c) { // Felder für Battle.makeFighter bei Gegnern
     const n = regionVon(run); if (n < 2) return {};
     const typ = (REGION_RES[c && c.type] || []).filter(t => !((c && c.weak) || []).includes(t)), reg = { typ, cut: REGION_CUT * (n - 1), farblos: FARBLOS_CUT, k: { normal: 1 - FARBLOS_CUT } };
