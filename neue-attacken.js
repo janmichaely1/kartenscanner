@@ -115,7 +115,7 @@
       case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
-      case 'walzer': { const F = folge(d); o.push('Rollt sich zur Kugel ein und rollt durch das Ziel, kehrt um und rollt wieder los, bis zu ' + d.cnt3 + '-mal', 'Jeder Treffer ist stärker und schneller als der letzte: ' + F.slice(0, -1).map(pct).join(', ') + ' und ' + pct(F[F.length - 1]) + ' Schaden, zusammen ' + pct(F.reduce((n, x) => n + x, 0)), 'Rollt es am Ziel vorbei, ist Schluss', 'Wird das Ziel besiegt, rollt es zum nächsten Gegner weiter', 'Unterwegs kann dich nichts wegstoßen'); break; }
+      case 'walzer': { const F = folge(d); o.push('Wird zur Steinkugel und rollt durch das Ziel, kehrt um und rollt wieder los, bis zu ' + d.cnt3 + '-mal', 'Jeder Treffer ist stärker und schneller als der letzte: ' + F.slice(0, -1).map(pct).join(', ') + ' und ' + pct(F[F.length - 1]) + ' Schaden, zusammen ' + pct(F.reduce((n, x) => n + x, 0)), 'Rollt es am Ziel vorbei, ist Schluss', 'Wird das Ziel besiegt, rollt es zum nächsten Gegner weiter', 'Unterwegs kann dich nichts wegstoßen'); break; }
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
       case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden' + (d.art && !d.fuer ? ' (bei Moruda ' + pct(d.art.dhelmise.mult) + ')' : ''), 'Hält ' + s(d.kette) + ' fest'); break;
@@ -206,10 +206,10 @@
         this.events.push({ e: 'neuStrich', vis: 'nDuese', k: 'water', x: a.x, y: a.y, x2: x, y2: y, rush: d.leg, f: a, t });
       },
       walzer(o) { // je Strecke ein Treffer; das Ziel wird am Anfang der Strecke anvisiert, wer schnell genug ausweicht, beendet den Walzer
-        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = null; a.busyUntil = a.flyUntil = t; a.lungeT = 0; } a.rolle = null; return true; };
+        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = null; a.busyUntil = a.flyUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: 17 + o.zahl, o, t, small: true }); a.rolle = null; return true; };
         if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
         const g = o.g; if (g && !o.traf && g.alive && !g.sh && ell(g.x, g.y, a.x, a.y) <= d.touch) {
-          o.traf = true; const i = o.zahl++; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 });
+          o.traf = true; o.trafT = t; const i = o.zahl++; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 });
           hit(this, o, g, folge(d)[i], { fx: i ? 0.4 : 0.8 }); if (this.env) this.env.touch('fighting', g.x, g.y, 9, a, d); if (!a.alive || a.sh) return ende();
         }
         if (t < o.at) return; if (g && !o.traf) { this.events.push({ e: 'miss', a, b: g, k: 'fighting', x: a.x, y: a.y, t }); return ende(); }
