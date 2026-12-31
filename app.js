@@ -1894,9 +1894,9 @@ function clResiTafel(r) { // welcher Gegnertyp gegen welche Attacken wie viel Sc
   return '<p class="muted">Jeder Gegner erleidet durch Attacken von drei Typen ' + clPz(q.cut) + ' weniger Schaden, durch Farblos-Attacken immer ' + clPz(q.farblos) + '.</p><table class="regT"><thead><tr><th>Gegner</th><th>Schwächer wirken</th><th></th></tr></thead><tbody>' +
     Object.entries(CL.REGION_RES).map(([t, L]) => '<tr><th>' + ty(t) + '</th><td>' + L.map(ty).join('') + '</td><td>−' + clPz(q.cut) + '</td></tr>').join('') + '<tr><th>Alle</th><td>' + ty('Colorless') + '</td><td>−' + clPz(q.farblos) + '</td></tr></tbody></table><p class="muted">Steht ein Typ als Schwäche auf der Karte, gilt die Schwäche.</p>';
 }
-const clRegionNeu = r => { const n = CL.regionVon(r), A = (CL.REGION_ARENEN[n] || []).map(k => esc(Battle.ARENAS[k].n)).join(', '); // was hier anders ist als in der Region davor
-  return '<ul class="mvInfo"><li>Gegner-Level steigen ' + '10\u00a0% schneller als in ' + CL.REGIONEN[n - 1] + '.</li><li>Gegner haben Resistenzen.</li><li>Andere Events als vorher: Granforgita und Zobiris, die Alph-Ruinen und Bäume auf dem Weg kommen dazu. Entwicklungssteine und legendäre Begegnungen gibt es nicht mehr.</li><li>Raikou, Entei und Suicune stürmen manchmal in deine Kämpfe.</li><li>Neue Arenen: ' + A + '.</li><li>Neue Items: ' + [...CL.JOHTO_ITEMS].map(k => esc(CL.ITEMS[k].n)).join(', ') + '.</li></ul>'; };
-const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? clRegionNeu(r) + '<h4>Resistenzen</h4>' + clResiTafel(r) : '<p class="muted">' + (r.mode === 'nuzlocke' ? 'Besiegst du den Champion, reist dein Team weiter nach Johto.' : 'Besiegst du den Champion, hast du gewonnen.') + '</p>');
+// Bewusst kurz (Jan, 31.12.2026): nur dass es Neues gibt, nicht was. Resistenzen antippen zeigt die Tabelle
+const clRegionNeu = (r, tafel) => '<ul class="mvInfo">' + (tafel ? '<li>Gegner-Level steigen 10\u00a0% schneller als in ' + CL.REGIONEN[CL.regionVon(r) - 1] + '.</li>' : '') + '<li>Gegner haben ' + (tafel ? 'Resistenzen' : '<dfn class="eff" role="button" tabindex="0" data-resi="1">Resistenzen</dfn>') + '.</li><li>Es gibt neue Events, neue Arenen und neue Items.</li></ul>';
+const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? clRegionNeu(r, true) + '<h4>Resistenzen</h4>' + clResiTafel(r) : '<p class="muted">' + (r.mode === 'nuzlocke' ? 'Besiegst du den Champion, reist dein Team weiter nach Johto.' : 'Besiegst du den Champion, hast du gewonnen.') + '</p>');
 const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style="background:' + Battle.COL[k] + '"></i>').join('');
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
@@ -2897,7 +2897,7 @@ const clFilmLade = n => clFilme[n] = clFilme[n] || fetch(CL_FILM[n]).then(a => {
 function clAnkunft(s, r, P) {
   const q = r.ankunft, name = CL.REGIONEN[q.n];
   clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Nach dem Champion hat sich dein Team lange erholt. Alle Level sind halbiert, auch die der Gegner.</p><div class="regL">' +
-    q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r) + '<p class="muted" style="text-align:center">Tippe oben auf <b>' + name + '</b>, um alle Resistenzen zu sehen.</p>', false, '<button class="pri" id="clAnkunft">Weiter</button>');
+    q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r), false, '<button class="pri" id="clAnkunft">Weiter</button>');
   if (!q.film && !$('clPop').hidden) { q.film = true; clFilm(q.n, s, r); }
 }
 async function clFilm(n, s, r) {
@@ -4055,6 +4055,7 @@ $('clSheet').onclick = e => {
 };
 // Anzeigen: Porträt antippen = Karteninfos (oder Ziel beim Pokéball-Tausch), Leiste, Lineal, Schaden, Trainer
 $('clx').addEventListener('click', e => {
+  if (e.target.closest('dfn[data-resi]')) return clSheetToggle('resi');
   if (e.composedPath().some(n => n.id === 'clPop' || n.id === 'clSheet')) return; // Pfad vom Klick-Zeitpunkt: Inhalt kann schon neu gezeichnet sein
   const s = cur, r = s?.cardlocke, pj = e.target.closest('[data-pj]'), bar = e.target.closest('[data-bar]');
   if (pj) {

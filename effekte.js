@@ -35,7 +35,7 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.Effekte = api;
   // ---------- Mini-Fenster ----------
-  let P = null, von = null; const SEL = '.eff,[data-effn]'; // data-effn, -effd, -effc: eigener Name, Text und Farbe (Lohn der Aufträge)
+  let P = null, von = null; const SEL = '.eff:not([data-resi]),[data-effn]'; // data-effn, -effd, -effc: eigener Name, Text und Farbe (Lohn der Aufträge)
   const zu = fokus => { if (!P) return; P.remove(); P = null; if (fokus && von && von.isConnected) von.focus({ preventScroll: true }); von = null; };
   function zeig(b) {
     const D = b.dataset, e = D.effn ? { n: D.effn, d: D.effd, c: D.effc } : E[D.eff]; if (!e) return; if (von === b) return zu(); zu();
@@ -51,6 +51,7 @@
   }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && P) { e.stopPropagation(); return zu(true); }
+    const rz = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('dfn[data-resi]'); if (rz) { e.preventDefault(); return rz.click(); } // öffnet die Tafel der Resistenzen (app.js)
     const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.(SEL); if (b) { e.stopPropagation(); e.preventDefault(); zeig(b); }
   }, true);
   addEventListener('scroll', () => zu(), { capture: true, passive: true }); addEventListener('resize', () => zu());
