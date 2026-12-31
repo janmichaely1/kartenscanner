@@ -17,6 +17,12 @@
   const STROM = { y0: 168, y1: 248, br: [{ x0: 16, x1: 72 }, { x0: 144, x1: 200 }] };
   const imStrom = (x, y) => y > STROM.y0 && y < STROM.y1 && !STROM.br.some(b => x >= b.x0 && x <= b.x1);
 
+  // Windkraftwerk (Sinnoh): kleiner Fluss am linken Rand, darüber die Holzbrücke. flussX = Mitte des Flusses auf Höhe y. WEGE = Mittellinien der Feldwege, weg = Abstand dazu
+  const FLUSS = { b: 12, br: { x0: 11, x1: 61, y0: 199, y1: 225 } }, flussX = y => 34 - 0.0022 * (y - 212) ** 2 + 4 * Math.sin((y - 212) / 31);
+  const WEGE = [[[-60, 208], [12, 212], [62, 212], [84, 211], [104, 212]], [[104, 212], [109, 190], [106, 160], [95, 128], [84, 100], [80, 86]], [[104, 212], [109, 236], [105, 266], [94, 304], [88, 340], [90, 400]]];
+  const weg = (x, y) => { let e = 0; for (const L of WEGE) { let m = 1e9; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], u = L[i][0] - a, v = L[i][1] - b, q = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(x - a - u * q, y - b - v * q)); } e += Math.exp(-m / 5); } return e > 0 ? -5 * Math.log(e) : 1e9; }; // Kreuzung weich ausgerundet
+  const imFluss = (x, y) => { const B = FLUSS.br; return Math.abs(x - flussX(y)) < FLUSS.b && !(x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1); };
+
   // ---- Arenen ----
   // feet: wo die Füße stehen dürfen (e = Ellipse [cx, cy, rx, ry], p = Vieleck); edge: Absturzkante (nur bei fall); view: Bildausschnitt (3:4)
   // haz: Flächen (Lava, Wasser, Sumpf …) mit Zuständen · grass: hohes Gras · obst: Hindernisse · geys: Geysire · crumb: brüchiger Boden / Falltüren
@@ -246,6 +252,14 @@
       grass: [{ x: 62, y: 214, rx: 19, ry: 10 }, { x: 154, y: 210, rx: 19, ry: 10 }],
       ev: ['leck', 'sunbeam'], wx: { p: 0.12, k: ['dark'] }, tags: 'große Luftkuppel am Meeresgrund, federnde Wand, Wassereinbrüche',
       feat: ['Eine große Luftkuppel steht fest über dem ganzen Platz. Darin haben alle Luft, das Meer bleibt draußen.', 'Die Kuppelwand federt: Wer dagegen gestoßen wird, prallt ab und fliegt zurück.', 'Wassereinbruch: An drei Stellen schießt Wasser durch die Kuppel. Wer getroffen wird, erleidet 5 % und wird weggespült, nicht Wasser-Pokémon. Verbrennungen erlöschen.', 'Danach bleiben 12 s lang Pfützen. Elektro setzt sie unter Strom, Eis friert sie ein.', 'In der Mitte schwebt der Blaue Edelstein. Wasser-Attacken dort lassen es 8 s lang in der Kuppel regnen.', 'Blasenquellen am Boden: Wer darin steht, bekommt einen Projektilschild.', 'Säulen kippen um und treffen alle darunter. In Korallen und Amphoren liegen Beeren, Seegras versteckt.', 'Das versiegelte Tor öffnen Wasser, Kampf, Metall oder Psycho.'] },
+    // ---- Sinnoh (Wunsch von Jan): Windrad, kleiner Fluss, kleine Holzbrücke am Rand, Weg. Vorbild: das Windkraftwerk bei Flori. Oben und unten gespiegelt um y = 212. Regeln: Klasse Windrad. Grafik: arena-windrad.js ----
+    windrad: { n: 'Windkraftwerk', em: '🌬️', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 212, 112, 108] },
+      grass: [{ x: 154, y: 212, rx: 27, ry: 14 }, { x: 68, y: 176, rx: 19, ry: 11 }, { x: 68, y: 248, rx: 19, ry: 11 }],
+      obst: [o(56, 134, 7, 'wkasten', 0, { fix: true }), o(56, 290, 7, 'wkasten', 0, { fix: true }), o(130, 162, 8, 'wstein', 170, { fix: true, v: 0 }), o(130, 262, 8, 'wstein', 170, { fix: true, v: 0 }), o(178, 172, 8, 'wstein', 150, { fix: true, v: 1 }), o(178, 252, 8, 'wstein', 150, { fix: true, v: 1 }),
+        o(206, 190, 7, 'wbusch', 60, { loot: 'heal', v: 0 }), o(206, 234, 7, 'wbusch', 60, { loot: 'heal', v: 0 }), o(152, 122, 7, 'wbusch', 60, { loot: 'mix', v: 1 }), o(152, 302, 7, 'wbusch', 60, { loot: 'mix', v: 1 }), o(182, 140, 7, 'wheu', 70), o(182, 284, 7, 'wheu', 70),
+        o(118, 114, 9, 'honigbaum', 110, { fix: false, secret: 'loot', only: ['grass', 'fire', 'fighting', 'normal'] })],
+      ev: ['windkraft', 'petals', 'wind'], wx: { p: 0.15, k: ['rain', 'sun', 'fog'] }, tags: 'großes Windrad mit Blitzen, kleiner Fluss, Holzbrücke',
+      feat: ['Volle Windkraft: Das Windrad dreht voll auf und schleudert vier Blitze auf den Boden. Wer getroffen wird, ist kurz gelähmt.', 'Stromkästen: Eine Elektro- oder Metall-Attacke daneben wirft das Windrad an. Dann treffen seine Blitze nur die Gegner.', 'Der Fluss bremst, treibt alle langsam flussabwärts und löscht Verbrennungen. Wasser-Pokémon bremst er nicht. Über die Holzbrücke kommt man trocken hinüber.', 'Elektro setzt den Fluss unter Strom, Eis friert ihn 9 Sekunden lang zu.', 'Auf den Feldwegen laufen alle 15 % schneller.', 'Blumenwiesen verstecken wie hohes Gras und brennen. Beim Blütensturm gehen Geschosse öfter daneben.', 'In den Büschen stecken Beeren. Im Honigbaum liegt ein Schatz (Pflanze, Feuer, Kampf oder Farblos öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -336,7 +350,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum', 'wbusch', 'wheu', 'honigbaum']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -346,7 +360,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', windkraft: 'VOLLE WINDKRAFT!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -1181,8 +1195,39 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff };
+  // ---- Windkraftwerk (Sinnoh). Alle Werte von Claude gesetzt. kraft = Windrad dreht voll auf, a = wer es angeworfen hat ----
+  const WK_T = 6, WK_CD = 14, WK_R = 15, WK_DPS = 0.06, FL_ZUG = 9, FL_EIS = 9, FL_STROM = 2, WEG_B = 11, WEG_V = 1.15;
+  class Windrad {
+    constructor(E) { this.E = E; this.S = E.sim; this.kraft = null; this.ruhe = 0; this.eis = 0; this.ch = 0; this.chA = null; this.zap = 0; }
+    nass(f, t) { return !(f.flyUntil > t || f.floatUntil > t || f.liftUntil > t || f.hop || (f.dash && f.dash.until > t)) && imFluss(f.x, f.y); }
+    touch(k, x, y, r, a) {
+      const E = this.E, t = this.S.t;
+      if (a && (k === 'electric' || k === 'metal') && this.ruhe <= t) { const o = this.S.rocks.find(o => o.kind === 'wkasten' && ell(o.x, o.y, x, y) <= r + o.r + 12); if (o) { o.actT = t; E.ev('kasten', { x: o.x, y: o.y }); E.ev('event', { k: 'windkraft', n: EV_NAME.windkraft }); this.start(a); } }
+      if (Math.abs(x - flussX(y)) > r + FLUSS.b) return;
+      if (k === 'ice') { if (!(this.eis > t)) { this.eis0 = t; E.ev('freeze', { x: flussX(y), y }); } this.eis = t + FL_EIS; this.ch = 0; }
+      else if (this.eis > t) { if (k === 'fire') { this.eis = t; E.ev('melt', { x: flussX(y), y }); } }
+      else if (k === 'electric' && !(this.ch > t)) { this.ch = t + FL_STROM; this.chA = a; this.zap = t; E.ev('charge', { x: flussX(y), y }); }
+    }
+    broken() { }
+    start(a) {
+      const E = this.E, S = this.S, t = S.t; this.kraft = { t0: t, until: t + WK_T, a: a || null }; this.ruhe = t + WK_CD;
+      for (let i = 0; i < (a ? 3 : 4); i++) E.later(t + 1.3 + i * 0.9, () => {
+        let p; if (a) { const L = S.foesOf(a).filter(f => f.alive && !f.sh); if (!L.length) return; const f = L[Math.floor(S.rnd() * L.length)]; p = [f.x, f.y]; } else { const L = S.alive().filter(f => !f.sh), f = L[Math.floor(S.rnd() * L.length)]; p = f && S.rnd() < 0.5 ? S.clampXY(f.x + (S.rnd() - 0.5) * 24, f.y + (S.rnd() - 0.5) * 18, 0.98) : S.randomSpot(10); }
+        const [x, y] = p; E.warn(x, y, WK_R, 1.1, 'wblitz', L => { for (const f of L) { if (a && !E.foe(a, f)) continue; E.hurt(f, WK_DPS, 'shock', a); if (f.alive) S.paralyze(f, 1.2); } if (imFluss(x, y)) this.touch('electric', x, y, 4, a); }); });
+      E.later(t + WK_T, () => { this.kraft = null; });
+    }
+    event(k) { if (k !== 'windkraft') return false; this.start(null); return true; }
+    step(t, dt, al) {
+      const E = this.E, zu = this.eis > t, st = this.ch > t && this.zap <= t; if (st) this.zap = t + 0.6; if (zu) return;
+      for (const f of al) { if (!f.alive || !this.nass(f, t)) continue; if (!(f.flT > t)) E.ev('splash', { x: f.x, y: f.y }); f.flT = t + 0.6; f.st.burn = null; const w = typ(f, 'water');
+        if (!w && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.25); if (!f.elite && f.item !== 'heavy') { const s = flussX(f.y + 1) - flussX(f.y), l = Math.hypot(s, 1); E.shift(f, s / l * FL_ZUG * dt, FL_ZUG * dt / l); }
+        if (st) { E.hurt(f, 0.03, 'shock', this.chA); if (f.alive) this.S.paralyze(f, 1.2); } }
+    }
+    speed(f) { return weg(f.x, f.y) < WEG_B ? WEG_V : 1; }
+    steer() { return null; }
+  }
+  const EIGEN = { rocket: Rocket, riff: Riff, windrad: Windrad };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, FLUSS, flussX, WEGE, weg, imFluss };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
