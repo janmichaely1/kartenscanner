@@ -289,7 +289,7 @@
       spots: [[[54, 126], [82, 118], [112, 102], [142, 126], [168, 138]], [[162, 282], [134, 288], [104, 304], [74, 280], [48, 270]]],
       obst: [o(48, 154, 8, 'qstein', 170, { fix: true, v: 0 }), o(168, 262, 8, 'qstein', 170, { fix: true, v: 0 }), o(170, 168, 8, 'qstein', 170, { fix: true, v: 1 }), o(46, 248, 8, 'qstein', 170, { fix: true, v: 1 }), o(14, 200, 7, 'qkristall', 50, { loot: 'heal' }), o(202, 216, 7, 'qkristall', 50, { loot: 'heal' }),
         o(128, 98, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(88, 318, 5, 'qkrug', 14, { loot: 'mix', low: true }), o(104, 88, 8, 'qtruhe', 110, { fix: false, secret: 'loot', only: ['water', 'fire', 'fighting', 'metal'] })],
-      ev: ['geysir', 'geysire', 'dampf'], wx: { p: 0.15, k: ['rain', 'sun'] }, tags: 'neun Becken wie eine Blüte, Geysir in der Mitte',
+      ev: ['geysir', 'geysire', 'dampf'], evGap: [15, 6], wx: { p: 0.15, k: ['rain', 'sun'] }, tags: 'neun Becken wie eine Blüte, Geysir in der Mitte',
       feat: ['Türkise und grüne Becken sind angenehm warm: Wer darin steht, heilt langsam.', 'Goldene Becken sind zu heiß und tun weh, außer Feuer- und Wasser-Pokémon. Eis kühlt ein Becken 9 Sekunden lang ab, Feuer heizt ein warmes Becken 9 Sekunden lang auf.', 'In der Mitte bricht der große Geysir aus und schleudert alle hoch in die Luft, danach fallen sie herunter. Eine Wasser-Attacke dort löst ihn früher aus, dann trifft er nur die Gegner.', 'Elektro setzt das Becken unter Strom und trifft alle Gegner darin.', 'Kleine Geysire schießen überall hoch und werfen Pokémon ein Stück in die Luft. Dichter Dampf lässt Geschosse öfter danebengehen.', 'Wer über den Rand gestoßen wird, landet in den unteren Becken und ist 2 Sekunden langsamer.', 'In Kristallen und Krügen liegen Beeren. In der versinterten Truhe liegt ein Schatz (Wasser, Feuer, Kampf oder Metall öffnet sie).'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
@@ -1310,7 +1310,7 @@
     steer() { return null; }
   }
   // Heiße Quellen: warme und heiße Becken, Geysir in der Mitte
-  const WARM_HP = 0.006, HEISS_HP = 0.012, BECKEN_T = 9, GEYSIR_CD = 13, GEYSIR_R = 40;
+  const WARM_HP = 0.006, HEISS_HP = 0.012, BECKEN_T = 9, GEYSIR_CD = 18, GEYSIR_R = 40;
   class Quellen {
     constructor(E) { this.E = E; this.S = E.sim; this.b = BECKEN.map(b => ({ art: b[3], st: null, until: 0, ch: 0 })); this.next = 0; this.ruhe = 0; this.gey = null; }
     heiss(i, t) { const b = this.b[i]; if (!b.art) return false; return b.until > t ? b.st === 'heiss' : b.art === 2; }
@@ -1325,7 +1325,7 @@
     geysir(a, warn) { const E = this.E, S = this.S, t = S.t; this.ruhe = t + GEYSIR_CD; this.gey = { t0: t, at: t + warn, until: t + warn + 1.6 }; E.warn(108, 208, GEYSIR_R, warn, 'geysir', L => { for (const f of L) { if (a && !E.foe(a, f)) continue; E.hurt(f, 0.06, 'geyser', a); E.wirf(f, 108, 208, 34, 112, 1.25, a); } }); }
     event(k, spot) {
       const E = this.E, t = this.S.t; if (k === 'geysir') { this.geysir(null, 1.8); return true; }
-      if (k === 'geysire') { for (let i = 0; i < 6; i++) E.later(t + 0.3 + i * 0.45, () => { const [x, y] = beckenUfer(...spot()); E.warn(x, y, 14, 1.1, 'geysirchen', L => { for (const f of L) { E.hurt(f, 0.05, 'geyser'); E.wirf(f, x, y, 16, 58, 0.85, null); } if (i % 3 === 0) E.drop('heal', x, y); }); }); return true; }
+      if (k === 'geysire') { for (let i = 0; i < 5; i++) E.later(t + 0.3 + i * 0.6, () => { const [x, y] = beckenUfer(...spot()); E.warn(x, y, 14, 1.1, 'geysirchen', L => { for (const f of L) { E.hurt(f, 0.05, 'geyser'); E.wirf(f, x, y, 16, 58, 0.85, null); } if (i % 3 === 0) E.drop('heal', x, y); }); }); return true; }
       if (k === 'dampf') { E.petal = { t0: t, until: t + 8, dir: 1 }; return true; } return false;
     }
     step(t, dt, al) { if (t < this.next) return; this.next = t + 1; for (const f of al) { if (!f.alive || luftig(f, t)) continue; const [d, i] = becken(f.x, f.y); if (!i || d > -2) continue; if (this.heiss(i, t)) { if (typ(f, 'fire') || typ(f, 'water')) continue; const b = this.b[i], a = b.until > t && b.st === 'heiss' ? b.a : null; if (a && !this.E.foe(a, f)) continue; this.E.hurt(f, HEISS_HP, 'lava', a); if (!(f.hsT > t)) { f.hsT = t + 3; this.E.ev('heiss', { x: f.x, y: f.y }); } } else if (f.hp < f.maxHp) { f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.round(f.maxHp * WARM_HP))); if (!(f.wmT > t)) { f.wmT = t + 2.5; this.E.ev('warm', { x: f.x, y: f.y }); } } } }
