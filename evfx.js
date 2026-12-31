@@ -182,6 +182,10 @@ float px=1.6/I;if(d>.01)return vec4(mix(A,vec3(1),.3)*(.16*exp(-mn*5.)+.10*exp(-
 float me=0.,ro2=.0;vec3 al=iMat(p,n,me,ro2);vec3 L=normalize(vec3(-.5,.75,.6));float df=max(dot(n,L),0.),ao=clamp(iMap(p+n*.14)/.14,0.,1.)*.6+.4;float fr=pow(1.-max(dot(n,-rd),0.),4.);
 vec3 c=al*(1.-me)*(df*1.15+.30+.25*n.y)*ao+al*(1.-me)*A*.35*max(-n.y,0.)+al*me*(.16+.34*df)*ao;c+=iEnv(reflect(rd,n))*mix(vec3(.05+.75*fr)*(1.-ro2),al*(1.+fr),me)*mix(ao,1.,.3);c+=mix(A,vec3(1),.3)*fr*.8;return vec4(c,1);}`;
   // Sprühflasche: bauchiger Körper mit Etikett, Hals, Kopf mit Düse und Abzug
+  // Ball mit weißer Unterhälfte, Fuge und Knopf; FARBE = Oberhälfte
+  const KUGEL = `vec3 iR(vec3 p){p.xy=rot(.10+.05*sin(T*.9))*p.xy;p.yz=rot(.20+.08*sin(T*.57+1.))*p.yz;p.xz=rot(.50*sin(T*.7))*p.xz;return p;}
+float iMap(vec3 w){vec3 p=iR(w);float d=length(p)-.88;d=max(d,-max(abs(p.y)-.030,.84-length(p)));float b=max(length(p.xy)-.215,abs(p.z-.80)-.13);b=max(b,-max(abs(length(p.xy)-.150)-.014,.90-p.z));return min(d,b-.012)*.85;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=.05;ro=.05;float r=length(p.xy);if(p.z>.5&&r<.232){if(r>.165)return vec3(.05,.045,.06);return vec3(.96,.97,1.)+B*.12*sin(T*2.2);}if(abs(p.y)<.045)return vec3(.05,.045,.06);if(p.y<0.)return vec3(.95,.93,.89);FARBE}`;
   const SPRAY = `vec3 iR(vec3 p){p.xy=rot(.10+.05*sin(T*.9))*p.xy;p.yz=rot(.14)*p.yz;p.xz=rot(-.35+.40*sin(T*.7))*p.xz;return p;}
 float iBx(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
 float iMap(vec3 w){vec3 p=iR(w)+vec3(.04,.02,0);vec2 z=vec2(BODY);vec3 e=p-vec3(0,-.92+z.y,0);float r=z.x*(1.-.28*smoothstep(.0,z.y,e.y));vec2 d=vec2(length(e.xz*vec2(1.,1.25))-r+.12,abs(e.y)-z.y+.12);float b=length(max(d,0.))+min(max(d.x,d.y),0.)-.12;float tp=-.92+2.*z.y;float k=max(length(p.xz)-.17,abs(p.y-tp-.06)-.10);vec3 h=p-vec3(-.06,tp+.27,0);float c=iBx(h,vec3(.31,.13,.17),.07);c=min(c,iBx(h-vec3(-.36,.03,0),vec3(.10,.06,.07),.03));vec3 g=h-vec3(-.20,-.22,0);g.xy=rot(-.35)*g.xy;c=min(c,iBx(g,vec3(.04,.14,.07),.03));return min(min(b,k),c)*.8;}
@@ -254,6 +258,9 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)*1.06;p.y+=.02;fl
 float iSt(vec2 p,float r,float rf){const vec2 k1=vec2(.809016994375,-.587785252292),k2=vec2(-.809016994375,-.587785252292);p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
 float iMap(vec3 w){vec3 p=iR(w);float s=iSt(p.xy,.93,.52);float d=max((s+abs(p.z)*1.15)*.62,abs(p.z)-.40)-.012;float g=(length(p*vec3(1,1,.60))-.262);return min(d,g)*.9;}
 vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);if(length(p*vec3(1,1,.60))<.275){me=.35;ro=0.;return mix(A,B,.25)*1.1;}float s=iSt(p.xy,.93,.52);me=.80;ro=.1;return mix(vec3(1.,.70,.20),vec3(1.,.92,.62),smoothstep(-.06,0.,s));}`+'MARCH',
+    // Levelball: schwarze Oberhälfte mit gelbem Winkel und roter Spitze · Pokéball (Jan, 31.12.2026): derselbe Ball mit roter Oberhälfte
+    lball: KUGEL.replace('FARBE', 'float a=abs(atan(p.x,abs(p.z)+.0001)),h=asin(clamp(p.y/.88,-1.,1.))+a*.80;if(h>1.32)return vec3(.93,.20,.13);if(h>.86)return mix(A,vec3(1.,.74,.10),.6);return vec3(.10,.09,.12);') + 'MARCH',
+    ball: KUGEL.replace('FARBE', 'return mix(vec3(.80,.07,.07),vec3(.96,.16,.13),smoothstep(0.,.8,p.y));') + 'MARCH',
     // Wegekreuz: Wegweiser aus Holz
     cross: `vec3 iR(vec3 p){p.xz=rot(.38*sin(T*.6)-.12)*p.xz;p.yz=rot(-.06)*p.yz;return p;}
 float iAr(vec3 p,float L){float d=max(abs(p.y)-.165,max(p.x+abs(p.y)*.9-L,-p.x-.50));return (length(max(vec2(d+.03,abs(p.z)-.045),0.))+min(max(d+.03,abs(p.z)-.045),0.)-.025);}
@@ -263,7 +270,7 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.75;if(
     pika: `float iB(vec2 q,float sd){float a=atan(q.y,q.x)/6.2832+.5,t=floor(T*9.+sd*3.),r=length(q);float n=(vn(vec2(a*9.+t*3.,sd*7.))-.5)*.30+(vn(vec2(a*31.+t*5.,sd*5.))-.5)*.13;n*=smoothstep(0.,.06,a)*smoothstep(1.,.94,a);float on=smoothstep(.45,.75,vn(vec2(a*4.+t*1.7,sd*11.)));return (.0085/(abs(r-.80-n)+.006))*on;}
 vec4 item(vec2 q){float r=.66,l=length(q),px=1.5/I;float arc=iB(q,1.)+iB(q*rot(2.1),2.)+iB(q*rot(4.),3.)*.8;vec3 gl=vec3(1.,.72,.12)*(.10/(max(l-r,0.)+.13))*smoothstep(1.3,.7,l)*.75+(vec3(1.,.95,.6)*arc*.8+vec3(1.,.8,.2)*arc*.4)*smoothstep(1.25,1.,l);if(l>r+px)return vec4(gl,0.);vec2 m=q/r;float z=sqrt(max(0.,1.-dot(m,m)));vec3 n=vec3(m,z);vec2 k=m/(.45+z)+vec2(T*.12,0);float f=fbm(k*2.+fbm(k*2.6-T*.5)*1.6);float ve=smoothstep(.10,0.,abs(f-.5));vec3 c=mix(vec3(.98,.42,.02),vec3(1.,.86,.18),smoothstep(-.8,.9,m.y+.7*(f-.5)));c+=vec3(1.,.95,.7)*ve*.55*z;c+=vec3(1.,.9,.5)*pow(z,3.)*.35;float fr=pow(1.-z,2.4);c+=iEnv(reflect(vec3(0,0,-1),n))*(.14+.5*fr);c+=vec3(1.,.85,.3)*fr*.8;c+=vec3(1.,.95,.7)*arc*.35;return vec4(c,smoothstep(px,-px,l-r));}`
   };
-  ITEM.ball = ITEM.rball = ITEM.energy; // Pokéball, Superball: dieselbe Glaskugel mit eigenem Symbol
+  ITEM.rball = ITEM.energy; // Superball: dieselbe Glaskugel mit eigenem Symbol
   for (const k in ITEM) ITEM[k] = ITEM[k].replace('MARCH', MARCH);
   const MAIN2 = `
 void main(){vec2 g=gl_FragCoord.xy;float sd=0.,e=1e3;

@@ -42,7 +42,7 @@
       E7: ['+10 % Volltrefferchance gegen Gelähmte'], E8: ['Jedes K.o. löst einen Kettenblitz aus'], E9: ['Kettenblitz kann zu getroffenen Gegnern zurückspringen', 'Kettenblitz'],
       Ea: ['Donnerwelle springt auf 2 weitere Gegner über und lähmt sie', 'Donnerwelle'], Eb: ['Lähmfeld: +50 % Schaden gegen Gelähmte', 'Lähmfeld'], Ec: ['Gewittersturm: 5 Blitze mehr', 'Gewittersturm'], Ed: ['Spannungsfalle: Der Strom springt auf alle Gegner in der Nähe über', 'Spannungsfalle'] }),
     ...L('Psychic', {
-      Y1: ['Verwirrt zu 40 statt 33 %'], Y2: ['Schweben dauert 25 % länger'], Y3: ['Zustände haben zu 25 % keinen Effekt'], Y4: ['+10 % Schaden gegen Verwirrte oder Schwebende'], Y5: ['Verwirrte treffen sich zu 65 statt 50 % selbst'], Y6: ['Nach einem K.o. mit einer Psycho-Attacke ist sie sofort wieder bereit'],
+      Y1: ['Verwirrt zu 40 statt 33 %'], Y2: ['Schweben dauert 25 % länger'], Y3: ['Zustände haben zu 25 % keinen Effekt'], Y4: ['+10 % Schaden gegen Verwirrte oder Schwebende'], Y5: ['Verwirrte treffen sich zu 65 statt 50 % selbst'], Y6: ['Nach einem K.o. mit einer Psycho-Attacke: −50 % Abklingzeit auf diese Attacke'],
       Y7: ['Gedankenkontrolle: Verwirrte treffen statt sich selbst eins ihrer eigenen Pokémon'], Y8: ['Unter 20 % KP: springt einmal weg und bekommt einen Projektilschild'], Y9: ['Nachhall: Psycho-Attacken treffen zu 30 % nach 5 s noch einmal mit 50 % Schaden'],
       Ya: ['Psystrahl teilt sich in 3 Strahlen, die äußeren machen halben Schaden', 'Psystrahl'], Yb: ['Gedankenwelle verwirrt sicher und ist 25 % größer', 'Gedankenwelle'], Yc: ['Schwebebann: Der Absturz trifft auch Gegner in der Nähe', 'Schwebebann'], Yd: ['Barriere wirft den geblockten Angriff zurück', 'Barriere'],
       Ye: ['Gedankenband: Wer von einer Psycho-Attacke geheilt wird, bekommt einen Projektilschild (höchstens alle 8 s)', '', 2] }),
@@ -317,7 +317,10 @@
         if (this.sides) for (const f of this.alive()) if (f.team === b.team && f !== b && f.sk) { if (f.sk.D9) (f.d9 = f.d9 || []).push(t + 3); if (f.sk.R9) f.r9 = (f.r9 || 0) + 1; }
         if (!a || a === b || !a.alive || !a.sk || !this.isFoe(a, b)) return; const s = a.sk;
         if (s.R3) this.skShove(a); if (s.R6) for (const f of near(this, a, a.x, a.y, 60)) if (!this.magOn(f)) { f.st.fear = { until: t + fxDur(f, 1), by: a }; this.events.push({ e: 'fear', f, t }); }
-        if (s.Y6 && D && (D.k || a.k) === 'psychic' && (kind === 'hit' || kind === 'crit')) { const m = a.moves.find(m => m.def.n === D.n); if (m && m.next !== Infinity && a.next !== Infinity) { if (a.moves.length > 1) { m.next = Math.min(m.next, t + 0.1); if (a.cur === m) a.next = m.next; } else a.next = Math.min(a.next, t + 0.1); } }
+        if (s.Y6 && D && (D.k || a.k) === 'psychic' && (kind === 'hit' || kind === 'crit')) { const m = a.moves.find(m => m.def.n === D.n); if (m && m.next !== Infinity && a.next !== Infinity) { // halbe Abklingzeit weg, je Einsatz nur einmal (auch bei mehreren K.o.)
+          const eins = a.moves.length < 2, akt = eins || a.cur === m, c = akt ? a : m, Y = a.y6 = a.y6 || {};
+          if (c.next > t && !(Y[D.n] > t)) { Y[D.n] = c.next = Math.min(c.next, Math.max(t + 0.1, c.next - c.cd * this.skCd(a) / 2)); if (akt && !eins) m.next = c.next; }
+        } }
         if (s.E8) { const g = this.foesOf(a).filter(f => dist(f, b) <= 110).sort((x, y) => dist(x, b) - dist(y, b))[0]; if (g) this.zipTo({ a, k: 'electric', def: s.E9 ? { ...CHAIN, zurueck: true } : CHAIN, done: [a], x: b.x, y: b.y, m: CHAIN.mult, n: 0 }, g); }
       },
       // Heilung: Ziel (A3), Überschuss (P7, A9), Feenlicht (A4)
