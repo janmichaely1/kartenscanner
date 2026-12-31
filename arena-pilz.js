@@ -5,7 +5,7 @@
   const AR = root.Arenas, { ARENAS } = AR, H = root.ArenaHD, K = H.kit, { TAU, rng, up, h1, A, mix, cl, ease, lin, rad, oval, glow, mist, spr, put, al, flame, bolt } = K;
   const D = root.ArenaHD2, { field, hexes, ramp, cells, vignette, arena, lf, clump } = D, { line, ring } = K.DORF, { Bau: Bau0, brocken, streu, modell, neu } = K.BAU;
   const { WALD, karte, rausch, kurve, fest, ersetze, stufe, sk, wiegen, geheim } = K.BIOM;
-  const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'mycel', C = ARENAS[ID], [EX, EY, RX, RY] = C.feet.e, SM = 'rgba(6,10,40,';
+  const sin = Math.sin, cos = Math.cos, abs = Math.abs, fl = Math.floor, PI = Math.PI, hyp = Math.hypot, fr = v => v - Math.floor(v), ID = 'mycel', C = ARENAS[ID], [EX, EY, RX, RY] = C.feet.e, SF0 = '#050a10';
 
   // ======== 3D-Maler: Blick wie im Drachenhain, dazu Ellipsoide mit freier Lage ========
   class Bau extends Bau0 {
@@ -38,6 +38,8 @@
   const FARN = [['#101c12', '#22401f', '#42682c', '#78984a', '#c0cc80'], ['#0e1c22', '#1c3c40', '#2f6460', '#5e98a0', '#b4dce4'], ['#161c16', '#30402a', '#5a6438', '#9c8c62', '#e4b8a8'], ['#080e12', '#101c1c', '#1c2e28', '#304638', '#54684a']], RINDE = ['#120c0e', '#2c1f1f', '#50403a', '#7d695c', '#b09c88'], STEIN = ['#111315', '#292c2d', '#4a4b48', '#7a7768', '#b8b29c'], HALM = ['#3a4e26', '#5a6e34', '#7c8c44', '#a4ac5c'];
   const zone = (x, y) => y < 126 && x > 60 && x < 156 ? 'blau' : x < 108 ? 'rose' : 'lime', farbe = o => zone(o.x, o.y), FZ = { lime: 0, blau: 1, rose: 2 }; // Lichtinseln: hinten Blau, links Pink, rechts Grün
 
+  const DUNKEL = '#080d18'; // hier endet das Bild auf allen Seiten
+
   // ======== Modelle ========
   // Hut: glatter, flacher Schirm in einer Farbe, leuchtet von innen. Farben ab f: Hut, Hut, Leuchtsaum. st 1 = rissig
   const hut = (b, x, y, z, R, Hh, f, { seed = 1, lx = 0, lz = 0, st = 0, welle = 5, ring = 0 } = {}) => {
@@ -68,7 +70,7 @@
     return b.bild([{ P: BORKE[f], rau: 0.5, moos: fern ? 9 : 0.62, mo: MOOS }, { P: FARN[FZ[f] || 0] }, ...matt(HUT[f] || HUT.lime).slice(1)], seed); };
   const BORKE = { lime: ['#0f0f0c', '#26251c', '#48422e', '#786c48', '#b0a070'], blau: ['#0c0e14', '#1f242c', '#3a4348', '#647076', '#a0b0b4'], rose: ['#120c0e', '#2c1f1f', '#50403a', '#806458', '#b89888'], fern: ['#070a10', '#0e141c', '#18222a', '#28343a', '#40505a'] };
   // Stämme: x, y, Halbmesser, Neigung, Licht. Die beiden mittleren bilden ein Tor, dahinter leuchtet es blau
-  const BAEUME = [[6, 34, 9, 0, 'fern'], [62, 26, 8, 4, 'fern'], [156, 28, 8, -3, 'fern'], [212, 32, 9, 0, 'fern'], [68, 78, 13, 14, 'blau'], [148, 78, 13, -14, 'blau'], [18, 88, 14, -6, 'rose'], [200, 90, 15, 6, 'lime'], [-30, 170, 13, -4, 'rose'], [247, 176, 13, 4, 'lime']];
+  const BAEUME = [[6, 34, 9, 0, 'fern'], [62, 26, 8, 4, 'fern'], [156, 28, 8, -3, 'fern'], [212, 32, 9, 0, 'fern'], [68, 78, 13, 14, 'blau'], [148, 78, 13, -14, 'blau'], [18, 88, 14, -6, 'rose'], [200, 90, 15, 6, 'lime']];
   // Pilzgruppe
   const gruppe = (k, key, v) => { const b = new Bau(40, 36, 20, 26, k); for (const [x, z, h, R, s, lx] of v ? [[0, 0, 13, 6.6, 3, 0.05], [-8, 3, 7, 4.4, 4, -0.3]] : [[-1, 0, 14, 7, 1, 0], [-9, 3, 8, 4.6, 2, -0.3], [7.6, 4, 7, 4.2, 5, 0.3], [1.6, 7, 3.6, 2.6, 6, 0.1]]) klein3(b, x, z, h, R, 2, s, lx); return b.bild([...SK(key), ...matt(HUT[key])], 7); };
   // Farn: Wedel im Kreis, Spitzen heller
@@ -106,22 +108,23 @@
   const fels = (k, i) => { const b = new Bau(34, 30, 17, 20, k); b.klotz(0, 4, 0, brocken(i * 7 + 5, 8.4), 11, 0); b.klotz(7, 2, 4, brocken(i * 7 + 9, 4.6), 6, 0); b.klotz(-7, 1.4, 4.4, brocken(i * 5 + 3, 3.2), 4.2, 0); return b.bild([{ P: STEIN, rau: 0.5, moos: 0.78, mo: MOOS }], i + 3); };
 
   // ======== große Leuchtpilze am Rand: x, y, Farbe, Halbmesser, Höhe ========
-  const RIESEN = [[99, 58, 'blau', 13, 36], [120, 72, 'blau', 9, 22], [-6, 128, 'rose', 12, 22], [226, 132, 'lime', 15, 28], [-8, 322, 'rose', 24, 32], [228, 324, 'lime', 22, 30]];
-  // Lichtinseln: x, y, Halbmesser, Farbe, Stärke
-  const INSEL = [[108, 74, 84, 'blau', 0.5], [20, 150, 74, 'rose', 0.34], [198, 152, 78, 'lime', 0.34], [36, 268, 84, 'rose', 0.36], [184, 268, 84, 'lime', 0.34]];
-  const schein = (c, x, y, r, k, a, ry = r) => { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= a; c.drawImage(K.glowCv(k, true), x - r, y - ry, r * 2, ry * 2); c.restore(); }; // weicher Schein ohne helle Mitte
-  const saum = (a, d) => [EX + cos(a) * (RX + d), EY + sin(a) * (RY + d * 0.9)], schatt = (w, h, a = 0.42) => c => { oval(c, w * 0.4, h * 0.45, w * 1.1, h, SM + a + ')'); oval(c, 1, 0.6, w * 0.8, h * 0.8, SM + a * 0.7 + ')'); };
-  const hutSch = (R, h, a = 0.34) => c => { c.fillStyle = SM + a + ')'; c.beginPath(); c.moveTo(-R * 0.22, -1); c.lineTo(-R * 0.1, R * 0.16); c.lineTo(h * 0.4, h * 0.3); c.lineTo(h * 0.4, h * 0.02); c.closePath(); const x = h * 0.42, y = h * 0.2; c.moveTo(x + R * 0.92, y); c.ellipse(x, y, R * 0.92, R * 0.62, 0, 0, TAU, true); c.fill('nonzero'); };
+  const RIESEN = [[99, 58, 'blau', 13, 36], [120, 72, 'blau', 9, 22], [0, 130, 'rose', 11, 22], [217, 134, 'lime', 12, 24], [4, 308, 'rose', 17, 30], [214, 312, 'lime', 16, 28]];
+  // Farblicht des ganzen Waldes als ein weiches Feld. Quellen: x, y, Weite, Farbe, Stärke. Wo sich zwei Farben treffen, nehmen sie sich zurück und gehen durch neutrales Licht ineinander über
+  const QUELL = [[108, 62, 40, 'blau', 1], [106, 112, 34, 'blau', 0.5], [-4, 128, 40, 'rose', 0.55], [16, 184, 44, 'rose', 0.5], [10, 296, 52, 'rose', 0.6], [52, 268, 44, 'rose', 0.42], [226, 126, 42, 'lime', 0.6], [200, 182, 46, 'lime', 0.5], [206, 296, 52, 'lime', 0.55], [180, 266, 44, 'lime', 0.42]], FL = { rose: [214, 58, 138], lime: [112, 176, 58], blau: [52, 140, 206] };
+  const farblicht = (c, V, a) => { const W = 68, Hh = 90, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const q = cv.getContext('2d'), im = q.createImageData(W, Hh); for (let j = 0, n = 0; j < Hh; j++) for (let i = 0; i < W; i++, n += 4) { const x = V.x + (i + 0.5) / W * V.w, y = V.y + (j + 0.5) / Hh * V.h, e = { rose: 0, lime: 0, blau: 0 }; for (const [u, v, w, f, k] of QUELL) e[f] += k * Math.exp(-((x - u) ** 2 + ((y - v) * 1.1) ** 2) / (2 * w * w)); const all = e.rose + e.lime + e.blau + 1e-4; let R = 0, G = 0, B = 0; for (const f in e) { const rein = e[f] / all, k = Math.min(1, e[f]) * rein; R += FL[f][0] * k; G += FL[f][1] * k; B += FL[f][2] * k; } im.data[n] = R; im.data[n + 1] = G; im.data[n + 2] = B; im.data[n + 3] = 255; } q.putImageData(im, 0, 0); c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = a; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, V.x, V.y, V.w, V.h); c.restore(); };
+  const SB = {}, schein = (c, x, y, r, k, a, ry = r) => { if (a <= 0) return; const cv = SB[k] || (SB[k] = (() => { const v = document.createElement('canvas'); v.width = v.height = 128; const q = v.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 16; i++) { const u = i / 16; g.addColorStop(u, A(k, Math.round(Math.exp(-4.2 * u * u) * (1 - u ** 4) * 1000) / 1000)); } q.fillStyle = g; q.fillRect(0, 0, 128, 128); return v; })()); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= Math.min(1, a); c.drawImage(cv, x - r, y - ry, r * 2, ry * 2); c.restore(); }; // Glockenkurve: läuft ohne sichtbare Kante aus
+  const saum = (a, d) => [EX + cos(a) * (RX + d), EY + sin(a) * (RY + d * 0.9)], schatt = (w, h, a = 0.42) => c => { mist(c, w * 0.34, h * 0.4, w * 1.6, h * 1.7, SF0, a * 1.6); };
+  const hutSch = (R, h, a = 0.34) => c => { mist(c, h * 0.2, h * 0.12, h * 0.4, h * 0.2, SF0, a * 1.2); mist(c, h * 0.42, h * 0.22, R * 1.35, R * 0.9, SF0, a * 1.7); mist(c, 1, 0.6, R * 0.5, R * 0.26, SF0, a * 1.6); };
 
   arena(ID, (c, V, r, BS) => {
     const klein = BS < 3, res = klein ? 1.8 : 0.5, ell = (x, y) => hyp((x - EX) / RX, (y - EY) / RY);
-    const LI = [[108, 70, 30, 96, [0.1, 0.5, 1], 1], [12, 140, 24, 84, [1, 0.1, 0.5], 0.8], [208, 142, 24, 90, [0.45, 0.9, 0.15], 0.8], [10, 300, 26, 110, [1, 0.1, 0.5], 0.9], [208, 300, 26, 110, [0.45, 0.9, 0.15], 0.85]];
+    const LI = [[108, 70, 34, 130, [0.12, 0.42, 0.8], 0.7], [0, 150, 30, 130, [0.7, 0.12, 0.38], 0.42], [220, 150, 30, 130, [0.34, 0.62, 0.14], 0.42], [4, 304, 32, 150, [0.7, 0.12, 0.38], 0.5], [214, 304, 32, 150, [0.34, 0.62, 0.14], 0.5]];
     karte(c, V, res, (x, y, o) => {
-      const n = rausch(x / 26, y / 20), m = rausch(x / 7 + 30, y / 6), f = rausch(x / 2.6 + 9, y / 2.2), gr = rausch(x / 30 + 40, y / 22), e = ell(x, y) + (n - 0.5) * 0.16 + (m - 0.5) * 0.06, innen = ease(cl((1.12 - e) / 0.15));
+      const n = rausch(x / 26, y / 20), m = rausch(x / 7 + 30, y / 6), f = rausch(x / 2.6 + 9, y / 2.2), gr = rausch(x / 30 + 40, y / 22), e = ell(x, y) + (n - 0.5) * 0.16 + (m - 0.5) * 0.06, innen = ease(cl((1.24 - e) / 0.42));
       // Lichtung: körniges Moos mit hellen und dunklen Flecken; ringsum steigt der Waldboden als Böschung an. In der Mitte ein alter Trampelpfad zum blauen Durchgang
-      const pf = 108 + 15 * sin((y - 70) / 44), weg = cl((13 + (m - 0.5) * 15 - abs(x - pf)) / 7) * cl((y - 70) / 20);
-      o.m = 1; o.m2 = 0; o.f = innen; o.h = (n - 0.5) * 6 + (f - 0.5) * 1.1 + (m - 0.5) * 2 + (1 - innen) * 8; o.z = (n - 0.5) * 4 + (1 - innen) * 8; o.v = (gr - 0.5) * 0.42 + (f - 0.5) * 0.2 - 0.03 - (1 - innen) * 0.03;
-      if (weg > 0) { o.m = 0; o.m2 = 2; o.f = weg * 0.62; o.h -= weg * 0.9; }
+      const pf = 108 + 15 * sin((y - 70) / 44), weg = cl((13 + (m - 0.5) * 15 + 5 - abs(x - pf)) / 17) * cl((y - 74) / 40) * cl((338 - y) / 50) * cl((innen - 0.6) / 0.4);
+      o.m = 1; o.m2 = 0; o.f = innen; o.h = (n - 0.5) * 4.4 + (f - 0.5) * 0.8 + (m - 0.5) * 2 + (1 - innen) * 5; o.z = (n - 0.5) * 4 + (1 - innen) * 5; o.v = (gr - 0.5) * 0.42 + (f - 0.5) * 0.2 - 0.03 - (1 - innen) * 0.03;
+      if (weg > 0) { o.m = 0; o.m2 = 2; o.f = ease(weg) * 0.5; o.h -= weg * 0.7; }
     }, [MOOS, WALDB, ERDE], { L: LI, amb: [1, 1.02, 1.06], key: 0.94, lang: 14, sch: 0.42 });
 
     const Z = [], SW = [], stell = (x, y, s, sch, bf) => { if (sch) SW.push(() => { c.save(); c.translate(x, y); c.scale(s, s); sch(c); c.restore(); }); Z.push([y, () => put(c, bf(), x, y, s, s)]); };
@@ -134,26 +137,30 @@
     // Wurzeln, die aus der Böschung in die Lichtung kriechen
     for (const [x, y, a, l] of [[22, 104, 0.7, 44], [190, 108, 2.5, 40], [-16, 184, 0.35, 40], [234, 192, 2.8, 42], [70, 92, 1.3, 30], [146, 92, 1.9, 28]]) { let X = x, Y = y, w = a; const P = [[X, Y]]; for (let i = 0; i < 9; i++) { w += (r() - 0.5) * 0.7; X += cos(w) * l / 9; Y += sin(w) * l / 9 * 0.8; P.push([X, Y]); } for (const [u, k, dy] of [[4.4, 'rgba(8,10,10,0.42)', 1.2], [3.4, '#2c1f1f', 0], [2.3, '#50403a', -0.4], [0.9, '#8c7a62', -0.9]]) for (let i = 0; i < 9; i++) { c.strokeStyle = k; c.lineCap = 'round'; c.lineWidth = u * (1 - i / 11); c.beginPath(); c.moveTo(P[i][0], P[i][1] + dy); c.lineTo(P[i + 1][0], P[i + 1][1] + dy); c.stroke(); } }
     // Urwaldstämme, Leuchtpilze und am Fuß breitblättrige Pflanzen im Licht der nächsten Insel
-    BAEUME.forEach(([x, y, R, q, f], i) => stell(x, y, 1, c => { oval(c, R * 0.5, R * 0.3, R * 2.6, R * 1.5, SM + '0.5)'); }, () => fest('pzstamm' + i, BS, k => urbaum(k, R, q, f, i + 1, (y + 42) / 0.878))));
+    BAEUME.forEach(([x, y, R, q, f], i) => stell(x, y, 1, c => { mist(c, R * 0.5, R * 0.5, R * 4, R * 2.5, SF0, 0.85); }, () => fest('pzstamm' + i, BS, k => urbaum(k, R, q, f, i + 1, (y + 42) / 0.878))));
+    const fuss = (x, y, w, n, a) => Z.push([y + 0.1, () => { mist(c, x, y + w * 0.32, w * 1.25, w * 0.4, '#1c2a1a', a); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * PI; K.BIOM.bueschel(c, x + cos(q) * w * (0.8 + h1(i, x) * 0.3), y + sin(q) * w * 0.5 + 1.5, 3 + h1(i, y) * 2.6, r, HALM); } }]);
+    if (!klein) { BAEUME.forEach(([x, y, R, , f]) => f !== 'fern' && fuss(x, y, R * 2, 16, 0.7)); RIESEN.forEach(([x, y, , R]) => fuss(x, y, R * 0.45, 5, 0.5)); }
     RIESEN.forEach(([x, y, f, R, h], i) => stell(x, y, 1, hutSch(R, h, 0.26), () => fest('pzg' + i, BS, k => gross(k, f, R, h, i + 2))));
-    const gruen = (x, y, s, v, art) => stell(x, y, s, schatt(13, 6, 0.34), () => fest((art ? 'pzb' : 'pzf') + v, BS, k => art ? busch(k, v) : farn(k, v)));
+    const innen = (x, b) => Math.max(V.x + b + 3, Math.min(V.x + V.w - b - 3, x)); // nichts darf an der Bildkante abgeschnitten sein, sonst steht es in der Fortsetzung doppelt da
+    const gruen = (x, y, s, v, art) => stell(innen(x, 14 * s), Math.min(y, 317), s, schatt(13, 6, 0.34), () => fest((art ? 'pzb' : 'pzf') + v, BS, k => art ? busch(k, v) : farn(k, v)));
     for (const [x, y, s, d, art] of [[40, 96, 0.8, 0, 0], [92, 84, 0.6, 0, 0], [128, 86, 0.6, 0, 0], [176, 98, 0.8, 0, 0], [-16, 104, 0.9, 1, 0], [234, 106, 0.9, 1, 0], [-14, 196, 1, 0, 0], [-20, 226, 0.95, 0, 1], [-14, 254, 1, 0, 0], [-20, 284, 1, 1, 1], [230, 200, 1, 0, 0], [238, 230, 0.95, 0, 1], [231, 258, 1, 0, 0], [239, 288, 1, 1, 1], [20, 312, 1, 0, 0], [44, 326, 0.9, 1, 1], [76, 322, 0.85, 0, 0], [142, 323, 0.85, 0, 0], [174, 326, 0.9, 1, 1], [198, 312, 1, 0, 0]]) gruen(x, y, s, d ? 3 : FZ[zone(x, y)], art);
-    for (const [x, y, f, v, s] of [[-14, 152, 'rose', 1, 0.7], [236, 160, 'lime', 0, 0.75], [226, 222, 'lime', 1, 0.7], [-10, 240, 'rose', 0, 0.7], [58, 320, 'rose', 1, 0.75], [160, 319, 'lime', 0, 0.75], [110, 325, 'gold', 0, 0.55]]) stell(x, y, s, schatt(10, 5), () => fest('pzk' + f + v, BS, k => gruppe(k, f, v)));
+    for (const [x, y, f, v, s] of [[-14, 152, 'rose', 1, 0.7], [236, 160, 'lime', 0, 0.75], [226, 222, 'lime', 1, 0.7], [-10, 240, 'rose', 0, 0.7], [58, 320, 'rose', 1, 0.75], [160, 319, 'lime', 0, 0.75], [110, 325, 'gold', 0, 0.55]]) stell(innen(x, 15 * s), Math.min(y, 316), s, schatt(10, 5), () => fest('pzk' + f + v, BS, k => gruppe(k, f, v)));
     // Bemooste Felsbrocken, umgestürzter Stamm, helle Pilzchen und Leuchtrispen
-    for (const [x, y, s, i] of [[4, 108, 0.72, 0], [212, 116, 0.7, 1], [-22, 210, 0.9, 1], [240, 214, 0.86, 0], [-6, 270, 0.62, 0], [222, 276, 0.66, 1], [32, 306, 0.8, 1], [186, 304, 0.74, 0], [94, 327, 0.72, 1], [128, 326, 0.58, 0], [58, 92, 0.5, 1], [160, 94, 0.52, 0], [-24, 306, 0.9, 0], [243, 302, 0.9, 1]]) stell(x, y, s, schatt(11, 5.4, 0.5), () => fest('pzs' + i, BS, k => fels(k, i)));
+    for (const [x, y, s, i] of [[4, 108, 0.72, 0], [212, 116, 0.7, 1], [-22, 210, 0.9, 1], [240, 214, 0.86, 0], [-6, 270, 0.62, 0], [222, 276, 0.66, 1], [32, 306, 0.8, 1], [186, 304, 0.74, 0], [94, 327, 0.72, 1], [128, 326, 0.58, 0], [58, 92, 0.5, 1], [160, 94, 0.52, 0], [-24, 306, 0.9, 0], [243, 302, 0.9, 1]]) stell(innen(x, 13 * s), Math.min(y, 317), s, schatt(11, 5.4, 0.5), () => fest('pzs' + i, BS, k => fels(k, i)));
     stell(206, 296, 0.9, schatt(19, 6, 0.5), () => fest('pzliegt', BS, liegend));
     for (const [x, y, s] of [[30, 118, 0.5], [70, 108, 0.42], [186, 122, 0.5], [-8, 176, 0.5], [224, 184, 0.46], [4, 250, 0.5], [216, 246, 0.44], [64, 308, 0.5], [148, 310, 0.46], [12, 292, 0.44], [122, 100, 0.4]]) stell(x, y, s, schatt(8, 4, 0.36), () => fest('pzkgold' + (x > 100 ? 1 : 0), BS, k => gruppe(k, 'gold', x > 100 ? 1 : 0)));
-    for (const [x, y, s] of [[204, 134, 1], [236, 244, 1], [184, 320, 1], [80, 104, 0.8], [138, 100, 0.8]]) stell(x, y, s, null, () => fest('pzr' + zone(x, y) + 'rispe', BS, k => rispe(k, zone(x, y))));
+    for (const [x, y, s] of [[204, 134, 1], [232, 244, 1], [184, 316, 1], [80, 104, 0.8], [138, 100, 0.8]]) stell(x, y, s, null, () => fest('pzr' + zone(x, y) + 'rispe', BS, k => rispe(k, zone(x, y))));
     if (klein) { for (const h of C.haz) SW.push(() => put(c, tuempel(h, false), h.x, h.y)); for (const g of C.grass) for (let i = 0; i < 16; i++) stell(g.x + cos(i * 2.4) * g.rx * 0.24 * Math.sqrt(i), g.y + sin(i * 2.4) * g.ry * 0.24 * Math.sqrt(i), 0.9, null, () => halme(FZ[zone(g.x, g.y)], i % 4)); for (const p of C.pads) stell(p.x, p.y, 1, schatt(14, 7), () => fest('pzp', BS, sprung)); for (const p of C.moon) SW.push(() => put(c, fest('pzo5', BS, k => mond(k, 5)), p.x, p.y));
       for (const o of C.obst) { const f = { gshroom: () => riese(BS, farbe(o), 0), puff: () => bovist(BS), hollow: () => stumpf(BS, 0), snapper: () => rosette(BS) }[o.kind]; if (f) stell(o.x, o.y, 1, schatt(12, 6), f); } }
     // Es ist immer dunkel: Der Wald ringsum versinkt, nur die Lichtinseln leuchten
     const nacht = a => { c.save(); c.globalAlpha = a; c.globalCompositeOperation = 'multiply'; c.translate(EX, EY - 6); c.scale(1, 1.2); c.fillStyle = rad(c, 0, 0, 0, 0, 0, 190, [0, '#ffffff'], [0.45, '#e8ecff'], [0.7, '#98a0d0'], [1, '#444c8c']); c.fillRect(-220, -220, 440, 440); c.restore(); };
-    for (const f of SW) f(); nacht(1); schein(c, 108, 40, 60, '#48b4ff', 0.9, 70); schein(c, 108, 72, 44, '#a0e4ff', 0.4, 22);
+    for (const f of SW) f(); nacht(1); schein(c, 108, 34, 74, '#48b4ff', 0.8, 92); schein(c, 108, 66, 52, '#9cdcff', 0.4, 34);
     for (const [, f] of Z.sort((a, b) => a[0] - b[0])) f();
-    nacht(0.3); c.fillStyle = lin(c, 0, V.y, 0, V.y + 74, [0, 'rgba(8,12,38,0.94)'], [0.35, 'rgba(8,12,38,0.6)'], [1, 'rgba(8,12,38,0)']); c.fillRect(V.x, V.y, V.w, 74);
-    for (const [x, y, q, f, a] of INSEL) schein(c, x, y, q, HUT[f].glow, a * 0.62, q * 0.8);
-    for (const [x, y, f, R, h] of RIESEN) { schein(c, x, y - h * 0.86, R * 2.1, HUT[f].glow, 0.3); schein(c, x, y + 3, R * 2.6, HUT[f].glow, 0.34, R * 1.4); }
-    vignette(c, V, '#060a2c', 0.24);
+    nacht(0.3); farblicht(c, V, 0.68);
+    for (const [x, y, f, R, h] of RIESEN) schein(c, x, y - h * 0.86, R * 2.3, HUT[f].glow, 0.3);
+    // Nach außen wird es allmählich dunkler, die Fortsetzung am Bildschirmrand (K.RAND) macht damit weiter
+    const weich = [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1], rand = (x0, y0, x1, y1, a) => { const g = c.createLinearGradient(x0, y0, x1, y1); for (const q of weich) g.addColorStop(q, A(DUNKEL, Math.round((1 - q * q * (3 - 2 * q)) * a * 1000) / 1000)); c.fillStyle = g; c.fillRect(V.x, V.y, V.w, V.h); };
+    rand(0, V.y - 4, 0, V.y + 84, 1); rand(0, V.y + V.h, 0, V.y + V.h - 62, 0.72); rand(V.x, 0, V.x + 46, 0, 0.5); rand(V.x + V.w, 0, V.x + V.w - 46, 0, 0.5);
   });
 
   // ======== Flächen ========
@@ -190,9 +197,9 @@
   const hexe = (k, vorn) => { const b = new Bau(52, 44, 26, 26, k), n = 11, F = ['blau', 'rose', 'lime']; for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2, z = sin(a) * 16; if (z >= 0 !== vorn) continue; const h = 4 + (i % 2) * 1.6, R = 2.9 + (i % 3) * 0.5; stiel(b, cos(a) * 17, z, cos(a) * 17, z, h, 0.9, 0); hut(b, cos(a) * 17, h, z, R, R * 0.8, 2 + (i % 3) * 3, { seed: i + 1 }); } return b.bild([...SF, ...F.flatMap(f => matt(HUT[f]))], 3); };
   const wirbel = () => spr('pzx', 40, 40, 20, 20, c => { for (let k = 0; k < 3; k++) for (let i = 0; i < 46; i++) { const q = i / 46, a = k * TAU / 3 + q * 4.6, d = 1 + q * 13; glow(c, cos(a) * d, sin(a) * d, 2.6 - q * 0.9, k === 1 ? '#ff9cf0' : k ? '#8affe8' : '#c89aff', 0.55 * (1 - q * 0.7)); } });
   const tor = (g, c, [x, y], t) => { oval(c, x, y, 14.6, 10.4, rad(c, x, y, 0, x, y, 14.6, [0, '#1a0c4c'], [0.7, '#2c1670'], [1, 'rgba(40,24,110,0)'])); put(c, fest('pzh0', sk(g), k => hexe(k, false)), x, y); c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.7); c.rotate(t * 1.7); c.drawImage(wirbel().cv, -20, -20, 40, 40); c.restore(); put(c, fest('pzh1', sk(g), k => hexe(k, true)), x, y); for (let i = 0; i < 4; i++) { const q = fr(up(t) * 0.5 + i / 4); glow(c, x + sin(i * 2 + t) * 9, y - q * 18, 2.4, i % 2 ? '#ffb0f4' : '#a8fff0', sin(q * PI)); } };
-  const feder = (g, c, p, t) => { const d = t - p.t0, da = d > 2.5, k = d < 1.2 ? Math.exp(-4.2 * d) * cos(d * 19) * 0.55 : 0, br = da ? sin(t * 3 + p.x) * 0.025 : 0; oval(c, p.x + 3, p.y + 2.4, 16, 10, SM + '0.42)'); al(c, da ? 1 : 0.86, () => put(c, fest('pzp', sk(g), sprung), p.x, p.y, 1 + k * 0.34 - br, 1 - k + br)); if (da) { const q = fr(up(t) * 0.8 + p.x); ring(c, p.x, p.y, 16 + q * 6, 11.4 + q * 4.4, A('#ffe28a', Math.round((1 - q) * 50) / 100), 0.6); } };
+  const feder = (g, c, p, t) => { const d = t - p.t0, da = d > 2.5, k = d < 1.2 ? Math.exp(-4.2 * d) * cos(d * 19) * 0.55 : 0, br = da ? sin(t * 3 + p.x) * 0.025 : 0; mist(c, p.x + 3, p.y + 3, 24, 15, SF0, 0.75); al(c, da ? 1 : 0.86, () => put(c, fest('pzp', sk(g), sprung), p.x, p.y, 1 + k * 0.34 - br, 1 - k + br)); if (da) { const q = fr(up(t) * 0.8 + p.x); ring(c, p.x, p.y, 16 + q * 6, 11.4 + q * 4.4, A('#ffe28a', Math.round((1 - q) * 50) / 100), 0.6); } };
   const blume = (g, c, m, t) => {
-    const d = t - m.t0, w = m.st === 'wilt', q = m.st === 'open' ? ease(cl(d / 0.7)) : w ? 0 : 1 - ease(cl(d / 0.8)), j = Math.round(q * MB), br = 1 + sin(t * 1.8 + m.x) * 0.02; oval(c, m.x + 2, m.y + 2, 13 + q * 7, 8 + q * 5, SM + '0.36)');
+    const d = t - m.t0, w = m.st === 'wilt', q = m.st === 'open' ? ease(cl(d / 0.7)) : w ? 0 : 1 - ease(cl(d / 0.8)), j = Math.round(q * MB), br = 1 + sin(t * 1.8 + m.x) * 0.02; mist(c, m.x + 2, m.y + 2, 18 + q * 9, 11 + q * 7, SF0, 0.62);
     if (q < 0.7 && !w) glow(c, m.x, m.y - 6, 16, '#8a9cff', 0.4 + 0.15 * sin(t * 2 + m.y)); put(c, fest('pzo' + (w ? 'w' : j), sk(g), k => mond(k, w ? 0 : j, w)), m.x, m.y, br, br, w ? 0.12 : 0); if (q > 0.3) glow(c, m.x, m.y - 4, 7, '#ffe08a', 0.7 * q);
     if (m.st === 'open') { c.setLineDash([2.4, 3]); c.lineDashOffset = -t * 6; ring(c, m.x, m.y, m.r, m.r * 0.75, A('#cfe0ff', 0.55), 0.5); c.setLineDash([]); for (let i = 0; i < 8; i++) { const p = fr(up(t) * 0.4 + i / 8), a = i * 2.4; glow(c, m.x + cos(a) * (6 + i * 1.5) + sin(t * 2 + i) * 2, m.y + sin(a) * 7 - p * 24, 3, i % 3 ? '#cfe0ff' : '#b0ffcf', sin(p * PI)); } }
   };
@@ -211,18 +218,21 @@
     tree(g, c, o, x, y, t) { const st = stufe(o); put(c, fest('pzy' + st, sk(g), k => baum(k, st)), x, y, 1, 1, wiegen(g, o, t) * 0.02); return 48; } // aus der Attacke Urwald: Leuchtbaum
   });
   K.WARM[ID] = S => { const L = [], da = new Set(), m = (key, fn) => da.has(key) || (da.add(key), L.push(() => modell(key, S, fn, true))); for (const o of C.obst) if (o.kind === 'gshroom') { const f = farbe(o); m('pzr' + f + 0, k => riese(k, f, 0)); } for (let j = 0; j <= MB; j++) m('pzo' + j, k => mond(k, j)); m('pzv', bovist); m('pzp', sprung); m('pzn', rosette); m('pzu0', k => stumpf(k, 0)); for (const b of [false, true]) { m('pzj' + b, k => kiefer(k, b)); m('pzh' + (b ? 1 : 0), k => hexe(k, b)); } return L; };
-  K.LI[ID] = [[108, 62, 52, '#4cb4ff', 0.3], ...RIESEN.slice(2).map(([x, y, f, R, h]) => [x, y - h * 0.5, R * 2.4, HUT[f].glow, 0.24])];
+  K.LI[ID] = [[108, 62, 56, '#4cb4ff', 0.26], ...RIESEN.slice(2).map(([x, y, f, R, h]) => [x, y - h * 0.8, R * 1.8, HUT[f].glow, 0])]; // Stärke 0: nur für das Wetter Dunkelheit, ihr Licht steckt schon im Hintergrund
 
-  // Fortsetzung über dem oberen Bildschirmrand ohne Pilze, sie stünden dort auf dem Kopf: weicher, dunkler Waldboden
-  let RB = null; (K.RAND = K.RAND || {})[ID] = a => { if (RB && RB.von === a.bg) return RB; const V = a.view, mal = ohne => { const cv = document.createElement('canvas'); cv.width = a.bg.width; cv.height = a.bg.height; const c = cv.getContext('2d'); c.drawImage(a.bg, 0, 0); if (ohne) { c.scale(cv.width / V.w, cv.height / V.h); c.translate(-V.x, -V.y); c.fillStyle = lin(c, 0, V.y, 0, 100, [0, 'rgba(8,12,38,0)'], [0.2, 'rgba(8,12,38,0.96)'], [0.8, 'rgba(8,12,38,0.96)'], [1, 'rgba(8,12,38,0)']); c.fillRect(V.x, V.y, V.w, V.h); } return cv; }; RB = mal(false); RB.spiegel = mal(true); RB.von = a.bg; return RB; };
+  // Fortsetzung am Bildschirmrand: an der Kante genau das Kampfbild, dahinter nur noch weicher, farbiger Dunst, damit keine Pilze und Stämme gespiegelt dastehen
+  let RB = null; (K.RAND = K.RAND || {})[ID] = a => { if (RB && RB.von === a.bg) return RB; const B = a.bg.width, H = a.bg.height, neu = (b, h) => { const v = document.createElement('canvas'); v.width = b; v.height = h; const q = v.getContext('2d'); q.imageSmoothingQuality = 'high'; return [v, q]; }, [cv, c] = neu(B, H), [d, q] = neu(B >> 1, H >> 1); let k = a.bg; c.drawImage(k, 0, 0);
+    for (const n of [4, 8, 16, 32, 64, 16, 4]) { const [v, w] = neu(Math.ceil(B / n), Math.ceil(H / n)); w.drawImage(k, 0, 0, v.width, v.height); k = v; }
+    q.drawImage(k, 0, 0, d.width, d.height); q.fillStyle = A(DUNKEL, 0.66); q.fillRect(0, 0, d.width, d.height); q.globalCompositeOperation = 'destination-in'; const e = B / a.view.w * 34; for (const [x, y, l] of [[1, 0, d.width], [0, 1, d.height]]) { const g = q.createLinearGradient(0, 0, x * l, y * l); for (let i = 0; i <= 8; i++) { const p = i / 8, o = 'rgba(0,0,0,' + (p * p * (3 - 2 * p)).toFixed(3) + ')', u = p * e / 2 / l; g.addColorStop(u, o); g.addColorStop(1 - u, o); } q.fillStyle = g; q.fillRect(0, 0, d.width, d.height); }
+    c.drawImage(d, 0, 0, B, H); cv.von = a.bg; return RB = cv; };
 
   // ======== unter den Karten ========
   const HALO = { puff: (o, t) => { const h = o.hp < o.maxHp * 0.6; return [7, o.small ? 15 : 21, '#ff9ce0', 0.26 + (h ? 0.25 : 0.08) * sin(t * (h ? 9 : 2.2) + o.x)]; }, snapper: () => [16, 25, '#ff5a9a', 0.18], hollow: (o, t) => [6, 28, '#ffc860', 0.32 + 0.1 * sin(t * 2.6)], tree: () => [24, 30, '#7ce83c', 0.18] };
   const lichter = (g, c, t) => {
     const E = g.sim.env, hell = g.sporeT && t - g.sporeT < 2.6 ? sin((t - g.sporeT) / 2.6 * PI) : 0, dt = cl(t - (g.pilzT || 0), 0, 0.1), M = g.pilzH || (g.pilzH = new Map()), wer = g.sim.alive(); g.pilzT = t; // beim Sporenregen leuchtet der Wald auf
-    K.LI[ID].forEach(([x, y, r, k, a], i) => schein(c, x, y, r * (1 + hell * 0.25), k, a * (0.75 + 0.35 * sin(t * 1.1 + i * 1.7)) + hell * 0.25));
+    K.LI[ID].forEach(([x, y, r, k, a], i) => a && schein(c, x, y, r * (1 + hell * 0.25), k, a * (0.75 + 0.35 * sin(t * 1.1 + i * 1.7)) + hell * 0.25));
     // Riesenpilze: Wer nah herankommt, lässt sie heller und weiter leuchten
-    for (const o of g.sim.rocks) if (o.kind === 'gshroom' && o.hp > 0) { const h = (M.get(o.key) || 0) + ((wer.some(f => hyp(f.x - o.x, (f.y - o.y) * 1.2) < 44) ? 1 : 0) - (M.get(o.key) || 0)) * (1 - Math.exp(-dt * 4)); M.set(o.key, h); schein(c, o.x, o.y + 4, 46 + h * 22, HUT[farbe(o)].glow, 0.3 + h * 0.34, 32 + h * 15); }
+    for (const o of g.sim.rocks) if (o.kind === 'gshroom' && o.hp > 0) { const h = (M.get(o.key) || 0) + ((wer.some(f => hyp(f.x - o.x, (f.y - o.y) * 1.2) < 44) ? 1 : 0) - (M.get(o.key) || 0)) * (1 - Math.exp(-dt * 4)); M.set(o.key, h); schein(c, o.x, o.y + 4, 44 + h * 12, HUT[farbe(o)].glow, 0.26 + h * 0.34, 32 + h * 10); }
     for (const h of E.haz) if (h.st !== 'ice') glow(c, h.x, h.y, h.rx * 1.8, h.st === 'charged' ? '#ffe14d' : '#3cf0dc', 0.26 + 0.05 * sin(t * 1.3 + h.x) + (h.st === 'charged' ? 0.25 : 0), h.ry * 2.2);
     for (const p of C.ports) for (const [x, y] of [p.a, p.b]) glow(c, x, y - 2, 25, '#b07aff', 0.34 + 0.08 * sin(t * 2 + x), 19); for (const p of E.pads) glow(c, p.x, p.y - 3, 27, '#ffb040', t - p.t0 > 2.5 ? 0.3 + 0.1 * sin(t * 3 + p.x) : 0.1, 20);
     for (const m of E.moon) { const d = t - m.t0, q = m.st === 'open' ? cl(d / 0.7) : m.st === 'bud' ? 1 - cl(d / 0.8) : 0; if (q > 0) glow(c, m.x, m.y - 2, 40 * q, '#a8c8ff', (0.4 + 0.08 * sin(t * 2.4)) * q, 28 * q); }
@@ -248,5 +258,5 @@
 
   // ======== über den Karten: schwebende Sporen, feiner Dunst ========
   const SP = Array.from({ length: 14 }, (_, i) => ({ x: h1(i, 1), y: h1(i, 2), a: 5 + h1(i, 3) * 12, v: 0.2 + h1(i, 4) * 0.4, p: h1(i, 5) * TAU, k: ['#ffd0ec', '#e0ffb8', '#c0e8ff'][i % 3], s: 2.4 + h1(i, 6) * 2.6 }));
-  K.OBER[ID] = (g, c, t, V) => { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < (g.lite ? 2 : 5); i++) mist(c, V.x - 70 + (up(t) * (4 + i * 1.4) + i * 96) % (V.w + 140), 96 + i * 56, 74, 15, ['#2c4a58', '#4a2c40', '#38482c'][i % 3], 0.24); c.restore(); for (const f of g.lite ? SP.slice(0, 10) : SP) { const q = fr(f.y + up(t) * 0.012), x = V.x + f.x * V.w + sin(t * f.v + f.p) * f.a, y = V.y + V.h - q * V.h, b = sin(t * (1 + f.v) + f.p * 3); if (b > -0.4) glow(c, x, y, f.s * 2, f.k, (b + 0.4) * 0.5 * Math.min(1, q * 8, (1 - q) * 8)); } };
+  K.OBER[ID] = (g, c, t, V) => { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < (g.lite ? 2 : 5); i++) { const q = fr(up(t) * 0.014 + i * 0.23); schein(c, V.x + 74 + q * (V.w - 148), 100 + i * 50, 72, ['#2c4a58', '#4a2c40', '#38482c'][i % 3], 0.5 * sin(q * PI), 20); } c.restore(); for (const f of g.lite ? SP.slice(0, 10) : SP) { const q = fr(f.y + up(t) * 0.012), x = V.x + f.x * V.w + sin(t * f.v + f.p) * f.a, y = V.y + V.h - q * V.h, b = sin(t * (1 + f.v) + f.p * 3); if (b > -0.4) glow(c, x, y, f.s * 2, f.k, (b + 0.4) * 0.5 * Math.min(1, q * 8, (1 - q) * 8)); } };
 })(typeof self !== 'undefined' ? self : this);
