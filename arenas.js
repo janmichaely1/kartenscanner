@@ -281,7 +281,7 @@
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe'],
     cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
     troy: ['MEGA-STEIN!', 'Alle 3 Sekunden schießt eine zufällige der vier Säulen einen Lichtstrahl in die Mitte. Getroffene Pokémon von dir verlieren 3 % KP, Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden'],
-    wassili: ['DAS WASSER STEIGT!', 'Das Becken läuft in 12 Sekunden voll. Je höher das Wasser steht, desto langsamer laufen alle Pokémon, am Ende um 40 % (nicht Wasser). Wasser-Attacken haben 30 % mehr Reichweite, Radius und Breite'], diantha: ['SPIEGELBILDER!', 'Aus zwei Spiegeln treten Kopien von Guardevoir und kämpfen mit. Sie haben 30 % der KP und verursachen 10 % des Schadens']
+    wassili: ['DAS WASSER STEIGT!', 'Das Becken läuft in 12 Sekunden voll. Je höher das Wasser steht, desto langsamer laufen alle Pokémon, am Ende um 40 % (nicht Wasser). Wasser-Attacken haben 30 % mehr Reichweite, Radius und Breite'], diantha: ['SPIEGELBILDER!', 'Aus zwei Spiegeln treten Kopien von Guardevoir und kämpfen mit. Sie haben 20 % der KP und verursachen 10 % des Schadens']
   };
   const CHAMP_KO = 3; // Champion: so viele seiner Pokémon müssen besiegt sein, dann beginnt sein Effekt (Wunsch von Jan). Gegenstände gibt es dort keine
   const STERN_R = 22, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Feuerring: Radius d Sekunden nach dem Auslösen
@@ -292,8 +292,8 @@
   const imStrahl = (x, y, i) => { const [a, b] = STRAHL_VON[i], dx = 108 - a, dy = 212 - b, l = Math.hypot(dx, dy), u = ((x - a) * dx + (y - b) * dy) / l; return u > 0 && u < l + STRAHL_B && Math.abs((x - a) * dy - (y - b) * dx) / l < STRAHL_B; };
   // Wassili: Das Becken läuft in PEGEL_T Sekunden voll. pegel = 0 trocken … 1 voll, voll laufen alle außer Wasser-Pokémon um PEGEL_BREMSE langsamer
   const PEGEL_T = 12, PEGEL_BREMSE = 0.4, pegel = d => Math.max(0, Math.min(1, (d - 0.6) / PEGEL_T));
-  // Diantha (Jan, 31.12.2026): zwei Kopien ihres Guardevoir treten aus den Spiegeln und kämpfen mit, 30 % der KP und 10 % des Schadens (Jan, vorher 50 %). BILD_VOR: so lange dauert der Weg aus dem Spiegel
-  const BILD_VOR = 0.9, KOPIE_HP = 0.3, KOPIE_DMG = 0.1;
+  // Diantha (Jan, 31.12.2026): zwei Kopien ihres Guardevoir treten aus den Spiegeln und kämpfen mit, 20 % der KP und 10 % des Schadens (Jan, zuerst 30 und 50 %). BILD_VOR: so lange dauert der Weg aus dem Spiegel
+  const BILD_VOR = 0.9, KOPIE_HP = 0.2, KOPIE_DMG = 0.1;
   const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15;
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
