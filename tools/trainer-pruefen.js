@@ -111,11 +111,12 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   { const r = neu('fabi'); r.bag = { Fire: 1 }; assert(CL.useStone(r, 'Fire', 0, 'e2', PE)); assert(r.team[0].ep2, 'bleibt nach dem Entwickeln'); assert.equal(r.team[0].level, 3); assert(CL.trainerNote(r, PE.e2, 0).includes('doppelte Erfahrungspunkte')); assert.equal(CL.trainerNote(r, PE.k1, 1), ''); }
   for (const o of [PE, pool0()]) wdh(60, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 2; const t = CL.rivalTeam(r, CL.rank(o), 'fabi', rnd), c = o[t[0].id] || F.extra.find(x => x.id === t[0].id); assert(t.length >= 2 && CL.isStarterLine(c)); assert(t.slice(1).every(e => e.level < t[0].level)); });
 }
-{ // Freischalten: am Anfang nur Christoph, Henri und Flo, alle anderen erst nach einem Sieg gegen sie als Rivale
-  const alle = Object.keys(CL.TRAINERS), zu = CL.lockedTrainers([]), frei = [], R = CL.rank(pool()), rnd = ST.rng(4); assert.deepEqual(alle.filter(x => !zu.includes(x)).sort(), ['christoph', 'flo', 'henri']);
+{ // Freischalten: am Anfang nur Christoph, Henri, Flo und Fabi, alle anderen erst nach einem Sieg gegen sie als Rivale
+  const alle = Object.keys(CL.TRAINERS), zu = CL.lockedTrainers([]), frei = [], R = CL.rank(pool()), rnd = ST.rng(4); assert.deepEqual(alle.filter(x => !zu.includes(x)).sort(), ['christoph', 'fabi', 'flo', 'henri']);
   for (const x of zu) assert(CL.TRAINERS[x].rival !== false && CL.RIVAL_TALK[x], x);
   while (CL.lockedTrainers(frei).length) { const r = CL.newRun('normal'); r.stage = 12; const L = CL.lockedTrainers(frei), e = CL.rivalEvent(r, R, rnd, L); assert(L.includes(e.tr) && e.team.length, e.tr); assert(CL.unlockTrainer(frei, e.tr)); assert(!CL.unlockTrainer(frei, e.tr)); }
   assert.deepEqual([...frei].sort(), [...zu].sort());
+  assert(CL.TRAINERS.fabi.rival === false && CL.TRAINERS.flo.rival === false); wdh(3000, rnd => { const r = CL.newRun('normal'); r.stage = 12; assert(!['fabi', 'flo'].includes(CL.rivalEvent(r, R, rnd, []).tr), 'nie als Rivale'); }); // Fabi ist kein Rivale (Jan)
 }
 { // Rivalen und Sprüche
   const P = pool(k('g1', 'Psychic', { name: 'Nebulak', en: 'Gastly' })), R = CL.rank(P); for (const tr of ['achromas', 'lola', 'pepper', 'heiko']) { assert(CL.RIVAL_TALK[tr].q && CL.RIVAL_TALK[tr].win && CL.RIVAL_TALK[tr].lose); wdh(40, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 3; const t = CL.rivalTeam(r, R, tr, rnd); assert(t.length >= 2); if (tr === 'pepper') assert(t.every(e => CL.ITEMS[e.berry].berry)); if (tr === 'lola') assert(CL.isMimikyu(CL.TRAINERS.lola.extra.find(c => c.id === t[0].id))); }); }
