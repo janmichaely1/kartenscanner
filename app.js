@@ -3990,7 +3990,7 @@ $('btnDel').onclick = () => {
 // ---------- Ruhmeshalle: die 20 besten Nuzlocke-Runs, auf diesem Gerät und über alle Geräte ----------
 // Liegt in db.halle als fertiges Abbild. Runs mit Namen gehen zusätzlich in das gemeinsame Ranking (shared.js, halleHoch). Bleibt darum, wenn man den Run oder die Session löscht oder sich Werte später ändern.
 // Abbild vor jedem Kampf (mit diesem Team ging man hinein) und nach jedem Kampf. Nach der letzten Niederlage ändert sich nur noch der Stand.
-const HALLE_MAX = 20, LAUF_MAX = 5, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
+const HALLE_MAX = 20, LAUF_MAX = 7, LAUF_ZEIT = 7 * 864e5; // laufende Runs: seit einer Woche nichts passiert heißt nicht mehr „läuft noch“
 // Aufheben: die besten 20, dazu alle laufenden und alles, was noch hochgeladen werden muss
 const halleKurz = L => halleOrdne(L).filter((e, i) => i < HALLE_MAX || !e.ende || (e.neu && e.name));
 // Reihenfolge: Stufe, Siege, Zeit. Wer gegen den Geist von Platz 1 verloren hat (tod.u), steht immer unter ihm, auch mit mehr Siegen und wenn der nicht mehr Erster ist
@@ -4242,7 +4242,7 @@ function renderHalle() {
   setHtml($('halleInfo'), !alle ? '' : (st === 'lädt' ? '<p>' + (lauf ? 'Lade die laufenden Runs …' : 'Lade das gemeinsame Ranking …') + '</p>' : st && st !== 'ok' ? '<p>' + (lauf ? 'Die laufenden Runs laden' : 'Das gemeinsame Ranking lädt') + ' gerade nicht (' + esc(st === 'zeit' ? 'keine Verbindung' : st) + '). Du siehst den letzten Stand.</p><button type="button" data-neu>Nochmal versuchen</button>' : '') +
     (ohne ? '<p>' + (ohne === 1 ? 'Ein Run auf diesem Handy hat' : ohne + ' Runs auf diesem Handy haben') + ' noch keinen Namen und ' + (ohne === 1 ? 'fehlt' : 'fehlen') + ' hier.</p><button type="button" data-ohne>Namen eintragen</button>' : ''));
   const wahl = lauf ? L.find(e => e.id === laufWahl) || L[0] : null, buehne = lauf ? haTreppe(L, wahl) : haPodest(L);
-  $('haPod').hidden = lauf; $('haWeg').hidden = !lauf; setHtml($(lauf ? 'haWeg' : 'haPod'), buehne);
+  $('haPod').hidden = lauf; $('haWeg').hidden = !lauf; $('haWeg').classList.toggle('voll', lauf && L.length > 6); setHtml($(lauf ? 'haWeg' : 'haPod'), buehne);
   if (haStand !== (haStand = lauf ? buehne : 'saal')) Halle.lay(); // Treppe neu malen und die Karten an ihre Stufen stellen
   if ($('halleList').querySelector('input:focus')) return; // beim Tippen nicht neu zeichnen
   setHtml($('halleList'), L.length ? '<ol class="hList">' + (lauf ? [wahl] : L).map(halleZeile).join('') + '</ol>' : alle && st === 'lädt' ? '<p></p>' : lauf ? '<p class="leer">Gerade läuft kein Nuzlocke-Run.</p>' : '<p class="leer">Noch kein Run dabei. Gewinne im Kampf unter Cardlocke einen Nuzlocke-Kampf, dann steht er hier.</p>');
