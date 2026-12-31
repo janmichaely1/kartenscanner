@@ -496,8 +496,8 @@
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
   // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da, keiner resistiert sich selbst.
   // Farblos-Attacken machen bei allen Gegnern 5 % weniger, Farblos-Gegner haben nur das. Ist der Typ auf der Karte eine Schwäche, gilt die Schwäche
-  const REGION_RES = { Fire: ['Grass', 'Fairy'], Water: ['Fire', 'Metal'], Grass: ['Water', 'Fighting'], Lightning: ['Metal', 'Fire'], Psychic: ['Fighting', 'Grass'],
-    Fighting: ['Lightning', 'Darkness'], Darkness: ['Psychic', 'Fairy'], Metal: ['Psychic', 'Dragon'], Dragon: ['Water', 'Lightning'], Fairy: ['Darkness', 'Dragon'] }, REGION_CUT = 0.1, FARBLOS_CUT = 0.05;
+  const REGION_RES = { Fire: ['Grass', 'Fairy'], Water: ['Fire', 'Metal'], Grass: ['Water', 'Fighting'], Lightning: ['Metal', 'Water'], Psychic: ['Fighting', 'Grass'],
+    Fighting: ['Lightning', 'Darkness'], Darkness: ['Psychic', 'Fairy'], Metal: ['Psychic', 'Dragon'], Dragon: ['Lightning', 'Fire'], Fairy: ['Darkness', 'Dragon'] }, REGION_CUT = 0.1, FARBLOS_CUT = 0.05;
   function regionMods(run, c) { // Felder für Battle.makeFighter bei Gegnern
     const n = regionVon(run); if (n < 2) return {};
     const typ = (REGION_RES[c && c.type] || []).filter(t => !((c && c.weak) || []).includes(t)), reg = { typ, cut: REGION_CUT * (n - 1), farblos: FARBLOS_CUT, k: { normal: 1 - FARBLOS_CUT } };
