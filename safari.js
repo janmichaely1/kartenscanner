@@ -9,10 +9,10 @@
   const cl = (v, a = 0, b = 1) => max(a, min(b, v)), weich = q => { q = cl(q); return q * q * (3 - 2 * q); }, zw = (a, b, q) => a + (b - a) * q;
 
   // ======== Regeln ========
-  const KUGEL = 6, KOEDER = 2, STEIN = 2, ZEIT = 45, REIHEN = [1, 1.28, 1.65, 2.1, 2.7], KH = 88 / 63, GRAS = 0.88, ZUGLEICH = 2;
+  const KUGEL = 5, KOEDER = 2, STEIN = 2, ZEIT = 45, REIHEN = [1, 1.28, 1.65, 2.1, 2.7], KH = 88 / 63, GRAS = 0.88, ZUGLEICH = 2;
   const FANG = [0.72, 0.68, 0.6, 0.5, 0.38, 0.28]; // Fangchance je Seltenheit (0 = häufig … 5 = Goldrahmen), dazu Wurf, Köder und Stein
   const MUL = { perfekt: 1.4, super: 1.15, treffer: 1, sprung: 1.25, koeder: 0.8, stein: 1.7 }, FANG_MAX = 0.95, FLIEHT = 0.25;
-  const PH = { sog: 0.6, fall: 0.5, wackel: 0.72, ende: 1.15 }; // Ablauf nach einem Treffer in Sekunden
+  const PH = { sog: 0.8, fall: 0.5, wackel: 0.72, ende: 1.15 }; // Ablauf nach einem Treffer in Sekunden
   // Trampelpfad durchs Gras: Mitte und halbe Breite je Entfernung (in r). Wo er liegt, ist kein hohes Gras, dort sind die Pokémon ganz zu sehen
   const PFAD = [[0.6, 0.02, 0.5], [1, 0.2, 0.32], [1.28, -0.46, 0.24], [1.65, 0.32, 0.22], [2.1, -0.3, 0.2], [2.7, 0.44, 0.19], [3.6, 0.1, 0.16], [9, 0.05, 0.1]];
   function pfad(z) { let i = 0; while (i < PFAD.length - 2 && z > PFAD[i + 1][0]) i++; const a = PFAD[i], b = PFAD[i + 1], q = weich((z - a[0]) / (b[0] - a[0])); return [zw(a[1], b[1], q), zw(a[2], b[2], q)]; }

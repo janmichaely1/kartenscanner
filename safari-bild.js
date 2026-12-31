@@ -75,13 +75,37 @@
 
   // ======== Kugel, Köder, Stein ======== 24 Drehstufen, gerechnet wie eine echte Kugel
   const kipp = 24;
-  function kugeln(d) {
+  const AUF = 9, WEIT = 1.8; // Bilder vom Aufklappen, größter Winkel des Deckels
+  const farben = () => {
     const GR = hexes(['#0c2a10', '#2f6a22', '#62a238', '#b8dc72', '#fbffd8']), HE = hexes(['#4a3a18', '#94783a', '#ccb060', '#f0dc98', '#fffbe0']), BR = hexes(['#1c1408', '#4a3418', '#785a2c', '#ac8a52', '#e8d09c']), WE = hexes(['#5a6a72', '#a8b4b4', '#dfe4dc', '#ffffff', '#ffffff']), SW = hexes(['#06070a', '#14161c', '#2c3038', '#70787e', '#d0d8dc']);
     const kopf = (nx, ny, nz) => { const f = rausch(nx * 2.1 + 20 + nz * 1.3, ny * 2.1 + nz * 1.7 + 9); return f > 0.56 ? BR : f < 0.42 ? HE : GR; };
+    return { WE, SW, P: (X, Y, Z) => { const kn = hyp(X, Y); return Z > 0 && kn < 0.3 ? kn < 0.12 ? WE : kn < 0.15 ? SW : kn < 0.215 ? WE : SW : Y > 0.075 ? kopf(X, Y, Z) : Y < -0.075 ? WE : SW; } };
+  };
+  const licht = (P, u, v, w) => { const li = max(0, -0.5 * u + 0.66 * v + 0.56 * w), gl = max(0, -0.36 * u + 0.5 * v + 0.79 * w) ** 34, rand = max(0, 0.9 * u - 0.3 * v + 0.05) ** 5 * 0.3, c = ramp(P, 0.13 + li * 0.62 + rand); return [0, 1, 2].map(m => c[m] + (255 - c[m]) * gl * 0.85); };
+  // Offene Kugel (Jan, 31.12.2026: nach vorne statt zur Seite): Scharnier hinten, der Deckel klappt hoch, die Öffnung zeigt nach vorn. Zwei hohle Schalen, für jeden Bildpunkt ein Strahl
+  // Bildfeld: quer −1,25 bis 1,25, hoch −1,2 bis 2,3 (1 = halbe Kugel)
+  function aufBild(i, d) {
+    const F = aufBild.F = aufBild.F || farben(), au = i / (AUF - 1), w = round(d * 1.25), h = round(d * 1.75), q = blatt(w, h), g = q.getContext('2d'), im = g.createImageData(w, h), D = im.data, R = 0.965, RI = 0.85, a = -0.42 * au, ca = cos(a), sa = sin(a), t = WEIT * au, ct = cos(t), st = sin(t);
+    const innen = hexes(['#6a4a12', '#c08a2c', '#f4cc62', '#fff0b8', '#ffffff']);
+    for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) {
+      const u = (x + 0.5) / d * 2 - 1.25, v = 2.3 - (y + 0.5) / d * 2; let tief = -9, C = null, dicht = 1;
+      for (const deckel of [0, 1]) { // Strahl ins Maß der Schale drehen: erst Blick von oben, beim Deckel dazu ums Scharnier (y 0, z −R)
+        const um = (Y, Z) => { if (!deckel) return [Y, Z]; const z = Z + R; return [Y * ct - z * st, Y * st + z * ct - R]; };
+        const [oy, oz] = um(v * ca, v * sa), [py1, pz1] = um(v * ca - sa, v * sa + ca), ry = py1 - oy, rz = pz1 - oz, hy = deckel ? ca * ct - sa * st : ca, hz = deckel ? ca * st + sa * ct : sa, b = oy * ry + oz * rz, halb = Y => deckel ? Y >= 0 : Y <= 0;
+        const nimm = (w1, f, al = 1) => { if (w1 > tief) { tief = w1; C = f; dicht = al; } };
+        for (const [rad, inn] of [[R, 0], [RI, 1]]) { const e = b * b - (u * u + oy * oy + oz * oz - rad * rad); if (e <= 0) continue; const w1 = -b + (inn ? -1 : 1) * Math.sqrt(e), Y = oy + ry * w1, Z = oz + rz * w1; if (!halb(Y)) continue;
+          if (inn) nimm(w1, () => ramp(innen, 0.35 + 0.65 * abs(Y) / RI)); else { const s0 = Math.sqrt(e); nimm(w1, () => licht(F.P(u, Y, Z), u, Y * hy + Z * hz, Y * ry + Z * rz), cl(s0 * s0 * d / 2.2)); } }
+        if (abs(ry) > 1e-4) { const w1 = -oy / ry, Z = oz + rz * w1, l = hyp(u, Z); if (l < R && l > RI - 0.01) nimm(w1, () => ramp(F.SW, 0.45 + 0.4 * (1 - abs(u)))); } // Rand der Schale
+      }
+      if (C) { const f = C(); D[k] = f[0]; D[k + 1] = f[1]; D[k + 2] = f[2]; D[k + 3] = 255 * dicht; }
+    }
+    g.putImageData(im, 0, 0); return q;
+  }
+  function kugeln(d) {
+    const F = farben();
     return Array.from({ length: kipp }, (_, i) => { const q = blatt(d, d), g = q.getContext('2d'), im = g.createImageData(d, d), D = im.data, a = i / kipp * TAU, ca = cos(a), sa = sin(a);
       for (let y = 0, k = 0; y < d; y++) for (let x = 0; x < d; x++, k += 4) { const u = (x + 0.5) / d * 2 - 1, v = 1 - (y + 0.5) / d * 2, rr = u * u + v * v, R = 0.965; if (rr > R * R) { D[k + 3] = 0; continue; } const w = Math.sqrt(R * R - rr), X = u, Y = v * ca - w * sa, Z = v * sa + w * ca; // Y oben, Z zum Knopf
-        const kn = hyp(X, Y), vo = Z > 0; let P = Y > 0.075 ? kopf(X, Y, Z) : Y < -0.075 ? WE : SW; if (vo && kn < 0.3) P = kn < 0.12 ? WE : kn < 0.15 ? SW : kn < 0.215 ? WE : SW;
-        const li = max(0, -0.5 * u + 0.66 * v + 0.56 * w), gl = max(0, -0.36 * u + 0.5 * v + 0.79 * w) ** 34, rand = max(0, 0.9 * u - 0.3 * v + 0.05) ** 5 * 0.3, c = ramp(P, 0.13 + li * 0.62 + rand); for (let m = 0; m < 3; m++) D[k + m] = c[m] + (255 - c[m]) * gl * 0.85; D[k + 3] = 255 * cl((R - Math.sqrt(rr)) * d / 2 + 0.2); }
+        const c = licht(F.P(X, Y, Z), u, v, w); for (let m = 0; m < 3; m++) D[k + m] = c[m]; D[k + 3] = 255 * cl((R - Math.sqrt(rr)) * d / 2 + 0.2); }
       g.putImageData(im, 0, 0); return q; });
   }
   const koederBild = k => { const b = new Bau(30, 30, 15, 24, k, 0.2); for (const [x, y, z, r, f] of [[-4.6, 5, 1, 4.8, 0], [4.8, 5, 0, 5, 0], [0.4, 11, -1, 5, 0], [0, 5, 5, 4.4, 1]]) { b.kugel(x, y, z, r, f); b.kette([[x, y + r - 0.6, z, 0.5], [x + 1, y + r + 2.4, z, 0.35]], 2); b.laub(x + 2.6, y + r + 2, z + 1, 2.6, 0, 0.8, 0.5, 3, 0.1, -0.3); } return b.bild([{ P: ['#6a0c1c', '#b01c2c', '#ea4a3c', '#ff9a72', '#fff0d8'] }, { P: ['#7a3c08', '#c8781a', '#f8b238', '#ffe08a', '#fffbe0'] }, { P: HOLZ }, { P: AKAZIE }], 3); };
@@ -156,8 +180,9 @@
   function malFang(g) { // Kugel nach dem Treffer: geht auf, saugt die Karte ein, fällt, wackelt
     const z = g.z, s = U / z, d = s * 0.46, x = px(g.x, z), yb = py(z, g.ph === 'sog' ? g.h : g.ph === 'fall' ? g.h * (1 - (g.t / PH.fall) ** 2) + d / s / 2 * (g.t / PH.fall) : d / s / 2);
     if (g.ph === 'sog') { const q = cl(g.t / PH.sog), k = karte(g.m.i), e = weich((q - 0.15) / 0.75), w = s * (1 - e), mx = zw(px(g.mx, z), x, e), my = zw(py(z, g.mh + KH / 2), yb, e); glow(c, x, yb, s * (0.5 + sin(q * PI) * 1.1), '#ffdf9a', 0.9);
-      c.save(); c.translate(mx, my); c.rotate(e * 2.6); c.globalAlpha = 1; if (w > 1) { c.drawImage(k.cv, -w / 2, -w * KH / 2, w, w * KH); c.globalAlpha = min(1, q * 4); c.drawImage(k.hell, -w / 2, -w * KH / 2, w, w * KH); } c.restore();
-      const b = B.kugel[0], au = sin(min(1, q * 1.15) * PI) ** 0.6, n = b.width; c.drawImage(b, 0, n * 0.5, n, n * 0.5, x - d / 2, yb, d, d / 2); c.save(); c.translate(x - d * 0.42, yb); c.rotate(-au * 1.05); c.drawImage(b, 0, 0, n, n * 0.5, -d * 0.08, -d / 2, d, d / 2); c.restore(); glow(c, x, yb, d * 0.8, '#fff6d8', au); return; }
+      const au = weich(q / 0.3) * (1 - weich((q - 0.76) / 0.22)), b = B.auf[min(B.auf.length - 1, round(au * (AUF - 1)))], rein = w < d * 0.8; // die Karte wird erst Licht, dann verschwindet sie vorn in der Öffnung
+      const kart = () => { if (w <= 1) return; c.save(); c.translate(mx, my - d * 0.12 * e); c.rotate(e * 2.6); c.drawImage(k.cv, -w / 2, -w * KH / 2, w, w * KH); c.globalAlpha = min(1, q * 4); c.drawImage(k.hell, -w / 2, -w * KH / 2, w, w * KH); c.restore(); };
+      if (!rein) kart(); if (b) c.drawImage(b, x - d * 0.625, yb - d * 1.15, d * 1.25, d * 1.75); glow(c, x, yb - d * 0.1, d * 0.75, '#fff6d8', au * 0.6); if (rein) kart(); return; }
     mist(c, x, py(z) + 1, d * 0.7, d * 0.2, '#2a2408', 0.6); let roll = 0; if (g.ph === 'wackel') { const q = g.t / PH.wackel; if (q > 0.22 && q < 0.72) roll = sin((q - 0.22) / 0.5 * TAU) * 0.5 * (g.i % 2 ? -1 : 1); }
     if (g.ph === 'ende' && !g.da) return; const zu = g.ph === 'ende', q = zu ? g.t / PH.ende : 0; if (zu) { glow(c, x, yb, d * (1.1 + sin(q * 9) * 0.1), '#ffe07a', 0.8 * (1 - q)); }
     const flieg = zu ? weich((q - 0.45) / 0.55) : 0; if (flieg) { const n = spiel.gefangen().length - 1, a = platz(n), sx = zw(x, a.x, flieg), sy = zw(yb, a.y, flieg) - sin(flieg * PI) * 60; malKugel(sx, sy, d * (1 - flieg * 0.5), flieg * 9); if (rnd() < 0.6) add({ k: 'licht', x: sx, y: sy, z: 12, e: 0.4, c: '#ffe07a' }); return; }
@@ -238,7 +263,8 @@
     if (!el) return; raf = requestAnimationFrame(runde); const echt = (now - letzt) / 1000 || 0, dt = min(0.05, echt); letzt = now; if (pausiert || document.hidden) return; if (echt > 0.03) langsam++; else langsam = max(0, langsam - 1); weiter(dt);
   }
   function weiter(dt) {
-    T += dt; if (B.stoss.length > 20) B.stoss.splice(0, 10);
+    T += dt; if (B.auf.length < AUF) B.auf.push(aufBild(B.auf.length, round(80 * Q))); // eins je Bild, während das Tor zu sehen ist
+    if (B.stoss.length > 20) B.stoss.splice(0, 10);
     if (modus === 'auf') { torT += dt; if (torT > 1.15 && !el.classList.contains('spielt')) el.classList.add('spielt'); if (torT > 1.5) { modus = 'spiel'; } }
     if (modus === 'spiel') { if (o.auto()) { const w = spiel.pilot(dt, o.streu ?? 0.2); if (w) { art = w.art; spiel.wirf(w.art, w.x, w.h, w.z); art = 'kugel'; anzeige(); } } spiel.schritt(dt); const v = (spiel.zeit / S.ZEIT).toFixed(3); if (v !== zeitV) { zeitV = v; const e = el.querySelector('.sfZ i'); if (e) { e.style.transform = 'scaleX(' + v + ')'; e.classList.toggle('knapp', spiel.zeit < 12); } } }
     if (modus === 'aus') { endT += dt; if (endT > (ruhig ? 1 : 2)) { modus = 'fertig'; const s = spiel; o.fertig(s); if (!el) return; } }
@@ -249,7 +275,7 @@
     el.className = ''; el.hidden = false; el.innerHTML = '<canvas aria-label="Safari-Zone"></canvas><div class="sfT"><span class="sfZ" role="img" aria-label="Zeit"><i></i></span><span class="sfL">' + '<i></i>'.repeat(o.stand.mons.length) + '</span></div><button class="sfX" data-sf="ende">Beenden</button>' +
       '<div class="sfB"><button class="slot sfD" data-sf="koeder" aria-pressed="false"><span class="p"></span><span class="n"></span><b>Köder</b></button><span class="sfN" aria-label="Safaribälle"></span><button class="slot sfD" data-sf="stein" aria-pressed="false"><span class="p"></span><span class="n"></span><b>Stein</b></button></div><button class="sfKI" data-sf="ki">KI spielt · Überspringen</button>';
     cv = el.querySelector('canvas'); c = cv.getContext('2d'); masse(); spiel = new S.Spiel({ ...o.stand, breit: W / 2 / U, melde }); for (const k of o.karten) if (!k.im && k.src) { k.im = new Image(); k.im.src = k.src; }
-    B = { bg: kulisse(), gras: graeser(), kugel: kugeln(round(96 * Q)), koeder: koederBild(4 * Q), stein: steinBild(4 * Q), tor: torBild(), stoss: [] };
+    B = { bg: kulisse(), gras: graeser(), kugel: kugeln(round(96 * Q)), auf: [], koeder: koederBild(4 * Q), stein: steinBild(4 * Q), tor: torBild(), stoss: [] };
     for (const [k, b] of [['koeder', B.koeder], ['stein', B.stein]]) el.querySelector('[data-sf="' + k + '"] .p').append(b.cv);
     el.onclick = ev => { const b = ev.target.closest('[data-sf]'); if (!b) return; const k = b.dataset.sf; if (k === 'ende') { if (modus === 'spiel' && !spiel.fang) { spiel.ende = true; modus = 'aus'; endT = 1.4; el.classList.add('aus'); } } else if (k === 'ki') { spiel.melde = () => { }; spiel.schnell(o.streu ?? 0.2); modus = 'aus'; endT = 9; } else if (modus === 'spiel') { art = art === k ? 'kugel' : k; anzeige(); } };
     griff(); anzeige(); letzt = performance.now(); raf = requestAnimationFrame(runde);
