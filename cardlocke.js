@@ -467,7 +467,7 @@
   // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller) · // Gegner 40 % langsamer, Angebote halb so schnell
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026) · // Gegner 40 % langsamer, Angebote halb so schnell
   // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
   // cardStage = „Kartenstufe“, nach der Stärke und Sperrstufen gehen, für Angebote und alle Gegner (Stufe 50 zählt wie 41, Stufe 100 wie 66). Level und Anzahl der Gegner hängen weiter an der echten Stufe
   const SLOW = [[20, 0.7], [50, 0.5]]; // [ab Stufe, Tempo]
