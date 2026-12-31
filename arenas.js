@@ -373,14 +373,14 @@
     spots: [[[72, 172], [108, 168], [144, 172]], [[44, 296], [76, 302], [108, 304], [140, 302], [172, 296]]], obst: [], haz: [], grass: [],
     tags: 'Begegnung', feat: ['Hier schläft ein uraltes Pokémon hinter neun Feldern im Boden.'] } });
   // Freie Stelle für eine Platte mit Muster (arena-kammer.js): möglichst weit am Rand, damit sie beim Kämpfen nicht stört, mit Abstand zu allem, was im Boden oder auf ihm steht. zahl: welche der guten Stellen
-  const PLATZ = { wreck: [[40, 230], [190, 250]], quellen: [[90, 162], [126, 256]] }; // Schiffswrack: mitten auf dem Strand statt im Wasser. Heiße Quellen: ganz in einem Becken
+  const PLATZ = { wreck: [[40, 230], [190, 250]], quellen: [[90, 162], [126, 256]], schlucht: [[30, 292], [186, 124]] }; // Schiffswrack: mitten auf dem Strand statt im Wasser. Heiße Quellen: ganz in einem Becken. Schlucht: auf der Wiese statt auf der Brücke
   function plattenPlatz(id, zahl = 0) {
     const A = ARENAS[id], L = PLATZ[id] || (PLATZ[id] = (() => {
       const R = [], [cx, cy] = shapeCenter(A.feet), D = [], kreis = (x, y, r, f = 1) => D.push([x, y, r, f]);
       for (const q of A.obst || []) kreis(q.x, q.y, q.r + (q.kind === 'treasure' || q.secret ? 4 : 0)); for (const k of ['haz', 'grass', 'geys', 'crumb', 'pads', 'trichter', 'quellen', 'duesen', 'nets', 'stairs']) for (const q of Array.isArray(A[k]) ? A[k] : []) if (q.x != null) D.push([q.x, q.y, q.rx || q.r || 10, (q.ry || (q.r || 10) * 0.75) / (q.rx || q.r || 10)]);
       for (const p of A.ports || []) for (const q of [p.a, p.b]) if (q) Array.isArray(q) ? kreis(q[0], q[1], 11) : kreis(q.x, q.y, 11);
       const V = A.view, passt = (x, y) => [[0, 0], [17, 0], [-17, 0], [0, 14], [0, -14], [15, 12], [-15, 12], [15, -12], [-15, -12]].every(([p, q]) => inShape(A.feet, x + p, y + q) && !(A.zone && A.zone(x + p, y + q).w));
-      for (let r = 17; r > 5 && !R.length; r -= 3) for (let x = V.x + 20; x < V.x + V.w - 20; x += 4) for (let y = V.y + 100; y < V.y + V.h - 84; y += 4) { if (!passt(x, y) || (A.obst || []).some(q => q.y > y - 6 && q.y < y + 58 && Math.abs(q.x - x) < q.r + 22)) continue; /* davor steht nichts Hohes, das sie verdeckt */ let d = 99; for (const [a, b, rr, f] of D) d = Math.min(d, Math.hypot(x - a, (y - b) / f) - rr); if (d >= r) R.push([x, y, Math.abs(x - cx) - Math.abs(y - cy) * 0.35 + Math.min(d, 24) * 0.6]); }
+      for (let r = 17; r > 5 && !R.length; r -= 3) for (let x = V.x + 20; x < V.x + V.w - 20; x += 4) for (let y = V.y + 100; y < V.y + V.h - 84; y += 4) { if (!passt(x, y) || (A.obst || []).some(q => q.y > y - 6 && q.y < y + 58 && Math.abs(q.x - x) < q.r + (/palm|tree|baum|ahorn|maple|ginkgo/i.test(q.kind) ? 34 : 22))) continue; /* davor steht nichts Hohes, das sie verdeckt */ let d = 99; for (const [a, b, rr, f] of D) d = Math.min(d, Math.hypot(x - a, (y - b) / f) - rr); if (d >= r) R.push([x, y, Math.abs(x - cx) - Math.abs(y - cy) * 0.35 + Math.min(d, 24) * 0.6]); }
       R.sort((a, b) => b[2] - a[2]); const G = []; for (const q of R) if (G.length < 3 && q[2] > R[0][2] - 26 && G.every(p => Math.hypot(p[0] - q[0], p[1] - q[1]) > 40)) G.push(q); return G.map(q => [q[0], q[1]]);
     })()); return L.length ? L[zahl % L.length] : null;
   }
