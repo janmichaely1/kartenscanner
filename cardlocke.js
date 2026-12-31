@@ -182,7 +182,7 @@
     ['treecko', 'grovyle', 'sceptile'], ['torchic', 'combusken', 'blaziken'], ['mudkip', 'marshtomp', 'swampert'], ['turtwig', 'grotle', 'torterra'], ['chimchar', 'monferno', 'infernape'], ['piplup', 'prinplup', 'empoleon']];
   const inEn = l => { const R = new RegExp('\\b(' + l.join('|') + ')\\b', 'i'); return c => R.test((c && c.en) || '') && !/&/.test(c.en); }, isStarter = inEn(STARTER.map(l => l[0])), isStarterLine = inEn(STARTER.flat());
   const fabiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, retreat) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [{ Grass: 'Fire', Fire: 'Water', Water: 'Lightning' }[type]], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
-  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
+  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
     s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte.',
     extra: [
       fabiCard('sv03.5-001', 'sv/sv03.5/001', 'Bisasam', 'Bulbasaur', 'Grass', 70, 20, 'Egelsamen', 'Leech Seed', 2),
@@ -251,8 +251,8 @@
     pepper: { n: 'Pepper', img: TCG + 'de/sv/sv01/166/high.webp', ...normStart, d: 'Jedes deiner Pokémon kann 2 verschiedene Beeren tragen und kommt mit einer zufälligen Beere ins Team.' },
     heiko: { n: 'Heiko', img: TCG + 'de/xy/xy6/94/high.webp', start: { flt: 'evo', picks: 1, level: START_LEVEL }, s: 'Wähle 1 von 3 Pokémon, die sich entwickeln können.', d: 'Entwickelt sich eins deiner Pokémon, steigt es dabei um 3 Level.' }
   });
-  // Freischalten pro Session (free = Liste der freigeschalteten): Nur Christoph, Henri und Flo sind immer frei (Jan, 29.12.2026), alle anderen besiegt man als Rivalen
-  const FREE_TRAINERS = ['christoph', 'henri', 'flo'];
+  // Freischalten pro Session (free = Liste der freigeschalteten): Nur Christoph, Henri, Flo und Fabi sind immer frei (Jan, 29. und 31.12.2026), alle anderen besiegt man als Rivalen
+  const FREE_TRAINERS = ['christoph', 'henri', 'flo', 'fabi'];
   const lockedTrainers = free => Object.keys(TRAINERS).filter(k => !FREE_TRAINERS.includes(k) && !(free || []).includes(k));
   function unlockTrainer(free, tr) { if (!lockedTrainers(free).includes(tr)) return false; free.push(tr); return true; }
   // Startwahl nach Eigenschaft statt nach Typ
@@ -625,7 +625,8 @@
   // Level, auf dem neue Pokémon beginnen: 1, bei Prof. Eich ab Stufe 10 Level 2, ab Stufe 20 Level 3 usw.
   const newLevel = run => run && run.trainer === 'oak' ? 1 + Math.floor((run.stage || 1) / 10) : 1;
   const neuPlus = run => run && run.neuLv || 0; // Glücksautomat „Neue Karten +1 Level“ (Jan, 29.12.2026): gilt den ganzen Run für jede neue Karte, egal woher (Kartenwahl, Begegnung, Beute, Tausch), und stapelt sich
-  const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0); // Nlv nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
+  const LBALL_UP = 2, lballPlus = run => LBALL_UP * (run && run.boosts || []).filter(b => b.k === 'lball').length; // Levelball (Jan, 31.12.2026): je Ball +2 Level, unbegrenzt stapelbar, addiert sich mit Prof. Eich
+  const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0) + lballPlus(run); // Nlv und Levelball nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
   const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
   function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
@@ -1089,7 +1090,7 @@
       return pick(l.length ? l : ranked, n, 0.1, true).map(x => { const i = B.hasBubble(x), k = B.kindOf(x), m = i >= 0 && B.pairOf(x, k)[i]; return { id: x.id, level: lv, ...(m ? { moves: [{ k, tier: m.tier, v: m.v }] } : {}) }; });
     }
     if (tr === 'lola') { const o = lolaOffer(run, ranked, rnd)[0], g = ranked.filter(x => B.isGhost(x) && !isMimikyu(x)); return [{ id: o.id, level: lv + 1 }, ...pick(g.length ? g : typed('Psychic'), n - 1, 0.1, true).map(x => ({ id: x.id, level: lv }))]; }
-    if (tr === 'fabi') { const g = pick(ranked.filter(isStarterLine), 1, 0.3, false)[0] || pickOne(T.extra, rnd); return [{ id: g.id, level: lv + 3 }, ...pick(ranked.filter(x => x.id !== g.id), n - 1, 0, true).map(x => ({ id: x.id, level: lv }))]; } // ein Starter (auch entwickelt), der die anderen überragt
+    if (tr === 'fabi') { /* kein Rivale mehr (Jan, 31.12.2026), nur für Begegnungen, die in v767 und v768 schon liefen */ const g = pick(ranked.filter(isStarterLine), 1, 0.3, false)[0] || pickOne(T.extra, rnd); return [{ id: g.id, level: lv + 3 }, ...pick(ranked.filter(x => x.id !== g.id), n - 1, 0, true).map(x => ({ id: x.id, level: lv }))]; } // ein Starter (auch entwickelt), der die anderen überragt
     if (tr === 'achromas') return pick(ranked, n, 0.1, true).map((x, i) => ({ id: x.id, level: i ? lv + 1 : Math.max(1, lv - 3) })); // eins mit niedrigem Level, das seine Fähigkeit stark macht
     if (tr === 'pepper') return pick(ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, berry: pickItem(berryKeys(), rnd) }));
     if (tr === 'heiko') { const e = ranked.filter(x => EV.entwickelt(x) && cardOpen(x, run.stage, GATE_FOE)); if (e.length >= 3) return pick(e, n, 0.1, true).map(x => ({ id: x.id, level: lv + 1 })); } // schon entwickelt; am Anfang gibt es das noch nicht, dann wie bei seiner Startwahl
@@ -1750,11 +1751,12 @@
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
-    rball: { n: 'Team Rockets Superball', d: 'Nach jedem Sieg gegen einen Trainer darfst du eins seiner Pokémon mitnehmen. Welches, entscheidet der Zufall.', once: true },
+    rball: { n: 'Team Rockets Superball', d: '60 % Chance nach jedem Sieg gegen einen Trainer, eins seiner Pokémon mitzunehmen. Welches, entscheidet der Zufall.', once: true },
     helm: { n: 'Glückshelm', d: 'Beim Glücksautomaten und am Glücksrad hast du mehr Glück.', once: true },
     rainbow: { n: 'Regenbogenorden', d: 'Alle deine Pokémon haben 2 % weniger Abklingzeit für jeden verschiedenen Typ in deinem Team.', once: true },
     bonus: { n: 'Bonuskarte', d: 'Bei jeder Kartenwahl hast du 4 statt 3 Karten zur Auswahl.', once: true },
     pin: { n: 'Schillerpin', d: 'Die Chance auf schillernde Karten steigt um 100 %. Du kannst bis zu 5 sammeln, sie addieren sich.', max: 5 },
+    lball: { n: 'Levelball', d: 'Neue Karten bei der Kartenwahl haben 2 Level mehr. Du kannst beliebig viele sammeln, sie addieren sich.' },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen, manchmal auch dem Untergrund.', once: true }
   };
   const ENERGY_P = 0.5, PIN_UP = 1; // Bei jeder zweiten Traineritem-Wahl ist eine Energie dabei, nie zwei (Wunsch des Nutzers, 4-mal so oft wie vorher)
@@ -1787,9 +1789,16 @@
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
   // Aufträge (auftrag.js)
+  // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
+  const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte
+  const planZiel = run => { const L = [...run.team, ...(run.bank || [])].map(m => m.level).sort((a, b) => b - a).slice(0, 5); return L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : 0; };
+  const planOk = (run, idx) => { const m = at(run, idx); return !!m && m.level < planZiel(run); };
+  // Liegt beim Abholen niemand mehr unter dem Durchschnitt, gibt es dafür 3 Level zum Verteilen
+  function planStand(run) { const l = run.auf && run.auf.lohn; if (!l || !l.plan || [...run.team, ...(run.bank || [])].some(m => m.level < planZiel(run))) return false; delete l.plan; l.lv = 3; l.bon = 3; return true; }
+  function aufPlan(run, idx) { const l = run.auf && run.auf.lohn; if (!l || !l.plan || !planOk(run, idx)) return false; at(run, idx).level = planZiel(run); AU.weiter(run); return true; }
   function aufOpts(run, P, rnd) {
     const alle = [...run.team, ...(run.bank || [])], art = m => typenVon(m, P);
-    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), schaetze: B.AR.schaetze(run.arena),
+    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, plan: planZiel(run) - Math.min(...alle.map(m => m.level)) >= PLAN_AB, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), schaetze: B.AR.schaetze(run.arena),
       evo: run.stage < EVENT_END && alle.some((m, i) => stoneTargets(run, i < run.team.length ? i : run.team.length - 1 - i, P).length > 0) };
   }
   function aufAngebot(run, poolMap, rnd) { return AU.angebot(run, aufOpts(run, poolMap || {}, rnd), rnd); }
@@ -1798,7 +1807,7 @@
   function aufKampf(run, q, rnd) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd); if (q.won) AU.stufe(run, rnd); return L; }
   function aufStand(run, rnd) { return AU.stand(run).map(l => aufLohn(run, l, rnd)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
-  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0) return false; AU.weiter(run); return true; }
+  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
@@ -1935,9 +1944,10 @@
   const rainbow = (run, P) => hasBoost(run, 'rainbow') ? 1 - 0.02 * new Set(run.team.flatMap(m => typenVon(m, P)).filter(Boolean)).size : 1;
   // Team Rockets Superball: nach dem Sieg gegen Rivale, Arenaleiter oder Team Rocket ein zufälliges Pokémon des Gegners, so wie es gekämpft hat (Level, Schillern, Attacken).
   // Vor der Auswertung aufrufen, solange das Team noch feststeht. Karten, die man schon hat oder die es nicht in den Sets gibt, zählen nicht
+  const SNATCH_P = 0.6; // Chance je Sieg
   function snatch(run, ranked, rnd) {
     const g = duel(run); if (!g || !g.team || run.geist || g === run.beg || !hasBoost(run, 'rball')) return null; // Geister: eigene Beute (geistBeute)
-    const ids = new Set(ranked.map(c => c.id)), own = teamIds(run), L = g.team.filter(e => ids.has(e.id) && !own.has(e.id)); if (!L.length) return null;
+    const ids = new Set(ranked.map(c => c.id)), own = teamIds(run), L = g.team.filter(e => ids.has(e.id) && !own.has(e.id)); if (!L.length || rnd() >= SNATCH_P) return null;
     const e = pickOne(L, rnd), leg = { id: e.id, level: e.level, shiny: !!e.shiny }; if (e.animatic) leg.ani = true;
     if (e.moves) leg.moves = e.moves.map(m => { if (!m) return null; const { up, ...x } = m; return x; }); // up: Verstärkung der Elite-Rivalen, die bleibt beim Trainer
     return run.snatch = { leg, from: run.rival ? rivalOf(run.rival.tr).n : run.rocket ? 'Team Rocket' : gymOf(run.gym).name };
@@ -1955,7 +1965,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
