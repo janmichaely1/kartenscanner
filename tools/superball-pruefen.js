@@ -6,4 +6,4 @@ assert.equal(CL.SNATCH_P, 0.6); assert(CL.snatch(lauf(), R, fest(0.599))); { con
 assert.equal(CL.snatch(lauf({ boosts: [] }), R, () => 0), null, 'nur mit Superball');
 const N = 40000, z = { x: 0, y: 0 }; for (let i = 0; i < N; i++) { const q = CL.snatch(lauf(), R, Math.random); if (q) z[q.leg.id]++; }
 const p = (z.x + z.y) / N; console.log('Beute nach ' + (p * 100).toFixed(1) + ' % der Siege'); assert(Math.abs(p - 0.6) < 0.015); assert(Math.abs(z.x / (z.x + z.y) - 0.5) < 0.02, 'gleich verteilt');
-assert(CL.BOOSTS.rball.d.includes(Math.round(CL.SNATCH_P * 100) + ' % Chance')); console.log('Alles richtig');
+assert(/Chance/.test(CL.BOOSTS.rball.d) && !/%/.test(CL.BOOSTS.rball.d), 'Chance ohne Prozentangabe (Jan)'); console.log('Alles richtig');

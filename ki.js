@@ -127,7 +127,7 @@
       const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
       return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
     }
-    if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig', 'meteor'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
+    if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig', 'jirachi'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
     if (r.phase === 'pick') return kartenwahl(x);
     if (r.phase === 'boost' && r.boost) return booster(x);
@@ -231,7 +231,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'plant', 'meteor', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'dig') {
@@ -241,13 +241,11 @@
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
     }
-    if (e.type === 'meteor') {
-      if (e.n == null) return { sel: '#clMtGo', txt: 'Fängt Sternschnuppen', why: 'Aus den Sternen werden Sonderbonbons.' };
+    if (e.type === 'jirachi' && (e.en || e.w)) { // Wunsch, danach unten: Jirachi mitnehmen
       if (e.en) return { ...weiter, txt: 'Nimmt die Energie mit', min: 2600, eilig: true };
-      if (e.w && !e.w.k) return e.w.t ? { sel: '[data-mtw="en"]', txt: 'Wünscht sich eine Energie', why: 'Ein Skill gilt den ganzen Run.' } : { sel: '[data-mtw="lv"]', txt: 'Wünscht sich 3 Level', why: '' };
-      if (e.w && e.w.k === 'it') return { sel: '[data-mti]', txt: 'Wünscht sich ein Item', why: '', quick: true };
-      if (!e.w && !(e.bon > 0)) return weiter; const t = (await sortiert(x, A))[0], lv = !!e.w;
-      return { sel: '[data-' + (lv ? 'mtl' : 'mtb') + '="' + t.j + '"]', txt: name(x, t.m.id) + (lv ? ' steigt 3 Level auf' : ' bekommt ein Sonderbonbon'), why: 'Es ist das stärkste Pokémon.', quick: !lv && e.bon < 3 };
+      if (!e.w.k) return e.w.t ? { sel: '[data-mtw="en"]', txt: 'Wünscht sich eine Energie', why: 'Ein Skill gilt den ganzen Run.' } : { sel: '[data-mtw="lv"]', txt: 'Wünscht sich 3 Level', why: '' };
+      if (e.w.k === 'it') return { sel: '[data-mti]', txt: 'Wünscht sich ein Item', why: '', quick: true };
+      const t = (await sortiert(x, A))[0]; return { sel: '[data-mtl="' + t.j + '"]', txt: name(x, t.m.id) + ' steigt 3 Level auf', why: 'Es ist das stärkste Pokémon.' };
     }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
@@ -255,7 +253,7 @@
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
-    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+    if (['legend', 'snatch', 'egg', 'jirachi'].includes(e.type)) { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');

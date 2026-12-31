@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 786</p>
+    <p class="ver">Version 788</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1071,15 +1071,20 @@ button.mv.on{border-color:var(--acc)}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
-/* Meteoritenschauer (meteor.js): Fangspiel über dem ganzen Bildschirm */
-#clMt{position:absolute;inset:0;z-index:7;overflow:hidden;background:#070922;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;animation:mtAuf .35s ease-out}#clMt[hidden]{display:none}@keyframes mtAuf{from{opacity:0}}#clMt canvas{position:absolute;inset:0;width:100%;height:100%}
-#clMt .mtHud{position:absolute;left:0;right:0;top:calc(var(--safe-t,0px) + 12px);display:grid;justify-items:center;gap:8px;pointer-events:none}#clMt .mtZ{display:flex;align-items:center;gap:10px;padding:5px 16px 5px 10px;border-radius:14px;background:rgba(8,8,34,.62);border:1px solid #ffd98a66}
-#clMt .mtS svg{display:block;width:44px;height:33px}#clMt .mtN{min-width:1.3em;text-align:center;font:800 28px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff3cf}#clMt .mtN.plus{animation:mtPlus .3s ease-out}@keyframes mtPlus{40%{transform:scale(1.35);color:#ffd84a}}
-#clMt .mtB{display:flex;gap:5px}#clMt .mtB i{display:block;width:27px;height:27px;filter:grayscale(1) brightness(.55);opacity:.55}#clMt .mtB svg{display:block;width:100%;height:100%}#clMt .mtB .da{filter:drop-shadow(0 0 5px #8fd0ff);opacity:1;animation:mtDa .5s cubic-bezier(.3,1.8,.5,1)}@keyframes mtDa{from{transform:scale(2.1)}}
-#clMt .mtZeit{width:min(62%,300px);height:5px;border-radius:3px;background:rgba(8,8,34,.62);overflow:hidden}#clMt .mtZeit i{display:block;height:100%;background:linear-gradient(90deg,#ff9a6a,#ffe27a);transform-origin:0 50%}
-#clMt .mtHell{position:absolute;left:var(--jx,50%);top:var(--jy,50%);width:0;height:0;pointer-events:none}#clMt .mtHell::before{content:"";position:absolute;left:-150vmax;top:-150vmax;width:300vmax;height:300vmax;border-radius:50%;background:radial-gradient(circle,#fff 0,#fffbe6 26%,#ffe48acc 44%,#ffc85a55 58%,#ffb84a00 70%);transform:scale(0)}#clMt.hell .mtHell::before{animation:mtHell 1.2s cubic-bezier(.6,0,.8,.5) .12s both}@keyframes mtHell{0%{transform:scale(0)}100%{transform:scale(1)}}
-#clx .evMt svg{overflow:visible;filter:drop-shadow(0 0 22px #ffcf5a88)}#clx .evMt .evSpark{transform-box:fill-box;transform-origin:center}#clx #clPop .mtWahl button{background:rgba(14,12,48,.78);border-color:#c9a45a}
-@media (prefers-reduced-motion:reduce){#clMt,#clMt .mtN.plus,#clMt .mtB .da{animation:none}#clMt.hell .mtHell::before{animation:mtAuf .5s both;transform:none}}
+/* Sterne in Hoenn: #clStern liegt auf der Arena, #clSt zählt rechts unter Trainerkarte und Aufträgen, .clSnF fliegt dorthin */
+#clStern{position:absolute;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clStern[hidden]{display:none}#clStern::before{content:"";position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%}
+#clStern span,#clStern i,#clStern svg{position:absolute;display:block;pointer-events:none}#clStern span{animation:snFall .75s cubic-bezier(.5,.1,.9,.7) both}@keyframes snFall{from{transform:translate(180px,-330px);opacity:0}25%{opacity:1}}
+#clStern i{left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0,#ffd66acc 24%,#ffb84a44 50%,#ffb84a00 70%);animation:snAuf .5s .7s both,snGlanz 1.3s 1.2s ease-in-out infinite alternate}@keyframes snAuf{from{transform:scale(0)}60%{transform:scale(1.5)}}@keyframes snGlanz{to{transform:scale(.72);opacity:.65}}
+#clStern .snE{left:-70px;top:-97px;width:200px;height:150px;overflow:visible;animation:snAus .35s .7s both}@keyframes snAus{to{opacity:0}}
+#clStern .snB{left:-22px;top:-22px;width:44px;height:44px;overflow:visible;animation:snDa .01s .72s both,snHuepf .45s .72s ease-out,snWipp 1.3s 1.2s ease-in-out infinite alternate}@keyframes snDa{from{opacity:0}}@keyframes snHuepf{40%{transform:translateY(-16px) scale(1.12)}}@keyframes snWipp{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-4px)}}
+#clStern.aus span{animation:snAus .4s both}#clStern.hab span{visibility:hidden}.clSnF{position:fixed;z-index:6;width:0;height:0;pointer-events:none}.clSnF svg{position:absolute;left:-22px;top:-22px;width:44px;height:44px;overflow:visible}
+#clx #clSt{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:2;display:flex;align-items:center;gap:5px;height:32px;min-width:0;min-height:0;margin:0 -4px -40px -60px;padding:0 10px 0 5px;border:1px solid #d9ab52;border-image:none;border-radius:16px;background:#14102cdd;box-shadow:none;clip-path:none;color:#ffeab0}#clx #clSt[hidden]{display:none}
+#clx #clSt svg{width:24px;height:24px;overflow:visible}#clx #clSt b{font:800 16px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}#clx #clSt.voll{background:#6a4510ee;color:#fff}#clx #clSt.plus{animation:aufP .6s}
+#clx #clAuf:not([hidden])~#clSt{margin-bottom:-65px}#clx #clAuf2:not([hidden])~#clSt{margin-bottom:-99px}
+#clx.wide #clSt{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 8px);margin:0 -4px 0 0}#clx.wide #clAuf:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 40px)}#clx.wide #clAuf2:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 74px)}
+#clx:is(.pl1,.trPick) #clSt{visibility:hidden}.clSnZ{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}.clSnZ svg{width:34px;height:34px}
+#clx #clPop .mtWahl button{background:rgba(14,12,48,.78);border-color:#c9a45a}
+@media (prefers-reduced-motion:reduce){#clStern span,#clStern i,#clStern .snB{animation:mtAuf .4s both}#clStern .snE{display:none}#clx #clSt.plus{animation:none}}@keyframes mtAuf{from{opacity:0}}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
 #clEl i,#clEl b,#clEl small,#clEl span{font-style:normal}
 #clEl .elV{position:absolute;inset:0;background:#000;opacity:0;animation:elV .5s ease-out both}@keyframes elV{from{opacity:1}to{opacity:0}}
@@ -1505,9 +1510,11 @@ button.mv.on{border-color:var(--acc)}
     <linearGradient id="clgLeather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8723f"/><stop offset="1" stop-color="#5e3216"/></linearGradient>
     <linearGradient id="clgParch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7c2"/><stop offset="1" stop-color="#c9a970"/></linearGradient>
     <linearGradient id="clgHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".55" stop-color="#d0202c"/><stop offset="1" stop-color="#7a0c14"/></linearGradient>
+    <linearGradient id="clgStern" x1=".7" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#f28a24"/></linearGradient>
+    <linearGradient id="clgSchweif" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8f8a" stop-opacity=".75"/><stop offset="1" stop-color="#9a7bff" stop-opacity="0"/></linearGradient>
   </defs></svg>
   <canvas id="clBack" width="54" height="72" aria-hidden="true"></canvas><i id="clDunkel" aria-hidden="true"></i><i id="clBlitz" aria-hidden="true"></i>
-  <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
+  <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas><button id="clStern" hidden aria-label="Stern fangen"></button></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
@@ -1516,11 +1523,10 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgP" class="dmF" data-dm="p" aria-label="Schaden deines Teams"></button>
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
-    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
+    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clSt" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
-  <div id="clMt" hidden role="application" aria-label="Sterne fangen"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
   <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
@@ -1651,27 +1657,26 @@ button.mv.on{border-color:var(--acc)}
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
-<script src="clart.js?v=786"></script>
+<script src="clart.js?v=788"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=786"></script>
+<script src="evfx.js?v=788"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
-<script src="meteor.js?v=786"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=786"></script>
+<script src="cardlocke.js?v=788"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=786"></script>
+<script src="ki.js?v=788"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=786"></script>
+<script src="app.js?v=788"></script>
 </body>
 </html>

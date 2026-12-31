@@ -8,9 +8,6 @@
   // Event-Illustrationen 120×90
   const EVENT_ART = {
     plant: rays('#ffd23a') + '<ellipse cx="60" cy="82" rx="36" ry="5" fill="#000" opacity=".3"/><path d="M24 80V56a22 22 0 0 1 44 0V80Z" fill="#7fc4b4" stroke="#17403a" stroke-width="2"/><rect x="62" y="38" width="32" height="42" rx="3" fill="#4a5560" stroke="#1a2028" stroke-width="2"/><path d="M67 44H77V52H67ZM80 44H89V52H80Z" fill="#8fe8ff"/><path d="M67 58H89M67 64H89M67 70H89" stroke="#1a2028" stroke-width="2.4"/><path d="M50 40L36 62H45L40 77L57 54H47Z" fill="#ffe14d" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/>',
-    meteor: '<defs><linearGradient id="mtS" x1=".7" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#f28a24"/></linearGradient><linearGradient id="mtT" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8f8a" stop-opacity=".75"/><stop offset="1" stop-color="#9a7bff" stop-opacity="0"/></linearGradient></defs>' + // Sternschnuppe mit Schweif
-      '<path d="M27 47 L112 4 L62 72 Z" fill="url(#mtT)"/><path d="M40 52 L100 14 L54 66 Z" fill="#fff" opacity=".45"/>' +
-      '<g transform="rotate(-14 42 58)"><path d="M42 33.500 L49 49 L66 51 L53.500 62.500 L57 79.500 L42 71 L27 79.500 L30.500 62.500 L18 51 L35 49 Z" fill="url(#mtS)" stroke="#fff3b8" stroke-width="3" stroke-linejoin="round"/><path d="M37 49.500 L41 41" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".85"/></g>' + spark(90, 58, 6, '#fff0b0') + spark(18, 24, 5, '#cfe0ff') + spark(74, 82, 4, '#ffc0e0'),
     trader: rays('#ffcf5a') +
       '<ellipse cx="60" cy="82" rx="34" ry="5" fill="#000" opacity=".3"/>' +
       '<rect x="34" y="48" width="52" height="32" rx="5" fill="#8a4b2a" stroke="#3a1d10" stroke-width="2"/><rect x="34" y="58" width="52" height="5" fill="#c8843f"/>' +
@@ -70,6 +67,9 @@
       '<g class="evBob"><circle cx="60" cy="25" r="11" fill="#fff" stroke="#2a1a1a" stroke-width="2"/><path d="M49 25 A11 11 0 0 1 71 25Z" fill="#d8262e" stroke="#2a1a1a" stroke-width="2"/><circle cx="60" cy="25" r="3.5" fill="#fff" stroke="#2a1a1a" stroke-width="2"/></g>' +
       spark(10, 58, 5) + spark(110, 60, 4) + spark(104, 12, 4)
   };
+  // Stern aus Hoenn: Körper und Schweif getrennt (im Kampf fällt er vom Himmel). Die Verläufe stehen in index.html
+  const stern = () => '<svg class="snB" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2.500 L30.500 16.800 L46 18.500 L34.500 29 L37.700 44.500 L24 36.700 L10.300 44.500 L13.500 29 L2 18.500 L17.500 16.800 Z" fill="url(#clgStern)" stroke="#fff3b8" stroke-width="2.500" stroke-linejoin="round"/><path d="M19 17.500 L23 9.500" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></svg>';
+  const sternSchweif = () => '<svg class="snE" viewBox="0 0 120 90" aria-hidden="true"><path d="M27 47 L112 4 L62 72 Z" fill="url(#clgSchweif)"/><path d="M40 52 L100 14 L54 66 Z" fill="#fff" opacity=".45"/></svg>';
   const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
 
   // Glücksautomat: Symbole, 48×48. item = Schlüssel des Items, das in dieser Runde zu gewinnen ist
@@ -337,5 +337,5 @@
   // Ordenschatulle: aufgeklapptes Etui mit drei Ansteckern (Symbol in der Aktionsleiste)
   const caseIcon = () => svg('0 0 32 32', '<path d="M5 14 7.500 4.500H24.500L27 14Z" fill="#7d2234" stroke="#1d0a10" stroke-width="1.300" stroke-linejoin="round"/><path d="M8.300 12.500 9.800 6.700H22.200L23.700 12.500Z" fill="#4c101e"/><rect x="3.500" y="14" width="25" height="14" rx="2.200" fill="#a3324a" stroke="#1d0a10" stroke-width="1.300"/><rect x="6" y="16.300" width="20" height="9.400" rx="1.200" fill="#2a0a12"/>' +
     '<path d="M10.500 18.200 12 20 10.500 23.800 9 20Z" fill="#ffc83a"/><circle cx="16" cy="21" r="2.500" fill="#6fc3ff"/><path d="M21.500 18.300 22.300 20.200 24.200 21 22.300 21.800 21.500 23.700 20.700 21.800 18.800 21 20.700 20.200Z" fill="#ff9ccb"/><rect x="14" y="13" width="4" height="2.800" rx=".8" fill="#ecc665" stroke="#3a2608" stroke-width=".7"/>');
-  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, EN_COL, ball, eventArt, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, stoneTafel, STONE_COL };
+  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, EN_COL, ball, eventArt, stern, sternSchweif, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, stoneTafel, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);

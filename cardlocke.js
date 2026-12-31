@@ -10,7 +10,6 @@
   const AL = typeof module !== 'undefined' && module.exports ? require('./alter.js') : root.Alter; // Erscheinungsjahr der Karten
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
-  const ME = typeof module !== 'undefined' && module.exports ? require('./meteor.js') : root.Meteor; // Meteoritenschauer
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
@@ -34,7 +33,6 @@
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
   const EVENT_PCT = { shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
-  EVENT_PCT.meteor = [0, 0, 0]; // Meteoritenschauer (meteor.js): fertig, aber abgeschaltet. Kommt mit den Regionen in Hoenn, seinen Anteil geben dann andere Events ab
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
@@ -647,6 +645,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
     return !!run.event;
@@ -969,13 +968,13 @@
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = run.dig && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run)) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
     const e = run.event;
     if (run.fundZu && e && e.found === 'schatz') return fundWeiter(run);
-    if (e && e.type === 'meteor' && e.en && e.bon > 0) { delete e.en; run.phase = 'event'; return; } // nach der gewünschten Energie noch die Sonderbonbons verteilen
+    if (e && e.type === 'jirachi' && e.en) { delete e.en; run.phase = 'event'; return; } // nach dem Wunsch kommt Jirachi selbst
     if (e && e.type === 'wheel' && e.spin && !e.zwei && run.team.length && neutral(run, 'Nrd')) { run.event = { type: 'wheel', zwei: true }; run.phase = 'event'; return; } // neutraler Skill: noch einmal drehen
     if (e && e.type === 'shop' && e.neu && !e.found && !e.rocket && e.items.length && (e.zwei | 0) + 1 < shopN(run)) { e.zwei = (e.zwei | 0) + 1; /* so viele hat man schon, bis v640 true */ e.pick = null; delete e.swap; delete e.neu; run.phase = 'event'; return; } // neutrale Skills: noch ein Item
     run.event = e && e.nach || null; if (popFind(run) || run.event) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
@@ -1438,7 +1437,7 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'jirachi'].includes(e.type) || !e.leg || e.w || e.en) return null;
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
   }
@@ -1754,7 +1753,7 @@
     ball: { n: 'Pokéball', d: 'Du hast 1 Platz mehr im Pokéball. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
     radar: { n: 'Itemradar', d: 'Du findest öfter Items am Wegesrand.', once: true },
     power: { n: 'Premium Power Pro', d: 'Alle deine Pokémon laufen 10 % schneller. Du kannst bis zu 3 sammeln, sie addieren sich.', max: 3 },
-    rball: { n: 'Team Rockets Superball', d: '60 % Chance nach jedem Sieg gegen einen Trainer, eins seiner Pokémon mitzunehmen. Welches, entscheidet der Zufall.', once: true },
+    rball: { n: 'Team Rockets Superball', d: 'Chance nach jedem Sieg gegen einen Trainer, eins seiner Pokémon mitzunehmen. Welches, entscheidet der Zufall.', once: true },
     helm: { n: 'Glückshelm', d: 'Beim Glücksautomaten und am Glücksrad hast du mehr Glück.', once: true },
     rainbow: { n: 'Regenbogenorden', d: 'Alle deine Pokémon haben 2 % weniger Abklingzeit für jeden verschiedenen Typ in deinem Team.', once: true },
     bonus: { n: 'Bonuskarte', d: 'Bei jeder Kartenwahl hast du 4 statt 3 Karten zur Auswahl.', once: true },
@@ -1791,28 +1790,36 @@
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
-  // Event Meteoritenschauer (meteor.js): Sterne fangen, je 6 geben 1 Sonderbonbon. Zu 35 % ist Jirachi dabei (e.j, steht vor dem Start fest und wird nicht verraten). Wer es fängt, darf sich etwas wünschen (e.w):
-  // 3 Level für ein Pokémon, 1 von 3 Items oder eine Energie, die zum Team passt. Werte von Claude
-  const MT_J = 0.35, MT_LV = 3;
-  const meteorVon = run => { const e = run.event; return e && e.type === 'meteor' ? e : null; };
-  function meteorStart(run, rnd) { const e = meteorVon(run); if (!e || e.n != null) return null; if (e.j == null) e.j = rnd() < MT_J; return e; }
-  function meteorEnde(run, n, fang, rnd, poolMap) {
-    const e = meteorVon(run); if (!e || e.j == null || e.n != null) return false; e.n = Math.max(0, Math.min(ME.N, n | 0)); e.bon = ME.bonbons(e.n);
-    if (e.j && fang) { const K = lootKeys().filter(k => !ITEMS[k].berry), L = []; while (L.length < 3 && K.length) { const k = pickItem(K, rnd); L.push(k); K.splice(K.indexOf(k), 1); } e.w = { items: L, t: teamEnergy(run, rnd, poolMap) || null }; }
+  // Sterne (Jan, 31.12.2026): Nur in Hoenn (Region 3) fällt im Kampf manchmal ein Stern auf die Arena, egal auf welcher Map. Wer ihn antippt, bekommt ihn (run.sterne).
+  // Bei 17 schließt sich nach dem Kampf Jirachi an: zu 80 % schillernd, sonst Animatic. Danach zählt es von vorn. Die Regionen sind noch nicht gebaut: bis run.region gesetzt wird, ist das hier aus
+  const STERN_AB = 3, STERN_N = 17, STERN_RATE = 0.2, JI_SHINY = 0.8; // höchstens 1 Stern je Kampf, Chance von Claude: 17 Sterne in rund 85 Kämpfen, wenn man keinen verpasst
+  const JI_WUNSCH = false, MT_LV = 3; // Wunsch vorweg (3 Level, 1 von 3 Items oder eine Energie passend zum Team): fertig, aber aus, bis Jan entschieden hat
+  const jiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stars, ex) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Metal' ? 'Fire' : 'Psychic'], resist: type === 'Metal' ? ['Grass'] : [], rarEn, stage: 'Basic', evolveFrom: '', stars, ex });
+  const JIRACHI = [ // der Reihe nach, was man noch nicht hat
+    jiCard('30th-155', 'me/30th/155', 'Jirachi-ex', 'Jirachi ex', 'Metal', 160, 150, 'Sternschauer', 'Swift', 'Special illustration rare', 2, true),
+    jiCard('sm11-79', 'sm/sm11/79', 'Jirachi GX', 'Jirachi GX', 'Psychic', 160, 100, 'Sternenschild-GX', 'Star Shield GX', 'Ultra Rare', 0, false),
+    jiCard('swsh12-120', 'swsh/swsh12/120', 'Strahlendes Jirachi', 'Radiant Jirachi', 'Metal', 90, 0, 'Astralunglück', 'Astral Misfortune', 'Radiant Rare', 0, false)
+  ];
+  const sterneN = run => run.sterne || 0, sternVoll = run => sterneN(run) >= STERN_N, sternAn = run => (run.region || 1) === STERN_AB || sterneN(run) >= STERN_N; // Zähler sichtbar
+  const sternWurf = (run, rnd) => (run.region || 1) === STERN_AB && !sternVoll(run) && rnd() < STERN_RATE; // vor jedem Kampf
+  function sternPlus(run) { if (sternVoll(run)) return false; run.sterne = sterneN(run) + 1; return true; }
+  const jiVon = run => { const e = run.event; return e && e.type === 'jirachi' ? e : null; };
+  function jirachiDa(run, rnd, poolMap) { // sobald das Event gezeigt wird
+    const e = jiVon(run); if (!e || e.leg) return false; const ids = teamIds(run), c = JIRACHI.find(c => !ids.has(c.id)) || JIRACHI[0];
+    run.gast = { ...(run.gast || {}), [c.id]: c }; const o = e.leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < JI_SHINY };
+    if (!o.shiny) { o.ani = true; o.mv = animaticMove(c, rnd, run); }
+    if (JI_WUNSCH) { const K = lootKeys().filter(k => !ITEMS[k].berry), L = []; while (L.length < 3 && K.length) { const k = pickItem(K, rnd); L.push(k); K.splice(K.indexOf(k), 1); } e.w = { items: L, t: teamEnergy(run, rnd, poolMap) || null }; }
     return true;
   }
-  function meteorWunsch(run, k) { // null: doch ein anderer Wunsch
-    const e = meteorVon(run); if (!e || !e.w) return false; if (!k) { delete e.w.k; return true; }
+  function jiWunsch(run, k) { // leer: doch ein anderer Wunsch
+    const e = jiVon(run); if (!e || !e.w) return false; if (!k) { delete e.w.k; return true; }
     if (k === 'en') { if (!e.w.t) return false; e.en = e.w.t; giveEnergy(run, e.en); delete e.w; return true; }
     if (k !== 'lv' && k !== 'it') return false; e.w.k = k; return true;
   }
-  const meteorWeiter = run => { if (!(run.event.bon > 0)) endEvent(run); };
-  function meteorLevel(run, idx) { const e = meteorVon(run), m = at(run, idx); if (!e || !e.w || e.w.k !== 'lv' || !m) return false; m.level += MT_LV; delete e.w; meteorWeiter(run); return true; }
-  function meteorItem(run, k) { // danach fragt das Spiel wie bei jedem Fund, wer es trägt
-    const e = meteorVon(run); if (!e || !e.w || e.w.k !== 'it' || !e.w.items.includes(k)) return false; delete e.w;
-    run.event = { type: 'shop', items: [k], pick: k, found: 'jirachi', ...(e.bon > 0 ? { nach: e } : {}) }; return true;
+  function jiLevel(run, idx) { const e = jiVon(run), m = at(run, idx); if (!e || !e.w || e.w.k !== 'lv' || !m) return false; m.level += MT_LV; delete e.w; return true; }
+  function jiItem(run, k) { // danach fragt das Spiel wie bei jedem Fund, wer es trägt
+    const e = jiVon(run); if (!e || !e.w || e.w.k !== 'it' || !e.w.items.includes(k)) return false; delete e.w; run.event = { type: 'shop', items: [k], pick: k, found: 'jirachi', nach: e }; return true;
   }
-  function meteorCandy(run, idx) { const e = meteorVon(run), m = at(run, idx); if (!e || e.w || e.en || !(e.bon > 0) || !m) return false; m.level++; e.bon--; meteorWeiter(run); return true; }
   // Aufträge (auftrag.js)
   // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
   const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte
@@ -1990,7 +1997,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, meteorStart, meteorEnde, meteorWunsch, meteorLevel, meteorItem, meteorCandy, MT_J, MT_LV, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, STERN_AB, STERN_N, STERN_RATE, JI_SHINY, JIRACHI, MT_LV, sterneN, sternVoll, sternAn, sternWurf, sternPlus, jirachiDa, jiWunsch, jiLevel, jiItem, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
