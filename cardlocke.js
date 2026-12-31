@@ -860,7 +860,7 @@
       const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
-    run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1;
+    run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1; if (geist) run.geistW = run.wins; // Pause der Geister (geistRuht)
     const zerr = zerrOut(run), careBack = careReturn(run);
     if (wasGym) { for (const m of [...run.team, ...(run.bank || [])]) if (!gymPick.size ? run.team.includes(m) : gymPick.has(m.id)) m.level++; /* nur wer gekämpft hat */
       const champ = run.gym.champ, bdg = run.badges, t4 = run.top4; liga = ligaWin(run); run.gym = null;
@@ -930,7 +930,7 @@
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
   const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,1 % plus 1,1 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 125 (simuliert, 100 bis 150)
   function afterLoss(run, rnd) {
-    rollArena(run, rnd || Math.random);
+    rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
@@ -1076,9 +1076,12 @@
     if (ELITE_RIVALS[e.tr] && ELITE_RIVALS[e.tr].drag) { const m = zerrIn(run, rnd || Math.random); if (m) run.rival.zerr = m.id; }
     return true;
   }
-  // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt zu 50 % sein Team an (Jan, 29.12.2026, v499 bis v668 waren es 33 %; Platz 1 immer, siehe geistEins in app.js), statt des normalen Kampfs der Stufe.
+  // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt sein Team an: Platz 1 immer (geistEins in app.js), Plätze 2 bis 10 zu 50 %, 11 bis 20 zu 33 % (Jan, 30.12.2026), statt des normalen Kampfs der Stufe.
   // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
-  const GEIST_RATE = 0.5, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
+  const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
+  const geistChance = platz => platz >= GEIST_AB2 ? GEIST_RATE2 : GEIST_RATE; // Plätze 11 bis 20: 33 %, davor 50 % (Jan, 30.12.2026)
+  // Nach jedem Kampf gegen einen Geist, gewonnen oder verloren, kommt 3 Stufen lang keiner (Jan, 30.12.2026). Gezählt in Siegen wie bei resting. vor: so viele Stufen vorausgeschaut
+  const geistRuht = (run, vor = 0) => run.geistW != null && run.wins + vor - run.geistW < GEIST_PAUSE;
   const geistTr = e => Object.keys(TRAINERS).find(k => TRAINERS[k].n === e.tr) || null;
   const geistWert = k => (k.hp || 0) * (k.dmg || 0);
   // Einträge, deren Karten man für die Auswahl braucht. Jede Karte nur einmal, mit dem höchsten Level
@@ -1232,7 +1235,7 @@
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
-  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen (die verteilt man sofort) und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter. Der Spieler soll vorher weder Chance noch Gegner erfahren (Jan, 30.12.2026)
+  // Beerenhain: Am vorderen Baum hängen 12 Beeren. Das erste Rütteln lässt sicher eine fallen, jedes weitere zu 50 % (Jan, 31.12.2026; die Beere verteilt man sofort). Jedes lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter. Der Spieler soll vorher weder Chance noch Gegner erfahren (Jan, 30.12.2026)
   const HAIN_N = 12, HAIN_P = 0.5;
   const zweitLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a); return L[1] || L[0] || 1; }; // zweithöchstes Level des Spielers, auch Pokéball und Pension
   function hainStart(run, ranked, rnd) {
@@ -1242,7 +1245,7 @@
   }
   function hainRuettel(run, rnd) { // i: Beere, die fällt, sonst null
     const b = run.beg; if (!b || b.art !== 'hain' || b.team || b.offen != null || b.z >= HAIN_N) return null;
-    b.z++; const L = b.beeren.map((_, i) => i).filter(i => !b.gef.includes(i)), i = rnd() < HAIN_P && L.length ? pickOne(L, rnd) : null; if (i != null) { b.gef.push(i); b.offen = i; }
+    b.z++; const L = b.beeren.map((_, i) => i).filter(i => !b.gef.includes(i)), i = (b.z === 1 || rnd() < HAIN_P) && L.length ? pickOne(L, rnd) : null; if (i != null) { b.gef.push(i); b.offen = i; }
     return { z: b.z, i, voll: b.z >= HAIN_N };
   }
   function hainBeere(run) { // heruntergefallene Beere verteilen, danach geht es am Baum weiter (nach)
@@ -1923,7 +1926,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
