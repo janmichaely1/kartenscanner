@@ -25,6 +25,8 @@
   // maze: viele Mauern, die Pokémon laufen Umwege · houses: Häuser ohne Dach (Mauern mit h = Nummer des Hauses gehören dazu, d: 'v' = Mauer läuft von oben nach unten)
   // pit: tiefer Hof (Burghof): innen Ebene 0, ringsum der Wehrgang auf Ebene 1; h = Höhe der sichtbaren Mauer unter der Nordkante. gate: 1 = Treppe mit Fallgitter
   // zone: Ebene eines Punkts aus einer Karte statt aus Rechtecken (Kanto-Garten) · spots: feste Startplätze je Team · warp: Pokémon nutzen die Teleporter für lange Wege
+  // Xeneroville: runde Insel im Kratersee, feet reicht etwas ins Wasser hinein. ufer = nächste Stelle auf der Insel
+  const XEN = { x: 108, y: 208, rx: 106, ry: 104 }, XEN_FLUT = 0.62, xenQ = (x, y) => Math.hypot((x - XEN.x) / XEN.rx, (y - XEN.y) / XEN.ry), xenUfer = (x, y) => { const q = xenQ(x, y); return q <= 1 ? [x, y] : [XEN.x + (x - XEN.x) / q * 0.985, XEN.y + (y - XEN.y) / q * 0.985]; };
   // from: in Cardlocke erst ab dieser Stufe (Free for all: immer) · fix: immer da, wird nicht ausgelost
   // roof: Eisdecke, schwere Schläge lösen Eiszapfen
   // ports: Teleporter-Paare · slab: bewegliche Plattform · bubble: Zeitblase · sw: Schalter · levels/stairs: Ebenen · ev: Ereignisse
@@ -246,6 +248,30 @@
       grass: [{ x: 62, y: 214, rx: 19, ry: 10 }, { x: 154, y: 210, rx: 19, ry: 10 }],
       ev: ['leck', 'sunbeam'], wx: { p: 0.12, k: ['dark'] }, tags: 'große Luftkuppel am Meeresgrund, federnde Wand, Wassereinbrüche',
       feat: ['Eine große Luftkuppel steht fest über dem ganzen Platz. Darin haben alle Luft, das Meer bleibt draußen.', 'Die Kuppelwand federt: Wer dagegen gestoßen wird, prallt ab und fliegt zurück.', 'Wassereinbruch: An drei Stellen schießt Wasser durch die Kuppel. Wer getroffen wird, erleidet 5 % und wird weggespült, nicht Wasser-Pokémon. Verbrennungen erlöschen.', 'Danach bleiben 12 s lang Pfützen. Elektro setzt sie unter Strom, Eis friert sie ein.', 'In der Mitte schwebt der Blaue Edelstein. Wasser-Attacken dort lassen es 8 s lang in der Kuppel regnen.', 'Blasenquellen am Boden: Wer darin steht, bekommt einen Projektilschild.', 'Säulen kippen um und treffen alle darunter. In Korallen und Amphoren liegen Beeren, Seegras versteckt.', 'Das versiegelte Tor öffnen Wasser, Kampf, Metall oder Psycho.'] },
+    // ---- Hoenn (Wunsch von Jan): drei eigene Orte. Regeln: Klassen Wueste, Baum, Xen. Grafik: arena-wueste.js, arena-baumhausen.js, arena-xeneroville.js, gemeinsamer Maler arena-hoenn.js ----
+    // Wüste mit Wunderturm: punktgespiegelt um (108, 216). trichter = Treibsand
+    wueste: { n: 'Wüste am Wunderturm', em: '🏜️', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 216, 112, 110] }, trichter: [{ x: 44, y: 238, r: 24 }, { x: 172, y: 194, r: 24 }],
+      obst: [o(46, 156, 9, 'sfels', 170, { fix: true, v: 0 }), o(170, 276, 9, 'sfels', 170, { fix: true, v: 0 }), o(176, 148, 8, 'sfels', 150, { fix: true, v: 1 }), o(40, 284, 8, 'sfels', 150, { fix: true, v: 1 }),
+        o(12, 196, 6, 'kaktus', 60, { v: 0 }), o(204, 236, 6, 'kaktus', 60, { v: 0 }), o(74, 122, 6, 'kaktus', 60, { v: 1, loot: 'heal' }), o(142, 310, 6, 'kaktus', 60, { v: 1, loot: 'heal' }),
+        o(202, 166, 6, 'fossil', 50, { loot: 'mix' }), o(14, 266, 6, 'fossil', 50, { loot: 'mix' }), o(146, 124, 4, 'pot', 14, { loot: 'haste', low: true }), o(70, 308, 4, 'pot', 14, { loot: 'haste', low: true }),
+        o(108, 112, 9, 'ruinentor', 120, { fix: false, secret: 'loot', only: ['fighting', 'water', 'grass', 'metal'] })],
+      ev: ['wunderturm', 'wind'], wx: { p: 0.2, k: ['sandstorm', 'sun'] }, tags: 'Treibsand, Kakteen, eine Luftspiegelung über den Dünen',
+      feat: ['Über den Dünen flimmert der Wunderturm. Zeigt er sich ganz, gehen 8 Sekunden lang Geschosse öfter daneben. Dann zerfällt er und Sandsteinblöcke stürzen herab. Zwei Beeren bleiben zurück.', 'Treibsand zieht alle zur Mitte und bremst. Ganz innen tut er weh. Wasser macht ihn 8 Sekunden lang fest.', 'Wer gegen einen Kaktus gestoßen wird, verletzt sich.', 'In Fossilien, Krügen und blühenden Kakteen liegen Beeren.', 'Hinter dem Ruinentor liegt ein Schatz (Kampf, Wasser, Pflanze oder Metall öffnet es): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Baumhausen: große Plattform in den Baumkronen, punktgespiegelt um (108, 208). pads = Lianen
+    baumhausen: { n: 'Baumhausen', em: '🌳', from: 100, fall: false, view: { x: -36, y: -12, w: 288, h: 384 }, feet: { e: [108, 208, 110, 106] }, pads: [{ x: 30, y: 208, r: 9 }, { x: 186, y: 208, r: 9 }],
+      obst: [o(34, 160, 6, 'wspiel', 0, { fix: true, low: true }), o(182, 256, 6, 'wspiel', 0, { fix: true, low: true }), o(62, 136, 8, 'rfass', 130, { fix: true, v: 0 }), o(154, 280, 8, 'rfass', 130, { fix: true, v: 1 }), o(166, 158, 8, 'rfass', 130, { fix: true, v: 1 }), o(50, 258, 8, 'rfass', 130, { fix: true, v: 0 }),
+        o(148, 122, 6, 'rkelch', 36, {}), o(68, 294, 6, 'rkelch', 36, {}), o(202, 176, 7, 'beerbaum', 60, { loot: 'heal' }), o(14, 240, 7, 'beerbaum', 60, { loot: 'heal' }), o(84, 116, 5, 'korb', 24, { loot: 'mix', low: true }), o(132, 300, 5, 'korb', 24, { loot: 'mix', low: true }),
+        o(108, 106, 9, 'geheimbasis', 120, { fix: false, secret: 'loot', only: ['grass', 'fire', 'fighting', 'psychic'] })],
+      ev: ['platzregen', 'obstregen', 'wind'], wx: { p: 0.3, k: ['rain'] }, tags: 'Plattform hoch in den Baumkronen, Lianen, Windspiele',
+      feat: ['Lianen schwingen dich im hohen Bogen zu deinem Gegner. Die Landung trifft alle Gegner daneben.', 'Windspiele: Wer sie mit einer Attacke trifft, löst eine Böe aus, die seine Gegner wegstößt.', 'Regenkelche sammeln Regenwasser. Zerbrechen sie, heilt die Pfütze 12 Sekunden lang alle, die darin stehen.', 'Aus Regenfässern läuft Wasser aus: Es bremst, Elektro setzt es unter Strom, Eis friert es ein.', 'Platzregen löscht Feuer und lässt Pfützen zurück. Früchteregen tut weh, lässt aber Beeren liegen.', 'In Körben und Beerenbäumen liegen Beeren.', 'In der Geheimbasis liegt ein Schatz (Pflanze, Feuer, Kampf oder Psycho öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
+    // Xeneroville: Insel im Kratersee der weißen Stadt, punktgespiegelt um (108, 208). Die beiden Kugeln stehen links und rechts, keine gehört einem Team
+    xeneroville: { n: 'Xeneroville', em: '🌋', from: 100, fall: false, maze: true, view: { x: -45, y: -22, w: 306, h: 408 }, feet: { p: Array.from({ length: 28 }, (_, i) => [108 + Math.cos(i / 28 * 2 * Math.PI) * 122, 208 + Math.sin(i / 28 * 2 * Math.PI) * 118]) }, levels: [], see: true, ufer: xenUfer, zone: (x, y) => xenQ(x, y) > 1 ? { w: true, z: 0 } : { z: 0 },
+      spots: [[[52, 132], [80, 122], [108, 136], [136, 122], [164, 132]], [[52, 284], [80, 294], [108, 280], [136, 294], [164, 284]]],
+      obst: [o(32, 208, 8, 'kugelr', 0, { fix: true, low: true }), o(184, 208, 8, 'kugelb', 0, { fix: true, low: true }), o(44, 158, 8, 'kalkfels', 170, { fix: true, v: 0 }), o(172, 258, 8, 'kalkfels', 170, { fix: true, v: 0 }), o(172, 158, 8, 'kalkfels', 170, { fix: true, v: 1 }), o(44, 258, 8, 'kalkfels', 170, { fix: true, v: 1 }),
+        o(74, 120, 7, 'xbeet', 60, { loot: 'heal' }), o(142, 296, 7, 'xbeet', 60, { loot: 'heal' }), o(146, 126, 4, 'pot', 14, { loot: 'mix', low: true, v: 0 }), o(70, 290, 4, 'pot', 14, { loot: 'mix', low: true, v: 1 }),
+        o(108, 114, 9, 'urtor', 120, { fix: false, secret: 'loot', only: ['fire', 'water', 'dragon', 'fighting'] })],
+      ev: ['urglut', 'urflut', 'sunbeam'], wx: { p: 0.15, k: ['sun', 'rain'] }, tags: 'weiße Stadt im Krater, Rote und Blaue Kugel',
+      feat: ['Rote Kugel: Feuer oder Kampf weckt sie. Dann brennt 9 Sekunden lang die Sonne und Glut bricht unter den Gegnern auf.', 'Blaue Kugel: Wasser weckt sie. Dann regnet es und der See überspült 9 Sekunden lang den Rand der Insel. Das bremst alle außer Wasser-Pokémon, Elektro setzt die Flut unter Strom.', 'Eine Drachen-Attacke auf eine der Kugeln beendet beides sofort und gibt dem eigenen Team einen Schild. Danach ruhen die Kugeln.', 'Wer in den See gestoßen wird, schwimmt zurück und ist 2 Sekunden langsamer. Verbrennungen löscht das Wasser.', 'In Blumenkübeln und Krügen liegen Beeren.', 'In der Urzeithöhle liegt ein Schatz (Feuer, Wasser, Drache oder Kampf öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -336,7 +362,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum', 'beerbaum', 'korb']);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -346,7 +372,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', wunderturm: 'DER WUNDERTURM!', platzregen: 'PLATZREGEN!', obstregen: 'FRÜCHTEREGEN!', urglut: 'URGLUT!', urflut: 'URFLUT!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -590,7 +616,7 @@
         if (s.until <= t) this.seilWeg(s); }
     }
     // nächste trockene Stelle: Ufer oder Brücke
-    ufer(x, y) { if (this.A.see) return TU.ufer(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
+    ufer(x, y) { if (this.A.see) return (this.A.ufer || TU.ufer)(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
     // Stoß über die Kante: Auf der Brücke fängt das Seil leichte Stöße ab, volle Wucht reißt es. Ohne Seil und am Ufer geht es in den Strom
     kante(f, ox, oy) {
       const A = this.A, t = this.sim.t, S = A.strom; if (!cellAt(A, f.x, f.y).w || cellAt(A, ox, oy).w) return; const src = f.kb && f.kb.src;
@@ -1181,8 +1207,70 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff };
+  // ---- Hoenn. Alle Werte von Claude gesetzt ----
+  const luftig = (f, t) => !!f.hop || f.flyUntil > t || f.floatUntil > t || f.liftUntil > t || (f.dash && f.dash.until > t);
+  const pfuetze = (E, x, y, rx, ry, dur) => { const t = E.sim.t; E.haz.push({ k: 'shallow', x, y, rx, ry, dps: 0, slow: true, st: 'norm', base: 'norm', until: 0, cd: t + 0.4, t0: t, die: t + dur, off: false }); };
+  // Wüste: Treibsand, Kakteen, Wunderturm
+  const TR_FEST = 8, TR_ZUG = 8, TR_DPS = 0.02, WT_T = 8, WT_RUHE = 14;
+  class Wueste {
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.tr = this.A.trichter.map(q => ({ ...q, hart: -9 })); this.turm = null; this.weg = -9; }
+    touch(k, x, y, r) { const t = this.S.t; if (k === 'water') for (const q of this.tr) if (ell(q.x, q.y, x, y) <= r + q.r) { if (!(q.hart > t)) { q.h0 = t; this.E.ev('hart', { x: q.x, y: q.y }); } q.hart = t + TR_FEST; } }
+    broken() { }
+    event(k, spot) { // Wunderturm: erst flimmert die Luft, dann zerfällt er
+      if (k !== 'wunderturm') return false; const E = this.E, S = this.S, t = S.t; this.turm = { t0: t, until: t + WT_T }; E.petal = { t0: t, until: t + WT_T, dir: 1 };
+      E.later(t + WT_T, () => { this.turm = null; this.weg = S.t + WT_RUHE; this.w0 = S.t; E.ev('turmfall', { x: 108, y: 60 }); });
+      for (let i = 0; i < 5; i++) { E.later(t + WT_T + 0.2 + i * 0.35, () => { const [x, y] = spot(); E.warn(x, y, 15, 1.1, 'wblock', L => { for (const f of L) { E.hurt(f, 0.06, 'rockfall'); E.push(f, x, y, 12); } E.smash(x, y, 15, null); if (i === 1 || i === 3) E.drop('mix', x, y); }); }); }
+      return true;
+    }
+    step(t, dt, al) {
+      const E = this.E, S = this.S; for (const q of this.tr) { if (q.hart > t) continue; for (const f of al) { if (!f.alive || luftig(f, t)) continue; const d = ell(f.x, f.y, q.x, q.y); if (d > q.r) continue; f.st.slow = Math.max(f.st.slow || 0, t + 0.2); if (d > 2 && !f.elite && f.item !== 'heavy') { const u = TR_ZUG * dt / d; E.shift(f, (q.x - f.x) * u, (q.y - f.y) * u); } if (d < 8 && !(f.trT > t)) { f.trT = t + 2; E.ev('sinkt', { x: f.x, y: f.y }); E.hurt(f, TR_DPS, 'swamp'); } } }
+      for (const f of al) if (f.alive && f.kb && f.kb.until > t && !(f.spkT > t) && Math.hypot(f.kb.vx, f.kb.vy) > 24) { const o = S.rocks.find(o => o.kind === 'kaktus' && o.hp > 0 && ell(f.x, f.y, o.x, o.y) < o.r + 11 && f.kb.vx * (o.x - f.x) + f.kb.vy * (o.y - f.y) > 0); if (o) { const src = f.kb.src; f.spkT = t + 1; f.kb = null; E.ev('prick', { x: f.x, y: f.y }); E.hurt(f, 0.05, 'spikes', src); S.hitObst(o, 20, null, null); } }
+    }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Baumhausen: Windspiele, Regenkelche, Regenfässer
+  const SPIEL_CD = 9, SPIEL_R = 78, KELCH_T = 12, FASS_T = 10;
+  class Baum {
+    constructor(E) { this.E = E; this.S = E.sim; }
+    touch(k, x, y, r, a) { const E = this.E, S = this.S, t = S.t; if (!a) return; for (const o of S.rocks) if (o.kind === 'wspiel' && !(o.devT > t) && ell(o.x, o.y, x, y) <= r + o.r + 14) { const L = S.foesOf(a).filter(f => f.alive && !f.sh && ell(f.x, f.y, o.x, o.y) <= SPIEL_R); if (!L.length) continue; o.devT = t + SPIEL_CD; o.actT = t; E.ev('spiel', { x: o.x, y: o.y, r: SPIEL_R }); for (const f of L) if (!f.elite && f.item !== 'heavy') E.push(f, o.x, o.y, 24, a); } }
+    broken(o) { const E = this.E, t = this.S.t; if (o.kind === 'rkelch') E.haz.push({ k: 'spring', x: o.x, y: o.y + 3, rx: 21, ry: 12, dps: 0, st: 'norm', base: 'norm', until: 0, cd: 0, t0: t, die: t + KELCH_T, off: true }); else if (o.kind === 'rfass') pfuetze(E, o.x, o.y + 3, 23, 13, FASS_T); }
+    event(k, spot) {
+      const E = this.E, S = this.S, t = S.t;
+      if (k === 'platzregen') { if (!E.wxFix) E.weather('rain', 9, true); for (let i = 0; i < 4; i++) E.later(t + 1.2 + i * 0.6, () => { const [x, y] = S.randomSpot(26); pfuetze(E, x, y, 20, 11, 9); }); return true; }
+      if (k === 'obstregen') { for (let i = 0; i < 7; i++) E.later(t + 0.3 + i * 0.4, () => { const [x, y] = spot(); E.warn(x, y, 12, 1, 'frucht', L => { for (const f of L) { E.hurt(f, 0.05, 'fallen'); if (f.alive) f.st.slow = Math.max(f.st.slow || 0, S.t + 1); } if (i % 3 === 0) E.drop('heal', x, y); }); }); return true; }
+      return false;
+    }
+    step() { }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  // Xeneroville: Rote und Blaue Kugel
+  const KUGEL_R = 16, UR_T = 9, UR_CD = 14;
+  class Xen {
+    constructor(E) { this.E = E; this.S = E.sim; this.ur = null; this.ruhe = 0; this.ch = 0; }
+    touch(k, x, y, r, a) {
+      const E = this.E, S = this.S, t = S.t, nah = K => S.rocks.some(o => o.kind === K && ell(o.x, o.y, x, y) <= r + KUGEL_R), u = this.ur;
+      if (k === 'electric' && u && u.k === 'flut' && !(this.ch > t) && xenQ(x, y) > XEN_FLUT - 0.08) { this.ch = t + 2; this.chA = a; E.ev('charge', { x, y }); }
+      if (!a) return; if (k === 'dragon' && u && (nah('kugelr') || nah('kugelb'))) { this.ende(); this.ruhe = t + UR_CD; E.ev('himmel', { x: 108, y: 208 }); for (const f of S.alive()) if (f === a || (S.sides && f.team === a.team)) f.st.shield = Math.max(f.st.shield || 0, t + 4); return; }
+      if (u || this.ruhe > t) return; if ((k === 'fire' || k === 'fighting') && nah('kugelr')) this.wecke('glut', a); else if (k === 'water' && nah('kugelb')) this.wecke('flut', a);
+    }
+    wecke(k, a) {
+      const E = this.E, S = this.S, t = S.t, u = this.ur = { k, t0: t, until: t + UR_T, a: a || null }; this.ruhe = t + UR_T + UR_CD; E.ev('kugel', { k, x: k === 'glut' ? 32 : 184, y: 208 }); if (!E.wxFix) E.weather(k === 'glut' ? 'sun' : 'rain', UR_T, true);
+      if (k === 'glut') for (let i = 0; i < 6; i++) E.later(t + 0.8 + i * 1.1, () => { if (this.ur !== u) return; const L = u.a ? S.foesOf(u.a).filter(f => f.alive && !f.sh) : S.alive().filter(f => !f.sh), f = L[Math.floor(S.rnd() * L.length)]; if (!f) return; const [x, y] = xenUfer(f.x, f.y); E.warn(x, y, 15, 1.1, 'glut', T => { for (const g of T) { if (u.a && !E.foe(u.a, g)) continue; E.hurt(g, 0.05, 'geyser', u.a); if (!g.alive) continue; g.st.burn = { until: S.t + 2.2, src: E.foe(u.a, g) ? u.a : null }; E.push(g, x, y, 10, u.a); } }); });
+    }
+    ende() { const u = this.ur; if (!u) return; this.ur = null; this.S.env.wx && this.S.env.wx.until < Infinity && !this.E.wxFix && (this.S.env.wx.until = this.S.t); }
+    broken() { }
+    event(k) { if (k !== 'urglut' && k !== 'urflut') return false; if (!this.ur) this.wecke(k === 'urglut' ? 'glut' : 'flut', null); return true; }
+    step(t, dt, al) {
+      const u = this.ur; if (!u) return; if (u.until <= t) { this.ur = null; return; } if (u.k !== 'flut' || t < u.t0 + 1) return;
+      for (const f of al) { if (!f.alive || luftig(f, t) || xenQ(f.x, f.y) < XEN_FLUT) continue; f.st.burn = null; if (!typ(f, 'water')) f.st.slow = Math.max(f.st.slow || 0, t + 0.3); if (this.ch > t && !(f.tideZ > t)) { f.tideZ = t + 0.6; this.E.hurt(f, 0.03, 'shock', this.chA); } }
+    }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, xeneroville: Xen };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, XEN, XEN_FLUT, UR_T, WT_T, SPIEL_CD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
