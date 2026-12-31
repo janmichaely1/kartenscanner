@@ -3415,7 +3415,7 @@ function clFoStart(s, r) {
   el.hidden = false; $('clx').classList.add('foOn'); EvFx.hide();
   clFoAb = Fossil.spiel(el, { n: Fossil.TEILE[e.k], da: r.fot[e.k].da, z: e, bild: foBild(c), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
 }
-// Gefundene Fossil-Teile: Anzeige unter dem Schaden des Teams, sobald man eins hat. Ein neuer Fund erscheint kurz darüber, Tippen zeigt die Übersicht
+// Gefundene Fossil-Teile: Anzeige unter dem Schaden des Teams, sobald man eins hat. Ein neuer Fund erscheint groß in der Mitte und fliegt in den Stein, Tippen zeigt die Übersicht
 const FO_ICO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500 33 7l5 12-5 14-13 4.500L7 34 2 21 6 8z" fill="#8a7763" stroke="#1d130d" stroke-width="2.200" stroke-linejoin="round"/><path d="M20 5 32 9l4 10-4 11" fill="none" stroke="#c9b596" stroke-width="2" stroke-linejoin="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#2c1d13" stroke-width="5.500" stroke-linecap="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#f0d9a8" stroke-width="2.600" stroke-linecap="round"/></svg>';
 let clFoZeigt = 0;
 function clFoDraw() {
@@ -3423,8 +3423,15 @@ function clFoDraw() {
   if (!L.length) { if (r?.fotNeu) delete r.fotNeu; $('clFotN').hidden = true; return; } if (!el.firstChild) el.innerHTML = FO_ICO; el.classList.toggle('voll', voll); el.setAttribute('aria-label', 'Fossilien' + (voll ? ', eins kann erwachen' : '') + '. Anzeigen');
   if (!r.fotNeu?.length || clFightOn || clFoZeigt || Date.now() < clPopHold || $('clBanner').firstChild || getComputedStyle(el).visibility === 'hidden') return; // zu sehen sein muss es: Ein hohes Fenster verdeckt die Leiste, dann kommt es danach
   const [k, t] = r.fotNeu.shift(), f = CL.fossilTeile(r).find(f => f.k === k), N = $('clFotN'); if (!r.fotNeu.length) delete r.fotNeu; save(); if (!f) return;
-  N.innerHTML = '<canvas></canvas><b>' + (t !== f.da[f.da.length - 1] ? 'Fossil-Teil gefunden!' : f.voll ? 'Fossil vollständig!' : f.da.length === Fossil.halb(f.n) ? 'Fossil kann erwachen!' : 'Fossil-Teil gefunden!') + '</b>'; N.hidden = false; Fossil.teileBild(N.firstChild, { ...f, bild: foBild(f.karte), nur: t }); el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus');
-  clFoZeigt = setTimeout(() => { N.hidden = true; clFoZeigt = 0; if (clOn()) clFoDraw(); }, 3200);
+  N.innerHTML = '<div><canvas></canvas><b>' + (t !== f.da[f.da.length - 1] ? 'Fossil-Teil gefunden!' : f.voll ? 'Fossil vollständig!' : f.da.length === Fossil.halb(f.n) ? 'Fossil kann erwachen!' : 'Fossil-Teil gefunden!') + '</b></div>'; N.className = 'laedt'; N.hidden = false; const D = N.firstChild, bild = Fossil.teileBild(D.firstChild, { ...f, bild: foBild(f.karte), nur: t });
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches, rein = () => D.animate(ruhig ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+  const flug = () => { // Tippen lässt es sofort losfliegen, blockiert wird nichts
+    clearTimeout(clFoZeigt); document.removeEventListener('pointerdown', flug, true); const C = D.firstChild, a = C.getBoundingClientRect(), b = el.getBoundingClientRect(), da = b.width && !ruhig; D.lastChild.style.visibility = 'hidden'; N.className = 'flug';
+    clFoZeigt = setTimeout(() => { N.hidden = true; N.textContent = ''; clFoZeigt = 0; el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus'); if (clOn()) clFoDraw(); }, da ? 520 : 200);
+    if (da) C.animate([{ transform: 'none' }, { transform: 'translate(' + (b.x + b.width / 2 - a.x - a.width / 2) + 'px,' + (b.y + b.height / 2 - a.y - a.height / 2) + 'px) scale(.12) rotate(-25deg)' }], { duration: 520, easing: 'cubic-bezier(.5,-.15,.8,.6)', fill: 'forwards' }); else C.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  };
+  const zeig = () => { if (N.firstChild !== D || N.className !== 'laedt') return; clearTimeout(clFoZeigt); N.className = ''; rein(); clFoZeigt = setTimeout(flug, 1700); document.addEventListener('pointerdown', flug, true); };
+  clFoZeigt = setTimeout(zeig, 3000); Promise.resolve(bild).then(zeig); // erst zeigen, wenn das Teil gemalt ist
 }
 function clShFot(r) { // nur Fossilien, von denen man mindestens ein Teil hat
   const L = CL.fossilTeile(r).filter(f => !f.wach); if (!L.length) return '<h3>Keine Fossilien</h3>';
@@ -3971,7 +3978,7 @@ $('clx').addEventListener('click', e => {
   if (e.target.closest('#clCompass')) return clSheetToggle('menu');
   const dm = e.target.closest('[data-dm]'); if (dm) return clSheetToggle('dmg', dm.dataset.dm);
   if (e.target.closest('#clAuf,#clAuf2')) return clSheetToggle('auf');
-  if (e.target.closest('#clFot,#clFotN')) return clSheetToggle('fot');
+  if (e.target.closest('#clFot')) return clSheetToggle('fot');
   if (e.target.closest('#clTrainer')) return clSheetToggle('trainer');
   const f = clFightOn && e.target.closest('#clStage') && arena?.pick(e.clientX, e.clientY); // Pokémon im Ring: Werte, Schwäche und Attacken
   if (f) {

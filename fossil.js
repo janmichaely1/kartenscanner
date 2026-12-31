@@ -143,14 +143,14 @@
   // Gefundene Teile einer Karte: an ihrem Platz in der sonst leeren Karte, mit nur = Teil dagegen allein und groß. o = { n, s, da, bild, nur }
   function teileBild(c, o) {
     const W = Math.round(c.clientWidth * Math.min(2, root.devicePixelRatio || 1)), H = Math.round(c.clientHeight * Math.min(2, root.devicePixelRatio || 1)); if (!W || !H) return false; c.width = W; c.height = H;
-    ladeBild(o.bild).then(im => {
-      const g = c.getContext('2d'), S = 300, id = bruch(o.n, o.s, platte(S), S).id, M = new Uint8ClampedArray(S * S * 4), R = new Uint8ClampedArray(S * S * 4), da = i => id[i] < 255 && (o.nur != null ? id[i] === o.nur : o.da.includes(id[i])); let x0 = S, y0 = S, x1 = 0, y1 = 0;
-      for (let i = S * 2; i < S * S - S * 2; i++) if (da(i)) { const x = i % S, y = i / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); M[i * 4 + 3] = 255; const li = id[i - 2 * S - 2] !== id[i], re = id[i + 2 * S + 2] !== id[i]; if (li !== re) { R[i * 4] = R[i * 4 + 1] = R[i * 4 + 2] = li ? 255 : 0; R[i * 4 + 3] = 140; } }
+    return ladeBild(o.bild).then(im => {
+      const g = c.getContext('2d'), S = o.nur != null ? 640 : 300, u = Math.round(S / 150), id = bruch(o.n, o.s, platte(S), S).id, M = new Uint8ClampedArray(S * S * 4), R = new Uint8ClampedArray(S * S * 4), da = i => id[i] < 255 && (o.nur != null ? id[i] === o.nur : o.da.includes(id[i])); let x0 = S, y0 = S, x1 = 0, y1 = 0;
+      for (let i = S * u; i < S * S - S * u; i++) if (da(i)) { const x = i % S, y = i / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); M[i * 4 + 3] = 255; const li = id[i - u * S - u] !== id[i], re = id[i + u * S + u] !== id[i]; if (li !== re) { R[i * 4] = R[i * 4 + 1] = R[i * 4 + 2] = li ? 255 : 0; R[i * 4 + 3] = 140; } }
       const t = blatt(KH, KH), q = t.getContext('2d'); q.drawImage(pixel(M, S), 0, 0, KH, KH); q.globalCompositeOperation = 'source-in'; q.drawImage(karteMal(im)[0], (KH - KB) / 2, 0); q.globalCompositeOperation = 'source-atop'; q.drawImage(pixel(R, S), 0, 0, KH, KH); const f = KH / S;
       g.clearRect(0, 0, W, H); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = H * 0.03; g.shadowOffsetY = H * 0.015;
       if (o.nur != null) { const w = (x1 - x0 + 1) * f, h = (y1 - y0 + 1) * f, m = Math.min(W * 0.92 / w, H * 0.92 / h); g.translate(W / 2, H / 2); g.rotate(-0.12); g.drawImage(t, x0 * f, y0 * f, w, h, -w * m / 2, -h * m / 2, w * m, h * m); return; }
       const m = Math.min(W / KB, H / KH), x = (W - KB * m) / 2, y = (H - KH * m) / 2; g.shadowColor = 'transparent'; box(g, x + 1, y + 1, KB * m - 2, KH * m - 2, KH * m * 0.036); g.fillStyle = lin(g, 0, y, 0, y + KH * m, ['#14242e', '#0a141b']); g.fill(); g.setLineDash([H * 0.02, H * 0.016]); g.lineWidth = Math.max(1, H * 0.006); g.strokeStyle = '#4b7f96'; g.stroke(); g.setLineDash([]); schnecke(g, W / 2, H / 2, KB * m * 0.27, KB * m * 0.035, 'rgba(110,170,190,.22)'); g.shadowColor = 'rgba(0,0,0,.75)'; g.drawImage(t, (W - KH * m) / 2, y, KH * m, KH * m);
-    }); return true;
+    });
   }
 
   // ---------- Das Spiel ----------
