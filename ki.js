@@ -55,8 +55,8 @@
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
-    const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), off = (!st && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st ? null : CL.curWx(r), out = [];
-    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: st ? 'stadion-' + st : r.arena || 'classic', deko: st ? r.gym.deko || 0 : 0, turm: r.turm || null, off, wx, wxFix }); }
+    const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), beg = !st && CL.begVon(r), off = (!st && !beg && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st || beg ? null : CL.curWx(r), out = [];
+    for (let i = 0; i < n; i++) { const foes = gegner(r, x, r.stage + (art ? 0 : (x.merk.vor || 0) + [1, 3, 6][i % 3]), art); if (foes.length) out.push({ foes, arena: st ? 'stadion-' + st : beg ? beg.arena : r.arena || 'classic', deko: st ? r.gym.deko || 0 : 0, turm: r.turm || null, off, wx, wxFix }); }
     return out;
   }
   async function werte(x, opts, o = {}) {
@@ -230,7 +230,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'dig') {
@@ -240,6 +240,8 @@
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
     }
+    if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
+    if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
@@ -380,7 +382,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T], r.auf, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.beg && r.beg.z, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T], r.auf, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch

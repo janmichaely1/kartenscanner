@@ -278,6 +278,8 @@
 #haWeg .haT{white-space:nowrap;min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.15;color:#f5ecd6;text-shadow:0 1px 2px #000,0 0 5px #0a0620,0 0 9px #0a0620}
 #haWeg .haT b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 14.500px/1.2 var(--cin)}#haWeg .haT span{font-size:14px;font-weight:700;color:#ffe08a}#haWeg .haT small{font-size:12px;font-weight:600;color:#ece6ff}
 @media (max-width:374px){#haWeg>button{gap:6px}#haWeg .haB{width:38px}#haWeg .haT b{font-size:13px}#haWeg .haT span{font-size:13px}#haWeg .haT small{font-size:11.500px}}
+/* 7 Runs: vier Karten auf einer Seite, etwas kleiner, damit sie auf die Treppe passen */
+#haWeg.voll>button{height:58px}#haWeg.voll .haB{width:40px}#haWeg.voll .haT{gap:0}@media (max-width:374px){#haWeg.voll .haB{width:38px}}
 #halle .hRun.lauf .hTop{padding-left:14px}
 @media (prefers-reduced-motion:reduce){#halle *,#halle *::after{animation:none!important;transition:none!important}}
 
