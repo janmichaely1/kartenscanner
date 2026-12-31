@@ -420,7 +420,8 @@
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'willi': return { tele: 8 };
-      case 'mel': return { frostN: 3 };
+      case 'frida': return { frostN: 3 };
+      case 'kamilla': return { rampe: 0.4 };
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};

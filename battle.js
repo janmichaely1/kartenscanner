@@ -1029,7 +1029,7 @@
     return st;
   }
   // Arenaleiter und Top 4 aus Johto und Hoenn (31.12.2026, Zahlen von Claude). FLUCH_T: Jens, etwas über 4 s, damit es vier Mal KP kostet · TELE_NAH: Willi, so nah gilt ein Gegner als Gefahr
-  const FLUCH_T = 4.05, WALZER_MAX = 5, HITZE_AB = 0.5, STROM_T = 10, STROM_PARA = 2, TELE_NAH = 48, FROST_SLOW = 2, FROST_ICE = 1;
+  const FLUCH_T = 4.05, WALZER_MAX = 5, HITZE_AB = 0.5, STROM_T = 10, STROM_PARA = 2, TELE_NAH = 48, FROST_SLOW = 2, FROST_ICE = 1, RAMPE_T = 6;
   const TIRED = 0.5; // Top 4 Tara: so viel ihres Schadens machen Getroffene noch
   const poisonT = a => (a && a.sk && a.sk.D2 ? 60 : 5.2) + ((a && a.giftLang) || 0); // Finsternis-Skill: Gift hält den ganzen Kampf
   const RES_CUT = 0.9;
@@ -1086,7 +1086,7 @@
         });
       } else if (this.tag) for (let i = 0, m = Math.min(SLOTS / 2, this.pairs.length); i < m; i++) this.enterPair(-Math.PI / 2 + i * 2 * Math.PI / m);
       else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
-      this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = null; this.cureN = 0; this.cureAt = CURE_EVERY; this.stromAt = this.slots.some(f => f && f.strom) ? STROM_T : Infinity; // Supertrank, Hyperheiler (Cardlocke)
+      this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = null; this.cureN = 0; this.cureAt = CURE_EVERY; this.stromAt = this.slots.some(f => f && f.strom) ? STROM_T : Infinity; if (this.slots.some(f => f && f.rampe) || this.refill.some(f => f && f.rampe)) this.rampeAt = 2; /* Kamilla */ // Supertrank, Hyperheiler (Cardlocke)
     }
     enter(i, k, ang0) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
@@ -1383,6 +1383,7 @@
       this.t += dt; const t = this.t;
       if (this.teams && t >= this.cureAt) this.autoCure();
       if (t >= this.stromAt) this.stromschlag(); // Enigmara
+      if (this.rampeAt != null) this.rampenlicht(); // Kamilla
       if (this.skOn) this.skTick();
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
@@ -2307,6 +2308,7 @@
         if (def.abschlag) { d *= def.abschlag; crit = true; } // Kahili: Abschlag
         if (a.trotz && a !== b && b.hp > a.hp) d *= a.trotz; // Top 4 Melanie: stark oder schwach ist ihr gleich
         if (a.walzer && a !== b) { const n = this.walzerN(a); if (n) d *= 1 + a.walzer * n; } // Bianka
+        if (a.rampe && a !== b && this.star === a) d *= 1 + a.rampe; // Kamilla
         if (a.hitze && a !== b && a.hp < a.maxHp * HITZE_AB) d *= 1 + a.hitze; // Flavia
         if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
         if (def.asleep && b.st.sleep > t) { d *= def.asleep; crit = true; } // Traumfresser: gegen Schlafende
@@ -2349,7 +2351,7 @@
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b, undefined, a);
       if (!o.self && def.confuse && b.alive && !this.magOn(b)) b.st.conf = true; // Sanftkuss: verwirrt immer
       if (!o.self && def.gifts && def.arch !== 'trap' && b.alive && !this.magOn(b)) for (let q = 0; q < def.gifts; q++) this.addPoison(a, b); // Giftzahn
-      if (a.frostN && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fro', b)) { a.frostZ = (a.frostZ || 0) + 1; if (a.frostZ % a.frostN) this.slow(null, b, fxDur(b, FROST_SLOW)); else this.iceUp(b, FROST_ICE, a); } // Top 4 Mel: je Attacke und Ziel ein Treffer
+      if (a.frostN && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fro', b)) { a.frostZ = (a.frostZ || 0) + 1; if (a.frostZ % a.frostN) this.slow(null, b, fxDur(b, FROST_SLOW)); else this.iceUp(b, FROST_ICE, a); } // Top 4 Frida: je Attacke und Ziel ein Treffer
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (a.floatDuo && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fld', b) && this.alive().some(f => f.team === a.team && f.duoN && f.duoN !== a.duoN)) { this.float(b, a.floatDuo); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Ben & Svenja: Lunastein und Sonnfel, solange beide stehen
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
@@ -2385,6 +2387,12 @@
     walzerN(a) {
       const c = a.walzC || 0; if (a.walzAt !== c) { a.walzN = a.walzAt === c - 1 ? Math.min(WALZER_MAX, (a.walzN || 0) + 1) : 0; a.walzAt = c; if (a.walzN) this.events.push({ e: 'walzer', f: a, n: a.walzN, p: a.walzer * a.walzN, x: a.x, y: a.y, t: this.t }); }
       return a.walzN;
+    }
+    // Kamilla: Eins ihrer Pokémon steht im Rampenlicht, alle 6 s ein anderes. Ist es besiegt, wechselt das Licht sofort
+    rampenlicht() {
+      const t = this.t, alt = this.star; if (t < this.rampeAt && !(alt && !alt.alive)) return;
+      const L = this.alive().filter(f => f.rampe), W = L.length > 1 ? L.filter(f => f !== alt) : L; this.star = W.length ? W[Math.floor(this.rnd() * W.length)] : null; this.rampeAt = t + RAMPE_T;
+      if (this.star && this.star !== alt) this.events.push({ e: 'rampe', f: this.star, x: this.star.x, y: this.star.y, t });
     }
     // Enigmara: alle 10 s ein Stromschlag auf einen zufälligen Gegner, solange eins ihrer Pokémon steht
     stromschlag() {
@@ -3335,6 +3343,7 @@
           this.burst(ev.x, ev.y - 14, 14, ['#7a3cff', '#c9a0ff', '#2b1148'], 40, 0.6, -30); this.num(ev.x, ev.y - 34, 'VERFLUCHT', '#c9a0ff');
         } else if (ev.e === 'walzer') { this.burst(ev.x, ev.y - 2, 8 + ev.n * 3, ['#ffffff', '#ffb8d8', '#e8d8c0'], 34 + ev.n * 5, 0.45, 40, 2); this.num(ev.x, ev.y - 40, 'WALZER +' + Math.round(ev.p * 100), '#ffb8d8');
         } else if (ev.e === 'hitze') { this.burst(ev.x, ev.y - 12, 24, ['#ff5a1c', '#ffb030', '#fff0a0'], 55, 0.7, -60, 2); this.num(ev.x, ev.y - 38, 'JETZT ERST RECHT!', '#ff9a3c');
+        } else if (ev.e === 'rampe') { this.burst(ev.x, ev.y - 12, 18, ['#ffffff', '#ffe86a', '#ff5ad0', '#5ae8ff'], 56, 0.6, -20, 2); this.num(ev.x, ev.y - 40, 'RAMPENLICHT!', '#ffe86a');
         } else if (ev.e === 'strom') { this.strikes.push({ vis: 'stormBolt', k: 'electric', x: ev.x, y: ev.y, r: 14, t0: t, dur: 0.6, seed: Math.random() * 1000 }); this.burst(ev.x, ev.y - 10, 16, ['#ffffff', '#ffe14d', '#ffb800'], 70, 0.4, 20); this.num(ev.x, ev.y - 40, 'STROMSCHLAG!', '#ffe14d'); this.shakeAmp = Math.max(this.shakeAmp, 2); this.shakeUntil = Math.max(this.shakeUntil, t + 0.16);
         } else if (ev.e === 'tele') { // Willi: Konfetti und Funken an beiden Stellen
           for (const [x, y] of [[ev.x0, ev.y0], [ev.x1, ev.y1]]) { this.burst(x, y - 12, 20, ['#ffffff', '#e23c9a', '#8a4dff', '#ffd84a'], 55, 0.6, -10, 2); this.impacts.push({ k: 'psychic', x, y: y - 8, t0: t, dur: 0.3, seed: Math.random() * 100 }); } this.num(ev.x1, ev.y1 - 36, 'HOKUSPOKUS!', '#ff9ce0');
