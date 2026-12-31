@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 789</p>
+    <p class="ver">Version 790</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1073,7 +1073,7 @@ button.mv.on{border-color:var(--acc)}
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
 /* Sterne in Hoenn: #clStern liegt auf der Arena und ist reines Licht (Schweif, Aufschlag, Schein, Strahlenkreuz, Funken), #clSt zählt rechts klein mit, .clSnF fliegt dorthin. Nur transform und opacity bewegen sich */
 #clStern{position:absolute;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clStern[hidden]{display:none}#clStern::before{content:"";position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%}
-#clStern span,#clStern i,.clSnF i{position:absolute;display:block;pointer-events:none}#clStern.aus span{animation:snAus .4s both}#clStern.hab>span{visibility:hidden}
+#clStern span,#clStern i,.clSnF i{position:absolute;display:block;pointer-events:none}#clStern>span{scale:.82}#clStern.aus span{animation:snAus .4s both}#clStern.hab>span{visibility:hidden}
 #clStern .snFall{animation:snFall .7s cubic-bezier(.45,.1,.9,.75) both}@keyframes snFall{from{transform:translate(210px,-400px)}}
 #clStern .snV{left:-120px;top:-120px;width:240px;height:240px;background:radial-gradient(circle,#0a062659 0,#0a062640 34%,#0a062600 70%);animation:snAn .5s .55s both}@keyframes snAn{from{opacity:0}}@keyframes snAus{to{opacity:0}}
 #clStern .snT{left:0;top:-13px;width:330px;height:26px;transform:rotate(-62.3deg);transform-origin:0 50%}#clStern .snT::before,#clStern .snT::after{content:"";position:absolute;inset:0;border-radius:13px;clip-path:polygon(0 0,0 100%,100% 50%);background:linear-gradient(90deg,#fff3b8 0,#ffc94ed9 18%,#ff8f4a80 50%,#a86bff00);transform-origin:0 50%;animation:snZu .4s .66s cubic-bezier(.3,0,.6,1) both}#clStern .snT::after{inset:8px 0;background:linear-gradient(90deg,#fff 0,#fff 25%,#fff6d400 85%)}@keyframes snZu{to{transform:scaleX(0);opacity:0}}
@@ -1664,26 +1664,26 @@ button.mv.on{border-color:var(--acc)}
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
-<script src="clart.js?v=789"></script>
+<script src="clart.js?v=790"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=789"></script>
+<script src="evfx.js?v=790"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=789"></script>
+<script src="cardlocke.js?v=790"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=789"></script>
+<script src="ki.js?v=790"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=789"></script>
+<script src="app.js?v=790"></script>
 </body>
 </html>

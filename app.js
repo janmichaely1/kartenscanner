@@ -3349,7 +3349,7 @@ function clSternFang() {
   const teil = (cls, h) => { const f = document.createElement('div'); f.className = cls; f.innerHTML = h; Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px' }); $('clx').append(f); return f; };
   const p = teil('clSnP', '<i></i>'); p.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).finished.catch(() => { }).then(() => p.remove());
   for (let i = 0; i < 6; i++) { // vorn das Licht, dahinter sein Schweif
-    const k = 1 - i * 0.14, f = teil('clSnF', i ? '<i class="snH"></i>' : SN_LICHT);
+    const k = 0.82 * (1 - i * 0.14), f = teil('clSnF', i ? '<i class="snH"></i>' : SN_LICHT);
     f.animate([{ transform: T(0, 0, k, 0), opacity: k }, { transform: T(-dx * 0.08, -dy * 0.08 + 12, k * 1.25, -30), opacity: k, offset: 0.25, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: T(dx, dy, 0.16 * k, 200), opacity: k }], { duration: 640, delay: i * 26, easing: 'ease-out', fill: 'both' }).finished.catch(() => { }).then(() => { f.remove(); if (!i) clSternDraw(); });
   }
 }
