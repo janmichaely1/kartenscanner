@@ -67,6 +67,8 @@ const err = [];
     await g.evaluate(() => { const r = __cl.cur.cardlocke; r.gymNext = true; r.event = r.geist = r.beg = null; __t.auf(__cl.cur); }); await g.waitForSelector('#clGymNo'); await foto('8-arenaleiter', 1500);
     assert(await g.evaluate(() => [...document.querySelectorAll('.vsGo button')].every(b => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth)), 'Knöpfe passen nicht');
     await g.click('#clGymNo'); await foto('9-ausgelassen', 700); const a = await g.evaluate(() => { const r = __cl.cur.cardlocke; return [r.gym, r.gymNext, r.phase, r.stage]; }); assert.deepEqual(a, [null, false, 'fight', 200]);
+    // KI rechnet mit den neuen Dateien und lässt einen zu starken Arenaleiter aus
+    if (n === 'hoch') { await g.evaluate(() => { const r = __cl.cur.cardlocke; r.gymNext = true; r.event = null; for (const m of r.team) m.level = 1; __t.auf(__cl.cur); }); await g.waitForSelector('#clGymNo'); await g.evaluate(() => KI.start()); await g.waitForFunction(() => { const r = __cl.cur.cardlocke; return !r.gym && !r.gymNext && r.phase === 'fight' && r.stage === 200; }, null, { timeout: 40000 }); }
     await c.close();
   }));
   assert.deepEqual(err, []); await b.close(); srv.close(); console.log('Alles richtig'); process.exit(0);
