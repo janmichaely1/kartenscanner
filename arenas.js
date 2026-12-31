@@ -775,7 +775,7 @@
       else if (k === 'wassili') { // Tempo: speed. Hier wachsen die Wasser-Attacken, auch bei allen, die später kommen oder ihre Attacke wechseln
         const gr = m => { if (m && m.k === 'water' && m.def && !m.def.flut) { m.def = flutDef(m.def, S.trigOf({}, 'water')); m.trig = S.trigOf(m.def, 'water'); } };
         for (const f of S.alive()) { for (const m of f.moves || []) gr(m); gr(f); } }
-      else if (k === 'diantha') for (const b of F.bilder) if (b.f && !b.f.alive && !b.aus) { b.aus = true; this.ev('impact', { x: b.f.x, y: b.f.y, r: 24, kind: 'spiegel' }); } // besiegte Kopie zerspringt
+      else if (k === 'diantha') { for (const b of F.bilder) if (b.f && !b.f.alive && !b.aus) { b.aus = true; this.ev('impact', { x: b.f.x, y: b.f.y, r: 24, kind: 'spiegel' }); } } // besiegte Kopie zerspringt
       else if (k === 'ignaz') { if (takt) for (const f of L) if (!typ(f, 'fire') && !luft(f)) this.hurt(f, 0.01, 'lava'); }
       else if (k === 'poppy') { for (const f of al) if (f.alive && !luft(f) && !fest(f)) this.shift(f, bahn(f.y) * BAHN_V * dt, 0); }
       else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }

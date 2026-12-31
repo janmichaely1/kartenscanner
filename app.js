@@ -1896,7 +1896,8 @@ function clResiTafel(r) { // welcher Gegnertyp gegen welche Attacken wie viel Sc
 }
 // Bewusst kurz (Jan, 31.12.2026): nur dass es Neues gibt, nicht was. Resistenzen antippen zeigt die Tabelle
 const clRegionNeu = (r, tafel) => '<ul class="mvInfo">' + (tafel ? '<li>Gegner-Level steigen 10\u00a0% schneller als in ' + CL.REGIONEN[CL.regionVon(r) - 1] + '.</li>' : '') + '<li>Gegner haben ' + (tafel ? 'Resistenzen' : '<dfn class="eff" role="button" tabindex="0" data-resi="1">Resistenzen</dfn>') + '.</li><li>Es gibt neue Events, neue Arenen und neue Items.</li></ul>';
-const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? clRegionNeu(r, true) + '<h4>Resistenzen</h4>' + clResiTafel(r) : '<p class="muted">' + (r.mode === 'nuzlocke' ? 'Besiegst du den Champion, reist dein Team weiter nach Johto.' : 'Besiegst du den Champion, hast du gewonnen.') + '</p>');
+const clKantoTxt = r => '<ul class="mvInfo"><li>Sammle 8 Orden, besiege die Top 4 und den Champion.</li><li>' + (r.mode === 'nuzlocke' ? 'Danach reist dein Team weiter nach Johto.' : 'Danach hast du gewonnen.') + '</li></ul>';
+const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? clRegionNeu(r, true) + '<h4>Resistenzen</h4>' + clResiTafel(r) : clKantoTxt(r));
 const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style="background:' + Battle.COL[k] + '"></i>').join('');
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
@@ -2898,6 +2899,7 @@ const CL_FILM = { 2: 'johto-film.mp4' }, clFilme = {};
 const clFilmLade = n => clFilme[n] = clFilme[n] || fetch(CL_FILM[n]).then(a => { if (!a.ok) throw new Error('Film ' + a.status); return a.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch(e => { console.warn(e); delete clFilme[n]; return null; }); // ganz geladen, damit er nicht stockt
 function clAnkunft(s, r, P) {
   const q = r.ankunft, name = CL.REGIONEN[q.n];
+  if (q.n === 1) return clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Hier beginnt deine Reise.</p></div>' + clKantoTxt(r), false, '<button class="pri" id="clAnkunft">Weiter</button>'); // Start des Runs
   clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Nach dem Champion hat sich dein Team lange erholt. Alle Level sind halbiert, auch die der Gegner.</p><div class="regL">' +
     q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r), false, '<button class="pri" id="clAnkunft">Weiter</button>');
   if (!q.film && !$('clPop').hidden) { q.film = true; clFilm(q.n, s, r); }
@@ -3852,7 +3854,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (clNew && d.tr) { const y = $('clPop').querySelector('.trGrid')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.trGrid'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
     const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
-    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); if (clNew.name) s.cardlocke.name = clNew.name; clNew = null; clTrackInit = false; clRanked = clRank(s);
+    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); s.cardlocke.ankunft = { n: 1, lv: [], film: true }; // Willkommen in Kanto
+    if (clNew.name) s.cardlocke.name = clNew.name; clNew = null; clTrackInit = false; clRanked = clRank(s);
     clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
     save(); return clRender();
   }
