@@ -1135,7 +1135,7 @@
     }
     // Darkrais Albtraum: Sind alle Kopien besiegt oder ist ihre Zeit um, verschwindet Darkrai aus dem Mond (bossAt) und steigt BOSS_WARTE Sekunden später aus seinem Schatten in den Ring. Dann läuft die Kampfzeit neu
     bossKommt(t) {
-      if (this.bossAt == null) { if (!this.alive().some(f => f.team === 'p') || (this.alive().some(f => f.team !== 'p') && !(this.limit && t >= this.limit))) return; this.bossAt = t; if (this.limit) this.limit = t + BOSS_WARTE + this.limit; this.events.push({ e: 'boss', t }); for (const f of this.alive()) if (f.team === 'p' && f.hp < f.maxHp) { this.events.push({ e: 'heal', f, h: Math.round(f.maxHp - f.hp), t }); f.hp = f.maxHp; } return; } // ein neuer Kampf: Wer noch steht, ist wieder bei vollen KP
+      if (this.bossAt == null) { if (!this.alive().some(f => f.team === 'p') || (this.alive().some(f => f.team !== 'p') && !(this.limit && t >= this.limit))) return; this.bossAt = t; if (this.limit) this.limit = t + BOSS_WARTE + this.limit; this.events.push({ e: 'boss', t }); return; } // Wer noch steht, bleibt, wie er ist: keine Heilung, niemand rückt nach (Jan, 31.12.2026)
       if (t < this.bossAt + BOSS_WARTE) return;
       const f = makeFighter(this.boss); this.boss = null; this.total++; this.queue.unshift(f); this.enter(this.slots.push(null) - 1, null, -Math.PI / 2); [f.x, f.y] = this.clampXY(...BOSS_ORT); f.noDrop = true; f.steigt = t + 0.9; f.next = Math.max(f.next, t + 1.4); for (const m of f.moves) if (m.next < t + 1.4) m.next = t + 1.4;
     }
