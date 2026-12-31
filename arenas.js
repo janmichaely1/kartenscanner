@@ -3,6 +3,7 @@
 // Alles, was zufällig ist, nutzt sim.rnd (mit fester Saat immer gleich). Der Steinring (classic) hat keine Umgebung.
 (function (root) {
   const TU = typeof module !== 'undefined' && module.exports ? require('./turm.js') : root.Turm; // Turm-Arena: der Turm als Bauwerk
+  const JO = typeof module !== 'undefined' && module.exports ? require('./johto.js') : root.Johto; // Turmruine, See des Zorns, Dukatia City
   const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -329,6 +330,7 @@
     if (r() < 0.5) { const a = 34 + r() * 12, b = a * 0.9; return [[-a, -b], [a, -b], [-a, b], [a, b]].map(([x, y]) => [n(mx + x), n(my + y)]); } // Quadrat
     const a = 48 + r() * 14, b = 46 + r() * 12; return [[0, -b], [a, 0], [-a, 0], [0, b]].map(([x, y]) => [n(mx + x), n(my + y)]); // Raute
   }
+  Object.assign(ARENAS, JO.arenen());
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
@@ -347,6 +349,7 @@
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
+  Object.assign(EV_NAME, JO.TITEL);
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -590,7 +593,7 @@
         if (s.until <= t) this.seilWeg(s); }
     }
     // nächste trockene Stelle: Ufer oder Brücke
-    ufer(x, y) { if (this.A.see) return TU.ufer(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
+    ufer(x, y) { if (this.A.see) return (this.A.ufer || TU.ufer)(x, y); const S = this.A.strom; if (!cellAt(this.A, x, y).w) return [x, y]; const L = [[x, S.y0 - 2], [x, S.y1 + 2]]; for (const b of S.br) L.push([Math.max(b.x0 + 4, Math.min(b.x1 - 4, x)), y]); return L.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]; }
     // Stoß über die Kante: Auf der Brücke fängt das Seil leichte Stöße ab, volle Wucht reißt es. Ohne Seil und am Ufer geht es in den Strom
     kante(f, ox, oy) {
       const A = this.A, t = this.sim.t, S = A.strom; if (!cellAt(A, f.x, f.y).w || cellAt(A, ox, oy).w) return; const src = f.kb && f.kb.src;
@@ -1181,7 +1184,7 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff };
+  const EIGEN = { rocket: Rocket, riff: Riff, ...JO.KLASSEN };
 
   const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;

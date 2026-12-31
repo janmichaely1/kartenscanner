@@ -1168,7 +1168,7 @@
           const tower = o.kind === 'tower', dir = o.dir = tower && a && Math.abs(o.x - a.x) > 0.5 ? Math.sign(o.x - a.x) : this.rnd() < 0.5 ? -1 : 1; // Glockenturm: kippt vom Angreifer weg
           this.events.push({ e: 'treefall', o: { ...o }, dir, t: this.t });
           this.pending.push({ treeHit: true, at: this.t + (tower ? TOWER_FALL : TREE_FALL), x: o.x, y: o.y, dir, tower, stone: tower || o.kind === 'pillar' || o.kind === 'obel' || o.kind === 'knight', ice: o.kind === 'icepil', len: o.kind === 'mast' ? 50 : TREE_LEN, wood: o.kind === 'mast', shroom: o.kind === 'gshroom' });
-        } else this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t, boom: !!o.boom });
+        } else if (!o.still) this.events.push({ e: 'break', kind: o.kind, x: o.x, y: o.y, t: this.t, boom: !!o.boom }); // still: die Arena zeigt es selbst
         if (this.env) this.env.broken(o, a, k);
       }
     }
