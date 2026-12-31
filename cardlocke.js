@@ -1722,7 +1722,7 @@
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
     for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
-    for (const k of ['drei', 'zwei', 'wille', 'ves']) if (b.m[k] && !m[k]) m[k] = b.m[k]; // Geschenke der drei Seen
+    for (const k of ['drei', 'zwei', 'wille', 'gef']) if (b.m[k] && !m[k]) m[k] = b.m[k]; // Geschenke der drei Seen
     const rest = []; for (const k of ['item', 'itemB', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
@@ -1814,19 +1814,18 @@
   // Die drei Seen (seen.js): Zählen nach jedem Kampf, danach kann nach einer geschafften Stufe der Nächste kommen
   function seeKampf(run, q, rnd = Math.random) { const z = SE.kampf(run, q); if (!z && q.won) SE.stufe(run, rnd); return z; }
   const seeVerwaist = run => SE.verwaist(run, careMembers(run));
-  const seeKann = (run, idx, P) => { const l = run.see && run.see.lohn, m = at(run, idx), c = m && P[m.id]; return !!l && !!c && (l.k === 'selfe' ? !isMew(c) && !B.isArceus(c) : l.k === 'tobutz'); };
-  // Fenster, das gerade ansteht: neu = Angebot, partner = Vesprit braucht einen neuen Gefährten, lohn = Belohnung
-  function seeDran(run, P) { const S = run.see; if (!S || run.phase === 'over' || run.start || !(run.team || []).length) return null; if (S.lohn && S.lohn.w && idxOf(run, S.lohn.id) == null) { delete S.lohn.id; delete S.lohn.w; } return S.lohn ? S.lohn.k === 'vesprit' || eigenIdx(run).some(i => seeKann(run, i, P)) ? 'lohn' : null : S.neu ? 'neu' : seeVerwaist(run) ? 'partner' : null; }
+  const seeKann = (run, idx, P) => { const l = run.see && run.see.lohn, m = at(run, idx), c = m && P[m.id]; return !!l && !!c && l.k === 'selfe' && !isMew(c) && !B.isArceus(c); };
+  // Fenster, das gerade ansteht: neu = Angebot, partner = Vesprit oder Tobutz braucht einen neuen Gefährten, lohn = Belohnung
+  function seeDran(run, P) { const S = run.see; if (!S || run.phase === 'over' || run.start || !(run.team || []).length) return null; if (S.lohn && S.lohn.w && idxOf(run, S.lohn.id) == null) { delete S.lohn.id; delete S.lohn.w; } return S.lohn ? SE.WER[S.lohn.k].mit || eigenIdx(run).some(i => seeKann(run, i, P)) ? 'lohn' : null : S.neu ? 'neu' : seeVerwaist(run) ? 'partner' : null; }
   const eigenIdx = run => [...run.team.map((_, i) => i), ...(run.bank || []).map((_, i) => -1 - i)];
-  function seeNimm(run, P, idx) { const m = idx == null ? null : at(run, idx); return run.see && run.see.neu ? SE.annehmen(run, P, run.see.neu === 'vesprit' ? m : null) : SE.neuerPartner(run, m); }
-  // Belohnung: Tobutz wirkt sofort, bei Selfe sucht man danach 1 von 3 Attacken aus (seeLern)
+  function seeNimm(run, P, idx) { const m = idx == null ? null : at(run, idx); return run.see && run.see.neu ? SE.annehmen(run, P, SE.WER[run.see.neu].mit ? m : null) : SE.neuerPartner(run, m); }
+  // Belohnung: Bei Vesprit und Tobutz bekommt sie der Gefährte sofort, bei Selfe sucht man danach 1 von 3 Attacken aus (seeLern)
   function seeWer(run, idx, P, rnd = Math.random) {
     if (!seeKann(run, idx, P)) return false; const l = run.see.lohn, m = at(run, idx); if (l.id) return false;
-    if (l.k === 'tobutz') { m.wille = true; delete run.see.lohn; return true; }
     const w = []; while (w.length < 3) { const mv = dreiMove(P[m.id], rnd, run, m, w); if (!mv) break; w.push(mv); } if (!w.length) return false; l.id = m.id; l.w = w; return true;
   }
   function seeLern(run, i) { const l = run.see && run.see.lohn, mv = l && l.w && l.w[i], m = mv && at(run, idxOf(run, l.id)); if (!m) return false; m.drei = mv; delete run.see.lohn; return true; }
-  function seeOk(run) { if (!run.see || !run.see.lohn || run.see.lohn.k !== 'vesprit') return false; delete run.see.lohn; return true; }
+  function seeOk(run) { if (!run.see || !run.see.lohn || !SE.WER[run.see.lohn.k].mit) return false; delete run.see.lohn; return true; }
   function aufStand(run, rnd) { return AU.stand(run).map(l => aufLohn(run, l, rnd)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }

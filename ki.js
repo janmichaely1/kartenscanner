@@ -124,8 +124,8 @@
     }
     { const w = !(r.auf && r.auf.wahl) && CL.seeDran(r, P), l = r.see && r.see.lohn; // Selfe, Vesprit, Tobutz
       if (w === 'lohn' && l.w) return { sel: '[data-seem="0"]', txt: name(x, l.id) + ' lernt eine 3. Attacke', why: '' };
-      if (w === 'lohn' && l.k === 'vesprit' || w === 'neu' && r.see.neu !== 'vesprit') return { sel: '#clSeeOk', txt: w === 'neu' ? 'Nimmt einen langen Auftrag an' : 'Nimmt den Bonus von Vesprit', why: '' };
-      if (w) { const t = (await sortiert(x, alle(r).filter(q => w !== 'lohn' || CL.seeKann(r, q[1], P))))[0]; return { sel: '[data-seej="' + t.j + '"]', txt: name(x, t.m.id) + (w === 'lohn' ? ' bekommt den Bonus' : ' wird Vesprits Gefährte'), why: 'Es ist das stärkste Pokémon.' }; } }
+      if (w === 'lohn' && l.k !== 'selfe' || w === 'neu' && r.see.neu === 'selfe') return { sel: '#clSeeOk', txt: w === 'neu' ? 'Nimmt einen langen Auftrag an' : 'Nimmt den Bonus an', why: '' };
+      if (w) { const t = (await sortiert(x, alle(r).filter(q => w !== 'lohn' || CL.seeKann(r, q[1], P))))[0]; return { sel: '[data-seej="' + t.j + '"]', txt: name(x, t.m.id) + (w === 'lohn' ? ' bekommt den Bonus' : ' stellt sich der Prüfung'), why: 'Es ist das stärkste Pokémon.' }; } }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
       const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];

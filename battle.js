@@ -2994,7 +2994,7 @@
       if (this.skOn && a.alive && h > 0 && (a.sk || (by && by.sk))) this.skHealed(a, h, by);
       if (!a.alive || h <= 0 || a.hp >= (a.hpCap || a.maxHp)) return;
       if (hat(a, 'bigroot') || (by && hat(by, 'bigroot'))) h = Math.round(h * ROOT_HEAL); // Großwurzel: nur einmal, auch wenn beide sie tragen
-      const w = by && by.team === a.team ? by : a; w.healed = (w.healed || 0) + Math.min(h, (a.hpCap || a.maxHp) - a.hp); // Heilungsanzeige: zählt für den, der heilt, nur was ankommt
+      const w = by && by.team === a.team ? by : a, an = Math.min(h, (a.hpCap || a.maxHp) - a.hp); w.healed = (w.healed || 0) + an; for (const f of w === a ? [a] : [a, w]) f.heilN = (f.heilN || 0) + an; /* heilN: Prüfung von Tobutz, bekommene und gegebene Heilung */ // Heilungsanzeige: zählt für den, der heilt, nur was ankommt
       if (this.band) this.skBand(a, this.band); // Gedankenband
       a.hp = Math.min(a.hpCap || a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
