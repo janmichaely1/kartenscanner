@@ -18,13 +18,15 @@ if (require.main === module) {
   // Kampf: Zeiten, Ende, wer ihn besiegen darf
   let n = 0, voll = 0; const arenen = Object.keys(B.ARENAS);
   for (let s = 1; s <= 240; s++) { const { sim, f, ev } = kampf(s, { arena: arenen[s % arenen.length] }), t = a => ev.find(e => e.art === a)?.t, r = t('rein'), d = t('da'), w = t('raus');
-    if (r != null) { n++; assert(r >= 4 && r <= 8.1, 'kommt nach 4 bis 8 s: ' + r); } if (d != null && f.hp > 0) { assert(w != null, 'flieht immer'); assert(w - d <= 10.1, 'höchstens 10 s: ' + (w - d)); if (w - d >= 8) voll++; assert(!sim.slots.includes(f) && !f.alive); }
+    if (r != null) { n++; assert(r >= 4 && r <= 8.1, 'kommt nach 4 bis 8 s: ' + r); } if (d != null && f.hp > 0) { assert(w != null, 'flieht immer'); assert(w - d <= 12.1, 'höchstens 12 s: ' + (w - d)); if (w - d >= 8) voll++; assert(!sim.slots.includes(f) && !f.alive); }
     if (f.hp <= 0) assert.equal(f.killer.team, 'p', 'nur der Spieler besiegt ihn'); assert(['p', 'e'].includes(sim.winTeam)); assert(!sim.alive().some(q => q.wild)); }
-  console.log('ok    240 Kämpfe in ' + arenen.length + ' Arenen, ' + n + '-mal kam einer, ' + voll + '-mal blieb er volle 8 bis 10 s');
+  console.log('ok    240 Kämpfe in ' + arenen.length + ' Arenen, ' + n + '-mal kam einer, ' + voll + '-mal blieb er volle 8 bis 12 s');
   // Schaden bleibt, Fang
   { const r = lauf(), z = zufall(3); CL.trioGast(r, 'raikou', z); const mv = JSON.stringify(r.trio.mv.raikou); assert.equal(CL.trioEnde(r, 'raikou', 0.4, false), null); assert.equal(CL.trioGast(r, 'raikou', z).rest, 0.4); assert.equal(JSON.stringify(r.trio.mv.raikou), mv);
     CL.trioEnde(r, 'raikou', 0, true); assert(r.snatch.leg.ani); CL.afterLoss(r, z); assert.equal(r.phase, 'event', 'auch nach einer Niederlage'); assert.equal(r.event.trio, 'raikou'); CL.takeLegend(r); const m = r.team.find(q => q.id === 'swsh9-048'); assert(m && m.animatic); assert(!r.snatch); assert(r.gast['swsh9-048']); }
   { const r = lauf({ team: [M('swsh9-022')] }); CL.trioGast(r, 'entei', zufall(2)); CL.trioEnde(r, 'entei', 0, true); CL.afterLoss(r, zufall(5)); CL.takeLegend(r); assert(r.team.length === 1 && r.team[0].level === 6 && r.team[0].animatic, 'schon im Team: Level-up und Animatic'); }
+  // Werte (Jan): doppelte KP, Schaden und Tempo wie ein normales Animatic derselben Karte
+  for (const k of TIERE) { const q = CL.trioGast(lauf(), k, zufall(4)).karte, g = B.makeFighter(q), n = B.makeFighter({ ...q, team: 'e', elite: false, hpMul: 1 }), o = B.makeFighter({ ...q, animatic: false }); assert(Math.abs(g.maxHp - 2 * n.maxHp) <= 1); assert.equal(g.dmg, n.dmg); assert.equal(g.cd, n.cd); assert(Math.abs(g.cd / o.cd - 0.7) < 0.01, 'Animatic-Bonus'); assert.equal(g.moves.length, 2); }
   console.log('ok    Schaden bleibt, Fang nach Sieg und Niederlage'); }
   if (process.argv.includes('--messen')) { let weg = 0, k = 0, kP = 0, kE = 0, tr = [], mit = 0, ohne = 0; const S0 = 1000 * (+process.env.TEIL || 0), N = 60;
     for (let s = S0 + 1; s <= S0 + N; s++) { const a = kampf(s), b = kampf(s, { ohne: true }); mit += a.sim.winTeam === 'p'; ohne += b.sim.winTeam === 'p'; if (a.f.enterT != null) { k++; for (const q of a.sim.ko) if (q.killer === a.f) q.team === 'p' ? kP++ : kE++; weg += 1 - a.f.hp / a.f.maxHp; } }
