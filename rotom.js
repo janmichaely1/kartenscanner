@@ -1,12 +1,13 @@
-/* Alte Villa im Ewigwald (Event für Sinnoh, Jan, 31.12.2026): Rotom springt aus dem Fernseher und flitzt durch fünf Geräte. Man tippt an, in welchem es steckt, von Runde zu Runde schneller und dunkler.
-   Regeln (auch in Node): RUNDEN, plan(rnd, runde) = Weg durch die Geräte, FORMEN = Rotoms Formen in der Reihenfolge der Geräte.
+/* Alte Villa im Ewigwald (Event für Sinnoh, Jan, 31.12.2026): Ein kurzer Blitz springt aus dem Fernseher von Gerät zu Gerät. Man tippt an, wo er zuletzt eingeschlagen ist, von Runde zu Runde schneller und dunkler.
+   Rotom selbst ist im Spiel nie zu sehen (Jan, 31.12.2026), erst bei der Wahl der Form. Darum hier auch kein Gesicht, kein Name und für alle Geräte dieselbe Farbe.
+   Regeln (auch in Node): RUNDEN, plan(rnd, runde, von) = Weg durch die Geräte, FORMEN = Rotoms Formen in der Reihenfolge der Geräte.
    Rotom.spiel(el, o) malt und spielt im Element el, o.ende(gefangen) am Schluss, Rückgabe: Funktion zum Abbrechen. Rotom.villa(c) malt das Haus von außen, Rotom.bild(i, an) ein Gerät als Bild */
 (function (root) {
   'use strict';
   const FEHLER = 3, N = 5; // beim dritten Fehler ist Rotom weg
   const RUNDEN = [{ n: 4, t: 0.66, d: 0.1 }, { n: 5, t: 0.48, d: 0.3 }, { n: 7, t: 0.36, d: 0.5 }, { n: 9, t: 0.27, d: 0.68 }]; // n Sprünge, t Sekunden je Sprung, d so dunkel wird der Raum
   const FORMEN = ['hitze', 'wasch', 'frost', 'wirbel', 'schneid'];
-  function plan(rnd, runde) { const L = []; let v = -1; for (let i = 0; i < RUNDEN[runde].n; i++) { let k = Math.floor(rnd() * (v < 0 ? N : N - 1)); if (v >= 0 && k >= v) k++; L.push(v = k); } return L; } // nie zweimal hintereinander dasselbe Gerät
+  function plan(rnd, runde, von = -1) { const L = []; let v = von; for (let i = 0; i < RUNDEN[runde].n; i++) { let k = Math.floor(rnd() * (v < 0 ? N : N - 1)); if (v >= 0 && k >= v) k++; L.push(v = k); } return L; } // nie zweimal hintereinander dasselbe Gerät
   const api = { FEHLER, N, RUNDEN, FORMEN, plan };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
@@ -92,18 +93,18 @@
   }
   function grins(g, x, y, s, offen) { g.save(); g.translate(x, y); g.scale(s, s); const M = () => { g.beginPath(); g.moveTo(-14, -3); g.quadraticCurveTo(0, offen ? 1 : 3, 14, -3); g.quadraticCurveTo(9, offen ? 13 : 9, 0, offen ? 13 : 9); g.quadraticCurveTo(-9, offen ? 13 : 9, -14, -3); g.closePath(); }; M(); g.fillStyle = '#4a1026'; g.fill(); g.save(); g.clip(); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { poly(g, [[-15 + i * 5, -4], [-10 + i * 5, -4], [-12.500 + i * 5, 4.500]]); g.fill(); } g.restore(); M(); g.lineWidth = 1.6; g.strokeStyle = '#2a1030'; g.stroke(); g.restore(); }
   const zick = (z, a, b, n, w) => { const L = [a], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; for (let i = 1; i < n; i++) { const q = i / n, o = (z() - 0.5) * 2 * w * Math.sin(q * Math.PI) ** 0.5; L.push([a[0] + dx * q - dy / l * o, a[1] + dy * q + dx / l * o]); } L.push(b); return L; };
-  const PAD = 26;
+  const PAD = 26, BLITZ = '130,228,255';
   function sprite(i, k, an) { // Gerät fertig gemalt, Maßstab k: Pixel je Einheit
-    const G = GERAET[i], c = blatt((G.w + PAD * 2 + 20) * k, (G.h + PAD * 2) * k), g = c.getContext('2d'), P = an ? ORANGE : G.farbe, z = zufall(40 + i); g.scale(k, k); g.translate(G.w / 2 + PAD + 10, G.h + PAD);
+    const G = GERAET[i], c = blatt((G.w + PAD * 2 + 20) * k, (G.h + PAD * 2) * k), g = c.getContext('2d'), b = an === 'blitz', P = an && !b ? ORANGE : G.farbe, z = zufall(40 + i); /* b: vom Blitz getroffen, eigene Farbe, nur hell */ if (b) an = false; g.scale(k, k); g.translate(G.w / 2 + PAD + 10, G.h + PAD);
     const alles = q => { G.male(q, P, an); };
-    if (an) { // Plasma ringsum: weicher Hof und heller Rand in der Farbe der Form
-      const t = blatt(c.width, c.height), h = t.getContext('2d'); h.setTransform(g.getTransform()); alles(h); if (G.vorn) G.vorn(h, P); h.globalCompositeOperation = 'source-in'; h.setTransform(1, 0, 0, 1, 0, 0); h.fillStyle = rgba(G.f, 1); h.fillRect(0, 0, t.width, t.height);
+    if (an || b) { // Plasma ringsum: weicher Hof und heller Rand in der Farbe der Form
+      const t = blatt(c.width, c.height), h = t.getContext('2d'); h.setTransform(g.getTransform()); alles(h); if (G.vorn) G.vorn(h, P); h.globalCompositeOperation = 'source-in'; h.setTransform(1, 0, 0, 1, 0, 0); h.fillStyle = rgba(b ? BLITZ : G.f, 1); h.fillRect(0, 0, t.width, t.height);
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'blur(' + 9 * k + 'px)'; g.globalAlpha = 0.9; g.drawImage(t, 0, 0); g.filter = 'blur(' + 0.8 * k + 'px)'; g.globalAlpha = 1; for (let a = 0; a < 12; a++) g.drawImage(t, Math.cos(a / 12 * TAU) * 4.4 * k, Math.sin(a / 12 * TAU) * 4.4 * k); g.filter = 'none'; g.restore();
     }
-    alles(g); if (!an) { g.save(); g.globalCompositeOperation = 'source-atop'; rost(g, G.rost, z);
+    alles(g); if (b) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(190,240,255,.42)'; g.fillRect(-G.w, -G.h - 9, G.w * 2, G.h + 12); g.restore(); } else if (!an) { g.save(); g.globalCompositeOperation = 'source-atop'; rost(g, G.rost, z);
       g.fillStyle = lin(g, 0, -G.h, 0, 0, ['rgba(150,160,255,.10)', 'rgba(20,10,50,.30)', 'rgba(12,4,34,.62)']); g.fillRect(-G.w, -G.h - 9, G.w * 2, G.h + 12); // Mondlicht oben, Schatten unten
       for (let n = 0; n < 60; n++) { g.fillStyle = 'rgba(225,220,255,' + 0.12 * z() + ')'; g.fillRect((z() - 0.5) * G.w, -z() * G.h, 1.4, 1.4); } g.restore(); }
-    if (G.rotor === undefined && !an) spinnweb(g, -G.w / 2 + 6, -G.h + 8, 26, z);
+    if (G.rotor === undefined && !an && !b) spinnweb(g, -G.w / 2 + 6, -G.h + 8, 26, z);
     if (an) { const [x, y, s] = G.augen; auge(g, x - 13 * s, y, s); auge(g, x + 13 * s, y, s); if (G.mund) grins(g, G.mund[0], G.mund[1], s * (i === 4 ? 1.3 : 1)); }
     return { c, x: G.w / 2 + PAD + 10, y: G.h + PAD };
   }
@@ -113,20 +114,6 @@
   }
   const bilder = {}; // Gerät als einzelnes Bild für die Auswahl
   function bild(i, an) { const k = i + (an ? 'a' : ''); if (bilder[k]) return bilder[k]; const s = sprite(i, 2, an), g = s.c.getContext('2d'); if (GERAET[i].rotor) { fluegel(g, i, 0.5, an); GERAET[i].vorn(g, an ? ORANGE : GERAET[i].farbe); } const G = GERAET[i], c = blatt((G.w + (i === 1 ? 40 : 18)) * 2, (G.h + 16) * 2); c.getContext('2d').drawImage(s.c, -(PAD + 10 - 9) * 2, -(PAD - 8) * 2); /* knapp zugeschnitten */ return bilder[k] = c.toDataURL('image/webp', 0.9); }
-
-  // ---- Rotom selbst: orange Knolle mit Spitze, Plasmaarme. laune: 0 frech, 1 erwischt
-  function rotom(g, x, y, r, t, neig, laune, ruhig) {
-    g.save(); g.translate(x, y); g.rotate(neig); const q = r / 20; g.scale(q, q); const tk = Math.floor(ruhig ? 0 : t * 14), z = zufall(tk * 7 + 3);
-    for (const s of [-1, 1]) { const w = Math.sin(t * 9 + s) * (ruhig ? 0 : 4), j = () => (z() - 0.5) * 3.2; // Arme: gezackte Blitze
-      const A = [[s * 12, 4], [s * 27 + j(), -8 + w], [s * 24, 0 + w], [s * 47 + j(), -17 + w * 1.6], [s * 41, -3 + w * 1.4], [s * 58 + j(), -5 + w * 2], [s * 34, 9 + w], [s * 33, 4 + w * 0.8], [s * 13, 13]];
-      g.save(); g.shadowColor = '#58d8ff'; g.shadowBlur = 18; poly(g, A); g.lineJoin = 'round'; g.fillStyle = lin(g, s * 10, 0, s * 58, 0, ['rgba(220,252,255,.96)', 'rgba(120,228,255,.9)', 'rgba(70,170,255,.75)']); g.fill(); g.restore(); g.lineWidth = 1.5; g.strokeStyle = '#eaffff'; g.stroke(); }
-    const K = () => { g.beginPath(); g.moveTo(-3, -46); g.bezierCurveTo(2, -36, 7, -26, 13, -17); g.bezierCurveTo(28, -4, 23, 20, 5, 20); g.lineTo(6, 27); g.quadraticCurveTo(0, 33, -6, 27); g.lineTo(-4, 20); g.bezierCurveTo(-23, 20, -28, -4, -13, -17); g.bezierCurveTo(-8, -25, -6, -34, -3, -46); g.closePath(); };
-    g.save(); g.shadowColor = '#7be8ff'; g.shadowBlur = 16; K(); g.lineWidth = 5; g.strokeStyle = 'rgba(150,238,255,.95)'; g.stroke(); g.restore();
-    K(); g.fillStyle = rad(g, -7, -12, 46, ['#ffd2a0', '#ff8a42', '#e0531c', '#94290a']); g.fill(); g.lineWidth = 2; g.strokeStyle = '#4a1206'; g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-7, -15, 3, 6.4, 0.5, 0, TAU); g.fill();
-    if (laune === 1) { auge(g, -8, -2, 0.92, true); g.save(); g.scale(-1, 1); auge(g, -8, -2, 0.92, true); g.restore(); g.beginPath(); g.ellipse(0, 11, 4.4, 5, 0, 0, TAU); g.fillStyle = '#4a1026'; g.fill(); } else { auge(g, -8, -3, 0.88); auge(g, 8, -3, 0.88); grins(g, 0, 9, 0.68, true); }
-    g.restore();
-  }
 
   // ---- Raum: Tapete, Fenster mit Mond, Dielen, Teppich. Einmal gemalt
   const FERN = [0, 0]; // Fernseher: Mitte des Bildschirms in Pixeln, von raum gesetzt
@@ -186,37 +173,35 @@
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'), Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, L = lagen(W, H), s = L.s, ruhig = o.ruhig; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
     const R = raum(W, H, D, L), TX = el.querySelector('.roT'), LA = [...el.querySelectorAll('.roL i')], HE = [...el.querySelectorAll('.roF i')], KN = [...el.querySelectorAll('.roK button')], sag = (t, c) => { if (TX.textContent !== t) { TX.textContent = t; TX.className = 'roT ' + (c || ''); void TX.offsetWidth; TX.classList.add('da'); } };
     const hof = f => { const c = blatt(128, 128), q = c.getContext('2d'); q.fillStyle = rad(q, 64, 64, 64, [[0, rgba(f, 0.95)], [0.25, rgba(f, 0.45)], [0.6, rgba(f, 0.12)], [1, rgba(f, 0)]]); q.fillRect(0, 0, 128, 128); return c; }, CY = hof('150,235,255'), OR = hof('255,170,90'), WS = hof('255,255,255');
-    const B = L.G.map((p, i) => { const k = p[2] * s; return { i, x: p[0] * W, y: p[1] * H, k, aus: sprite(i, k * D, false), an: sprite(i, k * D, true), hof: hof(GERAET[i].f), G: GERAET[i], glut: 0, soll: 0, ruck: 0, dreh: Z() * 6, tempo: 0 }; }), ord = [...B].sort((a, b) => a.y - b.y), mitte = b => [b.x + b.k * (b.i === 4 ? 6 : 0), b.y - b.G.h * b.k * (b.i === 3 ? 0.62 : 0.55)];
+    const B = L.G.map((p, i) => { const k = p[2] * s; return { i, x: p[0] * W, y: p[1] * H, k, aus: sprite(i, k * D, false), an: sprite(i, k * D, 'blitz'), hof: CY, G: GERAET[i], glut: 0, ruck: 0, dreh: Z() * 6, tempo: 0 }; }), ord = [...B].sort((a, b) => a.y - b.y), mitte = b => [b.x + b.k * (b.i === 4 ? 6 : 0), b.y - b.G.h * b.k * (b.i === 3 ? 0.62 : 0.55)];
     B.forEach((b, i) => { const q = KN[i], w = b.G.w * b.k, h = b.G.h * b.k; q.style.cssText = 'left:' + (b.x - w / 2) + 'px;top:' + (b.y - h) + 'px;width:' + w + 'px;height:' + h + 'px'; });
-    const RR = 24 * s * (L.hoch ? 1.12 : 1), RM = [W * (L.hoch ? 0.5 : 0.5), H * (L.hoch ? 0.47 : 0.4)];
-    let t = 0, vor = 0, ph = 'auf', pt = 0, runde = 0, fehler = 0, weg = [], sprung = -1, wo = -1, r = { x: FERN[0], y: FERN[1], s: 0, l: 0, n: 0 }, dunkel = 0, wackel = 0, blitz = 0, aus = false, tv = 1, kiT = 0, tippe = -1; const P = [], BL = [], RI = [];
+    let t = 0, vor = 0, ph = 'auf', pt = 0, runde = 0, fehler = 0, weg = [], sprung = -1, wo = -1, los = 0, von = FERN, dunkel = 0, wackel = 0, blitz = 0, aus = false, tv = 1, kiT = 0, tippe = -1; const P = [], BL = [], RI = [];
     const phase = p => { ph = p; pt = 0; }, vib = v => { try { navigator.vibrate?.(v); } catch { } };
     const funken = (x, y, n, f, m = 1) => { if (ruhig) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Z() * TAU, v = (40 + 190 * Z()) * s * m; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50 * s, t: 0, d: 0.3 + 0.5 * Z(), f, r: (3 + 5 * Z()) * s }); } }, rauch = (x, y) => { for (let i = 0; i < 9; i++) P.push({ x: x + (Z() - 0.5) * 30 * s, y, vx: (Z() - 0.5) * 34 * s, vy: -(24 + 40 * Z()) * s, t: 0, d: 0.9 + 0.6 * Z(), rauch: 1, r: (11 + 12 * Z()) * s }); };
     const strahl = (a, b, d = 0.26) => BL.push({ a, b, t: 0, d, s: Z() * 1e6 | 0 });
-    function neu() { weg = plan(Z, runde); sprung = -1; phase('lauf'); sag(runde ? ['', 'Schneller!', 'Noch schneller!', 'Und jetzt im Dunkeln!'][runde] : 'Pass gut auf!'); }
+    const schlag = (b, n = 9) => { b.glut = 1; b.ruck = 1; funken(...mitte(b), n, 'cy', n > 20 ? 1.2 : 1); }; // Der Blitz schlägt ein: Das Gerät leuchtet ganz kurz auf
+    function neu() { weg = plan(Z, runde, wo); sprung = -1; phase('lauf'); sag(runde ? ['', 'Schneller!', 'Noch schneller!', 'Und jetzt im Dunkeln!'][runde] : 'Pass gut auf!'); }
     function tipp(i) {
       if (ph !== 'wahl' || i < 0) return; const b = B[i], [x, y] = mitte(b); tippe = i;
-      if (i === wo) { LA[runde]?.classList.add('da'); b.soll = 1; b.ruck = 1; vib(20); funken(x, y, 34, 'cy', 1.2); RI.push({ x, y, t: 0 }); r.x = x; r.y = y; r.s = 0; r.l = 1; phase('treffer'); sag(['Erwischt!', 'Wieder erwischt!', 'Starke Augen!', 'Gefangen!'][runde], 'gut'); runde++; }
-      else { fehler++; HE[FEHLER - fehler]?.classList.add('weg'); b.ruck = 0.7; rauch(x, y); vib([30, 40, 30]); B[wo].soll = 1; B[wo].ruck = 1; r.l = 0; phase('falsch'); sag('Daneben!', 'schlecht'); }
+      if (i === wo) { LA[runde]?.classList.add('da'); schlag(b, 34); vib(20); RI.push({ x, y, t: 0 }); phase('treffer'); sag(['Erwischt!', 'Wieder erwischt!', 'Starke Augen!', 'Gefangen!'][runde], 'gut'); runde++; }
+      else { fehler++; HE[FEHLER - fehler]?.classList.add('weg'); b.ruck = 0.7; rauch(x, y); vib([30, 40, 30]); los = 0; phase('falsch'); sag('Daneben!', 'schlecht'); }
       KN.forEach(k => { k.disabled = true; });
     }
     const zeiger = e => { if (aus || ph !== 'wahl' || !e.isPrimary) return; e.preventDefault(); const q = el.getBoundingClientRect(), x = (e.clientX - q.left) * W / q.width, y = (e.clientY - q.top) * H / q.height; let best = -1, bd = 1e9; for (const b of B) { const hw = b.G.w * b.k / 2, dx = Math.max(0, Math.abs(x - b.x) - hw), dy = Math.max(0, y - b.y, b.y - b.G.h * b.k - y), d = Math.hypot(dx, dy) * 9 + Math.hypot(x - b.x, y - b.y + b.G.h * b.k / 2) * 0.1; if (Math.hypot(dx, dy) < 18 && d < bd) { bd = d; best = b.i; } } tipp(best); };
     const taste = e => { const i = KN.indexOf(e.target); if (i >= 0 && !e.detail) tipp(i); }; // Tastatur und Vorlesehilfe
     el.addEventListener('pointerdown', zeiger); el.addEventListener('click', taste); const zu = () => { if (aus) return; aus = true; el.removeEventListener('pointerdown', zeiger); el.removeEventListener('click', taste); };
-    const glatt = q => q * q * (3 - 2 * q), hin = (x, y, q) => { r.x += (x - r.x) * q; r.y += (y - r.y) * q; };
     function ablauf(dt) {
-      pt += dt; const schweb = Math.sin(t * 3.4) * 7 * s * (ruhig ? 0 : 1);
-      if (ph === 'auf') { tv = 1; if (pt < 1) { r.s = 0; } else { if (!r.n) { r.n = 1; funken(FERN[0], FERN[1], 40, 'cy', 1.3); strahl(FERN, RM, 0.4); wackel = 1; vib(40); sag('Rotom ist im Fernseher!'); } const q = Math.min(1, (pt - 1) / 0.55), e = 1 - (1 - q) ** 3; r.s = 0.3 + 0.7 * e; r.x = FERN[0] + (RM[0] - FERN[0]) * e; r.y = FERN[1] + (RM[1] - FERN[1]) * e - Math.sin(q * Math.PI) * 40 * s + schweb * q; tv = 1 - q; } if (pt > 2.5) { r.von = [r.x, r.y]; neu(); } }
-      else if (ph === 'lauf') { const X = RUNDEN[runde], T = X.t, vt = 0.55, i = Math.floor((pt - vt) / T); dunkel += (X.d - dunkel) * Math.min(1, dt * 3); if (pt < vt) return;
-        if (i !== sprung && i < weg.length) { if (sprung >= 0) { B[weg[sprung]].soll = 0; r.von = mitte(B[weg[sprung]]); } else r.von = [r.x, r.y]; sprung = i; strahl(r.von, mitte(B[weg[i]]), Math.max(0.2, T * 0.75)); }
-        if (i >= weg.length) { wo = weg[weg.length - 1]; B[wo].soll = 0; r.s = 0; phase('wahl'); kiT = 0.45 + 0.5 * Z(); sag('Wo steckt Rotom?', 'frage'); KN.forEach(k => { k.disabled = false; }); return; }
-        const q = (pt - vt - i * T) / T, zi = mitte(B[weg[i]]), f = Math.min(1, q / 0.42), e = glatt(f); r.x = r.von[0] + (zi[0] - r.von[0]) * e; r.y = r.von[1] + (zi[1] - r.von[1]) * e - Math.sin(f * Math.PI) * 26 * s; r.s = f < 1 ? 1 - 0.55 * f ** 4 : 0; r.neig = (zi[0] - r.von[0]) / W * 0.9; if (f >= 1 && !B[weg[i]].soll) { const b = B[weg[i]]; b.soll = 1; b.ruck = 1; funken(zi[0], zi[1], 9, 'cy'); } }
-      else if (ph === 'wahl') { r.neig = 0; if (o.ki && pt > kiT) tipp(Z() < 0.92 ? wo : (wo + 1) % N); }
-      else if (ph === 'treffer') { const b = B[wo], [x, y] = mitte(b), q = Math.min(1, pt / 0.35); if (pt > 0.1) b.soll = 0; r.s = q; if (pt < 0.75) { r.x = x + Math.sin(pt * 60) * 3 * s * (1 - q); r.y = y - b.G.h * b.k * 0.3 * glatt(q); } else { hin(RM[0], RM[1] + schweb, Math.min(1, dt * 9)); r.l = 0; }
-        if (runde >= RUNDEN.length) { if (pt > 0.75) { phase('sieg'); r.l = 1; } } else if (pt > 1.35) neu(); }
-      else if (ph === 'falsch') { const [x, y] = mitte(B[wo]); if (pt > 0.7) { B[wo].soll = 0; if (!r.s) { r.x = x; r.y = y; funken(x, y, 14, 'cy'); } r.s = Math.min(1, (pt - 0.7) / 0.25); hin(RM[0], RM[1] + schweb, Math.min(1, dt * 6)); } if (pt > 1.6) { if (fehler >= FEHLER) { phase('weg'); r.von = [r.x, r.y]; sag('Rotom ist entwischt …', 'schlecht'); strahl([r.x, r.y], FERN, 0.6); } else neu(); } }
-      else if (ph === 'weg') { const q = Math.min(1, pt / 0.5), e = glatt(q); tv = q < 1 ? q : Math.max(0, 1 - (pt - 0.5) * 3); r.x = r.von[0] + (FERN[0] - r.von[0]) * e; r.y = r.von[1] + (FERN[1] - r.von[1]) * e; r.s = q < 1 ? 1 - 0.75 * q : 0; if (q >= 1 && r.n < 2) { r.n = 2; funken(FERN[0], FERN[1], 26, 'cy'); } if (pt > 1.5) { zu(); o.ende(false); } }
-      else if (ph === 'sieg') { dunkel += (0.25 - dunkel) * Math.min(1, dt * 4); hin(RM[0], RM[1], Math.min(1, dt * 9)); r.s = 1 + 0.35 * Math.min(1, pt / 1.6); const i = Math.floor(pt / 0.2) - 1; if (i >= 0 && i < N && !B[i].soll) { B[i].soll = 1; B[i].ruck = 1; strahl([r.x, r.y], mitte(B[i]), 1.4 - i * 0.12); funken(...mitte(B[i]), 14, 'cy'); vib(15); } if (pt > 1.75) blitz = Math.min(1, (pt - 1.75) / 0.45); if (pt > 2.25) { zu(); o.ende(true); } }
+      pt += dt;
+      if (ph === 'auf') { tv = 1; if (pt >= 1 && !los) { los = 1; funken(FERN[0], FERN[1], 40, 'cy', 1.3); wackel = 1; vib(40); sag('Was war das?'); } if (pt > 1) tv = Math.max(0, 1 - (pt - 1) * 2.5); if (pt > 1.9) neu(); }
+      else if (ph === 'lauf') { const X = RUNDEN[runde], vt = 0.55, i = Math.floor((pt - vt) / X.t); dunkel += (X.d - dunkel) * Math.min(1, dt * 3); if (pt < vt) return;
+        if (i !== sprung && i < weg.length) { sprung = i; const b = B[weg[i]], p = mitte(b); strahl(von, p, Math.min(0.24, X.t * 0.6)); von = p; schlag(b); }
+        if (i >= weg.length) { wo = weg[weg.length - 1]; phase('wahl'); kiT = 0.45 + 0.5 * Z(); sag('Wo ist es jetzt?', 'frage'); KN.forEach(k => { k.disabled = false; }); } }
+      else if (ph === 'wahl') { if (o.ki && pt > kiT) tipp(Z() < 0.92 ? wo : (wo + 1) % N); }
+      else if (ph === 'treffer') { if (runde >= RUNDEN.length) { if (pt > 0.75) { los = 0; phase('sieg'); } } else if (pt > 1.1) neu(); }
+      else if (ph === 'falsch') { const n = Math.floor((pt - 0.35) / 0.3); if (n >= los && los < 2) { los++; schlag(B[wo]); } // zweimal aufleuchten: Hier war es
+        if (pt > 1.5) { if (fehler >= FEHLER) { los = 0; phase('weg'); sag('Es ist weg …', 'schlecht'); strahl(von, FERN, 0.35); funken(FERN[0], FERN[1], 26, 'cy'); } else neu(); } }
+      else if (ph === 'weg') { tv = Math.max(0, 1 - pt * 1.6); if (pt > 1.3) { zu(); o.ende(false); } }
+      else if (ph === 'sieg') { dunkel += (0.25 - dunkel) * Math.min(1, dt * 4); while (los < N && pt > 0.15 + los * 0.2) { const b = B[(wo + 1 + los) % N], p = mitte(b); strahl(von, p, 0.5); von = p; schlag(b, 14); vib(15); los++; } if (los >= N) for (const b of B) b.glut = Math.max(b.glut, Math.min(1, (pt - 0.95) * 3)); if (pt > 1.5) blitz = Math.min(1, (pt - 1.5) / 0.4); if (pt > 1.95) { zu(); o.ende(true); } }
     }
     function blitzpfad(l, w, f) { g.beginPath(); l.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.lineWidth = w; g.strokeStyle = f; g.stroke(); }
     const fleck = (b, x, y, r, a) => { if (a <= 0.01) return; g.globalAlpha = Math.min(1, a); g.drawImage(b, x - r, y - r, r * 2, r * 2); };
@@ -225,21 +210,20 @@
       const dt = Math.min(0.05, vor ? (now - vor) / 1000 : 0); vor = now; t += dt; ablauf(dt); if (aus) return;
       wackel = Math.max(0, wackel - dt * 2.4); const wx = ruhig ? 0 : Math.sin(t * 71) * wackel * 5 * s, wy = ruhig ? 0 : Math.cos(t * 57) * wackel * 4 * s;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(R.c, 0, 0); g.setTransform(D, 0, 0, D, wx * D, wy * D);
-      { const w = 49 * L.tv[2] * s, h = 45 * L.tv[2] * s, x = FERN[0] - w / 2, y = FERN[1] - h / 2; if (tv > 0.02) { g.save(); g.globalAlpha = tv; box(g, x, y, w, h, 10 * s); g.clip(); g.fillStyle = '#5f7fae'; g.fillRect(x, y, w, h); const q = zufall(ruhig ? 1 : Math.floor(t * 22)); for (let a = 0; a < 150; a++) { g.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.75)' : 'rgba(10,14,40,.7)'; g.fillRect(x + q() * w, y + q() * h, 5 * s * q() + 1, 1.6 * s); } if (ph === 'auf' && pt > 0.35 && pt < 1) { auge(g, FERN[0] - 9 * s, FERN[1] - 4 * s, 0.8 * s); auge(g, FERN[0] + 9 * s, FERN[1] - 4 * s, 0.8 * s); grins(g, FERN[0], FERN[1] + 9 * s, 0.7 * s, true); } g.restore(); g.globalCompositeOperation = 'lighter'; fleck(CY, FERN[0], FERN[1], 110 * s, tv * (0.5 + (ruhig ? 0 : 0.15 * Math.sin(t * 31)))); g.globalCompositeOperation = 'source-over'; } }
+      { const w = 49 * L.tv[2] * s, h = 45 * L.tv[2] * s, x = FERN[0] - w / 2, y = FERN[1] - h / 2; if (tv > 0.02) { g.save(); g.globalAlpha = tv; box(g, x, y, w, h, 10 * s); g.clip(); g.fillStyle = '#5f7fae'; g.fillRect(x, y, w, h); const q = zufall(ruhig ? 1 : Math.floor(t * 22)); for (let a = 0; a < 150; a++) { g.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.75)' : 'rgba(10,14,40,.7)'; g.fillRect(x + q() * w, y + q() * h, 5 * s * q() + 1, 1.6 * s); } g.restore(); g.globalCompositeOperation = 'lighter'; fleck(CY, FERN[0], FERN[1], 110 * s, tv * (0.5 + (ruhig ? 0 : 0.15 * Math.sin(t * 31)))); g.globalCompositeOperation = 'source-over'; } }
       for (const [i, k] of R.kerzen.entries()) { const f = 0.8 + 0.2 * Math.sin(t * 9 + i * 2) * Math.sin(t * 5.3 + i), a = 1 - dunkel; g.globalAlpha = 0.25 + 0.75 * a; g.fillStyle = '#ffe08a'; g.beginPath(); g.ellipse(k[0], k[1], 2.6 * s, 5.4 * s * f, 0, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; fleck(OR, k[0], k[1], 58 * s * f, 0.62 * a); g.globalCompositeOperation = 'source-over'; }
       for (const b of ord) {
-        b.glut += (b.soll - b.glut) * Math.min(1, dt * (b.soll ? 26 : 13)); b.ruck = Math.max(0, b.ruck - dt * 2.6); b.tempo += (b.glut * 26 - b.tempo) * Math.min(1, dt * 4); b.dreh += b.tempo * dt * (ruhig ? 0.2 : 1);
+        b.glut = Math.max(0, b.glut - dt * Math.max(4.5, 1.15 / RUNDEN[Math.min(runde, RUNDEN.length - 1)].t)); b.ruck = Math.max(0, b.ruck - dt * 2.6); b.tempo += (b.glut * 26 - b.tempo) * Math.min(1, dt * 4); b.dreh += b.tempo * dt * (ruhig ? 0.2 : 1);
         const zit = ph === 'wahl' && !ruhig ? Math.max(0, Math.sin(t * 2.6 + b.i * 1.9) - 0.86) * 7 : 0, u = (b.ruck + zit) * (ruhig ? 0 : 1), px = b.x + Math.sin(t * 64 + b.i) * u * 2.6 * s, py = b.y - Math.abs(Math.sin(t * 27 + b.i)) * b.ruck * 5 * s * (ruhig ? 0 : 1), w = Math.sin(t * 41 + b.i) * u * 0.024;
         if (b.glut > 0.02) { g.globalCompositeOperation = 'lighter'; const [mx, my] = mitte(b); fleck(b.hof, mx, my, b.G.h * b.k * 1.25, b.glut * 0.62); g.globalAlpha = b.glut * 0.5; g.drawImage(b.hof, b.x - b.G.w * b.k, b.y - 17 * b.k, b.G.w * b.k * 2, 34 * b.k); g.globalCompositeOperation = 'source-over'; }
         g.save(); g.translate(px, py); g.rotate(w); const malt = (S, a, an) => { g.globalAlpha = a; g.drawImage(S.c, -S.x * b.k, -S.y * b.k, S.c.width / D, S.c.height / D); if (b.G.rotor) { g.save(); g.scale(b.k, b.k); fluegel(g, b.i, b.dreh, an); b.G.vorn(g, an ? ORANGE : b.G.farbe); g.restore(); } };
-        if (b.glut < 0.98) malt(b.aus, 1, false); if (b.glut > 0.02) { malt(b.an, b.glut, true); if (b.i === 1) { g.globalAlpha = b.glut * 0.8; g.strokeStyle = '#eaffff'; g.lineWidth = 2.4 * b.k; for (let a = 0; a < 3; a++) { g.beginPath(); g.arc(0, -48 * b.k, (9 + a * 6) * b.k, b.dreh * 0.6 + a * 2, b.dreh * 0.6 + a * 2 + 2); g.stroke(); } } } g.restore();
+        if (b.glut < 0.98) malt(b.aus, 1, false); if (b.glut > 0.02) { malt(b.an, b.glut, false); } g.restore();
       }
-      g.setTransform(D, 0, 0, D, 0, 0); // Dunkelheit: um Rotom und leuchtende Geräte bleibt es hell
-      if (dunkel > 0.02) { g.globalAlpha = dunkel; g.fillStyle = '#06021a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; for (const b of ord) if (b.glut > 0.05) { const S = b.an; g.save(); g.translate(b.x, b.y); g.globalAlpha = b.glut; g.drawImage(S.c, -S.x * b.k, -S.y * b.k, S.c.width / D, S.c.height / D); if (b.G.rotor) { g.scale(b.k, b.k); fluegel(g, b.i, b.dreh, true); b.G.vorn(g, ORANGE); } g.restore(); g.globalCompositeOperation = 'lighter'; const [mx, my] = mitte(b); fleck(b.hof, mx, my, b.G.h * b.k * 1.3, b.glut * 0.4); g.globalCompositeOperation = 'source-over'; } }
+      g.setTransform(D, 0, 0, D, 0, 0); // Dunkelheit: getroffene Geräte bleiben hell
+      if (dunkel > 0.02) { g.globalAlpha = dunkel; g.fillStyle = '#06021a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; for (const b of ord) if (b.glut > 0.05) { const S = b.an; g.save(); g.translate(b.x, b.y); g.globalAlpha = b.glut; g.drawImage(S.c, -S.x * b.k, -S.y * b.k, S.c.width / D, S.c.height / D); if (b.G.rotor) { g.scale(b.k, b.k); fluegel(g, b.i, b.dreh, false); b.G.vorn(g, b.G.farbe); } g.restore(); g.globalCompositeOperation = 'lighter'; const [mx, my] = mitte(b); fleck(b.hof, mx, my, b.G.h * b.k * 1.3, b.glut * 0.4); g.globalCompositeOperation = 'source-over'; } }
       for (const p of R.blick) { const a = (0.35 + 0.65 * dunkel) * (Math.sin(t * 0.9) > -0.8 ? 1 : 0); g.globalAlpha = a; g.fillStyle = '#ff4a5a'; kreis(g, p[0], p[1], 1.7 * s); g.fill(); } // die Augen im Bild folgen niemandem, aber sie leuchten
       g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 22; i++) { const q = i * 0.618 % 1, x = ((q + t * 0.006 * (1 + i % 3)) % 1) * W, y = (0.25 + 0.6 * ((i * 0.377 + t * 0.008 * (i % 2 ? 1 : -1) + 9) % 1)) * H; fleck(CY, x, y, (2 + i % 3) * s, 0.35 + 0.3 * Math.sin(t + i)); } // Staub im Mondlicht
-      for (let i = BL.length; i--;) { const b = BL[i]; b.t += dt; if (b.t >= b.d) { BL.splice(i, 1); continue; } const a = 1 - b.t / b.d, z = zufall(b.s + (ruhig ? 0 : Math.floor(b.t * 24))), l = zick(z, b.a, b.b, 11, 24 * s); g.lineJoin = 'round'; g.globalAlpha = a * 0.3; blitzpfad(l, 17 * s, '#38b8ff'); g.globalAlpha = a * 0.75; blitzpfad(l, 6 * s, '#7fe6ff'); g.globalAlpha = a; blitzpfad(l, 2.2 * s, '#ffffff'); g.globalAlpha = a * 0.6; for (let n = 0; n < 2; n++) { const p = l[3 + n * 4]; blitzpfad(zick(z, p, [p[0] + (z() - 0.5) * 90 * s, p[1] + (z() - 0.5) * 90 * s], 5, 9 * s), 1.6 * s, '#bff4ff'); } }
-      if (r.s > 0.02) { fleck(CY, r.x, r.y, RR * 6.5 * r.s, 0.62); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; rotom(g, r.x, r.y, RR * r.s, t, (r.neig || 0) + Math.sin(t * 5) * 0.08 * (ruhig ? 0 : 1) + (ph === 'sieg' ? Math.sin(t * 20) * 0.12 : 0), r.l, ruhig); }
+      for (let i = BL.length; i--;) { const b = BL[i]; b.t += dt; if (b.t >= b.d) { BL.splice(i, 1); continue; } const a = 1 - b.t / b.d, z = zufall(b.s + (ruhig ? 0 : Math.floor(b.t * 24))), l = zick(z, b.a, b.b, 11, 24 * s).slice(0, 2 + Math.ceil(10 * Math.min(1, b.t / 0.06))); /* läuft vom alten zum neuen Gerät */ g.lineJoin = 'round'; g.globalAlpha = a * 0.3; blitzpfad(l, 17 * s, '#38b8ff'); g.globalAlpha = a * 0.75; blitzpfad(l, 6 * s, '#7fe6ff'); g.globalAlpha = a; blitzpfad(l, 2.2 * s, '#ffffff'); g.globalAlpha = a * 0.6; for (let n = 0; n < 2; n++) { const p = l[3 + n * 4]; if (!p) break; blitzpfad(zick(z, p, [p[0] + (z() - 0.5) * 90 * s, p[1] + (z() - 0.5) * 90 * s], 5, 9 * s), 1.6 * s, '#bff4ff'); } }
       for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.t >= p.d) { P.splice(i, 1); continue; } const q = p.t / p.d; p.x += p.vx * dt; p.y += p.vy * dt; if (p.rauch) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.5 * (1 - q); g.fillStyle = '#4c4666'; kreis(g, p.x, p.y, p.r * (0.6 + q)); g.fill(); continue; } p.vy += 380 * s * dt; g.globalCompositeOperation = 'lighter'; fleck(p.f === 'cy' ? CY : OR, p.x, p.y, p.r * 2, 1 - q); fleck(WS, p.x, p.y, p.r * 0.7, 1 - q); }
       g.globalCompositeOperation = 'lighter'; for (let i = RI.length; i--;) { const p = RI[i]; p.t += dt * 1.9; if (p.t >= 1) { RI.splice(i, 1); continue; } g.globalAlpha = 1 - p.t; g.strokeStyle = '#c8f8ff'; g.lineWidth = 7 * s * (1 - p.t) + 1; kreis(g, p.x, p.y, (30 + 150 * p.t) * s); g.stroke(); }
       g.globalCompositeOperation = 'source-over'; if (blitz) { g.globalAlpha = blitz; g.fillStyle = '#f2fdff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1; requestAnimationFrame(rahmen);

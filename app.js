@@ -2949,7 +2949,7 @@ const EV_CARDS = {
   dig: ['sm/sm7/168'], // Expedition ins Unterirdische
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
-  legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'], rotom: ['sm/sm5/50'] // nur für die Auswahl der Urlauberin
+  legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
 const TR_FULL = { achromas: 'bw/bw8/135', lola: 'sm/sm3/142', pepper: 'sv/sv01/235', heiko: 'xy/xy6/107', bromley: 'sm/sm3/143', rocko: 'sv/sv09/179', volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
@@ -2977,7 +2977,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
   return clEvCard(e.card, type);
 }
 // Kleines Bild für die Auswahl der Urlauberin
-const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw'), rotom: () => '<img alt="" src="' + Rotom.bild(3) + '">' }[k] || (() => ClArt.eventArt(k)))() + '</span>';
 const clEvPack = glow => '<span class="evPack' + (glow ? ' glow' : '') + '"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(!glow) + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
@@ -3325,8 +3325,8 @@ function clRoHaus(an) { // Hintergrund: die gemalte Villa, in drei Gruppen von F
 }
 function clRoScene(s, r, P, e, next, no) {
   const S = (h, key, sub, b) => clEvScene('rotom', '#8a7bff', '', h, key, sub, b);
-  if (e.ok == null) return S('Alte Villa', 'Hier wohnt seit Jahren niemand mehr. Trotzdem <b>brennt Licht</b>.', 'Etwas flitzt von Gerät zu Gerät. Merk dir, wo es zuletzt war, und tippe darauf.', clEvBtns('<button class="pri" id="clRoGo">Hineingehen</button>', no('Weitergehen')));
-  if (!e.ok) return S('Entwischt!', 'Rotom ist wieder im Fernseher verschwunden.', '', next);
+  if (e.ok == null) return S('Alte Villa', 'Hier wohnt seit Jahren niemand mehr. Trotzdem <b>brennt Licht</b>.', 'Ein Blitz springt von Gerät zu Gerät. Merk dir, wo er zuletzt war, und tippe darauf.', clEvBtns('<button class="pri" id="clRoGo">Hineingehen</button>', no('Weitergehen')));
+  if (!e.ok) return S('Entwischt!', 'Was immer es war, jetzt ist es still.', '', next);
   const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>'; const [fx, col] = RO_FX[e.sel];
   return clEvScene('rotom', col, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false), '', '', 'foil'), esc(c.name) + '!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>, kann auch <b>' + esc(CL.ROTOM[e.sel].zwei) + '</b>', (o.shiny ? 'Es schillert! ' : '') + 'In welches Gerät soll Rotom fahren?',
     '<div class="roWahl">' + CL.ROTOM.map((f, i) => '<button data-rof="' + i + '" aria-label="' + esc(f.name) + '" aria-pressed="' + (i === e.sel) + '" style="--rc:' + RO_FX[i][1] + '"' + (CL.rotomFrei(r, i) ? '' : ' disabled') + '><img alt="" src="' + Rotom.bild(i, i === e.sel) + '"></button>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), fx);
@@ -3334,10 +3334,10 @@ function clRoScene(s, r, P, e, next, no) {
 function clRoStart(s, r) {
   const e = r.event, el = $('clRo'); if (e?.type !== 'rotom' || e.ok != null || clRoAb) return;
   const raus = () => { clRoAb = null; el.hidden = true; el.innerHTML = ''; $('clx').classList.remove('roOn'); };
-  const fertig = ok => { raus(); if (cur?.cardlocke !== r || r.event !== e || !CL.rotomEnde(r, ok, Math.random)) return; delete e.seen; clLog(ok ? '⚡ Rotom in der Alten Villa gefangen.' : 'Rotom ist entwischt.', ok ? 'gain' : ''); save(); if (clOn()) clRender(); };
+  const fertig = ok => { raus(); if (cur?.cardlocke !== r || r.event !== e || !CL.rotomEnde(r, ok, Math.random)) return; delete e.seen; clLog(ok ? '⚡ Rotom in der Alten Villa gefangen.' : 'Aus der Alten Villa ist etwas entwischt.', ok ? 'gain' : ''); save(); if (clOn()) clRender(); };
   if (KI.an && btSpeed === 2) return fertig(Math.random() < 0.95);
   const blitz = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M12 1 3 14h6l-2 9 10-13h-6z"/></svg>';
-  el.innerHTML = '<canvas></canvas><div class="roH"><span class="roL" role="img" aria-label="So oft musst du Rotom erwischen">' + Rotom.RUNDEN.map(() => '<i>' + blitz + '</i>').join('') + '</span><span class="roF" role="img" aria-label="So viele Fehler hast du noch">' + '<i></i>'.repeat(Rotom.FEHLER) + '</span></div><p class="roT" role="status"></p><div class="roK">' + Rotom.GERAET.map(g => '<button disabled aria-label="' + g.n + '"></button>').join('') + '</div>';
+  el.innerHTML = '<canvas></canvas><div class="roH"><span class="roL" role="img" aria-label="So oft musst du es erwischen">' + Rotom.RUNDEN.map(() => '<i>' + blitz + '</i>').join('') + '</span><span class="roF" role="img" aria-label="So viele Fehler hast du noch">' + '<i></i>'.repeat(Rotom.FEHLER) + '</span></div><p class="roT" role="status"></p><div class="roK">' + Rotom.GERAET.map(g => '<button disabled aria-label="' + g.n + '"></button>').join('') + '</div>';
   el.hidden = false; $('clx').classList.add('roOn'); EvFx.hide();
   clRoAb = Rotom.spiel(el, { ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, das Event beginnt später von vorn
 }
