@@ -32,10 +32,14 @@ void main(){vec2 uv=gl_FragCoord.xy/R;vec2 p=(gl_FragCoord.xy-F*R)/min(R.x,R.y);
 // Auftritt: Druckwelle hinter der Karte
 float r=length(p*vec2(1.,.82)),w=K*1.9;c+=mix(A,vec3(1),.55)*exp(-pow((r-w)*9.,2.))*exp(-K*2.4)*1.5;c+=mix(A,vec3(1),.4)*exp(-K*5.)*exp(-r*2.)*1.1;
 float m=max(c.r,max(c.g,c.b)),k=(1.-exp(-m*1.75))/max(m,.001);c=mix(c*k,vec3(m*k),smoothstep(1.1,3.,m)*.6);c*=smoothstep(0.,.35,K);c+=(h2(gl_FragCoord.xy+fract(T))-.5)*.02;gl_FragColor=vec4(c,1);}`;
-  // Umriss und Tafel des Entwicklungssteins (clart.js, stoneSvg): je Kante Richtung, Abstand zur Mitte und Breite der Schräge
+  // Körper des Entwicklungssteins (seine Vorderseite malt clart.js, STONE_FL): sieben Flächen am Umriss, dann sieben Eckflächen. Je Fläche Richtung, Abstand der Kante zur Mitte, Breite der Schräge
   const STEIN = [[12, 1.6], [19.6, 5.4], [22, 13], [17.6, 21], [8.4, 22.2], [2.6, 17], [2, 8.6]], TAFEL = [[6.6, 9.8], [12, 8.6], [17.6, 9.4], [18.6, 15.6], [14.2, 19.4], [8.6, 18.6], [5.6, 14.8]];
-  const STEINKANTEN = STEIN.map((a, i) => { const b = STEIN[(i + 1) % 7], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, (a[0] - b[0]) / l], o = n[0] * (a[0] - 12) + n[1] * (a[1] - 12), in0 = o - Math.max(...TAFEL.map(t => n[0] * (t[0] - 12) + n[1] * (t[1] - 12)));
-    return (i < 6 ? 'if(i==' + i + ')' : '') + 'return vec4(' + [n[0], -n[1], o / 10.6, in0 / 10.6].map(v => v.toFixed(4)).join() + ');'; }).join('');
+  const STEINKANTEN = (() => {
+    const z = ([x, y]) => [(x - 12) / 10.6, (12 - y) / 10.6], S = STEIN.map(z), Q = TAFEL.map(z), dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+    const E = S.map((a, i) => { const b = S[(i + 1) % 7], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l], o = dot(n, a); return [n, o, o - Math.max(...Q.map(t => dot(n, t)))]; });
+    const C = S.map((v, i) => { const [m, p, q] = E[(i + 6) % 7], [n, o, w] = E[i], e = p - q, f = o - w, d = m[0] * n[1] - m[1] * n[0], t = [(e * n[1] - f * m[1]) / d, (m[0] * f - n[0] * e) / d], l = Math.hypot(m[0] + n[0], m[1] + n[1]), u = [(m[0] + n[0]) / l, (m[1] + n[1]) / l]; return [u, dot(u, v), dot(u, v) - dot(u, t) + 0.13]; });
+    return [...E, ...C].map(([n, o, w], i) => (i < 13 ? 'if(i==' + i + ')' : '') + 'return vec4(' + [...n, o, w].map(v => v.toFixed(4)).join() + ');').join('');
+  })();
   const FX = {
     fire: `vec3 fx(vec2 p,vec2 uv){float w=fbm(vec2(p.x*3.2,p.y*2.4-T*1.5));vec2 q=vec2(p.x*2.6+(w-.5)*1.5,p.y*1.5-T*1.15);float n=fbm(q)*.72+fbm(q*2.7+4.)*.34;float h=p.y+1.02-.62*abs(p.x);float f=clamp(n*1.7-h*.66,0.,1.);
 vec3 c=vec3(.07,.012,.01)+A*.12*exp(-length(p)*1.4);c+=vec3(1.,.2,.03)*smoothstep(.18,.62,f)*.85;c+=vec3(1.,.55,.1)*smoothstep(.42,.8,f)*.75;c+=vec3(1.,.93,.6)*smoothstep(.68,1.,f)*.8;
@@ -98,23 +102,22 @@ c+=vec3(.86,.12,.2)*exp(-pow(length(p)-.02,2.)*3.)*.35;return c+vec3(1.,.42,.28)
     legend: `vec3 fx(vec2 p,vec2 uv){float n=fbm(vec2(p.x*2.2+sin(p.y*2.+T*.3)*.4,p.y*.7-T*.12));vec3 c=mix(vec3(.02,.012,.055),A*.34,pow(n,1.6));for(int i=0;i<3;i++){float k=float(i),y=p.x*.6-p.y*.12+(vn(vec2(p.x*1.4+T*.16+k*3.,k*2.))-.5)*.9;c+=mix(A,B,k*.5)*exp(-pow((p.y-.45-y*.35+k*.2)*4.5,2.))*.17;}float w=.17+.02*sin(T*1.7);c+=mix(A,vec3(1),.5)*(exp(-p.x*p.x/w/w*2.4)*(.42+.4*vn(vec2(p.x*16.,p.y*1.4-T*1.6)))+exp(-pow(abs(p.x/w),8.))*.12);
 float s=0.;for(int i=0;i<14;i++){float k=float(i),t=T*(.5+h1(k)*.45)+k*2.4,y=fract(h1(k+5.)+T*.07*(1.+h1(k+2.)))*1.9-.95;vec2 o=vec2(cos(t)*(.42+.16*h1(k+3.)),y+sin(t)*.05);float z=.6+.4*sin(t);float l=length(p-o);s+=(.006/(l+.004)*.55+smoothstep(.016*z,.0,l))*z;}return c+mix(A,vec3(1),.6)*min(s,2.)+vec3(1)*glint(p,5.,.25,2.)*1.1;}`,
     // Entwicklungsstein: derselbe facettierte Stein wie im Untergrund und im Beutel (clart.js, stoneSvg), als Körper, der sich langsam wendet und vorn und hinten kurz stehen bleibt.
-    // Y = Tafel mit Symbol (ClArt.stoneTafel), ihre Ecke oben links trägt die dunkle Farbe. en: Richtung einer Umrisskante, Abstand von der Mitte, Breite ihrer Schräge
+    // Y = seine Vorderseite (ClArt.stoneTafel). en: eine Schlifffläche
     gem: `uniform sampler2D Y;
 vec4 en(int i){STEINKANTEN}
 const float HO=.40;
-vec2 hit(vec3 ro,vec3 rd,float g,out vec3 na,out float se){float a=-99.,b=99.;na=vec3(0);se=-99.;for(int i=0;i<16;i++){vec3 n;float o;if(i<14){float z=i<7?1.:-1.;vec4 e=en(i<7?i:i-7);float l=1./length(vec2(HO,e.w));n=vec3(e.xy*HO,z*e.w)*l;o=e.z*HO*l;}else{n=vec3(0,0,i<15?1.:-1.);o=HO;}
+vec2 hit(vec3 ro,vec3 rd,float g,out vec3 na,out float se){float a=-99.,b=99.;na=vec3(0);se=-99.;for(int i=0;i<30;i++){vec3 n;float o;if(i<28){float z=i<14?1.:-1.;vec4 e=en(i<14?i:i-14);float l=1./length(vec2(HO,e.w));n=vec3(e.xy*HO,z*e.w)*l;o=e.z*HO*l;}else{n=vec3(0,0,i<29?1.:-1.);o=HO;}
 float dn=dot(n,rd),h=(o+g-dot(n,ro))/dn;if(dn<0.){if(h>a){se=a;a=h;na=n;}else if(h>se)se=h;}else if(h<b)b=h;}return vec2(a,b);}
 vec3 fx(vec2 p,vec2 uv){float r=length(p);vec3 c=mix(A*.42,A*.04+vec3(.008),smoothstep(.1,1.15,r));c+=mix(A,B,.5)*rays(p,3.1,.16)*exp(-r*1.5)*1.25;c+=mix(B,vec3(1),.4)*(dots(p,8.,.5,.07,2.)+dots(p,13.,.8,.08,6.)*.7);
 float t=K*.69813,w=t-.42*sin(t*2.)+.10*sin(T*.9),px=2.3/(S*min(R.x,R.y));vec3 ro=vec3(vec2(p.x,p.y-.02*sin(T*1.2))*2.3/S,-4.),rd=vec3(0,0,1);mat2 m=rot(w),q=rot(.10+.05*sin(T*.7));ro.yz=q*ro.yz;rd.yz=q*rd.yz;ro.xz=m*ro.xz;rd.xz=m*rd.xz;ro.z=-ro.z;rd.z=-rd.z;
 vec3 L=vec3(-.52,.66,-.55);L.yz=q*L.yz;L.xz=m*L.xz;L.z=-L.z;vec3 n,n0;float se,s0;vec2 h0=hit(ro,rd,.05,n0,s0),h=hit(ro,rd,0.,n,se);
 c=mix(c,vec3(.030,.022,.045),smoothstep(0.,px*1.6,h0.y-h0.x));
-if(h.x<h.y){vec3 P=ro+rd*h.x,D=texture2D(Y,vec2(.01)).rgb,g;float li=dot(n,normalize(L)),fl=sign(n.z);vec2 k=vec2(P.x*fl,P.y);
-if(abs(n.z)>.99){g=texture2D(Y,vec2(k.x,-k.y)*.7310+vec2(.4828,.4483)).rgb*(.80+.32*li);}
-else{g=mix(D,A,smoothstep(-.35,.45,li));g=mix(g,B,smoothstep(.45,.80,li));}
+if(h.x<h.y){vec3 P=ro+rd*h.x;vec2 k=P.xy;
+// Bild der Vorderseite (hinten spiegelverkehrt, damit die Kanten auf den Flächen liegen), darauf das Licht: heller oder dunkler, je nachdem wie die Fläche gerade steht
+vec3 g=texture2D(Y,vec2(k.x,-k.y)*.44167+.5).rgb;float li=dot(n,normalize(L)),l0=dot(vec3(n.xy,abs(n.z)),normalize(vec3(-.52,.66,.55)));l0=li-l0;g=l0>0.?mix(g,B,min(l0*.55,.6)):mix(g,A*A*.62,min(-l0*.85,.72));
 vec3 rf=reflect(rd,n);float bl=pow(max(dot(rf,normalize(L)),0.),24.);g+=mix(B,vec3(1),.6)*bl*.55;
 float sw=k.x*.8+k.y*.6-mod(T*.9,5.)+2.;g+=mix(B,vec3(1),.5)*smoothstep(.16,.0,abs(sw))*.30; // Lichtstreif
-g+=mix(B,vec3(1),.35)*smoothstep(px*2.5,0.,h.x-se)*.28;
-vec2 v=k-vec2(-.6604,.5094),d=vec2(.3208,.2264);float gz=length(v-d*clamp(dot(v,d)/dot(d,d),0.,1.))-.061;gz=min(gz,length(k-vec2(.5283,.5094))-.085);if(abs(n.z)<.99)g=mix(g,vec3(1),smoothstep(px,-px,gz)*.88);
+g+=mix(B,vec3(1),.35)*smoothstep(px*2.5,0.,h.x-se)*.14;
 g=clamp(g,0.,1.);float mx=max(g.r,max(g.g,g.b));g*=-log(1.-min(mx,.85))/1.75/max(mx,.01); // hebt die Tonkurve in MAIN auf, damit die Farben stimmen wie im Beutel
 c=mix(c,g,smoothstep(0.,px*1.6,h.y-h.x));}
 c+=mix(A,vec3(1),.3)*exp(-abs(r-.42*S)*6.)*.10;return c;}`.replace('STEINKANTEN', STEINKANTEN)
@@ -310,7 +313,7 @@ c+=mix(A,vec3(1),.45)*exp(-r*2.6)*smoothstep(.55,1.,Q)*.55;c*=smoothstep(0.,.35,
     if (tex[svg]) return tex[svg];
     const t = tex[svg] = gl.createTexture(), im = new Image(), set = src => { gl.bindTexture(gl.TEXTURE_2D, t); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
     set(null); if (!svg) return t;
-    im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(im, 0, 0, 256, 256); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
+    im.onload = () => { if (tex[svg] !== t) return; try { const c = document.createElement('canvas'); const n = c.width = c.height = im.width || 256; c.getContext('2d').drawImage(im, 0, 0, n, n); set(c); if (cur && !raf) loop(); } catch (e) { root.EvFx.err = 'Symbol: ' + e.message; } };
     im.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return t;
   }
   function get(mode, item) {
