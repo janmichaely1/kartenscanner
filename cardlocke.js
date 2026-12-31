@@ -388,12 +388,12 @@
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
       case 'herbaro': return { regen: 0.05 };
-      case 'teresa': return { guardHit: 0.75 };
+      case 'teresa': return { guardHit: 0.9 }; // Wunsch von Jan, 31.12.2026, vorher 0.75
       case 'bruno': return { fightUp: 0.8 };
       case 'ignaz': return { burnPct: 0.07 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
-      case 'narcisse': return { leech: 0.1 };
+      case 'narcisse': return { leech: 0.15 };
       case 'melanie': return { trotz: 1.5 }; // Wunsch von Jan: Fähigkeit passend zum Charakter
       case 'poppy': return B.hasType(c, 'Metal') ? { parryP: 0.5 } : {};
       case 'levy': return B.hasType(c, 'Dragon') ? { cdTrain: 0.75, cdStart: true } : {};
