@@ -2685,9 +2685,10 @@ function clLearnPop(s, r, P) {
   return clPopSet(p, first, foot);
 }
 // Bild eines Trainers. Christoph hält Flemmli, Jungglut und Lohgock aus Ewige Rivalen (sv10 040–042) gefächert in der Hand:
-// In christoph.webp (Karten in der Hand) und flo.webp (Bilderrahmen an der Wand) sind diese Stellen durchsichtig, die echten Kartenbilder liegen dahinter (deutsch über englisch über creme). [Serie/Set/Nummer, Mitte x, Mitte y, Winkel, Größe]
+// In christoph.webp und fabi.webp (Karten in der Hand) und flo.webp (Bilderrahmen an der Wand) sind diese Stellen durchsichtig, die echten Kartenbilder liegen dahinter (deutsch über englisch über creme). [Serie/Set/Nummer, Mitte x, Mitte y, Winkel, Größe]
 const TR_HAND = { christoph: [['sv/sv10/040', 130, 320, -33.7], ['sv/sv10/041', 165, 303, -12.7], ['sv/sv10/042', 200, 307, 18.4]],
-  flo: [['sm/sm11/173', 119.8, 204, 0, 1.21], ['sv/sv03.5/143', 214.6, 204, 0, 1.21], ['swsh/swsh6/224', 387, 204, 0, 1.21], ['pl/pl2/70', 481, 204, 0, 1.21]] };
+  flo: [['sm/sm11/173', 119.8, 204, 0, 1.21], ['sv/sv03.5/143', 214.6, 204, 0, 1.21], ['swsh/swsh6/224', 387, 204, 0, 1.21], ['pl/pl2/70', 481, 204, 0, 1.21]],
+  fabi: [['sv/sv03.5/004', 203.6, 242.5, -3.1, 0.77]] };
 const clTrImg = (k, src, cls = '') => { const L = TR_HAND[k]; if (!L) return '<img' + (cls ? ' class="' + cls + '"' : '') + ' alt="" src="' + esc(src) + '">';
   return '<svg class="trSvg ' + cls + '" viewBox="0 0 600 825" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + L.map(([n, x, y, a, z]) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')' + (z ? ' scale(' + z + ')' : '') + '"><rect x="-33" y="-45.5" width="66" height="91" rx="3" fill="#f4ecd9"/>' +
     ['en', 'de'].map(l => '<image x="-33.5" y="-46" width="67" height="92" preserveAspectRatio="none" href="https://assets.tcgdex.net/' + l + '/' + n + '/low.webp"/>').join('') + '</g>').join('') + '<image width="600" height="825" href="' + esc(src) + '"/></svg>'; };
