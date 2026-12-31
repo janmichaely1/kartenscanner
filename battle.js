@@ -1067,7 +1067,7 @@
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.turm0 = opts.turm || null; this.turm = null; this.hitP = null; // Turm-Arena: Stand aus früheren Kämpfen
       this.env = this.arenaId !== 'classic' || (opts.wxFix && opts.wx) ? new AR.Env(this, opts.wx === undefined ? AR.rollWx(this.arenaId, rnd) : opts.wx, opts.wxQuiet, opts.wxFix) : null; this.haz = this.env ? this.env.haz : (this.arena.haz || []); // lebendige Umgebung (Steinring: keine)
-      this.queue = cards.map(makeFighter);
+      this.queue = cards.map(makeFighter); this.karten = cards;
       if (this.tag) { // Paare bleiben beisammen, ihre Reihenfolge ist zufällig
         const by = new Map(); for (const f of this.queue) by.set(f.team, [...(by.get(f.team) || []), f]);
         const L = [...by.values()]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
@@ -2999,6 +2999,12 @@
         this.ko.splice(this.ko.indexOf(f), 1); this.slots[i] = f; f.slot = i; f.alive = true; f.hp = Math.max(1, Math.round(f.maxHp * pct)); f.ringSum = (f.ringSum || 0) + (f.enterT == null ? 0 : f.koT - f.enterT); f.enterT = this.t; f.koT = null; f.killer = null; f.st = newSt(f, this); f.kb = f.dash = f.mag = f.mir = f.ctr = f.late = f.iceBy = f.exec = f.hole = f.slip = f.fallT = null; f.floatUntil = f.liftUntil = f.flyUntil = f.holdUntil = f.busyUntil = 0; f.tgt = null; f.retgt = 0; f.invulnUntil = this.t + 1;
         f.next = Math.max(f.next || 0, this.t + 0.8); f.tick = this.t + 1; [f.x, f.y] = this.clampXY(f.x, f.y, 0.94); this.events.push({ e: 'revive', f, x: f.x, y: f.y, t: this.t });
       }
+    }
+    // Champion Diantha: eine Kopie von o kämpft mit, mit einem Teil der KP und des Schadens, ohne Item
+    kopie(o, x, y, hp, dmg) {
+      const c = this.karten.find(c => c.id === o.id) || o, n = this.kopien = (this.kopien || 0) + 1, f = makeFighter({ ...c, id: o.id + '-k' + n, item: null });
+      Object.assign(f, { maxHp: Math.max(1, Math.round(o.maxHp * hp)), dmg: o.dmg * dmg, name: o.name + ' (Kopie)', kopieVon: o, noDrop: true }); f.hp = f.maxHp;
+      this.queue.unshift(f); this.total++; this.enter(this.slots.push(null) - 1, null, 0); [f.x, f.y] = this.clampXY(x, y, 0.94); return f;
     }
     // Nachttrage: verlässt den Kampf, ohne besiegt zu sein (carried). Nur, solange noch ein anderes eigenes Pokémon kämpft, sonst wäre der Kampf sofort verloren
     carry(f) {

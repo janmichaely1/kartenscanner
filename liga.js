@@ -203,6 +203,73 @@ xy7-49|xy|Metagross|Metagross|Metal|150|80|Eherne Kanone|Iron Cannon|4|Fire|Rare
 xy7-50|xy|Metagross|Metagross|Metal|150|80|Schutzdruck|Guard Press|4|Fire|Rare|Stage2|Metang
 xyp-XY34|xy|Metagross|Metagross EX|Metal|180|50|Squared Attack|Squared Attack|4|Fire|Promo||
 xyp-XY35|xy|Metagross|M Metagross EX|Metal|220|130|Gatling Slug|Gatling Slug|4|Fire|Promo|MEGA|Metagross-EX`);
+  // Alle Milotic-Karten mit Bild (Stand Dezember 2026, ohne Cynthias Milotic, nur Wasser) für Wassili
+  const MILOTIC = karten(`
+bw6-28|bw|Milotic|Milotic|Water|110|60|Aquawelle|Water Pulse|1|Lightning|Rare|Stage1|Feebas
+dp4-25|dp|Milotic|Milotic|Water|90|50|Windhose|Twister|2|Lightning|Rare|Stage1|Feebas
+ex5-12|ex|Milotic|Milotic|Water|100|80|Distorted Wave||2|Lightning|Holo Rare|Stage1|Feebas
+ex9-8|ex|Milotic|Milotic|Water|90|50|Super Hypno Welle|Super Hypno Wave|2|Lightning|Rare|Stage1|Feebas
+ex9-96|ex|Milotic-ex|Milotic ex|Water|130|70|Reflect Energy||2|Lightning|Rare||Feebas
+pl3-35|pl|Milotic C|Milotic C|Water|90|30|Wickel|Wrap|1|Lightning|Rare|Basic|
+pl3-70|pl|Milotic|Milotic|Water|90|90|Schuppenschlag|Scale Blow|1|Lightning|Uncommon|Stage1|Feebas
+pl3-SH7|pl|Milotic|Milotic|Water|80|80|Schwindende Welle|Dwindling Wave|1|Lightning|Rare|Stage1|Feebas
+sm4-27|sm|Milotic|Milotic|Water|120|80|Meeressturm|Ocean Cyclone|2|Grass|Rare|Stage1|Feebas
+sv04-036|sv|Milotic|Milotic|Water|120|60|Hypnospritzer|Hypno Splash|2|Lightning|Rare|Stage1|Feebas
+sv06-050|sv|Milotic|Milotic|Water|120|100|Hydroplatscher|Hydro Splash|1|Lightning|Uncommon|Stage1|Feebas
+sv08-042|sv|Milotic-ex|Milotic ex|Water|270|160|Hypnospritzer|Hypno Splash|2|Lightning|Double rare|Stage1|Feebas
+sv08-217|sv|Milotic-ex|Milotic ex|Water|270|160|Hypnospritzer|Hypno Splash|2|Lightning|Ultra Rare|Stage1|Feebas
+sv08-237|sv|Milotic-ex|Milotic ex|Water|270|160|Hypnospritzer|Hypno Splash|2|Lightning|Special illustration rare|Stage1|Feebas
+swsh12-040|swsh|Milotic|Milotic|Water|130|60|Sanfte Woge|Mellow Wave|2|Lightning|Rare|Stage1|Feebas
+swsh2-179|swsh|Milotic V|Milotic V|Water|210|150|Hypnospritzer|Hypno Splash|2|Lightning|Ultra Rare|Basic|
+swsh2-43|swsh|Milotic V|Milotic V|Water|210|150|Hypnospritzer|Hypno Splash|2|Lightning|Holo Rare V|Basic|
+swsh3-39|swsh|Milotic|Milotic|Water|120|80|Surfer|Surf|2|Lightning|Holo Rare|Stage1|Feebas
+swsh7-38|swsh|Milotic|Milotic|Water|120|70|Doppelstoß|Double Smash|2|Lightning|Rare|Stage1|Feebas
+xy2-23|xy|Milotic|Milotic|Water|100|60|Kaskade|Waterfall|2|Grass|Rare|Stage1|Feebas
+xy5-44|xy|Milotic|Milotic|Water|110|60|Aquastrudel|Aqua Swirl|2|Grass|Rare|Stage1|Feebas`);
+  // Alle Guardevoir-Karten mit Bild und mindestens 30 Schaden (Stand Dezember 2026, ohne Tag-Teams) für Diantha
+  const GUARDEVOIR = karten(`
+bw11-RC10|bw|Gardevoir|Gardevoir|Psychic|120|40|Psybeam||1|Psychic|Uncommon|Stage2|Kirlia
+bw4-57|bw|Guardevoir|Gardevoir|Psychic|110|60|Verstandesschock|Mind Shock|2|Psychic|Rare|Stage2|Kirlia
+bw5-109|bw|Guardevoir|Gardevoir|Psychic|110|60|Verstandesschock|Mind Shock|2|Psychic|Secret Rare|Stage2|Kirlia
+dp3-7|dp|Guardevoir|Gardevoir|Psychic|110|60|Psycho-Schloss|Psychic Lock|2|Psychic|Rare Holo|Stage2|Kirlia
+ex15-93|ex|Guardevoir-ex δ|Gardevoir ex δ|Fire|150|80|Flammender Ball|Flame Ball|2|Psychic|Rare|Stage2|Kirlia
+ex9-4|ex|Guardevoir|Gardevoir|Psychic|100|60|Mind Shock||2|Psychic|Rare|Stage2|Kirlia
+g1-RC30|xy|Guardevoir-EX|Gardevoir EX|Fairy|170|100|Schimmernder Wind|Shining Wind|2|Metal|Ultra Rare||
+g1-RC31|xy|M-Guardevoir-EX|M Gardevoir EX|Fairy|210|30|Glänzender Pfeil|Brilliant Arrow|2|Metal|Ultra Rare|MEGA|Gardevoir-EX
+me01-060|me|Mega-Guardevoir-ex|Mega Gardevoir ex|Psychic|360|50|Mega-Symphonia|Mega Symphonia|2|Darkness|Double rare|Stage2|Kirlia
+me01-159|me|Mega-Guardevoir-ex|Mega Gardevoir ex|Psychic|360|50|Mega-Symphonia|Mega Symphonia|2|Darkness|Ultra Rare|Stage2|Kirlia
+me01-178|me|Mega-Guardevoir-ex|Mega Gardevoir ex|Psychic|360|50|Mega-Symphonia|Mega Symphonia|2|Darkness|Special illustration rare|Stage2|Kirlia
+me01-187|me|Mega-Guardevoir-ex|Mega Gardevoir ex|Psychic|360|50|Mega-Symphonia|Mega Symphonia|2|Darkness|Mega Hyper Rare|Stage2|Kirlia
+me02.5-089|me|Mega-Guardevoir-ex|Mega Gardevoir ex|Psychic|360|50|Mega-Symphonia|Mega Symphonia|2|Darkness|Double rare|Stage2|Kirlia
+pl1-8|pl|Guardevoir|Gardevoir|Psychic|120|60|Psychoschützer|Psychic Protection|1|Psychic|Holo Rare|Stage2|Kirlia
+sm3-140|sm|Guardevoir GX|Gardevoir GX|Fairy|230|30|Unendliche Macht|Infinite Force|2|Metal|Ultra Rare||Kirlia
+sm3-159|sm|Guardevoir GX|Gardevoir GX|Fairy|230|30|Unendliche Macht|Infinite Force|2|Metal|Secret Rare||Kirlia
+sm3-93|sm|Guardevoir GX|Gardevoir GX|Fairy|230|30|Unendliche Macht|Infinite Force|2|Metal|Ultra Rare||Kirlia
+sm8-141|sm|Guardevoir|Gardevoir|Fairy|130|70|Feinfühliger Strahl|Sensitive Ray|2|Metal|Rare|Stage2|Kirlia
+sma-SV75|sm|Guardevoir-GX|Gardevoir-GX|Fairy|230|30|Unendliche Macht|Infinite Force|2|Metal|Shiny rare||Kirlia
+sv01-086|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Double rare|Stage2|Kirlia
+sv01-228|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Ultra Rare|Stage2|Kirlia
+sv01-245|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Special illustration rare|Stage2|Kirlia
+sv04.5-029|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Double rare|Stage2|Kirlia
+sv04.5-217|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Shiny Ultra Rare|Stage2|Kirlia
+sv04.5-233|sv|Guardevoir-ex|Gardevoir ex|Psychic|310|190|Wunderkraft|Miracle Force|2|Darkness|Special illustration rare|Stage2|Kirlia
+swsh11-069|swsh|Strahlendes Guardevoir|Radiant Gardevoir|Psychic|130|70|Psychokinese|Psychic|2||Radiant Rare|Basic|
+swsh12-069|swsh|Guardevoir|Gardevoir|Psychic|150|120|Magischer Schuss|Magical Shot|2|Metal|Rare|Stage2|Kirlia
+swsh3.5-16|swsh|Guardevoir V|Gardevoir V|Psychic|210|120|Quellende Woge|Swelling Pulse|2|Metal|Holo Rare V|Basic|
+swsh3.5-17|swsh|Guardevoir VMAX|Gardevoir VMAX|Psychic|320|180|Dyna-Heilung|Max Cure|2|Metal|Holo Rare VMAX|VMAX|Gardevoir V
+swsh3.5-70|swsh|Guardevoir V|Gardevoir V|Psychic|210|120|Quellende Woge|Swelling Pulse|2|Metal|Ultra Rare|Basic|
+swsh3.5-76|swsh|Guardevoir VMAX|Gardevoir VMAX|Psychic|320|180|Dyna-Heilung|Max Cure|2|Metal|Secret Rare|VMAX|Gardevoir V
+swsh6-61|swsh|Guardevoir|Gardevoir|Psychic|140|60|Gehirnwelle|Brainwave|2|Metal|Holo Rare|Stage2|Kirlia
+swshp-SWSH105|swsh|Guardevoir V|Gardevoir V|Psychic|210|120|Quellende Woge|Swelling Pulse|2|Metal|Promo|Basic|
+xy11-111|xy|Guardevoir EX|Gardevoir EX|Fairy|170|120|Leuchtende Klinge|Luminous Blade|2|Metal|Ultra Rare|Basic|
+xy11-112|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|110|Verzweifelter Strahl|Despair Ray|2|Metal|Ultra Rare|MEGA|Gardevoir-EX
+xy11-116|xy|Guardevoir EX|Gardevoir EX|Fairy|170|120|Leuchtende Klinge|Luminous Blade|2|Metal|Secret Rare|Basic|
+xy11-78|xy|Guardevoir EX|Gardevoir EX|Fairy|170|120|Leuchtende Klinge|Luminous Blade|2|Metal|Ultra Rare|Basic|
+xy11-79|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|110|Verzweifelter Strahl|Despair Ray|2|Metal|Ultra Rare|MEGA|Gardevoir-EX
+xy5-105|xy|Guardevoir EX|Gardevoir EX|Fairy|170|100|Schimmernder Wind|Shining Wind|2|Metal|Ultra Rare|Basic|
+xy5-106|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|30|Glänzender Pfeil|Brilliant Arrow|2|Metal|Ultra Rare|MEGA|Gardevoir-EX
+xy5-155|xy|Guardevoir EX|Gardevoir EX|Fairy|170|100|Schimmernder Wind|Shining Wind|2|Metal|Ultra Rare|Basic|
+xy5-156|xy|M-Guardevoir EX|M Gardevoir EX|Fairy|210|30|Glänzender Pfeil|Brilliant Arrow|2|Metal|Ultra Rare|MEGA|Gardevoir-EX`);
   // Cynthia (vom Nutzer): Knakrack ist immer dabei und Animatic. Dazu die 5 stärksten Karten dieser Pokémon aus den Sets, jedes Pokémon einmal, alle schillernd.
   // extra: nur wenn die Sets weniger als 5 davon hergeben
   const CHAMPS = {
@@ -234,7 +301,27 @@ sv10-142|sv|Troys Panzaeron|Steven's Skarmory|Metal|120|30|Rasierflügel|Razor W
 sv10-084|sv|Troys Lepumentas|Steven's Claydol|Psychic|120|220|Lehmdetonation|Clay Blast|2|Darkness|Uncommon|Stage1|Steven's Baltoy
 sv06-122|sv|Stolloss|Aggron|Metal|180|120|Abwehrklaue|Guard Claw|3|Fire|Uncommon|Stage2|Lairon
 sv07-006|sv|Wielie|Cradily|Grass|150|100|Miasma|Miasma Wind|3|Fire|Rare|Stage2|Lileep
-swsh12-096|swsh|Armaldo|Armaldo|Fighting|150|160|Felsenquetscher|Boulder Crush|2|Grass|Rare|Stage2|Anorith`) }
+swsh12-096|swsh|Armaldo|Armaldo|Fighting|150|160|Felsenquetscher|Boulder Crush|2|Grass|Rare|Stage2|Anorith`) },
+    // Wassili (von Jan gewählt, 31.12.2026): wie die anderen, mit Milotic. mons = seine Teams aus Rubin/Saphir, Smaragd und Omega Rubin/Alpha Saphir, dazu weitere starke Wasser-Pokémon, sonst wäre er mit echten Karten viel leichter als die anderen (72 statt 42 % Siege). extra = seine übrigen fünf aus Smaragd
+    wassili: { name: 'Wassili', title: 'Champion', sub: 'Der Wasserkünstler aus Hoenn', card: 'de/swsh/swsh12/194', emoji: '👑', n: 6, ace: MILOTIC,
+      mons: /^(?!.*\bmilotic\b).*\b(wailord|kyogre|swampert|walrein|sharpedo|gyarados|kingdra|lapras|vaporeon|starmie|primarina|blastoise|feraligatr|empoleon|samurott|greninja|inteleon|quaquaval|palafin|dondozo|slowbro|cloyster|poliwrath|politoed|tentacruel|ludicolo|whiscash|luvdisc|seaking|gorebyss|huntail|relicanth|azumarill|crawdaunt|dewgong)\b/i,
+      quote: 'Vorhang auf! Heute tanzen wir auf dem Wasser, und du darfst in der ersten Reihe nass werden.', win: 'Bravo! So schön hat mich noch niemand von der Bühne gespült. Der Applaus gehört dir, Champion!', lose: 'Ein hübscher Auftritt, aber dir fehlt noch der Fluss. Probe weiter und komm wieder!',
+      extra: karten(`
+swsh12-038|swsh|Wailord|Wailord|Water|200|120|Spezialwelle|Special Wave|4|Lightning|Uncommon|Stage1|Wailmer
+sv03.5-073|sv|Tentoxa|Tentacruel|Water|120|90|Tentakelpanik|Tentacular Panic|2|Lightning|Uncommon|Stage1|Tentacool
+swsh7-34|swsh|Kappalores|Ludicolo|Water|140|120|Wellenplatscher|Wave Splash|2|Lightning|Holo Rare|Stage2|Lombre
+swsh10-036|swsh|Welsar|Whiscash|Water|120|120|Fuchtler|Thrash|3|Lightning|Uncommon|Stage1|Barboach
+swsh2-40|swsh|Garados|Gyarados|Water|180|200|Großer Sturm|Big Storm|4|Lightning|Holo Rare|Stage1|Magikarp`) },
+    // Diantha (von Jan gewählt, 31.12.2026): wie die anderen, mit Guardevoir. mons = ihr Team aus X und Y, dazu weiteres aus Kalos. extra = ihre übrigen fünf aus X und Y
+    diantha: { name: 'Diantha', title: 'Champion', sub: 'Der Filmstar aus Kalos', card: 'de/sm/sm6/130', emoji: '👑', n: 6, ace: GUARDEVOIR,
+      mons: /^(?!.*\bgardevoir\b).*\b(hawlucha|tyrantrum|aurorus|gourgeist|goodra|florges|sylveon|delphox|greninja|chesnaught|noivern|talonflame|trevenant|clawitzer|heliolisk|dragalge|aromatisse|slurpuff|meowstic|pangoro|malamar|avalugg|vivillon)\b/i,
+      quote: 'Licht, Kamera, Kampf! In jedem Spiegel hier siehst du mich. Aber welche von uns kämpft wirklich?', win: 'Welch ein Finale! In dieser Szene warst du der Star, und ich applaudiere dir, Champion!', lose: 'Und Schnitt! Die Szene war gut, aber die Hauptrolle bleibt vorerst bei mir.',
+      extra: karten(`
+sv01-118|sv|Resladero|Hawlucha|Fighting|70|70|Flügelschlag|Wing Attack|1|Psychic|Rare|Basic|
+me03-045|me|Monargoras|Tyrantrum|Fighting|180|160|Chaos anrichten|Wreak Havoc|3|Grass|Rare|Stage2|Tyrunt
+me03-024|me|Amagarga|Aurorus|Water|170|150|Gefrierschock|Freezing Chill|3|Metal|Rare|Stage2|Amaura
+sv04-078|sv|Pumpdjinn|Gourgeist|Psychic|110|100|Schattenbindung|Shadow Bind|2|Darkness|Uncommon|Stage1|Pumpkaboo
+swsh8-197|swsh|Viscogon|Goodra|Dragon|160|120|Zertrümmernder Schweif|Buster Tail|3||Rare|Stage2|Sliggoo`) }
   };
   for (const L of [TOP4, CHAMPS]) for (const k in L) { L[k].key = k; L[k].img = TCG + L[k].card + '/high.webp'; } // fehlt das Bild, sucht bilder.js Ersatz
   const api = { TOP4, CHAMPS };
