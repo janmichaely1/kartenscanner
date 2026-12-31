@@ -278,7 +278,7 @@
       feat: ['Raketenstart: Nach einem Countdown hebt die Rakete ab. Die Druckwelle schiebt alle vom Starttisch weg, wer zu nah steht, verbrennt sich. Später landet sie wieder und bringt Beeren mit.', 'Eine Feuer-Attacke am Starttisch zündet die Rakete früher. Dann trifft sie nur die Gegner.', 'Sendeschüsseln: Elektro oder Metall ruft einen Strahl vom Satelliten auf den Gegner, der am weitesten weg steht.', 'Treibstofftanks explodieren, wenn sie zerbrechen.', 'In Frachtkisten und Pflanzkübeln liegen Beeren.', 'In der gelandeten Raumkapsel liegt ein Schatz (Elektro, Metall, Psycho oder Kampf öffnet sie): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] },
     // Floßbrunn: fünf Flöße im Korallenmeer, punktgespiegelt um (108, 212)
     flossbrunn: { n: 'Floßbrunn', em: '🛶', from: 100, fall: false, maze: true, view: { x: -36, y: -12, w: 288, h: 384 }, feet: rundum(108, 212, 134, 130), levels: [], see: true, ufer: flossUfer, zone: (x, y) => flossQ(x, y) > 0.985 ? { w: true, z: 0 } : { z: 0 },
-      spots: [[[50, 140], [80, 128], [108, 142], [136, 128], [166, 140]], [[50, 284], [80, 296], [108, 282], [136, 296], [166, 284]]],
+      spots: [[[50, 136], [80, 124], [108, 137], [136, 124], [166, 136]], [[50, 284], [80, 296], [108, 282], [136, 296], [166, 284]]],
       obst: [o(62, 172, 8, 'fbreuse', 150, { fix: true, v: 0 }), o(154, 252, 8, 'fbreuse', 150, { fix: true, v: 0 }), o(156, 166, 8, 'fbreuse', 150, { fix: true, v: 1 }), o(60, 258, 8, 'fbreuse', 150, { fix: true, v: 1 }),
         o(22, 162, 7, 'fbfass', 110, {}), o(194, 262, 7, 'fbfass', 110, {}), o(190, 158, 7, 'fbkiste', 50, { loot: 'mix' }), o(26, 266, 7, 'fbkiste', 50, { loot: 'mix' }), o(16, 214, 6, 'fbtopf', 40, { loot: 'heal', low: true }), o(200, 210, 6, 'fbtopf', 40, { loot: 'heal', low: true }),
         o(108, 116, 9, 'fbtruhe', 110, { fix: false, secret: 'loot', only: ['water', 'grass', 'fighting', 'metal'] })],
@@ -815,6 +815,7 @@
 
     // ---- Ereignisse ----
     event(k) {
+      if (k === 'raketenstart' && this.eig.rk.st !== 'steht') k = 'meteor'; // Rakete ist noch unterwegs
       const S = this.sim, t = S.t, rnd = S.rnd; this.lastEv = k;
       this.ev('event', { k, n: EV_NAME[k] || k });
       if (k === 'wind') { this.gust = { k: 'wind', t0: t, until: t + GUST_DUR, dir: rnd() < 0.5 ? -1 : 1 }; return; }
