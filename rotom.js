@@ -1,13 +1,13 @@
-/* Alte Villa im Ewigwald (Event für Sinnoh, Jan, 31.12.2026): Ein kurzer Blitz springt aus dem Fernseher von Gerät zu Gerät. Man tippt an, wo er zuletzt eingeschlagen ist, von Runde zu Runde schneller und dunkler.
+/* Alte Villa im Ewigwald (Event für Sinnoh, Jan, 31.12.2026): Ein kurzer Blitz springt aus dem Fernseher von Gerät zu Gerät. Man merkt sich die Reihenfolge und tippt sie nach, drei Runden, jede länger, schneller und dunkler.
    Rotom selbst ist im Spiel nie zu sehen (Jan, 31.12.2026), erst bei der Wahl der Form. Darum hier auch kein Gesicht, kein Name und für alle Geräte dieselbe Farbe.
-   Regeln (auch in Node): RUNDEN, plan(rnd, runde, von) = Weg durch die Geräte, FORMEN = Rotoms Formen in der Reihenfolge der Geräte.
+   Regeln (auch in Node): RUNDEN, plan(rnd, runde) = Weg durch die Geräte, FORMEN = Rotoms Formen in der Reihenfolge der Geräte.
    Rotom.spiel(el, o) malt und spielt im Element el, o.ende(gefangen) am Schluss, Rückgabe: Funktion zum Abbrechen. Rotom.villa(c) malt das Haus von außen, Rotom.bild(i, an) ein Gerät als Bild */
 (function (root) {
   'use strict';
   const FEHLER = 3, N = 5; // beim dritten Fehler ist Rotom weg
-  const RUNDEN = [{ n: 4, t: 0.66, d: 0.1 }, { n: 5, t: 0.48, d: 0.3 }, { n: 7, t: 0.36, d: 0.5 }, { n: 9, t: 0.27, d: 0.68 }]; // n Sprünge, t Sekunden je Sprung, d so dunkel wird der Raum
+  const RUNDEN = [{ n: 4, t: 0.66, d: 0.1 }, { n: 5, t: 0.56, d: 0.35 }, { n: 6, t: 0.48, d: 0.6 }]; // n Geräte zum Merken, t Sekunden je Sprung, d so dunkel wird der Raum
   const FORMEN = ['hitze', 'wasch', 'frost', 'wirbel', 'schneid'];
-  function plan(rnd, runde, von = -1) { const L = []; let v = von; for (let i = 0; i < RUNDEN[runde].n; i++) { let k = Math.floor(rnd() * (v < 0 ? N : N - 1)); if (v >= 0 && k >= v) k++; L.push(v = k); } return L; } // nie zweimal hintereinander dasselbe Gerät
+  function plan(rnd, runde) { const L = []; let v = -1; for (let i = 0; i < RUNDEN[runde].n; i++) { let k = Math.floor(rnd() * (v < 0 ? N : N - 1)); if (v >= 0 && k >= v) k++; L.push(v = k); } return L; } // nie zweimal hintereinander dasselbe Gerät
   const api = { FEHLER, N, RUNDEN, FORMEN, plan };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
@@ -171,19 +171,21 @@
 
   function spiel(el, o) {
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'), Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, L = lagen(W, H), s = L.s, ruhig = o.ruhig; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
-    const R = raum(W, H, D, L), TX = el.querySelector('.roT'), LA = [...el.querySelectorAll('.roL i')], HE = [...el.querySelectorAll('.roF i')], KN = [...el.querySelectorAll('.roK button')], sag = (t, c) => { if (TX.textContent !== t) { TX.textContent = t; TX.className = 'roT ' + (c || ''); void TX.offsetWidth; TX.classList.add('da'); } };
+    const R = raum(W, H, D, L), TX = el.querySelector('.roT'), LA = [...el.querySelectorAll('.roL i')], HE = [...el.querySelectorAll('.roF i')], PU = el.querySelector('.roP'), punkte = n => { PU.innerHTML = '<i></i>'.repeat(n); }, KN = [...el.querySelectorAll('.roK button')], sag = (t, c) => { if (TX.textContent !== t) { TX.textContent = t; TX.className = 'roT ' + (c || ''); void TX.offsetWidth; TX.classList.add('da'); } };
     const hof = f => { const c = blatt(128, 128), q = c.getContext('2d'); q.fillStyle = rad(q, 64, 64, 64, [[0, rgba(f, 0.95)], [0.25, rgba(f, 0.45)], [0.6, rgba(f, 0.12)], [1, rgba(f, 0)]]); q.fillRect(0, 0, 128, 128); return c; }, CY = hof('150,235,255'), OR = hof('255,170,90'), WS = hof('255,255,255');
     const B = L.G.map((p, i) => { const k = p[2] * s; return { i, x: p[0] * W, y: p[1] * H, k, aus: sprite(i, k * D, false), an: sprite(i, k * D, 'blitz'), hof: CY, G: GERAET[i], glut: 0, ruck: 0, dreh: Z() * 6, tempo: 0 }; }), ord = [...B].sort((a, b) => a.y - b.y), mitte = b => [b.x + b.k * (b.i === 4 ? 6 : 0), b.y - b.G.h * b.k * (b.i === 3 ? 0.62 : 0.55)];
     B.forEach((b, i) => { const q = KN[i], w = b.G.w * b.k, h = b.G.h * b.k; q.style.cssText = 'left:' + (b.x - w / 2) + 'px;top:' + (b.y - h) + 'px;width:' + w + 'px;height:' + h + 'px'; });
-    let t = 0, vor = 0, ph = 'auf', pt = 0, runde = 0, fehler = 0, weg = [], sprung = -1, wo = -1, los = 0, von = FERN, dunkel = 0, wackel = 0, blitz = 0, aus = false, tv = 1, kiT = 0, tippe = -1; const P = [], BL = [], RI = [];
+    let t = 0, vor = 0, ph = 'auf', pt = 0, runde = 0, fehler = 0, weg = [], sprung = -1, wo = -1, schritt = 0, los = 0, von = FERN, dunkel = 0, wackel = 0, blitz = 0, aus = false, tv = 1, kiT = 0, tippe = -1; const P = [], BL = [], RI = [];
     const phase = p => { ph = p; pt = 0; }, vib = v => { try { navigator.vibrate?.(v); } catch { } };
     const funken = (x, y, n, f, m = 1) => { if (ruhig) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Z() * TAU, v = (40 + 190 * Z()) * s * m; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50 * s, t: 0, d: 0.3 + 0.5 * Z(), f, r: (3 + 5 * Z()) * s }); } }, rauch = (x, y) => { for (let i = 0; i < 9; i++) P.push({ x: x + (Z() - 0.5) * 30 * s, y, vx: (Z() - 0.5) * 34 * s, vy: -(24 + 40 * Z()) * s, t: 0, d: 0.9 + 0.6 * Z(), rauch: 1, r: (11 + 12 * Z()) * s }); };
     const strahl = (a, b, d = 0.26) => BL.push({ a, b, t: 0, d, s: Z() * 1e6 | 0 });
     const schlag = (b, n = 9) => { b.glut = 1; b.ruck = 1; funken(...mitte(b), n, 'cy', n > 20 ? 1.2 : 1); }; // Der Blitz schlägt ein: Das Gerät leuchtet ganz kurz auf
-    function neu() { weg = plan(Z, runde, wo); sprung = -1; phase('lauf'); sag(runde ? ['', 'Schneller!', 'Noch schneller!', 'Und jetzt im Dunkeln!'][runde] : 'Pass gut auf!'); }
+    function neu() { const neue = ph === 'falsch'; weg = plan(Z, runde); sprung = -1; schritt = 0; von = FERN; punkte(0); phase('lauf'); sag(neue ? 'Neue Reihenfolge!' : ['Merk dir die Reihenfolge!', 'Jetzt eins mehr!', 'Und jetzt im Dunkeln!'][runde]); }
     function tipp(i) {
       if (ph !== 'wahl' || i < 0) return; const b = B[i], [x, y] = mitte(b); tippe = i;
-      if (i === wo) { LA[runde]?.classList.add('da'); schlag(b, 34); vib(20); RI.push({ x, y, t: 0 }); phase('treffer'); sag(['Erwischt!', 'Wieder erwischt!', 'Starke Augen!', 'Gefangen!'][runde], 'gut'); runde++; }
+      if (i === wo) { PU.children[schritt]?.classList.add('da');
+        if (++schritt < weg.length) { if (schritt > 1) strahl(von, [x, y], 0.22); von = [x, y]; schlag(b, 14); vib(12); wo = weg[schritt]; kiT = pt + 0.3 + 0.25 * Z(); return; } // richtig, weiter mit dem nächsten
+        strahl(von, [x, y], 0.22); von = [x, y]; LA[runde]?.classList.add('da'); schlag(b, 34); vib(20); RI.push({ x, y, t: 0 }); phase('treffer'); sag(['Richtig!', 'Starkes Gedächtnis!', 'Gefangen!'][runde], 'gut'); runde++; }
       else { fehler++; HE[FEHLER - fehler]?.classList.add('weg'); b.ruck = 0.7; rauch(x, y); vib([30, 40, 30]); los = 0; phase('falsch'); sag('Daneben!', 'schlecht'); }
       KN.forEach(k => { k.disabled = true; });
     }
@@ -193,12 +195,12 @@
     function ablauf(dt) {
       pt += dt;
       if (ph === 'auf') { tv = 1; if (pt >= 1 && !los) { los = 1; funken(FERN[0], FERN[1], 40, 'cy', 1.3); wackel = 1; vib(40); sag('Was war das?'); } if (pt > 1) tv = Math.max(0, 1 - (pt - 1) * 2.5); if (pt > 1.9) neu(); }
-      else if (ph === 'lauf') { const X = RUNDEN[runde], vt = 0.55, i = Math.floor((pt - vt) / X.t); dunkel += (X.d - dunkel) * Math.min(1, dt * 3); if (pt < vt) return;
+      else if (ph === 'lauf') { const X = RUNDEN[runde], vt = 0.55, i = Math.floor((pt - vt) / X.t); dunkel += (X.d - dunkel) * Math.min(1, dt * 3); tv = runde || fehler ? Math.max(0, Math.min(1, pt * 5, (vt + 0.25 - pt) * 4)) : 0; /* der Fernseher flackert, von dort kommt der Blitz */ if (pt < vt) return;
         if (i !== sprung && i < weg.length) { sprung = i; const b = B[weg[i]], p = mitte(b); strahl(von, p, Math.min(0.24, X.t * 0.6)); von = p; schlag(b); }
-        if (i >= weg.length) { wo = weg[weg.length - 1]; phase('wahl'); kiT = 0.45 + 0.5 * Z(); sag('Wo ist es jetzt?', 'frage'); KN.forEach(k => { k.disabled = false; }); } }
-      else if (ph === 'wahl') { if (o.ki && pt > kiT) tipp(Z() < 0.92 ? wo : (wo + 1) % N); }
+        if (i >= weg.length) { wo = weg[0]; punkte(weg.length); phase('wahl'); kiT = 0.45 + 0.5 * Z(); sag('Jetzt du!', 'frage'); KN.forEach(k => { k.disabled = false; }); } }
+      else if (ph === 'wahl') { if (o.ki && pt > kiT) tipp(Z() < 0.98 ? wo : (wo + 1) % N); }
       else if (ph === 'treffer') { if (runde >= RUNDEN.length) { if (pt > 0.75) { los = 0; phase('sieg'); } } else if (pt > 1.1) neu(); }
-      else if (ph === 'falsch') { const n = Math.floor((pt - 0.35) / 0.3); if (n >= los && los < 2) { los++; schlag(B[wo]); } // zweimal aufleuchten: Hier war es
+      else if (ph === 'falsch') { const n = Math.floor((pt - 0.35) / 0.3); if (n >= los && los < 2) { los++; schlag(B[wo]); } // zweimal aufleuchten: Das wäre es gewesen
         if (pt > 1.5) { if (fehler >= FEHLER) { los = 0; phase('weg'); sag('Es ist weg …', 'schlecht'); strahl(von, FERN, 0.35); funken(FERN[0], FERN[1], 26, 'cy'); } else neu(); } }
       else if (ph === 'weg') { tv = Math.max(0, 1 - pt * 1.6); if (pt > 1.3) { zu(); o.ende(false); } }
       else if (ph === 'sieg') { dunkel += (0.25 - dunkel) * Math.min(1, dt * 4); while (los < N && pt > 0.15 + los * 0.2) { const b = B[(wo + 1 + los) % N], p = mitte(b); strahl(von, p, 0.5); von = p; schlag(b, 14); vib(15); los++; } if (los >= N) for (const b of B) b.glut = Math.max(b.glut, Math.min(1, (pt - 0.95) * 3)); if (pt > 1.5) blitz = Math.min(1, (pt - 1.5) / 0.4); if (pt > 1.95) { zu(); o.ende(true); } }
@@ -228,7 +230,7 @@
       g.globalCompositeOperation = 'lighter'; for (let i = RI.length; i--;) { const p = RI[i]; p.t += dt * 1.9; if (p.t >= 1) { RI.splice(i, 1); continue; } g.globalAlpha = 1 - p.t; g.strokeStyle = '#c8f8ff'; g.lineWidth = 7 * s * (1 - p.t) + 1; kreis(g, p.x, p.y, (30 + 150 * p.t) * s); g.stroke(); }
       g.globalCompositeOperation = 'source-over'; if (blitz) { g.globalAlpha = blitz; g.fillStyle = '#f2fdff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1; requestAnimationFrame(rahmen);
     }
-    requestAnimationFrame(rahmen); zu.stand = () => ({ ph, runde, fehler, wo: ph === 'wahl' ? wo : -1, ort: ph === 'wahl' ? mitte(B[wo]) : null, falsch: ph === 'wahl' ? mitte(B[(wo + 1) % N]) : null }); return zu;
+    requestAnimationFrame(rahmen); zu.stand = () => ({ ph, runde, fehler, schritt, n: weg.length, wo: ph === 'wahl' ? wo : -1, ort: ph === 'wahl' ? mitte(B[wo]) : null, falsch: ph === 'wahl' ? mitte(B[(wo + 1) % N]) : null }); return zu;
   }
 
   // ---- Die Alte Villa von außen, Hintergrund der Begegnung. licht: nur die Fenster, in denen es flackert

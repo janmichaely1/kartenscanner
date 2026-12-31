@@ -3325,7 +3325,7 @@ function clRoHaus(an) { // Hintergrund: die gemalte Villa, in drei Gruppen von F
 }
 function clRoScene(s, r, P, e, next, no) {
   const S = (h, key, sub, b) => clEvScene('rotom', '#8a7bff', '', h, key, sub, b);
-  if (e.ok == null) return S('Alte Villa', 'Hier wohnt seit Jahren niemand mehr. Trotzdem <b>brennt Licht</b>.', 'Ein Blitz springt von Gerät zu Gerät. Merk dir, wo er zuletzt war, und tippe darauf.', clEvBtns('<button class="pri" id="clRoGo">Hineingehen</button>', no('Weitergehen')));
+  if (e.ok == null) return S('Alte Villa', 'Hier wohnt seit Jahren niemand mehr. Trotzdem <b>brennt Licht</b>.', 'Ein Blitz springt von Gerät zu Gerät. Merk dir die Reihenfolge und tippe sie nach.', clEvBtns('<button class="pri" id="clRoGo">Hineingehen</button>', no('Weitergehen')));
   if (!e.ok) return S('Entwischt!', 'Was immer es war, jetzt ist es still.', '', next);
   const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>'; const [fx, col] = RO_FX[e.sel];
   return clEvScene('rotom', col, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false), '', '', 'foil'), esc(c.name) + '!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>, kann auch <b>' + esc(CL.ROTOM[e.sel].zwei) + '</b>', (o.shiny ? 'Es schillert! ' : '') + 'In welches Gerät soll Rotom fahren?',
@@ -3337,7 +3337,7 @@ function clRoStart(s, r) {
   const fertig = ok => { raus(); if (cur?.cardlocke !== r || r.event !== e || !CL.rotomEnde(r, ok, Math.random)) return; delete e.seen; clLog(ok ? '⚡ Rotom in der Alten Villa gefangen.' : 'Aus der Alten Villa ist etwas entwischt.', ok ? 'gain' : ''); save(); if (clOn()) clRender(); };
   if (KI.an && btSpeed === 2) return fertig(Math.random() < 0.95);
   const blitz = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M12 1 3 14h6l-2 9 10-13h-6z"/></svg>';
-  el.innerHTML = '<canvas></canvas><div class="roH"><span class="roL" role="img" aria-label="So oft musst du es erwischen">' + Rotom.RUNDEN.map(() => '<i>' + blitz + '</i>').join('') + '</span><span class="roF" role="img" aria-label="So viele Fehler hast du noch">' + '<i></i>'.repeat(Rotom.FEHLER) + '</span></div><p class="roT" role="status"></p><div class="roK">' + Rotom.GERAET.map(g => '<button disabled aria-label="' + g.n + '"></button>').join('') + '</div>';
+  el.innerHTML = '<canvas></canvas><div class="roH"><span class="roL" role="img" aria-label="So viele Runden musst du schaffen">' + Rotom.RUNDEN.map(() => '<i>' + blitz + '</i>').join('') + '</span><span class="roF" role="img" aria-label="So viele Fehler hast du noch">' + '<i></i>'.repeat(Rotom.FEHLER) + '</span></div><p class="roT" role="status"></p><div class="roP" aria-hidden="true"></div><div class="roK">' + Rotom.GERAET.map(g => '<button disabled aria-label="' + g.n + '"></button>').join('') + '</div>';
   el.hidden = false; $('clx').classList.add('roOn'); EvFx.hide();
   clRoAb = Rotom.spiel(el, { ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, das Event beginnt später von vorn
 }

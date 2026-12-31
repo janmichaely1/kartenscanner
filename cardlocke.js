@@ -1790,7 +1790,7 @@
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
-  // Event Alte Villa (rotom.js, Jan, 31.12.2026): Wer Rotom viermal im richtigen Gerät erwischt, sucht sich eine der fünf Formen aus. Level wie bei Legendären, zweite Attacke fest je Form (wie in den Spielen). Werte von Claude
+  // Event Alte Villa (rotom.js, Jan, 31.12.2026): Wer dreimal die Reihenfolge der Blitze richtig nachtippt, sucht sich eine der fünf Formen aus. Level wie bei Legendären, zweite Attacke fest je Form (wie in den Spielen). Werte von Claude
   const rotomCard = (nr, name, en, type, hp, dmg, atk, atkEn, retreat, weak, mv, resist = []) => ({ id: 'sm5-' + nr, name, en, img: TCG + 'de/sm/sm5/' + nr + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak, resist, rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, zwei: mv });
   const ROTOM = [ // Reihenfolge wie die Geräte in rotom.js
     // Werte genau wie aus dem Set Ultra-Prisma geladen
