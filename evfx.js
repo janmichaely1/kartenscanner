@@ -254,6 +254,10 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)*1.06;p.y+=.02;fl
 float iSt(vec2 p,float r,float rf){const vec2 k1=vec2(.809016994375,-.587785252292),k2=vec2(-.809016994375,-.587785252292);p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
 float iMap(vec3 w){vec3 p=iR(w);float s=iSt(p.xy,.93,.52);float d=max((s+abs(p.z)*1.15)*.62,abs(p.z)-.40)-.012;float g=(length(p*vec3(1,1,.60))-.262);return min(d,g)*.9;}
 vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);if(length(p*vec3(1,1,.60))<.275){me=.35;ro=0.;return mix(A,B,.25)*1.1;}float s=iSt(p.xy,.93,.52);me=.80;ro=.1;return mix(vec3(1.,.70,.20),vec3(1.,.92,.62),smoothstep(-.06,0.,s));}`+'MARCH',
+    // Levelball: schwarze Oberhälfte mit gelbem Winkel und roter Spitze, weiße Unterhälfte, Knopf vorn
+    lball: `vec3 iR(vec3 p){p.xy=rot(.10+.05*sin(T*.9))*p.xy;p.yz=rot(.20+.08*sin(T*.57+1.))*p.yz;p.xz=rot(.50*sin(T*.7))*p.xz;return p;}
+float iMap(vec3 w){vec3 p=iR(w);float d=length(p)-.88;d=max(d,-max(abs(p.y)-.030,.84-length(p)));float b=max(length(p.xy)-.215,abs(p.z-.80)-.13);b=max(b,-max(abs(length(p.xy)-.150)-.014,.90-p.z));return min(d,b-.012)*.85;}
+vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=.05;ro=.05;float r=length(p.xy);if(p.z>.5&&r<.232){if(r>.165)return vec3(.05,.045,.06);return vec3(.96,.97,1.)+B*.12*sin(T*2.2);}if(abs(p.y)<.045)return vec3(.05,.045,.06);if(p.y<0.)return vec3(.95,.93,.89);float a=abs(atan(p.x,abs(p.z)+.0001)),h=asin(clamp(p.y/.88,-1.,1.))+a*.80;if(h>1.32)return vec3(.93,.20,.13);if(h>.86)return mix(A,vec3(1.,.74,.10),.6);return vec3(.10,.09,.12);}`+'MARCH',
     // Wegekreuz: Wegweiser aus Holz
     cross: `vec3 iR(vec3 p){p.xz=rot(.38*sin(T*.6)-.12)*p.xz;p.yz=rot(-.06)*p.yz;return p;}
 float iAr(vec3 p,float L){float d=max(abs(p.y)-.165,max(p.x+abs(p.y)*.9-L,-p.x-.50));return (length(max(vec2(d+.03,abs(p.z)-.045),0.))+min(max(d+.03,abs(p.z)-.045),0.)-.025);}

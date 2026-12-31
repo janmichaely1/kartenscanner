@@ -1943,7 +1943,7 @@ const clBoostDesc = b => b.k === 'energy' ? 'Schaltet im Skilltree einen Skill f
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
 // Traineritem-Wahl (v307): zwei gleich große Hälften, im Hochformat oben und unten, im Querformat links und rechts. Jede Hälfte ist der Knopf,
 // hat ihr eigenes Licht und zeigt das Item als 3D-Körper (evfx.js). Dazu Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
-const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', potion: '#f08a3c', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', helm: '#4fc85a', rainbow: '#ff8ad0', bonus: '#5aa2f2', pin: '#c48cff', cross: '#c98a4a' };
+const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', potion: '#f08a3c', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', helm: '#4fc85a', rainbow: '#ff8ad0', bonus: '#5aa2f2', pin: '#c48cff', lball: '#ffc62e', cross: '#c98a4a' };
 const clBoostCol = b => b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
 function clTmFacts(mv) {
@@ -1977,11 +1977,11 @@ function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
     rball: ['Team Rockets Superball', '1', 'zufälliges Pokémon nach jedem Sieg gegen einen Trainer', 'Ganzer Run'],
     rainbow: ['Regenbogenorden', '−2 %', 'Abklingzeit für jeden Typ in deinem Team<em>Gerade −' + 2 * new Set(r.team.flatMap(m => CL.typenVon(m, clPoolMap(cur))).filter(Boolean)).size + ' %</em>', 'Ganzer Run'], bonus: ['Bonuskarte', '4', 'Karten statt 3 bei jeder Kartenwahl', 'Ganzer Run'],
     helm: ['Glückshelm', 'Mehr Glück', 'am Glücksrad und Glücks\u00adautomaten', 'Ganzer Run'],
-    pin: ['Schillerpin', CL.pinMul(r) + 1 + '×', 'so oft schillernde Karten' + (CL.hasBoost(r, 'pin') ? '<em>Bisher ' + CL.pinMul(r) + '×</em>' : ''), 'Ganzer Run'], cross: ['Wegekreuz', '2', 'Arenen zur Wahl bei jedem Wechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
+    pin: ['Schillerpin', CL.pinMul(r) + 1 + '×', 'so oft schillernde Karten' + (CL.hasBoost(r, 'pin') ? '<em>Bisher ' + CL.pinMul(r) + '×</em>' : ''), 'Ganzer Run'], lball: ['Levelball', '+' + CL.LBALL_UP, 'Level für neue Karten bei der Kartenwahl<em>Dann starten sie auf Level ' + (CL.pickLevel(r) + CL.LBALL_UP) + '</em>', 'Ganzer Run'], cross: ['Wegekreuz', '2', 'Arenen zur Wahl bei jedem Wechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
 }
 // Licht und Körper je Traineritem: [Effekt, Farbe, zweite Farbe]
 const TI_TYPE = { Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'electric', Psychic: 'psychic', Fighting: 'fighting', Darkness: 'dark', Metal: 'metal', Dragon: 'dragon', Fairy: 'fairy', Colorless: 'normal' };
-const TI_FX = { candy: ['level', '#3f9bf0', '#bfe6ff'], pika: ['bolt', '#ffc81e', '#ffffff'], toxin: ['dark', '#a45cf0', '#8df06a'], share: ['level', '#2fc4b2', '#ffe27a'], potion: ['heal', '#f08a3c', '#ffe0b8'], cure: ['heal', '#d8b82e', '#fff6c0'], ball: ['light', '#ff4a4a', '#ffffff'], radar: ['light', '#3fc8e8', '#baf6ff'], power: ['bolt', '#ff9a2e', '#fff0c0'], rball: ['rocket', '#d0406a', '#ffd0a0'], helm: ['party', '#4fc85a', '#ffd84a'], rainbow: ['pack', '#ff8ad0', '#8affd0'], bonus: ['light', '#5aa2f2', '#ffe27a'], pin: ['pack', '#b06aff', '#ff9ae0'], cross: ['sky', '#e0a050', '#ffffff'] };
+const TI_FX = { candy: ['level', '#3f9bf0', '#bfe6ff'], pika: ['bolt', '#ffc81e', '#ffffff'], toxin: ['dark', '#a45cf0', '#8df06a'], share: ['level', '#2fc4b2', '#ffe27a'], potion: ['heal', '#f08a3c', '#ffe0b8'], cure: ['heal', '#d8b82e', '#fff6c0'], ball: ['light', '#ff4a4a', '#ffffff'], radar: ['light', '#3fc8e8', '#baf6ff'], power: ['bolt', '#ff9a2e', '#fff0c0'], rball: ['rocket', '#d0406a', '#ffd0a0'], helm: ['party', '#4fc85a', '#ffd84a'], rainbow: ['pack', '#ff8ad0', '#8affd0'], bonus: ['light', '#5aa2f2', '#ffe27a'], pin: ['pack', '#b06aff', '#ff9ae0'], lball: ['level', '#ffb81e', '#ff6a4a'], cross: ['sky', '#e0a050', '#ffffff'] };
 const clTiLook = b => { const k = b.k === 'energy' ? TI_TYPE[b.t] || 'normal' : b.k === 'tm' ? b.move.k : null, f = k ? EV_FX[k] || EV_FX.normal : TI_FX[b.k] || TI_FX.pin;
   return { mode: f[0], item: b.k, a: k ? (b.k === 'energy' && !['Darkness', 'Colorless'].includes(b.t) ? ClArt.EN_COL[b.t] : f[2] || Battle.COL[k]) : f[1], b: k ? f[1] : f[2], sym: b.k === 'energy' ? ClArt.energySym(b.t) : ClArt.tiSym(b.k) }; };
 const clTiFig = k => '<figure class="evFig tiFig tiI">' + clBoostIcon({ k }) + '</figure>';
@@ -2769,6 +2769,7 @@ function clRender() {
   if (r.phase !== 'over') { // Aufträge: erst die Belohnung, dann das neue Angebot
     { const L = CL.aufStand(r, Math.random); if (L.length) { clMsg = { html: L.map(a => '📜 Auftrag „' + esc(clAufN(a)) + '“ geschafft!').join('<br>') }; save(); } } // Entwicklungen und Level zählen auch zwischen den Kämpfen
     if (Auftrag.dran(r)) { const alt = CL.aufAngebot(r, P, Math.random); if (alt) r.auf.alt = alt; else delete r.auf.alt; save(); }
+    if (CL.planStand(r)) save();
     if (r.auf?.lohn || r.auf?.wahl) { clPopSet('<div class="ev">' + (r.auf.lohn ? clAufLohn(s, r) : r.auf.alt ? clAufAlt(r.auf.alt) : clAufWahl(r)) + '</div>', true); return clPgMal($('clPop')); }
   }
   geistVor(s, r);
@@ -3345,19 +3346,22 @@ function clDigHit(s, r, i) {
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
 const clPgC = n => '<canvas class="pgC" data-pg="' + n + '" aria-hidden="true"></canvas>', clAufSeed = a => a.k.length * 31 + a.k.charCodeAt(0) * 7 + a.n;
 function clPgMal(el) { for (const c of el.querySelectorAll('.pgC')) { const w = c.offsetWidth, h = c.offsetHeight; if (!w || !h || c.dataset.g === w + 'x' + h) continue; c.dataset.g = w + 'x' + h; Auftrag.pergament(c, w, h, +c.dataset.pg); } }
-const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills'].filter(Boolean).join(' und ');
-const clAufSiegel = a => '<span class="pgS">' + [a.en && '<i>' + ClArt.energy(a.en) + '</i>', a.lv && '<i class="lv">' + clBoostIcon({ k: 'candy' }) + (a.lv > 1 ? '<em>' + a.lv + '</em>' : '') + '</i>', a.sk && '<i>' + ClArt.slotSym('tree') + '<em>' + a.sk + '</em></i>'].filter(Boolean).join('') + '</span>';
-const clAufBlatt = a => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><small>Lohn: ' + clAufLohnT(a) + '</small>';
+const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills', a.plan && 'Trainingsplan'].filter(Boolean).join(' und ');
+const AUF_PLAN = 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt.', clAufPlanT = (a, r) => a.plan ? '<small class="pgP">' + AUF_PLAN + (r ? ' Gerade Level\u00a0' + CL.planZiel(r) + '.' : '') + '</small>' : '';
+const clAufSiegel = a => '<span class="pgS">' + [a.en && '<i>' + ClArt.energy(a.en) + '</i>', a.lv && '<i class="lv">' + clBoostIcon({ k: 'candy' }) + (a.lv > 1 ? '<em>' + a.lv + '</em>' : '') + '</i>', a.sk && '<i>' + ClArt.slotSym('tree') + '<em>' + a.sk + '</em></i>', a.plan && '<i class="lv">' + clBoostIcon({ k: 'plan' }) + '</i>'].filter(Boolean).join('') + '</span>';
+const clAufBlatt = (a, r) => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><small>Lohn: ' + clAufLohnT(a) + '</small>' + clAufPlanT(a, r);
 const clAufQ = (sm, mine, ko) => ({ t: sm.t, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0 })) }); // was ein Kampf für Aufträge hergibt
 const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', '',
-  '<div class="pgL">' + r.auf.wahl.map((a, i) => '<button class="pg" data-auf="' + i + '">' + clPgC(clAufSeed(a) + i) + '<span class="pgT">' + clAufBlatt(a) + '</span>' + clAufSiegel(a) + '</button>').join('') + '</div>').replace('class="evx"', 'class="evx aux"');
+  '<div class="pgL">' + r.auf.wahl.map((a, i) => '<button class="pg" data-auf="' + i + '">' + clPgC(clAufSeed(a) + i) + '<span class="pgT">' + clAufBlatt(a, r) + '</span>' + clAufSiegel(a) + '</button>').join('') + '</div>').replace('class="evx"', 'class="evx aux"');
 // Neue Aufträge sind da, der alte war noch offen (Wunsch des Nutzers): erst dieses Fenster, dann die Auswahl
 const clAufAlt = a => clEvScene('auftrag', '#a08c78', '<div class="pg gross alt">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><span class="pgF"><i style="--k:' + a.p / a.n + '"></i><em>' + a.p + ' von ' + a.n + '</em></span></span>' + clAufSiegel(a) + '<strong class="pgZ">Zu spät</strong></div>', 'Auftrag abgelaufen', 'Er wurde nicht rechtzeitig erledigt.', 'Dafür gibt es neue Aufträge.', '<button class="pri" id="clAufNeu">Weiter</button>');
 let clAufSkBis = null; // dieser Lohn hat den Skilltree schon geöffnet
 const clAufLohn = (s, r) => {
   const a = r.auf.lohn, n = a.skl?.length || 0, was = [a.en && clAufLohnT({ en: a.en }), a.lv && a.lv + ' Level', n && (n > 1 ? n + ' Skills' : '1 Skill')].filter(Boolean).join(' und ');
   if (n && !a.auf && !KI.an && clAufSkBis !== a) { clAufSkBis = a; setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && r.auf?.lohn === a && !SkilltreeUI.an) { a.auf = true; save(); clSkt(null, a.skl); } }, 1100); } // wie am Glücksautomaten: Der Baum deckt sie nacheinander auf
-  return clEvScene('auftrag', '#d8b070', '<div class="pg gross">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span></span>' + clAufSiegel(a) + '<strong class="pgZ">Geschafft</strong></div>', 'Auftrag erfüllt!', was ? 'Du bekommst <b>' + was + '</b>.' : '', a.bon ? (a.bon > 1 ? 'Noch ' + a.bon + ' Level. ' : '') + 'Wer bekommt +1 Level?' : n ? 'Schon freigeschaltet.' : '',
+  const blatt = '<div class="pg gross">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span></span>' + clAufSiegel(a) + '<strong class="pgZ">Geschafft</strong></div>';
+  if (a.plan) { const z = CL.planZiel(r); return clEvScene('auftrag', '#d8b070', blatt, 'Trainingsplan!', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt: <b>Level ' + z + '</b>.', 'Gerechnet aus deinen 5 höchsten Leveln, auch im Pokéball. Wer soll trainieren?', clEvTeam(s, 'data-aufp', (m, j) => CL.planOk(r, j), m => '+' + (z - m.level) + ' Level')); }
+  return clEvScene('auftrag', '#d8b070', blatt, 'Auftrag erfüllt!', was ? 'Du bekommst <b>' + was + '</b>.' : '', a.bon ? (a.bon > 1 ? 'Noch ' + a.bon + ' Level. ' : '') + 'Wer bekommt +1 Level?' : n ? 'Schon freigeschaltet.' : '',
     (n ? clSkListe(r, a.skl) : '') + (a.bon ? clEvTeam(s, 'data-aufb') : '<button class="pri" id="clAufOk">Weiter</button>') + (n ? clEvBtns('<button data-skt="' + esc(a.skl[0][0]) + '">Skilltree ansehen</button>') : ''));
 };
 const clAufZahl = (r, a) => { const sm = clFightOn && arena?.sim; const zahl = Auftrag.ART[a.k].kampf || Auftrag.ART[a.k].live; if (!sm || !zahl) return a.p; const m = [...sm.alive(), ...sm.ko].filter(f => f.team === 'p'); return m.length ? Math.min(a.n, a.p + zahl({ won: false, neu: Auftrag.neuestes(r), ...clAufQ(sm, m, () => false) }, a)) : a.p; }; // im Kampf zählt alles außer Siegen sofort mit
@@ -3371,7 +3375,7 @@ function clAufDraw() { // kleine Pergamentstreifen unter der Trainerkarte: der A
 }
 function clShAuf(r) {
   const L = r ? Auftrag.laufend(r) : []; if (!L.length) return '<h3>Kein Auftrag</h3>'; const P = clPoolMap(cur);
-  return L.map(a => { const n = clAufZahl(r, a), b = a === r.auf.b; return (b ? '<h3 class="pgB">Bonusauftrag</h3>' : '') + '<div class="pg gross shPg">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + (a.k === 'neu' ? ' Gerade: ' + esc(P[Auftrag.neuestes(r)]?.name || '') + '.' : '') + '</span><span class="pgF"><i style="--k:' + n / a.n + '"></i><em>' + n + ' von ' + a.n + '</em></span><small>Lohn: ' + clAufLohnT(a) + '</small></span>' + clAufSiegel(a) + '</div><p class="muted" style="text-align:center">' + (b ? 'Er verfällt nicht.' : 'Kommen neue Aufträge, ist dieser weg.') + '</p>'; }).join('');
+  return L.map(a => { const n = clAufZahl(r, a), b = a === r.auf.b; return (b ? '<h3 class="pgB">Bonusauftrag</h3>' : '') + '<div class="pg gross shPg">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + (a.k === 'neu' ? ' Gerade: ' + esc(P[Auftrag.neuestes(r)]?.name || '') + '.' : '') + '</span><span class="pgF"><i style="--k:' + n / a.n + '"></i><em>' + n + ' von ' + a.n + '</em></span><small>Lohn: ' + clAufLohnT(a) + '</small>' + clAufPlanT(a, r) + '</span>' + clAufSiegel(a) + '</div><p class="muted" style="text-align:center">' + (b ? 'Er verfällt nicht.' : 'Kommen neue Aufträge, ist dieser weg.') + '</p>'; }).join('');
 }
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
@@ -3798,6 +3802,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const u = d.arena === 'dig', a = Battle.ARENAS[u ? r.arena : d.arena]; clMsg = u ? { html: '⛏️ Ab in den Untergrund. Danach: <b>' + esc(a.n) + '</b>.' } : { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (d.auf != null && r.auf?.wahl) { delete r.auf.alt; const a = Auftrag.nimm(r, +d.auf); if (a) clMsg = { html: '📜 Auftrag „' + esc(clAufN(a)) + '“: ' + clAufT(a) }; }
   else if (d.aufb != null && r.auf?.lohn) { const m = CL.at(r, +d.aufb); if (m && CL.aufCandy(r, +d.aufb)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' }; }
+  else if (d.aufp != null && r.auf?.lohn?.plan) { const m = CL.at(r, +d.aufp), alt = m?.level; if (m && CL.aufPlan(r, +d.aufp)) clMsg = { html: clBoostIcon({ k: 'plan' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt von Level ' + alt + ' auf Level ' + m.level + '.' }; }
   else if (b.id === 'clAufOk') CL.aufLohnOk(r);
   else if (b.id === 'clAufNeu') { if (r.auf) delete r.auf.alt; }
   else if (b.id === 'clDigGo' && r.event?.type === 'dig') CL.digStart(r, Math.random, P, clRanked);
