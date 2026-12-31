@@ -244,7 +244,7 @@
       schaufler(o, dt) { // unter der Erde: folgt dem Ziel, taucht dort auf
         const t = this.t, a = o.a, d = o.def; if (!a.alive || !a.sh || !a.sh.dig) return true;
         if (!o.b.alive || o.b.sh) o.b = near(this, a, o)[0] || o.b; const l = dist(o.b, o), s = Math.min(l, Math.max(85, l / Math.max(0.1, o.until - t - 0.15)) * dt);
-        if (t > o.t0 + 0.3 && l > 1) { const [x, y] = this.clampXY(o.x + (o.b.x - o.x) / l * s, o.y + (o.b.y - o.y) / l * s, 0.97); o.x = x; o.y = y; if (!this.env || this.env.free(x, y)) { a.sh.x = x; a.sh.y = y; } }
+        if (t > o.t0 + 0.3 && l > 1) { const [x, y] = this.clampXY(o.x + (o.b.x - o.x) / l * s, o.y + (o.b.y - o.y) / l * s); o.x = x; o.y = y; if (!this.env || this.env.free(x, y)) { a.sh.x = x; a.sh.y = y; } }
         if (t < o.until) return; const { x, y } = a.sh; a.sh = null; a.x = x; a.y = y; a.riseT = null; a.kb = a.dash = null; a.busyUntil = 0; a.leapT0 = t; a.leapT1 = t + 0.3; a.cell = null; a.track = 0; a.retgt = 0;
         this.events.push({ e: 'strike', def: d, vis: 'nGrabHit', k: 'fighting', x, y, r: d.r, t, shake: d.shake, big: true }); if (!this.area(a, x, y, d.r, d.mult, d.knock, d)) this.events.push({ e: 'miss', a, b: o.b, k: 'fighting', x, y, t, quiet: true }); return true;
       },
