@@ -122,10 +122,9 @@
       fx: 'Unter 50\u00a0% KP machen ihre Pokémon 25\u00a0% mehr Schaden.',
       quote: 'Willkommen, Wicht! Äh … ich meine: Schön, dass du da bist. Jetzt wird es heiß!', win: 'Ich wollte zu cool sein. Dabei kämpfe ich am besten, wenn ich koche!', lose: 'Je enger es wird, desto heißer brennen wir!',
       extra: [exCard('sv06-030', 'Qurtel', 'Torkoal', 'Fire', 130, 110, 'Feuerwirbel', 'Fire Spin', 3), exCard('swsh9-023', 'Qurtel', 'Torkoal', 'Fire', 120, 90, 'Schutzdruck', 'Guard Press', 2, 'Uncommon'), exCard('sm1-23', 'Qurtel', 'Torkoal', 'Fire', 110, 50, 'Bodyslam', 'Body Slam', 3)] },
-    // Walter ist auf keiner Pokémon-Karte zu sehen, darum sein Generator
-    walter: { type: 'Lightning', name: 'Walter', card: 'sv/sv01/170', title: 'der lachende Tüftler', emoji: '⚡', badge: GYMS.Lightning.badge, tr: 'walter', pair: [], extra: [],
+    enigmara: { type: 'Lightning', name: 'Enigmara', card: 'sv/sv02/254', title: 'der Streaming-Star', emoji: '⚡', badge: GYMS.Lightning.badge, tr: 'enigmara', pair: [], extra: [],
       fx: 'Alle 10\u00a0s trifft ein Stromschlag einen zufälligen Gegner: Er verliert 8\u00a0% seiner max. KP und ist 2\u00a0s gelähmt.',
-      quote: 'Wahahaha! Türen, Schalter, Fallen, hier steht alles unter Strom!', win: 'Wahahaha! Da ist mir glatt die Sicherung durchgebrannt!', lose: 'Wahahaha! Schockierend, oder?' }
+      quote: 'Kamera läuft! Gleich gibt es Hochspannung, live vor allen Fans!', win: 'Was für ein Finale! Der Clip geht viral!', lose: 'Und das war live! Lasst ein Abo da!' }
   };
   for (const g of [...Object.values(GYMS), ...Object.values(GYMS2)]) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
   // Liga (Wunsch des Nutzers): 8 verschiedene Orden, dann 4 zufällige Mitglieder der Top 4, dann der Champion. Danach verschwinden die Orden und es beginnt von vorn.
@@ -404,7 +403,7 @@
       case 'jens': return { fluch: 0.05 };
       case 'bianka': return { walzer: 0.1 };
       case 'flavia': return { hitze: 0.25 };
-      case 'walter': return { strom: 0.08 };
+      case 'enigmara': return { strom: 0.08 };
       case 'bromley': return { lastUp: 0.3 };
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
@@ -421,7 +420,7 @@
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'willi': return { tele: 8 };
-      case 'frosina': return { frostN: 3 };
+      case 'mel': return { frostN: 3 };
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};

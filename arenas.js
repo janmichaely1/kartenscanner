@@ -280,7 +280,7 @@
     poppy: ['DIE PLATTEN FAHREN!', 'Die Stahlplatten fahren nach links und rechts und nehmen alle Pokémon mit'], tara: ['FEENNEBEL!', 'Nebel zieht umher und verwirrt alle Pokémon (nicht Psycho und Fee)'],
     kahili: ['WIRBELWINDE!', 'Drei Wirbelwinde jagen langsam deine Pokémon'], antonia: ['DIE TOTEN ERWACHEN!', 'Antonias bis dahin besiegte Pokémon stehen einmal mit 30 % KP wieder auf'], levy: ['METEORSCHAUER!', 'Alle 2 Sekunden schlägt irgendwo ein Meteor ein und trifft alle in der Nähe'],
     willi: ['ZAUBERTRICK!', 'Alle 4 Sekunden tauscht eins deiner Pokémon den Platz mit einem von Willi und verliert dabei 5 % KP'],
-    frosina: ['FROSTWELLEN!', 'Alle 4 Sekunden läuft eine Frostwelle über das Feld. Sie verlangsamt deine Pokémon und kostet sie 3 % KP (nicht Eis)'],
+    mel: ['FROSTWELLEN!', 'Alle 4 Sekunden läuft eine Frostwelle über das Feld. Sie verlangsamt deine Pokémon und kostet sie 3 % KP (nicht Eis)'],
     cynthia: ['STERNSCHNUPPEN!', 'Alle 2 Sekunden fallen drei Sternschnuppen. Deine Pokémon verlieren in der Nähe 5 % KP, Cynthias Pokémon werden um 5 % geheilt'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
     troy: ['MEGA-STEIN!', 'Alle 3 Sekunden schießt eine zufällige der vier Säulen einen Lichtstrahl in die Mitte. Getroffene Pokémon von dir verlieren 3 % KP, Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden']
   };
@@ -291,7 +291,7 @@
   const strahlTurm = (F, nr) => { const v = Math.sin((F.w0 + nr * 7.13) * 127.1) * 43758.5453; return Math.floor((v - Math.floor(v)) * 4); }; // welcher Turm schießt: aus dem Startwert, damit Bild und Regeln denselben nehmen
   const strahlPhase = (F, t) => { const e = Math.max(0, t - F.t0 - 0.4), u = e % STRAHL_TAKT, v = u - STRAHL_LADEN, nr = Math.floor(e / STRAHL_TAKT); return { nr, turm: strahlTurm(F, nr), laden: v < 0 ? u / STRAHL_LADEN : 0, weg: Math.max(0, Math.min(1, v / 0.18)), an: v >= 0 && v < STRAHL_DAUER ? Math.min(1, (STRAHL_DAUER - v) / 0.25) : 0, trifft: v >= 0.18 && v < STRAHL_DAUER - 0.1 }; };
   const imStrahl = (x, y, i) => { const [a, b] = STRAHL_VON[i], dx = 108 - a, dy = 212 - b, l = Math.hypot(dx, dy), u = ((x - a) * dx + (y - b) * dy) / l; return u > 0 && u < l + STRAHL_B && Math.abs((x - a) * dy - (y - b) * dx) / l < STRAHL_B; };
-  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15, TRICK_T = 4, TRICK_KP = 0.05, FROST_T = 4, FROST_V = 70, FROST_KP = 0.03; // Willi: Takt und KP je Tausch · Frosina: Takt, Tempo der Welle und KP
+  const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15, TRICK_T = 4, TRICK_KP = 0.05, FROST_T = 4, FROST_V = 70, FROST_KP = 0.03; // Willi: Takt und KP je Tausch · Mel: Takt, Tempo der Welle und KP
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
   const STADION = {
@@ -302,7 +302,7 @@
     levy: ['Drachenstadion', '🐉', 'Drachenhörner', 'Steinschuppen mit Goldrand und vier Paar Drachenhörnern.'], tara: ['Feenstadion', '🧚', 'Riesenpilze', 'Rosa Blütenwiese mit vier Gruppen von Riesenpilzen.'],
     kahili: ['Gipfelstadion', '🪶', 'Marmorsäulen', 'Felsplateau hoch in den Bergen mit vier Marmorsäulen.'], antonia: ['Geisterstadion', '👻', 'Grabsteine', 'Nebliger Friedhofsrasen mit vier Grabsteinen.'],
     willi: ['Zauberstadion', '🎭', 'Zauberspiegel', 'Samtteppich mit goldenen Ranken wie auf einer Bühne, dazu vier Zauberspiegel.'],
-    frosina: ['Eisstadion', '❄️', 'Eiskristalle', 'Zugefrorener See mit Rissen und Schneerand, dazu vier Gruppen von Eiskristallen.']
+    mel: ['Eisstadion', '❄️', 'Eiskristalle', 'Zugefrorener See mit Rissen und Schneerand, dazu vier Gruppen von Eiskristallen.']
   };
   for (const k in STADION) { const [n, em, was, boden] = STADION[k], baum = k === 'herbaro', fin = FINALE[k];
     Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n, em, hd: true, stadion: k, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[14, 88], [202, 88], [212, 98], [212, 326], [202, 336], [14, 336], [4, 326], [4, 98]] },
@@ -755,7 +755,7 @@
       else if (k === 'lucian') { for (const f of L) if (!(f.hebT > t) && !luft(f) && !fest(f) && F.L.some(q => ell(f.x, f.y, q.x, q.y) < SCHOLLE_R)) { f.hebT = t + 5; this.ev('hebt', { x: f.x, y: f.y }); S.float(f, 1); } }
       else if (k === 'willi') { if (takt) { const frei = f => f.alive && !luft(f) && !f.sh && !f.hole && !f.hop && !(f.liftUntil > t), P = L.filter(frei), W = al.filter(f => f.team !== 'p' && frei(f)); if (P.length && W.length) { // zwei Pokémon tauschen die Plätze. Geht es gerade nicht, 1 s später
         F.next = t + TRICK_T; const p = P[Math.floor(S.rnd() * P.length)], w = W[Math.floor(S.rnd() * W.length)], a = [p.x, p.y], b = [w.x, w.y]; S.setzen(p, b); S.setzen(w, a); this.ev('tausch', { x: a[0], y: a[1], x1: b[0], y1: b[1] }); this.hurt(p, TRICK_KP, 'spore'); } } }
-      else if (k === 'frosina') { if (takt) { F.next = t + FROST_T; (F.welle = F.welle || []).push({ t0: t, da: new Set() }); } F.welle = (F.welle || []).filter(w => t - w.t0 < 3); // Wellen laufen aus der Mitte nach außen, jede trifft jedes Pokémon einmal
+      else if (k === 'mel') { if (takt) { F.next = t + FROST_T; (F.welle = F.welle || []).push({ t0: t, da: new Set() }); } F.welle = (F.welle || []).filter(w => t - w.t0 < 3); // Wellen laufen aus der Mitte nach außen, jede trifft jedes Pokémon einmal
         for (const w of F.welle) for (const f of L) if (f.alive && !w.da.has(f) && ell(f.x, f.y, 108, 212) <= (t - w.t0) * FROST_V) { w.da.add(f); if (typ(f, 'ice') || luft(f)) continue; this.ev('frost', { x: f.x, y: f.y }); this.hurt(f, FROST_KP, 'icefall'); if (f.alive) S.slow(null, f, 2); } }
       else for (const q of F.L) {
         if (k === 'kahili') { let b = null, bd = 1e9; for (const f of L) { const d = ell(f.x, f.y, q.x, q.y) + (q.last === f && q.cd > t ? 200 : 0) + F.L.filter(p => p !== q && p.z === f).length * 45; if (d < bd) { bd = d; b = f; } } q.z = b; if (!b) continue; const d = Math.hypot(b.x - q.x, b.y - q.y) || 1; if (!(q.cd > t && q.last === b)) { q.x += (b.x - q.x) / d * 9 * dt; q.y += (b.y - q.y) / d * 9 * dt; }

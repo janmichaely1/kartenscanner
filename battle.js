@@ -1382,7 +1382,7 @@
       if (this.done) return;
       this.t += dt; const t = this.t;
       if (this.teams && t >= this.cureAt) this.autoCure();
-      if (t >= this.stromAt) this.stromschlag(); // Walter
+      if (t >= this.stromAt) this.stromschlag(); // Enigmara
       if (this.skOn) this.skTick();
       for (const f of this.slots) {
         if (!f || !f.alive) continue;
@@ -2349,7 +2349,7 @@
       if (!o.self && def.para && b.alive && rnd() < def.para) this.paralyze(b, undefined, a);
       if (!o.self && def.confuse && b.alive && !this.magOn(b)) b.st.conf = true; // Sanftkuss: verwirrt immer
       if (!o.self && def.gifts && def.arch !== 'trap' && b.alive && !this.magOn(b)) for (let q = 0; q < def.gifts; q++) this.addPoison(a, b); // Giftzahn
-      if (a.frostN && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fro', b)) { a.frostZ = (a.frostZ || 0) + 1; if (a.frostZ % a.frostN) this.slow(null, b, fxDur(b, FROST_SLOW)); else this.iceUp(b, FROST_ICE, a); } // Top 4 Frosina: je Attacke und Ziel ein Treffer
+      if (a.frostN && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fro', b)) { a.frostZ = (a.frostZ || 0) + 1; if (a.frostZ % a.frostN) this.slow(null, b, fxDur(b, FROST_SLOW)); else this.iceUp(b, FROST_ICE, a); } // Top 4 Mel: je Attacke und Ziel ein Treffer
       if (a.floatP && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'flt', b) && rnd() < a.floatP) { this.float(b, 1.5); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Sabrina
       if (a.floatDuo && !o.self && !o.pop && a !== b && b.alive && this.once(a, 'fld', b) && this.alive().some(f => f.team === a.team && f.duoN && f.duoN !== a.duoN)) { this.float(b, a.floatDuo); this.events.push({ e: 'lifted', f: b, t, x: b.x, y: b.y }); } // Ben & Svenja: Lunastein und Sonnfel, solange beide stehen
       if (a.flingP && !o.self && !o.pop && a !== b && b.alive && (def.k || a.k) === 'fighting' && this.once(a, 'flg', b) && rnd() < a.flingP) this.flingAway(b, a, def); // Schwarzgurt-Lee
@@ -2386,7 +2386,7 @@
       const c = a.walzC || 0; if (a.walzAt !== c) { a.walzN = a.walzAt === c - 1 ? Math.min(WALZER_MAX, (a.walzN || 0) + 1) : 0; a.walzAt = c; if (a.walzN) this.events.push({ e: 'walzer', f: a, n: a.walzN, p: a.walzer * a.walzN, x: a.x, y: a.y, t: this.t }); }
       return a.walzN;
     }
-    // Walter: alle 10 s ein Stromschlag auf einen zufälligen Gegner, solange eins seiner Pokémon steht
+    // Enigmara: alle 10 s ein Stromschlag auf einen zufälligen Gegner, solange eins ihrer Pokémon steht
     stromschlag() {
       this.stromAt += STROM_T; const a = this.alive().find(f => f.strom); if (!a) return;
       const L = this.foesOf(a).filter(f => !(f.invulnUntil > this.t)); if (!L.length) return; const f = L[Math.floor(this.rnd() * L.length)];
