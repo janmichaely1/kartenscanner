@@ -33,6 +33,7 @@
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
   const EVENT_PCT = { shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
+  EVENT_PCT.rotom = [0, 0, 0]; // Alte Villa mit Rotom (rotom.js): fertig, aber abgeschaltet. Kommt mit den Regionen in Sinnoh, seinen Anteil geben dann andere Events ab
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
@@ -1248,7 +1249,7 @@
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
-  const begKarten = run => { const b = begVon(run); return b && b.karten ? b.karten() : []; };
+  const begKarten = run => { if (rotomVon(run)) return ROTOM; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
     const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
@@ -1435,7 +1436,8 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'rotom'].includes(e.type) || !e.leg) return null;
+    if (e.type === 'rotom') { const c = ROTOM.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist meist nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
   }
@@ -1788,6 +1790,20 @@
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
+  // Event Alte Villa (rotom.js, Jan, 31.12.2026): Wer Rotom viermal im richtigen Gerät erwischt, sucht sich eine der fünf Formen aus. Level wie bei Legendären, zweite Attacke fest je Form (wie in den Spielen). Werte von Claude
+  const rotomCard = (nr, name, en, type, hp, dmg, atk, atkEn, retreat, weak, mv, resist = []) => ({ id: 'sm5-' + nr, name, en, img: TCG + 'de/sm/sm5/' + nr + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak, resist, rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, zwei: mv });
+  const ROTOM = [ // Reihenfolge wie die Geräte in rotom.js
+    // Werte genau wie aus dem Set Ultra-Prisma geladen
+    rotomCard(24, 'Hitze-Rotom', 'Heat Rotom', 'Fire', 90, 80, 'Hitzestoß', 'Heat Blast', 1, ['Water'], 'Feuersturm'),
+    rotomCard(40, 'Wasch-Rotom', 'Wash Rotom', 'Water', 90, 0, 'Waschpfeil', 'Wash Arrow', 1, ['Grass'], 'Hydropumpe'),
+    rotomCard(41, 'Frost-Rotom', 'Frost Rotom', 'Water', 90, 10, 'Frostschmettern', 'Frost Crush', 1, ['Metal'], 'Blizzard'),
+    rotomCard(110, 'Wirbel-Rotom', 'Fan Rotom', 'Colorless', 70, 0, 'Wirbeldreher', 'Spinning Fan', 0, ['Lightning'], 'Wirbelwind', ['Fighting']),
+    rotomCard(14, 'Schneid-Rotom', 'Mow Rotom', 'Grass', 90, 60, 'Spezialschnitt', 'Special Mow', 1, ['Fire'], 'Blättersturm')
+  ];
+  const rotomVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'rotom' ? e : null; };
+  function rotomFrei(run, i) { const ids = teamIds(run); return !!ROTOM[i] && (!ids.has(ROTOM[i].id) || ROTOM.every(c => ids.has(c.id))); } // eine Form, die man schon hat, gibt es nicht doppelt
+  function rotomEnde(run, ok, rnd) { const e = rotomVon(run); if (!e || e.ok != null) return false; e.ok = !!ok; if (ok) { e.lv = Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run); e.shiny = rnd() < shinyRate(run); rotomForm(run, ROTOM.findIndex((c, i) => rotomFrei(run, i))); } return true; }
+  function rotomForm(run, i) { const e = rotomVon(run); if (!e || !e.ok || !rotomFrei(run, i)) return false; e.sel = i; e.leg = { id: ROTOM[i].id, level: e.lv, shiny: e.shiny, moves: [null, B.moveNamed(ROTOM[i].zwei)] }; return true; }
   // Aufträge (auftrag.js)
   // Trainingsplan (Jan, 31.12.2026): ganz seltener Lohn. Ein Pokémon mit tieferem Level steigt auf den Team-Durchschnitt, gerechnet aus den 5 höchsten Leveln in Team und Pokéball
   const PLAN_AB = 5; // angeboten wird er nur, wenn er gerade mindestens so viele Level brächte
@@ -1965,7 +1981,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, ROTOM, rotomFrei, rotomEnde, rotomForm, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
