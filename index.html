@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 788</p>
+    <p class="ver">Version 789</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1071,20 +1071,29 @@ button.mv.on{border-color:var(--acc)}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
-/* Sterne in Hoenn: #clStern liegt auf der Arena, #clSt zählt rechts unter Trainerkarte und Aufträgen, .clSnF fliegt dorthin */
-#clStern{position:absolute;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clStern[hidden]{display:none}#clStern::before{content:"";position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%}
-#clStern span,#clStern i,#clStern svg{position:absolute;display:block;pointer-events:none}#clStern span{animation:snFall .75s cubic-bezier(.5,.1,.9,.7) both}@keyframes snFall{from{transform:translate(180px,-330px);opacity:0}25%{opacity:1}}
-#clStern i{left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0,#ffd66acc 24%,#ffb84a44 50%,#ffb84a00 70%);animation:snAuf .5s .7s both,snGlanz 1.3s 1.2s ease-in-out infinite alternate}@keyframes snAuf{from{transform:scale(0)}60%{transform:scale(1.5)}}@keyframes snGlanz{to{transform:scale(.72);opacity:.65}}
-#clStern .snE{left:-70px;top:-97px;width:200px;height:150px;overflow:visible;animation:snAus .35s .7s both}@keyframes snAus{to{opacity:0}}
-#clStern .snB{left:-22px;top:-22px;width:44px;height:44px;overflow:visible;animation:snDa .01s .72s both,snHuepf .45s .72s ease-out,snWipp 1.3s 1.2s ease-in-out infinite alternate}@keyframes snDa{from{opacity:0}}@keyframes snHuepf{40%{transform:translateY(-16px) scale(1.12)}}@keyframes snWipp{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-4px)}}
-#clStern.aus span{animation:snAus .4s both}#clStern.hab span{visibility:hidden}.clSnF{position:fixed;z-index:6;width:0;height:0;pointer-events:none}.clSnF svg{position:absolute;left:-22px;top:-22px;width:44px;height:44px;overflow:visible}
-#clx #clSt{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:2;display:flex;align-items:center;gap:5px;height:32px;min-width:0;min-height:0;margin:0 -4px -40px -60px;padding:0 10px 0 5px;border:1px solid #d9ab52;border-image:none;border-radius:16px;background:#14102cdd;box-shadow:none;clip-path:none;color:#ffeab0}#clx #clSt[hidden]{display:none}
-#clx #clSt svg{width:24px;height:24px;overflow:visible}#clx #clSt b{font:800 16px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}#clx #clSt.voll{background:#6a4510ee;color:#fff}#clx #clSt.plus{animation:aufP .6s}
-#clx #clAuf:not([hidden])~#clSt{margin-bottom:-65px}#clx #clAuf2:not([hidden])~#clSt{margin-bottom:-99px}
-#clx.wide #clSt{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 8px);margin:0 -4px 0 0}#clx.wide #clAuf:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 40px)}#clx.wide #clAuf2:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 74px)}
+/* Sterne in Hoenn: #clStern liegt auf der Arena und ist reines Licht (Schweif, Aufschlag, Schein, Strahlenkreuz, Funken), #clSt zählt rechts klein mit, .clSnF fliegt dorthin. Nur transform und opacity bewegen sich */
+#clStern{position:absolute;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#clStern[hidden]{display:none}#clStern::before{content:"";position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%}
+#clStern span,#clStern i,.clSnF i{position:absolute;display:block;pointer-events:none}#clStern.aus span{animation:snAus .4s both}#clStern.hab>span{visibility:hidden}
+#clStern .snFall{animation:snFall .7s cubic-bezier(.45,.1,.9,.75) both}@keyframes snFall{from{transform:translate(210px,-400px)}}
+#clStern .snV{left:-120px;top:-120px;width:240px;height:240px;background:radial-gradient(circle,#0a062659 0,#0a062640 34%,#0a062600 70%);animation:snAn .5s .55s both}@keyframes snAn{from{opacity:0}}@keyframes snAus{to{opacity:0}}
+#clStern .snT{left:0;top:-13px;width:330px;height:26px;transform:rotate(-62.3deg);transform-origin:0 50%}#clStern .snT::before,#clStern .snT::after{content:"";position:absolute;inset:0;border-radius:13px;clip-path:polygon(0 0,0 100%,100% 50%);background:linear-gradient(90deg,#fff3b8 0,#ffc94ed9 18%,#ff8f4a80 50%,#a86bff00);transform-origin:0 50%;animation:snZu .4s .66s cubic-bezier(.3,0,.6,1) both}#clStern .snT::after{inset:8px 0;background:linear-gradient(90deg,#fff 0,#fff 25%,#fff6d400 85%)}@keyframes snZu{to{transform:scaleX(0);opacity:0}}
+#clStern .snR{left:-85px;top:-36px;width:170px;height:72px;border-radius:50%;background:radial-gradient(closest-side,#ffd36a00 58%,#fff4c4 80%,#ffb83e99 88%,#ffb83e00);animation:snRing .75s .68s cubic-bezier(.1,.7,.3,1) both}@keyframes snRing{from{transform:scale(.1);opacity:1}to{transform:scale(1.45);opacity:0}}
+#clStern .snZ{left:-110px;top:-110px;width:220px;height:220px;background:radial-gradient(circle,#fff 0,#fff8d8e6 22%,#ffd46a80 45%,#ffb84a00 70%);animation:snBlitz .5s .66s ease-out both}@keyframes snBlitz{from{transform:scale(.15);opacity:0}25%{transform:scale(1);opacity:1}to{transform:scale(1.25);opacity:0}}
+.snH{left:-75px;top:-75px;width:150px;height:150px;background:radial-gradient(circle,#fffef4 0,#fff0a8f5 12%,#ffdc6ab0 26%,#ffcb4a52 44%,#ffc24a00 68%)}#clStern .snH{animation:snPuls 1.1s ease-in-out infinite alternate}@keyframes snPuls{from{transform:scale(.84)}to{transform:scale(1.16)}}
+#clStern .snS{left:-26px;top:-230px;width:52px;height:230px;background:radial-gradient(50% 100% at 50% 100%,#fff8d0e6 0,#ffe48a8c 40%,#ffd46a00 100%);transform-origin:50% 100%;animation:snSaeule .6s .75s cubic-bezier(.2,.8,.3,1) both,snFlirr 1.4s 1.4s ease-in-out infinite alternate}@keyframes snSaeule{from{transform:scaleY(0);opacity:0}}@keyframes snFlirr{to{transform:scaleX(.6);opacity:.55}}
+#clStern .snK{animation:snKreuz 1.7s ease-in-out infinite alternate}@keyframes snKreuz{from{transform:rotate(-7deg) scale(.82)}to{transform:rotate(7deg) scale(1.12)}}
+.snK i{border-radius:50%;background:radial-gradient(closest-side,#fff 0,#fff 22%,#ffeea6d9 45%,#ffc85a00)}.snK i:nth-child(1){left:-78px;top:-5px;width:156px;height:10px}.snK i:nth-child(2){left:-5px;top:-88px;width:10px;height:176px}.snK i:nth-child(3),.snK i:nth-child(4){left:-34px;top:-3.500px;width:68px;height:7px;transform:rotate(45deg)}.snK i:nth-child(4){transform:rotate(-45deg)}
+.snC{left:-15px;top:-15px;width:30px;height:30px;background:radial-gradient(closest-side,#fff 0,#fff 50%,#fff6cc00)}
+#clStern .snF{left:var(--x);top:0;width:11px;height:11px;margin:-6px;background:radial-gradient(closest-side,#fff 0,#fff2b0 30%,#ffc44a99 52%,#ffb03a00);animation:snFunk var(--d) var(--w) ease-out infinite both}@keyframes snFunk{from{transform:translateY(14px) scale(.3);opacity:0}20%{opacity:1;transform:translateY(-6px) scale(1.25)}to{transform:translate(calc(var(--x)*.45),-88px) scale(.25);opacity:0}}
+.clSnF{position:fixed;z-index:6;width:0;height:0;pointer-events:none}.clSnF .snH{left:-45px;top:-45px;width:90px;height:90px}
+.clSnP{position:fixed;z-index:6;width:0;height:0;pointer-events:none}.clSnP i{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,#fffbe0 0,#ffe08a99 30%,#ffd36a22 60%,#fff2b8 84%,#ffb83e00)}
+#clx #clSt{grid-area:tr;justify-self:end;align-self:end;position:relative;z-index:2;display:flex;align-items:center;gap:3px;height:18px;min-width:0;min-height:0;margin:0 -2px -27px -60px;padding:0 6px 0 4px;border:0;border-image:none;border-radius:9px;background:#0b0818a6;box-shadow:none;clip-path:none;color:#ffeab0}#clx #clSt[hidden]{display:none}#clx #clSt::before{content:"";position:absolute;inset:-3px -8px -16px -20px}
+#clx #clSt svg{width:12px;height:12px;overflow:visible}#clx #clSt b{font:700 12px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}#clx #clSt.voll{background:#7a4f10d9;color:#fff}#clx #clSt.plus{animation:snPlus .7s}@keyframes snPlus{25%{transform:scale(1.55);color:#fff}}
+#clx #clAuf:not([hidden])~#clSt{margin-bottom:-50px}#clx #clAuf2:not([hidden])~#clSt{margin-bottom:-84px}
+#clx.wide #clSt{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 8px);margin:0 -2px 0 0}#clx.wide #clAuf:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 38px)}#clx.wide #clAuf2:not([hidden])~#clSt{top:calc(clamp(96px,24vh,190px) + 72px)}
 #clx:is(.pl1,.trPick) #clSt{visibility:hidden}.clSnZ{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}.clSnZ svg{width:34px;height:34px}
 #clx #clPop .mtWahl button{background:rgba(14,12,48,.78);border-color:#c9a45a}
-@media (prefers-reduced-motion:reduce){#clStern span,#clStern i,#clStern .snB{animation:mtAuf .4s both}#clStern .snE{display:none}#clx #clSt.plus{animation:none}}@keyframes mtAuf{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#clStern span,#clStern i{animation:none!important}#clStern>span{animation:mtAuf .4s both!important}#clStern :is(.snT,.snR,.snZ,.snF){display:none}#clx #clSt.plus{animation:none}}@keyframes mtAuf{from{opacity:0}}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
 #clEl i,#clEl b,#clEl small,#clEl span{font-style:normal}
 #clEl .elV{position:absolute;inset:0;background:#000;opacity:0;animation:elV .5s ease-out both}@keyframes elV{from{opacity:1}to{opacity:0}}
@@ -1510,8 +1519,6 @@ button.mv.on{border-color:var(--acc)}
     <linearGradient id="clgLeather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8723f"/><stop offset="1" stop-color="#5e3216"/></linearGradient>
     <linearGradient id="clgParch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7c2"/><stop offset="1" stop-color="#c9a970"/></linearGradient>
     <linearGradient id="clgHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".55" stop-color="#d0202c"/><stop offset="1" stop-color="#7a0c14"/></linearGradient>
-    <linearGradient id="clgStern" x1=".7" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#f28a24"/></linearGradient>
-    <linearGradient id="clgSchweif" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8f8a" stop-opacity=".75"/><stop offset="1" stop-color="#9a7bff" stop-opacity="0"/></linearGradient>
   </defs></svg>
   <canvas id="clBack" width="54" height="72" aria-hidden="true"></canvas><i id="clDunkel" aria-hidden="true"></i><i id="clBlitz" aria-hidden="true"></i>
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas><button id="clStern" hidden aria-label="Stern fangen"></button></div>
@@ -1657,26 +1664,26 @@ button.mv.on{border-color:var(--acc)}
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
-<script src="clart.js?v=788"></script>
+<script src="clart.js?v=789"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=788"></script>
+<script src="evfx.js?v=789"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=788"></script>
+<script src="cardlocke.js?v=789"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=788"></script>
+<script src="ki.js?v=789"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=788"></script>
+<script src="app.js?v=789"></script>
 </body>
 </html>

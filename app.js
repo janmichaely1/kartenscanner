@@ -3318,6 +3318,7 @@ function clRadGriff() { // Rad mit dem Finger anschubsen
 }
 // Sterne in Hoenn: Im Kampf fällt manchmal einer auf die Arena, antippen sammelt ihn. Rechts zählt #clSt mit. Bei 17 kommt nach dem Kampf Jirachi
 let clSternT = 0, clSternK = 0;
+const SN_LICHT = '<i class="snH"></i><i class="snK"><i></i><i></i><i></i><i></i></i><i class="snC"></i>'; // Schein, Strahlenkreuz, weißer Kern
 const clRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function clSternDraw() {
   const r = cur?.cardlocke, el = $('clSt'), an = !!r && r.phase !== 'over' && CL.sternAn(r); if (el.hidden === an) { el.hidden = !an; clLayoutSoon(); } if (!clFightOn) clSternWeg(); if (!an) return;
@@ -3335,7 +3336,7 @@ function clSternAuf(r) { // irgendwo auf dem Kampffeld, aber nie unter einer Anz
   const el = $('clStern'), S = $('clStage').getBoundingClientRect(), b = clArenaBox(), z = S.width / b.vw, R = 34, ly = b.y0 * z + 40, hy = b.y1 * z - 14, lx = Math.max(S.width * 0.12, -S.left + 42), hx = S.width - lx;
   const zu = [...$('clTop').children, $('clBot')].filter(q => !q.hidden && getComputedStyle(q).visibility !== 'hidden').map(q => q.getBoundingClientRect()).filter(q => q.height);
   let x, y, n = 0; do { x = lx + (hx - lx) * Math.random(); y = ly + (hy - ly) * Math.random(); } while (++n < 40 && zu.some(q => S.left + x + R > q.left && S.left + x - R < q.right && S.top + y + R > q.top && S.top + y - R < q.bottom));
-  Object.assign(el.style, { left: x / S.width * 100 + '%', top: y / S.height * 100 + '%' }); if (!el.firstChild) el.innerHTML = '<span><i></i>' + ClArt.sternSchweif() + ClArt.stern() + '</span>'; el.className = ''; el.hidden = false;
+  Object.assign(el.style, { left: x / S.width * 100 + '%', top: y / S.height * 100 + '%' }); if (!el.firstChild) el.innerHTML = '<span><i class="snV"></i><i class="snR"></i><i class="snS"></i>' + [-34, 22, -12, 40, 6, -24].map((x, i) => '<i class="snF" style="--x:' + x + 'px;--d:' + (1.3 + i % 3 * 0.25) + 's;--w:' + (0.8 + i * 0.27).toFixed(2) + 's"></i>').join('') + '<span class="snFall"><i class="snT"></i>' + SN_LICHT + '</span><i class="snZ"></i></span>'; el.className = ''; el.hidden = false;
   if (KI.an) clSternK = setTimeout(clSternFang, 1700);
   clSternT = setTimeout(() => { el.className = 'aus'; clSternT = setTimeout(clSternWeg, 450); }, 8000);
 }
@@ -3344,9 +3345,13 @@ function clSternFang() {
   save(); clLog('⭐ Stern gefangen: ' + CL.sterneN(r) + ' von ' + CL.STERN_N + '.', 'gain'); clearTimeout(clSternT); clearTimeout(clSternK); const q = el.getBoundingClientRect(), z = $('clSt').querySelector('svg').getBoundingClientRect();
   el.className = 'hab'; clSternT = setTimeout(clSternWeg, 600); // bleibt kurz unsichtbar liegen, sonst träfe derselbe Fingertipp das Pokémon darunter
   if (!z.width || clRuhig()) return clSternDraw(); // Anzeigen ausgeblendet oder ruhig: ohne Flug
-  const f = document.createElement('div'); f.className = 'clSnF'; f.innerHTML = ClArt.stern(); $('clx').append(f); const x0 = q.left + q.width / 2, y0 = q.top + q.height / 2, dx = z.left + z.width / 2 - x0, dy = z.top + z.height / 2 - y0;
-  Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px' }); const T = (x, y, k, d) => 'translate(' + x + 'px,' + y + 'px) scale(' + k + ') rotate(' + d + 'deg)';
-  f.animate([{ transform: T(0, 0, 1, 0) }, { transform: T(-dx * 0.06, -dy * 0.06 + 10, 1.45, -20), offset: 0.28, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: T(dx, dy, z.width / 44, 340) }], { duration: 620, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => { }).then(() => { f.remove(); clSternDraw(); });
+  const x0 = q.left + q.width / 2, y0 = q.top + q.height / 2, dx = z.left + z.width / 2 - x0, dy = z.top + z.height / 2 - y0, T = (x, y, k, d) => 'translate(' + x + 'px,' + y + 'px) scale(' + k + ') rotate(' + d + 'deg)';
+  const teil = (cls, h) => { const f = document.createElement('div'); f.className = cls; f.innerHTML = h; Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px' }); $('clx').append(f); return f; };
+  const p = teil('clSnP', '<i></i>'); p.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).finished.catch(() => { }).then(() => p.remove());
+  for (let i = 0; i < 6; i++) { // vorn das Licht, dahinter sein Schweif
+    const k = 1 - i * 0.14, f = teil('clSnF', i ? '<i class="snH"></i>' : SN_LICHT);
+    f.animate([{ transform: T(0, 0, k, 0), opacity: k }, { transform: T(-dx * 0.08, -dy * 0.08 + 12, k * 1.25, -30), opacity: k, offset: 0.25, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: T(dx, dy, 0.16 * k, 200), opacity: k }], { duration: 640, delay: i * 26, easing: 'ease-out', fill: 'both' }).finished.catch(() => { }).then(() => { f.remove(); if (!i) clSternDraw(); });
+  }
 }
 $('clStern').addEventListener('pointerdown', e => { e.stopPropagation(); clSternFang(); });
 $('clStern').addEventListener('click', e => { e.stopPropagation(); clSternFang(); }); // Tastatur
