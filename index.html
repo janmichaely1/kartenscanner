@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 763</p>
+    <p class="ver">Version 764</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -913,7 +913,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .evBeer button::before{content:"";position:absolute;top:0;left:50%;width:3px;height:42px;margin-left:-1.5px;background:linear-gradient(#5a3a1e,#6fae3c)}
 #clx .evBeer svg{position:relative;width:min(21cqw,26cqh,96px);height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 8px #0009);transition:transform .2s}#clx .evBeer b{max-width:100%;padding:4px 9px;border-radius:99px;font:700 13px/1.15 Archivo,system-ui,sans-serif;background:rgba(6,18,8,.72);color:#eaf5d8;overflow-wrap:break-word}
 @media (max-width:359px){#clx .evBeer b{padding:4px 5px;font-size:11.5px}#clx .evWays b{font-size:14px!important}}
-#clx .evBeer.viel{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}#clx .evBeer.viel svg{width:min(15cqw,24cqh,84px)}#clx .evBeer.viel b{padding:3px 6px;overflow-wrap:normal;hyphens:manual;font-size:clamp(9.5px,2.75cqw,13px);letter-spacing:-.01em}#clx .evBeer .on svg{transform:scale(1.22);filter:drop-shadow(0 0 14px #e8ffa0) drop-shadow(0 8px 8px #0009)}#clx .evBeer .on b{background:#e6f7a8;color:#14240c}#clx #clPop .evBeer button:disabled{opacity:1;filter:none}#clx .evBeer button:disabled svg,#clx .evBeer button:disabled b{visibility:hidden}
+#clx .evBeer.eine{grid-template-columns:minmax(0,1fr)}#clx .evBeer.viel{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}#clx .evBeer.viel svg{width:min(15cqw,24cqh,84px)}#clx .evBeer.viel b{padding:3px 6px;overflow-wrap:normal;hyphens:manual;font-size:clamp(9.5px,2.75cqw,13px);letter-spacing:-.01em}#clx .evBeer .on svg{transform:scale(1.22);filter:drop-shadow(0 0 14px #e8ffa0) drop-shadow(0 8px 8px #0009)}#clx .evBeer .on b{background:#e6f7a8;color:#14240c}#clx #clPop .evBeer button:disabled{opacity:1;filter:none}#clx .evBeer button:disabled svg,#clx .evBeer button:disabled b{visibility:hidden}
 #clx .evObj{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#4b4470,#15111f 80%)}#clx .evObj>svg{width:74%;height:auto;margin:0}#clx .evObj>.whMini{width:88%}#clx .evObj .evPack{height:82%;animation:none}#clx .evObj .pkBk{inset:14% 22%}
 /* Fenster hinter dem Team-Knopf: Umschalter und Karten des Gegners */
 #clx .duSeg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px;break-inside:avoid}#clx #clSheet .duSeg button{width:auto;min-width:0;min-height:42px;height:auto;margin:0;padding:4px 6px;font:700 14px/1.15 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto;color:#c9bfa8;background:#17120e;border:1px solid #4b463f;border-image:none;box-shadow:none}#clx #clSheet .duSeg button.on{color:#fff3cf;background:linear-gradient(#4a3c1c,#241c10);border-color:var(--gold)}
@@ -1595,7 +1595,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="fit.js?v=19"></script>
 <script src="typen.js?v=1"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=758"></script>
+<script src="arenas.js?v=760"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=716"></script>
@@ -1612,7 +1612,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-biome.js?v=711"></script>
 <script src="arena-kanto.js?v=2"></script>
 <script src="arena-wald.js?v=758"></script>
-<script src="arena-hain.js?v=758"></script>
+<script src="arena-hain.js?v=764"></script>
 <script src="arena-insel.js?v=664"></script>
 <script src="arena-strand.js?v=664"></script>
 <script src="arena-schlucht.js?v=662"></script>
@@ -1635,7 +1635,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=747"></script>
-<script src="battle.js?v=759"></script>
+<script src="battle.js?v=760"></script>
 <script src="effekte.js?v=732"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
@@ -1649,17 +1649,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
 <script src="auftrag.js?v=753"></script>
-<script src="cardlocke.js?v=761"></script>
+<script src="cardlocke.js?v=764"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=758"></script>
+<script src="ki.js?v=764"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=762"></script>
+<script src="app.js?v=764"></script>
 </body>
 </html>

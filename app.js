@@ -3472,8 +3472,8 @@ function clEventHtml(s, r, P) {
     if (!e.berries) { e.berries = CL.berryTree(Math.random, CL.berryN(r)); e.given = []; save(); }
     const g = e.given || [], i = !g[e.sel] && e.berries[e.sel] ? e.sel : e.berries.findIndex((k, q) => !g[q]), k = e.berries[i];
     e.sel = i; const sw = e.swap != null && CL.berryFree(r, e.swap) && CL.heldFor(r, e.swap, k);
-    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', e.hain ? 'Deine Beeren' : 'Beerenbaum',
-      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItKurz(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(e.hain ? g.some(Boolean) ? 'Rest liegen lassen' : 'Liegen lassen' : g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
+    return clEvScene('berries', '#6fd05a', '<div class="evTree"><svg class="evBranch" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 18C70 4 120 30 190 20S310 8 372 26" fill="none" stroke="#3a2413" stroke-width="13" stroke-linecap="round"/><path d="M-10 15C70 1 120 27 190 17S310 5 372 23" fill="none" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/></svg><div class="evBeer' + (e.berries.length > 3 ? ' viel' : e.berries.length < 2 ? ' eine' : '') + '">' + e.berries.map((b, q) => '<button data-bsel="' + q + '" style="--i:' + q + '" class="' + (q === i ? 'on' : '') + '" aria-pressed="' + (q === i) + '"' + (g[q] ? ' disabled' : '') + '>' + ClArt.itemIcon(b) + '<b>' + esc(CL.ITEMS[b].n).replace(/beere$/, '\u00adbeere') + '</b></button>').join('') + '</div></div>', e.hain ? 'Eine Beere fällt herunter!' : 'Beerenbaum',
+      '<b>' + esc(CL.ITEMS[k].n) + ':</b> ' + clItKurz(k).replace(/ <em>.*/, ''), sw ? '' : 'Wer bekommt sie?', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, k) : clEvTeam(s, 'data-beer', (m, j) => CL.berryFree(r, j)) + no(e.hain ? 'Liegen lassen' : g.some(Boolean) ? 'Rest hängen lassen' : 'Hängen lassen'));
   }
   if (e.type === 'rocket') {
     if (!e.team) { Object.assign(e, CL.rocketEvent(r, clRanked, Math.random)); save(); }
@@ -3490,11 +3490,11 @@ function clEventHtml(s, r, P) {
 }
 // Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): kleines Fenster unten, damit der Baum frei bleibt. Erst rütteln, dann fallen Raffel und Schlaraffel aus den hinteren Bäumen
 let clHainBis = 0, clHainTo = 0;
-function clHainPop(r) {
-  const b = r.beg, voll = b.z >= CL.HAIN_N;
-  if (voll) { clearTimeout(clHainTo); clHainTo = setTimeout(() => { const q = cur?.cardlocke; if (q === r && r.event?.type === 'hain' && !clFightOn && clOn()) clHainGo(r); }, 1300); }
-  clPopSet('<div class="hainP"><p>' + (voll ? 'Jetzt kommen sie alle runter!' : b.z ? '<b>' + b.z + '\u00a0Pokémon</b> ' + (b.z === 1 ? 'raschelt' : 'rascheln') + ' oben' + (b.gef.length ? ', <b>' + b.gef.length + (b.gef.length === 1 ? '\u00a0Beere</b>' : '\u00a0Beeren</b>') + ' unten' : '') : '50\u00a0% Chance je Rütteln, dass eine Beere fällt') + '</p>' +
-    '<div class="clBtns"><button id="clHainWeg"' + (voll ? ' disabled' : '') + '>Weggehen</button><button class="pri" id="clHainR"' + (voll ? ' disabled' : '') + '>Am Baum rütteln</button></div></div>');
+function clHainPop(r) { // Der Text verrät weder Chance noch Gegner (Jan)
+  const b = r.beg, beere = b.offen != null, zu = beere || b.z >= CL.HAIN_N;
+  clearTimeout(clHainTo);
+  if (zu) clHainTo = setTimeout(() => { if (cur?.cardlocke !== r || r.event?.type !== 'hain' || clFightOn || !clOn()) return; if (!beere) return clHainGo(r); CL.hainBeere(r); save(); clRender(); }, beere ? 1150 : 900);
+  clPopSet('<div class="hainP"><p>Dort ist ein Beerenbaum. Möchtest du rütteln?</p><div class="clBtns"><button id="clHainWeg"' + (zu ? ' disabled' : '') + '>Weggehen</button><button class="pri" id="clHainR"' + (zu ? ' disabled' : '') + '>' + (b.z ? 'Weiter rütteln' : 'Am Baum rütteln') + '</button></div></div>');
 }
 function clHainR(r) {
   if (Date.now() < clHainBis) return; const q = CL.hainRuettel(r, Math.random); if (!q) return;
@@ -3604,9 +3604,9 @@ function clFightEnd(s, sm) {
     const won = sm.winTeam === 'p', PM = clPoolMap(s), kills = {}, xp = {}; for (const f of mine) { kills[f.cid] = (kills[f.cid] || 0) + (f.kills || 0); xp[f.cid] = (xp[f.cid] || 0) + (f.xpPlus || 0); }
     const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid), names = lost.map(id => PM[id]?.name).filter(Boolean), B0 = CL.begVon(r);
     halleTot(s, lost, stage, geg);
-    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
+    const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM);
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
