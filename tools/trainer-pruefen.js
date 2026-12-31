@@ -1,4 +1,4 @@
-// Prüft Achromas, Lola, Pepper, Heiko und die Arenaleiter Ben & Svenja: node tools/trainer-pruefen.js · mit Zahl dahinter: misst auch die Stärke (Kämpfe je Vergleich)
+// Prüft Achromas, Lola, Pepper, Heiko, Fabi und die Arenaleiter Ben & Svenja: node tools/trainer-pruefen.js · mit Zahl dahinter: misst auch die Stärke (Kämpfe je Vergleich)
 const assert = require('assert'), CL = require('../cardlocke.js'), B = require('../battle.js'), ST = require('../skilltree.js');
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless'], NAM = { Fire: 'Vulpix', Water: 'Squirtle', Grass: 'Oddish', Lightning: 'Voltorb', Psychic: 'Abra', Fighting: 'Machop', Darkness: 'Murkrow', Metal: 'Aron', Colorless: 'Rattata' };
 const k = (id, type, o = {}) => ({ id, name: NAM[type], en: NAM[type], type, hp: 70, dmg: 30, retreat: 1, weak: [], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, ...o });
@@ -88,6 +88,24 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const M = c => CL.trainerMods({ trainer: 'christoph' }, c, 0), f = CL.TRAINERS.christoph.fixed.card;
   for (const c of [f, k('x1', 'Fire', { name: 'Jungglut', en: 'Combusken' }), k('x2', 'Fire', { name: 'Lohgock-ex', en: 'Blaziken ex' })]) assert.deepEqual(M(c), { hpMul: 1.5, dmgMul: 1.5 });
   assert.deepEqual(M(k('x3', 'Fire')), {}); assert(CL.TRAINERS.christoph.d.includes('50 % mehr KP')); assert.equal(CL.trainerNote({ trainer: 'christoph' }, f, 0), 'Christoph: 50 % mehr KP und Schaden');
+}
+{ // Fabi: immer ein Starter der Generationen 1 bis 4, nur er bekommt doppelte Erfahrung, Level zählen einfach
+  const pool0 = (...m) => { const P = pool(...m); for (const c of Object.values(P)) if (c.en === 'Squirtle') c.name = c.en = 'Psyduck'; return P; }; // ohne Starter
+  const F = CL.TRAINERS.fabi, start = (P, rnd) => { const r = CL.newRun('normal', 'fabi'), o = CL.makeOffer(r, CL.rank(P), rnd); assert.equal(o.length, 1); assert.equal(CL.applyPick(r, o[0]), 'add'); return r; }, ids = {};
+  assert.equal(F.extra.length, 12); assert(F.extra.every(CL.isStarter)); assert(F.s.includes('Generation 1 bis 4'));
+  assert(!CL.isStarter({ en: 'Ivysaur' }) && CL.isStarterLine({ en: 'Ivysaur' }) && !CL.isStarterLine({ en: 'Pikachu' }) && CL.isStarter({ en: "Ethan's Cyndaquil" }));
+  wdh(1200, rnd => { const r = start(pool0(), rnd), m = r.team[0]; ids[m.id] = (ids[m.id] || 0) + 1; assert.equal(m.level, 3); assert(m.ep2); assert.equal(r.phase, 'fight'); }); assert.equal(Object.keys(ids).length, 12); assert(Math.min(...Object.values(ids)) > 60, JSON.stringify(ids));
+  const eig = k('e1', 'Fire', { name: 'Glumanda', en: 'Charmander', hp: 60, dmg: 20 }), PE = pool0(eig, k('e2', 'Fire', { name: 'Glutexo', en: 'Charmeleon', stage: 'Stage1', evolveFrom: 'Charmander', hp: 90 }));
+  wdh(40, rnd => { const r = start(PE, rnd); assert.equal(r.team[0].id, 'e1', 'Karte aus den Sets zuerst'); });
+  const neu = tr => { const r = CL.newRun('normal', tr); r.start = null; r.phase = 'fight'; r.team = [{ id: 'e1', level: 3, moves: [null], ...(tr === 'fabi' ? { ep2: true } : {}) }, { id: 'k1', level: 3, moves: [null] }]; return r; }, ep = m => { let n = m.kp || 0; for (let l = 3; l < m.level; l++) n += CL.kosNeeded(l, m.shiny); return n; };
+  const sieg = (tr, f) => { const r = neu(tr); f(r); CL.afterWin(r, { ko: [], kills: { e1: 5, k1: 5 }, xp: { e1: 2 } }, ST.rng(1)); return r.team.map(ep); };
+  assert.deepEqual(sieg('volkner', () => {}), [7, 5]); assert.deepEqual(sieg('fabi', () => {}), [14, 5]); assert.deepEqual(sieg('fabi', r => { r.team[0].item = 'luckyegg'; }), [24, 5]); // Glücks-Ei: +1 je K.o., auch das doppelt
+  { const r = neu('fabi'); r.phase = 'pick'; CL.skipPick(r); assert.deepEqual(r.team.map(m => m.kp), [2, 1]); } // Training
+  { const r = neu('fabi'); r.boosts = [{ k: 'share' }]; const g = CL.shareXp(r, 1); assert.deepEqual([g.id, g.n, r.team[0].kp], ['e1', 2, 2]); } // EP-Teiler
+  { const r = neu('fabi'); r.phase = 'boost'; r.boost = { offer: [], candy: 1 }; assert(CL.useCandy(r, 0, PE)); assert.equal(r.team[0].level, 4); assert(!r.team[0].kp); } // Sonderbonbon: genau 1 Level
+  { const r = neu('fabi'); r.phase = 'pick'; CL.applyPick(r, { id: 'e1' }); assert.equal(r.team[0].level, 4); } // doppelte Karte: 1 Level
+  { const r = neu('fabi'); r.bag = { Fire: 1 }; assert(CL.useStone(r, 'Fire', 0, 'e2', PE)); assert(r.team[0].ep2, 'bleibt nach dem Entwickeln'); assert.equal(r.team[0].level, 3); assert(CL.trainerNote(r, PE.e2, 0).includes('doppelte Erfahrungspunkte')); assert.equal(CL.trainerNote(r, PE.k1, 1), ''); }
+  for (const o of [PE, pool0()]) wdh(60, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 2; const t = CL.rivalTeam(r, CL.rank(o), 'fabi', rnd), c = o[t[0].id] || F.extra.find(x => x.id === t[0].id); assert(t.length >= 2 && CL.isStarterLine(c)); assert(t.slice(1).every(e => e.level < t[0].level)); });
 }
 { // Freischalten: am Anfang nur Christoph, Henri und Flo, alle anderen erst nach einem Sieg gegen sie als Rivale
   const alle = Object.keys(CL.TRAINERS), zu = CL.lockedTrainers([]), frei = [], R = CL.rank(pool()), rnd = ST.rng(4); assert.deepEqual(alle.filter(x => !zu.includes(x)).sort(), ['christoph', 'flo', 'henri']);
