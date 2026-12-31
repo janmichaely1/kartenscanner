@@ -342,9 +342,9 @@
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
   const WEATHER = { // Wetter (v198): steht schon zu Beginn des Kampfes fest und bleibt bis zum Ende. Je Arena wx = { p: Chance, k: mögliches Wetter }, ohne wx nie Wetter (Steinring)
     // em Zeichen, d Wirkung (Anzeige), stärkeres / schwächeres Element, Reichweite, Tempo, Schaden pro Sekunde
-    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +20 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +20 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +20 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +20 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
-    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
-    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
+    sun: { em: '☀️', l: 'Sonne', d: 'Feuer +15 %, Wasser −15 %', n: 'SONNENSCHEIN', up: 'fire', down: 'water' }, rain: { em: '🌧️', l: 'Regen', d: 'Wasser +15 %, Feuer −15 %, löscht Brände', n: 'REGEN', up: 'water', down: 'fire' }, hail: { em: '🧊', l: 'Hagel', d: 'Eis +15 %', n: 'HAGEL', up: 'ice' }, storm: { em: '⛈️', l: 'Gewitter', d: 'Elektro +15 %, Blitze schlagen ein', n: 'GEWITTER', up: 'electric' },
+    sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +15 %, Reichweite −15 %, Tempo −10 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.9, dps: 0.01, imm: ['ice'] },
+    fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −20 %', n: 'NEBEL', rng: 0.8 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
@@ -362,7 +362,7 @@
   const DR_FIRST = [3.5, 2], DR_GAP = [8.5, 3], DR_ROAR = 0.8, DR_FLY = 1, DR_STEP = 0.28, DR_CD = 14, DR_WET = 9, DR_R = 19, PETAL_DUR = 6;
   // Herbstschlucht: Seile. KP je Stück, ab dieser Wucht (Weg des Stoßes in Pixeln) reißt es sofort, Brenndauer, so viel nehmen Treffer mit
   const SEIL_N = 4, SEIL_HP = 90, SEIL_HALT = 22, SEIL_BRAND = 2.4, SEIL_TREFFER = 8;
-  const WX_UP = 1.2, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
+  const WX_UP = 1.15, WX_DOWN = 0.85, HIGH = 1.15, LOW = 0.9;
   const EV_FIRST = [5, 4], EV_GAP = [10, 6], GUST = 10, GUST_DUR = 3.2, MACHINE_DUR = 12;
 
   // ---- reine Zeitfunktionen (Bewegung hängt nur von t ab, läuft also auch im Leerlauf) ----
