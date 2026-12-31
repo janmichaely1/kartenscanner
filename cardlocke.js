@@ -33,7 +33,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { shop: [12, 14.5, 17], stone: [15, 5, 0], attack: [5, 10, 10], fossil: [5, 5, 5], /* Fossil-Labor nur in Kanto (31.12.2026): Anteil von den Steinen, ab Stufe 100 von der Attacke */ wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7] };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   const eventPct = (k, stage) => EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
@@ -199,25 +199,30 @@
       fabiCard('sv06-031', 'sv/sv06/031', 'Panflam', 'Chimchar', 'Fire', 60, 20, 'Feuerhauch', 'Firebreathing', 1),
       fabiCard('swsh9-035', 'swsh/swsh9/035', 'Plinfa', 'Piplup', 'Water', 60, 10, 'Blubber', 'Bubble', 1)
     ] };
-  // Event Fossil-Labor (fossil.js, fossil-daten.js, Jan, 31.12.2026): eine zerbrochene Fossilkarte zusammensetzen, daraus erwacht das Urzeit-Pokémon. Wach wird es immer, je schneller, desto stärker. Nur in Kanto. Drei Karten zur Wahl aus allen Fossilkarten, jede Art einmal je Run, Geheimnis-Fossilien immer wieder. Werte von Claude
-  const FOSSIL_LV = 2, FOSSIL_EX = 0.3; // zusätzliche Level · Anteil von V und GX, sobald sie erlaubt sind
+  // Fossil-Teile und Fossil-Labor (fossil.js, fossil-daten.js, Jan, 31.12.2026): Für jedes Fossil in den Sets der Session gibt es nach jeder geschafften Stufe zu 5 % ein Teil. Sind alle Teile da, kann man die Karte im Labor zusammensetzen. Je mehr Teile sie hat (FO.TEILE), desto stärker wird das Pokémon. Nur in Kanto, jede Art einmal je Run
+  // Das Labor kommt nur, wenn mindestens ein Fossil vollständig ist, dann bei 10 % der Events. Über den ganzen Run sind das rund 3 %. Die übrigen Events behalten ihre Anteile. Zahl der Teile, 10 % und Boni von Claude
+  // run.fot = { Art: { c: Fossilkarte, s: Bruch, da: [gefundene Teile], wach: 1 } }, run.fotNeu = [[Art, Teil]] noch nicht gezeigte Funde, run.foNoch: nach dem Wecken wartet noch ein Fossil
+  const FOSSIL_TEIL = 0.05, FOSSIL_P = 0.1, FOSSIL_LV = 2, FOSSIL_EX = 0.3; // Chance je Fossil und Stufe · Anteil des Labors · zusätzliche Level · Anteil von V und GX, sobald sie erlaubt sind
   const FOSSIL_K = FD.POKEMON, FOSSIL_ARTEN = FD.ARTEN.length; // Karten springen ein, wenn die Sets der Session keins davon haben
-  const fossilVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'fossil' ? e : null; };
-  const fossilFrei = (run, k) => k === FOSSIL_ARTEN || !(run.foss || []).includes(k), fossilDa = run => (run.region || 1) === 1;
-  function fossilWahl(run, rnd) { // die drei Karten: erst die Art, dann einer ihrer Drucke
-    const e = fossilVon(run); if (!e) return []; if (!e.w) { const A = [...Array(FOSSIL_ARTEN + 1).keys()].filter(k => fossilFrei(run, k)); e.w = []; while (e.w.length < 3 && A.length) { const k = A.splice(Math.floor(rnd() * A.length), 1)[0], L = FD.KARTEN.filter(c => c.k === k); e.w.push(L[Math.floor(rnd() * L.length)].id); } } return e.w.map(id => FD.KARTEN.find(c => c.id === id)).filter(Boolean);
+  const fossilVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'fossil' ? e : null; }, fossilDa = run => (run.region || 1) === 1;
+  const fossilTeile = run => Object.entries(run && run.fot || {}).map(([k, f]) => ({ k: +k, ...f, n: FO.TEILE[k], voll: f.da.length >= FO.TEILE[k], karte: FD.KARTEN.find(c => c.id === f.c) })).filter(f => f.karte); // alles, wovon man mindestens ein Teil hat
+  const fossilVoll = run => fossilTeile(run).filter(f => f.voll && !f.wach), fossilDran = run => fossilDa(run) && fossilVoll(run).length > 0;
+  function fossilFund(run, sets, rnd) { // sets: Set-IDs der Session. Nach jeder geschafften Stufe
+    if (!fossilDa(run) || run.phase === 'over') return []; const L = [], K = {}; for (const c of FD.KARTEN) if (sets.has(c.id.slice(0, c.id.lastIndexOf('-')))) (K[c.k] = K[c.k] || []).push(c);
+    for (const k of Object.keys(K)) { const n = FO.TEILE[k], f = run.fot && run.fot[k]; if (f && f.da.length >= n || rnd() >= FOSSIL_TEIL) continue; const g = f || ((run.fot = run.fot || {})[k] = { c: pickOne(K[k], rnd).id, s: Math.floor(rnd() * 1e9), da: [] }), t = pickOne([...Array(n).keys()].filter(i => !g.da.includes(i)), rnd); g.da.push(t); L.push([+k, t]); }
+    if (L.length) run.fotNeu = [...(run.fotNeu || []), ...L]; return L;
   }
-  function fossilStart(run, i, rnd) { const e = fossilVon(run), c = e && e.k == null && fossilWahl(run, rnd)[i]; if (!c) return false; Object.assign(e, { c: c.id, k: c.k, s: Math.floor(rnd() * 1e9), da: [], t: 0 }); return true; }
+  function fossilStart(run, k, rnd) { const e = fossilVon(run), f = e && e.k == null && fossilVoll(run).find(f => f.k === k); if (!f) return false; Object.assign(e, { k, c: f.c, s: f.s, da: [], z: Math.floor(rnd() * 1e9) }); return true; }
   // Welche Karte? Aus den Sets der Session, sonst eine mitgelieferte. Es gelten die Sperrstufen der Kartenwahl, nur die unterste Form geht immer. Ist die Entwicklung erlaubt, kommt sie, und zu 30 % ein V oder GX
   function fossilKarte(run, ranked, rnd) {
-    const e = fossilVon(run), k = e.k === FOSSIL_ARTEN ? e.s % FOSSIL_ARTEN : e.k, ids = teamIds(run), [klein, gross] = FD.ARTEN[k], art = c => /&/.test(nameOf(c)) || isExV(c) && !cardOpen(c, run.stage) ? 0 : klein.test(nameOf(c)) ? isExV(c) ? 3 : 1 : gross && gross.test(nameOf(c)) && cardOpen(c, run.stage) ? isExV(c) ? 3 : 2 : 0;
+    const e = fossilVon(run), ids = teamIds(run), imSet = [...Array(FOSSIL_ARTEN).keys()].filter(k => (ranked || []).some(c => FD.ARTEN[k].some(r => r.test(nameOf(c))))), Z = imSet.length ? imSet : [...Array(FOSSIL_ARTEN).keys()], k = e.k === FOSSIL_ARTEN ? Z[e.z % Z.length] : e.k /* Geheimnis: eins aus den Sets */, [klein, gross] = FD.ARTEN[k], art = c => /&/.test(nameOf(c)) || isExV(c) && !cardOpen(c, run.stage) ? 0 : klein.test(nameOf(c)) ? isExV(c) ? 3 : 1 : gross && gross.test(nameOf(c)) && cardOpen(c, run.stage) ? isExV(c) ? 3 : 2 : 0;
     const L = (ranked || []).filter(c => !ids.has(c.id) && art(c)), X = FOSSIL_K.filter(c => c.k === k && art(c)), frei = X.filter(c => !ids.has(c.id)), T = t => { const a = L.filter(c => art(c) === t); return a.length ? a : frei.filter(c => art(c) === t); };
     const A = (rnd() < FOSSIL_EX ? [3, 2, 1] : [2, 1, 3]).map(T).find(l => l.length) || X; let x = rnd() * A.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < A.length - 1 && (x -= cardChance(A[i])) >= 0) i++; return A[i];
   }
   function fossilEnde(run, ranked, rnd) {
-    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(e.t), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run) + (n > 0 ? FOSSIL_LV : 0), shiny: n > 2 || rnd() < shinyRate(run) };
+    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(FO.TEILE[e.k]), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run) + (n > 0 ? FOSSIL_LV : 0), shiny: n > 2 || rnd() < shinyRate(run) };
     const mv = n > 1 ? animaticMove(c, rnd, run) : null; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv || animaticMove(c, rnd, run); } else if (mv) o.moves = [null, mv];
-    e.leg = o; if (e.k < FOSSIL_ARTEN) (run.foss = run.foss || []).push(e.k); delete e.seen; return true;
+    e.leg = o; run.fot[e.k].wach = 1; if (fossilVoll(run).length) run.foNoch = 1; delete e.seen; return true;
   }
   // Zugewachsener Weg (Jan, 30.12.2026): Drei Mogelbäume versperren einen engen Weg, 3 gegen 3, doppelte KP. Weitergehen kann man nur durch den Kampf.
   // Mogelbäume aus den Sets der Session gehen vor, extra springt ein, wenn es zu wenige gibt. Arena: weg (arenas.js)
@@ -668,6 +673,7 @@
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
+    if (!run.event && run.foNoch && run.team.length) { delete run.foNoch; if (fossilDran(run)) run.event = { type: 'fossil' }; } // im Labor liegt noch ein vollständiges Fossil
     return !!run.event;
   }
   // Funde aus Schätzen in der Arena (Jan, 30.12.2026): sim.funde = [{ k: 'bonbon' | 'item', von: Karten-ID }]. Nach einem gewonnenen Kampf zeigt das Spiel sie einzeln, noch vor Kartenwahl, Event und Traineritem.
@@ -998,13 +1004,13 @@
     if (e && e.type === 'shop' && e.neu && !e.found && !e.rocket && e.items.length && (e.zwei | 0) + 1 < shopN(run)) { e.zwei = (e.zwei | 0) + 1; /* so viele hat man schon, bis v640 true */ e.pick = null; delete e.swap; delete e.neu; run.phase = 'event'; return; } // neutrale Skills: noch ein Item
     run.event = e && e.nach || null; if (popFind(run) || run.event) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
   const FIND_RATE = 0.15; // Giovanni: Item nach einer gewonnenen Stufe (Jan, 29.12.2026: 15 statt 7,5 %, als Ausgleich dafür, dass bei ihm kein Team Rocket auftaucht)
-  const STONE_MUL = 1.38; // Heiko: Entwicklungssteine im Schnitt 30 % öfter (mehr als 1,3, bis zum Fossil-Labor 1,45, weil nach jedem Stein 5 Stufen Pause ist; geprüft in tools/trainer-pruefen.js). Steht absichtlich nicht im Spiel (Wunsch des Nutzers)
+  const STONE_MUL = 1.45; // Heiko: Entwicklungssteine im Schnitt 30 % öfter (mehr als 1,3, weil nach jedem Stein 5 Stufen Pause ist; geprüft in tools/trainer-pruefen.js). Steht absichtlich nicht im Spiel (Wunsch des Nutzers)
   // Neues Event. Giovanni: kein Team-Rocket-Überfall. Urlauberin: 2 verschiedene zur Wahl
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'fossil' && !fossilDa(run)) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 });
-    const a = roll() || 'shop', b = run.trainer === 'tourist' ? roll(a) : null;
+    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 });
+    const a = fossilDran(run) && rnd() < FOSSIL_P ? 'fossil' : roll() || 'shop', b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
   }
@@ -1983,7 +1989,7 @@
   }
 
   const api = {
-    FOSSIL_K, FOSSIL_LV, FOSSIL_EX, fossilDa, fossilFrei, fossilWahl, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, FOSSIL_LV, FOSSIL_EX, FOSSIL_P, FOSSIL_TEIL, fossilDa, fossilTeile, fossilVoll, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

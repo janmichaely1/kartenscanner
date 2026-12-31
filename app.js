@@ -2217,8 +2217,8 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag' }[clSheet.k] || '');
-  clSheetPlace(); clSheetFit(); clPgMal(el); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag', fot: 'Fossilien' }[clSheet.k] || '');
+  clSheetPlace(); clSheetFit(); clPgMal(el); clFoMal(el); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
   const el = $('clSheet'), G = clGeo; el.style.left = el.style.right = el.style.top = el.style.width = el.style.bottom = el.style.maxHeight = '';
@@ -2239,6 +2239,7 @@ function clSheetBody() {
   if (k === 'menu') return clShMenu(s, r);
   if (k === 'log') { const a = clLogArr(); return '<h3>Kampflog</h3><div class="logAll">' + (a.length ? a.map(x => '<p class="' + esc(x.c) + '">' + esc(x.t) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</p>').join('') : '<p>Noch nichts passiert.</p>') + '</div>'; }
   if (k === 'auf') return clShAuf(r);
+  if (k === 'fot') return clShFot(r);
   if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow">' + clTrImg(r.trainer, t.img) + '<div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t, r.trainer) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
@@ -2472,7 +2473,7 @@ function clLayout() {
     const low = H < 560; // wenig Höhe (Handy quer): Info-Fenster über Schaden bzw. Trainerkarte legen
     clGeo = { wide: true, L: { x: eye.left, w: side, t: low ? dmg.top : (clTopAus ? eye : dmg).bottom + 18, b: H - party.top + 22 }, R: { x: W - map.right, w: side, t: low ? map.top : clTopAus ? eye.bottom + 18 : map.bottom + 24, b: H - bar.top + 22 } };
   }
-  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
+  { const L = st.l, R = st.l + st.w, u = clTopAus ? [] : ['clCompass', 'clDmgP', 'clDmgE', 'clTrainer', 'clAuf', 'clAuf2', 'clFot'].map(i => $(i).getBoundingClientRect()).filter(q => q.height && q.right > L + 2 && q.left < R - 2).map(q => q.bottom).concat($('clCompass').getBoundingClientRect().bottom + (champ && wide ? 0 : 23)); /* 23: Platz für die Kampfzeit unter dem Lineal. Im Champion-Stadion steht sie quer links neben der Anzeigetafel */ clAnsY = Math.max(0, (Math.max(st.t, ...u) + 3 - st.t) / st.w); }
   $('clStage').classList.toggle('inset', st.w < W - 4);
   Object.assign($('clStage').style, { left: st.l + 'px', top: st.t + 'px', width: st.w + 'px', height: st.h + 'px' });
   if (arena?.sim.arenaId === clArenaId()) clBackdrop();
@@ -2582,10 +2583,10 @@ function clTimeDraw(sm) {
   const el = $('clTime'), on = clFightOn && sm?.limit && !arena?.opts.idle; el.hidden = !on; if (!on) return;
   const s = Math.max(0, Math.ceil(sm.limit - Math.max(0, sm.t))), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
 }
-function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clSheetDraw(); clIdle(); }
+function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clFoDraw(); clSheetDraw(); clIdle(); }
 function clBanner(text, sub, cls) {
   const b = $('clBanner'); b.innerHTML = '<div class="' + (cls || '') + '"><b>' + esc(text) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'; clPopHold = Date.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
-  clearTimeout(clBanner.to); clBanner.to = setTimeout(() => { b.innerHTML = ''; }, 2500);
+  clearTimeout(clBanner.to); clBanner.to = setTimeout(() => { b.innerHTML = ''; if (clOn()) clFoDraw(); }, 2500);
 }
 let clHeim = false; // Cardlocke über das Tor auf der Startseite geöffnet
 function clExit() {
@@ -3393,28 +3394,44 @@ function clFoInsel(an) { // Hintergrund: gemalte Insel
   const bg = $('evBg'); let c = bg.querySelector('.foIn'); if (!an) { c?.remove(); return; }
   const g = bg.offsetWidth + 'x' + bg.offsetHeight; if (c?.dataset.g === g) return; c?.remove(); c = document.createElement('canvas'); c.className = 'foIn'; c.dataset.g = g; bg.append(c); Fossil.insel(c);
 }
-const FO_LOHN = ['Schillernd', 'Zweite Attacke', '+' + CL.FOSSIL_LV + ' Level'], FO_WER = ['Amonitas', 'Kabuto', 'Aerodactyl', 'Liliep', 'Anorith', 'Koknodon', 'Schilterus', 'Galapaflos', 'Flapteryx', 'Balgoras', 'Amarino', 'aus Galar', 'Zufall']; // Lohn in der Reihenfolge von Fossil.FRIST
-const foKarte = e => FossilDaten.KARTEN.find(c => c.id === e.c), foBild = c => [...(cur?.lang === 'en' ? [] : [c.pfad]), c.pfad.replace(/^de/, 'en')].filter((p, i, L) => L.indexOf(p) === i).map(p => 'https://assets.tcgdex.net/' + p + '/high.webp');
+const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd']; // 3, 5 und 7 Teile (Fossil.stufe), jeder Bonus kommt dazu
+const foBild = c => [...(cur?.lang === 'en' ? [] : [c.pfad]), c.pfad.replace(/^de/, 'en')].filter((p, i, L) => L.indexOf(p) === i).map(p => 'https://assets.tcgdex.net/' + p + '/high.webp'), foName = c => c.n.replace('Alt', 'Alt\u00ad').replace('Unbekann', 'Unbekann\u00ad').replace(/(.)fossil/, '$1\u00adfossil');
 const foImg = c => { const [a, b] = foBild(c); return '<img alt="" data-evart="fossil"' + (b ? ' data-en="' + b + '"' : '') + ' src="' + a + '">'; };
 function clFoScene(s, r, P, e, next, no) {
   if (!e.leg) {
     if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Die Fossilkarte liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
-    const neu = !e.w, W = CL.fossilWahl(r, Math.random); if (neu) save();
-    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Welches Fossil soll wieder leben?', 'Setz die zerbrochene Karte zusammen. Je schneller, desto stärker wird das Pokémon.', '<div class="foWahl">' + W.map((c, i) => '<button data-fo="' + i + '"><span class="evT">' + foImg(c) + '</span><b>' + c.n.replace('Alt', 'Alt\u00ad').replace('Unbekann', 'Unbekann\u00ad').replace(/(.)fossil/, '$1\u00adfossil') + '</b><span class="foG">' + FO_WER[c.k] + '</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
+    const W = CL.fossilVoll(r).slice(0, 3);
+    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', W.length > 1 ? 'Welches Fossil willst du wecken?' : 'Dein Fossil ist vollständig!', 'Setz die Karte zusammen, dann erwacht das Pokémon.', '<div class="foWahl">' + W.map(f => '<button data-fo="' + f.k + '"><span class="evT">' + foImg(f.karte) + '</span><b>' + foName(f.karte) + '</b><span class="foG">' + f.n + ' Teile</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
   }
   const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
-  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Nach ' + Math.ceil(e.t) + ' Sekunden fertig',
-    '<div class="foLohn">' + FO_LOHN.map((t, i) => '<span class="' + (i >= 3 - e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
+  return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Erweckt aus ' + Fossil.TEILE[e.k] + ' Teilen',
+    '<div class="foLohn">' + FO_LOHN.map((t, i) => '<span class="' + (i < e.n ? 'da' : '') + '">' + t + '</span>').join('') + '</div><button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')), 'fossilDa');
 }
 function clFoStart(s, r) {
   const e = r.event, el = $('clFo'); if (e?.type !== 'fossil' || e.k == null || e.leg || clFoAb) return;
-  const raus = () => { clFoAb = null; el.hidden = true; el.innerHTML = ''; $('clx').classList.remove('foOn'); };
+  const raus = () => { clFoAb = null; el.hidden = true; el.innerHTML = ''; $('clx').classList.remove('foOn'); }, c = FossilDaten.KARTEN.find(c => c.id === e.c);
   const fertig = () => { raus(); if (cur?.cardlocke !== r || r.event !== e || !CL.fossilEnde(r, clRanked, Math.random)) return; clPoolC = null; clLog('🦴 ' + (clPoolMap(s)[e.leg.id]?.name || 'Ein Pokémon') + ' im Fossil-Labor erweckt.', 'gain'); save(); if (clOn()) clRender(); };
-  if (KI.an && btSpeed === 2) { e.t = 20 + Math.random() * 30; return fertig(); }
-  el.innerHTML = '<canvas></canvas><canvas></canvas><div class="foH"><div class="foZ"><span>Je schneller, desto stärker</span><b class="foS"></b></div><div class="foM">' + FO_LOHN.map((t, i) => '<b><i></i><span>' + t + '</span><em>bis ' + Fossil.FRIST[i] + ' s</em></b>').join('') + '</div><p class="foT" role="status"></p><p class="foI"></p></div>';
+  if (KI.an && btSpeed === 2) return fertig();
+  el.innerHTML = '<canvas></canvas><canvas></canvas><div class="foH"><p class="foT" role="status"></p><p class="foI"></p></div>';
   el.hidden = false; $('clx').classList.add('foOn'); EvFx.hide();
-  clFoAb = Fossil.spiel(el, { z: e, bild: foBild(foKarte(e)), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
+  clFoAb = Fossil.spiel(el, { n: Fossil.TEILE[e.k], z: e, bild: foBild(c), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
 }
+// Gefundene Fossil-Teile: Anzeige unter dem Schaden des Teams, sobald man eins hat. Ein neuer Fund erscheint kurz darüber, Tippen zeigt die Übersicht
+const FO_ICO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500 33 7l5 12-5 14-13 4.500L7 34 2 21 6 8z" fill="#8a7763" stroke="#1d130d" stroke-width="2.200" stroke-linejoin="round"/><path d="M20 5 32 9l4 10-4 11" fill="none" stroke="#c9b596" stroke-width="2" stroke-linejoin="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#2c1d13" stroke-width="5.500" stroke-linecap="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#f0d9a8" stroke-width="2.600" stroke-linecap="round"/></svg>';
+let clFoZeigt = 0;
+function clFoDraw() {
+  const r = cur?.cardlocke, L = r && r.phase !== 'over' && CL.fossilDa(r) ? CL.fossilTeile(r).filter(f => !f.wach) : [], el = $('clFot'), voll = L.some(f => f.voll); if (el.hidden === !!L.length) { el.hidden = !L.length; clLayoutSoon(); }
+  if (!L.length) { if (r?.fotNeu) delete r.fotNeu; $('clFotN').hidden = true; return; } if (!el.firstChild) el.innerHTML = FO_ICO; el.classList.toggle('voll', voll); el.setAttribute('aria-label', 'Fossilien' + (voll ? ', eins ist vollständig' : '') + '. Anzeigen');
+  if (!r.fotNeu?.length || clFightOn || clFoZeigt || Date.now() < clPopHold || $('clBanner').firstChild || getComputedStyle(el).visibility === 'hidden') return; // zu sehen sein muss es: Ein hohes Fenster verdeckt die Leiste, dann kommt es danach
+  const [k, t] = r.fotNeu.shift(), f = CL.fossilTeile(r).find(f => f.k === k), N = $('clFotN'); if (!r.fotNeu.length) delete r.fotNeu; save(); if (!f) return;
+  N.innerHTML = '<canvas></canvas><b>' + (f.voll && t === f.da[f.da.length - 1] ? 'Fossil vollständig!' : 'Fossil-Teil gefunden!') + '</b>'; N.hidden = false; Fossil.teileBild(N.firstChild, { ...f, bild: foBild(f.karte), nur: t }); el.classList.remove('plus'); void el.offsetWidth; el.classList.add('plus');
+  clFoZeigt = setTimeout(() => { N.hidden = true; clFoZeigt = 0; if (clOn()) clFoDraw(); }, 3200);
+}
+function clShFot(r) { // nur Fossilien, von denen man mindestens ein Teil hat
+  const L = CL.fossilTeile(r).filter(f => !f.wach); if (!L.length) return '<h3>Keine Fossilien</h3>';
+  return '<h3>Fossilien</h3><div class="foL">' + L.map(f => '<div class="' + (f.voll ? 'voll' : '') + '"><canvas data-fok="' + f.k + '"></canvas><b>' + foName(f.karte) + '</b><span>' + (f.voll ? 'Vollständig' : f.da.length + ' von ' + f.n + ' Teilen') + '</span></div>').join('') + '</div><p class="muted" style="text-align:center">' + (L.some(f => f.voll) ? 'Vollständige Fossilien weckst du im Fossil-Labor.' : 'Teile findest du nach gewonnenen Stufen.') + '</p>';
+}
+function clFoMal(el) { const r = cur?.cardlocke; for (const c of el.querySelectorAll('[data-fok]')) { const f = CL.fossilTeile(r).find(f => f.k === +c.dataset.fok); if (f) Fossil.teileBild(c, { ...f, bild: foBild(f.karte) }); } }
 function clEventHtml(s, r, P) {
   const e = r.event, next = '<button class="pri" id="clNext">Weiter</button>', no = (x, id = 'clNo') => '<button id="' + id + '">' + x + '</button>';
   const art = () => clEvFig(clEvArt(e), '', '', 'foil'), nm = id => esc(P[id]?.name || '');
@@ -3686,7 +3703,7 @@ function clFightEnd(s, sm) {
     const lost = mine.filter(f => !f.alive && !f.carried).map(f => f.cid);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     halleTot(s, lost, stage, geg);
-    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), fot = CL.fossilFund(r, new Set([...(clPoolIdCache.get(s) || [])].map(setIdOf)), Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     if (wr.liga?.k === 'champ' && CL.trainerOf(r)) (db.expert = db.expert || {})[r.trainer] = clExpert(r.trainer) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = r.sieg ? 0 : CL.grantRerolls(r, CL.rerollSets(setsOf(s).map(x => x.id), setsCache[s.lang])); // je Zehnerstufe 1 pro Set der Session ab 50 Karten
@@ -3699,6 +3716,7 @@ function clFightEnd(s, sm) {
       (arNew ? '<br>' + arNew.em + ' Arenawechsel! Ab jetzt kämpfst du in: ' + esc(arNew.n) + '.' + (r.dig ? ' Der Weg führt durch den Untergrund.' : '') : '') + (r.arenaChoice && !r.sieg ? '<br>Arenawechsel! Am Wegekreuz wählst du gleich, wohin es geht.' : '') +
       (wr.careBack || []).map(b => '<br>🏡 ' + esc(PM[b.id]?.name || '') + ' ist aus der Pension zurück: +' + b.n + ' Level (jetzt Lv ' + b.level + ')' + (b.bank ? ', wartet im Pokéball.' : '.')).join('') +
       clZerrTxt(wr.zerr, PM) + (wr.boost ? '<br>🏆 Du bekommst ein Traineritem!' : '') };
+    clMsg.html += fot.map(([k]) => '<br>🦴 Teil gefunden: ' + esc(CL.fossilTeile(r).find(f => f.k === k)?.karte.n || 'Fossil') + '.').join('');
     clMsg.html += clFunde(r, sm, PM);
     clBanner(r.sieg ? 'Geschafft!' : 'Sieg', gym ? { gym: gym.badge, top: 'Top 4: ' + wr.liga.n + ' von 4 besiegt', champ: 'Champion ' + gym.name + ' besiegt' }[wr.liga.k] : ge ? ge.name + ' besiegt' : 'Stufe ' + stage + ' geschafft', 'win');
   } else {
@@ -3954,6 +3972,7 @@ $('clx').addEventListener('click', e => {
   if (e.target.closest('#clCompass')) return clSheetToggle('menu');
   const dm = e.target.closest('[data-dm]'); if (dm) return clSheetToggle('dmg', dm.dataset.dm);
   if (e.target.closest('#clAuf,#clAuf2')) return clSheetToggle('auf');
+  if (e.target.closest('#clFot,#clFotN')) return clSheetToggle('fot');
   if (e.target.closest('#clTrainer')) return clSheetToggle('trainer');
   const f = clFightOn && e.target.closest('#clStage') && arena?.pick(e.clientX, e.clientY); // Pokémon im Ring: Werte, Schwäche und Attacken
   if (f) {

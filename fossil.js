@@ -1,24 +1,24 @@
 // Event „Fossil-Labor“ auf der Zinnoberinsel (Kanto): Eine Fossilkarte ist zerbrochen. Auf dem Leuchttisch zusammensetzen, dann erwacht im Tank das Urzeit-Pokémon.
 // Oben die Regeln (ohne DOM, in Node testbar), darunter gemalte Insel, Werkbank und Labor und das Spiel. Karten und Pokémon: fossil-daten.js. Prüfen: node tools/fossil-pruefen.js
-// Es erwacht immer. Je schneller die Karte fertig ist, desto stärker wird es (FRIST)
+// Die Teile findet man vorher in den Kämpfen (fossilFund in cardlocke.js). Je mehr Teile eine Karte hat, desto stärker wird das Pokémon
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2, kl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), weich = (a, b, x) => { const t = kl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const zufall = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const TEILE = 9, DREH = 6, FRIST = [25, 40, 60], BREIT = 63 / 88; // Bruchstücke, davon verdreht · Sekunden für: schillernd, zweite Attacke, mehr Level · Seitenverhältnis der Karte
-  const stufe = t => FRIST.filter(f => t <= f).length;
+  const TEILE = [3, 5, 7, 3, 5, 3, 5, 3, 5, 7, 3, 7, 5], DREH = 0.7, BREIT = 63 / 88; // Teile je Art (Reihenfolge wie in fossil-daten.js) · Anteil verdrehter Teile · Seitenverhältnis der Karte
+  const stufe = n => n >= 7 ? 3 : n >= 5 ? 2 : 1; // Boni: 1 mehr Level, 2 dazu eine zweite Attacke, 3 dazu schillernd
   const hz = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   const korn = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b); return (hz(i, j, s) * (1 - f) + hz(i + 1, j, s) * f) * (1 - g) + (hz(i, j + 1, s) * (1 - f) + hz(i + 1, j + 1, s) * f) * g; }, wolke = (x, y, s) => korn(x, y, s) * 0.55 + korn(x * 2.1, y * 2.1, s + 1) * 0.3 + korn(x * 4.3, y * 4.3, s + 2) * 0.15;
   function platte(S) { const drin = new Uint8Array(S * S), b = S * BREIT / 2, r = S * 0.036; for (let i = 0, y = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const dx = Math.max(0, Math.abs(x + 0.5 - S / 2) - b + r), dy = Math.max(0, Math.abs(y + 0.5 - S / 2) - S / 2 + r); if (Math.abs(x + 0.5 - S / 2) < b && dx * dx + dy * dy <= r * r) drin[i] = 1; } return drin; } // Umriss der Karte in einem S × S großen Feld
-  function bruch(seed, drin, S) { // teilt die Karte in Stücke: id je Pixel (255 = außen), Mitten in Pixeln
-    const n = TEILE, z = zufall(seed), G = []; for (let y = 0; y < 44; y++) for (let x = 0; x < 44; x++) { const X = (x + 0.5) / 44, Y = (y + 0.5) / 44; if (drin[Math.floor(Y * S) * S + Math.floor(X * S)]) G.push([X, Y]); }
+  function bruch(n, seed, drin, S) { // teilt die Karte in Stücke: id je Pixel (255 = außen), Mitten in Pixeln
+    const z = zufall(seed), G = []; for (let y = 0; y < 44; y++) for (let x = 0; x < 44; x++) { const X = (x + 0.5) / 44, Y = (y + 0.5) / 44; if (drin[Math.floor(Y * S) * S + Math.floor(X * S)]) G.push([X, Y]); }
     let M = []; for (let v = 0; M.length < n && v < 500; v++) { const p = G[Math.floor(z() * G.length)]; if (M.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.62 / Math.sqrt(n) * (1 - v / 600))) M.push(p); } while (M.length < n) M.push(G[Math.floor(z() * G.length)]);
     for (let r = 0; r < 4; r++) { const s = M.map(() => [0, 0, 0]); for (const p of G) { let b = 0, d = 9; M.forEach((m, i) => { const e = Math.hypot(m[0] - p[0], m[1] - p[1]); if (e < d) { d = e; b = i; } }); s[b][0] += p[0]; s[b][1] += p[1]; s[b][2]++; } M = s.map((q, i) => q[2] ? [q[0] / q[2] * 0.75 + M[i][0] * 0.25, q[1] / q[2] * 0.75 + M[i][1] * 0.25] : M[i]); }
     const id = new Uint8Array(S * S).fill(255), sum = M.map(() => [0, 0, 0]), w = seed % 997; for (let i = 0, y = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { if (!drin[i]) continue; const X = x / S, Y = y / S, a = X + (wolke(X * 7 + 3, Y * 7 + 3, w) - 0.5) * 0.1 + (korn(X * 34, Y * 34, w + 5) - 0.5) * 0.012, b = Y + (wolke(X * 7 + 30, Y * 7 + 30, w + 9) - 0.5) * 0.1 + (korn(X * 34 + 50, Y * 34, w + 6) - 0.5) * 0.012; let q = 0, d = 9; for (let j = 0; j < n; j++) { const e = (M[j][0] - a) ** 2 + (M[j][1] - b) ** 2; if (e < d) { d = e; q = j; } } id[i] = q; sum[q][0] += x; sum[q][1] += y; sum[q][2]++; }
     return { id, M: sum.map(s => [s[0] / s[2], s[1] / s[2], s[2]]) };
   }
-  const drehung = seed => { const z = zufall(seed + 71), L = Array.from({ length: TEILE }, (_, i) => i < DREH ? 1 + Math.floor(z() * 3) : 0); for (let i = TEILE - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }; // Vierteldrehungen je Teil
-  const api = { TEILE, DREH, FRIST, BREIT, stufe, platte, bruch, drehung, zufall };
+  const drehung = (n, seed) => { const z = zufall(seed + 71), v = Math.ceil(n * DREH), L = Array.from({ length: n }, (_, i) => i < v ? 1 + Math.floor(z() * 3) : 0); for (let i = n - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }; // Vierteldrehungen je Teil
+  const api = { TEILE, BREIT, stufe, platte, bruch, drehung, zufall };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---------- Zeichenhilfen ----------
@@ -133,29 +133,44 @@
     g.fillStyle = rad(g, X, G.my, Math.hypot(W, H) * 0.62, [[0, 'rgba(2,6,20,0)'], [0.5, 'rgba(2,6,20,.12)'], [1, 'rgba(2,6,20,.82)']]); g.fillRect(0, 0, W, H); return c;
   }
 
+  // ---------- Die Karte ----------
+  const KH = 825, KB = Math.round(KH * BREIT), BILD = new Map();
+  const ladeBild = L => { const lade = i => i >= L.length ? Promise.resolve(null) : new Promise(ok => { const im = new Image(), n = v => { clearTimeout(w); ok(v); }, w = setTimeout(n, 7000, null); im.onload = () => n(im); im.onerror = () => n(null); im.src = L[i]; }).then(im => im || lade(i + 1)), k = L[0]; if (!BILD.has(k)) BILD.set(k, lade(0).then(im => { if (!im) BILD.delete(k); return im; })); return BILD.get(k); }; // L: Adressen, die beste zuerst
+  function karteMal(im) { // [Karte, Röntgenbild]
+    const karte = blatt(KB, KH), roe = blatt(KB, KH); let k = karte.getContext('2d'); box(k, 0, 0, KB, KH, KH * 0.036); k.clip(); if (im) k.drawImage(im, -2, -2, KB + 4, KH + 4); else { k.fillStyle = lin(k, 0, 0, KB, KH, ['#8a7a66', '#5a4c42']); k.fillRect(0, 0, KB, KH); schnecke(k, KB / 2, KH / 2, 190, 16, '#d8c6a4'); } // ohne Netz: ein gemalter Ammonit
+    k = roe.getContext('2d'); k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'color'; k.fillStyle = '#19b4e0'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'multiply'; k.fillStyle = '#58b8d4'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'destination-in'; k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'source-over'; box(k, 3, 3, KB - 6, KH - 6, KH * 0.034); k.lineWidth = 5; k.strokeStyle = '#a8f6ff'; k.stroke(); return [karte, roe];
+  }
+  // Gefundene Teile einer Karte: an ihrem Platz in der sonst leeren Karte, mit nur = Teil dagegen allein und groß. o = { n, s, da, bild, nur }
+  function teileBild(c, o) {
+    const W = Math.round(c.clientWidth * Math.min(2, root.devicePixelRatio || 1)), H = Math.round(c.clientHeight * Math.min(2, root.devicePixelRatio || 1)); if (!W || !H) return false; c.width = W; c.height = H;
+    ladeBild(o.bild).then(im => {
+      const g = c.getContext('2d'), S = 300, id = bruch(o.n, o.s, platte(S), S).id, M = new Uint8ClampedArray(S * S * 4), R = new Uint8ClampedArray(S * S * 4), da = i => id[i] < 255 && (o.nur != null ? id[i] === o.nur : o.da.includes(id[i])); let x0 = S, y0 = S, x1 = 0, y1 = 0;
+      for (let i = S * 2; i < S * S - S * 2; i++) if (da(i)) { const x = i % S, y = i / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); M[i * 4 + 3] = 255; const li = id[i - 2 * S - 2] !== id[i], re = id[i + 2 * S + 2] !== id[i]; if (li !== re) { R[i * 4] = R[i * 4 + 1] = R[i * 4 + 2] = li ? 255 : 0; R[i * 4 + 3] = 140; } }
+      const t = blatt(KH, KH), q = t.getContext('2d'); q.drawImage(pixel(M, S), 0, 0, KH, KH); q.globalCompositeOperation = 'source-in'; q.drawImage(karteMal(im)[0], (KH - KB) / 2, 0); q.globalCompositeOperation = 'source-atop'; q.drawImage(pixel(R, S), 0, 0, KH, KH); const f = KH / S;
+      g.clearRect(0, 0, W, H); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = H * 0.03; g.shadowOffsetY = H * 0.015;
+      if (o.nur != null) { const w = (x1 - x0 + 1) * f, h = (y1 - y0 + 1) * f, m = Math.min(W * 0.92 / w, H * 0.92 / h); g.translate(W / 2, H / 2); g.rotate(-0.12); g.drawImage(t, x0 * f, y0 * f, w, h, -w * m / 2, -h * m / 2, w * m, h * m); return; }
+      const m = Math.min(W / KB, H / KH), x = (W - KB * m) / 2, y = (H - KH * m) / 2; g.shadowColor = 'transparent'; box(g, x + 1, y + 1, KB * m - 2, KH * m - 2, KH * m * 0.036); g.fillStyle = lin(g, 0, y, 0, y + KH * m, ['#14242e', '#0a141b']); g.fill(); g.setLineDash([H * 0.02, H * 0.016]); g.lineWidth = Math.max(1, H * 0.006); g.strokeStyle = '#4b7f96'; g.stroke(); g.setLineDash([]); schnecke(g, W / 2, H / 2, KB * m * 0.27, KB * m * 0.035, 'rgba(110,170,190,.22)'); g.shadowColor = 'rgba(0,0,0,.75)'; g.drawImage(t, (W - KH * m) / 2, y, KH * m, KH * m);
+    }); return true;
+  }
+
   // ---------- Das Spiel ----------
-  // el: Bühne mit zwei Leinwänden, .foH (Kopf), .foT, .foI, .foS (Sekunden), .foM b mit i (Fristen) · o = { z: { s, da, t } (wird gespeichert), bild: [Adressen der Karte, die beste zuerst], ruhig, ki, merk(), ende(), weg() }
+  // el: Bühne mit zwei Leinwänden, .foH (Kopf), .foT, .foI, sonst nichts · o = { n: Zahl der Teile, z: { s, da } (wird gespeichert), bild: [Adressen der Karte, die beste zuerst], ruhig, ki, merk(), ende(), weg() }
   function spiel(el, o) {
-    const z = o.z, ruhig = o.ruhig, Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, hoch = H > W, [hi, vo] = el.querySelectorAll('canvas'), gh = hi.getContext('2d'), g = vo.getContext('2d'), TX = el.querySelector('.foT'), TI = el.querySelector('.foI'), SE = el.querySelector('.foS'), FR = [...el.querySelectorAll('.foM b')], oben = el.querySelector('.foH').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    const z = o.z, ruhig = o.ruhig, Z = Math.random, D = Math.min(2, root.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight, hoch = H > W, [hi, vo] = el.querySelectorAll('canvas'), gh = hi.getContext('2d'), g = vo.getContext('2d'), TX = el.querySelector('.foT'), TI = el.querySelector('.foI'), n0 = o.n, oben = el.querySelector('.foH').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
     for (const c of [hi, vo]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } const s = hoch ? Math.min(W / 390, H / 760) : Math.min(H / 420, W / 860);
     const vib = v => { try { navigator.vibrate?.(v); } catch { } }, sag = (t, c = '') => { TX.textContent = t; TX.className = 'foT ' + c; void TX.offsetWidth; TX.classList.add('da'); }, info = t => { TI.textContent = t || ''; };
-    let sek = -1; const uhr = () => { const n = Math.floor(z.t); if (n !== sek) { sek = n; SE.textContent = n + ' s'; } FR.forEach((b, i) => { const ab = FRIST[i - 1] || 0, q = kl((FRIST[i] - z.t) / (FRIST[i] - ab)); b.firstChild.style.transform = 'scaleX(' + q.toFixed(4) + ')'; if (!q && !b.classList.contains('aus')) b.classList.add('aus'); }); }; uhr();
     const hof = f => { const c = blatt(96, 96), q = c.getContext('2d'); q.fillStyle = rad(q, 48, 48, 48, [[0, 'rgba(' + f + ',.95)'], [0.28, 'rgba(' + f + ',.4)'], [1, 'rgba(' + f + ',0)']]); q.fillRect(0, 0, 96, 96); return c; }, CY = hof('130,240,255'), WS = hof('255,255,255');
     const fleck = (b, x, y, r, a) => { if (a < 0.01 || r < 0.3) return; g.globalAlpha = Math.min(1, a); g.drawImage(b, x - r, y - r, r * 2, r * 2); };
-    let aus = false, t = 0, vor = 0, ph = '', pt = 0, wackel = 0, blitz = 0, lauf = false; const P = [], RI = [], BL = [], BU = []; // Teilchen, Ringe, Blitze, Blasen. lauf: Die Uhr läuft erst ab dem ersten Griff
+    let aus = false, t = 0, vor = 0, ph = '', pt = 0, wackel = 0, blitz = 0; const P = [], RI = [], BL = [], BU = []; // Teilchen, Ringe, Blitze, Blasen
     const phase = p => { ph = p; pt = 0; }, zu = () => { if (aus) return; aus = true; el.removeEventListener('pointerdown', ab); el.removeEventListener('pointermove', zieh); el.removeEventListener('pointerup', los); el.removeEventListener('pointercancel', los); };
     const staub = (x, y, n, f, m = 1) => { if (ruhig) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Z() * TAU, v = (20 + 130 * Z()) * s * m; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30 * s, t: 0, d: 0.35 + 0.6 * Z(), f, r: (1.6 + 3.4 * Z()) * s, sw: 340 }); } };
 
     // ---- Karte: scharf auf eine Leinwand, dazu das Röntgenbild für den Leuchttisch
-    const KH = 825, KB = Math.round(KH * BREIT); let karte = null, roe = null;
-    function karteAn(im) {
-      karte = blatt(KB, KH); let k = karte.getContext('2d'); box(k, 0, 0, KB, KH, KH * 0.036); k.clip(); if (im) k.drawImage(im, -2, -2, KB + 4, KH + 4); else { k.fillStyle = lin(k, 0, 0, KB, KH, ['#8a7a66', '#5a4c42']); k.fillRect(0, 0, KB, KH); k.strokeStyle = '#d8c6a4'; k.lineWidth = 16; k.beginPath(); for (let i = 0; i < 200; i++) { const a = i / 200 * TAU * 3.2, r = Math.exp(a * 0.13) * 17; k.lineTo(KB / 2 + Math.cos(a) * r, KH / 2 + Math.sin(a) * r); } k.stroke(); } // ohne Netz: ein gemalter Ammonit
-      roe = blatt(KB, KH); k = roe.getContext('2d'); k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'color'; k.fillStyle = '#19b4e0'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'multiply'; k.fillStyle = '#58b8d4'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'destination-in'; k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'source-over'; box(k, 3, 3, KB - 6, KH - 6, KH * 0.034); k.lineWidth = 5; k.strokeStyle = '#a8f6ff'; k.stroke();
-    }
+    let karte = null, roe = null; const karteAn = im => { [karte, roe] = karteMal(im); };
     const S = 440, HD = (() => { const b = Math.min((W - 40) / BREIT, hoch ? H * 0.48 : H - 34, 640), y = hoch ? oben + 21 + b / 2 : H / 2, bw = hoch ? Math.min(W - 34, b * 0.96) : b * 0.86, x = hoch ? W / 2 : bw / 2 + 24, r = x + bw / 2 + 18; return { b, bw, x, y, s, ab: hoch ? { x: 0, y: y + b / 2 + 20, w: W, h: H - y - b / 2 - 22 } : { x: r, y: oben + 4, w: W - r - 4, h: H - oben - 10 } }; })(), KW = HD.b * BREIT;
-    let T = [], risse, griff = null, tisch = null, kiT = 1; const DR = drehung(z.s);
+    let T = [], risse, griff = null, tisch = null, kiT = 1; const DR = drehung(n0, z.s);
     function baue() {
-      const B = bruch(z.s, platte(S), S), id = B.id, m = Math.max(1, HD.b * D / S), RD = new Uint8ClampedArray(S * S * 4); tisch = bank(W, H, D, HD, roe);
+      const B = bruch(n0, z.s, platte(S), S), id = B.id, m = Math.max(1, HD.b * D / S), RD = new Uint8ClampedArray(S * S * 4); tisch = bank(W, H, D, HD, roe);
       for (let i = S * 2; i < S * S - S * 2; i++) if (id[i] < 255 && [i + 1, i - 1, i + S, i - S].some(j => id[j] < 255 && id[j] !== id[i])) { RD[i * 4] = 190; RD[i * 4 + 1] = RD[i * 4 + 2] = RD[i * 4 + 3] = 255; } risse = pixel(RD, S); const f = HD.b / S;
       T = B.M.map(([mx, my], n) => { let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let i = 0; i < S * S; i++) if (id[i] === n) { const x = i % S, y = i / S | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const w = x1 - x0 + 1, h = y1 - y0 + 1, A = new Uint8ClampedArray(w * h * 4), K = new Uint8ClampedArray(w * h * 4); let r = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * S + x + x0, a = (y * w + x) * 4; if (id[i] !== n) continue; A[a + 3] = 255; r = Math.max(r, Math.abs(x + x0 - mx), Math.abs(y + y0 - my)); const li = id[i - 2 * S - 2] !== n, re = id[i + 2 * S + 2] !== n; if (li !== re) { K[a] = K[a + 1] = K[a + 2] = li ? 255 : 0; K[a + 3] = li ? 150 : 130; } } // K: helle Kante oben links, dunkle unten rechts
@@ -167,14 +182,14 @@
     }
     const ort = e => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
     const triff = (e, x, y, rand) => { const f = HD.b / S * e.m, c = Math.cos(-e.dw), q = Math.sin(-e.dw), a = (x - e.x) / f, b = (y - e.y) / f, u = a * c - b * q + e.ox, v = a * q + b * c + e.oy; if (u >= 0 && v >= 0 && u < e.w && v < e.h && e.A[((v | 0) * e.w + (u | 0)) * 4 + 3]) return 0; const d = Math.hypot(x - e.x, y - e.y) - e.r * e.m * 0.8; return d < rand ? 1 + Math.max(0, d) : 1e9; };
-    function ab(e) { if (aus || !e.isPrimary || o.ki) return; e.preventDefault(); const [x, y] = ort(e); if (ph !== 'puzzle' || T.some(q => q.wart)) return; let b = null, d = 1e8; for (const q of [...T].reverse()) { if (q.da) continue; const w = triff(q, x, y, 14); if (w < d) { d = w; b = q; } } if (!b) return; lauf = true; T.push(...T.splice(T.indexOf(b), 1)); griff = { e: b, id: e.pointerId, x, y, x0: x, y0: y, dx: b.x - x, dy: b.y - y, weg: 0, t: e.timeStamp, heb: 0, touch: e.pointerType !== 'mouse' }; try { el.setPointerCapture(e.pointerId); } catch { } }
+    function ab(e) { if (aus || !e.isPrimary || o.ki) return; e.preventDefault(); const [x, y] = ort(e); if (ph !== 'puzzle' || T.some(q => q.wart)) return; let b = null, d = 1e8; for (const q of [...T].reverse()) { if (q.da) continue; const w = triff(q, x, y, 14); if (w < d) { d = w; b = q; } } if (!b) return; T.push(...T.splice(T.indexOf(b), 1)); griff = { e: b, id: e.pointerId, x, y, x0: x, y0: y, dx: b.x - x, dy: b.y - y, weg: 0, t: e.timeStamp, heb: 0, touch: e.pointerType !== 'mouse' }; try { el.setPointerCapture(e.pointerId); } catch { } }
     function zieh(e) { if (!griff || e.pointerId !== griff.id) return; const [x, y] = ort(e); griff.weg = Math.max(griff.weg, Math.hypot(x - griff.x0, y - griff.y0)); griff.x = x; griff.y = y; }
-    function los(e) { if (!griff || e.pointerId !== griff.id) return; const G = griff, q = G.e; griff = null; if (G.weg < 9 && e.timeStamp - G.t < 420 && e.type === 'pointerup') return dreh(q); leg(q); }
+    function los(e) { if (!griff || e.pointerId !== griff.id) return; const G = griff, q = G.e; griff = null; if (G.weg < 9 && e.timeStamp - G.t < 420 && e.type === 'pointerup') return dreh(q); q.x = G.x + G.dx; q.y = G.y + G.dy - (G.touch ? 44 * s * G.heb : 0); leg(q); } // es zählt der Finger, nicht das etwas nachhängende Bild
     function dreh(q) { q.dr = (q.dr + 1) % 4; q.dz = (q.dz ?? q.dw) + Math.PI / 2; vib(8); }
     function leg(q) { // loslassen: nah genug und richtig gedreht rastet ein
       const d = Math.hypot(q.x - q.zx, q.y - q.zy), tol = Math.max(24, HD.b * 0.085); if (d < tol && !q.dr) return rein(q); if (d < tol) { q.zitter = 1; vib([10, 30, 10]); }
       const T0 = HD.ab, inA = q.x > T0.x && q.x < T0.x + T0.w && q.y > T0.y - 20 && q.y < T0.y + T0.h; if (inA) { q.hx = kl(q.x, T0.x + 40, T0.x + T0.w - 40); q.hy = kl(q.y, T0.y + 30, T0.y + T0.h - 34); } }
-    function rein(q) { q.da = true; q.x = q.zx; q.y = q.zy; q.dw = 0; q.dz = null; q.m = 1; q.glut = 1; z.da.push(q.n); T.unshift(...T.splice(T.indexOf(q), 1)); vib(18); staub(q.zx, q.zy, 26, '#d8c6a4'); RI.push({ x: q.zx, y: q.zy, t: 0, r: q.r }); const n = T.filter(e => !e.da).length; o.merk(); if (n) sag(n === 1 ? 'Ein Teil noch!' : 'Noch ' + n + ' Teile'); else { lauf = false; uhr(); phase('heil'); sag('Geschafft!', 'gut'); info(''); vib([30, 40, 60]); } }
+    function rein(q) { q.da = true; q.x = q.zx; q.y = q.zy; q.dw = 0; q.dz = null; q.m = 1; q.glut = 1; z.da.push(q.n); T.unshift(...T.splice(T.indexOf(q), 1)); vib(18); staub(q.zx, q.zy, 26, '#d8c6a4'); RI.push({ x: q.zx, y: q.zy, t: 0, r: q.r }); const n = T.filter(e => !e.da).length; o.merk(); if (n) sag(n === 1 ? 'Ein Teil noch!' : 'Noch ' + n + ' Teile'); else { phase('heil'); sag('Geschafft!', 'gut'); info(''); vib([30, 40, 60]); } }
     function teil(q, dt) {
       const G = griff?.e === q ? griff : null; if (q.wart) { q.wart -= dt; if (q.wart <= 0) { q.wart = 0; if (T.every(e => !e.wart)) info('Ziehen und antippen zum Drehen'); } }
       if (q.da) q.glut = Math.max(0, q.glut - dt * 1.7); else if (G) { G.heb = Math.min(1, G.heb + dt * 7); const hb = G.touch ? 44 * s * G.heb : 0, w = Math.min(1, dt * 26); G.dx *= 1 - dt * 5; G.dy *= 1 - dt * 5; q.x += (G.x + G.dx - q.x) * w; q.y += (G.y + G.dy - hb - q.y) * w; q.m += (1 - q.m) * Math.min(1, dt * 12); } else if (!q.auto && !q.wart) { const w = Math.min(1, dt * 11); q.x += (q.hx - q.x) * w; q.y += (q.hy - q.y) * w; q.m += (q.hm - q.m) * w; }
@@ -182,10 +197,10 @@
       const f = HD.b / S * q.m, hg = q.da ? 0 : G || q.auto ? 1 : 0.32, dw = q.dw * q.an + (q.zitter ? Math.sin(t * 46) * 0.07 * q.zitter : 0), mal = (c, x, y, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(dw); g.scale(f, f); g.drawImage(c, -q.ox, -q.oy, q.w, q.h); g.restore(); };
       if (!q.da && !q.wart) { mal(q.schatten, q.x + 4 * s + 9 * hg * s, q.y + 6 * s + 15 * hg * s, 0.42); mal(q.tiefer, q.x, q.y + 5 * s * q.m); mal(q.tief, q.x, q.y + 2.5 * s * q.m); } mal(q.c, q.x, q.y); if (q.glut) { g.globalCompositeOperation = 'lighter'; mal(q.hell, q.x, q.y, q.glut * 0.6); g.globalCompositeOperation = 'source-over'; }
     }
-    function kiPuzzle(dt) { let q = T.find(e => e.auto); if (!q) { kiT -= dt; if (kiT > 0) return; q = T.filter(e => !e.da)[0]; if (!q) return; lauf = true; q.auto = { t: 0, x: q.x, y: q.y }; T.push(...T.splice(T.indexOf(q), 1)); } const A = q.auto; A.t += dt * 1.1; if (q.dr && q.dz == null && A.t > 0.15) dreh(q); const w = weich(0, 1, A.t); q.x = A.x + (q.zx - A.x) * w; q.y = A.y + (q.zy - A.y) * w - Math.sin(w * Math.PI) * 26 * s; q.m = q.hm + (1 - q.hm) * w; if (A.t >= 1 && !q.dr && q.dz == null) { delete q.auto; rein(q); kiT = 0.5 + 3 * Z() * Z(); } }
+    function kiPuzzle(dt) { let q = T.find(e => e.auto); if (!q) { kiT -= dt; if (kiT > 0) return; q = T.filter(e => !e.da)[0]; if (!q) return; q.auto = { t: 0, x: q.x, y: q.y }; T.push(...T.splice(T.indexOf(q), 1)); } const A = q.auto; A.t += dt * 1.1; if (q.dr && q.dz == null && A.t > 0.15) dreh(q); const w = weich(0, 1, A.t); q.x = A.x + (q.zx - A.x) * w; q.y = A.y + (q.zy - A.y) * w - Math.sin(w * Math.PI) * 26 * s; q.m = q.hm + (1 - q.hm) * w; if (A.t >= 1 && !q.dr && q.dz == null) { delete q.auto; rein(q); kiT = 0.5 + 3 * Z() * Z(); } }
     let bruchDa = false;
     function malPuzzle(dt) {
-      if (lauf && ph === 'puzzle') { z.t += dt; uhr(); } if (o.ki && ph === 'puzzle' && !T.some(q => q.wart)) kiPuzzle(dt);
+      if (o.ki && ph === 'puzzle' && !T.some(q => q.wart)) kiPuzzle(dt);
       const y = HD.y - HD.b / 2, b = HD.b, x = HD.x - b / 2, kx = HD.x - KW / 2; if (!bruchDa && pt > 0.7) { bruchDa = true; if (T.some(q => q.wart)) { sag('Zerbrochen!'); vib([20, 20, 40]); staub(HD.x, HD.y, 60, '#d8c6a4', 1.8); if (!ruhig) wackel = 1; } }
       for (const q of [...T]) if (q.da) teil(q, dt); if (ph === 'puzzle') for (const q of [...T]) if (!q.da) teil(q, dt); if (ph === 'puzzle' && pt < 0.75 && T.some(q => q.wart)) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = weich(0.25, 0.7, pt); g.drawImage(risse, x, y, b, b); g.globalCompositeOperation = 'source-over'; }
       if (ph === 'heil') { // Risse leuchten und schließen sich, dann fährt der Scanner darüber
@@ -221,10 +236,9 @@
       g.globalCompositeOperation = 'source-over'; if (blitz > 0.003) { g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = Math.min(1, blitz) * (ruhig ? 0.85 : 1); g.fillStyle = '#eafeff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1; requestAnimationFrame(rahmen);
     }
     el.addEventListener('pointerdown', ab); el.addEventListener('pointermove', zieh); el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
-    const lade = i => i >= o.bild.length ? Promise.resolve(null) : new Promise(ok => { const im = new Image(), n = v => { clearTimeout(w); ok(v); }, w = setTimeout(n, 7000, null); im.onload = () => n(im); im.onerror = () => n(null); im.src = o.bild[i]; }).then(im => im || lade(i + 1));
-    lade(0).then(im => { if (aus) return; karteAn(im); if (z.da.length < TEILE) { baue(); gh.drawImage(tisch, 0, 0); phase('puzzle'); if (z.da.length || ruhig) { bruchDa = true; info('Ziehen und antippen zum Drehen'); } sag('Setz die Karte zusammen!'); } else tank(); requestAnimationFrame(rahmen); });
-    zu.stand = () => ({ ph, pt, t: z.t, wart: T.some(q => q.wart), T: T.map(q => ({ n: q.n, da: q.da, x: q.x, y: q.y, zx: q.zx, zy: q.zy, dr: q.dr })) }); return zu;
+    ladeBild(o.bild).then(im => { if (aus) return; karteAn(im); if (z.da.length < n0) { baue(); gh.drawImage(tisch, 0, 0); phase('puzzle'); if (z.da.length || ruhig) { bruchDa = true; info('Ziehen und antippen zum Drehen'); } sag('Setz die Karte zusammen!'); } else tank(); requestAnimationFrame(rahmen); });
+    zu.stand = () => ({ ph, pt, wart: T.some(q => q.wart), T: T.map(q => ({ n: q.n, da: q.da, x: q.x, y: q.y, zx: q.zx, zy: q.zy, dr: q.dr })) }); return zu;
   }
 
-  root.Fossil = { ...api, spiel, insel, bank, labor, tankLage };
+  root.Fossil = { ...api, spiel, teileBild, insel, bank, labor, tankLage };
 })(typeof self !== 'undefined' ? self : this);
