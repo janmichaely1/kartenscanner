@@ -9,7 +9,7 @@
   const cl = (v, a = 0, b = 1) => max(a, min(b, v)), weich = q => { q = cl(q); return q * q * (3 - 2 * q); }, zw = (a, b, q) => a + (b - a) * q;
 
   // ======== Regeln ========
-  const KUGEL = 6, KOEDER = 2, STEIN = 2, ZEIT = 75, REIHEN = [1, 1.28, 1.65, 2.1, 2.7], KH = 88 / 63, GRAS = 0.88, ZUGLEICH = 2;
+  const KUGEL = 6, KOEDER = 2, STEIN = 2, ZEIT = 45, REIHEN = [1, 1.28, 1.65, 2.1, 2.7], KH = 88 / 63, GRAS = 0.88, ZUGLEICH = 2;
   const FANG = [0.72, 0.68, 0.6, 0.5, 0.38, 0.28]; // Fangchance je Seltenheit (0 = häufig … 5 = Goldrahmen), dazu Wurf, Köder und Stein
   const MUL = { perfekt: 1.4, super: 1.15, treffer: 1, sprung: 1.25, koeder: 0.8, stein: 1.7 }, FANG_MAX = 0.95, FLIEHT = 0.25;
   const PH = { sog: 0.6, fall: 0.5, wackel: 0.72, ende: 1.15 }; // Ablauf nach einem Treffer in Sekunden
@@ -25,7 +25,7 @@
       Object.assign(this, { kugel: KUGEL, koeder: KOEDER, stein: STEIN, zeit: ZEIT, breit: 1.47, rnd: Math.random, melde: () => { }, gold: false }, o);
       this.t = 0; this.flug = null; this.fang = null; this.lock = null; this.ende = false; this.aus = 0; this.naechst = 0.6;
       this.M = this.mons.map((m, i) => ({ i, tier: cl(m.t | 0, 0, 5), st: m.st === 'da' ? 'gefangen' : m.st === 'weg' ? 'weg' : 'wartet', x: 0, z: 2, h: -KH, vx: 0, dir: 1, t: 0, T: 1, zorn: 0, bleibt: 0, kipp: 0 }));
-      this.zahn = this.gold ? { t0: 14 + this.rnd() * 30, z: REIHEN[fl(this.rnd() * 3)], r: 0, da: false } : null;
+      this.zahn = this.gold ? { t0: 8 + this.rnd() * 24, z: REIHEN[fl(this.rnd() * 3)], r: 0, da: false } : null;
       if (this.zahn) { let r; do r = this.rnd() * 1.5 - 0.75; while (deckung(r, this.zahn.z) < 0.9); this.zahn.r = r; }
     }
     halb(z) { return this.breit * z; }
