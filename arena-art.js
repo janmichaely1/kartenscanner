@@ -11,7 +11,7 @@
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
-  const warm = id => { const f = H.kit.WARM[id]; if (!f) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = f(S), los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
+  const warm = id => { const f = H.kit.WARM[id], wand = (AR.ARENAS[id].obst || []).some(o => o.kind === 'crackwall') && H.kit.WANDWARM; if (!f && !wand) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = [...(f ? f(S) : []), ...(wand ? wand(id, S) : [])], los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
   function vor(id) {
     if (da(id)) return Promise.resolve(true); if (aus || !AR.ARENAS[id]) return Promise.resolve(false);
     if (JOBS.has(id)) return JOBS.get(id).p;
@@ -44,9 +44,9 @@
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
   const TITLE_C = { finale: '#ffe28a', meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4', leaves: '#ffb04a', laser: '#ff5a6a', giftgas: '#c88aff', kran: '#ffcf48', leck: '#8cdcff' };
-  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crackwall: ['#7c6654', '#5e4c40', '#9a8470'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
+  const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
-    const FX = H.kit.FX[g.sim.arenaId]; if (FX && FX(g, ev)) return; // Arena mit eigenen Effekten
+    const FX = H.kit.FX[g.sim.arenaId], brk = g.brk, wfx = g.wfx; if (FX && FX(g, ev)) { if (ev.v === 'reveal' && ev.kind === 'crackwall') { g.brk = brk; g.wfx = wfx; } return; } // Arena mit eigenen Effekten; Trümmer und Staub der rissigen Wand kommen schon aus K.WAND
     const t = g.sim.t, x = ev.x, y = ev.y, shake = (d, a) => { g.shakeUntil = Math.max(g.shakeUntil, t + d); g.quakeUntil = Math.max(g.quakeUntil, t + d); g.shakeAmp = Math.max(g.shakeAmp, a || 2); }, glow = (r, c, c2, d = 0.4) => g.glows.push({ x, y: y - 6, r, c, c2, t0: t, dur: d }), B = (P, dur = 0.3, bolt) => (g.beams = (g.beams || []).filter(b => t - b.t0 < b.dur)).push({ x0: ev.x0, y0: ev.y0, x, y, P, t0: t, dur, bolt, seed: Math.random() * 99 });
     const EL = ['#ffffff', '#fff8b0', '#ffe14d', '#b08a00'];
     switch (ev.v) {
@@ -69,7 +69,7 @@
       case 'thump': shake(0.16, 3); glow(20, '#ffe28a', '#ffffff', 0.35); g.burst(x, y, 24, ['#6cd0a0', '#2f8a7a', '#ffe28a', '#ffffff'], 62, 0.6, 90, 2); g.decal('fighting', x, y + 2, 10, 4); g.num(x, y - 34, 'RUMMS!', '#ffcc33'); break;
       case 'bite': shake(0.12, 2); g.burst(x, y - 12, 20, ['#ff5a94', '#ffffff', '#9affb8'], 64, 0.5, 60, 2); g.num(x, y - 34, 'HAPPS!', '#ff8ab4'); break;
       case 'wisp': glow(18, '#8affe0', '#ffffff', 0.5); g.burst(x, y - 12, 20, ['#ffffff', '#8affe0', '#9ad8ff'], 46, 0.7, -24); g.num(x, y - 34, 'IRRLICHT!', '#a8fff0'); break;
-      case 'reveal': shake(0.4, 3); g.burst(x, y - 12, 44, RUB[ev.kind] || ['#8a8a8a', '#5a5a5a', '#bababa'], 80, 0.9, 130, 2); glow(26, '#ffe88a', '#ffffff', 0.9); g.title = { s: ev.kind === 'icewin' ? 'LICHT BRICHT HEREIN!' : ev.s === 'spring' ? 'HEILQUELLE ENTDECKT!' : 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; break;
+      case 'reveal': if (ev.kind === 'crackwall') shake(0.25, 2); else shake(0.4, 3), g.burst(x, y - 12, 44, RUB[ev.kind] || ['#8a8a8a', '#5a5a5a', '#bababa'], 80, 0.9, 130, 2); glow(ev.kind === 'crackwall' ? 16 : 26, '#ffe88a', '#ffffff', 0.9); g.title = { s: ev.kind === 'icewin' ? 'LICHT BRICHT HEREIN!' : ev.s === 'spring' ? 'HEILQUELLE ENTDECKT!' : 'SCHATZ ENTDECKT!', t0: t, c: '#ffe88a' }; break;
       case 'ignite': g.burst(x, y - 6, ev.small ? 10 : 20, ['#fff36b', '#ffb02e', '#ff6a1f'], 40, 0.6, -30); if (!ev.small) g.num(x, y - 22, 'ES BRENNT!', '#ff9a3c'); break;
       case 'douse': smoke(g, x, y - 6, 14); g.burst(x, y - 6, 10, ['#8fd3ff', '#e6f7ff'], 40, 0.4, 80); break;
       case 'grow': g.burst(x, y - 4, 16, ['#7ad84a', '#c8ffb0', '#3a9a34'], 30, 0.6, -20); break;
