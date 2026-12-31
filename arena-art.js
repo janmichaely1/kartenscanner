@@ -1,5 +1,5 @@
 // Arenen, gemeinsamer Teil: Zwischenspeicher der Hintergründe, Verteilung auf die gemalten Arenen, Ereignisse (Partikel, Texte, Wackeln) und Ereignisname.
-// Gemalt wird seit v317 in arena-hd.js (Leuchtpilzwald, Grundbausteine), arena-hd2.js (Hintergründe) und arena-hd3.js (Bewegtes, Objekte, Wetter).
+// Gemalt wird seit v317 in arena-hd.js (Grundbausteine), arena-pilz.js (Leuchtpilzwald), arena-hd2.js (Hintergründe) und arena-hd3.js (Bewegtes, Objekte, Wetter).
 // Wird von battle.js (Arena) benutzt; g = Arena-Zeichner mit R, disc, ringPx, linePx, boltPx, part, burst, num.
 (function (root) {
   const AR = root.Arenas, H = root.ArenaHD, H3 = root.ArenaHD3, mycel = g => g.sim.arenaId === 'mycel';
@@ -7,7 +7,7 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['turm', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-rocket', 'arena-riff', 'arena-weg', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['turm', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-pilz', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-rocket', 'arena-riff', 'arena-weg', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
