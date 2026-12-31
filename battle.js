@@ -904,6 +904,9 @@
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
+  const hat = (f, k) => f.item === k || f.itemB === k; // trägt das Item; itemB: zweites Item (Geschenk von Vesprit)
+  const DREI_CD = 0.9; // 3 Attacken (Geschenk von Selfe): alle Abklingzeiten −10 %
+  const WILLE = 1.3; // Geschenk von Tobutz (Wert von Jan): KP bis 130 %, durch Heilung und zu Beginn jedes Kampfs. maxHp bleibt gleich, nur die Grenze hpCap liegt höher
   const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
@@ -912,7 +915,7 @@
   // Arceus (alle Varianten, auch im Tag Team): zweite Attacke ist immer Urteilskraft
   const isArceus = c => /\barceus\b/i.test(String((c && (c.en || c.name)) || ''));
   // Arceus mit Tafel: hat deren Typ, auch für Skills, Trainer und Schwächen der Gegner. typ0 = Typ der Karte, daran hängt weiter seine eigene Attacke. Schwäche und Resistenz bleiben wie auf der Karte
-  const mitTafel = (c, item = c && c.item) => { const T = item && ITEMS[item] && ITEMS[item].tafel; return T && c && !c.mew && isArceus(c) ? { ...c, type: T, typ0: c.typ0 || c.type } : c; };
+  const mitTafel = (c, item = c && c.item, itemB = c && c.itemB) => { const I = [item, itemB].find(k => k && ITEMS[k] && ITEMS[k].tafel), T = I && ITEMS[I].tafel; return T && c && !c.mew && isArceus(c) ? { ...c, type: T, typ0: c.typ0 || c.type } : c; };
   const tafelKey = item => item && ITEMS[item] && ITEMS[item].tafel ? TYPE_KEY[ITEMS[item].tafel] : null; // Attackentyp, den die Tafel stärkt
   // v375: Typ-Effekte (verbrennen, lähmen, 30 % mehr Rückstoß bei Kampf …) wirken nur, wenn das Pokémon den Typ der Attacke hat.
   // Eis und Wasser zählen gleich (auf den Karten beides Wasser). typeP 1 gehört fest zur Attacke und wirkt immer (Feuerfeger)
@@ -950,15 +953,15 @@
   }
   function scoped(d, k, c) {
     d = typed(d, k, c); if (c.sk) d = SK.def(d, d.k || k, c); if (d.rangeUp) d = { ...d, range: (d.range || RANGE[k] || 60) + d.rangeUp, ...(d.arch === 'cone' ? { len: d.len + d.rangeUp } : {}) }; // Kegel wachsen mit, sonst schlagen sie ins Leere
-    if (c.item === 'dice') d = diced(d);
-    if (c.item === 'scope' && !d.self && isShot(d)) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE, weit: true }; // v591: nur Geschosse, Kugeln und Strahlen (weit: für die Anzeige, ob es etwas bringt)
+    if (hat(c, 'dice')) d = diced(d);
+    if (hat(c, 'scope') && !d.self && isShot(d)) d = { ...d, range: (d.range || RANGE[k] || 60) + SCOPE, weit: true }; // v591: nur Geschosse, Kugeln und Strahlen (weit: für die Anzeige, ob es etwas bringt)
     if (c.aqua && k === 'water') { // Marinus: Breite, Radius, Reichweite, Schaden und Abklingzeit aller Wasser-Attacken (w0: Hindernisse stoppen den Strahl wie bisher)
       const q = c.aqua, up = { trAqua: q, range: (d.range || RANGE[k]) * q, mult: Math.round((d.mult == null ? 1 : d.mult) * q * 1000) / 1000 };
       if (d.w) { up.w = d.w * q; up.w0 = d.w; } if (d.r) up.r = d.r * q; if (d.sr) up.sr = d.sr * q;
       if (d.cdFix) up.cdFix = d.cdFix * q; else up.cdAll = (d.cdAll || 1) * q;
       d = { ...d, ...up };
     }
-    if (c.item === 'wide') d = widened(d); else if (c.item === 'glass') d = focused(d);
+    if (hat(c, 'wide')) d = widened(d); if (hat(c, 'glass')) d = focused(d);
     if (c.plainCd && k === 'normal') d = d.cdFix ? { ...d, cdFix: d.cdFix * c.plainCd } : { ...d, trCd: c.plainCd, cdAll: (d.cdAll || 1) * c.plainCd }; // Arenaleiter Norbert: farblose Attacken
     if (c.flingP && k === 'fighting') d = { ...d, trFling: c.flingP }; // Schwarzgurt-Lee (gewürfelt wird in hit)
     if (c.knockUp && hasKnock(d)) d = { ...d, trPush: c.knockUp.push }; // nur für den Text, die Wirkung steckt in knock
@@ -995,7 +998,7 @@
     // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 5 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
-    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
+    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (ITEM_DMG[c.itemB] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
     const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), fest = c.ownMv && !c.mew && !arc && !duo ? moveNamed(c.ownMv) : null, big = !!fest || speciesKey(c.en || c.name) === 'snorlax'; // ownMv: eigene Attacke vom Trainer festgelegt (Flos Relaxo: Bauchplatscher)
@@ -1003,24 +1006,24 @@
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: BELLY_BIG, snorlax: true } : d; };
     const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick))), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
-    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
+    const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (hat(c, 'quickclaw') ? 0.9 : 1) * (c.drei && !c.mew ? DREI_CD : 1) * (c.elite ? 0.9 : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit; Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
-    const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k: ck, tier, v: 'judgment' }] : second ? [(c.moves && c.moves[0]) || null, second] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, c.item === 'choice' ? 1 : 2).map(m => { // Wahlband: nur die erste Attacke
+    const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k: ck, tier, v: 'judgment' }] : second ? [(c.moves && c.moves[0]) || null, second] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, 2).concat(c.drei && !c.mew ? [c.drei] : []).slice(0, hat(c, 'choice') ? 1 : 3).map(m => { // drei: dritte Attacke (Geschenk von Selfe) · // Wahlband: nur die erste Attacke
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd: c.mew ? cd : cdFor(cdBase, scoped(def, k, c), c.retreat) * sh }; // Mew: Metronom
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP; hpAdd: Wanderer, feste KP obendrauf
-    const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
-    return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (hat(c, 'evolith') && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP; hpAdd: Wanderer, feste KP obendrauf
+    const barrier = hat(c, 'armor') ? Math.round(maxHp * 0.1) : 0;
+    return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tafelB: tafelKey(c.itemB), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hpCap: c.wille ? Math.round(maxHp * WILLE) : 0, /* 0: Grenze ist maxHp */ hp: c.wille ? Math.round(maxHp * WILLE) : maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
   const ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
-    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
-    steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
+    newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || hat(f, 'heavy') || !!(f.sk && f.sk.M3),
+    steady = (f, t) => hat(f, 'heavy') && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
     const st = {}, v = {}, mul = fxOf(f), cut = u => sim.t + (u - sim.t) * mul;
     for (const k of ['slow', 'para', 'root', 'stun', 'sleep', 'frost', 'iced']) Object.defineProperty(st, k, { enumerable: true, get: () => v[k], set: x => { if (x !== v[k]) v[k] = x > sim.t ? Math.max(v[k] || 0, cut(x)) : x; } });
@@ -1179,7 +1182,7 @@
     // Ziel wählen. Rauchball: in den ersten 3,5 s kein Ziel (gibt es kein anderes, wartet der Gegner)
     // Klebeköder: Gegner gehen 30 % öfter auf den Träger. Gewürfelt wird höchstens alle 3 s, der Anteil stimmt im Schnitt über alle Stile. Die Zahl steht absichtlich nicht im Spiel
     pickTarget(a) {
-      const t = this.t, foes = this.foesOf(a).filter(f => f.item !== 'smoke' || t - f.enterT >= SMOKE_T), L = foes.filter(f => f.item === 'bait'), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
+      const t = this.t, foes = this.foesOf(a).filter(f => !hat(f, 'smoke') || t - f.enterT >= SMOKE_T), L = foes.filter(f => hat(f, 'bait')), k = L.length, n = foes.length, g = this.chooseTarget(a, foes); a.nat = g;
       if (k && k < n) {
         if (!(a.baitT > t)) { a.baitT = t + 3; a.baitBy = this.rnd() < BAIT_UP * k / (n - k) ? L[Math.floor(this.rnd() * k)] : null; }
         if (a.baitBy && foes.includes(a.baitBy)) return a.baitBy;
@@ -1331,7 +1334,7 @@
         f.moving = true; return;
       }
       if (f.holdUntil > t) { f.moving = false; return; }
-      if (f.item === 'heavy') { if (f.dash && f.dash.until > t) f.ownDash = f.dash; else if (f.ownDash && f.ownDash.until > t) f.dash = f.ownDash; } // Schwerer Ball: ein Treffer stoppt den eigenen Sprung nicht
+      if (hat(f, 'heavy')) { if (f.dash && f.dash.until > t) f.ownDash = f.dash; else if (f.ownDash && f.ownDash.until > t) f.dash = f.ownDash; } // Schwerer Ball: ein Treffer stoppt den eigenen Sprung nicht
       if (f.dash && f.dash.until > t) { const r = Math.min(1, dt / Math.max(0.01, f.dash.until - t)); f.x += (f.dash.x - f.x) * r; f.y += (f.dash.y - f.y) * r; this.clamp(f); f.moving = true; return; }
       const firm = steady(f, t);
       if (!firm && (f.st.root > t || f.st.sleep > t || f.liftUntil > t) || (fxOf(f) < 1 && f.splitUntil > t)) { f.moving = false; return; }
@@ -1370,7 +1373,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      const fast = hat(f, 'boots'), sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (hat(f, 'plate') ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1387,9 +1390,9 @@
         if (f.hideAt && f.hp < f.maxHp * f.hideAt) this.hide(f); // Lola
         if (this.skOn) { this.skStep(f); if (!f.alive) continue; }
         if (f.lastUp && this.sides && !f.lastOn && !this.slots.some(o => o && o !== f && o.alive && o.team === f.team)) { f.lastOn = true; this.events.push({ e: 'last', f, t }); } // Bromley: steht allein im Ring (auch wenn es allein angetreten ist)
-        if (f.item === 'eject' && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
-        if (f.item === 'doll' && !f.dolled && f.hp < f.maxHp * DOLL_AT) this.putDoll(f);
-        if (f.item === 'smoke' && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
+        if (hat(f, 'eject') && !f.ejected && f.hp < f.maxHp * EJECT_AT) this.eject(f);
+        if (hat(f, 'doll') && !f.dolled && f.hp < f.maxHp * DOLL_AT) this.putDoll(f);
+        if (hat(f, 'smoke') && t - f.enterT < SMOKE_T && !(f.puffT > t)) { f.puffT = t + 0.3; this.events.push({ e: 'smoke', f, t }); }
         if (this.magOn(f)) { const q = f.st; q.burn = null; q.poison = null; q.fear = null; q.slow = q.para = q.root = q.stun = q.sleep = q.frost = q.iced = 0; q.conf = false; f.kb = null; f.dash = null; f.floatUntil = f.liftUntil = 0; } // Magnetsalve: keine Zustände
         if (f.mir && t >= f.mir.until) { if (f.mir.n) f.mir = null; else this.mirPop(f); }
         if (f.sh) { if (f.sh.until > t) { if (f.tick <= t) f.tick = t + 1; continue; } this.surface(f); } // Traumfresser: im Boden, nichts trifft und nichts geschieht
@@ -1398,10 +1401,10 @@
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * ((f.st.burn.src && f.st.burn.src.burnPct) || BURN_PCT))), 'burn', f.st.burn.src);
           if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, (POISON_DMG + ((q && q.poisonAdd) || 0)) * f.st.poison.stacks * ((q && q.poisonMul) || 1), 'poison', q); } // Toxinrezept: +1 je Rezept und Giftstapel; Janina: doppelter Giftschaden
           if (f.alive && f.regen) this.heal(f, Math.max(1, Math.round(f.maxHp * f.regen))); // Top 4 Herbaro
-          for (const s of ['item', 'item2']) if (f.alive && f[s] === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste (item2: Trainer Flo)
+          for (const s of ['item', 'itemB', 'item2']) if (f.alive && f[s] === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste (item2: Trainer Flo)
         }
         for (const h of this.haz) if (f.alive && !h.off && inHaz(h, f.x, f.y) && !(this.env && (f.hole || this.env.safe(f)))) { // Lava / Sumpf: Schaden alle 0,5 s
-          if (h.slow && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.6);
+          if (h.slow && !hat(f, 'boots')) f.st.slow = Math.max(f.st.slow || 0, t + 0.6);
           if (h.dps > 0) f.hz = (f.hz || 0) + dt; if (f.hz >= 0.5) { f.hz -= 0.5; this.hurt(f, Math.max(1, Math.round(f.maxHp * h.dps * 0.5)), h.k, null); }
         }
         if (!f.alive) continue;
@@ -1429,7 +1432,7 @@
       if (this.king) for (let i = 0; i < this.slots.length; i++) if (this.slots[i] && this.slots[i].toQueue) { if (this.slots[i].alive) this.kingOut(i); else this.slots[i].toQueue = false; }
       for (let i = this.refill.length - 1; i >= 0; i--) if (this.refill[i].at <= t) { const r = this.refill.splice(i, 1)[0]; if (r.pair) this.enterPair(); else this.enter(r.slot); }
       if (this.teams) this.zaehlFx();
-      for (const f of this.slots) if (f && f.item === 'boots' && f.st.slow) f.st.slow = 0; // Turbotreter: auch die Arena (Flut, Beben, Sporen) verlangsamt nicht
+      for (const f of this.slots) if (f && hat(f, 'boots') && f.st.slow) f.st.slow = 0; // Turbotreter: auch die Arena (Flut, Beben, Sporen) verlangsamt nicht
       const one = this.tag ? new Set(this.alive().map(f => f.team)).size <= 1 : this.alive().length <= 1; // nur noch einer (oder ein Paar) im Ring
       if (one) for (const f of this.alive()) if ((f.mag || f.ctr) && !this.queue.length && !this.refill.length) { f.mag = f.ctr = null; f.holdUntil = 0; this.pending = this.pending.filter(p => !p.magEnd && !p.ctrEnd); } // niemand mehr da: nicht weiter warten
       const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].map(f => f.team)).size <= 1;
@@ -1787,7 +1790,7 @@
           z.next += d.tick;
           if (this.env && z.lane) { const l = z.lane, [q0, q1] = this.laneSpan(z); for (let q = q0; q <= q1; q += 18) this.env.touch(d.k || a.k, l.x + l.ux * q, l.y + l.uy * q, d.w * 0.9, a); }
           else if (this.env) this.env.touch(d.k || a.k, z.x, z.y, z.r * 0.8, a);
-          if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && !f.sh && f.hp < f.maxHp && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
+          if (d.teamHeal) { z.ring = t; for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && !f.sh && f.hp < (f.hpCap || f.maxHp) && ell(f.x, f.y, z.x, z.y) <= z.r) { this.heal(f, Math.max(1, Math.round(f.maxHp * d.teamHeal)), a); this.events.push({ e: 'allyHeal', a, f, t }); } } // Heilglocke
           const per = d.perTick ? a.dmg * d.mult : a.dmg * d.mult / Math.max(1, d.dur / d.tick), inside = foes.filter(f => z.lane ? this.inLane(z, f) : ell(z.x + (f.x - z.x) / (d.wide || 1), f.y, z.x, z.y) <= z.r);
           if (d.dustOnly) { for (const f of inside) f.dust = t + 0.7; continue; } // Feenstaub bleibt liegen
           if (d.pool) { for (const f of inside) { for (let i = 0; i < (d.gift || 1); i++) this.addPoison(a, f); this.slow(a, f, 1.2); this.events.push({ e: 'poolTick', f, x: f.x, y: f.y, t }); } continue; } // Giftlache: nur Gift
@@ -1856,16 +1859,16 @@
       return true;
     }
     // Zeitenlärm: wer in Dialgas Uhr steht (nicht er selbst), läuft halb so schnell. Turbotreter und Magnetsalve schützen wie sonst auch
-    kreisSpeed(f) { const t = this.t; if (!(this.kreisT > t) || f.item === 'boots' || this.magOn(f)) return 1; for (const a of this.slots) { const q = a && a !== f && a.alive && a.kreis; if (q && q.until > t && Math.hypot(f.x - a.x, (f.y - a.y) / 0.52) < q.r) return q.slow; } return 1; }
+    kreisSpeed(f) { const t = this.t; if (!(this.kreisT > t) || hat(f, 'boots') || this.magOn(f)) return 1; for (const a of this.slots) { const q = a && a !== f && a.alive && a.kreis; if (q && q.until > t && Math.hypot(f.x - a.x, (f.y - a.y) / 0.52) < q.r) return q.slow; } return 1; }
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
     // Freundschaftsband: schützt immer nur das eigene Pokémon, das dem Träger gerade am nächsten ist
     bondOf(a) { return this.sides ? this.alive().filter(f => f !== a && f.team === a.team && !f.sh).reduce((m, f) => !m || dist(f, a) < dist(m, a) ? f : m, null) : null; }
-    bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && a.item === 'bond' && a.team === b.team && this.bondOf(a) === b); }
+    bonded(b) { return this.sides && this.slots.some(a => a && a.alive && a !== b && hat(a, 'bond') && a.team === b.team && this.bondOf(a) === b); }
     resOf(b, k) { return b.res && b.res.includes(k === 'ice' ? 'water' : k) ? RES_CUT : 1; } // Resistenz gegen einen Typ (neutrale Skills in Cardlocke), Eis zählt zu Wasser
     guardOf(b, kind) { // kind: Schadensart außerhalb von Treffern; Steinbrustpanzer und Teresa (guardHit) helfen nicht gegen Gift und Verbrennung
-      let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (b.item === 'plate' && kind !== 'poison' && kind !== 'burn' && kind !== 'seed' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; if (b.windT > this.t) g *= STAND; if (b.megaT > this.t) g *= AR.STRAHL_SCHUTZ; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
+      let g = (b.guard || 1) * (kind !== 'poison' && kind !== 'burn' ? b.guardHit || 1 : 1) * (hat(b, 'plate') && kind !== 'poison' && kind !== 'burn' && kind !== 'seed' ? PLATE_CUT : 1) * (kind !== 'poison' && kind !== 'burn' && this.bonded(b) ? BOND_CUT : 1); if (b.st.brace && this.t >= b.st.brace.from && this.t < b.st.brace.until) g *= b.fightUp || 1; if (b.windT > this.t) g *= STAND; if (b.megaT > this.t) g *= AR.STRAHL_SCHUTZ; const fo = this.fortOn(b); if (fo) g *= 1 - fo.cut;
       for (const z of this.zones) if (z.a === b && z.left > 0) { g *= 1 - z.def.bladeCut; break; }
       if (this.magOn(b)) g *= 1 - b.mag.d.cut; // Magnetsalve
       return g;
@@ -1886,7 +1889,7 @@
     giveHand(a, m) {
       const t = this.t, d = m.def; if (!this.teams || t - a.enterT <= 0.5 || a.liftUntil > t || a.splitUntil > t || a.st.stun > t || a.st.sleep > t || (a.st.fear && a.st.fear.until > t) || a.busyUntil > t || !this.foesOf(a).length) return;
       const free = f => !f.hand && !f.handIn && !f.sh, L = this.alive().filter(f => f !== a && f.team === a.team), near = L.filter(f => dist(f, a) <= d.range * (this.env ? this.env.rng(a) : 1));
-      const val = f => f.dmg * (f.def.mult || 1) + Math.min(f.maxHp - f.hp, f.maxHp * d.handHeal), b = near.length ? near.filter(free).sort((f, g) => val(g) - val(f))[0] : free(a) ? a : null;
+      const val = f => f.dmg * (f.def.mult || 1) + Math.min((f.hpCap || f.maxHp) - f.hp, f.maxHp * d.handHeal), b = near.length ? near.filter(free).sort((f, g) => val(g) - val(f))[0] : free(a) ? a : null;
       if (!b) return;
       m.next = t + m.cd * (a.st.para > t ? PARA_CD : 1) * (0.95 + this.rnd() * 0.1);
       a.castN = (a.castN || 0) + 1; a.lungeT = t; a.lungeX = Math.sign(b.x - a.x); a.lungeY = 0; a.busyUntil = t + 0.45; // danach erst die nächste Attacke
@@ -1908,7 +1911,7 @@
       const t = this.t, rnd = this.rnd;
       if (a.mew && !a.mewReady && (!a.cur || a.cur.own)) { this.mewRoll(a); if (!a.tgt || dist(a, a.tgt) > a.trig) return; } // erst in Reichweite der neuen Attacke
       a.mewReady = false;
-      let d = (a.def.full && !a.def.fullEach && rnd() < a.def.full) || (this.luckAt(a) > 0 && rnd() < this.luckAt(a)) /* Sternenregen und Glücksduft addieren sich */ || a.vtN > 0 || (a.item === 'lens' && rnd() < (isBeam(a.def) ? LENS_BEAM : LENS_P)) ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
+      let d = (a.def.full && !a.def.fullEach && rnd() < a.def.full) || (this.luckAt(a) > 0 && rnd() < this.luckAt(a)) /* Sternenregen und Glücksduft addieren sich */ || a.vtN > 0 || (hat(a, 'lens') && rnd() < (isBeam(a.def) ? LENS_BEAM : LENS_P)) ? { ...a.def, vt: true } : a.def; if (a.vtN > 0) a.vtN--; // Lansatbeere: vtN Angriffe sicher // vt: dieser Einsatz ist ein Volltreffer
       if (a.golf && (a.castN || 0) % 2 === 0 && d.arch !== 'taunt') { d = { ...d, abschlag: a.golf }; this.events.push({ e: 'abschlag', a, x: a.x, y: a.y, t }); } // Top 4 Kahili: die 1., 3., 5. … Attacke ist ein Abschlag, der Schaden gilt für jeden Treffer dieses Einsatzes
       if (d.multMax) d = { ...d, mult: d.mult + rnd() * (d.multMax - d.mult) }; // Erdbeben: ein Wurf je Einsatz, gilt für alle Getroffenen
       if (this.rings.length && d.arch !== 'taunt') { const c = this.breakRings(a); if (c) d = { ...d, ringCut: 1 - c }; } // Feenringe
@@ -2042,7 +2045,7 @@
       if (d.wash) { a.st.burn = null; this.heal(a, Math.round(a.maxHp * d.wash)); } // Blasenschild
       let at = null; if (d.stones) { const w = rnd() * Math.PI; at = [[aimX, aimY]]; for (let i = 1; i < d.stones; i++) { const q = w + (i - 1) * 2 * Math.PI / (d.stones - 1) + (rnd() - 0.5) * 0.9; at.push(this.clampXY(aimX + Math.cos(q) * 30, aimY + Math.sin(q) * 22, 0.95)); } } // Felsgrab: wo die Felsen fallen
       const castEv = { e: 'cast', at, a, b, def: d, k: a.k, tier: d.tier, ax: a.x, ay: a.y, bx: aimX, by: aimY, ux, uy, t0: t, t1: t + delay }; this.events.push(castEv);
-      if (a.item === 'lifeorb') { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
+      if (hat(a, 'lifeorb')) { const r = Math.max(1, Math.round(a.maxHp * 0.02)); a.orbLost = (a.orbLost || 0) + Math.min(r, a.hp); this.hurt(a, r, 'orb', a); } // Lebensorb-Rückstoß
       if (d.vanish && a.alive) { a.sh = { t0: t, until: t + d.vanish, hit: t + delay, x: a.x, y: a.y, b, side: ux < 0 ? -1 : 1, heal: 0 }; a.kb = null; a.dash = null; a.moving = false; } // versinkt im Boden
       const vtc = d.volley && d.fullEach ? {} : null;
       if (d.prism) for (const s of [-1, 1]) { const c = Math.cos(d.prism * s), q = Math.sin(d.prism * s), u = ux * c - uy * q, v = ux * q + uy * c, D = { ...d, prism: 0, mult: (d.mult ?? 1) * 0.5 }; this.pending.push({ at: t + delay, t0: t, a, b, def: D, k: a.k, x: aimX, y: aimY, ax: a.x, ay: a.y, ux: u, uy: v }); } // Prisma
@@ -2121,7 +2124,7 @@
         const u = t + FREEZE_T; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.st.frost = Math.max(f.st.frost || 0, u); f.st.iced = u; this.iceFrom(f, a); f.dash = null;
         this.events.push({ e: 'freeze', f, x: f.x, y: f.y, t }); return;
       }
-      if (f.st.iced > t || f.item === 'boots') return; // gerade eingefroren statt verlangsamt; Turbotreter
+      if (f.st.iced > t || hat(f, 'boots')) return; // gerade eingefroren statt verlangsamt; Turbotreter
       f.st.slow = Math.max(f.st.slow || 0, t + dur);
     }
     // Top 4 Bruno: nach einer Kampf-Attacke Temposchub und so lange (1 s) weniger Schaden
@@ -2130,7 +2133,7 @@
     once(a, k, f) { const o = a[k]; if (!o || o.n !== a.castN) a[k] = { n: a.castN, s: new Set() }; if (a[k].s.has(f)) return false; a[k].s.add(f); return true; }
     // Seelenketten: Schaden, ob er das Ziel besiegt, und der Platz oben in der Luft, an dem es dann zerrissen wird (nur Aussehen, ändert Zeiten und Schaden nicht)
     soulDmg(a, b, d, t) { let q = b.maxHp * d.pct * (d.hand || 1) * (d.ringCut || 1); q *= shieldCut(b, t); q *= this.guardOf(b) * this.resOf(b, 'psychic'); if (a.st && a.st.tired > t) q *= TIRED; return Math.max(1, Math.round(q)); }
-    soulKills(a, b, d, t) { return !(b.deflect && !b.deflected) && !(b.invulnUntil > t) && b.item !== 'focus' && !(b.revive && !b.revived) && this.soulDmg(a, b, d, t) - (b.barrier || 0) >= b.hp; }
+    soulKills(a, b, d, t) { return !(b.deflect && !b.deflected) && !(b.invulnUntil > t) && !hat(b, 'focus') && !(b.revive && !b.revived) && this.soulDmg(a, b, d, t) - (b.barrier || 0) >= b.hp; }
     soulLift(b, t0) {
       const V = this.arena.view || { x: 0, y: 0, w: 216, h: 288 }, n = this.slots.filter(f => f && f !== b && f.exec && !f.exec.back && this.t < f.exec.t1 + 1.4).length;
       b.exec = { t0, t1: t0 + 0.5, x: V.x + V.w / 2 + [0, -62, 62][n % 3], y: V.y + V.h * 0.23 };
@@ -2286,7 +2289,7 @@
       if (!o.self && a !== b && b.st.evade && b.st.evade.until > t && rnd() < b.st.evade.p) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // ausgewichen: kein Schaden
       const ge = !o.self && a !== b && this.gloomAt(b); if (ge && rnd() < ge.def.gloomEvade) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Finsternis
       if (!o.self && a !== b && this.env && this.env.imDunkeln(b) && rnd() < 0.2) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Melanies Finsternis im Stadion
-      if (b.item === 'cloak' && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Düsterumhang
+      if (hat(b, 'cloak') && !o.self && a !== b && rnd() < CLOAK_P) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); if (b.sk) this.skEvaded(b); return 0; } // Düsterumhang
       if (b.sk && !o.self && a !== b && this.skEvade(b)) { this.events.push({ e: 'evade', f: b, t, x: b.x, y: b.y }); this.skEvaded(b); return 0; } // Skilltree
       if (!o.self && a !== b && b.deflect && !b.deflected) { b.deflected = true; this.events.push({ e: 'deflect', f: b, t, x: b.x, y: b.y }); return 0; } // Jasmin: erster Treffer prallt ab
       if (!o.self && a !== b && this.zones.length && !o.area && !WARD_OPEN.has(def.arch) && (def.arch !== 'rings' || o.land) && this.wardOff(a, b, def)) return 0; // Zapfenpanzer
@@ -2294,7 +2297,7 @@
       if (!o.self) {
         if ((a.ck === 'normal' || a.ck2 === 'normal') && (def.k || a.k) === 'normal') d *= 1.1; // v182: Farblos-Pokémon mit Farblos-Attacke +10 %
         const gz = this.gloomAt(a); if (gz) d *= 1 + gz.def.gloom; // Finsternis: Finsternis-Pokémon in der Fläche
-        if (weakTo(b, a)) { d *= 1.5 * (a.item === 'belt' ? 1.2 : 1); weak = true; }
+        if (weakTo(b, a)) { d *= 1.5 * (hat(a, 'belt') ? 1.2 : 1); weak = true; }
         if (resists(b, a)) d *= 0.8;
         if (def.vt) { d *= VT.dmg + (a.sk ? this.skVt(a) : 0); crit = true; const o = def.vtc || def; if (!o.vtDone) { o.vtDone = true; this.fullHit(a, b, def); } }
         if (def.hand) { d *= def.hand; crit = true; } // Rechte Hand
@@ -2306,11 +2309,11 @@
         if (a.st && a.st.power && a.st.power.until > t) d *= a.st.power.mul; // Lydzibeere
       }
       if (!o.self && this.env) d *= this.env.dmg(a, b, def.k || a.k, o.area); // Wetter, Höhe, Haus
-      if (!o.self && a.item === 'hammer' && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
-      if (!o.self && a.item === 'glove' && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
-      if (!o.self && a.tafel && sameType(def.k || a.k, a.tafel)) d *= TAFEL_MUL; // Tafel
-      if (!o.self && a.item === 'valor' && isRegel(b) && !isRegel(a)) d *= VALOR; // Reif der Tapferkeit
-      if (!o.self && a.item === 'metronome') d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
+      if (!o.self && hat(a, 'hammer') && /hammer/i.test(def.n || '')) d *= HAMMER_MUL; // Schmetterhammer
+      if (!o.self && hat(a, 'glove') && /schlag|fäust/i.test(def.n || '')) d *= GLOVE_MUL; // Kampfhandschuh
+      if (!o.self && a.tafel && sameType(def.k || a.k, a.tafel)) d *= TAFEL_MUL; if (!o.self && a.tafelB && sameType(def.k || a.k, a.tafelB)) d *= TAFEL_MUL; // Tafel
+      if (!o.self && hat(a, 'valor') && isRegel(b) && !isRegel(a)) d *= VALOR; // Reif der Tapferkeit
+      if (!o.self && hat(a, 'metronome')) d *= 1 + METRO_UP * (a.castN || 0); // Metronom: zählt jede eingesetzte Attacke dieses Kampfes
       if (!o.self && a.lastOn) d *= 1 + a.lastUp; // Bromley: letztes stehendes Pokémon
       if (!o.self && a.rage) d *= 1 + a.rage; // Siegfried: Bonus aus K.o.s dieses Kampfes
       if (this.skOn && !o.self && a !== b) d *= this.skDmg(a, b, def, o);
@@ -2319,8 +2322,8 @@
       if (!o.self && a.st && a.st.tired > t) d *= TIRED; // von Taras Fee-Attacke getroffen
       d *= this.guardOf(b); // Jarry, Klingenwirbel
       if (!o.self && a !== b) d *= this.resOf(b, def.k || a.k);
-      if (o.area && b.item === 'areaguard') d *= AREA_CUT; // Flächenschutz
-      if (!o.self && b.item === 'vest' && isShot(def)) d *= VEST_CUT; // Offensivweste
+      if (o.area && hat(b, 'areaguard')) d *= AREA_CUT; // Flächenschutz
+      if (!o.self && hat(b, 'vest') && isShot(def)) d *= VEST_CUT; // Offensivweste
       if (!def.pierceSh) d *= shieldCut(b, t);
       d = Math.max(1, Math.round(d));
       this.events.push({ e: 'hit', a, b, k: a.k, d, crit, weak, self: !!o.self, small: !!o.small, quiet: !!o.quiet, tier: def.tier, t, x: b.x, y: b.y });
@@ -2350,9 +2353,9 @@
         const g = b.alive ? b : this.foesOf(a).sort((x, y) => dist(x, b) - dist(y, b))[0];
         if (g) { a.chainCast = a.castN; this.pending.push({ at: t + 0.15, a, b: g, def: BONUS_CHAIN, x: g.x, y: g.y, ax: a.x, ay: a.y, ux: 1, uy: 0 }); }
       }
-      if (b.item === 'helmet' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
-      if (b.item === 'luxbomb' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.luxBoom(b, a); // Luxusbombe
-      if (b.item === 'bait' && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && !this.magOn(a)) this.slow(null, a, BAIT_SLOW); // Klebeköder
+      if (hat(b, 'helmet') && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } // Dornenhelm
+      if (hat(b, 'luxbomb') && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash)) this.luxBoom(b, a); // Luxusbombe
+      if (hat(b, 'bait') && !o.self && a !== b && a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && !this.magOn(a)) this.slow(null, a, BAIT_SLOW); // Klebeköder
       if (this.skOn && !o.self && !o.pop && a !== b) this.skHit(a, b, d, def, o);
       return d;
     }
@@ -2648,7 +2651,7 @@
           break;
         }
         case 'melee': {
-          if (d.back && a.alive && (a.item === 'heavy' || !(a.st.stun > t))) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
+          if (d.back && a.alive && (hat(a, 'heavy') || !(a.st.stun > t))) { a.kb = null; a.dash = { x: p.ax, y: p.ay, until: t + d.back }; a.leapT0 = t; a.leapT1 = a.flyUntil = t + d.back; } // Kehrtwende: zurück durch die Luft, auch wenn der Treffer danebengeht
           if (!b.alive || dist(a, b) > (d.range || 34) + 16 || (!p.nth && this.rnd() < BASE_MISS)) { this.events.push({ e: 'miss', a, b, k: a.k, x: b.x, y: b.y, t }); return; }
           if (d.claw && !p.vtc) p.vtc = {}; // jeder Hieb würfelt den Volltreffer selbst, die Abklingzeit sinkt je Einsatz nur einmal
           const hitDef = d.claw && d.fullEach && !d.vt && this.rnd() < d.full ? { ...d, vt: true, vtc: p.vtc } : d;
@@ -2717,7 +2720,7 @@
             this.events.push({ e: 'strike', def: d, vis: d.vis, k: a.k, by: a, x: sx, y: sy, side: b.x < a.x ? -1 : 1, r: d.r, t, shake: d.shake, flash: d.flash, big: d.tier >= 4 });
             hits += this.area(a, sx, sy, d.r, d.mult, d.knock, d, { lifted: d.lift ? b : null, seen, aim: b });
           }
-          if (p.hop3 && p.hop3.n + 1 < d.hops && (a.item === 'heavy' || !(a.st.stun > t) && !(a.st.sleep > t) && !(a.liftUntil > t)) && !a.sh) { const h = { ...p.hop3, n: p.hop3.n + 1 }; this.hopOn(a, d, h); this.pending.push({ ...p, hop3: h, c: null, t0: t, at: t + d.delay }); } // nächster Hüpfer; betäubt, schlafend oder in der Luft ist Schluss (nicht mit Schwerem Ball)
+          if (p.hop3 && p.hop3.n + 1 < d.hops && (hat(a, 'heavy') || !(a.st.stun > t) && !(a.st.sleep > t) && !(a.liftUntil > t)) && !a.sh) { const h = { ...p.hop3, n: p.hop3.n + 1 }; this.hopOn(a, d, h); this.pending.push({ ...p, hop3: h, c: null, t0: t, at: t + d.delay }); } // nächster Hüpfer; betäubt, schlafend oder in der Luft ist Schluss (nicht mit Schwerem Ball)
           if (d.rally) for (const f of this.alive()) if ((f === a || (this.sides && f.team === a.team)) && (d.rallyAll || ell(f.x, f.y, x, y) <= d.r)) { f.st.rally = { until: t + (d.rallyDur || 2.5), mul: 1 + d.rally }; this.events.push({ e: 'rally', f, t, x: f.x, y: f.y, p: d.rally }); } // Drachenbrüllen: Team im Radius macht mehr Schaden
           if (d.column) { const [cx, cy] = clampShape(this.arena.feet, x, y, 0.92); const o = { x: cx, y: cy, r: d.kipp ? 10.4 : 8, kind: 'pillar', hp: 1, maxHp: 1, t0: t, until: Infinity, obst: true, topple: true }; this.rocks.push(o); if (d.kipp) this.pending.push({ sk: 'kipp', at: t + 2, a, o, def: d }); } // Pfeilerschlag: Säule bleibt stehen
           if (d.puddle) { const z = { def: { n: d.n, k: d.k, tier: d.tier, arch: 'zone', pool: true, gift: d.puddleN, dur: d.puddle, tick: 1, mult: 0, vis: 'zSludge' }, a, x, y, r: d.r * (d.puddleR || 1), t0: t, until: t + d.puddle, next: t + 0.5 }; this.zones.push(z); this.events.push({ e: 'zone', z, t }); } // Giftlache
@@ -2900,19 +2903,19 @@
     hurt(b, d, kind, a) {
       if (!b.alive || b.sh) return;
       if (DOT_KINDS.has(kind)) { const g = this.guardOf(b, kind) * (kind === 'burn' ? this.resOf(b, 'fire') : kind === 'poison' ? this.resOf(b, 'dark') : 1); if (g !== 1) d = Math.max(1, Math.round(d * g)); } // Jarry, Klingenwirbel, Steinbrustpanzer: auch Verbrennung, Gift, Bäume und Gefahren (Treffer rechnet hitUnit)
-      else if (kind === 'thorns' && b.item === 'plate') d = Math.max(1, Math.round(d * PLATE_CUT));
+      else if (kind === 'thorns' && hat(b, 'plate')) d = Math.max(1, Math.round(d * PLATE_CUT));
       if (b.invulnUntil > this.t) return; // Fokusband: kurz unverwundbar
       if (a && a.ke === 1 && this.isFoe(a, b)) this.skCalm(a); // Kampfrausch
       if (b.barrier > 0 && kind !== 'fall') { const s = Math.min(b.barrier, d); b.barrier -= s; if (b.rausch > 0) b.rausch = Math.max(0, b.rausch - s); d -= s; this.events.push({ e: 'barrier', f: b, d: s, t: this.t }); if (d <= 0) return; } // Panzerschutz schluckt zuerst
       if (b.sk && b.sk.Me && kind !== 'fall' && kind !== 'late') { d = this.skLate(b, d, a); if (d <= 0) return; } // Rückstau
-      if (b.item === 'focus' && d >= b.hp && kind !== 'fall') { this.spend(b); d = b.hp - 1; b.invulnUntil = this.t + FOCUS_T; this.events.push({ e: 'focus', f: b, t: this.t }); }
+      if (hat(b, 'focus') && d >= b.hp && kind !== 'fall') { this.spend(b, 'focus'); d = b.hp - 1; b.invulnUntil = this.t + FOCUS_T; this.events.push({ e: 'focus', f: b, t: this.t }); }
       // Statistik: echter Schaden (nicht mehr als die restlichen KP) und besiegte Gegner
       if (a && a !== b && kind !== 'fall') a.dealt = (a.dealt || 0) + Math.min(d, b.hp);
-      if (a && a !== b && a.item === 'shell' && a.alive && kind !== 'fall') { const q = (a.shellQ || 0) + Math.min(d, b.hp) * SHELL_HEAL, h = Math.floor(q + 1e-9); a.shellQ = q - h; if (h) this.heal(a, h); } // Seegesang (Bruchteile sammeln sich an)
+      if (a && a !== b && hat(a, 'shell') && a.alive && kind !== 'fall') { const q = (a.shellQ || 0) + Math.min(d, b.hp) * SHELL_HEAL, h = Math.floor(q + 1e-9); a.shellQ = q - h; if (h) this.heal(a, h); } // Seegesang (Bruchteile sammeln sich an)
       b.hp -= d; b.hitT = this.t;
-      if (a && a !== b && a.item && (kind === 'hit' || kind === 'crit')) { // Items bei Treffern, die wirklich KP kosten
-        if (a.item === 'barb' && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitTick ? TICK_P : this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen und Einschläge (wie beim Flächenschutz) nur 25 %, je Tick nur 5 % (Vorgabe des Nutzers)
-        else if (a.item === 'bomb' && !this.bombing && this.rnd() < (this.hitTick ? TICK_P : BOMB_P)) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
+      if (a && a !== b && (a.item || a.itemB) && (kind === 'hit' || kind === 'crit')) { // Items bei Treffern, die wirklich KP kosten
+        if (hat(a, 'barb') && b.hp > 0 && !this.magOn(b) && this.rnd() < (this.hitTick ? TICK_P : this.hitArea ? POISON_AREA : POISON_P)) this.addPoison(a, b); // Giftstich: Flächen und Einschläge (wie beim Flächenschutz) nur 25 %, je Tick nur 5 % (Vorgabe des Nutzers)
+        if (hat(a, 'bomb') && !this.bombing && this.rnd() < (this.hitTick ? TICK_P : BOMB_P)) this.pending.push({ bomb: true, at: this.t + 0.12, a, def: BOMB, x: b.x, y: b.y });
       }
       if (b.ctr) b.ctr.lost += Math.min(d, b.hp + d) / (b.windT > this.t && (kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind)) ? STAND : 1); // Konter; mit Standfest zählt der Schaden vor dem Halbieren
       if (this.magOn(b)) { const v = kind === 'hit' || kind === 'crit' || DOT_KINDS.has(kind) ? d / (1 - b.mag.d.cut) : d; b.mag.dmg += v; if (a && this.isFoe(a, b)) b.mag.by.set(a, (b.mag.by.get(a) || 0) + v); } // Magnetsalve speichert den Schaden, wie er ohne ihre eigene Abschwächung (cut) gewesen wäre
@@ -2921,7 +2924,7 @@
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
       if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
       if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25) { this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * 0.5)); } // Supertrank (Traineritem)
-      if (b.item === 'stretcher' && b.hp > 0 && b.hp <= b.maxHp * CARRY_AT && this.carry(b)) return; // Nachttrage: erst nach Beeren, Center-Dame und Supertrank
+      if (hat(b, 'stretcher') && b.hp > 0 && b.hp <= b.maxHp * CARRY_AT && this.carry(b)) return; // Nachttrage: erst nach Beeren, Center-Dame und Supertrank
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
         b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.late = null; b.iceBy = null; b.invulnUntil = this.t + 1;
         if (kind === 'fall') { b.fallT = null; [b.x, b.y] = this.randomSpot(20); }
@@ -2930,7 +2933,7 @@
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
         if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
-        if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
+        if (a && a !== b && hat(a, 'souldew') && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
         const bs = b.st.burn && b.st.burn.until > this.t && b.st.burn.src; // Feuerspucker: das Feuer springt auf die 2 nächsten Gegner über
@@ -2944,11 +2947,11 @@
       }
     }
     // Item verbraucht: ab jetzt weg, nach dem Kampf auch von der Karte (keepBerries in cardlocke.js)
-    spend(f) { f.spent = f.item; f.item = null; }
+    spend(f, k) { (f.spent = f.spent || []).push(k); if (f.item === k) f.item = null; else f.itemB = null; }
     // Luxusbombe: der Angreifer verliert einen Teil seiner max. KP (Elite ein Viertel davon, wie bei Egelsamen) und fliegt weg
     luxBoom(b, a) {
       const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
-      this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
+      this.spend(b, 'luxbomb'); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
     // Geisterstadion (Top 4 Antonia): ihre bisher Besiegten stehen wieder auf, wo sie gefallen sind. Wer auf die Bank getragen wurde, bleibt dort. Plätze für Einwechsler bleiben frei
     weckeAlle(pct, wer) {
@@ -2989,11 +2992,11 @@
     heal(a, h, by, all) { // by: wer heilt (sonst das Pokémon selbst) · all: gilt schon dem ganzen Team
       if (this.skOn && h > 0 && by && by.sk && !all) a = this.skHealTo(a, by);
       if (this.skOn && a.alive && h > 0 && (a.sk || (by && by.sk))) this.skHealed(a, h, by);
-      if (!a.alive || h <= 0 || a.hp >= a.maxHp) return;
-      if (a.item === 'bigroot' || (by && by.item === 'bigroot')) h = Math.round(h * ROOT_HEAL); // Großwurzel: nur einmal, auch wenn beide sie tragen
-      const w = by && by.team === a.team ? by : a; w.healed = (w.healed || 0) + Math.min(h, a.maxHp - a.hp); // Heilungsanzeige: zählt für den, der heilt, nur was ankommt
+      if (!a.alive || h <= 0 || a.hp >= (a.hpCap || a.maxHp)) return;
+      if (hat(a, 'bigroot') || (by && hat(by, 'bigroot'))) h = Math.round(h * ROOT_HEAL); // Großwurzel: nur einmal, auch wenn beide sie tragen
+      const w = by && by.team === a.team ? by : a, an = Math.min(h, (a.hpCap || a.maxHp) - a.hp); w.healed = (w.healed || 0) + an; for (const f of w === a ? [a] : [a, w]) f.heilN = (f.heilN || 0) + an; /* heilN: Prüfung von Tobutz, bekommene und gegebene Heilung */ // Heilungsanzeige: zählt für den, der heilt, nur was ankommt
       if (this.band) this.skBand(a, this.band); // Gedankenband
-      a.hp = Math.min(a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
+      a.hp = Math.min(a.hpCap || a.maxHp, a.hp + h); this.events.push({ e: 'heal', f: a, h, t: this.t });
     }
   }
   SK.install(Sim, { dist, ell, BOOST, boosted, atk, fxDur, scoped, CHAIN: BONUS_CHAIN }); // Skilltree
@@ -3840,7 +3843,7 @@
       if (f.alive && this.sim.env && this.sim.env.grass.length && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.surfUntil > t) && !(f.leapT1 > t && t >= f.leapT0) && !(f.hopT1 > t && t >= f.hopT0) && !f.hop && this.sim.env.grass.some(g => g.st === 'norm' && inHaz(g, f.x, f.y))) this.grassOver(x, y + FH, FW, t, f.slot); // hohes Gras verdeckt die Karte unten
       if (!f.alive && !f.exDraw) { ctx.fillStyle = '#5558'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.hitT && t - f.hitT < 0.08) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x + 1, y + 1, IW, IH); }
-      if (f.alive && f.item === 'bond' && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
+      if (f.alive && hat(f, 'bond') && this.sim.sides) { const o = this.sim.bondOf(f); if (o) { const Q = this.center(o), n = 9; for (let i = 0; i <= n; i++) { const u = (i + t * 1.5 % 1) / (n + 1), X = P.x + (Q.x - P.x) * u, Y = P.y - 8 + (Q.y - P.y + 8) * u - Math.sin(u * Math.PI) * 6; ctx.fillStyle = i % 2 ? '#ff9ac8' : '#ffd0e6'; ctx.fillRect(Math.round(X), Math.round(Y), 2, 1); } } } // Freundschaftsband: gepunktetes Band zum Beschützten
       if (f.alive && f.st.stun > t) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.09, sx = Math.round(P.x + Math.cos(a) * 9), sy = Math.round(y - 4 + Math.sin(a) * 3); ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffd84a'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } // Betäubung: Sterne kreisen über der Karte
       if (f.alive && f.st.sleep > t) { // schläft: Karte abgedunkelt, drei Z steigen auf
         ctx.fillStyle = '#1c145066'; ctx.fillRect(x + 1, y + 1, IW, IH); const a0 = ctx.globalAlpha;
@@ -3877,7 +3880,8 @@
         const by = foeTop ? y - 6 : y + FH + 1;
         ctx.fillStyle = '#000'; ctx.fillRect(x, by, FW, 4);
         ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 1, by + 1, FW - 2, 2);
-        ctx.fillStyle = foeTop ? '#ff3b3b' : r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, by + 1, Math.max(0, Math.round((FW - 2) * r)), 2);
+        ctx.fillStyle = foeTop ? '#ff3b3b' : r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, by + 1, Math.max(0, Math.round((FW - 2) * Math.min(1, r))), 2);
+        if (r > 1) { ctx.fillStyle = '#6fd0ff'; ctx.fillRect(x + 1, by + 1, Math.round((FW - 2) * Math.min(1, (r - 1) / (WILLE - 1))), 2); } // Tobutz: über 100 %
       }
       // Level als Plakette im Bild unten links
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;

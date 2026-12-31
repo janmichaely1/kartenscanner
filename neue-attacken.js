@@ -2,6 +2,7 @@
 // Jede hat in battle.js die Form (arch) der ähnlichsten alten Attacke, damit Items, Skills und Schilde gleich wirken; neu: Name des eigenen Verhaltens.
 // Die Werte hier sind endgültig: Die Aufschläge nach Namen aus battle.js („Schlag“, „Strahl“, „Welle“ …) gelten für sie nicht.
 (function (root) {
+  const hat = (f, k) => f.item === k || f.itemB === k; // trägt das Item; itemB: zweites Item (Geschenk von Vesprit)
   const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hyp = Math.hypot;
   // mult: Schaden je Treffer (1 = 100 %), dur/tick: Sekunden, r/len/w: Pixel, cdFix: Abklingzeit bei Rückzug 2
   const DEF = {
@@ -279,7 +280,7 @@
         });
       },
       drachenglut(o) {
-        const t = this.t, d = o.def, a = o.a; if (a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) { a.holdUntil = a.busyUntil = t; return true; } a.holdUntil = a.busyUntil = Math.min(o.until, t + 0.1);
+        const t = this.t, d = o.def, a = o.a; if (a.sh || !hat(a, 'heavy') && (a.st.stun > t || a.st.sleep > t)) { a.holdUntil = a.busyUntil = t; return true; } a.holdUntil = a.busyUntil = Math.min(o.until, t + 0.1);
         const q = Math.min(1, (t - o.t0) / d.dur) * TAU, p = o.q || 0; o.q = q; o.ang = o.w0 + o.dreh * q;
         for (const f of this.foesOf(a)) { if (o.hit.has(f) || ell(f.x, f.y, a.x, a.y) > d.r) continue; let w = o.dreh * (Math.atan2((f.y - a.y) / 0.75, f.x - a.x) - o.w0); w = (w % TAU + TAU) % TAU; if (w > TAU - 0.12) w = 0; if (w > q + 0.1 || w < p - 0.3) continue; o.hit.add(f); if (hit(this, o, f, d.mult, { area: true, small: false }) > 0 && f.alive && !this.magOn(f) && this.rnd() < d.brennP) this.burnUp(f, a); if (!a.alive) return true; }
         if (this.env && !(o.env > t)) { o.env = t + 0.12; for (const l of [0.45, 0.9]) this.env.touch('dragon', a.x + cos(o.ang) * d.r * l, a.y + sin(o.ang) * d.r * l * 0.75, 9, a, d); }
@@ -406,7 +407,7 @@
           const f = p.b; if (f.alive) { f.dash = null; p.x = f.x; p.y = f.y; } a.k = d.k; this.events.push({ e: 'strike', def: d, vis: 'nWurfHit', k: d.k, x: p.x, y: p.y, r: d.r, t, shake: d.shake, big: true }); this.area(a, p.x, p.y, d.r, d.wucht, 0, d);
           for (const g of this.foesOf(a)) if (g.alive && ell(g.x, g.y, p.x, p.y) <= d.r && !this.magOn(g) && !this.spared(g)) hold(g, t + fxDur(g, d.stunFor)); a.k = k; return true;
         }
-        if (p.neuNach) { a.busyUntil = t; if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return true; const D = p.neuNach, b = p.b.alive && !p.b.sh ? p.b : near(this, a, a)[0]; if (!b) return true; a.k = D.k || a.k; a.lungeT = t; this.launch(a, b, D); a.k = k; return true; }
+        if (p.neuNach) { a.busyUntil = t; if (!a.alive || a.sh || !hat(a, 'heavy') && (a.st.stun > t || a.st.sleep > t)) return true; const D = p.neuNach, b = p.b.alive && !p.b.sh ? p.b : near(this, a, a)[0]; if (!b) return true; a.k = D.k || a.k; a.lungeT = t; this.launch(a, b, D); a.k = k; return true; }
         const los = LOS[n]; if (!los) return false; if (!a.alive || a.sh) return true;
         a.k = d.k; const o = los.call(this, p, a, p.b, d); a.k = k; if (o) for (const q of [].concat(o)) { const g = { n, a, def: d, k: d.k, t0: t, ...q }; if (g.f && g.f.cage === q) g.f.cage = g; this.neu.push(g); } return true;
       },
