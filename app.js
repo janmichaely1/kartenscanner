@@ -3361,7 +3361,7 @@ function clSmScene(s, r, e, next) {
     const S = (h, t, key, sub, b, fx) => clEvScene('gran', '#e08a4a', h, t, key, sub, b, fx);
     if (!e.t) {
       const L = e.mit ? [e.mit] : Object.keys(CL.STONES).filter(t => r.bag[t] > 0);
-      return S(f('gran'), 'Granforgita', e.mit ? 'Es hat einen <b>' + esc(CL.STONES[e.mit]) + '</b> für dich dabei.' : 'Welchen Stein soll es zerschlagen?', 'Drei Treffer geben <b>1 Energie</b> seines Typs, drei perfekte sogar <b>2</b>. Schlägst du daneben, ist er weg.',
+      return S(f('gran'), 'Granforgita', e.mit ? 'Es hat einen <b>' + esc(CL.STONES[e.mit]) + '</b> für dich dabei.' : 'Welchen Stein soll es zerschlagen?', 'Triffst du dreimal, bekommst du <b>1 Energie</b> seines Typs. Schlägst du daneben, ist er weg.',
         '<div class="smS' + (L.length > 4 ? ' eng' : '') + '">' + L.map(t => '<button data-smst="' + t + '"' + (e.mit || CL.typOffen(r, t) ? '' : ' disabled') + '>' + ClArt.stone(t) + '<b>' + esc(CL.STONES[t]) + '</b>' + (e.mit ? '' : '<small>' + (CL.typOffen(r, t) ? r.bag[t] + ' im Beutel' : 'Zweig ist fertig') + '</small>') + '</button>').join('') + '</div><button id="clNo">Weggehen</button>');
     }
     if (!e.ende) return S('<div class="smW" data-sm="buehne"><div class="smK">' + clEvCard(SM_KARTE.gran, 'gran') + '</div>' + Schmiede.AMBOSS + '<div class="smSt">' + ClArt.stone(e.t) + '<div class="smRi">' + Schmiede.risse(e.q.length, ClArt.STONE_COL[e.t][1]) + '</div></div>' + Schmiede.HAMMER + '<canvas width="800" height="800"></canvas></div>', '', '', '', clSmInfo(e)).replace('class="evx"', 'class="evx smx"').replace('<h3></h3>', '');
