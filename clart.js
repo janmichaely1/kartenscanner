@@ -8,6 +8,9 @@
   // Event-Illustrationen 120×90
   const EVENT_ART = {
     plant: rays('#ffd23a') + '<ellipse cx="60" cy="82" rx="36" ry="5" fill="#000" opacity=".3"/><path d="M24 80V56a22 22 0 0 1 44 0V80Z" fill="#7fc4b4" stroke="#17403a" stroke-width="2"/><rect x="62" y="38" width="32" height="42" rx="3" fill="#4a5560" stroke="#1a2028" stroke-width="2"/><path d="M67 44H77V52H67ZM80 44H89V52H80Z" fill="#8fe8ff"/><path d="M67 58H89M67 64H89M67 70H89" stroke="#1a2028" stroke-width="2.4"/><path d="M50 40L36 62H45L40 77L57 54H47Z" fill="#ffe14d" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/>',
+    meteor: '<defs><linearGradient id="mtS" x1=".7" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#f28a24"/></linearGradient><linearGradient id="mtT" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8f8a" stop-opacity=".75"/><stop offset="1" stop-color="#9a7bff" stop-opacity="0"/></linearGradient></defs>' + // Sternschnuppe mit Schweif
+      '<path d="M27 47 L112 4 L62 72 Z" fill="url(#mtT)"/><path d="M40 52 L100 14 L54 66 Z" fill="#fff" opacity=".45"/>' +
+      '<g transform="rotate(-14 42 58)"><path d="M42 33.500 L49 49 L66 51 L53.500 62.500 L57 79.500 L42 71 L27 79.500 L30.500 62.500 L18 51 L35 49 Z" fill="url(#mtS)" stroke="#fff3b8" stroke-width="3" stroke-linejoin="round"/><path d="M37 49.500 L41 41" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".85"/></g>' + spark(90, 58, 6, '#fff0b0') + spark(18, 24, 5, '#cfe0ff') + spark(74, 82, 4, '#ffc0e0'),
     trader: rays('#ffcf5a') +
       '<ellipse cx="60" cy="82" rx="34" ry="5" fill="#000" opacity=".3"/>' +
       '<rect x="34" y="48" width="52" height="32" rx="5" fill="#8a4b2a" stroke="#3a1d10" stroke-width="2"/><rect x="34" y="58" width="52" height="5" fill="#c8843f"/>' +

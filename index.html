@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 784</p>
+    <p class="ver">Version 786</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1071,6 +1071,15 @@ button.mv.on{border-color:var(--acc)}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
+/* Meteoritenschauer (meteor.js): Fangspiel über dem ganzen Bildschirm */
+#clMt{position:absolute;inset:0;z-index:7;overflow:hidden;background:#070922;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;animation:mtAuf .35s ease-out}#clMt[hidden]{display:none}@keyframes mtAuf{from{opacity:0}}#clMt canvas{position:absolute;inset:0;width:100%;height:100%}
+#clMt .mtHud{position:absolute;left:0;right:0;top:calc(var(--safe-t,0px) + 12px);display:grid;justify-items:center;gap:8px;pointer-events:none}#clMt .mtZ{display:flex;align-items:center;gap:10px;padding:5px 16px 5px 10px;border-radius:14px;background:rgba(8,8,34,.62);border:1px solid #ffd98a66}
+#clMt .mtS svg{display:block;width:44px;height:33px}#clMt .mtN{min-width:1.3em;text-align:center;font:800 28px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff3cf}#clMt .mtN.plus{animation:mtPlus .3s ease-out}@keyframes mtPlus{40%{transform:scale(1.35);color:#ffd84a}}
+#clMt .mtB{display:flex;gap:5px}#clMt .mtB i{display:block;width:27px;height:27px;filter:grayscale(1) brightness(.55);opacity:.55}#clMt .mtB svg{display:block;width:100%;height:100%}#clMt .mtB .da{filter:drop-shadow(0 0 5px #8fd0ff);opacity:1;animation:mtDa .5s cubic-bezier(.3,1.8,.5,1)}@keyframes mtDa{from{transform:scale(2.1)}}
+#clMt .mtZeit{width:min(62%,300px);height:5px;border-radius:3px;background:rgba(8,8,34,.62);overflow:hidden}#clMt .mtZeit i{display:block;height:100%;background:linear-gradient(90deg,#ff9a6a,#ffe27a);transform-origin:0 50%}
+#clMt .mtHell{position:absolute;left:var(--jx,50%);top:var(--jy,50%);width:0;height:0;pointer-events:none}#clMt .mtHell::before{content:"";position:absolute;left:-150vmax;top:-150vmax;width:300vmax;height:300vmax;border-radius:50%;background:radial-gradient(circle,#fff 0,#fffbe6 26%,#ffe48acc 44%,#ffc85a55 58%,#ffb84a00 70%);transform:scale(0)}#clMt.hell .mtHell::before{animation:mtHell 1.2s cubic-bezier(.6,0,.8,.5) .12s both}@keyframes mtHell{0%{transform:scale(0)}100%{transform:scale(1)}}
+#clx .evMt svg{overflow:visible;filter:drop-shadow(0 0 22px #ffcf5a88)}#clx .evMt .evSpark{transform-box:fill-box;transform-origin:center}#clx #clPop .mtWahl button{background:rgba(14,12,48,.78);border-color:#c9a45a}
+@media (prefers-reduced-motion:reduce){#clMt,#clMt .mtN.plus,#clMt .mtB .da{animation:none}#clMt.hell .mtHell::before{animation:mtAuf .5s both;transform:none}}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
 #clEl i,#clEl b,#clEl small,#clEl span{font-style:normal}
 #clEl .elV{position:absolute;inset:0;background:#000;opacity:0;animation:elV .5s ease-out both}@keyframes elV{from{opacity:1}to{opacity:0}}
@@ -1511,6 +1520,7 @@ button.mv.on{border-color:var(--acc)}
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clMt" hidden role="application" aria-label="Sterne fangen"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
   <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
@@ -1641,26 +1651,27 @@ button.mv.on{border-color:var(--acc)}
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
-<script src="clart.js?v=769"></script>
+<script src="clart.js?v=786"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=769"></script>
+<script src="evfx.js?v=786"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
+<script src="meteor.js?v=786"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=778"></script>
+<script src="cardlocke.js?v=786"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=769"></script>
+<script src="ki.js?v=786"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=778"></script>
+<script src="app.js?v=786"></script>
 </body>
 </html>
