@@ -56,6 +56,8 @@
   const zaun = (x0, y0, x1, y1, n) => Array.from({ length: n }, (_, i) => { const q = (i + 0.5) / n; return o(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, 4, 'zaun', 30, { fix: true, low: true, dx: (x1 - x0) / n, dy: (y1 - y0) / n }); });
   const gmauer = (x0, y0, x1, y1, n) => Array.from({ length: n }, (_, i) => { const q = (i + 0.5) / n; return o(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, 7, 'gmauer', 70, { fix: true, dx: (x1 - x0) / n, dy: (y1 - y0) / n, end: (i === 0 ? 1 : 0) + (i === n - 1 ? 2 : 0) }); });
   const gring = [-62, -51, -40, -29, -18, -7, 4, 15, 84, 96, 108, 120, 132, 189, 200, 211, 222, 233, 243].map(w => { const a = w * Math.PI / 180, d = 6 * Math.PI / 180; return o(108 + Math.cos(a) * 49, 226 + Math.sin(a) * 44, 4.5, 'gring', 50, { fix: true, low: true, dx: -Math.sin(a) * 49 * 2 * d, dy: Math.cos(a) * 44 * 2 * d }); });
+  // Untergrund (Sinnoh): Erdblöcke aus runden Stücken, dazwischen laufen die Gänge. Nicht zerstörbar, halten Geschosse, Strahlen und Blicke auf. Punktgespiegelt um (108, 208). Die Grafik zeichnet genau diese Umrisse
+  const ERDE = [[25, 104, 21], [40, 104, 21], [53, 104, 21], [25, 117, 21], [53, 117, 21], [25, 130, 21], [39, 130, 21], [53, 130, 21], [25, 143, 21], [53, 143, 21], [25, 156, 21], [39, 156, 21], [52, 155, 21], [25, 169, 21], [36, 171, 21], [47, 167, 21], [138, 103, 20], [136, 116, 18], [133, 126, 15], [152, 104, 20], [165, 101, 17], [179, 98, 13], [194, 155, 19], [193, 166, 19], [180, 167, 19], [167, 171, 17], [155, 174, 12], [200, 144, 12], [-48, 236, 18], [262, 118, 18], [66, 36, 20]].flatMap(([x, y, r]) => [[x, y, r], [216 - x, 416 - y, r]]);
   const ARENAS = {
     classic: { n: 'Steinring', em: '🏛️', view: BIG, feet: { e: [108, 188.6, 96.8, 81.4] }, edge: { e: [108, 182, 114.4, 106.7] }, fall: true, void: true, tags: 'schwebender Ring ohne Besonderheiten', feat: ['Der Ring schwebt im Nirgendwo. Wer über den Rand gestoßen wird, fliegt hinaus und kommt nicht wieder.'] },
     volcano: { n: 'Vulkankrater', em: '🌋', fall: false, view: KRATER, feet: { p: [[16, 96], [200, 96], [228, 146], [228, 240], [196, 304], [20, 304], [-12, 240], [-12, 146]] },
@@ -246,6 +248,17 @@
       grass: [{ x: 62, y: 214, rx: 19, ry: 10 }, { x: 154, y: 210, rx: 19, ry: 10 }],
       ev: ['leck', 'sunbeam'], wx: { p: 0.12, k: ['dark'] }, tags: 'große Luftkuppel am Meeresgrund, federnde Wand, Wassereinbrüche',
       feat: ['Eine große Luftkuppel steht fest über dem ganzen Platz. Darin haben alle Luft, das Meer bleibt draußen.', 'Die Kuppelwand federt: Wer dagegen gestoßen wird, prallt ab und fliegt zurück.', 'Wassereinbruch: An drei Stellen schießt Wasser durch die Kuppel. Wer getroffen wird, erleidet 5 % und wird weggespült, nicht Wasser-Pokémon. Verbrennungen erlöschen.', 'Danach bleiben 12 s lang Pfützen. Elektro setzt sie unter Strom, Eis friert sie ein.', 'In der Mitte schwebt der Blaue Edelstein. Wasser-Attacken dort lassen es 8 s lang in der Kuppel regnen.', 'Blasenquellen am Boden: Wer darin steht, bekommt einen Projektilschild.', 'Säulen kippen um und treffen alle darunter. In Korallen und Amphoren liegen Beeren, Seegras versteckt.', 'Das versiegelte Tor öffnen Wasser, Kampf, Metall oder Psycho.'] },
+    // Untergrund (Wunsch von Jan: Sinnoh, mit Gängen): Tunnelnetz unter der Erde, von oben gesehen. Eigene Regeln: Klasse Untergrund. Grafik: arena-untergrund.js, Maler aus arena-hoenn.js
+    // lehm = verschüttete Durchgänge, lassen sich freilegen · fallen: k = Art · funde: hier brechen beim Sphärenfunkeln Beeren aus der Wand
+    untergrund: { n: 'Untergrund', em: '⛏️', from: 100, fall: false, maze: true, view: { x: -54, y: -8, w: 324, h: 432 }, feet: { p: [[-6, 52], [222, 52], [248, 80], [248, 336], [222, 364], [-6, 364], [-32, 336], [-32, 80]] },
+      spots: [[[-4, 60], [36, 60], [78, 58], [138, 58], [180, 60], [220, 60]], [[-4, 342], [36, 342], [78, 344], [138, 344], [180, 342], [220, 342]]], // oben, unten
+      fallen: [{ x: 229, y: 178, k: 'blase' }, { x: -13, y: 238, k: 'blase' }, { x: 42, y: 209, k: 'rauch' }, { x: 174, y: 207, k: 'rauch' }, { x: 92, y: 138, k: 'feuer' }, { x: 124, y: 278, k: 'feuer' }],
+      funde: [[14, 62], [202, 354], [-13, 104], [229, 312], [229, 124], [-13, 292], [92, 112], [124, 304], [152, 62], [64, 354]],
+      obst: [...ERDE.map(([x, y, r]) => o(x, y, r, 'erde', 0, { stop: true, fix: true })), ...[[164, 140, 15, 1]].flatMap(([x, y, r, v]) => [o(x, y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v }), o(216 - x, 416 - y, r, 'lehm', 60, { fix: true, stop: true, loot: 'mix', v: 1 - v })]),
+        o(-28, 122, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 294, 7, 'erz', 70, { loot: 'power', v: 0 }), o(244, 150, 7, 'erz', 70, { loot: 'heal', v: 1 }), o(-28, 266, 7, 'erz', 70, { loot: 'heal', v: 1 }),
+        o(240, 84, 6, 'ukiste', 50, { loot: 'mix' }), o(-24, 332, 6, 'ukiste', 50, { loot: 'mix' }), o(-26, 206, 5, 'ulampe', 50, { boom: 'fire', small: true }), o(242, 210, 5, 'ulampe', 50, { boom: 'fire', small: true })],
+      ev: ['quake', 'funkeln'], wx: { p: 0.12, k: ['dark'] }, tags: 'Gänge unter der Erde, verschüttete Durchgänge, versteckte Fallen',
+      feat: ['Zwischen den Erdblöcken laufen Gänge. Die Erde hält Pokémon, Geschosse und Strahlen auf und geht nie kaputt.', 'Zwei schräge Durchgänge sind verschüttet. Angriffe legen sie frei: Dann ist der Weg offen und eine Beere kommt heraus. Ein Erdbeben verschüttet sie wieder.', 'Im Boden stecken Fallen: Die Blasenfalle hält kurz fest, die Rauchfalle lässt Geschosse öfter danebengehen, die Feuerfalle verbrennt.', 'Sphärenfunkeln: Es glitzert in den Wänden, dann brechen drei Beeren heraus.', 'In Sphärenfelsen und Kisten liegen Beeren. Grubenlampen gehen in Flammen auf.'] },
     // Alter Wachturm (Wunsch von Jan): ein sehr großer alter Turm in der Mitte, dahinter ein Bergsee, sodass hinter ihm niemand laufen kann. Statik, Steine und Einsturz: turm.js. Grafik: arena-turm.js
     turm: { n: 'Alter Wachturm', em: '🗼', from: 100, fall: false, maze: true, view: WEIT, feet: { p: [[-40, 58], [256, 58], [256, 374], [-40, 374]] }, levels: [], see: true, turm: true, zone: (x, y) => TU.imSee(x, y) ? { w: true, z: 0 } : { z: 0 },
       spots: [[[-24, 78], [4, 64], [18, 88], [198, 88], [212, 64], [240, 78]], [[-20, 300], [6, 314], [36, 326], [180, 326], [210, 314], [236, 300]]], // oben, unten: gleich auf beide Seiten des Turms verteilt. Oben weit hinten, sonst gewinnt die untere Seite 55 bis 60 % (gemessen: See und Turm halten die oben auseinander)
@@ -346,7 +359,7 @@
     sandstorm: { em: '🏜️', l: 'Sandsturm', d: 'Reichweite −25 %, 1 % Schaden pro Sekunde (nicht Kampf und Metall)', n: 'SANDSTURM', rng: 0.75, dps: 0.01, imm: ['fighting', 'metal'] }, blizzard: { em: '🌨️', l: 'Schneesturm', d: 'Eis +20 %, Reichweite −15 %, Tempo −20 %, 1 % Schaden pro Sekunde (nicht Eis)', n: 'SCHNEESTURM', up: 'ice', rng: 0.85, spd: 0.8, dps: 0.01, imm: ['ice'] },
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −30 %', n: 'NEBEL', rng: 0.7 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
-  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
+  const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', funkeln: 'SPHÄRENFUNKELN!' };
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -517,7 +530,7 @@
       this.pads = (A.pads || []).map(p => ({ ...p, t0: -99 })); this.moon = (A.moon || []).map(m => ({ ...m, st: 'bud', t0: -9, until: 2 + sim.rnd() * 5 })); this.wisps = [];
       this.swT = -99; this.gey = (A.geys || []).map(() => -1);
       this.nextEv = A.ev && A.ev.length ? EV_FIRST[0] + sim.rnd() * EV_FIRST[1] : Infinity; this.lastEv = null;
-      if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring'); /* Windrose */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
+      if (A.levels) navOf(A); if (A.pit) { A.stairs = A.stairs.map(s => ({ ...s })); this.nav0 = A._nav; } this.gateT = 0; this.rest = []; this.flagQ = 0; this.flagOwn = null; this.flag1 = sim.rocks.find(o => o.kind === 'flag') || (A.rose ? { ...A.rose, rose: true } : null); this.twist = null; this.solid = sim.rocks.filter(o => o.kind === 'ring' || o.kind === 'erde'); /* Windrose, Untergrund */ this.anvil = sim.rocks.find(o => o.kind === 'anvil') || null; this.ram = null; /* Burghof */ this.wave = null; this.roofT = 0; // Eishöhle
       this.nets = (A.nets || []).map(n => ({ ...n, st: 'ok', until: 0, t0: -9 })); this.surf = null; this.arms = []; // Schiffswrack
       if (A.powder) for (const o of sim.rocks) if (o.kind === 'cargo') { if (sim.rnd() < A.powder) { o.boom = 'fire'; o.br = CARGO_R; } else if (sim.rnd() < 0.5) o.loot = 'mix'; } // je Kampf neu gemischt
       this.drake = sim.rocks.find(o => o.kind === 'dragon') || null; if (this.drake) this.drake.next = DR_FIRST[0] + sim.rnd() * DR_FIRST[1]; this.petal = null; // Drachenhain
@@ -1076,7 +1089,7 @@
       return m;
     }
     kb(f) { for (const h of this.haz) if (h.slick && inHaz(h, f.x, f.y)) return 1.3; return 1; }
-    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return this.petal ? 0.25 : 0; }
+    hide(f) { const e = this.eig && this.eig.hide ? this.eig.hide(f) : 0; if (e) return e; for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return this.petal ? 0.25 : 0; }
     // Spiegel: Angriff springt auf den nächsten anderen Gegner
     mirror(o, a, d, dmg) { const S = this.sim, f = S.foesOf(a).filter(f => dist(f, o) < 130).sort((p, q) => dist(p, o) - dist(q, o))[0]; o.actT = S.t; if (!f) return; this.ev('mirror', { x0: o.x, y0: o.y - 14, x: f.x, y: f.y - 12, k: d.k || a.k }); S.hitUnit(a, f, dmg * 0.7, d, { fx: 0.4 }); }
   }
@@ -1181,8 +1194,31 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff };
+  // ---- Untergrund (Sinnoh). Alle Werte von Claude gesetzt ----
+  // Fallen: Umkreis, Pause, so lange hält die Blase, Rauch: Umkreis und Dauer
+  const FA_R = 9, FA_CD = 10, BL_T = 1.5, RA_R = 34, RA_T = 5;
+  class Untergrund {
+    constructor(E) { this.E = E; this.S = E.sim; this.A = E.A; this.fa = this.A.fallen.map(q => ({ ...q, at: -99 })); this.zu = []; this.rauch = []; }
+    touch() {}
+    broken(o) { if (o.kind === 'lehm') { this.zu.push({ ...o }); this.E.ev('frei', { x: o.x, y: o.y }); } }
+    event(k) {
+      const E = this.E, S = this.S, t = S.t;
+      if (k === 'quake') { E.later(t + 2.4, () => { this.zu = this.zu.filter(o => { if (S.alive().some(f => ell(f.x, f.y, o.x, o.y) < o.r + 12)) return true; S.rocks.push({ ...o, hp: o.maxHp, hitT: null, loot: null, t0: S.t, until: Infinity }); E.ev('zu', { x: o.x, y: o.y }); return false; }); }); return false; } // dazu das übliche Erdbeben
+      if (k !== 'funkeln') return false; const L = [...this.A.funde];
+      for (let i = 0; i < 3; i++) { const [x, y] = L.splice(Math.floor(S.rnd() * L.length), 1)[0]; E.ev('glitzer', { x, y }); E.later(t + 1.6 + i * 0.25, () => { E.ev('fund', { x, y }); E.drop(i ? 'mix' : 'heal', x, y); }); } return true;
+    }
+    step(t, dt, al) {
+      const E = this.E; if (this.rauch.length) this.rauch = this.rauch.filter(q => q.until > t);
+      for (const q of this.fa) { if (q.at + FA_CD > t) continue; const f = al.find(f => f.alive && !f.sh && !f.hop && !f.hole && !(f.flyUntil > t) && !(f.floatUntil > t) && !(f.liftUntil > t) && !(f.dash && f.dash.until > t) && t - f.enterT > 1 && ell(f.x, f.y, q.x, q.y) < FA_R); if (!f) continue;
+        q.at = t; E.ev('falle', { x: q.x, y: q.y, k: q.k });
+        if (q.k === 'blase') { f.kb = null; f.st.root = Math.max(f.st.root || 0, t + BL_T); f.ugB = t + BL_T; } else if (q.k === 'rauch') this.rauch.push({ x: q.x, y: q.y, t0: t, until: t + RA_T }); else { E.hurt(f, 0.03, 'blast'); if (f.alive) f.st.burn = { until: t + 2.2, src: null }; } }
+    }
+    hide(f) { return this.rauch.some(q => ell(f.x, f.y, q.x, q.y) <= RA_R) ? 0.25 : 0; }
+    speed() { return 1; }
+    steer() { return null; }
+  }
+  const EIGEN = { rocket: Rocket, riff: Riff, untergrund: Untergrund };
 
-  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
+  const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, STERN_R, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, ERDE, RA_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);
