@@ -3551,7 +3551,7 @@
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t);
         else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
-        else if (f.alive && (f.rolle || (f.rolleT1 > t && !(f.st.stun > t) && !(f.st.sleep > t))) && FX() && FX().neuRolle) FX().neuRolle(this, f, t); // Walzer: Steinkugel
+        else if (f.alive && ((f.rolle && this.sim.neu.includes(f.rolle.o)) || (f.rolleT1 > t && !(f.st.stun > t) && !(f.st.sleep > t))) && FX() && FX().neuRolle) FX().neuRolle(this, f, t); // Walzer: Steinkugel
         else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);

@@ -209,7 +209,8 @@
       walzer(o, dt) { // big: Biankas Miltank hat eine doppelt so große Kugel. Eine lange Bahn geradeaus: wird immer schneller, stößt Gegner und leichte Hindernisse zur Seite
         const t = this.t, a = o.a, d = o.def, big = a.kugel || 1, ende = () => { if (a.alive && !a.sh) { a.dash = a.cell = null; a.busyUntil = a.flyUntil = a.holdUntil = t; a.lungeT = 0; } if (a.rolle) this.events.push({ e: 'strike', def: d, vis: 'nWalzEnde', k: 'fighting', x: a.x, y: a.y, r: (17 + o.glut) * big, o, t, small: true, shake: 0.12 }); a.rolle = null; return true; };
         if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
-        if (!a.rolle) { const z = o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0], l = z ? dist(z, a) : 0; if (l > 1) { o.ux = (z.x - a.x) / l; o.uy = (z.y - a.y) / l; } o.len = this.walzWeg(a, o.ux, o.uy, d.len); a.rolle = { t0: t, o }; }
+        if (o.len != null && (!a.rolle || a.rolle.o !== o)) return true; // von einem neuen Walzer abgelöst
+        if (o.len == null) { const z = o.b.alive && !o.b.sh ? o.b : near(this, a, a)[0] || o.b, l = dist(z, a); if (l > 1) { o.ux = (z.x - a.x) / l; o.uy = (z.y - a.y) / l; } /* ohne Ziel: dorthin, wo es zuletzt stand */ o.len = this.walzWeg(a, o.ux, o.uy, d.len); a.rolle = { t0: t, o }; }
         a.kb = a.dash = null; a.st.root = 0; a.holdUntil = a.flyUntil = a.busyUntil = t + 0.12;
         const kraft = () => d.mult + d.jeTreffer * o.zahl, seite = q => Math.sign((q.x - a.x) * -o.uy + (q.y - a.y) * o.ux) || (this.rnd() < 0.5 ? -1 : 1), stoss = (x, y) => { const i = Math.min(4, Math.round(o.glut)); o.trafT = t; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x, y, ux: o.ux, uy: o.uy, r: (13 + i * 2.5) * (big > 1 ? 1.4 : 1), i, t, small: i < 3 && big === 1, shake: 0.05 + i * 0.05 }); };
         const weg = d.speed * Math.min(1, 0.25 + (t - a.rolle.t0) * 1.3) * dt, n = Math.max(1, Math.ceil(weg / 5)), q = weg / n;
@@ -349,7 +350,7 @@
         if (!(this.hitUnit(a, b, a.dmg * d.fang, d, { fx: 0.5, small: true }) > 0) || !b.alive) return null; const s = fxDur(b, d.hold); if (!this.magOn(b)) this.float(b, d.hold); const o = { f: b, x: b.x, y: b.y, until: t + s, attach: false }; b.cage = o; return o;
       },
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
-      walzer(p, a, b, d) { return { b, until: Infinity, way: 0, zahl: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
+      walzer(p, a, b, d) { return { b, until: Infinity, way: 0, zahl: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: 0, uy: a.team === 'e' ? 1 : -1, attach: true, frei: true }; },
       lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
       auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },
@@ -453,7 +454,7 @@
           const k = o.a.k; o.a.k = o.k; this.flaeche = o.def.tick || o.L ? o : null; let ende = o.aus || (o.attach && !o.a.alive);
           if (!ende) ende = TUN[o.n].call(this, o, dt) || (t > o.until && !['blasenkaefig', 'schaufler'].includes(o.n)); this.flaeche = null; o.a.k = k; if (ende) o.weg = true;
         }
-        for (let i = this.neu.length - 1; i >= 0; i--) if (this.neu[i].weg) { const o = this.neu.splice(i, 1)[0]; if (o.f && o.f.cage === o) { o.f.cage = null; o.f.floatUntil = Math.min(o.f.floatUntil || 0, t); o.f.liftUntil = Math.min(o.f.liftUntil || 0, t); } this.events.push({ e: 'neuEnde', o, t }); }
+        for (let i = this.neu.length - 1; i >= 0; i--) if (this.neu[i].weg) { const o = this.neu.splice(i, 1)[0]; if (o.a.rolle && o.a.rolle.o === o) o.a.rolle = null; if (o.f && o.f.cage === o) { o.f.cage = null; o.f.floatUntil = Math.min(o.f.floatUntil || 0, t); o.f.liftUntil = Math.min(o.f.liftUntil || 0, t); } this.events.push({ e: 'neuEnde', o, t }); }
       },
       // Nach jedem Treffer: Käfig platzt
       neuHit(a, b, d, def) {
