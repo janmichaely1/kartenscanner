@@ -86,7 +86,7 @@
     Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
     Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
-    Darkness: ['astor', 'Gift hält 1\u00a0s länger und verlangsamt.'],
+    Darkness: ['astor', 'Gift verlangsamt, solange es wirkt.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
     Dragon: ['siegfried', 'Effekte halten bei Drachen-Pokémon nur halb so lang.'],
     Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
@@ -98,7 +98,7 @@
   const lsCard = (id, luna, type, hp, dmg, atk, atkEn, weak, rarEn) => ({ id, name: luna ? 'Lunastein' : 'Sonnfel', en: luna ? 'Lunatone' : 'Solrock', img: TCG + 'de/' + id.replace(/^([a-z]+)([\d.]+)-/, '$1/$1$2/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [weak], resist: weak === 'Darkness' ? ['Fighting'] : [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
   const GYMS2 = {
     bensvenja: { type: 'Psychic', name: 'Ben & Svenja', card: 'sm/sm7/148', title: 'die Arenaleiter-Zwillinge', emoji: '🔮', badge: GYMS.Psychic.badge, tr: 'bensvenja', pair: [isLunatone, isSolrock],
-      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 1 s schweben.',
+      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 0,5 s schweben.',
       quote: 'Sonne und Mond, Schwester und Bruder. Gegen uns beide kommst du nicht an!', win: 'Du hast uns aus dem Takt gebracht. Toller Kampf!', lose: 'Zwei Köpfe, ein Gedanke. Das hast du nun davon!',
       extra: [
         lsCard('sm7-61', true, 'Psychic', 80, 10, 'Psychoschock', 'Psyshock', 'Psychic', 'Rare'),
@@ -358,7 +358,7 @@
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
       case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
-      case 'astor': return { giftLang: 1 }; // Arenaleiter (Wunsch von Jan, 30.12.2026, vorher doppelter Giftschaden wie Janina)
+      case 'astor': return { giftSlow: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026: Gift verlangsamt nur noch, hält nicht mehr länger)
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
@@ -381,7 +381,7 @@
       case 'lola': return { hideAt: 0.25, hideT: 2 };
       case 'achromas': { const lv = potenzial(run, c); return lv ? { lvTo: lv } : {}; }
       case 'pepper': return { twoB: true };
-      case 'bensvenja': return isLunatone(c) ? { floatDuo: 1, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 1, duoN: 'sol' } : {}; // Arenaleiter: 1 s schweben, solange beide stehen
+      case 'bensvenja': return isLunatone(c) ? { floatDuo: 0.5, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 0.5, duoN: 'sol' } : {}; // Arenaleiter: 0,5 s schweben (Wunsch von Jan, 31.12.2026, vorher 1 s), solange beide stehen
       case 'bromley': return { lastUp: 0.3 };
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
