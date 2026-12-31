@@ -1,7 +1,8 @@
 // Prüft die Expedition ins Unterirdische (Wand, Werkzeuge, Funde, Bonbons, Ausbeute): node tools/expedition-pruefen.js
 const assert = require('node:assert'), CL = require('../cardlocke.js'), G = require('../grabung.js'), R = Math.random;
 const P = { a: { id: 'a', type: 'Fire' }, b: { id: 'b', type: 'Water' } }, M = (id, level = 5) => ({ id, level, moves: [null], kos: 0 });
-const lauf = (x = {}) => ({ ...CL.newRun('normal'), stage: 30, wins: 29, phase: 'event', team: [M('a'), M('b')], bank: [M('c')], boosts: [], event: { type: 'dig' }, ...x });
+const BAUM = Math.floor(R() * 1e9), skill = () => ({ s: BAUM, v: 1, h: {}, f: {} }); // ein Skilltree für den ganzen Lauf, jedes Mal ein anderer: Bauen dauert am längsten
+const lauf = (x = {}) => ({ ...CL.newRun('normal'), skill: skill(), stage: 30, wins: 29, phase: 'event', team: [M('a'), M('b')], bank: [M('c')], boosts: [], event: { type: 'dig' }, ...x });
 const E = run => Object.values(CL.skillOf(run).f).reduce((a, b) => a + b, 0);
 { let zwei = 0; const N = 20000; for (let i = 0; i < N; i++) { const r = lauf(); assert(CL.digStart(r, R, P)); assert(!CL.digStart(r, R, P), 'nur einmal'); const e = r.event, en = e.I.filter(f => f.k === 'energy'), c = e.I.flatMap(f => f.c);
     assert.equal(e.T.length, 36); assert(e.T.every(t => t >= 1 && t <= 3)); assert.equal(new Set(c).size, c.length, 'Funde überlappen nicht'); assert(c.every(q => q >= 0 && q < 36)); assert.equal(e.I.filter(f => f.k === 'candy').length, 3); for (const f of e.I) { const X = f.c.map(q => q % 6), Y = f.c.map(q => q / 6 | 0); assert((Math.max(...X) - Math.min(...X) + 1) * (Math.max(...Y) - Math.min(...Y) + 1) === f.c.length, 'Fund ragt über den Rand'); }
@@ -10,7 +11,7 @@ const E = run => Object.values(CL.skillOf(run).f).reduce((a, b) => a + b, 0);
   const RK = [{ id: 'a', type: 'Fire' }, { id: 'b', type: 'Water' }]; for (const st of [30, 99, 100, 200]) { let s = 0, i = 0; const N = 8000; for (let n = 0; n < N; n++) { const r = lauf({ stage: st }); CL.digStart(r, R, P, RK); for (const f of r.event.I) { if (f.k === 'stone') { s++; assert(CL.STONES[f.t]); } if (f.k === 'item') { i++; assert(CL.ITEMS[f.t]); } } } console.log('Stufe ' + st + ': Stein ' + (s / N * 100).toFixed(1) + ' %, Item ' + (i / N * 100).toFixed(1) + ' %'); assert(Math.abs(s / N - (st < 100 ? 0.4 : 0)) < 0.03 && Math.abs(i / N - 0.1) < 0.02); }
   const r = lauf(); CL.digStart(r, R, P); const e = r.event; e.T.fill(1); e.I = [{ k: 'stone', t: 'Fire', c: [0, 1] }, { k: 'item', t: 'claw', c: [4, 5] }]; const v = r.bag.Fire || 0; CL.digHit(r, 0); assert.equal(r.bag.Fire, v + 1); CL.digHit(r, 4); assert.equal(e.ende, 'alles'); CL.endEvent(r); assert.equal(r.phase, 'event'); assert.equal(r.event.pick, 'claw'); assert(CL.buyItem(r, 'claw', 0)); CL.endEvent(r); assert.equal(r.team[0].item, 'claw'); assert.equal(r.phase, 'fight'); }
 { // Werkzeuge und Kosten
-  const r = lauf(); CL.digStart(r, R, P); const e = r.event; e.T.fill(3); e.I = [{ k: 'candy', c: [0, 1] }];
+  const r = lauf(); CL.digStart(r, R, P); const e = r.event; assert.equal(e.k, 7); e.k = 5; e.T.fill(3); e.I = [{ k: 'candy', c: [0, 1] }];
   let z = CL.digHit(r, 14); assert.equal(e.k, 4); assert.equal(e.T[14], 1); for (const j of [8, 13, 15, 20]) assert.equal(e.T[j], 2); assert.equal(e.T[7], 3); assert.equal(z.ab.length, 5);
   assert(CL.digTool(r, 'hammer')); CL.digHit(r, 28); assert.equal(e.k, 2); assert.deepEqual([27, 28, 29, 21, 22, 23, 33, 34, 35].map(j => e.T[j]), [1, 1, 1, 2, 1, 2, 2, 1, 2]);
   e.T.fill(0); e.T[35] = 1; e.T[0] = 1; assert.equal(CL.digHit(r, 14), null, 'offene Felder kosten nichts'); assert.equal(e.k, 2); assert(!CL.digTool(r, 'bagger'));
@@ -25,7 +26,7 @@ const E = run => Object.values(CL.skillOf(run).f).reduce((a, b) => a + b, 0);
   assert(!CL.EVENTS.includes('dig'));
   const r0 = lauf({ event: null, phase: 'fight', arenaChoice: ['classic', 'dig'], arenaDig: 'wald' }); assert(CL.chooseArena(r0, 'dig')); assert.equal(r0.arena, 'wald'); assert.equal(r0.phase, 'event'); assert.equal(r0.event.type, 'dig'); assert(!r0.arenaDig && !r0.arenaChoice); CL.endEvent(r0); assert.equal(r0.phase, 'fight');
   for (const cross of [false, true]) { let n = 0, w = 0, en = 0, lv = 0, st = 0; const N = 1200;
-    for (let i = 0; i < N; i++) { const r = { ...CL.newRun('normal'), start: null, team: [M('a'), M('b')], phase: 'fight', boosts: cross ? [{ k: 'cross' }] : [] };
+    for (let i = 0; i < N; i++) { const r = { ...CL.newRun('normal'), skill: skill(), start: null, team: [M('a'), M('b')], phase: 'fight', boosts: cross ? [{ k: 'cross' }] : [] };
       while (r.stage <= 100) { r.phase = 'fight'; r.event = r.gym = r.boost = null; r.gymNext = false; const z = CL.afterWin(r, { ko: [] }, R); if (z.arenaChanged) w++; r.boost = null; if (r.event) assert.notEqual(r.event.type, 'dig'); if (r.arenaChoice) CL.chooseArena(r, r.arenaChoice[1]); else { r.event = null; CL.endEvent(r); }
         if (r.event && r.event.type === 'dig') { n++; CL.digStart(r, R, P); const e = r.event; while (!e.ende) { const q = G.rat(e); CL.digTool(r, q.w); CL.digHit(r, q.i); } en += e.I.filter(f => f.da && f.k === 'energy').length; lv += e.bon; } assert(!r.dig); } }
     console.log((cross ? 'mit' : 'ohne') + ' Wegekreuz je 100 Stufen: ' + (w / N).toFixed(1) + ' Arenawechsel, ' + (n / N).toFixed(2) + ' Expeditionen, ' + (en / N).toFixed(2) + ' Energien, ' + (lv / N).toFixed(2) + ' Level'); assert(Math.abs(n / w - (cross ? 0.2 : 0.1)) < 0.02); }
