@@ -2878,7 +2878,7 @@ const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) 
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + /* hier brennt meist Gras und friert Wasser */ Effekte.mark(esc(x), ['brand', 'frost', 'gift']) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was zerstört wird, wächst zwischen den Kämpfen zum Teil nach.</p>' : '');
 let clPopHold = 0; // nach einem Kampf: erst das Sieg-/Niederlage-Banner, dann das Pop-up
 $('clPop').addEventListener('error', e => { // Eventkarte lädt nirgends: Zeichnung zeigen
-  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = ClArt.eventArt(d.evart); clPopFit(); }
+  const t = e.target, d = t.dataset || {}; if (t.tagName === 'IMG' && d.evart) { t.outerHTML = d.evart.startsWith('fossil') ? '<img alt="" src="' + Fossil.bild(+d.evart.slice(6)) + '">' : ClArt.eventArt(d.evart); clPopFit(); }
 }, true);
 $('clPop').addEventListener('error', e => { // Karte des Arenaleiters lädt nirgends (auch kein Ersatz aus bilder.js): Emoji zeigen
   const t = e.target; if (t.tagName !== 'IMG' || !t.dataset.em) return;
@@ -2948,6 +2948,7 @@ const EV_CARDS = {
   rocket: ['sm/sm115/68'], // Jessie & James
   dig: ['sm/sm7/168'], // Expedition ins Unterirdische
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
+  fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel), Reihenfolge wie in fossil.js
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
   legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
@@ -2977,7 +2978,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
   return clEvCard(e.card, type);
 }
 // Kleines Bild für die Auswahl der Urlauberin
-const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw'), fossil: () => '<img alt="" src="' + Fossil.bild(0) + '">' }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
 const clEvPack = glow => '<span class="evPack' + (glow ? ' glow' : '') + '"><span>' + ClArt.packTop() + '</span><span>' + ClArt.packBody(!glow) + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
@@ -3396,7 +3397,7 @@ const FO_LOHN = ['+' + CL.FOSSIL_LV + ' Level', 'Zweite Attacke', 'Schillernd'],
 function clFoScene(s, r, P, e, next, no) {
   if (!e.leg) {
     if (e.k != null) return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Dein <b>' + Fossil.FOSSIL[e.k].n + '</b> liegt noch auf dem Tisch.', '', '<button class="pri" id="clFoGo">Weitermachen</button>' + clEvBtns(no('Weitergehen')));
-    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Welches Fossil soll wieder leben?', 'Setz es zusammen, dann bring sein Herz zum Schlagen.', '<div class="foWahl">' + Fossil.FOSSIL.map((f, k) => '<button data-fo="' + k + '"' + (CL.fossilFrei(r, k) ? '' : ' disabled') + '><img alt="" src="' + Fossil.bild(k) + '"><b>' + f.n.replace('Alt', 'Alt\u00ad').replace('fossil', '\u00adfossil') + '</b><span>' + (CL.fossilFrei(r, k) ? FO_SCHWER[k] : 'erweckt') + '</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
+    return clEvScene('fossil', '#4fd8ff', '', 'Fossil-Labor', 'Welches Fossil soll wieder leben?', 'Setz es zusammen, dann bring sein Herz zum Schlagen.', '<div class="foWahl">' + Fossil.FOSSIL.map((f, k) => '<button data-fo="' + k + '"' + (CL.fossilFrei(r, k) ? '' : ' disabled') + '><span class="evT">' + clEvCard(EV_CARDS.fossil[k], 'fossil' + k) + '</span><b>' + f.n.replace('Alt', 'Alt\u00ad').replace('fossil', '\u00adfossil') + '</b><span class="foG">' + (CL.fossilFrei(r, k) ? FO_SCHWER[k] : 'erweckt') + '</span></button>').join('') + '</div>' + clEvBtns(no('Weitergehen')));
   }
   const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
   return clEvScene('fossil', '#4fd8ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil foDa'), esc(c.name) + ' lebt!', esc(typTxt(c)) + ', <b>Level ' + o.level + '</b>' + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''), 'Lebenskraft ' + Math.round(e.p) + ' %',
