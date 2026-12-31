@@ -103,9 +103,11 @@
     Fairy: ['nurse', 'Das erste Pokémon unter 25\u00a0% KP wird einmal voll geheilt.']
   };
   for (const t in GYMS) [GYMS[t].tr, GYMS[t].fx] = GYM_FX[t];
-  // Zweite Arenaleiter eines Typs (run.gym.who): teilen sich Platz und Orden mit dem Leiter ihres Typs, je 50 %. pair = Pokémon, die immer im Team sind: aus den Sets, fehlen sie dort, aus extra
-  const GYM_WHO_RATE = 0.5, isLunatone = c => /\b(lunatone|lunastein)\b/i.test((c?.en || '') + ' ' + (c?.name || '')), isSolrock = c => /\b(solrock|sonnfel)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
+  // Weitere Arenaleiter eines Typs (run.gym.who): teilen sich Platz und Orden mit dem Leiter ihres Typs, alle gleich oft. pair = Pokémon, die immer im Team sind: aus den Sets, fehlen sie dort, aus extra. real = Typ aus den Spielen, der zuerst drankommt (wie bei den Top 4)
+  const isLunatone = c => /\b(lunatone|lunastein)\b/i.test((c?.en || '') + ' ' + (c?.name || '')), isSolrock = c => /\b(solrock|sonnfel)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const lsCard = (id, luna, type, hp, dmg, atk, atkEn, weak, rarEn) => ({ id, name: luna ? 'Lunastein' : 'Sonnfel', en: luna ? 'Lunatone' : 'Solrock', img: TCG + 'de/' + id.replace(/^([a-z]+)([\d.]+)-/, '$1/$1$2/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [weak], resist: weak === 'Darkness' ? ['Fighting'] : [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const exCard = (id, name, en, type, hp, dmg, atk, atkEn, retreat, rarEn = 'Common') => ({ id, name, en, img: TCG + 'de/' + id.replace(/^([a-z]+)([\d.]+)-/, '$1/$1$2/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [type === 'Fire' ? 'Water' : 'Fighting'], resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const istMon = re => c => re.test((c?.en || '') + ' ' + (c?.name || '')), isMiltank = istMon(/\bmiltank\b/i), isTorkoal = istMon(/\b(torkoal|qurtel)\b/i);
   const GYMS2 = {
     bensvenja: { type: 'Psychic', name: 'Ben & Svenja', card: 'sm/sm7/148', title: 'die Arenaleiter-Zwillinge', emoji: '🔮', badge: GYMS.Psychic.badge, tr: 'bensvenja', pair: [isLunatone, isSolrock],
       fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 1 s schweben.',
@@ -117,7 +119,22 @@
         lsCard('sm7-62', false, 'Psychic', 90, 0, 'Versengendes Licht', 'Scorching Light', 'Psychic', 'Uncommon'),
         lsCard('sv03-093', false, 'Psychic', 90, 50, 'Solarstrahl', 'Solar Beam', 'Darkness', 'Uncommon'),
         lsCard('me01-075', false, 'Fighting', 110, 70, 'Kosmischer Strahl', 'Cosmic Beam', 'Grass', 'Uncommon')
-      ] }
+      ] },
+    // Johto und Hoenn (Wunsch von Jan, 31.12.2026). Zahlen der Fähigkeiten von Claude: trainerMods, Wirkung in battle.js
+    jens: { type: 'Psychic', real: 'ghost', name: 'Jens', card: 'sm/sm8/212', title: 'der Geisterseher', emoji: '👻', badge: GYMS.Psychic.badge, tr: 'jens', pair: [], extra: [],
+      fx: 'Wer eins seiner Pokémon besiegt, ist verflucht: Er verliert 4\u00a0s lang jede Sekunde 5\u00a0% seiner max. KP.',
+      quote: 'Siehst du, was ich sehe? Die Geister kennen deinen Namen schon.', win: 'Du siehst weiter als ich. Die Geister nicken dir zu.', lose: 'Was du nicht sehen kannst, hat dich besiegt.' },
+    bianka: { type: 'Colorless', name: 'Bianka', card: 'sm/sm8/214', title: 'der Wirbelwind aus Dukatia', emoji: '🥛', badge: GYMS.Colorless.badge, tr: 'bianka', pair: [isMiltank],
+      fx: 'Ihr Miltank ist immer dabei und hat 100\u00a0% mehr KP. Es setzt Walzer ein, seine Steinkugel ist doppelt so groß.',
+      quote: 'Miltank kommt ins Rollen, und dann hält es keiner mehr auf!', win: 'Wäääh! Das ist gemein! … Na gut, du warst echt stark.', lose: 'Juhu! Einfach überrollt!',
+      extra: [exCard('sv08.5-081', 'Miltank', 'Miltank', 'Colorless', 130, 100, 'Kuhmuh-Walze', 'Moomoo Rolling', 2), exCard('me01-106', 'Miltank', 'Miltank', 'Colorless', 120, 60, 'Tackle', 'Tackle', 2), exCard('sm4-78', 'Miltank', 'Miltank', 'Colorless', 100, 60, 'Platzierter Platscher', 'Sitdown Splash', 2, 'Uncommon')] },
+    flavia: { type: 'Fire', name: 'Flavia', card: 'swsh/swsh6/191', title: 'die Vulkanerbin', emoji: '🌋', badge: GYMS.Fire.badge, tr: 'flavia', pair: [isTorkoal],
+      wx: 'sun', fx: 'Im Kampf gegen sie scheint immer die Sonne (' + B.AR.WEATHER.sun.d + '). Ihr Qurtel ist immer dabei und hat 50\u00a0% mehr KP.',
+      quote: 'Willkommen, Wicht! Äh … ich meine: Schön, dass du da bist. Jetzt wird es heiß!', win: 'Ich wollte zu cool sein. Dabei kämpfe ich am besten, wenn ich koche!', lose: 'Je enger es wird, desto heißer brennen wir!',
+      extra: [exCard('sv06-030', 'Qurtel', 'Torkoal', 'Fire', 130, 110, 'Feuerwirbel', 'Fire Spin', 3), exCard('swsh9-023', 'Qurtel', 'Torkoal', 'Fire', 120, 90, 'Schutzdruck', 'Guard Press', 2, 'Uncommon'), exCard('sm1-23', 'Qurtel', 'Torkoal', 'Fire', 110, 50, 'Bodyslam', 'Body Slam', 3)] },
+    enigmara: { type: 'Lightning', name: 'Enigmara', card: 'sv/sv02/254', title: 'der Streaming-Star', emoji: '⚡', badge: GYMS.Lightning.badge, tr: 'enigmara', pair: [], extra: [],
+      fx: 'Alle 10\u00a0s trifft ein Stromschlag einen zufälligen Gegner: Er verliert 8\u00a0% seiner max. KP und ist 2\u00a0s gelähmt.',
+      quote: 'Kamera läuft! Gleich gibt es Hochspannung, live vor allen Fans!', win: 'Was für ein Finale! Der Clip geht viral!', lose: 'Und das war live! Lasst ein Abo da!' }
   };
   for (const g of [...Object.values(GYMS), ...Object.values(GYMS2)]) g.img = TCG + 'de/' + g.card + '/high.webp'; // fehlt das Bild, sucht bilder.js Ersatz
   // Liga (Wunsch des Nutzers): 8 verschiedene Orden, dann 4 zufällige Mitglieder der Top 4, dann der Champion. Danach verschwinden die Orden und es beginnt von vorn.
@@ -356,7 +373,7 @@
   });
   const rivalOf = tr => TRAINERS[tr] || ELITE_RIVALS[tr] || null; // Trainer oder Elite-Rivale
   const eliteOf = run => (run && run.rival && ELITE_RIVALS[run.rival.tr]) || null;
-  const foeWx = run => { const E = eliteOf(run); return (E && E.wx) || null; }; // Wetter, das den ganzen Kampf bleibt (Marc, Adrian)
+  const foeWx = run => { const E = eliteOf(run), G = run && run.gym && GYMS2[run.gym.who]; return (E && E.wx) || (G && G.wx) || null; }; // Wetter, das den ganzen Kampf bleibt (Marc, Adrian, Flavia)
   const isGyarados = c => /\b(gyarados|garados)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const OWN_BOOST = 2, isTorchicLine = c => /\b(torchic|combusken|blaziken|flemmli|jungglut|lohgock)\b/i.test((c?.en || '') + ' ' + (c?.name || ''));
   const trainerOf = run => (run && TRAINERS[run.trainer]) || null;
@@ -393,6 +410,11 @@
       case 'achromas': { const lv = potenzial(run, c); return lv ? { lvTo: lv } : {}; }
       case 'pepper': return { twoB: true };
       case 'bensvenja': return isLunatone(c) ? { floatDuo: 1, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 1, duoN: 'sol' } : {}; // Arenaleiter: 1 s schweben, solange beide stehen
+      // Arenaleiter aus Johto und Hoenn
+      case 'jens': return { fluch: 0.05 };
+      case 'bianka': return isMiltank(c) ? { ownMv: 'Walzer', kugel: 2, hpMul: 2 } : {}; // Jan: Ihr Miltank hat Walzer mit doppelt so großer Kugel und 100 % mehr KP
+      case 'flavia': return isTorkoal(c) ? { hpMul: 1.5 } : {}; // dazu immer Sonne: GYMS2.flavia.wx, foeWx
+      case 'enigmara': return { strom: 0.08 };
       case 'bromley': return { lastUp: 0.3 };
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
@@ -408,6 +430,9 @@
       case 'levy': return B.hasType(c, 'Dragon') ? { cdTrain: 0.75, cdStart: true } : {};
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
+      case 'willi': return { tele: 8 };
+      case 'frida': return { frostN: 3 };
+      case 'kamilla': return { rampe: 0.4 };
       case 'natural': return { mourn: 0.1 }; // Elite-Rivale N: je besiegtem Mitstreiter +10 % Schaden
     }
     return {};
@@ -752,7 +777,7 @@
     const n = {}; for (const c of ranked) n[c.type] = (n[c.type] || 0) + 1;
     const da = badgesOf(run), neu = Object.keys(GYMS).filter(t => !da.includes(t)), types = neu.filter(t => n[t] >= 3); // keiner zweimal, bis der Champion besiegt ist
     const leiter = t => [t, ...Object.keys(GYMS2).filter(k => GYMS2[k].type === t)], z = t => Math.min(...leiter(t).map(k => oft(run.leiter, k))), W = types.length ? types : neu, min = Math.min(...W.map(z));
-    const type = pickOne(W.filter(t => z(t) === min), rnd), who = Object.keys(GYMS2).find(k => { if (GYMS2[k].type !== type) return false; const d = oft(run.leiter, k) - oft(run.leiter, type); return rnd() < (d ? d < 0 ? 1 : 0 : GYM_WHO_RATE); });
+    const type = pickOne(W.filter(t => z(t) === min), rnd), w = pickOne(leiter(type).filter(k => oft(run.leiter, k) === min), rnd), who = w !== type && w; // alle Leiter eines Typs gleich oft
     return run.gym = { type, ...(who ? { who } : {}), n: gymSize(run.stage, rnd), pick: [] }; // zufällige Anzahl Pokémon
   }
   // Arenaleiter sind freiwillig (Jan, 31.12.2026): Auslassen kostet nichts, danach kommt der normale Kampf der Stufe. Top 4 und Champion bleiben Pflicht
@@ -830,7 +855,7 @@
     return W.slice(0, n);
   }
   // Champion: sein Pokémon aus ace (zufällige Karte, Animatic, egal welche Sets), dazu die stärksten seiner Lieblinge aus den Sets, jedes einmal, alle schillernd
-  const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja) unabhängig von den Sets mitbringt
+  const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja, Bianka, Flavia) unabhängig von den Sets mitbringt
   function champTeam(run, ranked, rnd) {
     const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage, run).lvl, regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV), A = pickOne(C.ace, rnd), mv = animaticMove(A, rnd, run), got = [];
     const add = L => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < C.n - 1 && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
@@ -838,14 +863,14 @@
     return [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }, ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
   function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(curve(run.stage, run).lvl, rnd), moves: mv ? [null, mv] : null }; }
-  // Ben & Svenja: Lunastein und Sonnfel sind immer dabei, der Rest sind andere Pokémon ihres Typs
+  // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], c = curve(run.stage, run), lo = clamp01(c.lo + 0.1), hi = clamp01(c.hi + 0.1), fest = x => G.pair.some(f => f(x));
     const zwei = G.pair.map(f => {
       const L = ranked.filter(x => f(x) && !isExV(x) && cardOpen(x, run.stage, GATE_FOE)); if (L.length) return pickIn(L, lo, hi, 1, rnd, null, false, null, run.stage, GATE_FOE)[0];
       const E = G.extra.filter(f).sort((a, b) => power(b) - power(a)), top = ranked.length ? power(ranked[Math.floor(hi * (ranked.length - 1))]) : Infinity, ok = E.filter(x => power(x) <= top); return ok.length ? pickOne(ok.slice(0, 2), rnd) : E[E.length - 1]; // höchstens so stark wie die übrigen Gegner der Stufe
     });
-    const l = typPool(ranked, G.type, 3).filter(x => !fest(x)), n = Math.max(0, (g.n || 2) - 2);
+    const l = typPool(ranked, G.type, 3, G.real).filter(x => !fest(x)), n = Math.max(0, (g.n || 2) - zwei.length);
     return [...zwei, ...(n ? pickIn(l.length ? l : ranked, lo, hi, n, rnd, null, true, null, run.stage, GATE_FOE) : [])].map(x => gymMon(run, x, rnd));
   }
   // Items der Gegner (Jan, 29.12.2026): Rivalen, Arenaleiter, Top 4 und Champion. Je im Run besiegtem Champion trägt ein Pokémon mehr eins, höchstens 6. Nicht: normale Gegner, Elite-Gegner, Team Rocket
