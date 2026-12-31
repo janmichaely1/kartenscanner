@@ -2034,7 +2034,7 @@
         const L = Math.min(d.len, Math.max(1, bd - 6)); [ex, ey] = this.clampXY(a.x + ux * L, a.y + uy * L);
         a.kb = null; a.dash = { x: ex, y: ey, until: t + delay }; a.busyUntil = t + delay + 0.2;
       }
-      if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + (d.leg || 0) * 3 + 0.05; if (d.neu) { a.steigT0 = t; a.steigT1 = t + delay; } } // Drachenflug: steigt erst auf
+      if (d.arch === 'zigzag') { a.kb = null; a.dash = null; a.holdUntil = t + delay; a.busyUntil = t + delay + (d.leg || 0) * 3 + 0.05; if (d.neu && !d.rolle) { a.steigT0 = t; a.steigT1 = t + delay; } } // Drachenflug: steigt erst auf
       a.ownDash = a.dash;
       a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
       if (d.arch === 'sphere' || d.arch === 'judgment' || d.arch === 'phantom') a.holdUntil = t + delay; if (d.arch === 'phantom') a.busyUntil = t + delay + d.gone + d.rush + 0.2; if (d.arch === 'judgment' || d.salvo) a.busyUntil = t + delay; // bleibt zum Aufladen stehen
@@ -3341,7 +3341,7 @@
         } else if (ev.e === 'fluch') { // Jens: Die Seele des Besiegten fährt in den Sieger
           for (let i = 0; i < 20; i++) { const T = 0.35 + Math.random() * 0.35, X = ev.x0 + (Math.random() - 0.5) * 20, Y = ev.y0 - 14 - Math.random() * 12; this.part(X, Y, (ev.x - X) / T, (ev.y - 16 - Y) / T, T, ['#7a3cff', '#c9a0ff', '#2b1148', '#8affc8'][i % 4], i % 3 ? 2 : 1, 0); }
           this.burst(ev.x, ev.y - 14, 14, ['#7a3cff', '#c9a0ff', '#2b1148'], 40, 0.6, -30); this.num(ev.x, ev.y - 34, 'VERFLUCHT', '#c9a0ff');
-        } else if (ev.e === 'walzer') { this.burst(ev.x, ev.y - 2, 8 + ev.n * 3, ['#ffffff', '#ffb8d8', '#e8d8c0'], 34 + ev.n * 5, 0.45, 40, 2); this.num(ev.x, ev.y - 40, 'WALZER +' + Math.round(ev.p * 100), '#ffb8d8');
+        } else if (ev.e === 'walzer') { this.burst(ev.x, ev.y - 2, 8 + ev.n * 3, ['#ffffff', '#ffb8d8', '#e8d8c0'], 34 + ev.n * 5, 0.45, 40, 2); this.num(ev.x, ev.y - 40, 'IN FAHRT +' + Math.round(ev.p * 100), '#ffb8d8');
         } else if (ev.e === 'hitze') { this.burst(ev.x, ev.y - 12, 24, ['#ff5a1c', '#ffb030', '#fff0a0'], 55, 0.7, -60, 2); this.num(ev.x, ev.y - 38, 'JETZT ERST RECHT!', '#ff9a3c');
         } else if (ev.e === 'rampe') { this.burst(ev.x, ev.y - 12, 18, ['#ffffff', '#ffe86a', '#ff5ad0', '#5ae8ff'], 56, 0.6, -20, 2); this.num(ev.x, ev.y - 40, 'RAMPENLICHT!', '#ffe86a');
         } else if (ev.e === 'strom') { this.strikes.push({ vis: 'stormBolt', k: 'electric', x: ev.x, y: ev.y, r: 14, t0: t, dur: 0.6, seed: Math.random() * 1000 }); this.burst(ev.x, ev.y - 10, 16, ['#ffffff', '#ffe14d', '#ffb800'], 70, 0.4, 20); this.num(ev.x, ev.y - 40, 'STROMSCHLAG!', '#ffe14d'); this.shakeAmp = Math.max(this.shakeAmp, 2); this.shakeUntil = Math.max(this.shakeUntil, t + 0.16);
@@ -3480,7 +3480,7 @@
       const t = this.sim.t;
       for (const f of this.sim.slots) {
         if (!f) continue;
-        const tr = this.trails.get(f) || []; if (f.alive && f.dash && f.dash.until > t && !f.dash.bolt && !(f.diveT1 > t) && !(f.hopT1 > t)) tr.push({ x: f.x, y: f.y, t }); this.trails.set(f, tr.filter(p => t - p.t < 0.18)); // auch nach dem K.o. aufräumen; Volttackle hat seine Blitzspur statt Nachbildern
+        const tr = this.trails.get(f) || []; if (f.alive && f.dash && f.dash.until > t && !f.dash.bolt && !f.rolle && !(f.diveT1 > t) && !(f.hopT1 > t)) tr.push({ x: f.x, y: f.y, t }); this.trails.set(f, tr.filter(p => t - p.t < 0.18)); // auch nach dem K.o. aufräumen; Volttackle hat seine Blitzspur statt Nachbildern
         if (!f.alive) continue;
         const c = this.center(f);
         if (f.st.burn && f.st.burn.until > t && Math.random() < dt * 8) this.part(c.x + (Math.random() - 0.5) * 20, c.y + 4, 0, -18, 0.5, Math.random() < 0.5 ? '#ff9a3c' : '#ffd04d', 1, 0);
@@ -3562,6 +3562,7 @@
         if (this.execOn(f, t)) { if (!this.execs.includes(f)) this.execs.push(f); } // Seelenketten: hängt oben in der Luft, drawExec malt es über allem
         else if (f.alive && f.sh && f.sh.rift) this.drawSlip(f, t); else if (f.alive && (f.sh || (f.riseT && t - f.riseT < 0.5))) this.drawSunk(f, t); else if (f.alive && f.splitUntil > t && t >= f.splitT) this.drawSplit(f, t);
         else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
+        else if (f.alive && f.rolle && FX() && FX().neuRolle) FX().neuRolle(this, f, t); // Walzer: zur Kugel eingerollt
         else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);
@@ -3929,6 +3930,7 @@
         ctx.fillStyle = foeTop ? '#ff3b3b' : r > 0.5 ? '#3ddc84' : r > 0.2 ? '#ffcc33' : '#ff4d4d'; ctx.fillRect(x + 1, by + 1, Math.max(0, Math.round((FW - 2) * r)), 2);
       }
       // Level als Plakette im Bild unten links
+      if (f.kugel) return; // Walzer: nur das Bild
       const lv = 'LV' + (f.level || 1), lw = textW(lv) + 3;
       ctx.fillStyle = '#000c'; ctx.fillRect(x + 1, y + FH - 8, lw, 7); text(ctx, lv, x + 3, y + FH - 7, f.level > 1 ? '#ffe14d' : '#e8e8f0');
       if (f.elite && f.alive) { const lb = 'ELITE'; ctx.fillStyle = '#000c'; ctx.fillRect(x + FW / 2 - textW(lb) / 2 - 2, y - 8 - up, textW(lb) + 4, 7); text(ctx, lb, x + FW / 2 - textW(lb) / 2, y - 7 - up, Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffb3b8'); }

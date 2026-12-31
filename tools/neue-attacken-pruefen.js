@@ -5,7 +5,7 @@ const ids = Object.keys(NEU.DEF);
 
 // ---------- Werte, Texte, Passung ----------
 const jeTyp = {}; for (const id of ids) if (!NEU.DEF[id].nur) (jeTyp[NEU.DEF[id].k] = jeTyp[NEU.DEF[id].k] || []).push(id);
-ok(Object.keys(jeTyp).length === 12 && Object.values(jeTyp).every(l => l.length === 2), 'zwei Attacken für jeden der zwölf Typen');
+ok(Object.keys(jeTyp).length === 12 && Object.keys(jeTyp).every(k => jeTyp[k].length === (k === 'fighting' ? 3 : 2)), 'zwei Attacken für jeden der zwölf Typen, bei Kampf drei (Walzer)');
 const namen = {}; for (const l of Object.values(B.ATTACKS)) for (const d of l) namen[d.n] = 1; for (const id in B.SIG) namen[B.SIG[id].n] = (namen[B.SIG[id].n] || 0) + 1;
 for (const id of ids) {
   const d = B.SIG[id], t = B.describe({ ...d, tier: 3 }), z = (Array.isArray(t) ? t.join('\n') : String(t));
@@ -23,7 +23,7 @@ const feld = (id, { feinde = 1, eigene = 1, ab = 0.8, an = {} } = {}) => {
   const Z = [], h0 = s.hitUnit; s.hitUnit = function (q, f, m, D, o) { const r = h0.call(this, q, f, m, D, o); if (D && D.neu === id) Z.push({ f, m: m / a.dmg, r, t: s.t }); return r; };
   a.def = d; a.k = d.k; a.trig = 999; a.cur = null; return { s, a, P, E, d, Z, los() { s.attack(a); a.next = 1e9; } };
 };
-const lauf = (q, sek, fest = true, fn) => { const O = q.E.map(f => [f.x, f.y]), S = [q.a.x, q.a.y]; for (let i = 0; i < sek * 20; i++) { if (fest) { q.E.forEach((f, j) => { [f.x, f.y] = O[j]; f.kb = f.dash = null; }); if (!q.d.dash && !['wasserduese', 'schaufler', 'drachenflug'].includes(q.d.neu)) [q.a.x, q.a.y] = S; } if (fn) fn(i); q.s.step(0.05); } };
+const lauf = (q, sek, fest = true, fn) => { const O = q.E.map(f => [f.x, f.y]), S = [q.a.x, q.a.y]; for (let i = 0; i < sek * 20; i++) { if (fest) { q.E.forEach((f, j) => { [f.x, f.y] = O[j]; f.kb = f.dash = null; }); if (!q.d.dash && !['wasserduese', 'schaufler', 'drachenflug', 'walzer'].includes(q.d.neu)) [q.a.x, q.a.y] = S; } if (fn) fn(i); q.s.step(0.05); } };
 const pct = x => String(Math.round(x * 1000) / 10).replace('.', ',') + ' %';
 
 const nah = (a, b, e = 0.02) => Math.abs(a - b) <= e;
@@ -81,6 +81,10 @@ const aufPilz = (q, i = 0) => { const p = q.s.neu[0].L[i]; q.E[0].x = p.x; q.E[0
   let h = a.hp, g = f.hp; q.s.hitUnit(f, a, 1000, { k: 'normal', tier: 1 }); ok(a.hp === h && f.hp < g && a.st.bubble > t, 'Spiegel wirft den Angriff zurück, der Projektilschild bleibt'); a.st.spiegel = 0; g = f.hp; q.s.hitUnit(f, a, 1000, { k: 'normal', tier: 1 }); ok(a.hp === h && !(a.st.bubble > t), 'Ohne Spiegel blockt der Projektilschild');
   const r = feld('seitenwechsel', { feinde: 1 }); r.s.rnd = () => 0.9; r.los(); lauf(r, 0.7, false); ok(!(r.a.st.spiegel > r.s.t) && r.a.st.bubble > r.s.t, 'Seitenwechsel: Spiegel nur mit 30 % Chance'); }
 { const q = feld('ueberwurf', { feinde: 2 }); q.los(); lauf(q, 3, false); ok(zu(q, q.E[0]).length === 2 && zu(q, q.E[1]).length === 1 && nah(zu(q, q.E[0])[0].m, 0.2) && nah(zu(q, q.E[1])[0].m, 0.8), 'Überwurf trifft Ziel und Nachbarn (' + q.Z.length + ')'); }
+{ const q = feld('walzer', { feinde: 2 }), t0 = q.s.t; q.los(); lauf(q, 6); ok(q.Z.length === 5 && q.Z.every((z, i) => nah(z.m, 0.15 + 0.1 * i, 0.001) && z.f === q.E[0]), 'Walzer: fünf Treffer, jeder 10 % stärker (' + q.Z.map(z => z.m) + ')'); ok(!q.a.rolle && !q.s.neu.length && q.Z[4].t - t0 < 3.5, 'Walzer ist nach dem fünften Treffer vorbei (' + (q.Z[4]?.t - t0).toFixed(2) + ' s)'); }
+{ const q = feld('walzer'); q.los(); lauf(q, 5, false, () => { const o = q.s.neu[0]; if (q.Z.length === 2 && o && !o.traf && !q.weg) { q.weg = true; q.E[0].x += 60; q.E[0].y += 60; } }); ok(q.weg && q.Z.length === 2 && !q.a.rolle, 'Walzer: daneben ist Schluss (' + q.Z.length + ')'); }
+{ const q = feld('walzer', { feinde: 2 }); q.E[0].hp = 1; q.los(); lauf(q, 6); ok(zu(q, q.E[0]).length === 1 && zu(q, q.E[1]).length === 4, 'Walzer rollt zum nächsten Gegner weiter (' + q.Z.length + ')'); }
+{ const q = feld('walzer'); q.los(); lauf(q, 6, true, () => { if (q.Z.length === 2) q.a.st.stun = q.s.t + 1; }); ok(q.Z.length === 2 && !q.a.rolle, 'Walzer: Betäubung hält ihn auf'); }
 { const q = feld('schaufler'); q.los(); let weg = 0; lauf(q, 4, true, () => { if (q.a.sh) weg++; }); ok(weg >= 20 && weg <= 28 && !q.a.sh, 'Schaufler ist 1,2 s unter der Erde (' + weg / 20 + ')'); }
 { const q = feld('schmarotzer'); q.E[0].dmg = q.a.dmg * 1.7; q.los(); lauf(q, 1); ok(nah(q.Z[0].m, 1.7), 'Schmarotzer: Schaden ist der Schadenswert des Ziels'); ok(q.E[0].st.fear && nah(q.E[0].st.fear.until - q.Z[0].t, q.d.angst), 'Schmarotzer macht 2 s Angst'); }
 { const q = feld('nachtsichel'); q.los(); lauf(q, 4); ok(q.Z.length === 2 && q.Z.every(z => nah(z.m, 0.5)), 'Nachtsichel trifft hin und zurück'); let voll = 0, alle = 0; for (let k = 0; k < 120; k++) { const r = feld('nachtsichel'), R = ST.rng(k + 1), h = r.s.hitUnit; r.s.hitUnit = function (a, f, m, D, o) { if (D && D.neu) { alle++; if (D.vt) voll++; } return h.call(this, a, f, m, D, o); }; r.s.rnd = R; r.los(); lauf(r, 3); } ok(nah(voll / alle, 0.5, 0.1), 'Nachtsichel: 50 % Volltreffer (' + voll + ' von ' + alle + ')'); }

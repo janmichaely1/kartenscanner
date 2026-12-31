@@ -26,6 +26,7 @@
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
+    walzer: { k: 'fighting', n: 'Walzer', arch: 'zigzag', rolle: true, range: 85, jump: 95, weit: 34, cnt3: 5, mult: 0.15, abfall: -0.1, speed: 170, tempoJe: 0.12, touch: 19, delay: 0.4, vis: 'nWalz', cdFix: 6 },
     // Finsternis
     schmarotzer: { k: 'dark', n: 'Schmarotzer', arch: 'dream', range: 95, mult: 1, angst: 2, delay: 0.6, vis: 'nSchatten', cdFix: 4 },
     nachtsichel: { k: 'dark', n: 'Nachtsichel', arch: 'sphere', range: 95, len: 105, r: 12, touch: 12, mult: 0.5, full: 0.5, fullEach: true, speed: 190, delay: 0.3, vis: 'nSichel', cdFix: 6.5 },
@@ -62,6 +63,7 @@
     seitenwechsel: { top: 'abra kadabra alakazam natu xatu ralts kirlia gardevoir inkay malamar mr. mime galarian mr. mime mr. rime hoopa mew uxie mesprit azelf sigilyph', gut: 'gastly haunter gengar misdreavus mismagius espurr meowstic espeon mewtwo deoxys jirachi lunatone solrock claydol hatterene drifloon drifblim dusknoir marshadow hypno drowzee', wort: /ally switch|seitenwechsel|teleport|switch|swap|tausch|warp|wechsel/ },
     ueberwurf: { top: 'machop machoke machamp makuhita hariyama throh sawk stufful bewear pancham pangoro passimian crabrawler emboar', gut: 'poliwrath timburr gurdurr conkeldurr hawlucha heracross clobbopus grapploct falinks hitmonchan mankey primeape annihilape great tusk ursaring kubfu urshifu', wort: /throw|toss|überwurf|seismic|geowurf|armwurf|wurf|submission|überroller|slam|grab/ },
     schaufler: { top: 'sandshrew sandslash diglett dugtrio drilbur excadrill cubone marowak trapinch hippopotas hippowdon phanpy donphan silicobra sandaconda sandile krokorok krookodile mudbray mudsdale wiglett', gut: 'gligar gliscor onix rhyhorn rhydon rhyperior dwebble crustle larvitar nincada great tusk groudon geodude golett barboach whiscash wooper bunnelby diggersby clodsire', wort: /\bdig\b|schaufler|burrow|tunnel|grab|dig up|sand|under|mud/ },
+    walzer: { top: 'geodude graveler golem phanpy donphan sandshrew sandslash minior shuckle roggenrola boldore gigalith wormadam', gut: 'onix larvitar pupitar cubone nosepass dwebble crustle rhyhorn rhydon rhyperior regirock hitmontop great tusk silicobra garganacl nacli naclstack hippopotas mudbray stonjourner falinks aerodactyl', wort: /roll|walz|tumble|spin|wheel|kugel/ },
     schmarotzer: { top: 'umbreon sableye nuzleaf shiftry poochyena mightyena inkay malamar impidimp morgrem grimmsnarl scraggy scrafty thievul nickit spiritomb', gut: 'houndour houndoom absol zorua zoroark purrloin liepard hydreigon pangoro obstagoon murkrow honchkrow gengar carvanha cacturne morpeko galarian linoone maschiff mabosstiff', wort: /foul play|schmarotzer|shadow|schatten|steal|copy|torment|payback|gegenstoß|sneak|cheat/ },
     nachtsichel: { top: 'absol weavile sneasel pawniard bisharp kingambit skorupi drapion corphish crawdaunt yveltal sharpedo greninja', gut: 'honchkrow vullaby mandibuzz zoroark croagunk toxicroak krookodile sandile krokorok darkrai mabosstiff guzzlord arbok scyther cacturne gligar chien-pao roaring moon', wort: /night slash|nachthieb|sickle|sichel|boomerang|slash|schlitzer|cut|scythe|blade|klinge/ },
     ankerschuss: { top: 'dhelmise steelix registeel beldum metang metagross probopass empoleon varoom revavroom duraludon archaludon dialga', gut: 'aggron lairon bastiodon copperajah forretress ferrothorn melmetal klefki orthworm honedge doublade perrserker skarmory excadrill cobalion', wort: /anchor|anker|chain|kette|hook|haken|pull|drag|grab|magnet/ },
@@ -75,7 +77,7 @@
     regenbogen: { top: 'xerneas diancie carbink ralts kirlia gardevoir flabébé floette florges tapu lele tapu fini tapu bulu tapu koko magearna zacian comfey togekiss enamorus', gut: 'sylveon clefable clefairy togetic primarina alolan ninetales alcremie iron valiant aromatisse hatterene ribombee whimsicott', wort: /rainbow|regenbogen|prism|dazzling|zauberschein|gleam|light|licht|moonblast|shine/ }
   };
   // Noten für top und gut (sonst 8 und 5). So bekommt jede neue Attacke etwa gleich viele Karten, und die alten Attacken bleiben den meisten Pokémon erhalten
-  const NOTE = { seitenwechsel: '75', schaufler: '53', blasenkaefig: '53', wasserduese: '53', bizarroraum: '63', imitator: '64', lawinenkugel: '53', gigasauger: '74', auroraschleier: '74', ankerschuss: '97', rueckenwind: '95', irrlichter: '96', knuddler: '96', drachenflug: '96', sanktionskern: '9-' };
+  const NOTE = { walzer: '84', seitenwechsel: '75', schaufler: '53', blasenkaefig: '53', wasserduese: '53', bizarroraum: '63', imitator: '64', lawinenkugel: '53', gigasauger: '74', auroraschleier: '74', ankerschuss: '97', rueckenwind: '95', irrlichter: '96', knuddler: '96', drachenflug: '96', sanktionskern: '9-' };
   // Trägt die neuen Attacken in die Passtabelle ein (fit.js bleibt unverändert, es wird aus Daten erzeugt)
   function fit(FIT) {
     if (FIT.neu) return; FIT.neu = true;
@@ -113,6 +115,7 @@
       case 'seitenwechsel': o.push('Unbegrenzte Reichweite. Du tauschst mit dem Ziel den Platz, an beiden Stellen explodiert Psychokraft', m + ' Schaden für alle in der Nähe, jeder wird einmal getroffen', 'Lähmt', 'Projektilschild für dich', pct(d.spiegelP) + ' Chance: Angriffe auf dich treffen ' + s(d.spiegel) + ' lang den Angreifer statt dich'); break;
       case 'ueberwurf': o.push('Stürmt auf ein Ziel zu und wirft es weit auf den nächsten anderen Gegner', m + ' Schaden beim Packen', pct(d.wucht) + ' Schaden beim Aufprall für alle in der Nähe', 'Betäubt beim Aufprall ' + s(d.stunFor)); break;
       case 'schaufler': o.push('Gräbt sich ' + s(d.dig) + ' lang ein (nicht angreifbar) und bricht unter dem Ziel hervor, Fläche um dich', m + ' Schaden', 'Lässt Gegner ' + s(d.floatFor) + ' schweben'); break;
+      case 'walzer': { const F = folge(d); o.push('Rollt sich zur Kugel ein und rollt durch das Ziel, kehrt um und rollt wieder los, bis zu ' + d.cnt3 + '-mal', 'Jeder Treffer ist stärker und schneller als der letzte: ' + F.slice(0, -1).map(pct).join(', ') + ' und ' + pct(F[F.length - 1]) + ' Schaden, zusammen ' + pct(F.reduce((n, x) => n + x, 0)), 'Rollt es am Ziel vorbei, ist Schluss', 'Wird das Ziel besiegt, rollt es zum nächsten Gegner weiter', 'Unterwegs kann dich nichts wegstoßen'); break; }
       case 'schmarotzer': o.push('Der eigene Schatten des Ziels greift es von hinten an', 'Das Ziel erleidet ' + m + ' seines eigenen Schadenswerts', 'Angst ' + s(d.angst)); break;
       case 'nachtsichel': o.push('Sichel fliegt durch alle Gegner und Hindernisse und kehrt im Flug zu dir zurück', m + ' Schaden je Treffer, auf dem Hinweg und auf dem Rückweg', pct(d.full) + ' Chance je Treffer auf Volltreffer'); break;
       case 'ankerschuss': o.push('Bemooster Anker an einer Kette zieht den ersten Gegner auf seinem Weg zu dir heran', m + ' Schaden' + (d.art && !d.fuer ? ' (bei Moruda ' + pct(d.art.dhelmise.mult) + ')' : ''), 'Hält ' + s(d.kette) + ' fest'); break;
@@ -144,6 +147,7 @@
       seitenwechsel: () => ['alle nahe dem Ziel und nahe dir', m, ['tauscht den Platz mit dem Ziel', 'lähmt', 'Projektilschild', pct(d.spiegelP) + ' Chance: wirft ' + s(d.spiegel) + ' Angriffe zurück']],
       ueberwurf: () => ['ein Ziel, dann alle am Aufprall', m + ' + Aufprall ' + pct(d.wucht), ['wirft das Ziel auf andere', 'betäubt ' + s(d.stunFor)]],
       schaufler: () => ['alle um das Ziel', m, ['du bist ' + s(d.dig) + ' nicht angreifbar', 'lässt Gegner ' + s(d.floatFor) + ' schweben']],
+      walzer: () => ['ein Ziel, bis zu ' + d.cnt3 + '-mal', folge(d).map(pct).join(', '), ['jeder Treffer stärker', 'daneben: Schluss']],
       schmarotzer: () => ['ein Ziel, von hinten', m, ['zählt mit dem Schadenswert des Ziels', 'Angst ' + s(d.angst)]],
       nachtsichel: () => ['alle auf dem Weg, zweimal', m + ' je Treffer', [pct(d.full) + ' Volltreffer']],
       ankerschuss: () => ['erster Gegner auf dem Weg', m, ['zieht heran', 'hält ' + s(d.kette) + ' fest']],
@@ -200,6 +204,19 @@
         const l = dist(z, a) || 1, ux = (z.x - a.x) / l, uy = (z.y - a.y) / l, [x, y] = this.clampXY(z.x + ux * 9, z.y + uy * 9, 0.98); o.f = z; o.ux = ux; o.uy = uy; o.at = t + d.leg;
         a.kb = null; a.holdUntil = 0; a.st.root = 0; a.dash = { x, y, until: o.at }; a.flyUntil = a.busyUntil = o.at + 0.05; a.lungeT = t; a.lungeX = Math.sign(ux); a.lungeY = Math.sign(uy);
         this.events.push({ e: 'neuStrich', vis: 'nDuese', k: 'water', x: a.x, y: a.y, x2: x, y2: y, rush: d.leg, f: a, t });
+      },
+      walzer(o) { // je Strecke ein Treffer; das Ziel wird am Anfang der Strecke anvisiert, wer schnell genug ausweicht, beendet den Walzer
+        const t = this.t, a = o.a, d = o.def, ende = () => { if (a.alive && !a.sh) { a.dash = null; a.busyUntil = a.flyUntil = t; a.lungeT = 0; } a.rolle = null; return true; };
+        if (!a.alive || a.sh || a.item !== 'heavy' && (a.st.stun > t || a.st.sleep > t)) return ende();
+        const g = o.g; if (g && !o.traf && g.alive && !g.sh && ell(g.x, g.y, a.x, a.y) <= d.touch) {
+          o.traf = true; const i = o.zahl++; this.events.push({ e: 'strike', def: d, vis: 'nWalzHit', k: 'fighting', x: g.x, y: g.y, ux: o.ux, uy: o.uy, r: 13 + i * 2.5, i, t, small: i < 3, shake: 0.05 + i * 0.05 });
+          hit(this, o, g, folge(d)[i], { fx: i ? 0.4 : 0.8 }); if (this.env) this.env.touch('fighting', g.x, g.y, 9, a, d); if (!a.alive || a.sh) return ende();
+        }
+        if (t < o.at) return; if (g && !o.traf) { this.events.push({ e: 'miss', a, b: g, k: 'fighting', x: a.x, y: a.y, t }); return ende(); }
+        const z = o.zahl >= d.cnt3 ? null : o.b.alive && !o.b.sh && dist(o.b, a) <= d.range + 40 ? o.b : near(this, a, a, d.jump)[0]; if (!z) return ende();
+        const l = dist(z, a) || 1, ux = l > 1 ? (z.x - a.x) / l : 1, uy = l > 1 ? (z.y - a.y) / l : 0; let x = z.x, y = z.y; for (let q = d.weit; q > 0; q -= 8) { const [X, Y] = this.clampXY(z.x + ux * q, z.y + uy * q, 0.96); if (!this.env || this.env.free(X, Y)) { x = X; y = Y; break; } }
+        const s = Math.max(0.18, hyp(x - a.x, y - a.y) / (d.speed * (1 + d.tempoJe * o.zahl))); o.b = o.g = z; o.traf = false; o.ux = ux; o.uy = uy; o.at = t + s;
+        a.kb = null; a.holdUntil = 0; a.st.root = 0; a.dash = { x, y, until: o.at }; a.flyUntil = a.busyUntil = o.at + 0.05; a.rolle = { t0: o.t0, o };
       },
       lawinenkugel(o, dt) {
         const t = this.t, d = o.def, u = Math.min(1, o.way / d.weg); o.r = 4.5 + 18.5 * Math.min(1, o.way / d.wachs); const m = d.mult + (d.multEnd - d.mult) * u;
@@ -324,6 +341,7 @@
         if (!(this.hitUnit(a, b, a.dmg * d.fang, d, { fx: 0.5, small: true }) > 0) || !b.alive) return null; const s = fxDur(b, d.hold); if (!this.magOn(b)) this.float(b, d.hold); const o = { f: b, x: b.x, y: b.y, until: t + s, attach: false }; b.cage = o; return o;
       },
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
+      walzer(p, a, b, d) { return { b, at: this.t, zahl: 0, until: Infinity, x: a.x, y: a.y, ux: p.ux, uy: p.uy, attach: true, frei: true }; },
       lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
       auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },

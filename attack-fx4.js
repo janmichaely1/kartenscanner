@@ -339,6 +339,28 @@
     for (let i = 0; i < 9; i++) { const w = i / 9 * TAU + 0.2, h = 42 * sin(cl(p * 1.3) * PI) * (0.6 + 0.4 * h1(i, 4)), X = x + cos(w) * R * (0.5 + 0.35 * p), Y = y + sin(w) * R * 0.45; al(g, cl(f * 2), () => { poly(g, [X - 6, Y + 2, X + cos(w) * 9 - 1, Y - h, X + 6, Y + 2], ERDE[0]); poly(g, [X - 4.3, Y + 1.4, X + cos(w) * 9 - 1, Y - h + 3, X + 4.3, Y + 1.4], ERDE[2]); poly(g, [X - 4.3, Y + 1.4, X + cos(w) * 9 - 1, Y - h + 3, X - 0.5, Y + 1.4], ERDE[3]); }); } staub(g, x, y, R * 1.1, p, 12, s.seed); brocken(g, x, y - 4, R * 1.3, p, 15, s.seed, (X, Y, r, w, i) => stone(g, X, Y, r * 1.15, w, i)); al(g, cl(1 - p * 5), () => star(g, x, y - 10, R * 1.3, '#fff6e0', 0.3, 9, 0.4)); };
   Z.schaufler = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; risse(g, a.x, a.y, 20 * ease(p), 7, 2, p); if (rnd() < 0.8) A.part(a.x + (rnd() - 0.5) * 26, a.y, (rnd() - 0.5) * 60, -30 - rnd() * 40, 0.4, wahl(ERDE.slice(1, 5)), 2, 180); };
 
+  // Walzer: Die Karte rollt sich zur Kugel ein. Boden: Rollspur und Schatten, dahinter Staub; je mehr Treffer, desto wilder
+  F.neuRolle = (A, f, t) => {
+    const g = A.ctx, r = f.rolle, o = r.o, n = o.zahl, R = (f.elite ? 25 : 17) * auf(t - r.t0 + 0.04, 0.14), X = f.x, Y = f.y - R + 1 - 3 * Math.abs(sin((t - r.t0) * (9 + n * 2))), v = (170 * (1 + 0.12 * n)) / 17, w = (o.ux < -0.05 ? -1 : 1) * (t - r.t0) * v, wild = cl(n / 4);
+    shade(g, f.x, f.y + 2, R * 1.15, '#120a06', 0.65, R * 0.42); if (A.sim.teams) ring(g, f.x, f.y + 2, R * 0.95, R * 0.34, 1.2, f.team === 'p' ? '#3fa7ff' : '#ff4d4d');
+    for (let i = 0; i < 4 + n; i++) { const m = (i / (3 + n) - 0.5) * 1.7 * R, L = (14 + 9 * n) * (0.6 + 0.5 * h1(i, fl(t * 18))), x = X - o.uy * m - o.ux * R * 0.55, y = Y + o.ux * m - o.uy * R * 0.55; al(g, 0.3 + 0.35 * wild, () => ribbon(g, [[x - o.ux * L, y - o.uy * L], [x - o.ux * L * 0.5, y - o.uy * L * 0.5], [x, y]], u => 2.6 * u, i % 2 ? KA[4] : '#fff0d0')); } // Fahrtwind
+    dot(g, X, Y, R + 2.2, ERDE[0]); dot(g, X, Y, R + 1, n > 2 ? KA[3] : COL_(f)); g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip(); g.translate(X, Y); g.rotate(w); const s = R / 17 * 1.24 / (f.elite ? 1.5 : 1); g.scale(s, s); g.translate(-Math.round(f.x), -(Math.round(f.y) - 2 - (f.elite ? 21 : 14)));
+    const lebt = f.alive, q = f.flyQ; f.alive = false; f.exDraw = true; f.flyQ = 0; f.kugel = true; A.drawFighter(f, t); f.kugel = false; f.alive = lebt; f.exDraw = false; f.flyQ = q; g.restore(); f.bx = X - 17; f.by = Y - 14; f.bw = 35; f.bh = 28; g.globalAlpha = 1;
+    al(g, 0.75, () => { g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const b = w + i * TAU / 3; g.strokeStyle = i ? '#fff0d0' : '#ffffff'; g.lineWidth = 1.8; g.beginPath(); g.arc(X, Y, R - 2.4 - i * 1.7, b, b + 0.95); g.stroke(); } g.lineCap = 'butt'; }); // Drehstreifen
+    g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip(); al(g, 0.34, () => dot(g, X + 1, Y + R * 1.05, R * 1.15, '#1a0e08', R * 0.72)); al(g, 0.3, () => dot(g, X - R * 0.32, Y - R * 0.5, R * 0.42, '#ffffff', R * 0.24)); g.restore(); // Kugel: unten dunkel, oben Glanz
+    if (wild > 0.4) { const b = Math.atan2(o.uy, o.ux); al(g, wild * 0.85, () => { for (const [c, l] of [[KA[2], 4], ['#fff0d0', 1.8]]) { g.strokeStyle = c; g.lineWidth = l; g.lineCap = 'round'; g.beginPath(); g.arc(X, Y, R + 5, b - 0.9, b + 0.9); g.stroke(); g.lineCap = 'butt'; } }); } // Druckwelle vorn
+    for (let i = 0; i < 2 + (n > 2); i++) if (rnd() < 0.7) A.part(f.x - o.ux * R * 0.7 + (rnd() - 0.5) * 12, f.y, -o.ux * 50 + (rnd() - 0.5) * 40, -18 - rnd() * (30 + 12 * n), 0.45, wahl(ERDE.slice(2, 6)), rnd() < 0.5 ? 2 : 1, 190);
+  };
+  const COL_ = f => C(f.ck || f.k)[3];
+  N.walzer = (A, o, t, f, under) => {
+    if (!under) return; const g = A.ctx, a = o.a; if (!o.aus0 && (o.x = a.x, o.y = a.y)) weg(o, t, 46); const L = spur.get(o) || []; if (L.length < 4) return; const alt = q => cl(1 - (t - q[2]) / 1.1); // Rollspur im Boden
+    for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], v = alt(q) * f; if (v <= 0) continue; al(g, 0.5 * v, () => line(g, ERDE[0], 10, p[0], p[1] + 1, q[0], q[1] + 1)); al(g, 0.55 * v, () => line(g, ERDE[1], 5.5, p[0], p[1] + 1.6, q[0], q[1] + 1.6)); if (i % 3 === 0) { const w = Math.atan2(q[1] - p[1], q[0] - p[0]) + PI / 2; al(g, 0.6 * v, () => line(g, ERDE[3], 1.1, q[0] - cos(w) * 4.6, q[1] + 1 - sin(w) * 3.4, q[0] + cos(w) * 4.6, q[1] + 1 + sin(w) * 3.4)); } const e = cl((t - q[2]) / 0.5); if (i % 4 === 0 && e < 1) al(g, (1 - e) * 0.6 * f, () => shade(g, q[0] + (h1(i, 3) - 0.5) * 14, q[1] - 7 * e, 5 + 9 * e, ERDE[4], 0.8, 4 + 6 * e)); }
+  };
+  D.nWalzHit = 0.6; S.nWalzHit = (A, s, t, p, sohle) => { const g = A.ctx, x = s.x, y = s.y, R = s.r * 1.25, f = 1 - p, i = s.i || 0, w0 = Math.atan2(s.uy, s.ux); if (sohle) { druck(g, x, y, R * 1.25, p, KA[3], 3 + i); if (i > 1) risse(g, x, y, R * auf(p, 0.15), 5 + i, s.seed, f * 0.9); return; }
+    glow(g, x, y - 12, R * 1.5 * f, KA[2], 0.8 * f); staub(g, x, y, R * 0.95, p, 6 + i, s.seed); brocken(g, x + s.ux * 6 * p, y - 6, R * 1.2, p, 6 + i * 3, s.seed, (X, Y, r, w, j) => stone(g, X, Y, r, w, j));
+    al(g, cl(1 - p * 3), () => { star(g, x, y - 12, R * 1.15 + 3, KA[2], w0, 8, 0.42); star(g, x, y - 12, R * 0.85, '#fff6e0', w0, 8, 0.42); }); al(g, cl(1 - p * 2.2), () => { for (const m of [-0.7, 0, 0.7]) { const q0 = 8 + 20 * ease(p), q1 = q0 + (10 + i * 3) * f; line(g, '#ffffff', 2 * f + 0.4, x + cos(w0 + m) * q0, y - 12 + sin(w0 + m) * q0, x + cos(w0 + m) * q1, y - 12 + sin(w0 + m) * q1); } }); };
+  Z.walzer = (A, c, t, p) => { const g = A.ctx, a = c.a; if (!a.alive) return; const e = ease(p); for (let i = 0; i < 2; i++) { const w = t * 13 + i * PI, r = 27 - 8 * e; al(g, 0.85 * p, () => { for (const [k, l] of [[KA[2], 4], ['#fff0d0', 1.8]]) { g.strokeStyle = k; g.lineWidth = l * p; g.lineCap = 'round'; g.beginPath(); g.arc(a.x, a.y - 15, r, w, w + 1.7); g.stroke(); g.lineCap = 'butt'; } }); } if (rnd() < 0.7) A.part(a.x + (rnd() - 0.5) * 26, a.y, (rnd() - 0.5) * 70, -14 - rnd() * 24, 0.4, wahl(ERDE.slice(2, 6)), 2, 160); }; // rollt sich ein
+
   // ======== Finsternis ========
   const FI = C('dark');
   function schattenkarte(A, f, x, y, k, a, neig, t) { // Umriss der eigenen Karte, aus Schatten
@@ -531,7 +553,7 @@
 
   // ======== Anschluss an battle.js ========
   for (const k in S) { F.strike[k] = S[k]; }
-  for (const k of ['nBlaseHit', 'nDueseHit', 'nLawineHit', 'nPilzHit', 'nBallHit', 'nWurfHit', 'nGrabHit', 'nBogen', 'nDonnerHit', 'nTauschHit', 'nKernHit']) F.sohle.add(k); // haben einen Teil am Boden
+  for (const k of ['nBlaseHit', 'nDueseHit', 'nLawineHit', 'nPilzHit', 'nBallHit', 'nWurfHit', 'nGrabHit', 'nWalzHit', 'nBogen', 'nDonnerHit', 'nTauschHit', 'nKernHit']) F.sohle.add(k); // haben einen Teil am Boden
   F.neuDauer = D;
   // Laufende Attacke zeichnen; nach dem Ende klingt sie kurz aus (o.aus0). under: Teil unter den Karten
   F.neuDraw = (A, o, t, under) => { const fn = N[o.n]; if (!fn) return; const f = o.aus0 ? cl(1 - (t - o.aus0) / 0.3) : 1; if (f <= 0) return; const g = A.ctx; fn(A, o, t, f, under); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };

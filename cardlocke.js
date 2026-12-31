@@ -115,7 +115,7 @@
       fx: 'Wer eins seiner Pokémon besiegt, ist verflucht: Er verliert 4\u00a0s lang jede Sekunde 5\u00a0% seiner max. KP.',
       quote: 'Siehst du, was ich sehe? Die Geister kennen deinen Namen schon.', win: 'Du siehst weiter als ich. Die Geister nicken dir zu.', lose: 'Was du nicht sehen kannst, hat dich besiegt.' },
     bianka: { type: 'Colorless', name: 'Bianka', card: 'sm/sm8/214', title: 'der Wirbelwind aus Dukatia', emoji: '🥛', badge: GYMS.Colorless.badge, tr: 'bianka', pair: [isMiltank],
-      fx: 'Walzer: Trifft ein Pokémon mit mehreren Attacken in Folge, macht jede weitere 10\u00a0% mehr Schaden, höchstens 50\u00a0%. Geht eine daneben, fängt es von vorn an.',
+      fx: 'Trifft ein Pokémon mit mehreren Attacken in Folge, macht jede weitere 10\u00a0% mehr Schaden, höchstens 50\u00a0%. Geht eine daneben, fängt es von vorn an. Ihr Miltank kann immer Walzer.',
       quote: 'Miltank kommt ins Rollen, und dann hält es keiner mehr auf!', win: 'Wäääh! Das ist gemein! … Na gut, du warst echt stark.', lose: 'Juhu! Einfach überrollt!',
       extra: [exCard('sv08.5-081', 'Miltank', 'Miltank', 'Colorless', 130, 100, 'Kuhmuh-Walze', 'Moomoo Rolling', 2), exCard('me01-106', 'Miltank', 'Miltank', 'Colorless', 120, 60, 'Tackle', 'Tackle', 2), exCard('sm4-78', 'Miltank', 'Miltank', 'Colorless', 100, 60, 'Platzierter Platscher', 'Sitdown Splash', 2, 'Uncommon')] },
     flavia: { type: 'Fire', name: 'Flavia', card: 'swsh/swsh6/191', title: 'die Vulkanerbin', emoji: '🌋', badge: GYMS.Fire.badge, tr: 'flavia', pair: [isTorkoal],
@@ -401,7 +401,7 @@
       case 'bensvenja': return isLunatone(c) ? { floatDuo: 1, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 1, duoN: 'sol' } : {}; // Arenaleiter: 1 s schweben, solange beide stehen
       // Arenaleiter aus Johto und Hoenn
       case 'jens': return { fluch: 0.05 };
-      case 'bianka': return { walzer: 0.1 };
+      case 'bianka': return isMiltank(c) ? { walzer: 0.1, ownMv: 'Walzer' } : { walzer: 0.1 }; // Wunsch von Jan: Ihr Miltank hat die Kampf-Attacke Walzer
       case 'flavia': return { hitze: 0.25 };
       case 'enigmara': return { strom: 0.08 };
       case 'bromley': return { lastUp: 0.3 };
