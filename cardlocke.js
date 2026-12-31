@@ -12,6 +12,7 @@
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
   const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
+  const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
@@ -646,7 +647,7 @@
   function erben(run, m) { for (const k of ['item', 'berry', 'berry2']) if (m && m[k] && ITEMS[m[k]]) (run.erbe = run.erbe || []).push({ k: m[k], von: m.id }); }
   function popFind(run) {
     if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
-    const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (!teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
+    const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (sn.trio || !teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
@@ -972,7 +973,7 @@
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = run.dig && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || run.snatch) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
@@ -1116,6 +1117,24 @@
   }
   // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt sein Team an: Platz 1 immer (geistEins in app.js), Plätze 2 bis 10 zu 50 %, 11 bis 20 zu 33 % (Jan, 30.12.2026), statt des normalen Kampfs der Stufe.
   // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
+  // Raikou, Entei und Suicune (Jan, 31.12.2026; Karten und Ablauf im Kampf: trio.js). Kommt nur in Region 2 (Johto): Die Regionen sind noch nicht gebaut, bis run.region gesetzt wird, ist das hier aus.
+  // run.trio: { hp: { Tier: Anteil der KP, der noch übrig ist }, mv: { Tier: zweite Attacke }, hab: [gefangene] }. KP doppelt, Schaden ohne Zuschlag, dazu der Animatic-Bonus (Jan); Häufigkeit und Level: Festlegungen von Claude
+  const TRIO_AB = 2, TRIO_P = 0.1, TRIO_HP = 2, trioLevel = run => Math.max(legendLevel(run.stage), curve(run.stage).lvl);
+  function trioLos(run, rnd) { // vor einem normalen Kampf: welcher der drei hereinplatzt, meistens keiner
+    if ((run.region || 1) !== TRIO_AB || run.geist || run.elite || run.beg || duel(run)) return null;
+    const L = Object.keys(TRIO.TIERE).filter(k => !(run.trio && run.trio.hab || []).includes(k)); return L.length && rnd() < TRIO_P ? pickOne(L, rnd) : null;
+  }
+  function trioGast(run, k, rnd) { // Kämpfer für Battle.makeFighter; rest: so viel KP hat er vom letzten Treffen noch
+    const c = TRIO.TIERE[k], t = run.trio = run.trio || { hp: {}, mv: {}, hab: [] }; if (!t.mv[k]) t.mv[k] = animaticMove(c, rnd, run);
+    run.gast = { ...(run.gast || {}), [c.id]: c }; // Kartenwerte: seine Karte muss in keinem Set der Session sein
+    return { karte: { ...c, id: 'w0:' + c.id, cid: c.id, owner: '', team: 'w', level: trioLevel(run), animatic: true, elite: true, hpMul: TRIO_HP, moves: t.mv[k] ? [null, t.mv[k]] : null }, rest: t.hp[k] || 1 };
+  }
+  function trioEnde(run, k, rest, besiegt) { // nach dem Kampf, vor der Auswertung. Besiegt: Er kommt mit, wie die Beute des Superballs (run.snatch)
+    const t = run.trio, c = TRIO.TIERE[k]; if (!t || !c) return null;
+    if (!besiegt) { t.hp[k] = Math.max(0.001, Math.min(1, rest)); return null; }
+    delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run), shiny: false, ani: true, mv: t.mv[k] || null };
+    return run.snatch = { leg, from: c.kurz, trio: k };
+  }
   const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
   const geistChance = platz => platz >= GEIST_AB2 ? GEIST_RATE2 : GEIST_RATE; // Plätze 11 bis 20: 33 %, davor 50 % (Jan, 30.12.2026)
   // Nach jedem Kampf gegen einen Geist, gewonnen oder verloren, kommt 3 Stufen lang keiner (Jan, 30.12.2026). Gezählt in Siegen wie bei resting. vor: so viele Stufen vorausgeschaut
@@ -1987,7 +2006,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, SCHMIEDE_PCT, regionVon, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, SCHMIEDE_PCT, regionVon, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
