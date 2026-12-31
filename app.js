@@ -2011,11 +2011,14 @@ function clBoostGroups(r) {
   for (const b of r.boosts || []) { const key = b.k + ':' + (b.t || '') + (b.move ? b.move.k + b.move.tier : ''), x = g.find(y => y.key === key); if (x) x.n++; else g.push({ key, b, n: b.k === 'cure' ? CL.stufeVon(b) : 1 }); } // Hyperheiler: Zahl der Aufladungen
   return g;
 }
+// Wo ein Traineritem liegt: in der Hand, was man selbst einsetzen kann, sonst im Beutel. Sonderbonbons und TMs sind sofort verbraucht und liegen nirgends
+const clInHand = b => !!CL.BOOSTS[b.k]?.stufen, clImBeutel = b => !clInHand(b) && !['candy', 'tm'].includes(b.k);
+const clBagN = r => Object.entries(r.bag || {}).filter(([, n]) => n > 0), clHandN = r => { const t = clTonicNow(r); return (t.potion ? 1 : 0) + t.cures; }; // Hand: wie oft man noch einsetzen kann
 const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Traineritem: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
 // ---------- Cardlocke: Vollbild-Oberfläche ----------
 // Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Schaden von
 // Team und Gegner, Trainerkarte, Aktionsleiste und Team-Porträts. Antippen einer Karte zeigt alle Infos. Im Querformat links und rechts der Arena.
-let clSheet = null; // offenes Info-Fenster: {k: 'card', j} | {k: 'bag' | 'bank' | 'boost' | 'menu' | 'log' | 'trainer'} | {k: 'dmg', j: 'p' | 'e'}
+let clSheet = null; // offenes Info-Fenster: {k: 'card', j} | {k: 'bag' | 'bank' | 'hand' | 'menu' | 'log' | 'trainer'} | {k: 'dmg', j: 'p' | 'e'}
 let clMsgDone = null, clLogMem = [], clIdleKey = '', clPartyEls = [], clFightMap = new Map(), clTickT = 0, clLoadProg = null, clPopHtml = null, clGeo = null, clTrackInit = false;
 const clOn = () => $('clx').classList.contains('on');
 const CL_LOG_MAX = 40, CL_SP = 18; // Log-Zeilen pro Run; Abstand der Stufen auf dem Lineal (px)
@@ -2114,7 +2117,7 @@ function clParty() {
 const clFlash = (el, c) => { const L = el.classList; if (!L.contains(c)) return L.add(c); L.remove(c); requestAnimationFrame(() => L.add(c)); }; // läuft die Bewegung noch: ein Bild später neu starten, statt das Layout mitten im Bild neu rechnen zu lassen
 const clHold = (m, j) => clFightOn && clFightMap.get(j) || m; // im Kampf zählt, was der Kämpfer gerade trägt
 function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und Angriffe aufblitzen lassen
-  const t = sm.t, r = cur?.cardlocke, nuz = r?.mode === 'nuzlocke', hand = sm.hand = clHand(r);
+  const t = sm.t, r = cur?.cardlocke, nuz = r?.mode === 'nuzlocke', hand = sm.hand = clHand(r); const hn = r ? clHandN(r) : 0; if (sm.handN !== hn) { if (sm.handN != null) { clBar(); if (clSheet?.k === 'hand') clSheetDraw(); } sm.handN = hn; }
   for (const [j, f] of clFightMap) {
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
     const fl = hand ? (hand.potion && f.hp < f.maxHp * 0.75 && sm.kannNutzen('potion', f) ? 'p' + f.potion : '') + (hand.cure && sm.kannNutzen('cure', f) ? 'c' + (f.cures - sm.cureN) : '') : ''; // Flaschen zum Antippen: links der Trank, rechts der Hyperheiler
@@ -2156,7 +2159,7 @@ const CL_ICO = {
   menu: clIco('<rect x="8" y="7.5" width="16" height="18" rx="1" fill="url(#clgParch)" stroke="#5a4020"/><rect x="5.5" y="4.5" width="21" height="4.5" rx="2.2" fill="#d2b072" stroke="#5a4020"/><rect x="5.5" y="24" width="21" height="4.5" rx="2.2" fill="#d2b072" stroke="#5a4020"/><path d="M11 12.5h10M11 16h10M11 19.5h7" stroke="#7a5a30" stroke-width="1.4" stroke-linecap="round"/>'),
   speed: clIco('<path d="M6.5 8 14.5 16l-8 8M16 8l8 8-8 8" fill="none" stroke="#2a1a05" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 8 14.5 16l-8 8M16 8l8 8-8 8" fill="none" stroke="url(#clgGold)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>'),
   bag: clIco('<path d="M11 11.5 9.3 6.3l3.8 2.1L16 5.2l2.9 3.2 3.8-2.1-1.7 5.2Z" fill="#8a5028" stroke="#2a1608" stroke-linejoin="round"/><path d="M10.6 11.5C6 16.5 5.2 24.8 9 27.6c3 2 11 2 14 0 3.8-2.8 3-11.1-1.6-16.1Z" fill="url(#clgLeather)" stroke="#2a1608" stroke-width="1.1"/><path d="M11.2 12.6c3 1.6 6.6 1.6 9.6 0" stroke="#ecc665" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M20.4 13.2l2.8 3.2" stroke="#ecc665" stroke-width="1.3" stroke-linecap="round"/><circle cx="23.6" cy="17.2" r="1.4" fill="#ecc665" stroke="#6a4a10" stroke-width=".6"/><path d="M11.6 18.5c.6 4 2.4 6.6 5 7.4" stroke="#fff" stroke-opacity=".22" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
-  boost: clIco('<path d="M9 5.5h14v4c0 6-3 9-7 9s-7-3-7-9Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="M9 7.5H5.6c0 4.8 2 7 4.6 7.6M23 7.5h3.4c0 4.8-2 7-4.6 7.6" fill="none" stroke="#c8922c" stroke-width="2.2"/><rect x="14.4" y="18.3" width="3.2" height="4.2" fill="url(#clgGold)" stroke="#4a3008" stroke-width=".8"/><path d="M10.5 22.5h11l1.1 4.6H9.4Z" fill="url(#clgGold)" stroke="#4a3008"/><path d="m16 8.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#fff6cf"/><path d="M11.4 8v3.2c0 2 .8 3.6 2 4.4" stroke="#fff8d0" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>'),
+  hand: clIco('<path d="M12.2 18 11 8.2M16 17 16 6.2M19.8 17.5 21 8M23.2 19.5 25.3 12.2M11.5 22.5 6.3 16.8" fill="none" stroke="#2a1a05" stroke-width="5.4" stroke-linecap="round"/><path d="M10.2 16.5h14.3c.4 3.5-.2 6.5-2 9.2h-8.6c-2-2-3.3-4.6-3.7-9.2Z" fill="#2a1a05" stroke="#2a1a05" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 18 11 8.2M16 17 16 6.2M19.8 17.5 21 8M23.2 19.5 25.3 12.2M11.5 22.5 6.3 16.8" fill="none" stroke="url(#clgGold)" stroke-width="3.3" stroke-linecap="round"/><path d="M10.2 16.5h14.3c.4 3.5-.2 6.5-2 9.2h-8.6c-2-2-3.3-4.6-3.7-9.2Z" fill="url(#clgGold)" stroke="url(#clgGold)" stroke-width=".8" stroke-linejoin="round"/><path d="M13 20.6c2.6-1.3 5.8-1.4 8.8-.3M14 23.6c1.8-1.7 3.6-2.5 6.2-2.6" fill="none" stroke="#6a4a10" stroke-opacity=".7" stroke-width=".9" stroke-linecap="round"/>'),
   dmg: clIco('<g transform="rotate(45 16 16)"><path d="M16 1.8 18.7 6v15h-5.4V6Z" fill="url(#clgBlade)" stroke="#1d2024" stroke-width=".9" stroke-linejoin="round"/><path d="M16 3.4v17" stroke="#fff" stroke-opacity=".75" stroke-width=".7"/><rect x="9.3" y="21" width="13.4" height="2.8" rx="1.3" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".8"/><rect x="14.6" y="23.8" width="2.8" height="4.8" fill="#6a4226" stroke="#24140a" stroke-width=".7"/><circle cx="16" cy="29.4" r="1.9" fill="url(#clgGold)" stroke="#3a2608" stroke-width=".7"/></g>')
 };
 // Flache Zeichen in einer Farbe: Heilung (Leiste und Felder oben) und Schaden
@@ -2209,9 +2212,9 @@ function clShOrden(r) {
 const clBankN = r => (r.bank || []).length + (r.eier || []).length + '/' + CL.bankPlatz(r); // belegte Plätze im Pokéball, Eier zählen mit
 const clEiTxt = n => n <= 5 ? 'Schlüpft bald!' : n <= 20 ? 'Bewegt sich manchmal.' : n <= 50 ? 'Braucht noch eine Weile.' : 'Braucht noch sehr lange.'; // wie in den Spielen, ohne Zahl
 function clBar() {
-  const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? Object.values(r.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0) : 0;
+  const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? clBagN(r).reduce((a, [, n]) => a + n, 0) + (r.boosts || []).filter(clImBeutel).length : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? clBankN(r) : ''], ['boost', 'Traineritems', CL_ICO.boost, (r?.boosts || []).length || ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
+    ['bank', 'Pokéball', ClArt.ball(), r ? clBankN(r) : ''], ['hand', 'Hand: Trank und Hyperheiler', CL_ICO.hand, r?.boosts?.some(clInHand) ? clHandN(r) : ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
     ['heal', 'Heilung statt Schaden anzeigen', CL_FL.heal, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'heal' && clHeal ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'heal' ? clHeal : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
@@ -2225,7 +2228,7 @@ function clSheetDraw() {
   if (body == null) { if (clSheet) { clSheet = null; clParty(); clBar(); } el.hidden = true; el.innerHTML = ''; clLvShow(); return; }
   const top = el.querySelector('.scr')?.scrollTop || 0, same = !el.hidden && el.dataset.k === clSheet.k + ':' + clSheet.j;
   el.innerHTML = '<div class="scr"><div class="ci">' + body + '</div></div><button class="shx" data-shx="1" aria-label="Schließen">✕</button>'; el.hidden = false; el.dataset.k = clSheet.k + ':' + clSheet.j;
-  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', boost: 'Traineritems', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag' }[clSheet.k] || '');
+  el.setAttribute('aria-label', { card: 'Karteninfos', offer: 'Karteninfos', foe: 'Karteninfos', duel: 'Team ansehen', bcard: 'Karteninfos', bag: 'Beutel', bank: 'Pokéball', hand: 'Hand', orden: 'Ordenschatulle', dmg: clDmgTitel(clSheet.j), menu: 'Menü', log: 'Kampflog', trainer: 'Trainer', auf: 'Auftrag' }[clSheet.k] || '');
   clSheetPlace(); clSheetFit(); clPgMal(el); const sc = el.querySelector('.scr'); sc.scrollTop = same ? top : clSheet.k === 'log' ? sc.scrollHeight : 0;
 }
 function clSheetPlace() { // Querformat: Karten- und Run-Infos links über dem Team, Leisten-Infos rechts
@@ -2250,14 +2253,14 @@ function clSheetBody() {
   if (k === 'trainer') { const t = CL.trainerOf(r); return t ? '<div class="trShow">' + clTrImg(r.trainer, t.img) + '<div><h3>' + esc(t.n) + '</h3>' + clTrainerInfo(t, r.trainer) + '</div></div>'
     : '<h3>Kein Trainer</h3><p class="muted">' + (r && r.phase !== 'over' ? 'Dieser Run wurde ohne Trainer gestartet.' : 'Du wählst ihn zu Beginn eines neuen Runs.') + '</p>'; }
   if (!r) return '<p class="muted">Starte zuerst einen Run.</p>';
-  if (k === 'bag') {
-    const bag = Object.entries(r.bag || {}).filter(([, n]) => n > 0);
-    if (!bag.length) return '<h3>Beutel</h3><p class="muted">Leer. Entwicklungssteine findest du bei Events.</p>';
-    return '<h3>Beutel</h3>' + bag.map(([t, n]) => {
+  if (k === 'bag') { // oben, was man verbraucht, darunter die Traineritems, die von selbst wirken (Jan, 01.01.2027). Trank und Hyperheiler liegen in der Hand
+    const bag = clBagN(r), g = clBoostGroups(r).filter(x => clImBeutel(x.b));
+    return '<h3>Beutel</h3><h4>Zum Verbrauchen</h4>' + (bag.map(([t, n]) => {
       const tg = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, bi) => [m, -1 - bi])].filter(([m, j]) => P[m.id]?.type === t && CL.stoneTargets(r, j, P).length);
       return '<div class="bagRow">' + ClArt.stone(t) + '<div><b>' + esc(CL.STONES[t]) + ' ×' + n + '</b><p class="muted" style="margin:2px 0 0">Entwickelt eine ' + esc(TYPE_DE[t] || t) + '-Karte normaler Seltenheit.</p>' +
         (clFightOn ? '' : tg.length ? tg.map(([m, j]) => '<button data-stone="' + t + ':' + j + '">Auf ' + esc(P[m.id].name) + '</button>').join('') : '<p class="muted" style="margin:4px 0 0">Gerade passt keine deiner Karten.</p>') + '</div></div>';
-    }).join('');
+    }).join('') || '<p class="muted">Leer. Entwicklungssteine findest du bei Events.</p>') +
+      '<h4>Wirkt von selbst</h4>' + (g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span></div></div>').join('') || '<p class="muted">Noch keine Traineritems. Die gibt es für besondere Siege, sie gelten für den ganzen Run.</p>');
   }
   if (k === 'bank') {
     const bank = r.bank || [];
@@ -2273,9 +2276,9 @@ function clSheetBody() {
     else if (!bank.length && !r.eier) h += '<p class="muted">Leer. In den Infos einer Karte kannst du sie hier ablegen.</p>';
     return h;
   }
-  if (k === 'boost') {
-    const g = clBoostGroups(r);
-    return '<h3>Traineritems</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Noch keine. Traineritems gibt es für besondere Siege, die meisten gelten für den ganzen Run.</p>');
+  if (k === 'hand') { // was man auch selbst einsetzen kann
+    const g = clBoostGroups(r).filter(x => clInHand(x.b));
+    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {
@@ -3591,7 +3594,7 @@ function clShare(r, stage, P) { // EP-Teiler nach jedem Kampf: Zeile für die Me
   const g = CL.shareXp(r, stage, CL.xpUpOf(r, P)); return g ? '<br>▲ EP-Teiler: ' + esc(P[g.id]?.name || '') + ' +' + String(g.n).replace('.', ',') + '\u00a0EP' + (g.up ? ', jetzt Lv\u00a0' + g.level : '') + '.' : '';
 }
 function clTonicNow(r) { const t = CL.tonics(r), sm = clFightOn && arena?.sim; return { potion: t.potion && !sm?.potUsed, cures: Math.max(0, t.cures - (sm?.cureN || 0)) }; } // im Kampf zählt mit, was schon verbraucht ist
-// Automatisch oder von Hand (Jan, 31.12.2026): r.hand = {potion: 1, cure: 1}. Von Hand erscheint die Flasche im Kampf auf den Bildern unten, die KI nutzt sie immer automatisch
+// Automatisch oder von Hand, einzustellen im Fenster „Hand“ (Jan, 31.12.2026): r.hand = {potion: 1, cure: 1}. Von Hand erscheint die Flasche im Kampf auf den Bildern unten, die KI nutzt sie immer automatisch
 const clHand = r => KI.an ? null : r?.hand || null;
 const clHandBtns = (r, k) => CL.BOOSTS[k]?.stufen ? '<span class="boHand" role="group" aria-label="Einsetzen">' + [['', 'Automatisch'], ['1', 'Manuell']].map(([v, n]) => '<button data-hand="' + k + ':' + v + '" aria-pressed="' + (!!r.hand?.[k] === !!v) + '">' + n + '</button>').join('') + '</span>' + (r.hand?.[k] ? '<span class="muted">' + (k === 'potion' ? 'Im Kampf erscheint die Flasche unten auf den Bildern deiner Pokémon, sobald eins unter 75 % KP hat. Tippe sie an.' : 'Im Kampf erscheint die Flasche unten auf den Bildern deiner Pokémon, sobald eins einen Zustand hat. Tippe sie an.') + '</span>' : '') : '';
 const clTonicTxt = (r, k) => { if (k !== 'potion' && k !== 'cure') return ''; const t = clTonicNow(r); return '<br><b class="boLeft">' + (k === 'potion' ? t.potion ? 'Voll' : 'Leer bis zum nächsten Pokémon-Center' : 'Noch ' + t.cures + ' von ' + CL.itemStufe(r, 'cure') + (CL.itemStufe(r, 'cure') === 1 ? ' Aufladung' : ' Aufladungen')) + '</b>'; };
