@@ -1759,6 +1759,7 @@
     lball: { n: 'Levelball', d: 'Neue Karten bei der Kartenwahl haben 2 Level mehr. Du kannst beliebig viele sammeln, sie addieren sich.' },
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen, manchmal auch dem Untergrund.', once: true }
   };
+  const TRANK_SELTEN = 0.5; // Der Trank kommt so oft wie jedes andere Traineritem, jede weitere Stufe halb so oft wie die davor (Jan, 01.01.2027)
   const ENERGY_P = 0.5, PIN_UP = 1; // Bei jeder zweiten Traineritem-Wahl ist eine Energie dabei, nie zwei (Wunsch des Nutzers, 4-mal so oft wie vorher)
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
   // Trank und Hyperheiler wachsen mit jedem Fund um eine Stufe (Jan, 31.12.2026): b.s = Stufe 1 bis 5, es liegt immer nur einer in run.boosts.
@@ -1820,6 +1821,7 @@
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
+    const ts = itemStufe(run, 'potion'), ti = kinds.indexOf('potion'); if (ts && ti >= 0 && rnd() >= TRANK_SELTEN ** ts) kinds.splice(ti, 1);
     const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd) : null;
     while (out.length < (en ? zahl - 1 : zahl) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];

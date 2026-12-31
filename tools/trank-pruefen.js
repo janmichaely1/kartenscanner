@@ -2,12 +2,16 @@
 // Mit Bildordner entstehen Bilder aus dem Spiel, das braucht Playwright und das Netz (Karten von TCGdex)
 const assert = require('node:assert'), CL = require('../cardlocke.js'), B = require('../battle.js'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const M = (id, level = 5) => ({ id, level, moves: [null], kos: 0 }), lauf = x => ({ ...CL.newRun('nuzlocke'), start: null, trainer: 'nurse', stage: 42, wins: 41, phase: 'fight', event: null, auf: { z: 99 }, team: [M('a')], bank: [], boosts: [], ...x });
-const angebot = (r, k) => { for (let i = 0; i < 3000; i++) { const o = CL.boostOffer(r, Math.random).find(o => o.k === k); if (o) return o; } return null; };
+const angebot = (r, k) => { for (let i = 0; i < 20000; i++) { const o = CL.boostOffer(r, Math.random).find(o => o.k === k); if (o) return o; } return null; };
 const nimm = (r, o) => { r.phase = 'boost'; r.boost = { offer: [o], next: 'pick' }; assert(CL.chooseBoost(r, 0)); };
 for (const k of ['potion', 'cure']) { // Stufe für Stufe, danach nie wieder
   const r = lauf(); for (let s = 1; s <= 5; s++) { const o = angebot(r, k); assert.deepEqual(o, { k, s }); nimm(r, o); assert.equal(CL.itemStufe(r, k), s); assert.equal(r.boosts.length, 1); assert.equal(CL.tonics(r)[k === 'cure' ? 'cures' : k], s); }
   assert.equal(angebot(r, k), null);
 }
+{ // Jede Trank-Stufe kommt halb so oft wie die davor, der Hyperheiler immer gleich oft
+  const N = 150000, q = (k, s) => { const r = lauf({ boosts: s > 1 ? [{ k, s: s - 1 }] : [] }); let n = 0; for (let i = 0; i < N; i++) n += CL.boostOffer(r, Math.random).some(o => o.k === k); return n / N; };
+  const T = [1, 2, 3, 4, 5].map(s => q('potion', s)), H = [1, 5].map(s => q('cure', s)); console.log('Trank je Wahl: ' + T.map(x => (x * 100).toFixed(2) + ' %').join(', ') + ' · Hyperheiler: ' + H.map(x => (x * 100).toFixed(2) + ' %').join(', '));
+  T.forEach((x, i) => assert(Math.abs(x - T[0] / 2 ** i) < 0.004, 'Stufe ' + (i + 1))); assert(Math.abs(H[0] - H[1]) < 0.006); }
 { // Laufende Runs behalten ihre Stärke
   const r = lauf({ boosts: [{ k: 'potion' }, { k: 'cure' }] }); assert.deepEqual(CL.tonics(r), { potion: 3, cures: 5 }); assert.equal(B.TRANK[2].heal, 0.5);
   assert.equal(angebot(r, 'cure'), null); assert.deepEqual(angebot(r, 'potion'), { k: 'potion', s: 4 }); }
