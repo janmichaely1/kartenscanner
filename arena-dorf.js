@@ -264,7 +264,7 @@
   // Splitter aus Holz (Burghof)
   const SPL = i => spr('rsp' + i, 16, 10, 8, 5, c => brett(c, -6, -1.4, 7 + i, 2.6, 1, i * 11 + 3));
   K.brkMalen = (g, c, t) => { if (g.brk) for (const b of g.brk) { const d = t - b.t0; if (d < 0 || d > 1.5) continue; const q = T1(b), v2 = b.vz * 0.35, e = 2 * v2 / G, h = d < q ? b.z + b.vz * d - G * d * d / 2 : d < q + e ? v2 * (d - q) - G * (d - q) * (d - q) / 2 : 0, m = Math.min(d, q) + Math.max(0, Math.min(d - q, e)) * 0.4, x = b.x + b.vx * m, y = b.y + b.vy * m; al(c, d > 1.1 ? (1.5 - d) / 0.4 : 1, () => { oval(c, x + 1, y + 1.4, 2.8 * b.s, 1.2 * b.s, 'rgba(66,26,62,0.3)'); put(c, b.art === 'eis' ? K.EISSPLITTER(b.i) : b.art ? (K.SPLITTER[g.sim.arenaId] || SPL)(b.i) : BRK(b.i), x, y - Math.max(0, h), b.s, b.s, b.w * m); }); } };
-  K.DORF = { werk, line, ring, brett, radArt, moos }; // Bausteine für arena-burg.js
+  K.DORF = { werk, line, ring, brett, radArt, moos }; // Bausteine für arena-burghof.js
   K.OBER[ID] = (g, c, t, V) => {
     K.brkMalen(g, c, t);
     if (g.dong) { const d = (t - g.dong.t0) / 0.9; if (d >= 0 && d < 1) for (let i = 0; i < 3; i++) { const q = d * 1.3 - i * 0.16; if (q > 0 && q < 1) { ring(c, g.dong.x, g.dong.y, g.dong.r * q, g.dong.r * 0.75 * q, A('#ffe9a0', Math.round((1 - q) * 20) / 20), 2.2 * (1 - q) + 0.5); ring(c, g.dong.x, g.dong.y - 10, g.dong.r * q * 0.8, g.dong.r * 0.6 * q, A('#ffffff', Math.round((1 - q) * 12) / 20), 0.8); } } }
