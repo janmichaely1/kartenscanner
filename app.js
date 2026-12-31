@@ -1974,7 +1974,7 @@ function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
     share: ['EP-Teiler', '+' + CL.shareN(r.stage) + ' EP', 'nach jedem Kampf für dein niedrigstes Level<em>Alle 100 Stufen +1</em>', 'Ganzer Run'],
     potion: ['Supertrank', '+50 %', 'KP, wenn ein Pokémon unter 25 % fällt<em>1-mal, das Center füllt auf</em>', 'Ganzer Run'], cure: ['Hyperheiler', '5×', Effekte.mark('Zustände heilen') + '<em class="kl">Alle 3 Sekunden, das Center füllt auf</em>', 'Ganzer Run'],
     ball: ['Pokéball', '+1', 'Platz im Pokéball<em>Dann ' + (CL.bankPlatz(r) + 1) + ' Plätze</em>', 'Ganzer Run'], radar: ['Itemradar', 'Mehr', 'Items am Wegesrand', 'Ganzer Run'], power: ['Premium Power Pro', '+10 %', 'Lauftempo für alle deine Pokémon' + (CL.hasBoost(r, 'power') ? '<em>Zusammen +' + Math.round((CL.walkBoost(r) - 1) * 100 + 10) + ' %</em>' : ''), 'Ganzer Run'],
-    rball: ['Team Rockets Superball', '1', 'zufälliges Pokémon nach jedem Sieg gegen einen Trainer', 'Ganzer Run'],
+    rball: ['Team Rockets Superball', '1', 'zufälliges Pokémon eines Trainers<em>Chance nach jedem Sieg gegen ihn</em>', 'Ganzer Run'],
     rainbow: ['Regenbogenorden', '−2 %', 'Abklingzeit für jeden Typ in deinem Team<em>Gerade −' + 2 * new Set(r.team.flatMap(m => CL.typenVon(m, clPoolMap(cur))).filter(Boolean)).size + ' %</em>', 'Ganzer Run'], bonus: ['Bonuskarte', '4', 'Karten statt 3 bei jeder Kartenwahl', 'Ganzer Run'],
     helm: ['Glückshelm', 'Mehr Glück', 'am Glücksrad und Glücks\u00adautomaten', 'Ganzer Run'],
     pin: ['Schillerpin', CL.pinMul(r) + 1 + '×', 'so oft schillernde Karten' + (CL.hasBoost(r, 'pin') ? '<em>Bisher ' + CL.pinMul(r) + '×</em>' : ''), 'Ganzer Run'], lball: ['Levelball', '+' + CL.LBALL_UP, 'Level für neue Karten bei der Kartenwahl<em>Dann starten sie auf Level ' + (CL.pickLevel(r) + CL.LBALL_UP) + '</em>', 'Ganzer Run'], cross: ['Wegekreuz', '2', 'Arenen zur Wahl bei jedem Wechsel', 'Ganzer Run'] }[b.k] || [esc(clBoostName(b)), '', esc(clBoostDesc(b)), ''];
@@ -3033,7 +3033,7 @@ function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   }
   const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   if (!f || !h || !b.width) return EvFx.hide();
-  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
+  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.st ? ClArt.stoneTafel(x.dataset.st) : x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
   $('clx').classList.toggle('noFx', !ok);
 }
 // Auftritt der Elite-Rivalen: läuft einmal über den ganzen Bildschirm, der Lichteffekt der Szene (evfx.js) liegt dahinter. Tippen überspringt.
@@ -3404,7 +3404,7 @@ function clEventHtml(s, r, P) {
   if (e.type === 'stone') {
     if (!e.stone) { e.stone = CL.stoneType(r, clRanked, P, Math.random); CL.addStone(r, e.stone); save(); }
     const fit = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => P[m.id]?.type === e.stone && CL.stoneTargets(r, j, P).length).map(([m]) => nm(m.id)), C = ClArt.STONE_COL?.[e.stone] || ['#9ad0ff', '#ffffff'];
-    return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.', next).replace('data-ev="stone"', 'data-ev="stone" data-col2="' + C[1] + '"');
+    return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.', next).replace('data-ev="stone"', 'data-ev="stone" data-st="' + e.stone + '" data-col2="' + C[1] + '"');
   }
   if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
