@@ -2379,9 +2379,10 @@ function clShFoe(r, P, j) {
 }
 // Gegner im laufenden Kampf (im Ring angetippt)
 const clFoeLive = id => clFightOn && !arena?.opts.idle ? [...(arena?.sim?.slots || []), ...(arena?.sim?.ko || [])].find(f => f && f.team !== 'p' && f.id === id) : null;
+const TRIO_COL = { raikou: '#ffd21f', entei: '#ff7a3a', suicune: '#58b8f4' };
 function clShFoeLive(P, f) {
   const c = P[f.cid] || f, it = f.item && CL.ITEMS[f.item];
-  return '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, f.shiny, true, f.animatic) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (f.elite ? 'Elite-Gegner' : 'Gegner') + ' · Level ' + f.level + (f.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (f.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
+  return '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, f.shiny, true, f.animatic) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (f.wild ? 'Wild und legendär' : f.elite ? 'Elite-Gegner' : 'Gegner') + ' · Level ' + f.level + (f.shiny ? ' · ✨ schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (f.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
     clChips(f) +
     clWerte(f, c, f.hp) + '</div></div>' +
     [f.berry, f.berry2].filter(k => CL.ITEMS[k]).map(k => '<div class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b> <span class="muted">(einmalig)</span><br><span class="muted">' + eff(CL.ITEMS[k].d) + '</span></span></div>').join('') +
@@ -3447,6 +3448,8 @@ function clEventHtml(s, r, P) {
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
   if (e.type === 'snatch') { // Team Rockets Superball
     const o = e.leg, c = o && P[o.id]; if (!c) return '<p class="muted">' + (clLoadDone ? 'Das Pokémon ist entwischt.' : 'Kartenwerte werden geladen …') + '</p>' + (clLoadDone ? next : '');
+    if (e.trio) return clEvScene('snatch', TRIO_COL[e.trio], clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(e.from) + ' kommt mit dir!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + ', ' + clAniTxt('sm'),
+      '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Ziehen lassen')), 'legend');
     if (e.geist) return clEvScene('geist', GEIST_COL, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' folgt dir!', 'Vom ' + esc(e.from) + ', <b>Level ' + o.level + '</b>',
       esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + [o.berry, o.berry2, o.item].filter(k => k && CL.ITEMS[k]).map(k => '<br>' + ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n)).join(''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
@@ -3551,6 +3554,7 @@ function clStartFight() {
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
+  const tk = CL.trioLos(r, Math.random); if (tk) { const q = CL.trioGast(r, tk, Math.random), f = Battle.makeFighter(q.karte); f.hp = Math.max(1, Math.round(f.maxHp * q.rest)); sim.gast = new Trio.Gast(sim, f, Math.random); sim.gast.k = tk; } // Raikou, Entei oder Suicune platzt gleich herein
   clFightMap = new Map();
   for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; const j = r.team.findIndex(m => m.id === f.cid); if (j >= 0) { clFightMap.set(j, f); f.hud = true; } } // Porträt über die Karte zuordnen (Arenakampf: Auswahl) // dein Team steht schon im Ring
   if (r.beg?.art === 'weg') for (const f of sim.slots) if (f) f.noDrop = true; // sie stehen schon da
@@ -3564,6 +3568,7 @@ function clStartFight() {
     },
     onRevive(ev) { clLog(ev.f.name + ' steht wieder auf!', 'ko'); }, // Top 4 Antonia
     onCarry(ev) { clLog(ev.f.name + ' wird auf der Nachttrage ' + (ev.f.team === 'p' ? 'auf die Bank gebracht.' : 'aus dem Ring gebracht.'), ev.f.team === 'p' ? 'hurt' : 'ko'); },
+    onGast(ev) { const n = ev.f.kurz; if (ev.art !== 'da') clLog(ev.art === 'rein' ? n + ' stürmt herein!' : n + ' flieht mit noch ' + Math.max(1, Math.round(ev.f.hp / ev.f.maxHp * 100)) + ' % KP!', ev.art === 'rein' ? 'lose' : ''); },
     ghosts: r.mode === 'nuzlocke',
     onEnd(sm) { if (cur === s && clActiveFor === s && arena?.sim === sm) clFightEnd(s, sm); } // nicht mehr, wenn der Kampf inzwischen verlassen wurde
   });
@@ -3599,10 +3604,15 @@ function clFunde(r, sm, P) {
   return CL.fundeRein(r, sm.funde, Math.random).map(q => '<br>' + (q.k === 'bonbon' ? clBoostIcon({ k: 'candy' }, 'msgIco') : ClArt.itemIcon(q.k, 'msgIco')) + ' ' + clFundTxt(P[q.von], q.k, q.n)).join('');
 }
 const clFundTxt = (c, k, n) => esc(c?.name || 'Dein Pokémon') + ' hat ' + (k === 'bonbon' ? n > 1 ? n + ' Sonderbonbons' : 'ein Sonderbonbon' : 'ein Item') + ' in der Arena gefunden' + (k === 'bonbon' ? '!' : ': ' + esc(CL.ITEMS[k].n) + '!');
+function clTrioEnde(r, sm) { // Raikou, Entei, Suicune: Schaden merken oder mitnehmen
+  const G = sm.gast; if (!G || !G.f.maxHp || G.f.enterT == null) return ''; const bes = G.f.hp <= 0, n = esc(G.f.kurz); CL.trioEnde(r, G.k, G.rest(), bes);
+  return '<br>🐾 ' + (bes ? 'Du hast ' + n + ' besiegt. Es will mit dir kommen!' : n + ' ist geflohen, mit noch ' + Math.max(1, Math.round(G.rest() * 100)) + ' % KP.');
+}
 function clFightEnd(s, sm) {
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); CL.fightDone(r); // Zeichenschleife beenden, Kampf ist regulär zu Ende
   const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
   tUp += clTonicEnd(r, sm, clPoolMap(s)); const ge = r.geist, geB = sm.winTeam === 'p' && (ge ? CL.geistBeute(r, Math.random) : CL.snatch(r, clRanked, Math.random)); // Beute vom Geist oder Superball: solange das Team des Trainers noch feststeht
+  tUp += clTrioEnde(r, sm);
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
   const au = CL.aufKampf(r, { won: sm.winTeam === 'p', ...clAufQ(sm, mine, f => !f.alive && !f.carried) }); // Aufträge zählen mit
