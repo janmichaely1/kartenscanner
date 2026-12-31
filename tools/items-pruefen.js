@@ -25,14 +25,14 @@ const schaden = (own, foe) => { let sum = 0; for (let i = 0; i < 400; i++) { con
 }
 { // Fokusband
   const { s, g } = kampf([{ item: 'focus' }, {}]), f = g('p0'), a = g('e0'); s.t = 5;
-  s.hurt(f, 1e6, 'hit', a); ok(f.alive && f.hp === 1, 'Fokusband: überlebt mit 1 KP'); ok(f.item === null && f.spent === 'focus', 'Fokusband: verbraucht'); f.hp = f.maxHp;
+  s.hurt(f, 1e6, 'hit', a); ok(f.alive && f.hp === 1, 'Fokusband: überlebt mit 1 KP'); ok(f.item === null && String(f.spent) === 'focus', 'Fokusband: verbraucht'); f.hp = f.maxHp;
   s.t = 6.95; s.hurt(f, 5, 'hit', a); ok(f.hp === f.maxHp, 'Fokusband: 2 s unverwundbar'); s.t = 7.05; s.hurt(f, 5, 'hit', a); ok(f.hp === f.maxHp - 5, 'Fokusband: danach wieder verwundbar');
   s.hurt(f, 1e6, 'hit', a); ok(!f.alive, 'Fokusband: hilft nur einmal');
 }
 { // Luxusbombe
   const { s, g } = kampf([{ item: 'luxbomb' }, {}]), f = g('p0'), a = g('e0'); f.hp = f.maxHp = 1e6; s.t = 5;
   s.hitUnit(a, f, 10, FERN, {}); ok(f.item === 'luxbomb' && a.hp === a.maxHp, 'Luxusbombe: nicht bei Geschossen'); s.hitUnit(a, f, 10, NAH, {});
-  ok(a.maxHp - a.hp === Math.round(a.maxHp * 0.15), 'Luxusbombe: 15 % der max. KP'); ok(!!a.kb, 'Luxusbombe: Angreifer fliegt zurück'); ok(!f.item && f.spent === 'luxbomb', 'Luxusbombe: verbraucht');
+  ok(a.maxHp - a.hp === Math.round(a.maxHp * 0.15), 'Luxusbombe: 15 % der max. KP'); ok(!!a.kb, 'Luxusbombe: Angreifer fliegt zurück'); ok(!f.item && String(f.spent) === 'luxbomb', 'Luxusbombe: verbraucht');
   const h = a.hp; s.hitUnit(a, f, 10, NAH, {}); ok(a.hp === h, 'Luxusbombe: nur einmal');
   const k = kampf([{ item: 'luxbomb' }, {}]); k.s.t = 5; k.g('p0').hp = 1; k.s.hitUnit(k.g('e0'), k.g('p0'), 1e5, NAH, {}); ok(!k.g('p0').alive && k.g('e0').hp < k.g('e0').maxHp, 'Luxusbombe: auch beim tödlichen Treffer');
 }
@@ -55,7 +55,7 @@ const schaden = (own, foe) => { let sum = 0; for (let i = 0; i < 400; i++) { con
 }
 { // Nach dem Kampf
   const run = { team: [{ id: 'a', item: 'focus' }, { id: 'b', item: 'luxbomb' }, { id: 'c', item: 'stretcher' }, { id: 'd', item: 'focus' }], bank: [] };
-  CL.keepBerries(run, [{ cid: 'a', item: null, spent: 'focus' }, { cid: 'b', item: null, spent: 'luxbomb' }, { cid: 'c', item: 'stretcher', carried: true }, { cid: 'd', item: 'focus' }]);
+  CL.keepBerries(run, [{ cid: 'a', item: null, spent: ['focus'] }, { cid: 'b', item: null, spent: ['luxbomb'] }, { cid: 'c', item: 'stretcher', carried: true }, { cid: 'd', item: 'focus' }]);
   ok(run.team.map(m => m.item || '-').join() === '-,-,stretcher,focus', 'Nach dem Kampf: Verbrauchtes ist weg, der Rest bleibt');
   for (const k of ['valor', 'luxbomb', 'stretcher']) ok(CL.lootKeys().includes(k), k + ' ist zu finden');
 }

@@ -2,6 +2,7 @@
 // Grundregel wie eine kleine „Chemie“: Elemente verändern Gegenstände und andere Elemente, Gegenstände verändern sich nicht gegenseitig.
 // Alles, was zufällig ist, nutzt sim.rnd (mit fester Saat immer gleich). Der Steinring (classic) hat keine Umgebung.
 (function (root) {
+  const hat = (f, k) => f.item === k || f.itemB === k; // trägt das Item; itemB: zweites Item (Geschenk von Vesprit)
   const TU = typeof module !== 'undefined' && module.exports ? require('./turm.js') : root.Turm; // Turm-Arena: der Turm als Bauwerk
   const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -600,7 +601,7 @@
       f.strom = true; this.ev('strom', { x: f.x, y: f.y }); this.sim.ringOut(f, src);
     }
     // Bergsee: Wer hineinfliegt, taucht kurz unter, schwimmt ans nächste Ufer, ist gelöscht und danach langsamer
-    nass(f, src) { const t = this.sim.t, [x, y] = this.ufer(f.x, f.y); f.kb = null; f.dash = null; if (f.slip) return; f.slip = { x0: f.x, y0: f.y, x, y, t0: t, see: true }; f.st.burn = null; this.ev('splash', { x: f.x, y: f.y }); if (f.item !== 'boots' && !typ(f, 'water')) f.st.slow = Math.max(f.st.slow || 0, t + 2.6); }
+    nass(f, src) { const t = this.sim.t, [x, y] = this.ufer(f.x, f.y); f.kb = null; f.dash = null; if (f.slip) return; f.slip = { x0: f.x, y0: f.y, x, y, t0: t, see: true }; f.st.burn = null; this.ev('splash', { x: f.x, y: f.y }); if (!hat(f, 'boots') && !typ(f, 'water')) f.st.slow = Math.max(f.st.slow || 0, t + 2.6); }
     // Eiszapfen von der Decke: Schaden, kurz fest, dann langsamer
     icicle(x, y, a) { const S = this.sim; this.warn(x, y, 13, 1, 'icicle', L => { for (const f of L) { this.hurt(f, 0.06, 'icefall', a); if (f.alive) { f.st.root = Math.max(f.st.root || 0, S.t + 0.6); f.st.slow = Math.max(f.st.slow || 0, S.t + 2); } } this.smash(x, y, 13, 'ice'); }); }
     react(h, k, a, heavy) {
@@ -737,7 +738,7 @@
       this.ev('event', { k: 'finale', n: FINALE[k][0] }); if (k === 'antonia') { const tot = S.ko.filter(f => f.team !== 'p' && !f.carried); tot.forEach((f, i) => L.push({ x: f.x, y: f.y, a: i * 2, dir: 1, i })); this.later(t + 0.6, () => S.weckeAlle(0.3, tot)); } // Geister steigen sofort auf, dann stehen die bis jetzt Besiegten auf
     }
     finStep(t, dt, al) {
-      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (t < F.t0 + 1) return;
+      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => hat(f, 'heavy') || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (t < F.t0 + 1) return;
       const takt = F.next <= t; if (takt) F.next = t + 1;
       if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
       else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
@@ -830,7 +831,7 @@
     twistStep(t, al) {
       const w = this.twist, S = this.sim; if (t < w.t0 + TW_WARN) return; if (t > w.t0 + TW_WARN + TW_RUN) { this.twist = null; return; }
       const p = twistAt(this.A, w, t), tx = -Math.sin(p.a) * w.dir, ty = Math.cos(p.a) * w.dir;
-      for (const f of al) { if (!f.alive || w.hit.has(f) || f.flyUntil > t || f.floatUntil > t || ell(f.x, f.y, p.x, p.y) > TW_R) continue; w.hit.set(f, t); this.ev('whirl', { x: f.x, y: f.y }); this.hurt(f, 0.05, 'crash'); if (!f.alive || f.item === 'heavy' || f.elite) continue; S.knock(f, tx, ty, 26, null); S.float(f, 0.8, true); }
+      for (const f of al) { if (!f.alive || w.hit.has(f) || f.flyUntil > t || f.floatUntil > t || ell(f.x, f.y, p.x, p.y) > TW_R) continue; w.hit.set(f, t); this.ev('whirl', { x: f.x, y: f.y }); this.hurt(f, 0.05, 'crash'); if (!f.alive || hat(f, 'heavy') || f.elite) continue; S.knock(f, tx, ty, 26, null); S.float(f, 0.8, true); }
       for (const o of [...S.rocks]) if (o.hp > 0 && !w.hit.has(o) && ell(o.x, o.y, p.x, p.y) < TW_R + o.r) { w.hit.set(o, t); S.hitObst(o, 35, null, null); }
     }
     // Fischernetz: hält den Ersten fest, der hineinläuft, danach 9 s Pause
@@ -888,7 +889,7 @@
       for (let i = this.clouds.length - 1; i >= 0; i--) { const c = this.clouds[i]; if (c.until <= t) { this.clouds.splice(i, 1); continue; } if (c.next <= t) { c.next = t + (c.kind ? 0.5 : 1); for (const f of this.near(c.x, c.y, c.r)) if (!typ(f, 'grass')) { if (c.kind === 'sleep') { if (!(c.slept = c.slept || new Set()).has(f) && S.sleep(f)) c.slept.add(f); continue; } const p = f.st.poison && f.st.poison.until > t ? f.st.poison.stacks : 0; f.st.poison = { until: t + 4.2, stacks: Math.min(6, p + 1), src: f.st.poison ? f.st.poison.src : null }; } } }
       // Geysire
       (A.geys || []).forEach((g, i) => { const s = geyAt(g, t); if (s.st === 'up' && this.gey[i] !== s.n) { this.gey[i] = s.n; this.ev('geyser', { x: g.x, y: g.y, k: g.kind }); for (const f of this.near(g.x, g.y, g.r)) { this.hurt(f, g.kind === 'lava' ? 0.07 : 0.05, 'geyser'); if (!f.alive) continue; if (g.kind === 'lava') f.st.burn = { until: t + 2.2, src: null }; else f.st.burn = null; this.push(f, g.x, g.y, 12); S.float(f, 0.7, true); } this.touch(g.kind === 'lava' ? 'fire' : 'water', g.x, g.y, g.r, null); } });
-      if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(f.item === 'heavy' || f.elite)) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
+      if (this.gust) { const w = this.gust; if (w.until <= t) this.gust = null; else { const q = Math.min(1, (t - w.t0) / 0.8); for (const f of al) if (!(hat(f, 'heavy') || f.elite)) this.shift(f, w.dir * GUST * q * dt, 0); } } // Sturmböe
       // Wetter
       if (this.wx) {
         const w = this.wx, W = WEATHER[w.k]; if (w.until <= t) { this.wx = null; this.ev('clear', { k: w.k }); if (this.baseWx) this.weather(this.baseWx, Infinity); } // Wettermaschine vorbei: das eigentliche Wetter kommt zurück
@@ -940,7 +941,7 @@
         for (let i = this.picks.length - 1; i >= 0; i--) { const p = this.picks[i]; if (p.until <= t) { this.picks.splice(i, 1); continue; } if (t - p.t0 > 0.4 && ell(f.x, f.y, p.x, p.y) < 12 && !(FUND_COL[p.k] && f.team !== 'p')) { this.picks.splice(i, 1); this.take(f, p.k); } }
         if (f.hop) { const h = f.hop, q = Math.min(1, (t - h.t0) / (h.t1 - h.t0)); f.x = h.x0 + (h.x - h.x0) * q; f.y = h.y0 + (h.y - h.y0) * q; if (q >= 1) f.hop = null; }
         else for (const p of this.pads) if (t - p.t0 > PAD_CD && !(f.padT > t) && t - f.enterT > 1 && ell(f.x, f.y, p.x, p.y) < p.r) { // Eisenkugel und Elite sind zu schwer, Schwebende und Springende berühren ihn nicht
-          if (f.elite || f.item === 'heavy') { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
+          if (f.elite || hat(f, 'heavy')) { p.t0 = t; f.padT = t + 4; } else if (!(f.dash && f.dash.until > t) && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.holdUntil > t) && !(f.st.root > t) && !S.magOn(f)) this.hop(f, p); break; }
         if (A.strom || A.see) { f.z = 0; if (!f.slip && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t) && !f.hop && !(f.liftUntil > t) && !(f.floatUntil > t) && !(f.flyUntil > t) && cellAt(A, f.x, f.y).w) { const [x, y] = this.ufer(f.x, f.y); if (Math.hypot(x - f.x, y - f.y) < 5) { f.x = x; f.y = y; } else if (A.see) this.nass(f, null); else f.slip = { x0: f.x, y0: f.y, x, y, t0: t }; } } // nach einem Sprung über dem Strom: ans nächste Ufer. Hinein fällt nur, wer gestoßen wird
         else if (A.levels) { const c = cellAt(A, f.x, f.y); if (c.w && !(f.dash && f.dash.until > t) && !(f.kb && f.kb.until > t)) { f.y = c.l.y1 + c.l.h + 2; f.z = c.z; } else f.z = c.z; }
       }
@@ -986,7 +987,7 @@
         return w || [b.x, b.y];
       } // shut: ringsum eingemauert, dann schlägt er durch die Mauer
       if (A.ports && !(f.portT > t)) { const d = Math.hypot(b.x - f.x, b.y - f.y); for (const p of A.ports) for (const [u, v] of [[p.a, p.b], [p.b, p.a]]) if (Math.hypot(u[0] - f.x, u[1] - f.y) + Math.hypot(v[0] - b.x, v[1] - b.y) + 24 < d * 0.7) return u; }
-      if (this.pads.length && f.trig <= 60 && !(f.padT > t) && !f.elite && f.item !== 'heavy' && Math.hypot(b.x - f.x, b.y - f.y) > 80) for (const p of this.pads) if (t - p.t0 > PAD_CD && Math.hypot(p.x - f.x, p.y - f.y) < 40) return [p.x, p.y]; // Nahkämpfer nehmen gern den Sprungpilz
+      if (this.pads.length && f.trig <= 60 && !(f.padT > t) && !f.elite && !hat(f, 'heavy') && Math.hypot(b.x - f.x, b.y - f.y) > 80) for (const p of this.pads) if (t - p.t0 > PAD_CD && Math.hypot(p.x - f.x, p.y - f.y) < 40) return [p.x, p.y]; // Nahkämpfer nehmen gern den Sprungpilz
       return [b.x, b.y];
     }
     // Nahkampf reicht nicht durch Mauern
@@ -1120,7 +1121,7 @@
     later(at, fn) { this.E.later(at, fn); }
     // freie Stelle für eine Kiste: nicht auf Platten, Tank oder anderen Kisten
     platz(x, y) { return ![...this.A.pfeile, ...this.A.stopp].some(p => ell(p.x, p.y, x, y) < 24) && !this.S.rocks.some(o => ell(o.x, o.y, x, y) < o.r + 24) && inShape(growShape(this.A.feet, -14), x, y); }
-    fest(f) { const t = this.S.t; return f.elite || f.item === 'heavy' || this.S.magOn(f) || f.floatUntil > t || f.liftUntil > t || f.flyUntil > t || f.holdUntil > t || !!f.hop || !!f.hole || !!f.sh || (f.dash && f.dash.until > t); }
+    fest(f) { const t = this.S.t; return f.elite || hat(f, 'heavy') || this.S.magOn(f) || f.floatUntil > t || f.liftUntil > t || f.flyUntil > t || f.holdUntil > t || !!f.hop || !!f.hole || !!f.sh || (f.dash && f.dash.until > t); }
     ende(f, wand) { const t = this.S.t; f.rutsch = null; f.kb = null; f.pfT = t + PF_CD; this.E.ev('stopp', { x: f.x, y: f.y, wand: !!wand }); }
     step(t, dt, al) {
       const E = this.E, S = this.S, w = this.laser;
@@ -1136,11 +1137,11 @@
       if (w) { const x = laserX(w, t); if (t > w.t0 + LAS_WARN + LAS_RUN + 0.3) this.laser = null; else if (t > w.t0 + LAS_WARN) {
           for (const f of al) if (f.alive && !w.hit.has(f) && Math.abs(f.x - x) < 7) { w.hit.add(f); if (w.L.some(y => Math.abs(f.y - y) <= LAS_H) || f.hop || f.flyUntil > t || f.floatUntil > t) continue; E.ev('laserhit', { x: f.x, y: f.y }); E.hurt(f, LAS_HIT, 'shock'); if (f.alive) S.paralyze(f, 1.5); }
           for (const o of [...S.rocks]) if (o.hp > 0 && !o.secret && !w.hit.has(o) && Math.abs(o.x - x) < 7) { w.hit.add(o); if (!w.L.some(y => Math.abs(o.y - y) <= LAS_H)) S.hitObst(o, 25, null, null); } } }
-      for (const h of E.haz) if (h.k === 'klon') { if (h.st !== 'charged') h.off = true; if (h.st !== 'ice') for (const f of al) if (f.alive && f.item !== 'boots' && !E.safe(f) && inHaz(h, f.x, f.y)) f.st.slow = Math.max(f.st.slow || 0, t + 0.6); /* zäh: verlangsamt wie Wasser (Wunsch von Jan) */ if (h.st === 'norm' && h.tk <= t) { h.tk = t + 1; for (const f of al) if (f.alive && inHaz(h, f.x, f.y)) S.heal(f, Math.round(f.maxHp * 0.03)); } }
+      for (const h of E.haz) if (h.k === 'klon') { if (h.st !== 'charged') h.off = true; if (h.st !== 'ice') for (const f of al) if (f.alive && !hat(f, 'boots') && !E.safe(f) && inHaz(h, f.x, f.y)) f.st.slow = Math.max(f.st.slow || 0, t + 0.6); /* zäh: verlangsamt wie Wasser (Wunsch von Jan) */ if (h.st === 'norm' && h.tk <= t) { h.tk = t + 1; for (const f of al) if (f.alive && inHaz(h, f.x, f.y)) S.heal(f, Math.round(f.maxHp * 0.03)); } }
     }
     // Nahkämpfer nehmen eine Pfeilplatte, wenn sie dadurch schnell an ihr Ziel kommen
     aim(f, b) {
-      const t = this.S.t; if (f.trig > 60 || f.pfT > t || f.rutsch || f.elite || f.item === 'heavy') return null; const d0 = Math.hypot(b.x - f.x, b.y - f.y); if (d0 < 74) return null;
+      const t = this.S.t; if (f.trig > 60 || f.pfT > t || f.rutsch || f.elite || hat(f, 'heavy')) return null; const d0 = Math.hypot(b.x - f.x, b.y - f.y); if (d0 < 74) return null;
       for (const p of this.A.pfeile) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d > 44) continue; const L = pfeilBahn(this.A, p, this.dreht), z = L[L.length - 1]; if (d + Math.hypot(b.x - z.x, b.y - z.y) + 26 < d0) return [p.x, p.y]; } return null;
     }
     speed() { return 1; }

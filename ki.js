@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = B.mitTafel(P[m.id], m.item); return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = B.mitTafel(P[m.id], m.item, m.itemB); return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, itemB: m.itemB, drei: m.drei, wille: m.wille, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -51,7 +51,7 @@
     else if (art === 'rocket') l = CL.rocketTeam(R, x.ranked, Math.random);
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
-    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
+    return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item, e.itemB), i) : {};
       return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
@@ -68,7 +68,7 @@
   }
   // Stärke der eigenen Karten: jede einzeln gegen dieselben Gegner; gemerkt, bis sich Karte oder Stufe ändern
   async function staerken(x, ms) {
-    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.berry2 || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
+    const r = x.run, key = m => [m.id, m.level, m.item || '', m.itemB || '', m.drei ? 1 : 0, m.wille ? 1 : 0, m.berry || '', m.berry2 || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
     const C = x.merk.st = x.merk.st || {}, neu = ms.filter(m => x.P[m.id] && C[key(m)] == null);
     if (neu.length) {
       const mitte = ms.filter(m => !neu.includes(m)); if (mitte.length) neu.push(...mitte); // alle zusammen messen, sonst sind die Werte nicht vergleichbar
@@ -101,7 +101,7 @@
   // Attacke lernen: jede erlaubte Karte und jede Ersetzung ausprobieren
   async function lernen(x, mv, ziele, pflicht) {
     const r = x.run, opts = [{ v: 0, j: null }]; const list = [{ own: own(r, x.P) }];
-    for (const j of ziele) for (const i of ((CL.at(r, j).moves || [null]).length < 2 ? [null] : CL.festMove(r, x.P[CL.at(r, j).id]) ? [1] : [0, 1])) { const R = clone(r); CL.learn(R, j, mv, i, x.P); opts.push({ j, i }); list.push({ own: own(R, x.P, mitKarte(R, j)) }); }
+    for (const j of ziele) for (const i of ((CL.at(r, j).moves || [null]).length < 2 ? [null] : [...(CL.festMove(r, x.P[CL.at(r, j).id]) ? [1] : [0, 1]), ...(CL.at(r, j).drei ? [2] : [])])) { const R = clone(r); CL.learn(R, j, mv, i, x.P); opts.push({ j, i }); list.push({ own: own(R, x.P, mitKarte(R, j)) }); }
     const q = await werte(x, list); q.res.forEach((e, i) => { opts[i].v = e.w; opts[i].n = i; });
     const b = best(pflicht ? opts.slice(1) : opts.map((o, i) => (i ? { ...o, v: o.v - 0.004 } : o))); return { ...b, q };
   }
@@ -115,13 +115,17 @@
       const q = r.learnQ[0], a = alle(r).find(l => l[0].id === q.id); if (!a) return { sel: '[data-lrn="-1"]', txt: 'Lehnt die Attacke ab', why: '' };
       const b = await lernen(x, q.move, [a[1]]), nm = name(x, q.id), mn = move(q.move);
       if (b.j == null) return { sel: '[data-lrn="-1"]', txt: nm + ' lernt ' + mn + ' nicht', why: 'Mit den alten Attacken schneidet das Team in den Probekämpfen besser ab.' };
-      return { sel: '[data-lrn="' + (b.i == null ? 'add' : b.i) + '"]', txt: nm + ' lernt ' + mn + (b.i == null ? '' : ' statt ' + (CL.at(r, b.j).moves[b.i] ? move(CL.at(r, b.j).moves[b.i]) : 'der eigenen Attacke')), why: vergleich(b.q, b.n, 0) };
+      return { sel: '[data-lrn="' + (b.i == null ? 'add' : b.i) + '"]', txt: nm + ' lernt ' + mn + (b.i == null ? '' : ' statt ' + (b.i === 2 ? move(CL.at(r, b.j).drei) : CL.at(r, b.j).moves[b.i] ? move(CL.at(r, b.j).moves[b.i]) : 'der eigenen Attacke')), why: vergleich(b.q, b.n, 0) };
     }
     if (r.auf && r.auf.lohn) { // Auftrag geschafft: Level für das stärkste Pokémon
       if (r.auf.lohn.plan) { const z = CL.planZiel(r), L = alle(r).filter(l => CL.planOk(r, l[1])), T = L.filter(l => l[1] >= 0), t = (T.length ? T : L).reduce((a, b) => (b[0].level < a[0].level ? b : a)); return { sel: '[data-aufp="' + t[1] + '"]', txt: name(x, t[0].id) + ' steigt auf Level ' + z, why: 'Der Trainingsplan bringt ihm die meisten Level.' }; }
       if (!(r.auf.lohn.bon > 0)) return { sel: '#clAufOk', txt: 'Nimmt den Lohn für den Auftrag', why: '' };
       const t = (await sortiert(x, alle(r)))[0]; return { sel: '[data-aufb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Level', why: 'Der Auftrag ist geschafft, und es ist das stärkste Pokémon.' };
     }
+    { const w = !(r.auf && r.auf.wahl) && CL.seeDran(r, P), l = r.see && r.see.lohn; // Selfe, Vesprit, Tobutz
+      if (w === 'lohn' && l.w) return { sel: '[data-seem="0"]', txt: name(x, l.id) + ' lernt eine 3. Attacke', why: '' };
+      if (w === 'lohn' && l.k === 'vesprit' || w === 'neu' && r.see.neu !== 'vesprit') return { sel: '#clSeeOk', txt: w === 'neu' ? 'Nimmt einen langen Auftrag an' : 'Nimmt den Bonus von Vesprit', why: '' };
+      if (w) { const t = (await sortiert(x, alle(r).filter(q => w !== 'lohn' || CL.seeKann(r, q[1], P))))[0]; return { sel: '[data-seej="' + t.j + '"]', txt: name(x, t.m.id) + (w === 'lohn' ? ' bekommt den Bonus' : ' wird Vesprits Gefährte'), why: 'Es ist das stärkste Pokémon.' }; } }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
       const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
@@ -211,7 +215,7 @@
     const r = x.run, P = x.P, S = x.sicht, bs = r.boost, plan = x.merk;
     if (bs.candy) { const frei = alle(r).filter(l => CL.candyOk(r, l[1])), t = (await sortiert(x, frei.some(l => l[1] >= 0) ? frei.filter(l => l[1] >= 0) : frei))[0]; if (plan.bonbon == null || !CL.candyOk(r, plan.bonbon)) plan.bonbon = t.j; const j = plan.bonbon; if (bs.candy <= 1) plan.bonbon = null; return { sel: '[data-candy="' + j + '"]', quick: bs.candy < 3, txt: 'Gibt ' + name(x, CL.at(r, j).id) + ' ein Sonderbonbon', why: bs.fund ? 'Level bringen der stärksten Karte am meisten.' : 'Es ist das stärkste Pokémon, das noch keins hat.' }; }
     if (bs.tm) {
-      if (S.tmRepl != null) { const m = CL.at(r, S.tmRepl), i = plan.tmI === 0 || plan.tmI === 1 ? plan.tmI : 1; return { sel: '[data-tmrepl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
+      if (S.tmRepl != null) { const m = CL.at(r, S.tmRepl), i = [0, 1, 2].includes(plan.tmI) ? plan.tmI : 1; return { sel: '[data-tmrepl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (i === 2 ? move(m.drei) : m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
       const z = alle(r).map(l => l[1]).filter(j => CL.canLearn(r, j, P, bs.tm)), b = z.length ? await lernen(x, bs.tm, z.filter(j => j >= 0).length ? z.filter(j => j >= 0) : z, true) : null; if (!b) return z.length ? null : { sel: '#clTmNo', txt: 'Niemand kann die Attacke lernen', why: '' };
       plan.tmI = b.i; return { sel: '[data-tmlearn="' + b.j + '"]', txt: name(x, CL.at(r, b.j).id) + ' lernt ' + move(bs.tm), why: vergleich(b.q, b.n, 0) };
     }
@@ -266,7 +270,7 @@
       return { sel: ja ? '#clYes' : '#clNo', txt: ja ? 'Tauscht ' + name(x, r.team[o.give].id) + ' gegen ' + name(x, o.get) : 'Lehnt den Tausch ab', why: ja ? vergleich(q, 1, 0) : 'Mit ' + name(x, o.get) + ' wäre das Team nicht stärker (' + pct(q.res[1].win) + ' statt ' + pct(q.res[0].win) + ').' };
     }
     if (e.type === 'attack') {
-      if (S.learn != null) { const i = plan.lernI === 0 || plan.lernI === 1 ? plan.lernI : 1, m = CL.at(r, S.learn); return { sel: '[data-repl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
+      if (S.learn != null) { const i = [0, 1, 2].includes(plan.lernI) ? plan.lernI : 1, m = CL.at(r, S.learn); return { sel: '[data-repl="' + i + '"]', txt: name(x, m.id) + ' vergisst ' + (i === 2 ? move(m.drei) : m.moves[i] ? move(m.moves[i]) : 'die eigene Attacke'), why: '', quick: true }; }
       const b = await lernen(x, e.move, r.team.map((m, j) => j).filter(j => CL.canLearn(r, j, P, e.move)));
       if (b.j == null) return { sel: '#clNo', txt: 'Lehnt ' + move(e.move) + ' ab', why: 'Bei keiner Karte macht die Attacke das Team stärker.' };
       plan.lernI = b.i; return { sel: '[data-learn="' + b.j + '"]', txt: name(x, r.team[b.j].id) + ' lernt ' + move(e.move), why: vergleich(b.q, b.n, 0) };
@@ -374,7 +378,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'auftrag', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'auftrag', 'seen', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

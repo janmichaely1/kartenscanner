@@ -1,6 +1,7 @@
 // Skilltree (Cardlocke): alle Skills und ihre Wirkung im Kampf. battle.js ruft nur die Anschlussstellen auf (sk…).
 // Ein Pokémon bekommt seine Skills als Karte.sk = { Schlüssel: Anzahl }. Ohne sk ändert sich im Kampf nichts.
 (function (root) {
+  const hat = (f, k) => f.item === k || f.itemB === k; // trägt das Item; itemB: zweites Item (Geschenk von Vesprit)
   // Standard-Skills (S1–S9): in jedem Zweig, mehrfach, addieren sich
   const STD = {
     S1: { n: 'Kraft', d: '+5 % Schaden' }, S2: { n: 'Eile', d: '−5 % Abklingzeit' }, S3: { n: 'Ausdauer', d: '+5 % KP' }, S4: { n: 'Reflexe', d: '+5 % Ausweichchance' },
@@ -159,7 +160,7 @@
         if (this.skBegun && t >= this.a8) { this.a8 = t + 5; const own = this.alive(); for (const tm of new Set(own.map(f => f.team))) { const L = own.filter(f => f.team === tm), a = L.find(f => has(f, 'A8')); if (!a) continue; const n = L.filter(f => f.ck === 'fairy' || f.ck2 === 'fairy').length; this.cleanse({ x: a.x, y: a.y, team: tm }, 99, Infinity); for (const f of L) { f.st.conf = false; this.heal(f, Math.max(1, Math.round(f.maxHp * 0.01 * n))); } } }
       },
       skStep(f) {
-        const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
+        const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && !hat(f, 'boots')) f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
         if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
         if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
@@ -326,7 +327,7 @@
       // Heilung: Ziel (A3), Überschuss (P7, A9), Feenlicht (A4)
       skHealTo(f, by) { return has(by, 'A3') ? this.alive().filter(g => !g.sh && (g === by || (this.sides && g.team === by.team))).reduce((m, g) => g.hp / g.maxHp < m.hp / m.maxHp ? g : m, f.alive ? f : by) : f; },
       skHealed(f, h, by) { // h = angekommene Heilung vor der Obergrenze
-        const t = this.t, over = Math.max(0, h - (f.maxHp - f.hp)); if (has(by, 'A4') && h > over) f.glow = t + 3; if (!over) return;
+        const t = this.t, over = Math.max(0, h - ((f.hpCap || f.maxHp) - f.hp)); if (has(by, 'A4') && h > over) f.glow = t + 3; if (!over) return;
         if (has(f, 'P7')) { const m = Math.round(f.maxHp * 0.25); if ((f.barrier || 0) < m) { f.barrier = Math.min(m, (f.barrier || 0) + over); f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); } }
         if (has(by, 'A9') && !this.over9) { const g = this.foesOf(by).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (g) { this.over9 = true; this.events.push({ e: 'overheal', f, b: g, d: over, t }); this.hurt(g, over, 'hit', by); this.over9 = false; } }
       }

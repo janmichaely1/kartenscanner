@@ -11,6 +11,7 @@
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
+  const SE = typeof module !== 'undefined' && module.exports ? require('./seen.js') : root.Seen; // Selfe, Vesprit, Tobutz
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -582,8 +583,8 @@
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
   // nie die eigene Attacke. Mew hat nie eine zweite Attacke (null).
   // Ab v177 nur Attacken, die zum Pokémon passen: Zufall aus den 5 passendsten, die es noch nicht kann (known: weitere Attacken)
-  function animaticMove(c, rnd, run, known) {
-    if (!c || fixedMoves(c, run)) return null;
+  function animaticMove(c, rnd, run, known, immer) { // immer: auch, wenn der Trainer die zweite Attacke vorgibt
+    if (!c || (immer ? isMew(c) || B.isArceus(c) : fixedMoves(c, run))) return null;
     if (c.type2) c = B.halb(c, rnd() < 0.5 ? 0 : 1); // LEGENDE: Attacken beider Typen
     const k = B.kindOf(c), lo = Math.max(2, B.tierOf(B.effDmg(c))), own = festMove(run, c) || B.onlyMove(B.pairOf(c, k), atkPick(run, c.id, rnd)), have = [own, ...(known || [])].filter(Boolean).map(m => B.atk(m.k, m.tier, m.v)?.n);
     const get = lo => B.fitList(c, k, { lo }).filter(x => !have.includes(x.d.n)).slice(0, 5); let q = lo, L = get(q);
@@ -638,7 +639,7 @@
   // Giovanni: gefundene Items warten, bis kein anderes Event ansteht, und kommen dann als „Fund“ (wer soll es tragen?)
   // Team Rockets Superball: Beute (run.snatch) zuerst, sie wartet genauso
   // Items eines Pokémon, das für immer geht (ersetzt, Händler, Wundertausch): Das Spiel fragt gleich danach, wer sie bekommt. Ein wartendes Event kommt danach (event.nach)
-  function erben(run, m) { for (const k of ['item', 'berry', 'berry2']) if (m && m[k] && ITEMS[m[k]]) (run.erbe = run.erbe || []).push({ k: m[k], von: m.id }); }
+  function erben(run, m) { for (const k of ['item', 'itemB', 'berry', 'berry2']) if (m && m[k] && ITEMS[m[k]]) (run.erbe = run.erbe || []).push({ k: m[k], von: m.id }); }
   function popFind(run) {
     if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
     const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (!teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
@@ -878,7 +879,7 @@
   const eiN = run => neutral(run, 'Nei') ? 2 : 1; // Glücks-Ei: Erfahrung mehr je K.o.
   const xpRund = (x, up) => up >= 1.5 ? Math.ceil(x - 1e-9) : x; // Skill +50 % Erfahrung: je Kampf aufgerundet, keine halben EP (Wunsch des Nutzers)
   function gainXp(m, n, up, ko, ei = 1) { // up: Faktor durch den Skilltree; ko: K.o.s für das Glücks-Ei
-    const lv = m.level; m.kp = xpRund((m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1), up);
+    const lv = m.level; m.kp = xpRund((m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' || m.itemB === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1), up);
     while (m.kp >= kosNeeded(m.level, m.shiny)) { m.kp -= kosNeeded(m.level, m.shiny); m.level++; }
     return m.level - lv;
   }
@@ -1138,7 +1139,7 @@
   // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
   const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
   function geistTeam(e, cards) { // cards: { Karten-ID: Kartenwerte }
-    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
+    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item, m.itemB), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
     return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map(x => x.m);
   }
   function startGeist(run, e, cards) {
@@ -1194,13 +1195,13 @@
     return giveStyles(run, ranked, out, rnd);
   }
   function rocketLoot(run, rnd) { // was Rocket haben will: ein getragenes Item oder ein Stein aus dem Beutel
-    const opts = [...[...run.team, ...(run.bank || [])].filter(m => m.item && ITEMS[m.item] && !ITEMS[m.item].life).map(m => ({ kind: 'item', id: m.id, key: m.item })),
+    const opts = [...[...run.team, ...(run.bank || [])].flatMap(m => [m.item, m.itemB].filter(k => k && ITEMS[k] && !ITEMS[k].life).map(key => ({ kind: 'item', id: m.id, key }))),
       ...Object.entries(run.bag || {}).filter(([, k]) => k > 0).map(([type]) => ({ kind: 'stone', type }))];
     return opts.length ? pickOne(opts, rnd) : null;
   }
   const rocketEvent = (run, ranked, rnd) => ({ loot: rocketLoot(run, rnd), team: rocketTeam(run, ranked, rnd) });
-  function lootThere(run, l) { if (!l) return false; if (l.kind === 'stone') return (run.bag[l.type] || 0) > 0; const m = [...run.team, ...(run.bank || [])].find(x => x.id === l.id); return !!m && m.item === l.key; }
-  function loseLoot(run, l) { if (!lootThere(run, l)) return false; if (l.kind === 'stone') { if (!--run.bag[l.type]) delete run.bag[l.type]; } else [...run.team, ...(run.bank || [])].find(x => x.id === l.id).item = null; return true; }
+  function lootThere(run, l) { if (!l) return false; if (l.kind === 'stone') return (run.bag[l.type] || 0) > 0; const m = [...run.team, ...(run.bank || [])].find(x => x.id === l.id); return !!m && (m.item === l.key || m.itemB === l.key); }
+  function loseLoot(run, l) { if (!lootThere(run, l)) return false; if (l.kind === 'stone') { if (!--run.bag[l.type]) delete run.bag[l.type]; } else { const m = [...run.team, ...(run.bank || [])].find(x => x.id === l.id); if (m.item === l.key) m.item = null; else delete m.itemB; rueck(m); } return true; }
   function giveRocket(run) { const e = run.event; if (!e || e.type !== 'rocket') return false; loseLoot(run, e.loot); endEvent(run); return true; }
   function fightRocket(run) {
     const e = run.event; if (!e || e.type !== 'rocket' || !e.team || !e.team.length) return false;
@@ -1365,29 +1366,29 @@
   }
   // Shop: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
-  const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
+  const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item, m.itemB)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
   function pickItem(keys, rnd) { const w = k => ITEMS[k].w || 1; let x = rnd() * keys.reduce((a, k) => a + w(k), 0); for (const k of keys) if ((x -= w(k)) < 0) return k; return keys[keys.length - 1]; }
   // Beeren kommen immer auf den eigenen Beerenplatz (links neben dem Item), alles andere auf den Itemplatz. Beides ersetzt nur dort das Alte
   const slotOf = k => ITEMS[k] && ITEMS[k].berry ? 'berry' : 'item';
   // Pepper: zwei Beerenplätze (berry, berry2). berry2 ist nur belegt, wenn berry es auch ist. Nie zweimal die gleiche Beere (Jan, 29.12.2026)
   const twoB = run => !!run && run.trainer === 'pepper', berryKeys = () => Object.keys(ITEMS).filter(k => ITEMS[k].berry);
-  const platz = (run, m, k) => slotOf(k) === 'item' ? 'item' : !twoB(run) || !m.berry || m.berry === k ? 'berry' : !m.berry2 || m.berry2 === k ? 'berry2' : 'berry'; // wohin k kommt: Trägt es die gleiche Beere schon, auf deren Platz
-  const rueck = m => { if (!m.berry && m.berry2) m.berry = m.berry2, delete m.berry2; };
+  const platz = (run, m, k) => slotOf(k) === 'item' ? (!m.zwei || !m.item || m.item === k ? 'item' : !m.itemB || m.itemB === k ? 'itemB' : 'item') /* zwei: Geschenk von Vesprit, 2 Items, nie zweimal das gleiche */ : !twoB(run) || !m.berry || m.berry === k ? 'berry' : !m.berry2 || m.berry2 === k ? 'berry2' : 'berry'; // wohin k kommt: Trägt es die gleiche Beere schon, auf deren Platz
+  const rueck = m => { if (!m.berry && m.berry2) m.berry = m.berry2, delete m.berry2; if (!m.item && m.itemB) m.item = m.itemB, delete m.itemB; };
   function putItem(m, k, run, alt) { m[platz(run, m, k)] = k; if (run && !alt && slotOf(k) === 'berry') run.beerN = (run.beerN || 0) + 1; } // beerN: bekommene Beeren (Aufträge); alt: gehörte einem schon
   // Was für das neue Item weichen müsste (null = Platz frei)
   const heldFor = (run, idx, k) => { const m = at(run, idx), o = m && m[platz(run, m, k)]; return o && ITEMS[o] ? o : null; };
   const heldAt = (run, m, k) => m[platz(run, m, k)] || null;
   // Item oder Beere (slot) an ein anderes eigenes Pokémon geben. Trägt es schon eins, tauschen beide. Nicht, solange eine Tauschfrage offen ist
   const canMove = run => !(run.event && (run.event.ask || run.event.spin && run.event.spin.ask));
-  const canGive = (run, zu, k) => { const b = at(run, zu); return !!b && !(twoB(run) && slotOf(k) === 'berry' && (b.berry === k || b.berry2 === k)); }; // Pepper: gleiche Beere schon da
+  const canGive = (run, zu, k) => { const b = at(run, zu); return !!b && !(twoB(run) && slotOf(k) === 'berry' && (b.berry === k || b.berry2 === k)) && !(b.zwei && slotOf(k) === 'item' && (b.item === k || b.itemB === k)); }; // Pepper, Vesprit: das Gleiche schon da
   // Platz beim Empfänger. Sind beide Beerenplätze voll, kommt die Beere zurück, die der Geber nicht selbst schon trägt
-  const zuPlatz = (run, a, b, slot) => { const p = platz(run, b, a[slot]); return p !== 'item' && b.berry && b.berry2 && b.berry === a[slot === 'berry' ? 'berry2' : 'berry'] ? 'berry2' : p; };
+  const zuPlatz = (run, a, b, slot) => { const p = platz(run, b, a[slot]); if (slotOf(a[slot]) === 'item') return p === 'item' && b.zwei && b.item && b.itemB && b.item === a[slot === 'itemB' ? 'item' : 'itemB'] ? 'itemB' : p; return b.berry && b.berry2 && b.berry === a[slot === 'berry' ? 'berry2' : 'berry'] ? 'berry2' : p; };
   const moveAlt = (run, von, zu, slot) => { const a = at(run, von), b = at(run, zu), o = a && b && ITEMS[a[slot]] && b[zuPlatz(run, a, b, slot)]; return o && ITEMS[o] ? o : null; }; // was dafür zurückkommt
   function moveItem(run, von, zu, slot) {
     const a = at(run, von), b = at(run, zu), k = a && a[slot]; if (!b || a === b || !ITEMS[k] || !canMove(run) || !canGive(run, zu, k)) return false;
     const zs = zuPlatz(run, a, b, slot), alt = b[zs]; b[zs] = k; if (alt) a[slot] = alt; else delete a[slot]; rueck(a);
-    if (slot === 'item') for (const q of [run.rocket, run.event]) if (q && q.loot && q.loot.kind === 'item') { if (q.loot.id === a.id && q.loot.key === k) q.loot.id = b.id; else if (q.loot.id === b.id && q.loot.key === alt) q.loot.id = a.id; } // Team Rocket will genau dieses Item
+    if (slotOf(k) === 'item') for (const q of [run.rocket, run.event]) if (q && q.loot && q.loot.kind === 'item') { if (q.loot.id === a.id && q.loot.key === k) q.loot.id = b.id; else if (q.loot.id === b.id && q.loot.key === alt) q.loot.id = a.id; } // Team Rocket will genau dieses Item
     return true;
   }
   // Ältere Runs: Beeren, die noch auf dem Itemplatz liegen, ziehen um, sobald der Beerenplatz frei ist
@@ -1399,10 +1400,10 @@
       const m = [...run.team, ...(run.bank || [])].find(x => x.id === f.cid); if (!m) continue;
       if (run.trainer === 'flo' && f.ate && isMunchlax(f)) m.fed = (m.fed || 0) + f.ate; // zählt auch bei Niederlagen und eingesammelten Beeren
       if (m.item && ITEMS[m.item] && ITEMS[m.item].berry && !f.item) m.item = null;
-      if (f.spent && m.item === f.spent) m.item = null; // Fokusband, Luxusbombe: ausgelöst und damit weg
+      for (const k of f.spent || []) if (m.item === k) m.item = null; else if (m.itemB === k) delete m.itemB; // Fokusband, Luxusbombe: ausgelöst und damit weg
       const L = [f.berry, f.berry2].filter(Boolean), da = [...L], weg = [m.berry, m.berry2].filter(k => { const i = da.indexOf(k); if (i >= 0) da.splice(i, 1); return k && i < 0; }); // weg: gegessen
       for (const k of weg) if (L.length < (twoB(run) ? 2 : 1) && !L.includes(k) && neutral(run, 'Nbe') && rnd() < 0.5) { L.push(k); if (!neu.includes(m.id)) neu.push(m.id); }
-      delete m.berry; delete m.berry2; if (L[0]) m.berry = L[0]; if (L[1] && twoB(run)) m.berry2 = L[1];
+      delete m.berry; delete m.berry2; if (L[0]) m.berry = L[0]; if (L[1] && twoB(run)) m.berry2 = L[1]; rueck(m);
     }
     fixBerries(run); return neu;
   }
@@ -1644,7 +1645,7 @@
   const festMove = (run, c) => { const n = run && c && trainerMods(run, c, 0).ownMv; return n ? B.moveNamed(n) : null; };
   const ownMove = (run, c, flip) => { const f = festMove(run, c); if (f) return f; const p = atkPick(run, c.id); return B.onlyMove(B.pairOf(c, B.kindOf(c)), flip ? 1 - p : p); };
   // Namen der Attacken einer Karte. null im Spielstand = eigene Attacke, sie hängt nur an der Karte und dem Los in run.atk
-  const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return (s ? [L[0] || null, B.moveNamed(s)] : L).map(x => mvName(x || ownMove(run, c))); };
+  const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return [...(s ? [L[0] || null, B.moveNamed(s)] : L), ...(m.drei ? [m.drei] : [])].map(x => mvName(x || ownMove(run, c))); };
   const knows = (run, m, c, move) => !!c && moveNames(run, m, c).includes(mvName(move));
   // Nach einer Entwicklung ist die eigene Attacke die der neuen Karte und kann eine sein, die das Pokémon schon gelernt hat. Dann nimmt es seine andere passende eigene Attacke,
   // hilft das nicht, wird die gelernte durch eine neue passende ersetzt. Gibt [{ id, alt, neu }] zurück. Läuft bei jedem Zeichnen zwischen den Kämpfen und heilt so auch alte Spielstände
@@ -1658,11 +1659,12 @@
         if (nb !== a) out.push({ id: m.id, alt: mvName(a), neu: mvName(fest), fest: true });
       }
       const q = (run.learnQ || []).findIndex(x => x.id === m.id); if (q >= 0 && knows(run, m, c, run.learnQ[q].move)) run.learnQ.splice(q, 1); // wollte lernen, was sie jetzt schon kann
+      if (m.drei) { const N = moveNames(run, m, c), d = N.pop(); if (N.includes(d)) { const mv = dreiMove(c, rnd, run, m, []); if (mv) { m.drei = mv; out.push({ id: m.id, alt: d, neu: mvName(mv) }); } } } // drei: dritte Attacke (Selfe)
       const second = !!trainerMods(run, c, 0).second; if (!second && (m.moves || []).length < 2) continue;
       const N = moveNames(run, m, c); if (N[0] !== N[1]) continue;
       const i = m.moves[0] ? 1 : 0; let neu = '';
       if (!m.moves[i] && !c.type2 && mvName(ownMove(run, c, true)) !== N[0]) { run.atk[c.id] = 1 - run.atk[c.id]; neu = mvName(ownMove(run, c)); }
-      else if (!second) { const mv = animaticMove(c, rnd, run, [m.moves[1] || m.moves[0]]); if (mv) m.moves[1] = mv; else m.moves.pop(); neu = mvName(mv); }
+      else if (!second) { const mv = animaticMove(c, rnd, run, [m.moves[1] || m.moves[0], m.drei]); if (mv) m.moves[1] = mv; else m.moves.pop(); neu = mvName(mv); }
       else continue;
       out.push({ id: m.id, alt: N[0], neu });
     }
@@ -1672,6 +1674,7 @@
     const m = at(run, idx); if (!m || !canLearn(run, idx, poolMap, move)) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
     if (m.moves.length < 2) { m.moves.push(move); return true; }
+    if (replaceIdx === 2 && m.drei) { m.drei = move; return true; }
     if (replaceIdx !== 0 && replaceIdx !== 1 || (replaceIdx === 0 && poolMap && festMove(run, poolMap[m.id]))) return false;
     m.moves[replaceIdx] = move; return true;
   }
@@ -1680,7 +1683,9 @@
   // (Stufe mindestens wie die eigene, mind. 2; nie eine, die sie schon kann). Mew lernt nichts. Wartet in run.learnQ, bis der Spieler entscheidet.
   const LEARN_FROM = 5, LEARN_CHANCE = 0.05;
   const sameMove = (a, b) => !!a && !!b && a.k === b.k && a.tier === b.tier && (a.v || 0) === (b.v || 0);
-  const learnMove = (c, m, rnd, run) => animaticMove(c, rnd, run, m.moves);
+  const learnMove = (c, m, rnd, run) => animaticMove(c, rnd, run, [...(m.moves || []), m.drei]);
+  // Dritte Attacke (Selfe): passend zum Typ wie beim Lernen, auch für Henris Pokémon. Mew (immer Metronom) und Arceus lernen nichts. ohne: schon angebotene
+  const dreiMove = (c, rnd, run, m, ohne) => { const hat = moveNames(run, m, c); for (let i = 0; i < 30; i++) { const mv = animaticMove(c, rnd, run, [...(m.moves || []), ...ohne], true); if (mv && !hat.includes(mvName(mv))) return mv; } return null; };
   // before: Map id -> Level vor der Aktion. Würfelt für jedes gewonnene Level ab LEARN_FROM.
   function rollLearn(run, before, poolMap, rnd) {
     let n = 0; run.learnQ = run.learnQ || [];
@@ -1702,7 +1707,7 @@
     run.learnQ.shift();
     if (!m || replaceIdx === -1) return false;
     m.moves = m.moves && m.moves.length ? m.moves : [null];
-    if (m.moves.length < 2) m.moves.push(q.move); else if (replaceIdx === 0 || replaceIdx === 1) m.moves[replaceIdx] = q.move; else { run.learnQ.unshift(q); return false; }
+    if (m.moves.length < 2) m.moves.push(q.move); else if (replaceIdx === 0 || replaceIdx === 1) m.moves[replaceIdx] = q.move; else if (replaceIdx === 2 && m.drei) m.drei = q.move; else { run.learnQ.unshift(q); return false; }
     return true;
   }
 
@@ -1717,7 +1722,8 @@
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
     for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
-    const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
+    for (const k of ['drei', 'zwei', 'wille', 'ves']) if (b.m[k] && !m[k]) m[k] = b.m[k]; // Geschenke der drei Seen
+    const rest = []; for (const k of ['item', 'itemB', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
     const h2 = B.halb(c, 1), k2 = B.kindOf(h2), eigen = B.onlyMove(B.pairOf(h2, k2), rnd() < 0.5 ? 0 : 1), neu2 = { k: k2, tier: eigen.tier, v: eigen.v }, frage = [];
@@ -1805,6 +1811,22 @@
   // Lohn: Energie und Skills gibt es sofort, Level verteilt man danach. Sind keine 2 Zweige mehr offen, gibt es für jeden fehlenden Skill 2 Level
   function aufLohn(run, l, rnd) { giveEnergy(run, l.en); if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
   function aufKampf(run, q, rnd) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd); if (q.won) AU.stufe(run, rnd); return L; }
+  // Die drei Seen (seen.js): Zählen nach jedem Kampf, danach kann nach einer geschafften Stufe der Nächste kommen
+  function seeKampf(run, q, rnd = Math.random) { const z = SE.kampf(run, q); if (!z && q.won) SE.stufe(run, rnd); return z; }
+  const seeVerwaist = run => SE.verwaist(run, careMembers(run));
+  const seeKann = (run, idx, P) => { const l = run.see && run.see.lohn, m = at(run, idx), c = m && P[m.id]; return !!l && !!c && (l.k === 'selfe' ? !isMew(c) && !B.isArceus(c) : l.k === 'tobutz'); };
+  // Fenster, das gerade ansteht: neu = Angebot, partner = Vesprit braucht einen neuen Gefährten, lohn = Belohnung
+  function seeDran(run, P) { const S = run.see; if (!S || run.phase === 'over' || run.start || !(run.team || []).length) return null; if (S.lohn && S.lohn.w && idxOf(run, S.lohn.id) == null) { delete S.lohn.id; delete S.lohn.w; } return S.lohn ? S.lohn.k === 'vesprit' || eigenIdx(run).some(i => seeKann(run, i, P)) ? 'lohn' : null : S.neu ? 'neu' : seeVerwaist(run) ? 'partner' : null; }
+  const eigenIdx = run => [...run.team.map((_, i) => i), ...(run.bank || []).map((_, i) => -1 - i)];
+  function seeNimm(run, P, idx) { const m = idx == null ? null : at(run, idx); return run.see && run.see.neu ? SE.annehmen(run, P, run.see.neu === 'vesprit' ? m : null) : SE.neuerPartner(run, m); }
+  // Belohnung: Tobutz wirkt sofort, bei Selfe sucht man danach 1 von 3 Attacken aus (seeLern)
+  function seeWer(run, idx, P, rnd = Math.random) {
+    if (!seeKann(run, idx, P)) return false; const l = run.see.lohn, m = at(run, idx); if (l.id) return false;
+    if (l.k === 'tobutz') { m.wille = true; delete run.see.lohn; return true; }
+    const w = []; while (w.length < 3) { const mv = dreiMove(P[m.id], rnd, run, m, w); if (!mv) break; w.push(mv); } if (!w.length) return false; l.id = m.id; l.w = w; return true;
+  }
+  function seeLern(run, i) { const l = run.see && run.see.lohn, mv = l && l.w && l.w[i], m = mv && at(run, idxOf(run, l.id)); if (!m) return false; m.drei = mv; delete run.see.lohn; return true; }
+  function seeOk(run) { if (!run.see || !run.see.lohn || run.see.lohn.k !== 'vesprit') return false; delete run.see.lohn; return true; }
   function aufStand(run, rnd) { return AU.stand(run).map(l => aufLohn(run, l, rnd)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }
@@ -1927,7 +1949,7 @@
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
-  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1); };
+  const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item, m && m.itemB), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1); };
   // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
   const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Supertrank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. cures = übrige Aufladungen
@@ -1965,7 +1987,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, seeKampf, seeDran, seeKann, seeNimm, seeWer, seeLern, seeOk, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, CURE_N, POTION_HEAL, walkBoost, rainbow, offerN, SNATCH_P, snatch, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
