@@ -35,10 +35,10 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.Effekte = api;
   // ---------- Mini-Fenster ----------
-  let P = null, von = null;
+  let P = null, von = null; const SEL = '.eff,[data-effn]'; // data-effn, -effd, -effc: eigener Name, Text und Farbe (Lohn der Aufträge)
   const zu = fokus => { if (!P) return; P.remove(); P = null; if (fokus && von && von.isConnected) von.focus({ preventScroll: true }); von = null; };
   function zeig(b) {
-    const e = E[b.dataset.eff]; if (!e) return; if (von === b) return zu(); zu();
+    const D = b.dataset, e = D.effn ? { n: D.effn, d: D.effd, c: D.effc } : E[D.eff]; if (!e) return; if (von === b) return zu(); zu();
     P = document.createElement('div'); P.className = 'effP'; P.setAttribute('role', 'status'); P.style.setProperty('--c', e.c);
     const h = document.createElement('b'), t = document.createElement('p'); h.textContent = e.n; t.textContent = e.d; P.append(h, t); document.body.append(P); von = b;
     const R = b.getClientRects(), q = R[0] || b.getBoundingClientRect(), w = P.offsetWidth, H = P.offsetHeight, m = q.left + q.width / 2, x = Math.max(8, Math.min(innerWidth - w - 8, m - w / 2)), oben = q.top - H - 10;
@@ -46,12 +46,12 @@
   }
   // In der Fangphase, damit Knöpfe um das Wort herum nicht mit auslösen. Offenes Fenster: Der nächste Tipp schließt es nur (Klicks der KI gehen durch)
   document.addEventListener('click', e => {
-    const b = e.target.closest?.('.eff'); if (b) { e.stopPropagation(); e.preventDefault(); return zeig(b); }
+    const b = e.target.closest?.(SEL); if (b) { e.stopPropagation(); e.preventDefault(); return zeig(b); }
     if (P && e.isTrusted) { e.stopPropagation(); e.preventDefault(); zu(); }
   }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && P) { e.stopPropagation(); return zu(true); }
-    const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.eff'); if (b) { e.stopPropagation(); e.preventDefault(); zeig(b); }
+    const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.(SEL); if (b) { e.stopPropagation(); e.preventDefault(); zeig(b); }
   }, true);
   addEventListener('scroll', () => zu(), { capture: true, passive: true }); addEventListener('resize', () => zu());
 })(typeof self !== 'undefined' ? self : this);
