@@ -16,7 +16,7 @@ const E = (r, t) => CL.skillOf(r).f[t] || 0, als = (wer, x) => { for (;;) { cons
 }
 { // Häufigkeit: in Region 1 nie, ab Region 2 zu 5 %; Steine im Untergrund ab Region 2 wieder
   const zahl = region => { let n = 0; for (let i = 0; i < 40000; i++) if (CL.rollEvent(lauf({ region, event: null }), R).type === 'schmiede') n++; return n / 40000; };
-  assert.equal(zahl(undefined), 0); assert.equal(zahl(1), 0); const z = zahl(2); assert(Math.abs(z - 0.05) < 0.006, 'war ' + z);
+  assert.equal(zahl(undefined), 0); assert.equal(zahl(1), 0); const z = zahl(2); assert(Math.abs(z - 0.07) < 0.006, 'war ' + z);
   for (const [region, soll] of [[1, 0], [2, 0.4]]) { let s = 0; for (let i = 0; i < 2500; i++) { const r = lauf({ region, event: { type: 'dig' } }); CL.digStart(r, R, P, [{ id: 'a', type: 'Fire' }]); if (r.event.I.some(f => f.k === 'stone')) s++; } assert(Math.abs(s / 2500 - soll) < 0.03); }
 }
 { // Trefferquote bei menschlicher Streuung, Ausbeute von Zobiris je nach Beutel

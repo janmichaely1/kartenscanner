@@ -10,7 +10,7 @@ const lauf = (s, t, fn) => { const L = []; for (let i = 0; i < t * 30; i++) { s.
 const WASSER = { type: 'Water', name: 'Squirtle', en: 'Squirtle' };
 
 if (will('regeln')) {
-  for (const id of NEU) { const A = AR.ARENAS[id]; ok(A && A.from === 100 && A.hd, id + ' ab Stufe 100'); ok(A.feat.length >= 6 && A.tags && A.n, id + ' Texte'); for (const e of A.ev) ok(JO.TITEL[e] && JO.FARBEN[e], id + ' Titel für ' + e);
+  for (const id of NEU) { const A = AR.ARENAS[id]; ok(A && !A.from && A.hd, id + ' da'); ok(A.feat.length >= 6 && A.tags && A.n, id + ' Texte'); for (const e of A.ev) ok(JO.TITEL[e] && JO.FARBEN[e], id + ' Titel für ' + e);
     for (const o of A.obst) { ok(AR.inShape(A.feet, o.x, o.y) && !AR.cellAt(A, o.x, o.y).w, id + ' ' + o.kind + ' steht auf der Fläche'); if (!o.secret && !(o.x === 108 && o.y === 212)) ok(A.obst.some(p => p !== o && p.kind === o.kind && Math.abs(p.x + o.x - 216) < 1 && Math.abs(p.y + o.y - 424) < 1), id + ' ' + o.kind + ' hat ein Gegenstück'); for (const p of A.obst) if (p !== o) ok(Math.hypot(p.x - o.x, (p.y - o.y) / 0.75) > p.r + o.r + 14, id + ': Platz zwischen ' + o.kind + ' und ' + p.kind + ' ' + [o.x, o.y, p.x, p.y]); } }
   // ---- Turmruine ----
   for (const [k, el] of [['gelb', 'electric'], ['rot', 'fire'], ['blau', 'water']]) {

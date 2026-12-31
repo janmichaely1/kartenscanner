@@ -52,7 +52,7 @@
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, ...CL.regionMods(r, c), team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), beg = !st && CL.begVon(r), off = (!st && !beg && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st || beg ? null : CL.curWx(r), out = [];
@@ -133,6 +133,7 @@
     if (r.phase === 'boost' && r.boost) return booster(x);
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
+    if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: 'Alle Level sind halbiert, auch die der Gegner.' };
     if (r.arenaChoice) {
       if (r.arenaChoice.includes('dig')) return { sel: '[data-arena="dig"]', txt: 'Geht in den Untergrund', why: 'Dort stecken Energien und Sonderbonbons.' };
       const q = await werte(x, r.arenaChoice.map(id => ({ own: own(r, P), arena: id }))), i = q.res[1] && q.res[1].w > q.res[0].w ? 1 : 0;
@@ -164,6 +165,7 @@
     }
     if (!r.team.length) return null;
     const q = await werte(x, [{ own: own(r, P, kaempfer) }], { art: art || 'stufe', max: 16, min: 6, ms: 1200 });
+    if (art === 'gym' && CL.gymFrei(r) && q.n && q.res[0].win < (r.mode === 'nuzlocke' ? 0.6 : 0.35)) return { sel: '#clGymNo', txt: 'Lässt ' + CL.gymOf(r.gym).name + ' aus', why: 'Geschätzte Siegchance nur ' + pct(q.res[0].win) + '. Arenaleiter sind freiwillig.' };
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 

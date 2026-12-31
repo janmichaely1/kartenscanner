@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 789</p>
+    <p class="ver">Version 800</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -643,6 +643,8 @@ button.mv.on{border-color:var(--acc)}
 #clCompass .tri{position:absolute;left:50%;width:16px;height:10px;margin-left:-8px;z-index:2;background:no-repeat center/contain}
 #clCompass .tri.up{top:-1px;background-image:var(--triD)}
 #clCompass .tri.dn{bottom:-1px;background-image:var(--triU)}
+#clx #clRegion{position:relative;grid-area:cmp;align-self:center;justify-self:end;z-index:2;width:auto;min-width:0;min-height:0;height:26px;margin:0 58px 0 0;padding:0 9px;font:700 12px/1 Cinzel,Georgia,serif;letter-spacing:.03em;color:#e8dcc0;background:#1b140ef2;border:1px solid #8d7444;border-image:none;border-radius:13px;box-shadow:none;clip-path:none;text-shadow:0 1px 0 #000}#clx #clRegion.reg2{color:#ffd9a0;border-color:#d08a3c;background:#3a1a10f2}#clx #clRegion[hidden]{display:none}#clx.wide #clRegion{position:absolute;top:8px;left:calc(50% + min(var(--stW),520px)/2 - 66px);margin:0;transform:translateX(-100%)}#clx:not(.wide) #clRegion{top:0}@media (max-width:360px){#clx:not(.wide) #clRegion{font-size:10.5px;padding:0 6px;margin-right:55px}}
+#clRegion::after{content:"";position:absolute;inset:-9px -6px}
 #clStageNo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;padding:0 16px;font:800 21px/1 Cinzel,Georgia,serif;color:#f6d474;
   text-shadow:0 1px 0 #000,0 0 10px rgba(236,198,101,.45);background:radial-gradient(closest-side,#15110d 62%,rgba(21,17,13,0))}
 #clx .dmF{height:124px;min-width:0;padding:4px 6px 5px;display:flex;flex-direction:column;gap:0;text-align:left;border:4px solid transparent;border-image:var(--klein) 14/14px;background:var(--fl) padding-box;--dc:linear-gradient(90deg,#a8321c,#d9822b);--dt:#eba25c}
@@ -926,7 +928,7 @@ button.mv.on{border-color:var(--acc)}
 #clx .vsBalls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:34px;align-items:center}#clx .vsBall{width:24px;height:24px;filter:drop-shadow(0 2px 2px #0008)}#clx .vsE{width:18px;height:18px}
 #clx .vsS{display:block;width:24px;height:33px;border-radius:3px;border:1.5px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.25)}#clx .vsS.on{border:1.5px solid #ffe9a8;overflow:hidden}#clx .vsS img{display:block;width:100%;height:100%;object-fit:cover}
 #clx #clPop .vsTeam button{position:relative}#clx #clPop .vsTeam button.on{background:color-mix(in srgb,var(--ec) 44%,#17120e);border-color:#ffe9a8;box-shadow:0 0 0 1px #ffe9a8,0 0 16px color-mix(in srgb,var(--ec) 70%,transparent)}#clx #clPop .vsTeam button:disabled{opacity:.42;filter:grayscale(.6)}
-#clx .vsGo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#clx #clPop .vsGo button{min-height:50px}#clx #clPop .vsGo #clTeamBtn{width:auto;padding:0 14px;display:flex;align-items:center;gap:5px}
+#clx .vsGo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#clx .vsGo:has(#clGymNo){grid-template-columns:auto auto minmax(0,1fr)}#clx #clPop .vsGo #clGymNo{width:auto;padding:0 12px}@media (max-width:360px){#clx #clPop .vsGo:has(#clGymNo){gap:5px}#clx #clPop .vsGo:has(#clGymNo) button{font-size:13px;padding:0 8px}}#clx #clPop .vsGo button{min-height:50px}#clx #clPop .vsGo #clTeamBtn{width:auto;padding:0 14px;display:flex;align-items:center;gap:5px}
 #clx.wide.low .vsBar{padding:4px 12px;margin:0}#clx.wide.low .vsBar>b{font-size:26px}#clx.wide.low .evBeer svg{width:min(19cqw,30cqh)}#clx.wide.low .evLv{justify-content:flex-start}
 /* Glücksautomat (v443): alles in --u gebaut, damit der Automat jede Größe füllt. Bewegt wird nur per transform und opacity */
 #clx .slM{--u:min(100cqw/102,100cqh/129,4.4px);position:relative;width:calc(100*var(--u));margin:auto;font-family:Archivo,system-ui,sans-serif}#clx .slM.slim{--u:min(100cqw/102,100cqh/76,4.4px)}
@@ -1069,6 +1071,11 @@ button.mv.on{border-color:var(--acc)}
 #evBg{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--x:50%;--y:30%;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--ec) 62%,#120d1c) 0,color-mix(in srgb,var(--ec) 24%,#0d0a14) 38%,#08060c 78%)}#evBg[hidden]{display:none}#clx.wide #evBg{--x:22%;--y:54%}
 #evBg i{position:absolute;display:block;inset:0}#evFx{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}#evBg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 36%,rgba(6,4,10,.62) 56%,rgba(6,4,10,.84))}#clx.wide #evBg::after{background:linear-gradient(90deg,transparent 32%,rgba(6,4,10,.74) 50%)}#clx:not(.wide) #evBg[data-ev="stone"]::after{background:linear-gradient(transparent 58%,rgba(6,4,10,.62) 74%,rgba(6,4,10,.84))}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
+/* Regionen: Film der Reise, Ankunft, Resistenzen */
+#clEl.i-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}@media (orientation:portrait){#clEl.i-film video{object-fit:cover}}
+#clx .regL{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin:8px 0}#clx .regL>span{display:grid;justify-items:center;gap:1px;min-width:0}#clx .regL img{width:min(100%,58px);height:auto;aspect-ratio:63/88}#clx .regL b{font-size:12.5px;color:var(--gold)}#clx .regL small{font-size:10.5px;color:#c9bc98}
+#clx .regT{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}#clx .regT :is(th,td){padding:5px 3px;text-align:left;vertical-align:middle;border-bottom:1px solid #8d744440;font-weight:400}#clx .regT thead th{font-size:11.5px;color:#c9bc98;padding-top:0}#clx .regT tbody th{font-weight:700}#clx .regT td span,#clx .regT th span{display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap}#clx .regT td:last-child{text-align:right;white-space:nowrap;color:#ffb46e}
+#clx .wk.rs span{white-space:nowrap}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
@@ -1539,6 +1546,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span><span id="clTime" role="timer" aria-label="Restzeit" hidden></span></button>
+    <button id="clRegion" hidden aria-label="Region: Was ist hier anders?"></button>
     <button id="kiBtn" class="slot" aria-pressed="false" aria-label="KI spielen lassen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 18.500 5.500 17 7.500V9h5l5 5v8l-5 5H10l-5-5v-8l5-5h5V7.500L13.500 5.500zM1.500 15 3.500 13v10l-2-2zM30.500 15l-2-2v10l2-2z" fill="currentColor"/><path class="kiL" d="M8.500 17 12 13.500 15 17 12 20.500z"/><path class="kiL" d="M17 17 20 13.500 23.500 17 20 20.500z"/></svg><span class="n">KI</span></button>
     <button id="clDmgP" class="dmF" data-dm="p" aria-label="Schaden deines Teams"></button>
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
@@ -1632,14 +1640,14 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=19"></script>
 <script src="typen.js?v=1"></script>
-<script src="johto.js?v=770"></script>
+<script src="johto.js?v=800"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=770"></script>
+<script src="arenas.js?v=800"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=772"></script>
 <script src="neue-attacken.js?v=763"></script>
-<script src="trio.js?v=789"></script>
+<script src="trio.js?v=800"></script>
 <script src="arena-hd.js?v=744"></script>
 <script src="arena-hd2.js?v=744"></script>
 <script src="arena-hd3.js?v=759"></script>
@@ -1664,13 +1672,13 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-vulkan.js?v=744"></script>
 <script src="arena-rocket.js?v=737"></script>
 <script src="arena-riff.js?v=737"></script>
-<script src="arena-johto.js?v=770"></script>
-<script src="arena-zornsee.js?v=770"></script>
-<script src="arena-dukatia.js?v=770"></script>
+<script src="arena-johto.js?v=800"></script>
+<script src="arena-zornsee.js?v=800"></script>
+<script src="arena-dukatia.js?v=800"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=770"></script>
+<script src="arena-art.js?v=800"></script>
 <script src="bilder.js?v=3"></script>
-<script src="fokus.js?v=789"></script>
+<script src="fokus.js?v=800"></script>
 <script src="legende.js?v=2"></script>
 <script src="feuer.js?v=661"></script>
 <script src="pflanzen.js?v=673"></script>
@@ -1678,33 +1686,33 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=747"></script>
-<script src="battle.js?v=789"></script>
+<script src="battle.js?v=800"></script>
 <script src="effekte.js?v=769"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
 <script src="clart.js?v=769"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=788"></script>
+<script src="evfx.js?v=800"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=755"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=745"></script>
-<script src="schmiede.js?v=785"></script>
-<script src="alph.js?v=788"></script>
+<script src="schmiede.js?v=800"></script>
+<script src="alph.js?v=800"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=789"></script>
+<script src="cardlocke.js?v=800"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=789"></script>
+<script src="ki.js?v=800"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=789"></script>
+<script src="app.js?v=800"></script>
 </body>
 </html>
