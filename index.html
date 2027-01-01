@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 807</p>
+    <p class="ver">Version 812</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1464,6 +1464,25 @@ button.mv.on{border-color:var(--acc)}
 #clx .dgTools{display:grid;grid-template-columns:1fr 1fr;gap:8px}#clx #clPop .dgTools button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:54px;padding:4px 6px;text-align:left}#clx .dgTools svg{flex:none;width:clamp(24px,7.6vw,32px);height:clamp(24px,7.6vw,32px)}#clx .dgTools b{display:block;font-size:clamp(12px,3.9vw,14.5px);letter-spacing:-.01em;line-height:1.15}#clx .dgTools small{display:block;margin-top:2px;font-size:11.5px;font-weight:500;line-height:1.2;color:#cfc6b2}#clx #clPop .dgTools button[aria-pressed="true"]{background:#5a3f22;box-shadow:inset 0 0 0 2px #e8b878}#clx .dgTools button:disabled{opacity:.4}
 #clx .dgErg{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px;max-width:380px}#clx .dgErg span{--g:min(34cqh,26cqw,120px);width:var(--g);height:var(--g)}#clx .dgErg svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px #000a)}
 #clx.wide .evx.dgx.dgx{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}#clx.wide .evx.dgx .evHero{justify-content:flex-end}
+/* Fossil-Labor (fossil.js): Insel als Hintergrund, Wahl der Fossilien, Minispiel über dem ganzen Bildschirm */
+#evBg .foIn{position:absolute;inset:0;width:100%;height:100%;animation:foAuf .5s ease-out}@keyframes foAuf{from{opacity:0}}
+#clx .evx[data-fx="fossil"] .evBody{text-shadow:0 1px 3px #000c}#clx .foWahl{display:flex;justify-content:center;gap:8px}#clx #clPop .foWahl button{display:flex;flex:0 1 33%;flex-direction:column;align-items:center;gap:3px;min-width:0;max-width:150px;width:auto;height:auto;margin:0;padding:8px 4px;text-align:center;font-weight:500;font-size:13px;line-height:1.2;color:#cfeaf2;background:rgba(6,14,26,.74);border:1px solid #4b7f96;border-image:none;box-shadow:none}#clx #clPop .foWahl button:active{background:#12455c}#clx #clPop .foWahl button:disabled{opacity:.45;filter:grayscale(.8)}
+#clx .foWahl .evT{width:min(100%,104px,13vh);aspect-ratio:63/88}#clx .foWahl .evT canvas{display:block;width:100%;height:100%}#clx .foWahl b{max-width:100%;font:700 14px/1.15 Archivo,system-ui,sans-serif;color:#fff;overflow-wrap:break-word}
+
+#clFo{position:absolute;inset:0;z-index:7;overflow:hidden;background:#071522;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:foAuf .35s ease-out}#clFo[hidden]{display:none}#clFo canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#clFo .foH{position:absolute;z-index:1;left:0;right:0;top:0;max-width:460px;margin:auto;padding:calc(var(--safe-t,0px) + 10px) 14px 0;pointer-events:none}
+#clFo .foT{margin:9px 0 0;min-height:28px;text-align:center;font:800 clamp(16px,5.8vw,23px)/28px Archivo,system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #04182a;paint-order:stroke fill;white-space:nowrap}#clFo .foT.da{animation:foTx .3s cubic-bezier(.2,1.5,.4,1)}@keyframes foTx{from{transform:scale(.75);opacity:0}}#clFo .foT.gut{color:#ffe27a}#clFo .foT.frage{color:#a8f4ff}#clFo .foI{margin:1px 0 0;min-height:18px;text-align:center;font:600 14px/18px Archivo,system-ui,sans-serif;color:#cfe9f2;-webkit-text-stroke:3px #04182a;paint-order:stroke fill}
+#clx .foDa{animation:foRein .8s cubic-bezier(.2,1.2,.4,1)}@keyframes foRein{from{transform:scale(1.25);filter:brightness(6)}}
+#clx.wide .evx[data-fx="fossil"]{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}@media (orientation:landscape) and (max-height:520px){#clFo .foH{left:auto;margin:0;width:48%;max-width:none;box-sizing:border-box;padding-top:calc(var(--safe-t,0px) + 6px)}#clx .foWahl .evT{width:min(100%,88px)}}
+@media (prefers-reduced-motion:reduce){#clFo,#clFo .foT.da,#clx .foDa,#evBg .foIn{animation:none!important}}
+/* Gefundene Fossil-Teile: Stein unter dem Schaden des Teams, neuer Fund kurz darüber, Übersicht */
+#clx #clFot{grid-area:team;justify-self:start;align-self:end;position:relative;z-index:2;width:46px;height:38px;min-width:0;min-height:0;margin:0 0 -42px 2px;padding:0;display:grid;place-items:center;border:0;border-image:none;background:none;box-shadow:none;clip-path:none}#clx #clFot[hidden]{display:none}#clx #clFot::before{content:"";position:absolute;inset:-2px -6px -8px}#clFot svg{width:38px;height:38px;filter:drop-shadow(0 2px 2px #000a)}#clFot.voll svg{filter:drop-shadow(0 0 5px #7df4ff) drop-shadow(0 0 2px #dffcff)}#clFot.plus svg{animation:aufP .6s}
+#clFotN{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;background:rgba(3,12,20,.72);transition:background .3s}#clFotN.flug{background:none}#clFotN.laedt{visibility:hidden;background:none}#clFotN[hidden]{display:none}#clFotN div{display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform}#clFotN canvas{width:min(46vw,34vh,230px);height:min(46vw,34vh,230px);filter:drop-shadow(0 0 12px #7df4ff)}#clFotN b{font:700 22px/1.15 Archivo,system-ui,sans-serif;color:#fff;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+#clx.wide #clFot{position:absolute;left:52px;top:calc(clamp(98px,24vh,190px) + 4px);margin:0}#clx.pl1 #clFot,#clx.trPick #clFot{visibility:hidden}
+#clx .foL{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,130px));justify-content:center;gap:14px 12px;margin:4px 0 10px}#clx .foL>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:14px;line-height:1.25;color:#cfeaf2}#clx .foL canvas{width:100%;aspect-ratio:63/88;margin-bottom:3px}#clx .foL b{font:700 15px/1.2 Archivo,system-ui,sans-serif;color:#fff}#clx .foL .voll span{color:#7df4ff;font-weight:700}#clx.wide #clSheet .ci:has(.foL){columns:auto!important}
+@media (max-height:620px){#clx:not(.wide) #clFot{width:36px;height:26px;margin-bottom:-29px}#clx:not(.wide) #clFot svg{width:26px;height:26px}}
+#clx:not(.wide):has(#clFot:not([hidden])) #clIcog{top:calc(100% + 47px)}#clx.wide:has(#clFot:not([hidden])) #clIcog{top:calc(clamp(98px,24vh,190px) + 47px)} /* Wörter der Icognito (Johto) rücken unter den Fossil-Stein */
+@media (prefers-reduced-motion:reduce){#clFot.plus svg{animation:none}}
 /* Aufträge: Pergament */
 #clx .pg{position:relative;display:flex;align-items:center;gap:10px;color:#38220f;font-family:Alegreya,Palatino,Georgia,serif;text-align:left}#clx .pgC{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}#clx .pg{isolation:isolate}
 #clx .pgL{display:grid;gap:7px;padding:3px 0 6px}#clx #clPop .pgL button.pg{width:100%;min-height:84px;margin:0;padding:14px 16px 14px 22px;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transition:transform .12s}#clx #clPop .pgL button.pg:active{transform:scale(.975)}#clx #clPop .pgL button.pg:focus-visible{outline:2px solid #ffd98a}#clx #clPop .pgL button.pg.kiPick{outline:3px solid #7fd0ff;animation:none}
@@ -1507,10 +1526,12 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgP" class="dmF" data-dm="p" aria-label="Schaden deines Teams"></button>
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
-    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
+    <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button><button id="clFot" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
+  <div id="clFotN" hidden role="status"></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clFo" hidden role="application" aria-label="Fossil-Labor"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
   <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
@@ -1649,18 +1670,20 @@ button.mv.on{border-color:var(--acc)}
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=807"></script>
+<script src="fossil-daten.js?v=812"></script>
+<script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=787"></script>
+<script src="cardlocke.js?v=812"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=769"></script>
+<script src="ki.js?v=812"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=787"></script>
+<script src="app.js?v=812"></script>
 </body>
 </html>
