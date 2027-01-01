@@ -68,7 +68,7 @@
   }
   // Stärke der eigenen Karten: jede einzeln gegen dieselben Gegner; gemerkt, bis sich Karte oder Stufe ändern
   async function staerken(x, ms) {
-    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.berry2 || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length].join('|');
+    const r = x.run, key = m => [m.id, m.level, m.item || '', m.berry || '', m.berry2 || '', m.shiny ? 1 : 0, m.animatic ? 1 : 0, JSON.stringify(m.moves), r.stage, (r.boosts || []).length, CL.itemStufe(r, 'potion'), CL.itemStufe(r, 'cure')].join('|');
     const C = x.merk.st = x.merk.st || {}, neu = ms.filter(m => x.P[m.id] && C[key(m)] == null);
     if (neu.length) {
       const mitte = ms.filter(m => !neu.includes(m)); if (mitte.length) neu.push(...mitte); // alle zusammen messen, sonst sind die Werte nicht vergleichbar
@@ -219,13 +219,13 @@
     }
     const rang = r.team.length ? (await sortiert(x, r.team.map((m, j) => [m, j]))).map(q => q.j) : [0], stark = rang[0], L = [{ own: own(r, P) }], O = [];
     for (const [i, o] of bs.offer.entries()) {
-      const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else R.boosts = [...(R.boosts || []), o]; // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
+      const R = clone(r); let e = { i, o, extra: 0 }; if (o.k === 'energy') { CL.giveEnergy(R, o.t); const L = CL.skillOpts(R, o.t); if (L.length) CL.unlockSkill(R, ...L[Math.floor(Math.random() * L.length)], o.t); e.extra = [...r.team, ...(r.bank || [])].some(m => B.hasType(P[m.id], o.t)) ? 0.015 : 0.003; } else CL.addBoost(R, o); // Energie: mit irgendeinem der offenen Skills, dazu wächst der Baum weiter (zählt kaum, wenn niemand den Typ hat)
       if (o.k === 'candy' && R.team[stark]) { const W = [...rang, ...(r.bank || []).map((m, b) => -1 - b)]; for (let n = 0; n < CL.candyN(r); n++) CL.at(R, W[n % W.length]).level++; } // reihum, erst das Team
       if (o.k === 'tm' && CL.canLearn(R, stark, P, o.move)) { if ((R.team[stark].moves || [null]).length < 2) CL.learn(R, stark, o.move, null, P); else CL.learn(R, stark, o.move, 1, P); }
       if (o.k === 'pin') e.extra = 0.012; if (o.k === 'share') e.extra = 0.012; if (o.k === 'lball') e.extra = 0.012; if (o.k === 'cross') e.extra = 0.006; if (o.k === 'ball') e.extra = 0.008; if (o.k === 'radar') e.extra = 0.01; if (o.k === 'helm') e.extra = 0.006; if (o.k === 'bonus') e.extra = 0.02; if (o.k === 'rball') e.extra = 0.025; // was Probekämpfe nicht zeigen
       O.push(e); L.push({ own: own(R, P) });
     }
-    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: 'den Supertrank', cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', lball: 'den Levelball', cross: 'das Wegekreuz' }[b.o.k];
+    const q = await werte(x, L); O.forEach((o, i) => { o.v = q.res[i + 1].w + o.extra; }); const b = best(O), bn = { energy: 'die Energie', candy: 'die Sonderbonbons', pika: 'den Kugelblitz', tm: 'die TM ' + (b.o.move ? move(b.o.move) : ''), toxin: 'das Toxinrezept', share: 'den EP-Teiler', potion: (CL.stufeVon(b.o) === 5 ? 'die ' : 'den ') + B.TRANK[Math.max(0, CL.stufeVon(b.o) - 1)].n, cure: 'den Hyperheiler', ball: 'den Pokéball', radar: 'das Itemradar', power: 'Premium Power Pro', rball: 'Team Rockets Superball', helm: 'den Glückshelm', rainbow: 'den Regenbogenorden', bonus: 'die Bonuskarte', pin: 'den Schillerpin', lball: 'den Levelball', cross: 'das Wegekreuz' }[b.o.k];
     return { sel: '[data-boost="' + b.i + '"]', txt: 'Nimmt ' + bn, why: vergleich(q, b.i + 1, 0) };
   }
 
