@@ -1,6 +1,6 @@
-// Begegnung „Kampfschloss“ (Kalos, Jan, 01.01.2027): drei Einladungen zur Wahl, ein Ehrenduell 3 gegen 3, und mit jedem Sieg steigt der eigene Adelstitel. Der Titel ist reine Ehre, ohne Bonus und immer in der männlichen Form (Jan).
+// Begegnung „Kampfschloss“ (Kalos, Jan, 01.01.2027): drei Einladungen zur Wahl, ein Ehrenduell 3 gegen 3, und mit jedem Sieg steigt der eigene Adelstitel. Der Titel ist reine Ehre, ohne Bonus (Jan).
 // Hier stehen Titel, Gegner und Briefe (ohne DOM, in Node testbar), unten die gemalten Briefe und Wappen. Ablauf in cardlocke.js (schloss…), Fenster in app.js (clSchloss…), Saal in arena-schloss.js. Prüfen: node tools/schloss-pruefen.js
-// run.adel = { t: Titel (0–5) }, fehlt vor dem ersten Besuch. Die weiblichen Formen tragen nur die Gegnerinnen
+// run.adel = { t: Titel (0–5), w: 0 männlich | 1 weiblich }, fehlt vor dem ersten Besuch
 (function (root) {
   'use strict';
   const TCG = 'https://assets.tcgdex.net/de/';
@@ -24,7 +24,7 @@
     dracena: { n: 'Dracena', card: 'sv/sv08/231', t: 'Dragon', r: 5, w: 1, q: 'Ach, wie reizend! Meine Drachen haben sich schon so auf Besuch gefreut.', lose: 'Nicht traurig sein. Möchtest du eine Tasse Tee?' }
   };
   for (const k in WER) WER[k].img = TCG + WER[k].card + '/high.webp';
-  const titel = a => a ? TITEL[a.t][0] : '', gegner = k => { const g = WER[k]; return g ? TITEL[g.r][g.w] + ' ' + g.n : ''; };
+  const titel = a => a ? TITEL[a.t][a.w ? 1 : 0] : '', gegner = k => { const g = WER[k]; return g ? TITEL[g.r][g.w] + ' ' + g.n : ''; };
   // ======== Bilder ========
   const KRONE = [3, 3, 5, 5, 7, 7]; // Zacken je Titel
   function krone(t, x, y, b) { const n = KRONE[t], h = b * 0.42, s = b / (n - 1); let d = 'M' + (x - b / 2) + ' ' + y; for (let i = 0; i < n; i++) { const u = x - b / 2 + i * s, g = h * (1 - Math.abs(i - (n - 1) / 2) / (n - 1) * 0.35); d += 'L' + u.toFixed(1) + ' ' + (y - g).toFixed(1); if (i < n - 1) d += 'L' + (u + s / 2).toFixed(1) + ' ' + (y - h * 0.34).toFixed(1); } d += 'L' + (x + b / 2) + ' ' + y + 'Z';

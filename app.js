@@ -3765,12 +3765,12 @@ function clWegPop(r) {
     '<button id="clWegNass"' + (w ? '' : ' disabled') + '><span class="arenaEm">💧</span><b>Bäume gießen</b><span>' + (w ? esc(w.f.name) + ' setzt ' + esc(w.z.def.n) + ' ein.' : 'Du brauchst eine Wasser-Attacke.') + '</span></button>' +
     '<button id="clWegGo"><span class="arenaEm">🪓</span><b>Durchschlagen</b><span>Sind ja nur Bäume. Was soll schon passieren?</span></button></div></div>');
 }
-// Kampfschloss (Jan, 01.01.2027): drei Briefe, der gewählte klappt auf, danach steht der Gegner fest
+// Kampfschloss (Jan, 01.01.2027): beim ersten Besuch die Anrede, dann drei Briefe. Der gewählte klappt auf, danach steht der Gegner fest
 const clAdelTxt = r => r && r.adel ? '<p><b>Adelstitel:</b> ' + Schloss.titel(r.adel) + '</p>' : '';
 const clSchlossCol = ['#d8574c', '#5f95e6', '#b070e8'], clSchlossWer = r => { const k = r.beg.wer[r.beg.brief]; return { ...Schloss.WER[k], n: Schloss.gegner(k) }; };
 let clSchlossT = 0;
 function clSchlossPop(r) {
-  const a = r.adel;
+  const a = r.adel; if (!a) return clPopSet('<div class="wegP schlP" style="--ec:#e8b84a">' + Schloss.wappen(0, 'schlA') + '<h3>Kampfschloss</h3><p>„Willkommen! Hier trägt jeder einen Titel. Wie darf ich dich ankündigen?“</p><div class="evWays">' + Schloss.TITEL[0].map((t, i) => '<button data-adel="' + i + '"><b>' + t + '</b></button>').join('') + '</div><div class="clBtns"><button id="clSchlossWeg">Weitergehen</button></div></div>');
   clPopSet('<div class="wegP schlP" style="--ec:#e8b84a"><h3>' + Schloss.wappen(a.t, 'schlA k') + ' ' + Schloss.titel(a) + (r.name ? ' ' + esc(r.name) : '') + '</h3><p>Öffne einen Brief für ein Ehrenduell 3 gegen 3.</p><div class="evWays">' +
     Schloss.BRIEFE.map((b, i) => '<button data-brief="' + i + '">' + Schloss.brief(i) + '<b>' + b.n + '</b><span class="schlV">Level ' + CL.schlossLevel(r, i) + '</span><span>' + b.lohn + '</span></button>').join('') +
     '</div><div class="clBtns"><button id="clSchlossWeg">Weitergehen</button></div></div>');
@@ -3986,6 +3986,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clSafGo') return clSafariLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
+  if (d.adel != null) { if (CL.schlossAnrede(r, +d.adel)) { clLog('🏰 „Ich darf vorstellen: ' + Schloss.titel(r.adel) + (r.name ? ' ' + r.name : '') + '!“', 'gain'); save(); } return clRender(); }
   if (d.brief != null) return clSchlossBrief(cur, r, +d.brief, b);
   if (b.id === 'clSchlossWeg') { if (!clSchlossT) { CL.schlossWeg(r); save(); clRender(); } return; }
   if (b.id === 'clSchlossNimm') { CL.schlossNimm(r); save(); return clRender(); }
@@ -4365,7 +4366,7 @@ function halleMerken(s, weg) { // weg: Run wird gleich gelöscht
     if (alt && !e.seit) e.seit = e.t; // Einträge von vor v615: Zeit der letzten Änderung, genauer ist es nicht bekannt
     if (e.stufe !== r.stage) e.seit = Date.now(); // seit: wann der Run seine jetzige Stufe erreicht hat
     const stand = () => JSON.stringify({ ...e, t: 0, neu: 0 }), vorher = stand(), t0 = e.t;
-    if (r.adel) e.adel = r.adel.t; // Adelstitel aus dem Kampfschloss, steht vor dem Namen
+    if (r.adel) { e.adel = r.adel.t; e.adelW = r.adel.w ? 1 : 0; } // Adelstitel aus dem Kampfschloss, steht vor dem Namen
     Object.assign(e, r.region ? { region: r.region, regAb: r.regAb, regLv: r.regLv } : {}, { name: r.name || e.name || '', stufe: r.stage, siege: r.wins, ende: over || !!weg, t: over ? r.ende || 0 : Date.now() }, r.st ? { mvp: halleMvp(r) } : {}, over && r.tod ? { tod: { ...r.tod } } : {});
     if (!alt || !over) {
       const chosen = setsOf(s), ids = chosen.length ? [] : [...new Set(s.scans.map(x => x.cardId).filter(Boolean).map(setIdOf))]; // ohne Auswahl gelten die Sets der gescannten Karten
@@ -4411,7 +4412,7 @@ function halleRein(o) {
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t, ...(v.b.s ? { s: Math.max(1, z(v.b.s, 5)) } : {}) }, n: z(v.n, 999) })) };
   if (hat(CL.REGIONEN, String(o.region)) && o.region > 1) Object.assign(e, { region: z(o.region, 9), regAb: z(o.regAb, 99999), regLv: Math.max(1, Math.min(999, +o.regLv || 1)) });
-  if (Number.isInteger(o.adel) && Schloss.TITEL[o.adel]) e.adel = o.adel;
+  if (Number.isInteger(o.adel) && Schloss.TITEL[o.adel]) Object.assign(e, { adel: o.adel, adelW: o.adelW ? 1 : 0 });
   if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)) };
   return e.id && e.name && e.stufe ? e : null;
 }
@@ -4513,7 +4514,7 @@ function halleVor(e) {
   const m = Math.floor((Date.now() - (e.seit || e.t)) / 6e4), [n, a, b] = m < 60 ? [m, 'Minute', 'Minuten'] : m < 1440 ? [Math.floor(m / 60), 'Stunde', 'Stunden'] : [Math.floor(m / 1440), 'Tag', 'Tagen'];
   return n < 1 ? 'gerade eben' : 'vor ' + n + '\u00a0' + (n === 1 ? a : b);
 }
-const halleAdel = e => e?.adel != null && e.name ? Schloss.titel({ t: e.adel }) : '', halleAdelT = e => halleAdel(e) && '<i class="hAd">' + halleAdel(e) + '</i> ';
+const halleAdel = e => e?.adel != null && e.name ? Schloss.titel({ t: e.adel, w: e.adelW }) : '', halleAdelT = e => halleAdel(e) && '<i class="hAd">' + halleAdel(e) + '</i> ';
 const halleTr = e => Object.keys(CL.TRAINERS).find(k => CL.TRAINERS[k].n === e.tr);
 function halleZeile(e, i) {
   const tk = halleTr(e);
