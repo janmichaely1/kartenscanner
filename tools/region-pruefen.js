@@ -47,9 +47,9 @@ const johto = x => { const r = lauf({ champs: [CH[0]], ...x }); assert(CL.reisen
   const hit = (mods, k) => { const s = new B.Sim([{ ...c('Water'), team: 'p', id: 'p' }, { ...c('Fire'), hp: 9000, ...mods, team: 'e', id: 'e' }], () => 0.5, { teams: true }), [a, b] = ['p', 'e'].map(i => s.slots.find(f => f && f.id === i)); return s.hitUnit(a, b, 1000, { k, tier: 1, n: 'x' }, {}), s.events.filter(e => e.e === 'hit').pop().d; };
   for (const [k, f] of [['grass', 0.9], ['metal', 1], ['fairy', 0.9], ['normal', 0.95], ['water', 1], ['fire', 1]]) assert(Math.abs(hit(CL.regionMods(r, c('Fire')), k) / hit({}, k) - f) < 0.002, k);
 }
-{ // Geist aus der Zeit in Kanto: Level im selben Verhältnis niedriger wie bei den Gegnern; aus Johto: unverändert
+{ // Geist aus der Zeit in Kanto: Level im selben Verhältnis niedriger wie bei den Gegnern; aus Johto: unverändert. Dazu bei allen Geistern 10 % weniger (GEIST_LV)
   const K = { q: { id: 'q', name: 'Q', en: 'Q', type: 'Fire', hp: 100, dmg: 50, atk: 'A', atkEn: 'A', retreat: 1, weak: [], resist: [] } }, e = x => ({ id: 'g', name: 'G', stufe: 250, team: [{ id: 'q', lv: 100, hp: 500, dmg: 100, mv: [] }], bank: [], stark: [], tote: [], ...x }), r = johto(), lv = (e, r) => CL.geistTeam(e, K, r)[0].level;
-  assert.equal(lv(e(), lauf()), 100); assert(Math.abs(lv(e(), r) - 100 * CL.curve(250, r).lvl / CL.curve(250).lvl) < 2.5); assert.equal(lv(e({ region: 2, regAb: 199, regLv: r.regLv }), r), 100); assert.equal(lv(e({ region: 2, regAb: 199, regLv: 23, team: [], tote: [{ id: 'q', lv: 80, st: 150 }] }), r), 40);
+  assert.equal(lv(e(), lauf()), 90); assert(Math.abs(lv(e(), r) - 90 * CL.curve(250, r).lvl / CL.curve(250).lvl) < 2.5); assert.equal(lv(e({ region: 2, regAb: 199, regLv: r.regLv }), r), 90); assert.equal(lv(e({ region: 2, regAb: 199, regLv: 23, team: [], tote: [{ id: 'q', lv: 80, st: 150 }] }), r), 36);
 }
 console.log('ok    Regeln');
 if (process.argv.includes('--regeln')) process.exit(0);
