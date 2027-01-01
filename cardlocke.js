@@ -899,8 +899,8 @@
   const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja, Bianka, Flavia) unabhängig von den Sets mitbringt
   function champTeam(run, ranked, rnd) {
     const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage, run).lvl, regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV), A = pickOne(C.ace, rnd), mv = animaticMove(A, rnd, run), got = [];
-    const add = L => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < C.n - 1 && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
-    add(ranked.filter(x => C.mons.test(x.en || x.name || ''))); add(C.extra);
+    const add = (L, n = C.n - 1) => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < n && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
+    add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, C.n - 1)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }, ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
   function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(curve(run.stage, run).lvl, rnd), moves: mv ? [null, mv] : null }; }
