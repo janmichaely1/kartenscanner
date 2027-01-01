@@ -599,7 +599,7 @@
     const out = [];
     // boost: IDs mit 10 % höherer Chance (z. B. schon gescannte Karten)
     // own: eigene Karten doppelt so oft (Trainer Züchter)
-    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (own && own.has(c.id) ? OWN_BOOST : 1) * (gold && istGold(c) ? 2 : 1) * cardChance(c); // gold: neutraler Skill, Goldrahmen doppelt so oft
+    const w = c => (boost && boost.has(c.id) ? SCAN_BOOST : 1) * (own && own.has(c.id) ? OWN_BOOST : 1) * (gold ? gold[rarTier(c.rarEn || c.rar)] || 1 : 1) * cardChance(c); // gold: { Rahmenstufe: so viel mal so oft }, neutrale Skills (seltenMul)
     const zieh = pool => { // eine Karte nach Gewicht ziehen und aus der Liste nehmen
       let x = rnd() * pool.reduce((a, c) => a + w(c), 0), i = 0;
       while (i < pool.length - 1 && (x -= w(pool[i])) > 0) i++;
@@ -623,7 +623,9 @@
   const GLOW_RATE = 0.05;
   const glowCards = (run, ranked) => ranked.filter(c => run.team.some(m => m.id === c.id || LG.teile(m.id)[0] === c.id)); // verschmolzene LEGENDE: ihre obere Hälfte steht für sie
   function boosterGlow(run, ranked, rnd) { const e = run.event; if (!e || e.type !== 'booster') return false; if (e.glow == null) e.glow = glowCards(run, ranked).length > 0 && rnd() < GLOW_RATE; return e.glow; }
-  const istGold = c => rarTier(c.rarEn || c.rar) >= 5, goldP = run => PREMIUM.gold * (neutral(run, 'Nlg') ? 2 : 1);
+  // Neutrale Skills: legendäre (5) und epische Karten (4) je 50 % häufiger, jeden gibt es zweimal, zusammen also doppelt so oft (Jan, 01.01.2027). Gilt bei der Kartenwahl und im Premium-Booster, nicht bei Gegnern
+  const seltenMul = run => ({ 5: 1 + (neutral(run, 'Nlg') ? 0.5 : 0) + (neutral(run, 'Nl2') ? 0.5 : 0), 4: 1 + (neutral(run, 'Nep') ? 0.5 : 0) + (neutral(run, 'Np2') ? 0.5 : 0) });
+  const goldP = run => PREMIUM.gold * seltenMul(run)[5], lilaP = run => Math.min(1 - goldP(run), PREMIUM.lila * seltenMul(run)[4]); // im Premium-Booster
   const offerN = run => !run.start && hasBoost(run, 'bonus') ? 4 : 3; // Bonuskarte: 4 statt 3, nicht bei der Startwahl
   // Premium-Booster: Seltenheit je Karte zuerst auslosen (PREMIUM), dann eine Karte davon. Sperrstufen gelten. Gibt es keine legendäre, wird es eine lila, sonst eine übrige.
   // Das Stärkefenster weitet pickIn nur so weit, bis es eine Karte dieser Seltenheit findet
@@ -632,7 +634,7 @@
     const w = offerWindow(run.stage), da = new Set(), out = [], T = [[], [], []];
     for (const c of ranked) if (cardOpen(c, run.stage)) T[Math.max(0, rarTier(c.rarEn || c.rar) - 3)].push(c); // 0 übrige, 1 lila, 2 gold
     while (out.length < offerN(run)) {
-      const x = rnd(), t = x < goldP(run) ? 2 : x < goldP(run) + PREMIUM.lila ? 1 : 0, L = [[0, 1, 2], [1, 0, 2], [2, 1, 0]][t].map(i => T[i].filter(c => !da.has(c.id))).find(l => l.length); if (!L) break;
+      const x = rnd(), t = x < goldP(run) ? 2 : x < goldP(run) + lilaP(run) ? 1 : 0, L = [[0, 1, 2], [1, 0, 2], [2, 1, 0]][t].map(i => T[i].filter(c => !da.has(c.id))).find(l => l.length); if (!L) break;
       const [c] = pickIn(L, w.lo, w.hi, 1, rnd, null, false, boost, run.stage, undefined, own); da.add(c.id); out.push(c);
     }
     return out;
@@ -643,7 +645,7 @@
       if (out.length) return run.offer = out.map(c => { const o = { id: c.id, shiny: true }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } return o; });
     }
     const w = offerWindow(run.stage), st = run.start, one = run.only && ranked.filter(c => c.type === run.only), list = st ? startPool(run, ranked) : one && one.length ? one : ranked, own = run.trainer === 'breeder' && !st ? teamIds(run) : null;
-    let cards = run.only === 'gold' ? premiumCards(run, ranked, rnd, boost, own) : pickIn(list, w.lo, w.hi, offerN(run), rnd, null, false, boost, run.stage, undefined, own, !st && neutral(run, 'Nlg'));
+    let cards = run.only === 'gold' ? premiumCards(run, ranked, rnd, boost, own) : pickIn(list, w.lo, w.hi, offerN(run), rnd, null, false, boost, run.stage, undefined, own, st ? null : seltenMul(run));
     if (st && st.flt === 'henri') cards = henriOffer(run, ranked, rnd);
     if (st && st.flt === 'flo') cards = floOffer(run, ranked, rnd);
     if (st && st.flt === 'lola') cards = lolaOffer(run, ranked, rnd);
@@ -975,6 +977,7 @@
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
   const xpFor = (m, n) => n * (m.animatic ? ANIMATIC_XP : 1) * (m.ep2 ? FABI_EP : 1); // ep2: Fabis Starter
   const eiN = run => neutral(run, 'Nei') ? 2 : 1; // Glücks-Ei: Erfahrung mehr je K.o.
+  const koXp = (run, k) => neutral(run, 'Nko') ? k : 0; // neutraler Skill: +1 Erfahrung je K.o. (Jan, 01.01.2027), für das Pokémon, das besiegt hat. Nicht beim Trainieren
   const xpRund = (x, up) => up >= 1.5 ? Math.ceil(x - 1e-9) : x; // Skill +50 % Erfahrung: je Kampf aufgerundet, keine halben EP (Wunsch des Nutzers)
   function gainXp(m, n, up, ko, ei = 1) { // up: Faktor durch den Skilltree; ko: K.o.s für das Glücks-Ei
     const lv = m.level; m.kp = xpRund((m.kp || 0) + xpFor(m, n + (m.item === 'luckyegg' ? (ko || 0) * ei : 0)) * (up || 1), up);
@@ -988,7 +991,7 @@
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + koXp(run, k) + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     run.wins++; run.best = Math.max(run.best, won); run.stage = won + 1; const icogAus = ALP.stufe(run); if (geist) run.geistW = run.wins; // Pause der Geister (geistRuht)
@@ -1312,7 +1315,7 @@
     const pick = new Set(run.rival.pick || []), levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + koXp(run, k) + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
       if (pick.has(m.id)) m.level = won ? m.level + 1 : Math.max(1, m.level - 1);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
@@ -1363,7 +1366,7 @@
     const levelUps = [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0;
-      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      const lvB = m.level; m.kos = (m.kos || 0) + k; if (gainXp(m, k + koXp(run, k) + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -1411,7 +1414,7 @@
     const levelUps = [], b = run.beg, B0 = BEGEGNUNG[b.art];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const k = (res && res.kills && res.kills[m.id]) || 0, lvB = m.level; m.kos = (m.kos || 0) + k;
-      if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
+      if (gainXp(m, k + koXp(run, k) + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
     if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -2169,7 +2172,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, lilaP, seltenMul, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
