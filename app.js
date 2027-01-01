@@ -1903,6 +1903,8 @@ const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
 const clSkTxt = (r, c) => { const L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
   return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
+// Skills eines Gegners (Geister der Ruhmeshalle), aus seinen Kampfwerten
+const clSkFoe = f => { const L = Object.entries(f?.sk || {}).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)); return L.length ? '<h4>Skilltree</h4><ul class="skL">' + L.map(([k, n]) => '<li style="--c:' + SkilltreeUI.COL[Skills.LIST[k]?.t || Battle.typesOf(f)[0]][0] + '">' + eff(Skills.text(k, n)) + '</li>').join('') + '</ul>' : ''; };
 const clHalbTxt = c => { const h = Legende.hälfte(c.id); return h ? '<p class="trNote">' + (h === 'oben' ? 'Obere' : 'Untere') + ' Hälfte einer LEGENDE. <span class="muted">Hast du beide Hälften, verschmelzen sie zu einer Karte mit zwei Typen.</span></p>' : ''; };
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity || c?.rar); // Rahmenfarbe nach Seltenheit
 const RAR_NAME = ['Normal', 'Ungewöhnlich', 'Selten', 'Sehr selten', 'Episch', 'Legendär']; // Namen der Rahmenstufen grau, grün, blau, gelb, lila, gold (Wunsch des Nutzers)
@@ -2403,7 +2405,7 @@ function clShFoe(r, P, j) {
   return '<div class="ofTabs many">' + T.map((x, i) => '<button data-duel="' + i + '" class="' + (i === j ? 'on' : '') + '" aria-pressed="' + (i === j) + '" aria-label="' + esc(P[x.id].name) + '">' + clImg(P[x.id], x.shiny, true) + '</button>').join('') + '</div>' +
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, e.shiny, true, e.animatic) + '</div><div><h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">Level ' + e.level + (e.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (e.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
     clChips(f) +
-    clWerte(f, c) + '</div></div>' + [e.berry, e.berry2].map(k => it(k, ' <span class="muted">(einmalig)</span>')).join('') + it(e.item, '') + clZwei(f) + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + '<h4>Kampfstil</h4>' + clStilLine(clStil(e.style)) +
+    clWerte(f, c) + '</div></div>' + [e.berry, e.berry2].map(k => it(k, ' <span class="muted">(einmalig)</span>')).join('') + it(e.item, '') + clZwei(f) + (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + clSkFoe(f) + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + '<h4>Kampfstil</h4>' + clStilLine(clStil(e.style)) +
     '<div class="clBtns"><button data-duside="0">Alle Pokémon</button></div>';
 }
 // Gegner im laufenden Kampf (im Ring angetippt)
@@ -2415,7 +2417,7 @@ function clShFoeLive(P, f) {
     clChips(f) +
     clWerte(f, c, f.hp) + '</div></div>' +
     [f.berry, f.berry2].filter(k => CL.ITEMS[k]).map(k => '<div class="itemLine">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b> <span class="muted">(einmalig)</span><br><span class="muted">' + eff(CL.ITEMS[k].d) + '</span></span></div>').join('') +
-    (it ? '<div class="itemLine">' + ClArt.itemIcon(f.item) + '<span><b>' + esc(it.n) + '</b><br><span class="muted">' + clItD(f.item, f) + '</span></span></div>' : '') + clZwei(f) +
+    (it ? '<div class="itemLine">' + ClArt.itemIcon(f.item) + '<span><b>' + esc(it.n) + '</b><br><span class="muted">' + clItD(f.item, f) + '</span></span></div>' : '') + clZwei(f) + clSkFoe(f) +
     '<h4 class="foeH">' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + '<h4>Kampfstil</h4>' + clStilLine(clStil(f.style));
 }
 const clDuelCards = r => [...r.team, ...(r.bank || [])];
@@ -4466,9 +4468,7 @@ function halleTiBox(e) {
 const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0);
 const halleSktBtn = e => halleSkillN(e) ? '<button type="button" class="hSkt" data-skt="' + esc(e.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14L6 9.500M12 14l6-4.500M12 14V6.500"/><circle cx="5" cy="8" r="2.300"/><circle cx="19" cy="8" r="2.300"/><circle cx="12" cy="4.500" r="2.300"/></svg>Skilltree ansehen<small>' + halleSkillN(e) + (halleSkillN(e) === 1 ? ' Skill' : ' Skills') + '</small></button>' : e.boosts.some(x => x.b.k === 'energy') ? '<p class="hSktN">Der Skilltree wurde bei diesem Run noch nicht gespeichert.</p>' : '';
 function halleSkt(e, von) {
-  const tree = Skilltree.build(e.skill.s, e.skill.v), have = {}, W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', ');
-  // fremde Daten: nur Skills, die im Baum wirklich erreichbar sind
-  for (let neu = true; neu;) { neu = false; for (const t of Skilltree.TYPES) for (const i of e.skill.h[t] || []) if (tree[t][i] && !Skilltree.hat(have, t, i) && Skilltree.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+  const { tree, have } = CL.skillRein(e.skill), W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', '); // fremde Daten: nur Skills, die im Baum wirklich erreichbar sind
   SkilltreeUI.open($('haSkt'), {
     schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree, have: () => JSON.parse(JSON.stringify(have)), frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
     wer(k, t) {

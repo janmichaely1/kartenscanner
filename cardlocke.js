@@ -1226,7 +1226,7 @@
     return true;
   }
   // Geister der Ruhmeshalle (Wunsch des Nutzers): Auf der Stufe, auf der ein Run des Gesamtrankings endete, tritt sein Team an: Platz 1 immer (geistEins in app.js), Plätze 2 bis 10 zu 50 %, 11 bis 20 zu 33 % (Jan, 30.12.2026), statt des normalen Kampfs der Stufe.
-  // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers wirkt
+  // Es sind seine 5 stärksten Pokémon (KP × Schaden), auch früher gestorbene, mit Level (gestorben: das beim Tod), Items und Attacken von damals. Die Fähigkeit seines Trainers und sein Skilltree wirken, die Level sind 10 % niedriger (Jan, 01.01.2027)
   // Raikou, Entei und Suicune (Jan, 31.12.2026; Karten und Ablauf im Kampf: trio.js). Einer von ihnen kommt in 15 % der normalen Kämpfe, nur in Region 2 (Johto).
   // run.trio: { hp: { Tier: Anteil der KP, der noch übrig ist }, mv: { Tier: zweite Attacke }, hab: [gefangene] }. KP doppelt, Schaden ohne Zuschlag, dazu der Animatic-Bonus (Jan); Level: Festlegung von Claude
   const TRIO_AB = 2, TRIO_P = 0.15, TRIO_HP = 2, trioLevel = run => Math.max(legendLevel(run.stage), curve(run.stage, run).lvl);
@@ -1245,7 +1245,7 @@
     delete t.hp[k]; t.hab.push(k); const leg = { id: c.id, level: trioLevel(run), shiny: false, ani: true, mv: t.mv[k] || null };
     return run.snatch = { leg, from: c.kurz, trio: k };
   }
-  const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
+  const GEIST_RATE = 0.5, GEIST_RATE2 = 0.33, GEIST_AB2 = 11, GEIST_PAUSE = 3, GEIST_N = 5, GEIST_LV = 0.9, GEIST_ALT = 15; // GEIST_ALT: Gestorbene aus Runs vor v497 haben keine gespeicherten Werte, dort kommen die mit dem höchsten Level infrage
   const geistChance = platz => platz >= GEIST_AB2 ? GEIST_RATE2 : GEIST_RATE; // Plätze 11 bis 20: 33 %, davor 50 % (Jan, 30.12.2026)
   // Nach jedem Kampf gegen einen Geist, gewonnen oder verloren, kommt 3 Stufen lang keiner (Jan, 30.12.2026). Gezählt in Siegen wie bei resting. vor: so viele Stufen vorausgeschaut
   const geistRuht = (run, vor = 0) => run.geistW != null && run.wins + vor - run.geistW < GEIST_PAUSE;
@@ -1270,11 +1270,22 @@
     return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, ...(k.beere2 ? { berry2: k.beere2 } : {}), hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(p == null ? {} : { pick: p }), ...(k.rv && k.rv.r ? { rv: { ...k.rv } } : {}), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
   }
   // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
-  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
+  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }), ...(e.sk ? { sk: e.sk, skv: e.skv } : {}), ...(e.res ? { res: e.res } : {}) });
+  // Gespeicherter Skilltree eines Runs { s, v, h }: der Baum und die Skills, die darin wirklich erreichbar sind (fremde Daten)
+  function skillRein(K) {
+    const tree = ST.build(K.s, K.v), have = {};
+    for (let neu = true; neu;) { neu = false; for (const t of ST.TYPES) for (const i of K.h[t] || []) if (tree[t][i] && !ST.hat(have, t, i) && ST.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
+    return { tree, have };
+  }
+  // Skills, die bei den Pokémon eines Geists wirken: (Pokémon, Mitkämpfer) → { sk, skv, res }. Runs von vor v713 haben keinen Skilltree gespeichert
+  function geistSkills(e, cards) {
+    if (!e.skill) return () => ({}); const skill = { s: e.skill.s, v: e.skill.v || 0, h: skillRein(e.skill).have, f: {} };
+    return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
+  }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
     const mul = run && regionVon(run) > regionVon(e) ? Math.min(1, foeLevelRoh(e.stufe, run) / foeLevelRoh(e.stufe, e)) : 1; // Geist aus einer früheren Region: Dort waren die Level auf dieser Stufe viel höher, darum im selben Verhältnis niedriger wie bei den übrigen Gegnern
-    const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
-    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map(x => ({ ...x.m, level: Math.max(1, Math.round(x.m.level * mul)) }));
+    const sk = geistSkills(e, cards), tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra({ ...m, ...sk(m, []) }) }); return f.maxHp * f.dmg; };
+    return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
   }
   function startGeist(run, e, cards) {
     const team = geistTeam(e, cards, run); if (!team.length) return false;
@@ -2151,7 +2162,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, GEIST_LV, skillRein, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
