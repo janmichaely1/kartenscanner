@@ -67,6 +67,7 @@
       '<g class="evBob"><circle cx="60" cy="25" r="11" fill="#fff" stroke="#2a1a1a" stroke-width="2"/><path d="M49 25 A11 11 0 0 1 71 25Z" fill="#d8262e" stroke="#2a1a1a" stroke-width="2"/><circle cx="60" cy="25" r="3.5" fill="#fff" stroke="#2a1a1a" stroke-width="2"/></g>' +
       spark(10, 58, 5) + spark(110, 60, 4) + spark(104, 12, 4)
   };
+  const stern = () => '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#ffb83e" opacity=".35"/><path d="M12 0 Q12.900 11.100 24 12 Q12.900 12.900 12 24 Q11.100 12.900 0 12 Q11.100 11.100 12 0Z" fill="#ffdf86"/><circle cx="12" cy="12" r="3.600" fill="#fff"/></svg>'; // kleiner Lichtpunkt für den Sternzähler
   const eventArt = type => EVENT_ART[type] ? svg('0 0 120 90', EVENT_ART[type], 'evSvg') : '';
 
   // Glücksautomat: Symbole, 48×48. item = Schlüssel des Items, das in dieser Runde zu gewinnen ist
@@ -361,5 +362,5 @@
   // Ordenschatulle: aufgeklapptes Etui mit drei Ansteckern (Symbol in der Aktionsleiste)
   const caseIcon = () => svg('0 0 32 32', '<path d="M5 14 7.500 4.500H24.500L27 14Z" fill="#7d2234" stroke="#1d0a10" stroke-width="1.300" stroke-linejoin="round"/><path d="M8.300 12.500 9.800 6.700H22.200L23.700 12.500Z" fill="#4c101e"/><rect x="3.500" y="14" width="25" height="14" rx="2.200" fill="#a3324a" stroke="#1d0a10" stroke-width="1.300"/><rect x="6" y="16.300" width="20" height="9.400" rx="1.200" fill="#2a0a12"/>' +
     '<path d="M10.500 18.200 12 20 10.500 23.800 9 20Z" fill="#ffc83a"/><circle cx="16" cy="21" r="2.500" fill="#6fc3ff"/><path d="M21.500 18.300 22.300 20.200 24.200 21 22.300 21.800 21.500 23.700 20.700 21.800 18.800 21 20.700 20.200Z" fill="#ff9ccb"/><rect x="14" y="13" width="4" height="2.800" rx=".8" fill="#ecc665" stroke="#3a2608" stroke-width=".7"/>');
-  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, bonbon, EN_COL, ball, eventArt, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, stoneTafel, STONE_COL };
+  root.ClArt = { badge, caseIcon, packTop, packBody, cardBack, slotSym, boostIcon, energy, energyIn, energySym, tiSym, bonbon, EN_COL, ball, eventArt, stern, ei, eiIn, itemIcon, ITEM_ICON, EVENT_ART, statIcon, STAT_ICON, stone, stoneTafel, STONE_COL };
 })(typeof self !== 'undefined' ? self : this);

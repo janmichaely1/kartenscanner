@@ -35,7 +35,7 @@ for (const o of [{ ex: true, name: 'Test-ex', en: 'Test ex' }, { name: 'Test V',
   const c = K('test-6', 'Double rare', o), v = K('test-7', 'Rare', { name: 'Test', en: 'Test' }), a = kampf(c), b = kampf(v);
   ok(nah(a.maxHp / b.maxHp, B.effHp(c) / B.effHp(v)) && nah(a.dmg / b.dmg, B.effDmg(c) / B.effDmg(v)), o.en + ': normale KP und normaler Schaden');
 }
-// Häufigkeit je Karte im Vergleich zu einer Common (Werte seit v847)
+// Häufigkeit je Karte im Vergleich zu einer Common (Werte seit v855)
 for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4], ['Ultra Rare', 0.33], ['Mega Attack Rare', 0.25, { ex: true }], ['Hyper rare', 0.075], ['Illustration rare', 0.12, { stars: 1 }], ['Classic Collection', 0.05], ['Special illustration rare', 0.015, { stars: 2 }], ['Black White Rare', 0.015], ['Secret Rare', 0.015]]) {
   const w = CL.cardChance(K('test-8', rar, { stars: 0, ...o })); ok(Math.abs(w - soll) < 1e-9, rar + ': Häufigkeit ' + w + ' statt ' + soll);
 }
