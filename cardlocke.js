@@ -43,7 +43,7 @@
   // spaet: Arenen und Mogelbäume, die es bis v789 ab Stufe 100 gab, kommen jetzt ab Region 2. Der normale Modus verlässt Kanto nie, dort bleibt es bei Stufe 100
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
-  const JOHTO_PCT = { shop: 18, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 7, alph: 5, weg: 1 }, SCHMIEDE_AB = 2;
+  const JOHTO_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
   const eventPct = (k, stage, run) => regionVon(run) > 1 ? JOHTO_PCT[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
@@ -1881,16 +1881,16 @@
   // Event Expedition: 1 oder 2 Energien (beide passend zum Team, wie im Kraftwerk) und 3 Sonderbonbons hinter einer Felswand, bis Stufe 100 zu 40 % ein Entwicklungsstein, zu 10 % ein Item (Wunsch des Nutzers)
   function digStart(run, rnd, poolMap, ranked) {
     const e = run.event; if (!e || e.type !== 'dig' || e.T) return false;
-    const a = teamEnergy(run, rnd, poolMap), b = a && rnd() < GR.ZWEI ? teamEnergy(run, rnd, poolMap, a) : null; const mehr = [], st = (run.stage < EVENT_END || regionVon(run) >= SCHMIEDE_AB) /* ab Region 2 wieder, für Zobiris */ && rnd() < GR.STEIN && stoneType(run, ranked || [], poolMap, rnd);
+    const a = teamEnergy(run, rnd, poolMap), b = a && rnd() < GR.ZWEI ? teamEnergy(run, rnd, poolMap, a) : null; const mehr = [], st = (run.stage < EVENT_END || regionVon(run) >= SCHMIEDE_AB) /* ab Region 2 wieder, für Granforgita und Zobiris */ && rnd() < GR.STEIN && stoneType(run, ranked || [], poolMap, rnd);
     if (st) mehr.push({ k: 'stone', t: st }); if (rnd() < GR.ITEM) mehr.push({ k: 'item', t: pickItem(lootKeys(run), rnd) }); GR.neu(e, [a, b].filter(Boolean), rnd, mehr); return true;
   }
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
   function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
-  // Edelsteine (schmiede.js): je zur Hälfte Granforgita oder Zobiris
+  // Edelsteine (schmiede.js): in Johto nur Granforgita, ab Hoenn je zur Hälfte Zobiris
   const typOffen = (run, t) => energyLeft(run, t) > 0; // fertige Zweige brauchen keine Energie mehr
   function schmiedeStart(run, rnd, poolMap) {
-    const e = run.event; if (!e || e.type !== 'schmiede' || e.wer) return false; e.wer = rnd() < 0.5 ? 'gran' : 'zob';
+    const e = run.event; if (!e || e.type !== 'schmiede' || e.wer) return false; e.wer = (run.region || 1) < ZOB_AB || rnd() < 0.5 ? 'gran' : 'zob';
     if (e.wer === 'gran') { if (!Object.keys(run.bag || {}).some(t => run.bag[t] > 0 && typOffen(run, t))) e.mit = teamEnergy(run, rnd, poolMap) || 'Colorless'; return true; }
     let T = Object.keys(STONES).filter(t => typOffen(run, t)); if (T.length < SM.WUENSCHE) T = Object.keys(STONES); // rein zufällig, unabhängig vom Beutel (Jan)
     e.w = SM.wuensche(T, run.zobW, rnd); e.ab = e.w.map(() => false); run.zobW = [...e.w]; return true;

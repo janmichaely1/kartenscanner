@@ -2,7 +2,7 @@
 const assert = require('node:assert'), CL = require('../cardlocke.js'), S = require('../schmiede.js'), R = Math.random;
 const P = { a: { id: 'a', type: 'Fire' }, b: { id: 'b', type: 'Water' } }, M = (id, level = 5) => ({ id, level, moves: [null], kos: 0 });
 const lauf = (x = {}) => ({ ...CL.newRun('normal'), skill: { s: 7, v: 1, h: {}, f: {} }, region: 2, stage: 210, wins: 209, phase: 'event', team: [M('a'), M('b')], bank: [], bag: {}, boosts: [], event: { type: 'schmiede' }, ...x });
-const E = (r, t) => CL.skillOf(r).f[t] || 0, als = (wer, x) => { for (;;) { const r = lauf(x); assert(CL.schmiedeStart(r, R, P)); if (r.event.wer === wer) return r; } };
+const E = (r, t) => CL.skillOf(r).f[t] || 0, als = (wer, x) => { for (;;) { const r = lauf(wer === 'zob' ? { ...x, region: 3 } : x); assert(CL.schmiedeStart(r, R, P)); if (r.event.wer === wer) return r; } };
 { // Granforgita
   let r = als('gran'); assert(['Fire', 'Water'].includes(r.event.mit), 'leerer Beutel: bringt einen passenden Stein mit'); assert(!CL.schmiedeStein(r, 'Psychic', R)); assert(CL.schmiedeStein(r, r.event.mit, R)); assert(!CL.schmiedeStein(r, r.event.mit, R), 'nur ein Stein');
   for (const [q, n, ende] of [[[1, 2, 2], 1, 'offen'], [[2, 2, 2], 2, 'offen'], [[2, 0], 0, 'kaputt'], [[0], 0, 'kaputt']]) { r = als('gran', { bag: { Fire: 2 } }); assert(!r.event.mit); assert(CL.schmiedeStein(r, 'Fire', R)); assert.equal(r.bag.Fire, 1); for (const v of q) assert(CL.schmiedeSchlag(r, v)); assert(!CL.schmiedeSchlag(r, 2), 'danach ist Schluss'); assert.equal(E(r, 'Fire'), n); assert.equal(r.event.ende, ende); assert.equal(r.bag.Fire, 1); }
@@ -16,13 +16,14 @@ const E = (r, t) => CL.skillOf(r).f[t] || 0, als = (wer, x) => { for (;;) { cons
 }
 { // Häufigkeit: in Region 1 nie, ab Region 2 zu 5 %; Steine im Untergrund ab Region 2 wieder
   const zahl = region => { let n = 0; for (let i = 0; i < 40000; i++) if (CL.rollEvent(lauf({ region, event: null }), R).type === 'schmiede') n++; return n / 40000; };
-  assert.equal(zahl(undefined), 0); assert.equal(zahl(1), 0); const z = zahl(2); assert(Math.abs(z - 0.07) < 0.006, 'war ' + z);
+  assert.equal(zahl(undefined), 0); assert.equal(zahl(1), 0); const z = zahl(2); assert(Math.abs(z - 0.05) < 0.006, 'war ' + z);
   for (const [region, soll] of [[1, 0], [2, 0.4]]) { let s = 0; for (let i = 0; i < 2500; i++) { const r = lauf({ region, event: { type: 'dig' } }); CL.digStart(r, R, P, [{ id: 'a', type: 'Fire' }]); if (r.event.I.some(f => f.k === 'stone')) s++; } assert(Math.abs(s / 2500 - soll) < 0.03); }
 }
 { // Trefferquote bei menschlicher Streuung, Ausbeute von Zobiris je nach Beutel
   const nv = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283 * R()); for (const sd of [35, 50, 70]) { const n = [0, 0, 0]; for (let i = 0; i < 20000; i++) { const e = {}; S.amboss(e, 'Fire', R); while (!e.ende) S.schlag(e, S.wert(e, e.z[e.q.length] + nv() * sd / S.ZEIT[e.q.length])); n[e.n]++; } console.log('Streuung ' + sd + ' ms: 0/1/2 Energien ' + n.map(v => Math.round(v / 200) + ' %').join(' / ')); }
   for (const k of [1, 2, 3, 5]) { let en = 0; for (let i = 0; i < 6000; i++) { const bag = {}; for (let j = 0; j < k; j++) { const t = Object.keys(CL.STONES)[Math.floor(R() * 11)]; bag[t] = (bag[t] || 0) + 1; } const r = als('zob', { bag }); for (let j = 0; j < 3; j++) if (CL.schmiedeGib(r, j)) en++; } console.log(k + ' Steine im Beutel: Zobiris gibt im Schnitt ' + (en / 6000).toFixed(2) + ' Energien'); }
 }
+for (let i = 0; i < 300; i++) { const r = lauf({}); CL.schmiedeStart(r, R, P); assert.equal(r.event.wer, 'gran', 'Zobiris erst ab Hoenn'); }
 console.log('ok    Regeln');
 if (process.argv.includes('--regeln')) process.exit(0);
 // Oberfläche (braucht Playwright und Kartendaten von TCGdex). Bilder in den angegebenen Ordner, FILM=1 nimmt dazu zwei Filme auf
