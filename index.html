@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 812</p>
+    <p class="ver">Version 820</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1511,6 +1511,25 @@ button.mv.on{border-color:var(--acc)}
 #clx #clIcog button::after{content:"";position:absolute;inset:-3px -6px}#clx #clIcog .ico{flex:none;width:25px}#clx #clIcog em{min-width:20px;padding:4px 3px;box-sizing:border-box;border-radius:2px;background:#1d1710;color:var(--c);font-style:normal;text-align:center;font-variant-numeric:tabular-nums}#clx #clIcog .um em{animation:aufP .6s}
 #clx.wide #clIcog{left:0;top:calc(clamp(98px,24vh,190px) + 7px)}#clx.wide.low #clIcog{flex-direction:row}#clx.pl1 #clIcog{visibility:hidden}
 @media (prefers-reduced-motion:reduce){#clx .alF i,#clx .alT .icW i,#clx .ico,#clx .ico .pu,#clx .neu.fertig,#clx .neu.fertig .alS canvas,#clx #clIcog .um em{animation:none!important}#clx #clPop .alB button{transition:none}}
+/* Fossil-Labor (fossil.js): Insel als Hintergrund, Wahl der Fossilien, Minispiel über dem ganzen Bildschirm */
+#evBg .foIn{position:absolute;inset:0;width:100%;height:100%;animation:foAuf .5s ease-out}@keyframes foAuf{from{opacity:0}}
+#clx .evx[data-fx="fossil"] .evBody{text-shadow:0 1px 3px #000c}#clx .foWahl{display:flex;justify-content:center;gap:8px}#clx #clPop .foWahl button{display:flex;flex:0 1 33%;flex-direction:column;align-items:center;gap:3px;min-width:0;max-width:150px;width:auto;height:auto;margin:0;padding:8px 4px;text-align:center;font-weight:500;font-size:13px;line-height:1.2;color:#cfeaf2;background:rgba(6,14,26,.74);border:1px solid #4b7f96;border-image:none;box-shadow:none}#clx #clPop .foWahl button:active{background:#12455c}#clx #clPop .foWahl button:disabled{opacity:.45;filter:grayscale(.8)}
+#clx .foWahl .evT{width:min(100%,104px,13vh);aspect-ratio:63/88}#clx .foWahl .evT canvas{display:block;width:100%;height:100%}#clx .foWahl b{max-width:100%;font:700 14px/1.15 Archivo,system-ui,sans-serif;color:#fff;overflow-wrap:break-word}
+
+#clFo{position:absolute;inset:0;z-index:7;overflow:hidden;background:#071522;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:foAuf .35s ease-out}#clFo[hidden]{display:none}#clFo canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#clFo .foH{position:absolute;z-index:1;left:0;right:0;top:0;max-width:460px;margin:auto;padding:calc(var(--safe-t,0px) + 10px) 14px 0;pointer-events:none}
+#clFo .foT{margin:9px 0 0;min-height:28px;text-align:center;font:800 clamp(16px,5.8vw,23px)/28px Archivo,system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #04182a;paint-order:stroke fill;white-space:nowrap}#clFo .foT.da{animation:foTx .3s cubic-bezier(.2,1.5,.4,1)}@keyframes foTx{from{transform:scale(.75);opacity:0}}#clFo .foT.gut{color:#ffe27a}#clFo .foT.frage{color:#a8f4ff}#clFo .foI{margin:1px 0 0;min-height:18px;text-align:center;font:600 14px/18px Archivo,system-ui,sans-serif;color:#cfe9f2;-webkit-text-stroke:3px #04182a;paint-order:stroke fill}
+#clx .foDa{animation:foRein .8s cubic-bezier(.2,1.2,.4,1)}@keyframes foRein{from{transform:scale(1.25);filter:brightness(6)}}
+#clx.wide .evx[data-fx="fossil"]{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}@media (orientation:landscape) and (max-height:520px){#clFo .foH{left:auto;margin:0;width:48%;max-width:none;box-sizing:border-box;padding-top:calc(var(--safe-t,0px) + 6px)}#clx .foWahl .evT{width:min(100%,88px)}}
+@media (prefers-reduced-motion:reduce){#clFo,#clFo .foT.da,#clx .foDa,#evBg .foIn{animation:none!important}}
+/* Gefundene Fossil-Teile: Stein unter dem Schaden des Teams, neuer Fund kurz darüber, Übersicht */
+#clx #clFot{grid-area:team;justify-self:start;align-self:end;position:relative;z-index:2;width:46px;height:38px;min-width:0;min-height:0;margin:0 0 -42px 2px;padding:0;display:grid;place-items:center;border:0;border-image:none;background:none;box-shadow:none;clip-path:none}#clx #clFot[hidden]{display:none}#clx #clFot::before{content:"";position:absolute;inset:-2px -6px -8px}#clFot svg{width:38px;height:38px;filter:drop-shadow(0 2px 2px #000a)}#clFot.voll svg{filter:drop-shadow(0 0 5px #7df4ff) drop-shadow(0 0 2px #dffcff)}#clFot.plus svg{animation:aufP .6s}
+#clFotN{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;background:rgba(3,12,20,.72);transition:background .3s}#clFotN.flug{background:none}#clFotN.laedt{visibility:hidden;background:none}#clFotN[hidden]{display:none}#clFotN div{display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform}#clFotN canvas{width:min(46vw,34vh,230px);height:min(46vw,34vh,230px);filter:drop-shadow(0 0 12px #7df4ff)}#clFotN b{font:700 22px/1.15 Archivo,system-ui,sans-serif;color:#fff;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+#clx.wide #clFot{position:absolute;left:52px;top:calc(clamp(98px,24vh,190px) + 4px);margin:0}#clx.pl1 #clFot,#clx.trPick #clFot{visibility:hidden}
+#clx .foL{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,130px));justify-content:center;gap:14px 12px;margin:4px 0 10px}#clx .foL>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:14px;line-height:1.25;color:#cfeaf2}#clx .foL canvas{width:100%;aspect-ratio:63/88;margin-bottom:3px}#clx .foL b{font:700 15px/1.2 Archivo,system-ui,sans-serif;color:#fff}#clx .foL .voll span{color:#7df4ff;font-weight:700}#clx.wide #clSheet .ci:has(.foL){columns:auto!important}
+@media (max-height:620px){#clx:not(.wide) #clFot{width:36px;height:26px;margin-bottom:-29px}#clx:not(.wide) #clFot svg{width:26px;height:26px}}
+#clx:not(.wide):has(#clFot:not([hidden])) #clIcog{top:calc(100% + 47px)}#clx.wide:has(#clFot:not([hidden])) #clIcog{top:calc(clamp(98px,24vh,190px) + 47px)} /* Wörter der Icognito (Johto) rücken unter den Fossil-Stein */
+@media (prefers-reduced-motion:reduce){#clFot.plus svg{animation:none}}
 /* Aufträge: Pergament */
 #clx .pg{position:relative;display:flex;align-items:center;gap:10px;color:#38220f;font-family:Alegreya,Palatino,Georgia,serif;text-align:left}#clx .pgC{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}#clx .pg{isolation:isolate}
 #clx .pgL{display:grid;gap:7px;padding:3px 0 6px}#clx #clPop .pgL button.pg{width:100%;min-height:84px;margin:0;padding:14px 16px 14px 22px;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transition:transform .12s}#clx #clPop .pgL button.pg:active{transform:scale(.975)}#clx #clPop .pgL button.pg:focus-visible{outline:2px solid #ffd98a}#clx #clPop .pgL button.pg.kiPick{outline:3px solid #7fd0ff;animation:none}
@@ -1556,10 +1575,12 @@ button.mv.on{border-color:var(--acc)}
     <button id="clDmgE" class="dmF" data-dm="e" aria-label="Schaden der Gegner"></button>
     <button id="clTrainer" aria-label="Trainer"></button>
     <button id="clAuf" class="clAufS" hidden></button><button id="clAuf2" class="clAufS" hidden></button>
-    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div>
+    <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
+  <div id="clFotN" hidden role="status"></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clFo" hidden role="application" aria-label="Fossil-Labor"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
   <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
@@ -1644,14 +1665,14 @@ button.mv.on{border-color:var(--acc)}
 <script src="orden.js?v=7"></script>
 <script src="fit.js?v=19"></script>
 <script src="typen.js?v=1"></script>
-<script src="johto.js?v=810"></script>
+<script src="johto.js?v=820"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=810"></script>
+<script src="arenas.js?v=820"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=772"></script>
-<script src="neue-attacken.js?v=810"></script>
-<script src="trio.js?v=810"></script>
+<script src="neue-attacken.js?v=820"></script>
+<script src="trio.js?v=820"></script>
 <script src="arena-hd.js?v=744"></script>
 <script src="arena-hd2.js?v=744"></script>
 <script src="arena-hd3.js?v=806"></script>
@@ -1670,53 +1691,55 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-schlucht.js?v=662"></script>
 <script src="arena-turm.js?v=719"></script>
 <script src="arena-himmel.js?v=741"></script>
-<script src="arena-stadion.js?v=810"></script>
-<script src="arena-champion.js?v=810"></script>
+<script src="arena-stadion.js?v=820"></script>
+<script src="arena-champion.js?v=820"></script>
 <script src="arena-tempel.js?v=710"></script>
 <script src="arena-vulkan.js?v=744"></script>
 <script src="arena-rocket.js?v=737"></script>
 <script src="arena-riff.js?v=737"></script>
-<script src="arena-johto.js?v=810"></script>
-<script src="arena-zornsee.js?v=810"></script>
-<script src="arena-dukatia.js?v=810"></script>
+<script src="arena-johto.js?v=820"></script>
+<script src="arena-zornsee.js?v=820"></script>
+<script src="arena-dukatia.js?v=820"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=810"></script>
+<script src="arena-art.js?v=820"></script>
 <script src="bilder.js?v=3"></script>
-<script src="fokus.js?v=810"></script>
+<script src="fokus.js?v=820"></script>
 <script src="legende.js?v=2"></script>
 <script src="feuer.js?v=661"></script>
 <script src="pflanzen.js?v=673"></script>
 <script src="attack-fx.js?v=716"></script>
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
-<script src="attack-fx4.js?v=810"></script>
-<script src="battle.js?v=810"></script>
-<script src="effekte.js?v=810"></script>
+<script src="attack-fx4.js?v=820"></script>
+<script src="battle.js?v=820"></script>
+<script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
 <script src="clart.js?v=806"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=810"></script>
+<script src="evfx.js?v=820"></script>
 <script src="jackpot.js?v=752"></script>
-<script src="liga.js?v=810"></script>
+<script src="liga.js?v=820"></script>
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=807"></script>
-<script src="schmiede.js?v=810"></script>
-<script src="alph.js?v=810"></script>
+<script src="schmiede.js?v=820"></script>
+<script src="alph.js?v=820"></script>
+<script src="fossil-daten.js?v=812"></script>
+<script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
-<script src="cardlocke.js?v=812"></script>
+<script src="cardlocke.js?v=820"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=810"></script>
+<script src="ki.js?v=820"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=810"></script>
+<script src="app.js?v=820"></script>
 </body>
 </html>
