@@ -140,16 +140,23 @@
     const karte = blatt(KB, KH), roe = blatt(KB, KH); let k = karte.getContext('2d'); box(k, 0, 0, KB, KH, KH * 0.036); k.clip(); if (im) k.drawImage(im, -2, -2, KB + 4, KH + 4); else { k.fillStyle = lin(k, 0, 0, KB, KH, ['#8a7a66', '#5a4c42']); k.fillRect(0, 0, KB, KH); schnecke(k, KB / 2, KH / 2, 190, 16, '#d8c6a4'); } // ohne Netz: ein gemalter Ammonit
     k = roe.getContext('2d'); k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'color'; k.fillStyle = '#19b4e0'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'multiply'; k.fillStyle = '#58b8d4'; k.fillRect(0, 0, KB, KH); k.globalCompositeOperation = 'destination-in'; k.drawImage(karte, 0, 0); k.globalCompositeOperation = 'source-over'; box(k, 3, 3, KB - 6, KH - 6, KH * 0.034); k.lineWidth = 5; k.strokeStyle = '#a8f6ff'; k.stroke(); return [karte, roe];
   }
-  // Gefundene Teile einer Karte: an ihrem Platz in der sonst leeren Karte, mit nur = Teil dagegen allein und groß. o = { n, s, da, bild, nur }
+  // Gefundene Teile einer Karte: an ihrem Platz in der sonst leeren Karte, mit nur = Teil dagegen allein und groß, mit reihe lose nebeneinander in der Reihenfolge der Funde. o = { n, s, da, bild, nur, reihe }
+  const REIHE = 4, reihen = n => Math.ceil(n / REIHE); // so viele Teile liegen höchstens nebeneinander, die übrigen in der zweiten Reihe
+  function stueck(id, S, da, karte) { // schneidet Teile aus der Karte: { t: Bild der ganzen Kartenfläche, x, y, w, h: wo darin etwas liegt }
+    const u = Math.round(S / 150), M = new Uint8ClampedArray(S * S * 4), R = new Uint8ClampedArray(S * S * 4), drin = i => id[i] < 255 && da.includes(id[i]); let x0 = S, y0 = S, x1 = 0, y1 = 0;
+    for (let i = S * u; i < S * S - S * u; i++) if (drin(i)) { const x = i % S, y = i / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); M[i * 4 + 3] = 255; const li = id[i - u * S - u] !== id[i], re = id[i + u * S + u] !== id[i]; if (li !== re) { R[i * 4] = R[i * 4 + 1] = R[i * 4 + 2] = li ? 255 : 0; R[i * 4 + 3] = 140; } }
+    const t = blatt(KH, KH), q = t.getContext('2d'), f = KH / S; q.drawImage(pixel(M, S), 0, 0, KH, KH); q.globalCompositeOperation = 'source-in'; q.drawImage(karte, (KH - KB) / 2, 0); q.globalCompositeOperation = 'source-atop'; q.drawImage(pixel(R, S), 0, 0, KH, KH); return { t, x: x0 * f, y: y0 * f, w: (x1 - x0 + 1) * f, h: (y1 - y0 + 1) * f };
+  }
   function teileBild(c, o) {
     const W = Math.round(c.clientWidth * Math.min(2, root.devicePixelRatio || 1)), H = Math.round(c.clientHeight * Math.min(2, root.devicePixelRatio || 1)); if (!W || !H) return false; c.width = W; c.height = H;
     return ladeBild(o.bild).then(im => {
-      const g = c.getContext('2d'), S = o.nur != null ? 640 : 300, u = Math.round(S / 150), id = bruch(o.n, o.s, platte(S), S).id, M = new Uint8ClampedArray(S * S * 4), R = new Uint8ClampedArray(S * S * 4), da = i => id[i] < 255 && (o.nur != null ? id[i] === o.nur : o.da.includes(id[i])); let x0 = S, y0 = S, x1 = 0, y1 = 0;
-      for (let i = S * u; i < S * S - S * u; i++) if (da(i)) { const x = i % S, y = i / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); M[i * 4 + 3] = 255; const li = id[i - u * S - u] !== id[i], re = id[i + u * S + u] !== id[i]; if (li !== re) { R[i * 4] = R[i * 4 + 1] = R[i * 4 + 2] = li ? 255 : 0; R[i * 4 + 3] = 140; } }
-      const t = blatt(KH, KH), q = t.getContext('2d'); q.drawImage(pixel(M, S), 0, 0, KH, KH); q.globalCompositeOperation = 'source-in'; q.drawImage(karteMal(im)[0], (KH - KB) / 2, 0); q.globalCompositeOperation = 'source-atop'; q.drawImage(pixel(R, S), 0, 0, KH, KH); const f = KH / S;
+      const g = c.getContext('2d'), S = o.nur != null ? 640 : 300, id = bruch(o.n, o.s, platte(S), S).id, karte = karteMal(im)[0], leg = (p, x, y, m, a) => { g.save(); g.translate(x, y); g.rotate(a); g.drawImage(p.t, p.x, p.y, p.w, p.h, -p.w * m / 2, -p.h * m / 2, p.w * m, p.h * m); g.restore(); };
       g.clearRect(0, 0, W, H); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = H * 0.03; g.shadowOffsetY = H * 0.015;
-      if (o.nur != null) { const w = (x1 - x0 + 1) * f, h = (y1 - y0 + 1) * f, m = Math.min(W * 0.92 / w, H * 0.92 / h); g.translate(W / 2, H / 2); g.rotate(-0.12); g.drawImage(t, x0 * f, y0 * f, w, h, -w * m / 2, -h * m / 2, w * m, h * m); return; }
-      const m = Math.min(W / KB, H / KH), x = (W - KB * m) / 2, y = (H - KH * m) / 2; g.shadowColor = 'transparent'; box(g, x + 1, y + 1, KB * m - 2, KH * m - 2, KH * m * 0.036); g.fillStyle = lin(g, 0, y, 0, y + KH * m, ['#14242e', '#0a141b']); g.fill(); g.setLineDash([H * 0.02, H * 0.016]); g.lineWidth = Math.max(1, H * 0.006); g.strokeStyle = '#4b7f96'; g.stroke(); g.setLineDash([]); schnecke(g, W / 2, H / 2, KB * m * 0.27, KB * m * 0.035, 'rgba(110,170,190,.22)'); g.shadowColor = 'rgba(0,0,0,.75)'; g.drawImage(t, (W - KH * m) / 2, y, KH * m, KH * m);
+      if (o.nur != null) { const p = stueck(id, S, [o.nur], karte); return leg(p, W / 2, H / 2, Math.min(W * 0.92 / p.w, H * 0.92 / p.h), -0.12); }
+      if (o.reihe) { // alle gleich stark verkleinert, damit große Teile groß bleiben
+        const L = o.da.map(t => stueck(id, S, [t], karte)), b = W / REIHE, h = H / reihen(L.length), m = Math.min(...L.map(p => Math.min(b * 0.92 / p.w, h * 0.92 / p.h))); g.shadowBlur = h * 0.05; g.shadowOffsetY = h * 0.02; L.forEach((p, i) => leg(p, (i % REIHE + 0.5) * b, ((i / REIHE | 0) + 0.5) * h, m, 0)); return;
+      }
+      const t = stueck(id, S, o.da, karte).t, m = Math.min(W / KB, H / KH), x = (W - KB * m) / 2, y = (H - KH * m) / 2; g.shadowColor = 'transparent'; box(g, x + 1, y + 1, KB * m - 2, KH * m - 2, KH * m * 0.036); g.fillStyle = lin(g, 0, y, 0, y + KH * m, ['#14242e', '#0a141b']); g.fill(); g.setLineDash([H * 0.02, H * 0.016]); g.lineWidth = Math.max(1, H * 0.006); g.strokeStyle = '#4b7f96'; g.stroke(); g.setLineDash([]); schnecke(g, W / 2, H / 2, KB * m * 0.27, KB * m * 0.035, 'rgba(110,170,190,.22)'); g.shadowColor = 'rgba(0,0,0,.75)'; g.drawImage(t, (W - KH * m) / 2, y, KH * m, KH * m);
     });
   }
 
@@ -249,5 +256,5 @@
     zu.stand = () => ({ ph, pt, T: T.map(q => ({ n: q.n, da: q.da, x: q.x, y: q.y, zx: q.zx, zy: q.zy, dr: q.dr })) }); return zu;
   }
 
-  root.Fossil = { ...api, spiel, teileBild, insel, bank, labor, tankLage };
+  root.Fossil = { ...api, spiel, teileBild, reihen, insel, bank, labor, tankLage };
 })(typeof self !== 'undefined' ? self : this);
