@@ -2769,7 +2769,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
 }
 // Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
-  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'jirachi', 'schmiede', 'fossil'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
+  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'find', 'dig', 'jirachi', 'schmiede', 'fossil'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
   const z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); if (r.skill.z === z) return; r.skill.z = z; save(); setTimeout(() => clOn() && !clFightOn && !SkilltreeUI.an && clSkt(), Math.max(0, clPopHold - Date.now()));
 }
 for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => { if (clSktKi && e.isTrusted) { KI.ende(); clSktKi = false; clearTimeout(clSktT); } }, true); // Mensch tippt in den Baum, den die KI geöffnet hat: Er übernimmt
@@ -3689,13 +3689,13 @@ function clEventHtml(s, r, P) {
   if (e.type === 'stone') {
     if (!e.stone) { e.stone = CL.stoneType(r, clRanked, P, Math.random); CL.addStone(r, e.stone); save(); }
     const fit = [...r.team.map((m, j) => [m, j]), ...(r.bank || []).map((m, i) => [m, -1 - i])].filter(([m, j]) => P[m.id]?.type === e.stone && CL.stoneTargets(r, j, P).length).map(([m]) => nm(m.id)), C = ClArt.STONE_COL?.[e.stone] || ['#9ad0ff', '#ffffff'];
-    return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.', next).replace('data-ev="stone"', 'data-ev="stone" data-st="' + e.stone + '" data-col2="' + C[1] + '"');
+    return clEvScene('stone', C[0], obj(ClArt.stone(e.stone, 'evStone'), 'evGem'), esc(CL.STONES[e.stone]) + '!', 'Entwickelt eine <b>' + esc(TYPE_DE[e.stone]) + '</b>\u2011Karte.', (e.weg ? 'Er lag am Wegesrand. ' : '') + (fit.length ? 'Passt jetzt zu ' + fit.join(', ') + '. Einsetzen im Beutel.' : 'Er liegt im Beutel, bis eine Karte passt.'), next).replace('data-ev="stone"', 'data-ev="stone" data-st="' + e.stone + '" data-col2="' + C[1] + '"');
   }
   if (e.type === 'attack') {
     if (!e.move) { e.move = CL.randomMove(Math.random); save(); }
     const m = clLearn != null && CL.at(r, clLearn);
     if (clMvVglOn('repl', m)) return clMvVglScene(s, m, e.move);
-    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
+    return clTmScene(e.move, m ? clTmReplace(s, m, 'data-repl', no('Andere Karte', 'clCancel')) : '<p class="evKey">' + (e.weg ? 'Am Wegesrand lag eine TM. ' : '') + 'Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-learn', (m, j) => CL.canLearn(r, j, P, e.move), true) + no('Ablehnen'));
   }
   if (e.type === 'wonder') {
     if (e.result) { const c = P[e.result.id]; return clEvScene('wonder', '#e879c6', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, e.result.shiny, false, e.result.animatic)), esc(c.name) + '!', 'Gehört jetzt dir. <b>Level ' + e.result.level + (e.result.shiny ? ', schillernd' : '') + '</b>.', ((e.result.animatic ? clAniNote({ ani: true, id: e.result.id }) : '') + clNeuBeere(r, P, e.result.id)).slice(4), next); }
@@ -3704,7 +3704,12 @@ function clEventHtml(s, r, P) {
   if (e.type === 'slot') return clSlotScene(s, r, P, e);
   if (e.type === 'wheel') return clRadScene(s, r, P, e);
   if (e.type === 'shop' || e.type === 'find') {
-    if (e.type === 'find' && CL.findRoll(r, Math.random)) save();
+    if (e.type === 'find' && CL.findRoll(r, Math.random, { P, ranked: clRanked, isPika: id => clIsPika(P[id]) })) { save(); if (e.type !== 'find') return clEventHtml(s, r, P); } // Stein und TM haben ihre eigene Ansicht
+    if (e.bon) return clEvScene('find', '#f0b83c', clTiFig('candy'), 'Sonderbonbons!', 'Noch <b>' + e.bon + '</b>. Wer bekommt +1 Level?', 'Gefunden am Wegesrand.', clEvTeam(s, 'data-digb'));
+    if (e.en || e.bo) {
+      const o = e.bo || { k: 'energy', t: e.en }, skill = e.en && CL.skillFree(r).includes(e.en);
+      return clEvScene('find', clBoostCol(o), '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', eff(clBoostDesc(o)), 'Gefunden am Wegesrand.', skill ? '<button class="pri" data-skt="' + esc(e.en) + '">Skill wählen</button><button id="clNext">Später</button>' : next);
+    }
     if (e.ei) {
       const bk = r.bank || [], voll = bk.length >= CL.maxBank(r), frei = r.team.length < CL.MAX_TEAM, w = voll && e.weg && bk.find(m => m.id === e.weg), ei = (key, sub, b) => clEvScene('egg', '#6fd07a', obj(ClArt.eventArt('egg'), 'evEiB'), 'Ein Ei!', key, sub, b);
       if (w) return ei('<b>' + nm(w.id) + '</b> geht für immer, das Ei kommt in den Pokéball.', '', clEvBtns('<button class="pri" id="clEiGo">Ja, ersetzen</button>', no('Anderes wählen', 'clEiBack')));

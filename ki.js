@@ -333,6 +333,8 @@
       return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 13 Feldern bringen Level, 4 eine Energie, eins ein Ei, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
+      if (e.type === 'find' && e.bon > 0) { const t = (await sortiert(x, A))[0]; return { sel: '[data-digb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Sonderbonbon', why: 'Es ist das stärkste Pokémon.' }; }
+      if (e.type === 'find' && e.ende) return { ...weiter, txt: 'Steckt den Fund ein' };
       const traeger = async k => { const T = (await sortiert(x, r.team.map((m, j) => [m, j]))), frei = T.filter(t => !CL.heldFor(r, t.j, k)); return (frei.length ? frei : T).slice(0, 2).map(t => t.j); };
       const mit = (k, j) => { const R = clone(r); CL.putItem(CL.at(R, j), k, R); return { own: own(R, P) }; };
       if (e.pick) {
