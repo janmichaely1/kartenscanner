@@ -2496,7 +2496,7 @@
     typeEffect(a, b, d, ch, k = a.k, p) {
       const t = this.t, rnd = this.rnd;
       if (p !== 1 && !sameType(a.ck, k) && !(a.ck2 && sameType(a.ck2, k)) && !(a.sk && a.sk[SK.TYP_SK[k]])) return; // nur beim eigenen Typ, mit Mutation auch beim Typ des Skills
-      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && a.sk[SK.TYP_SK[k]] && p !== 0 ? 0.07 : 0)) return;
+      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && a.sk[SK.TYP_SK[k]] && p !== 0 ? 0.17 : 0)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
         case 'fire': if (b.alive) this.burnUp(b, a); break; // Verbrennung: 4 % max. KP pro Sekunde, erneut = nur länger
