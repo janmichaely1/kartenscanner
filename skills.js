@@ -11,13 +11,13 @@
   const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}), ...(v[2] ? { g: v[2] } : {}) }])); // g: 2 = später dazugekommen, siehe spaeter in skilltree.js
   // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal, Ns2 und Ne2 sind zweite Ausgaben von Nsh und Nev
   const NEUT = {
+    Ne2: { n: 'Entdeckergeist', d: 'Events kommen öfter', g: 4 }, // wie Nev, beide zählen zusammen: +10 % Grundchance (Jan, 01.01.2027)
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
     Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Karten mit goldenem Rahmen doppelt so oft' },
     Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
     New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
     Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 },
-    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 }, // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
-    Ne2: { n: 'Entdeckergeist', d: 'Events kommen öfter', g: 4 } // wie Nev, beide zählen zusammen: +10 % Grundchance (Jan, 01.01.2027)
+    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
   };
   // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
   for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { n: w + 'schutz', d: '−10 % erlittener Schaden durch ' + w + '-Attacken', res: t, g: 2 };
