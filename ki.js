@@ -2,7 +2,7 @@
 // Die KI weiß nicht mehr als ein Spieler: Gegner, die das Spiel nicht zeigt, würfelt sie für ihre Probekämpfe selbst aus. Teams von Arenaleiter, Rivale und Team Rocket kennt sie, die zeigt auch der Team-Knopf.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
-  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung;
+  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung, AL = node ? require('./alph.js') : root.Alph;
 
   // ---------- Probekämpfe ----------
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -52,7 +52,7 @@
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, ...CL.regionMods(r, c), team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), beg = !st && CL.begVon(r), off = (!st && !beg && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st || beg ? null : CL.curWx(r), out = [];
@@ -133,6 +133,7 @@
     if (r.phase === 'boost' && r.boost) return booster(x);
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
+    if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: r.ankunft.n > 1 ? 'Alle Level sind halbiert, auch die der Gegner.' : 'Hier beginnt der Run.' };
     if (r.arenaChoice) {
       if (r.arenaChoice.includes('dig')) return { sel: '[data-arena="dig"]', txt: 'Geht in den Untergrund', why: 'Dort stecken Energien und Sonderbonbons.' };
       const q = await werte(x, r.arenaChoice.map(id => ({ own: own(r, P), arena: id }))), i = q.res[1] && q.res[1].w > q.res[0].w ? 1 : 0;
@@ -164,6 +165,7 @@
     }
     if (!r.team.length) return null;
     const q = await werte(x, [{ own: own(r, P, kaempfer) }], { art: art || 'stufe', max: 16, min: 6, ms: 1200 });
+    if (art === 'gym' && CL.gymFrei(r) && q.n && q.res[0].win < (r.mode === 'nuzlocke' ? 0.6 : 0.35)) return { sel: '#clGymNo', txt: 'Lässt ' + CL.gymOf(r.gym).name + ' aus', why: 'Geschätzte Siegchance nur ' + pct(q.res[0].win) + '. Arenaleiter sind freiwillig.' };
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
@@ -231,8 +233,14 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'fossil', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
+    }
+    if (e.type === 'alph') {
+      if (!e.b) return { sel: '#clAlGo', txt: 'Sieht sich das Steinbild an', why: 'Die Icognito helfen dem ganzen Team.' };
+      if (e.wort || e.ende === 'zu') return weiter;
+      if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
+      const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
@@ -241,6 +249,12 @@
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
     }
+    if (e.type === 'schmiede' && e.wer === 'gran') {
+      if (e.ende) return weiter; if (e.t) return { sel: '[data-sm="schlag"]', txt: 'Schlägt mit dem Hammer zu', why: '', quick: true };
+      const L = e.mit ? [e.mit] : Object.keys(r.bag || {}).filter(t => r.bag[t] > 0 && CL.typOffen(r, t)), n = t => A.filter(l => B.hasType(P[l[0].id], t)).length, t = L.sort((a, b) => n(b) - n(a))[0];
+      return t ? { sel: '[data-smst="' + t + '"]', txt: 'Legt den ' + CL.STONES[t] + ' auf den Amboss', why: 'Die Energie passt am besten zum Team.' } : { sel: '#clNo', txt: 'Geht weiter', why: '' };
+    }
+    if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
@@ -375,7 +389,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'fossil', 'fossil-daten', 'auftrag', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
