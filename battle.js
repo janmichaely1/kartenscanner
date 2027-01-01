@@ -905,7 +905,7 @@
   const isShot = d => d.arch === 'proj' || d.arch === 'sphere' || d.arch === 'magsalve' || (isBeam(d) && !d.flood && !d.ride); // Offensivweste: Geschosse, Kugeln, Strahlen, keine Wellen und Ketten
   const START_CD = 0.5; // v566: Anteil der Abklingzeit, den Attacken zu Kampfbeginn warten; 0 = wie bis v565 (erster Einsatz nach 0,8 bis 2,4 s)
   const CHARGE_GAP = 0.6; // Pause zwischen zwei Aufladungen
-  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_DMG = 2; // Verbrennung 4 % max. KP/s; Gift 2 pro Stapel/s
+  const ITEM_DMG = { claw: 1.1, lifeorb: 1.2, choice: 1.4 }, DICE = 2, EVO_HP = 1.25, VEST_CUT = 0.75, SHELL_HEAL = 0.05, WIDE = 1.2, GLASS = { mult: 1.5, w: 1.2, t: 2 }, SCOPE = 20, FOCUS_T = 2, VALOR = 1.3, LUX = { pct: 0.15, knock: 45 }, CARRY_AT = 0.1, BURN_PCT = 0.04, POISON_PCT = 0.01; // Verbrennung 4 % max. KP/s; Gift 1 % pro Stapel/s (Jan, 01.01.2027, vorher feste 2 KP)
   const ELITE_SHINE = { band: ['#ff9a9a', '#ff2a3c', '#ffd0d0'], star: '#ffd6d6', dots: ['#ff3b4e', '#ff9aa4', '#ffffff'] }; // roter Schimmer der Elite
   const pick2 = a => a[Math.floor(Math.random() * a.length)];
   // Attacke für einen Kämpfer anpassen: Fernglas (Reichweite) und Trainer-Effekte (Marinus: größere, stärkere Wasser-Attacken, Arenaleiter Mastrich: Rückstoß-Attacken schleudern weg)
@@ -1403,7 +1403,7 @@
         if (f.tick <= t) {
           f.tick = t + 1;
           if (f.st.burn && f.st.burn.until > t) this.hurt(f, Math.max(1, Math.round(f.maxHp * ((f.st.burn.src && f.st.burn.src.burnPct) || BURN_PCT))), 'burn', f.st.burn.src);
-          if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, (POISON_DMG + ((q && q.poisonAdd) || 0)) * f.st.poison.stacks * ((q && q.poisonMul) || 1), 'poison', q); } // Toxinrezept: +1 je Rezept und Giftstapel; Janina: doppelter Giftschaden
+          if (f.alive && f.st.poison && f.st.poison.until > t) { const q = f.st.poison.src; this.hurt(f, Math.max(1, Math.round(f.maxHp * POISON_PCT * (f.elite ? f.kpTeil || 0.25 : 1) * (1 + ((q && q.poisonAdd) || 0)) * f.st.poison.stacks * ((q && q.poisonMul) || 1))), 'poison', q); } // Elite ein Viertel, wie bei Egelsamen; Toxinrezept: +50 % je Rezept; Janina: doppelter Giftschaden
           if (f.alive && f.regen) this.heal(f, Math.max(1, Math.round(f.maxHp * f.regen))); // Top 4 Herbaro
           for (const s of ['item', 'item2']) if (f.alive && f[s] === 'leftovers') this.heal(f, Math.round(f.maxHp * 0.02)); // Überreste (item2: Trainer Flo)
         }
@@ -2485,7 +2485,7 @@
         case 'grass': { const q = (a.sap || 0) + d * (a.sk && a.sk.P1 ? GRASS_P1 : GRASS_HEAL), h = Math.floor(q + 1e-9); a.sap = q - h; if (h) this.heal(a, h); break; } // Bruchteile kleiner Treffer sammeln sich an
         case 'electric': if (b.alive) this.paralyze(b, undefined, a); break; // `PARA_DUR`
         case 'psychic': b.st.conf = true; break;
-        case 'dark': this.addPoison(a, b); break; // Vergiftung stapelt: 2 Schaden pro Stapel und Sekunde
+        case 'dark': this.addPoison(a, b); break; // Vergiftung stapelt: 1 % der max. KP pro Stapel und Sekunde
         case 'metal': if (!STEEL_START) a.st.steel = t + 4; break; // seit dem Skilltree startet Metall mit Stahlpanzer
         case 'fairy': this.heal(a, Math.max(1, Math.round(a.maxHp * (a.sk && a.sk.A1 ? 0.07 : FAIRY_HEAL))), a); break;
       }
@@ -4480,7 +4480,7 @@
   }
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
-  const WERTE = { fluchT: Math.floor(FLUCH_T), schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
+  const WERTE = { fluchT: Math.floor(FLUCH_T), schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_PCT, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
   const api = { TRANK, WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;

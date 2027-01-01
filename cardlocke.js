@@ -2043,7 +2043,7 @@
     candy: { n: '3 Sonderbonbons', d: 'Sofort 3 Level, je eins für 3 verschiedene Pokémon.' },
     pika: { n: 'Kugelblitz', d: 'Alle deine Pikachu haben 25 % weniger Abklingzeit.', once: true },
     tm: { n: 'TM', d: 'Eine Karte lernt diese Attacke.' },
-    toxin: { n: 'Toxinrezept', d: 'Dein Gift macht pro Giftstapel 1 Schaden mehr. Mehrere Rezepte addieren sich.' },
+    toxin: { n: 'Toxinrezept', d: 'Dein Gift macht 50 % mehr Schaden. Mehrere Rezepte addieren sich.' },
     share: { n: 'EP-Teiler', d: 'Nach jedem Kampf bekommt dein Pokémon mit dem niedrigsten Level 1 EP. Ab Stufe 100 sind es 2, ab Stufe 200 sind es 3 und so weiter.', once: true },
     potion: { n: 'Trank', d: 'Heilt einmal ein Pokémon, das unter 25 % KP fällt. Das Pokémon-Center füllt auf.', stufen: 5, alt: 3 },
     cure: { n: 'Hyperheiler', d: 'Befreit im Kampf alle 3 s eins deiner Pokémon von allen Zuständen. Das Pokémon-Center füllt auf.', stufen: 5, alt: 5 },
@@ -2059,6 +2059,7 @@
     cross: { n: 'Wegekreuz', d: 'Bei jedem Arenawechsel wählst du zwischen 2 Arenen, manchmal auch dem Untergrund.', once: true }
   };
   const TRANK_SELTEN = 0.5; // Der Trank kommt so oft wie jedes andere Traineritem, jede weitere Stufe halb so oft wie die davor (Jan, 01.01.2027)
+  const TOXIN_SELTEN = 0.5; // Das Toxinrezept kommt halb so oft wie andere Traineritems (Jan, 01.01.2027)
   const ENERGY_P = 0.5, PIN_UP = 1; // Bei jeder zweiten Traineritem-Wahl ist eine Energie dabei, nie zwei (Wunsch des Nutzers, 4-mal so oft wie vorher)
   const hasBoost = (run, k) => (run.boosts || []).some(b => b.k === k);
   // Trank und Hyperheiler wachsen mit jedem Fund um eine Stufe (Jan, 31.12.2026): b.s = Stufe 1 bis 5, es liegt immer nur einer in run.boosts.
@@ -2184,6 +2185,7 @@
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
     const ts = itemStufe(run, 'potion'), ti = kinds.indexOf('potion'); if (ts && ti >= 0 && rnd() >= TRANK_SELTEN ** ts) kinds.splice(ti, 1);
+    if (rnd() >= TOXIN_SELTEN) kinds.splice(kinds.indexOf('toxin'), 1);
     const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd) : null;
     while (out.length < (en ? zahl - 1 : zahl) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
@@ -2302,8 +2304,8 @@
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
   const xpUpOf = (run, P) => id => { const m = [...(run.team || []), ...(run.bank || [])].find(x => x.id === id), q = P[id] && skillsFor(run, B.mitTafel(P[id], m && m.item), P).sk; return (q && q.C2 ? 1.5 : 1) * (neutral(run, 'Nxp') ? 1.1 : 1) * ALP.xp(run); };
-  // Toxinrezept: zusätzlicher Schaden je Giftstapel und Takt, je Rezept 1
-  const poisonBoost = run => (run.boosts || []).filter(b => b.k === 'toxin').length;
+  // Toxinrezept: so viel mehr Giftschaden, je Rezept +50 %
+  const TOXIN_UP = 0.5, poisonBoost = run => TOXIN_UP * (run.boosts || []).filter(b => b.k === 'toxin').length;
   // Trank und Hyperheiler: run.used merkt sich, was seit dem letzten Pokémon-Center verbraucht ist. potion = Stufe des vollen Tranks (0 = keiner oder leer), cures = übrige Aufladungen
   const tonics = run => { const u = run.used || {}; return { potion: u.potion ? 0 : itemStufe(run, 'potion'), cures: Math.max(0, itemStufe(run, 'cure') - (u.cure || 0)) }; };
   function tonicsUsed(run, sim) { // nach jedem Kampf
