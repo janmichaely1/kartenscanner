@@ -1250,10 +1250,10 @@
     const own = tr === 'giovanni' ? ranked.filter(isRocketMon) : T && T.start ? ranked.filter(x => startFits(T.start, x)) : ranked;
     return pick(own.length ? own : ranked, n, 0.1, true).map(x => ({ id: x.id, level: lv, shiny: tr === 'collector' }));
   }
-  // locked: noch gesperrte Trainer. Solange es welche gibt, kommt einer von ihnen (ein Sieg schaltet ihn frei), danach irgendeiner
+  // locked: noch gesperrte Trainer. Solange es welche gibt, kommt einer von ihnen (ein Sieg schaltet ihn frei), danach irgendeiner von ihnen. Christoph, Henri, Flo und Fabi nie (Jan, 01.01.2027)
   function rivalEvent(run, ranked, rnd, locked) {
     if (run.stage >= ELITE_RIVAL_FROM && rnd() < ELITE_RIVAL_RATE) { const tr = pickOne(pickOne(ELITE_SLOTS, rnd), rnd); return { tr, team: rivalTeam(run, ranked, tr, rnd) }; } // Elite-Rivale statt eines Trainers
-    const keys = locked && locked.length ? locked : Object.keys(TRAINERS).filter(k => TRAINERS[k].rival !== false), tr = pickOne(keys, rnd);
+    const keys = locked && locked.length ? locked : lockedTrainers(), tr = pickOne(keys, rnd);
     return { tr, team: rivalTeam(run, ranked, tr, rnd) };
   }
   function acceptRival(run, rnd) {

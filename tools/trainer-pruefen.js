@@ -119,7 +119,7 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   for (const x of zu) assert(CL.TRAINERS[x].rival !== false && CL.RIVAL_TALK[x], x);
   while (CL.lockedTrainers(frei).length) { const r = CL.newRun('normal'); r.stage = 12; const L = CL.lockedTrainers(frei), e = CL.rivalEvent(r, R, rnd, L); assert(L.includes(e.tr) && e.team.length, e.tr); assert(CL.unlockTrainer(frei, e.tr)); assert(!CL.unlockTrainer(frei, e.tr)); }
   assert.deepEqual([...frei].sort(), [...zu].sort());
-  assert(CL.TRAINERS.fabi.rival === false && CL.TRAINERS.flo.rival === false); wdh(3000, rnd => { const r = CL.newRun('normal'); r.stage = 12; assert(!['fabi', 'flo'].includes(CL.rivalEvent(r, R, rnd, []).tr), 'nie als Rivale'); }); // Fabi ist kein Rivale (Jan)
+  assert(CL.TRAINERS.fabi.rival === false && CL.TRAINERS.flo.rival === false); wdh(3000, rnd => { const r = CL.newRun('normal'); r.stage = 12; assert(!CL.FREE_TRAINERS.includes(CL.rivalEvent(r, R, rnd, []).tr), 'nie als Rivale'); }); // Wer von Anfang an frei ist, ist kein Rivale (Jan), auch wenn alle anderen frei sind
 }
 { // Rivalen und Sprüche
   const P = pool(k('g1', 'Psychic', { name: 'Nebulak', en: 'Gastly' })), R = CL.rank(P); for (const tr of ['achromas', 'lola', 'pepper', 'heiko']) { assert(CL.RIVAL_TALK[tr].q && CL.RIVAL_TALK[tr].win && CL.RIVAL_TALK[tr].lose); wdh(40, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 3; const t = CL.rivalTeam(r, R, tr, rnd); assert(t.length >= 2); if (tr === 'pepper') assert(t.every(e => CL.ITEMS[e.berry].berry)); if (tr === 'lola') assert(CL.isMimikyu(CL.TRAINERS.lola.extra.find(c => c.id === t[0].id))); }); }
