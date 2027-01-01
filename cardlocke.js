@@ -991,8 +991,8 @@
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
   }
   const gymSize = (stage, rnd) => GYM_MIN + Math.floor(rnd() * (Math.min(GYM_MAX, foeCap(stage)) - GYM_MIN + 1)); // Arenaleiter: 2 bis höchstens so viele wie in normalen Kämpfen
-  // K.O.s bis zum nächsten Level: 7 auf Level 1, +1 pro Level (v260 und v754: überall je 1 mehr als vorher); schillernd rund 20 % weniger
-  const kosNeeded = (level, shiny) => 2 + Math.ceil((4 + Math.max(1, level || 1)) * (shiny ? 0.8 : 1) - 1e-9);
+  // Erfahrung bis zum nächsten Level (Jan, 01.01.2027): 4 auf Level 1, +1 je Level, auf jedem vollen Zehner +2 (Level 9: 12, Level 10: 14). Schillernd so viel weniger wie vorher (rund 20 %)
+  const kosNeeded = (level, shiny) => { const l = Math.max(1, level || 1); return 3 + l + Math.floor(l / 10) - (shiny ? Math.floor((4 + l) * 0.2 + 1e-9) : 0); };
   // Erfahrung für n besiegte Gegner, mit Level-ups. Glücks-Ei: +1 je K.o.; Animatic: alles doppelt. Gibt die Zahl der neuen Level zurück
   const xpFor = (m, n) => n * (m.animatic ? ANIMATIC_XP : 1) * (m.ep2 ? FABI_EP : 1); // ep2: Fabis Starter
   const eiN = run => neutral(run, 'Nei') ? 2 : 1; // Glücks-Ei: Erfahrung mehr je K.o.
