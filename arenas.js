@@ -110,7 +110,7 @@
       obst: [o(40, 160, 9, 'boulder', 230), o(170, 158, 9, 'boulder', 230), o(86, 268, 9, 'boulder', 230), o(18, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(118, 124, 6, 'boomcr', 80, { boom: 'electric' }), o(204, 196, 6, 'boomcr', 80, { boom: 'electric' }), o(80, 186, 6, 'stalag', 90), o(134, 196, 8, 'magnet', 240), o(168, 121, 9, 'crackwall', 110, { secret: 'spring', only: ['fighting', 'metal', 'dragon'] })],
       ev: ['quake'], wx: { p: 0.1, k: ['dark'] }, tags: 'Sprengkristalle, Magnetfels, Steinschlag',
       feat: ['Sprengkristalle explodieren und zünden sich gegenseitig.', 'Elektro oder Metall lädt den Magnetfels: Er zieht alle an, Metall doppelt.', 'Hinter der rissigen Wand liegen heilende Kristalle.', 'Bei Erdbeben fallen Tropfsteine von der Decke.'] },
-    dungeon: { n: 'Verlies', em: '🗝️', fall: false, view: BIG, feet: { p: [[4, 106], [212, 106], [212, 292], [4, 292]] },
+    dungeon: { n: 'Verlies', em: '🗝️', fall: false, view: { x: -42, y: -46, w: 300, h: 400 }, feet: { p: [[4, 106], [212, 106], [212, 292], [4, 292]] },
       haz: [{ k: 'spikes', x: 50, y: 236, rx: 18, ry: 11, dps: 0.05 }, { k: 'spikes', x: 166, y: 162, rx: 18, ry: 11, dps: 0.05 }],
       obst: [o(28, 122, 7, 'chest', 120, { loot: 'power' }), o(56, 122, 7, 'chest', 120, { loot: 'shield' }), o(198, 280, 6, 'barrel', 80, { boom: 'fire' }), o(18, 280, 6, 'barrel', 80, { boom: 'fire' }), o(204, 134, 6, 'barrel', 80, { boom: 'fire' }), o(178, 214, 7, 'mirror', 160, { mirror: true }), o(38, 184, 7, 'mirror', 160, { mirror: true }), o(176, 116, 9, 'cell', 110, { secret: 'loot', only: ['metal', 'fighting', 'electric'] })],
       crumb: [{ x: 88, y: 158, r: 12, door: true }, { x: 128, y: 246, r: 12, door: true }], sw: { x: 108, y: 206, act: 'arrows' },
