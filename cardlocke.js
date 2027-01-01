@@ -831,7 +831,7 @@
   }
   function swapSlots(run, i, j) { if (i === j || !run.team[i] || !run.team[j]) return false; [run.team[i], run.team[j]] = [run.team[j], run.team[i]]; return true; } // Teamplätze tauschen (Larry & Jarry)
   // Trainieren statt Karte nehmen: Team und Pokéball bekommen Erfahrung wie für einen besiegten Gegner. Gibt die aufgestiegenen Karten zurück
-  const trainXp = run => 1 + (neutral(run, 'Ntr') ? 1 : 0); // neutraler Skill: +1 Erfahrung mehr (Jan, 02.01.2027). Zählt für das Glücks-Ei weiter als ein besiegter Gegner
+  const trainXp = run => 1 + ['Ntr', 'Nt2', 'Nt3', 'Nt4'].filter(k => neutral(run, k)).length; // neutrale Skills: je +1 Erfahrung mehr (Jan, 02.01.2027). Zählt für das Glücks-Ei weiter als ein besiegter Gegner
   function skipPick(run, xpUp) {
     if (run.start || run.phase !== 'pick') return [];
     if (run.only) { nextPhase(run); return []; } // gefundener Booster: keine Karte nehmen, kein Training
