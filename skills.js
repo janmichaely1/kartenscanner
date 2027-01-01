@@ -82,7 +82,7 @@
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
   // Zoruas Rune (Jan, 01.01.2027: „Hisui Zorak und Zorak 20% mehr KP und Schaden … als Rune beim Skilltree, wenn man die Zora Mission macht“): wächst im Run an den Finsternis-Zweig (skilltree.js: mitRune), gilt für jede Zorua- und Zoroark-Karte, egal welcher Typ
-  const RUNE = { Zz: { d: 'Zorua und Zoroark: +20 % KP und +20 % Schaden, auch in Hisui-Form' } }, istZorua = c => /\bzor(ua|oark)/i.test((c && (c.en || c.name)) || '');
+  const RUNE = { Zz: { n: 'Schattenfüchse', d: 'Zorua und Zoroark: +20 % KP und +20 % Schaden, auch in Hisui-Form' } }, istZorua = c => /\bzor(ua|oark)/i.test((c && (c.en || c.name)) || '');
   const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : RUNE[k] ? RUNE[k].d : '';
   const has = (f, k) => (f && f.sk && f.sk[k]) || 0;
 
