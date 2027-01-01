@@ -1712,7 +1712,7 @@ async function clCheckImgs(L, P, ids, onProg) {
   await Promise.all(Array.from({ length: 8 }, worker));
   savePool();
 }
-const clPoolIdCache = new WeakMap();
+const clPoolIdCache = new WeakMap(), clSetIds = s => new Set([...(clPoolIdCache.get(s) || [])].map(setIdOf)); // Sets der Session
 let clPoolC = null; // Karten des Pools: gilt nur innerhalb eines Schritts, dort wird clPoolMap oft hintereinander gebraucht (große Sets: spürbar)
 // Bekannte Pool-Karten dieser Session: {id: Datensatz}
 function clPoolMap(s) {
@@ -2811,7 +2811,7 @@ function clRender() {
   if (r.fusion) return clFusionPop(s, r, P);
   if (r.learnQ?.length && r.phase !== 'over' && !(['event', 'pick'].includes(r.phase) && ['slot', 'wheel'].includes(r.event?.type))) return clLearnPop(s, r, P); // neue Attacke zuerst
   if (r.phase !== 'over') { // Aufträge: erst die Belohnung, dann das neue Angebot
-    { const L = CL.aufStand(r, Math.random); if (L.length) { clMsg = { html: L.map(a => '📜 Auftrag „' + esc(clAufN(a)) + '“ geschafft!').join('<br>') }; save(); } } // Entwicklungen und Level zählen auch zwischen den Kämpfen
+    { const L = CL.aufStand(r, Math.random, clSetIds(s)); if (L.length) { clMsg = { html: L.map(a => '📜 Auftrag „' + esc(clAufN(a)) + '“ geschafft!').join('<br>') }; save(); } } // Entwicklungen und Level zählen auch zwischen den Kämpfen
     if (Auftrag.dran(r)) { const alt = CL.aufAngebot(r, P, Math.random); if (alt) r.auf.alt = alt; else delete r.auf.alt; save(); }
     if (CL.planStand(r)) save();
     if (r.auf?.lohn || r.auf?.wahl) { clPopSet('<div class="ev">' + (r.auf.lohn ? clAufLohn(s, r) : r.auf.alt ? clAufAlt(r.auf.alt) : clAufWahl(r)) + '</div>', true); return clPgMal($('clPop')); }
@@ -3583,14 +3583,15 @@ function clIcogDraw() { // Wörter der Icognito oben links: Buchstabe, Wort, Stu
 const AUF_KARTE = 'swsh/swsh10/183', clAufN = a => Auftrag.name(a), clAufT = a => Auftrag.text(a, t => esc(TYP_W[t] || t)).replace(/(\d+) (?=[A-Z])/g, '$1\u00a0');
 const clPgC = n => '<canvas class="pgC" data-pg="' + n + '" aria-hidden="true"></canvas>', clAufSeed = a => a.k.length * 31 + a.k.charCodeAt(0) * 7 + a.n;
 function clPgMal(el) { for (const c of el.querySelectorAll('.pgC')) { const w = c.offsetWidth, h = c.offsetHeight; if (!w || !h || c.dataset.g === w + 'x' + h) continue; c.dataset.g = w + 'x' + h; Auftrag.pergament(c, w, h, +c.dataset.pg); } }
-const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills', a.plan && 'Trainingsplan'].filter(Boolean).join(' und ');
+const clAufLohnT = a => [a.en && '1 ' + esc(TYP_W[a.en] || a.en) + '-Energie', a.lv && a.lv + ' Level', a.sk && a.sk + ' zufällige Skills', a.plan && 'Trainingsplan', a.fo && '1 Fossil-Teil'].filter(Boolean).join(' und ');
 // Belohnung als Siegel: Antippen beschreibt den Lohn im Mini-Fenster (effekte.js), auf dem Blatt steht er nicht mehr (Jan, 31.12.2026)
 const clAufS = (n, d, c, bild, cls) => '<i' + (cls ? ' class="' + cls + '"' : '') + ' role="button" tabindex="0" data-effn="' + esc(n) + '" data-effd="' + esc(d) + '" data-effc="' + c + '" aria-label="Lohn: ' + esc(n) + '">' + bild + '</i>';
 const clAufSiegel = (a, r = cur?.cardlocke) => '<span class="pgS">' + [
   a.en && clAufS(clAufLohnT({ en: a.en }), clBoostDesc({ k: 'energy', t: a.en }), ['Darkness', 'Colorless'].includes(a.en) ? '#e6bd62' : ClArt.EN_COL[a.en], ClArt.energy(a.en)),
   a.lv && clAufS(a.lv + ' Level', a.lv > 1 ? 'Du verteilst sie frei auf deine Pokémon.' : 'Für ein Pokémon deiner Wahl.', '#4fa8f0', clBoostIcon({ k: 'candy' }) + (a.lv > 1 ? '<em>' + a.lv + '</em>' : ''), 'lv'),
   a.sk && clAufS(a.sk + ' zufällige Skills', 'Sofort im Skilltree freigeschaltet.', '#7dffb0', ClArt.slotSym('tree') + '<em>' + a.sk + '</em>'),
-  a.plan && clAufS('Trainingsplan', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt' + (r?.team?.length ? ', gerade Level\u00a0' + CL.planZiel(r) : '') + '. Es zählen deine 5 höchsten Level, auch im Pokéball.', '#ffc62e', clBoostIcon({ k: 'plan' }), 'lv')].filter(Boolean).join('') + '</span>';
+  a.plan && clAufS('Trainingsplan', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt' + (r?.team?.length ? ', gerade Level\u00a0' + CL.planZiel(r) : '') + '. Es zählen deine 5 höchsten Level, auch im Pokéball.', '#ffc62e', clBoostIcon({ k: 'plan' }), 'lv'),
+  a.fo && clAufS('Fossil-Teil', 'Ein Teil einer Fossilkarte, angefangene zuerst. Ab der Hälfte der Teile kannst du sie im Fossil-Labor wecken.', '#7df4ff', FO_ICO, 'lv')].filter(Boolean).join('') + '</span>';
 const clAufBlatt = a => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span>';
 const clAufQ = (sm, mine, ko) => ({ t: sm.t, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0 })) }); // was ein Kampf für Aufträge hergibt
 const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', 'Tippe auf ein Siegel, um den Lohn zu sehen.',
@@ -3599,7 +3600,7 @@ const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KART
 const clAufAlt = a => clEvScene('auftrag', '#a08c78', '<div class="pg gross alt">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span><span class="pgF"><i style="--k:' + a.p / a.n + '"></i><em>' + a.p + ' von ' + a.n + '</em></span></span>' + clAufSiegel(a) + '<strong class="pgZ">Zu spät</strong></div>', 'Auftrag abgelaufen', 'Er wurde nicht rechtzeitig erledigt.', 'Dafür gibt es neue Aufträge.', '<button class="pri" id="clAufNeu">Weiter</button>');
 let clAufSkBis = null; // dieser Lohn hat den Skilltree schon geöffnet
 const clAufLohn = (s, r) => {
-  const a = r.auf.lohn, n = a.skl?.length || 0, was = [a.en && clAufLohnT({ en: a.en }), a.lv && a.lv + ' Level', n && (n > 1 ? n + ' Skills' : '1 Skill')].filter(Boolean).join(' und ');
+  const a = r.auf.lohn, n = a.skl?.length || 0, was = [a.en && clAufLohnT({ en: a.en }), a.lv && a.lv + ' Level', n && (n > 1 ? n + ' Skills' : '1 Skill'), a.fo && '1 Fossil-Teil'].filter(Boolean).join(' und ');
   if (n && !a.auf && !KI.an && clAufSkBis !== a) { clAufSkBis = a; setTimeout(() => { if (clOn() && !clFightOn && cur?.cardlocke === r && r.auf?.lohn === a && !SkilltreeUI.an) { a.auf = true; save(); clSkt(null, a.skl); } }, 1100); } // wie am Glücksautomaten: Der Baum deckt sie nacheinander auf
   const blatt = '<div class="pg gross">' + clPgC(clAufSeed(a)) + '<span class="pgT"><b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span></span>' + clAufSiegel(a) + '<strong class="pgZ">Geschafft</strong></div>';
   if (a.plan) { const z = CL.planZiel(r); return clEvScene('auftrag', '#d8b070', blatt, 'Trainingsplan!', 'Ein Pokémon mit tiefem Level steigt auf den Team-Durchschnitt: <b>Level ' + z + '</b>.', 'Gerechnet aus deinen 5 höchsten Leveln, auch im Pokéball. Wer soll trainieren?', clEvTeam(s, 'data-aufp', (m, j) => CL.planOk(r, j), m => '+' + (z - m.level) + ' Level')); }
@@ -3647,7 +3648,7 @@ function clFoStart(s, r) {
   clFoAb = Fossil.spiel(el, { n: Fossil.TEILE[e.k], da: r.fot[e.k].da, z: e, bild: foBild(c), ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches, ki: KI.an, merk: save, ende: fertig, weg: raus }); // weg: Cardlocke verlassen, später geht es an der gleichen Stelle weiter
 }
 // Gefundene Fossil-Teile: Anzeige unter dem Schaden des Teams, sobald man eins hat. Ein neuer Fund erscheint groß in der Mitte und fliegt in den Stein, Tippen zeigt die Übersicht
-const FO_ICO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500 33 7l5 12-5 14-13 4.500L7 34 2 21 6 8z" fill="#8a7763" stroke="#1d130d" stroke-width="2.200" stroke-linejoin="round"/><path d="M20 5 32 9l4 10-4 11" fill="none" stroke="#c9b596" stroke-width="2" stroke-linejoin="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#2c1d13" stroke-width="5.500" stroke-linecap="round"/><path d="M21 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#f0d9a8" stroke-width="2.600" stroke-linecap="round"/></svg>';
+const FO_ICO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500 33 7l5 12-5 14-13 4.500L7 34 2 21 6 8z" fill="#8a7763" stroke="#1d130d" stroke-width="2.200" stroke-linejoin="round"/><path d="M20 5 32 9l4 10-4 11" fill="none" stroke="#c9b596" stroke-width="2" stroke-linejoin="round"/><path d="M18 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#2c1d13" stroke-width="5.500" stroke-linecap="round"/><path d="M18 20.500c1.500-2 4.500-.5 4 2-.6 3.400-5.600 4.300-8 1.600-3.200-3.600-.6-9.600 4.200-10.200 6.300-.8 11 5 10 10.900" fill="none" stroke="#f0d9a8" stroke-width="2.600" stroke-linecap="round"/></svg>';
 let clFoZeigt = 0;
 function clFoDraw() {
   const r = cur?.cardlocke, L = r && r.phase !== 'over' ? CL.fossilTeile(r).filter(f => !f.wach) : [], el = $('clFot'), voll = L.some(f => f.reif); if (el.hidden === !!L.length) { el.hidden = !L.length; clLayoutSoon(); }
@@ -3979,7 +3980,7 @@ function clFightEnd(s, sm) {
   tUp += clTrioEnde(r, sm);
   CL.arenaLost(r, sm); const wxEnd = CL.foeWx(r) ? null : CL.wxAfter(r); if (wxEnd) clLog(Battle.AR.WEATHER[wxEnd].em + ' ' + Battle.AR.WEATHER[wxEnd].l + ' hört auf.');
   const all = [...sm.alive(), ...sm.ko], mine = all.filter(f => f.team === 'p'), stage = r.stage, gym = r.gym && CL.gymOf(r.gym);
-  const au = CL.aufKampf(r, { won: sm.winTeam === 'p', ...clAufQ(sm, mine, f => !f.alive && !f.carried) }); // Aufträge zählen mit
+  const au = CL.aufKampf(r, { won: sm.winTeam === 'p', ...clAufQ(sm, mine, f => !f.alive && !f.carried) }, Math.random, clSetIds(s)); // Aufträge zählen mit
   for (const z of au) if (z.plus) tUp += '<br>📜 Auftrag „' + esc(clAufN(z.a)) + '“: ' + (z.fertig ? 'geschafft!' : z.a.p + ' von ' + z.a.n);
   const geg = halleGegner(s, r, all.find(f => f.team === 'e' && f.elite)?.cid); // für „Gestorben auf Stufe … (gegen …)“
   const du = CL.duel(r), ein = sm.reserveIn; if (du && ein && ein.enterT != null && !du.pick.includes(ein.cid)) du.pick.push(ein.cid); // eingewechselt: zählt als Kämpfer
@@ -4031,7 +4032,7 @@ function clFightEnd(s, sm) {
     const lost = CL.jiRette(r, mine.filter(f => !f.alive && !f.carried).map(f => f.cid), rett);
     const names = lost.map(id => clPoolMap(s)[id]?.name).filter(Boolean);
     halleTot(s, lost, stage, geg);
-    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), fot = CL.fossilFund(r, new Set([...(clPoolIdCache.get(s) || [])].map(setIdOf)), Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
+    const gymT = r.gym?.type, lv0 = CL.levelsOf(r), PM = clPoolMap(s), wr = CL.afterWin(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM), pika: id => clIsPika(PM[id]), legend: CL.legendPool(r, clRanked).length > 0 }, Math.random), ep = clShare(r, stage, PM), fot = CL.fossilFund(r, clSetIds(s), Math.random), ups = {}, arNew = !r.arenaChoice && wr.arenaChanged && Battle.ARENAS[wr.arenaChanged]; for (const id of wr.levelUps || []) ups[id] = (ups[id] || 0) + 1;
     if (wr.liga?.k === 'champ' && CL.trainerOf(r)) (db.expert = db.expert || {})[r.trainer] = clExpert(r.trainer) + 1;
     CL.rollLearn(r, lv0, PM, Math.random); // Level-ups ab Level 5: vielleicht eine neue Attacke
     const rr = r.sieg ? 0 : CL.grantRerolls(r, CL.rerollSets(setsOf(s).map(x => x.id), setsCache[s.lang])); // je Zehnerstufe 1 pro Set der Session ab 50 Karten
