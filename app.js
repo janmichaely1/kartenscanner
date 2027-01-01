@@ -2294,7 +2294,7 @@ function clSheetBody() {
   }
   if (k === 'hand') { // was man auch selbst einsetzen kann
     const g = clBoostGroups(r).filter(x => clInHand(x.b));
-    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + (x.b.k === 'meister' ? '<br><span class="muted">Im Kampf liegt er unten rechts in der Arena. Tippe ihn an und dann den Gegner.</span>' : '') + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
+    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + (x.b.k === 'meister' ? '<button class="boBild' + (clSheet.mb ? ' on' : '') + '" data-mbbild="1" aria-expanded="' + !!clSheet.mb + '" aria-label="Meisterball antippen">' + clBoostIcon(x.b) + '</button>' : clBoostIcon(x.b)) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + (x.b.k === 'meister' ? clMbTxt() : '') + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {
@@ -3761,27 +3761,28 @@ function clFabrikPop(r) {
 function clFabrikLos(r) {
   if (!clFabrikDa(r) || !Fabrik.los()) return; $('clx').classList.add('fabSpiel'); clSheetClose(); if (arena?.opts.idle) { arena.stop(); clIdleKey = ''; } EvFx.hide(); clPopSet('');
 }
-// Meisterball im Kampf: Er liegt unten in der Arena. Antippen hält den Kampf an, dann tippt man den Gegner an. Die KI wirft ihn auf Elite-Pokémon und auf lila oder goldene Karten
+// Meisterball im Kampf (Jan, 01.01.2027): Er liegt in der Hand, im Kampf leuchtet sie. Sein Bild antippen zeigt „Einsetzen“ daneben, noch einmal antippen schließt es wieder. „Einsetzen“ hält den Kampf an, dann tippt man den Gegner an. Die KI wirft ihn auf Elite-Pokémon und auf lila oder goldene Karten
 let clMb = null; // läuft gerade: { ab } zum Abbrechen des Wurfs
 const clMbZiele = () => { const r = cur?.cardlocke, a = arena; return clFightOn && r && a && !a.opts.idle && !a.sim.done && (r.boosts || []).some(b => b.k === 'meister') ? a.sim.alive().filter(f => f.team === 'e' && f.bx != null && !f.kopieVon && !(f.ausBaum) && CL.meisterOk(r, f.cid)) : []; };
-let clMbT = 0;
+let clMbT = 0, clMbAn = false; // clMbAn: Gerade gibt es einen Gegner, den man fangen kann
+const clMbTxt = () => clSheet.mb ? '<span class="boHand"><button class="ein" data-mbein="1"' + (clMbAn ? '' : ' disabled') + '>Einsetzen</button></span>' + (clMbAn ? '' : '<span class="muted">Geht nur im Kampf, wenn ein normaler Gegner da ist, den du noch nicht hast.</span>') : '<br><span class="muted">Tippe auf das Bild, um ihn einzusetzen.</span>';
 function clMbTakt() { // läuft mit jedem Bild, rechnet aber nur viermal in der Sekunde
-  const now = performance.now(); if (now - clMbT < 250) return; clMbT = now; const b = $('clMb'), L = clMb ? [] : clMbZiele(), an = L.length > 0 && !KI.an; if (b.hidden === an) b.hidden = !an;
+  const now = performance.now(); if (now - clMbT < 250) return; clMbT = now; const b = $('clBar').querySelector('[data-bar="hand"]'), L = clMb ? [] : clMbZiele(), an = L.length > 0 && !KI.an; b?.classList.toggle('frei', an); if (an !== clMbAn) { clMbAn = an; if (clSheet?.k === 'hand') clSheetDraw(); }
   if (KI.an && L.length && arena.sim.t > 2.5) { const P = clPoolMap(cur), f = L.find(f => f.elite || CL.rarTier(P[f.cid]?.rarEn || P[f.cid]?.rar) >= 4); if (f) clMbWurf(f); }
 }
-function clMbZu() { if (!clMb && $('clMb').hidden && $('clMbO').hidden) return; clMb?.ab?.(); clMb = null; $('clMb').hidden = $('clMbO').hidden = true; $('clMbZ').innerHTML = ''; if (arena) arena.paused = false; }
+function clMbZu() { if (!clMb && $('clMbO').hidden) return; clMb?.ab?.(); clMb = null; $('clMbO').hidden = true; $('clMbZ').innerHTML = ''; if (arena) arena.paused = false; }
 const clMbOrt = f => { const c = $('clCanvas').getBoundingClientRect(), x = $('clx').getBoundingClientRect(), V = arena.view, k = c.width / V.w; return { x: c.left - x.left + (f.bx - V.x + f.bw / 2) * k, y: c.top - x.top + (f.by - V.y + f.bh / 2) * k, w: f.bw * k, h: f.bh * k }; }; // Mitte und Größe der Karte auf dem Bildschirm
 function clMbWahl() {
-  const L = clMbZiele(); if (!L.length || clMb) return; clMb = {}; arena.paused = true; clSheetClose(); $('clMb').hidden = true; $('clMbO').hidden = false; $('clMbO').classList.remove('wurf');
+  const L = clMbZiele(); if (!L.length || clMb) return; clMb = {}; arena.paused = true; clSheetClose(); $('clMbO').hidden = false; $('clMbO').classList.remove('wurf');
   $('clMbZ').innerHTML = '<p>Wen willst du fangen?</p>' + L.map(f => { const o = clMbOrt(f); return '<button data-mbz="' + esc(f.id) + '" aria-label="' + esc(f.name) + ' fangen" style="left:' + Math.round(o.x) + 'px;top:' + Math.round(o.y) + 'px;width:' + Math.round(o.w) + 'px;height:' + Math.round(o.h) + 'px"></button>'; }).join('') + '<button id="clMbNo">Abbrechen</button>';
 }
 function clMbWurf(f) {
   const s = cur, r = s?.cardlocke, a = arena; if (!f || !a || !clMbZiele().includes(f)) return clMbZu(); const Z = clMbOrt(f), c = $('clCanvas'), q = c.width / a.view.w, im = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(f.bw * q)), height: Math.max(1, Math.round(f.bh * q)) });
   im.getContext('2d').drawImage(c, (f.bx - a.view.x) * q, (f.by - a.view.y) * q, f.bw * q, f.bh * q, 0, 0, im.width, im.height); // die Karte genau so, wie sie gerade zu sehen ist
-  const b = $('clBar').querySelector('[data-bar="hand"]')?.getBoundingClientRect(), x = $('clx').getBoundingClientRect(), X = $('clx').clientWidth, H = $('clx').clientHeight, von = KI.an && b ? [b.left - x.left + b.width / 2, b.top - x.top] : [X - 44, Z.y + H * 0.3];
+  const b = $('clBar').querySelector('[data-bar="hand"]')?.getBoundingClientRect(), x = $('clx').getBoundingClientRect(), X = $('clx').clientWidth, H = $('clx').clientHeight, von = b ? [b.left - x.left + b.width / 2, b.top - x.top] : [X - 44, Z.y + H * 0.3];
   if (!CL.meisterWurf(r, f.cid)) return clMbZu(); save(); clLog('🟣 Meisterball! ' + f.name + ' ist gefangen.', 'gain'); clBar();
   if (KI.an && btSpeed === 2) { a.sim.fange(f); return clMbZu(); }
-  clMb = {}; a.paused = true; $('clMb').hidden = true; $('clMbZ').innerHTML = ''; $('clMbO').hidden = false; $('clMbO').classList.add('wurf');
+  clMb = {}; a.paused = true; $('clMbZ').innerHTML = ''; $('clMbO').hidden = false; $('clMbO').classList.add('wurf');
   clMb.ab = Fabrik.wurf($('clMbC'), { von, ziel: Z, img: im, weg: () => { a.sim.fange(f); a.draw(); }, fertig: () => { if (clMb) clMb.ab = null; clMbZu(); } });
 }
 // Safari-Zone (Jan, 31.12.2026): Das Tor steht hinter dem kleinen Fenster (safari-bild.js). „Eintreten“ öffnet es, dann läuft das Wurfspiel über den ganzen Bildschirm
@@ -3980,7 +3981,7 @@ function clFightEnd(s, sm) {
   halleMerken(s); save(); halleStill(s);
   clRender();
 }
-$('clMb').innerHTML = ClArt.boostIcon({ k: 'meister' }); $('clMb').onclick = clMbWahl; addEventListener('resize', () => { if (clMb && !clMb.ab) clMbZu(); });
+addEventListener('resize', () => { if (clMb && !clMb.ab) clMbZu(); });
 $('clMbZ').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'clMbNo') return clMbZu(); const f = arena?.sim.alive().find(f => f.id === b.dataset.mbz); clMb = null; clMbWurf(f); };
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   clEliteOff();
@@ -4189,6 +4190,8 @@ $('clSheet').onclick = e => {
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
     halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = clRel = clMvAsk = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
+  if (d.mbbild) { clSheet.mb = !clSheet.mb; return clSheetDraw(); } // Meisterball: Bild antippen zeigt „Einsetzen“, noch einmal antippen schließt es
+  if (d.mbein) return clMbWahl();
   if (!r || clFightOn) return;
   if (d.hand != null) { const [k, v] = d.hand.split(':'); r.hand = { ...r.hand, [k]: v ? 1 : 0 }; save(); clSheetDraw(); return; } // Trank, Hyperheiler: automatisch oder von Hand
   if (d.ward != null) { const [i, j] = d.ward.split(':'); if (!CL.setWard(r, +i, j === '' ? null : +j)) return; save(); clSheetDraw(); $('clSheet').querySelector('[data-ward="' + d.ward + '"]')?.focus({ preventScroll: true }); return; }
