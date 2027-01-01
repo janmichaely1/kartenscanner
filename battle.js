@@ -1098,7 +1098,7 @@
         });
       } else if (this.tag) for (let i = 0, m = Math.min(SLOTS / 2, this.pairs.length); i < m; i++) this.enterPair(-Math.PI / 2 + i * 2 * Math.PI / m);
       else for (let i = 0; i < SLOTS && this.queue.length; i++) this.enter(i, i);
-      this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = null; this.cureN = 0; this.cureAt = CURE_EVERY; this.stromAt = this.slots.some(f => f && f.strom) ? STROM_T : Infinity; if (this.slots.some(f => f && f.rampe) || this.refill.some(f => f && f.rampe)) this.rampeAt = 2; /* Kamilla */ // Trank, Hyperheiler (Cardlocke)
+      this.done = false; this.ranking = null; this.winTeam = null; this.potUsed = []; this.cureN = 0; this.cureAt = CURE_EVERY; this.stromAt = this.slots.some(f => f && f.strom) ? STROM_T : Infinity; if (this.slots.some(f => f && f.rampe) || this.refill.some(f => f && f.rampe)) this.rampeAt = 2; /* Kamilla */ // Trank, Hyperheiler (Cardlocke)
     }
     enter(i, k, ang0) {
       const f = this.queue.shift(); if (!f) { this.slots[i] = null; return; }
@@ -2437,13 +2437,14 @@
     }
     // Hyperheiler (Traineritem, f.cures = Aufladungen zu Kampfbeginn): alle 3 s das eigene Pokémon mit dem schlimmsten Zustand. Trifft es niemanden, wartet er
     // Von Hand (Jan, 31.12.2026): this.hand = {potion, cure} schaltet das Selbstauslösen ab, dafür ruft die Oberfläche nutze(k, f) auf
+    trankDa(f) { return !!f.potion && this.potUsed.length < (f.potAuf || 1); } // f.potAuf = Aufladungen des Tranks zu Kampfbeginn (Center-Dame 2), potUsed = wer getrunken hat
     zustand(f) { // schlimmster Zustand von f als Zahl, 0 = am schlimmsten, −1 = keiner
       const t = this.t, q = f.st; return [q.stun > t, q.sleep > t, q.fear && q.fear.until > t, q.poison && q.poison.until > t, q.burn && q.burn.until > t, q.conf, q.para > t, q.root > t, q.slow > t + 1].findIndex(Boolean); // Sumpf (0,6 s, solange man darin steht) zählt nicht
     }
-    kannNutzen(k, f) { return !this.done && f.alive && f.hp > 0 && !f.sh && (k === 'potion' ? !!f.potion && !this.potUsed && f.hp < f.maxHp : f.cures > this.cureN && this.zustand(f) >= 0); }
+    kannNutzen(k, f) { return !this.done && f.alive && f.hp > 0 && !f.sh && (k === 'potion' ? this.trankDa(f) && f.hp < f.maxHp : f.cures > this.cureN && this.zustand(f) >= 0); }
     nutze(k, f) { if (!this.kannNutzen(k, f)) return false; if (k === 'potion') this.trinke(f); else this.heile(f); return true; }
     trinke(b) { // Trank bis Top-Genesung
-      const T = TRANK[b.potion - 1]; this.potUsed = b.cid || b.id; this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t, T }); this.heal(b, Math.round(b.maxHp * T.heal));
+      const T = TRANK[b.potion - 1]; this.potUsed.push(b.cid || b.id); this.events.push({ e: 'tonic', k: 'potion', f: b, t: this.t, T }); this.heal(b, Math.round(b.maxHp * T.heal));
       if (T.frei) { this.cleanse(b, 1, 0); b.st.frost = b.st.iced = 0; }
     }
     heile(b) { this.cureN++; this.cureAt = this.t + CURE_EVERY; this.events.push({ e: 'tonic', k: 'cure', f: b, t: this.t }); this.cleanse(b, 1, 0); b.st.frost = b.st.iced = 0; }
@@ -2987,8 +2988,8 @@
       this.nibble(b);
       if (b.hideAt && b.hp > 0 && b.hp < b.maxHp * b.hideAt) this.hide(b); // Lola
       if (DOT_KINDS.has(kind) || kind === 'late') this.events.push({ e: 'dot', b, d, kind, t: this.t });
-      if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Pokémon-Center-Dame: das erste Pokémon unter 25 % KP, einmal voll
-      if (b.hp > 0 && b.potion && !this.potUsed && b.hp < b.maxHp * 0.25 && !(this.hand && this.hand.potion)) this.trinke(b); // Trank bis Top-Genesung (Traineritem)
+      if (b.hp > 0 && b.rescue && b.hp < b.maxHp * 0.25 && !(this.rescued = this.rescued || {})[b.team]) { this.rescued[b.team] = true; this.events.push({ e: 'rescue', f: b, t: this.t }); this.heal(b, Math.round(b.maxHp * b.rescue)); } // Violette und die Center-Dame als Gegnerin: das erste Pokémon unter 25 % KP, einmal voll
+      if (b.hp > 0 && this.trankDa(b) && b.hp < b.maxHp * 0.25 && !(this.hand && this.hand.potion)) this.trinke(b); // Trank bis Top-Genesung (Traineritem)
       if (b.item === 'stretcher' && b.hp > 0 && b.hp <= b.maxHp * CARRY_AT && this.carry(b)) return; // Nachttrage: erst nach Beeren, Center-Dame und Trank
       if (b.hp <= 0 && b.revive && !b.revived) { // Nio: Geister stehen einmal pro Kampf wieder auf
         b.revived = true; b.hp = Math.max(1, Math.round(b.maxHp * b.revive)); b.st = newSt(b, this); b.kb = null; b.dash = null; b.mag = null; b.mir = null; b.ctr = null; b.late = null; b.iceBy = null; b.invulnUntil = this.t + 1;

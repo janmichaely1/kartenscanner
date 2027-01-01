@@ -1959,9 +1959,9 @@ const clIsPika = c => /\bpikachu\b/i.test(String(c?.en || c?.name || '')); // je
 // Trank (b.s = Stufe): Name und Heilung je Stufe stehen in Battle.TRANK
 const clTrank = b => Battle.TRANK[CL.stufeVon({ ...b, k: 'potion' }) - 1], clTrPz = x => Math.round(x * 100) + '\u00a0%';
 const clBoostName = b => b.k === 'potion' ? clTrank(b).n : b.k === 'energy' ? (TYP_W[b.t] || b.t) + '-Energie' : b.k === 'tm' ? 'TM: ' + clMvName(b.move) : CL.BOOSTS[b.k]?.n || b.k;
-const clBoostDesc = b => b.k === 'energy' ? 'Schaltet im Skilltree einen Skill für ' + (TYP_W[b.t] || b.t) + '-Pokémon frei.'
+const clBoostDesc = (b, r) => b.k === 'energy' ? 'Schaltet im Skilltree einen Skill für ' + (TYP_W[b.t] || b.t) + '-Pokémon frei.'
   : b.k === 'tm' ? (KEY_DE[b.move.k] || b.move.k) + ' · ' + '★'.repeat(b.move.tier) + ' · ' + Battle.describe({ k: b.move.k, tier: b.move.tier, ...Battle.atk(b.move.k, b.move.tier, b.move.v), tm: true }).join(' · ')
-  : b.k === 'potion' ? 'Fällt eins deiner Pokémon unter 25 % KP, heilt ' + (CL.stufeVon(b) === 5 ? 'die ' : 'der ') + clTrank(b).n + ' es einmal ' + (clTrank(b).frei ? 'voll und befreit es von allen Zuständen' : 'um ' + clTrPz(clTrank(b).heal) + ' der max. KP') + '. Das Pokémon-Center füllt auf.' + (CL.stufeVon(b) < 5 ? ' Der nächste Fund verbessert den Trank.' : '')
+  : b.k === 'potion' ? 'Fällt eins deiner Pokémon unter 25 % KP, heilt ' + (CL.stufeVon(b) === 5 ? 'die ' : 'der ') + clTrank(b).n + (r && CL.trankAuf(r) > 1 ? ' es ' : ' es einmal ') + (clTrank(b).frei ? 'voll und befreit es von allen Zuständen' : 'um ' + clTrPz(clTrank(b).heal) + ' der max. KP') + (r && CL.trankAuf(r) > 1 ? '. Hat ' + CL.trankAuf(r) + ' Aufladungen, das' : '. Das') + ' Pokémon-Center füllt auf.' + (CL.stufeVon(b) < 5 ? ' Der nächste Fund verbessert den Trank.' : '')
   : b.k === 'cure' ? 'Befreit im Kampf alle 3 s eins deiner Pokémon von allen Zuständen. Hat ' + CL.stufeVon(b) + (CL.stufeVon(b) === 1 ? ' Aufladung' : ' Aufladungen') + ', das Pokémon-Center füllt auf.' + (CL.stufeVon(b) < 5 ? ' Jeder weitere gibt 1 dazu, bis zu 5.' : '')
   : CL.BOOSTS[b.k]?.d || '';
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
@@ -1998,7 +1998,7 @@ function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
   if (b.k === 'toxin') { const n = CL.poisonBoost(r); return ['Toxinrezept', '+50 %', 'Schaden durch ' + Effekte.mark('Gift') + (n ? '<em>Zusammen +' + Math.round(n * 100 + 50) + ' %</em>' : ''), 'Ganzer Run']; }
   return { candy: ['Sonder\u00adbonbons', '+' + CL.candyN(r), (n => n > 1 ? 'Level, verteilt auf ' + n + ' Pokémon' : 'Level für dein Pokémon')(Math.min(CL.candyN(r), r.team.length + (r.bank || []).length)), 'Sofort'], pika: ['Kugelblitz', '−25 %', 'Abklingzeit für alle Pikachu', 'Ganzer Run'],
     share: ['EP-Teiler', '+' + CL.shareN(r.stage) + ' EP', 'nach jedem Kampf für dein niedrigstes Level<em>Alle 100 Stufen +1</em>', 'Ganzer Run'],
-    potion: (T => [T.n, T.frei ? 'Voll' : '+' + clTrPz(T.heal), (T.frei ? 'geheilt und frei von ' + Effekte.mark('Zuständen') + ', ' : 'KP, ') + 'wenn ein Pokémon unter 25 % fällt' + (alt => alt ? '<em>Bisher ' + clTrPz(Battle.TRANK[alt - 1].heal) + '</em>' : '')(CL.itemStufe(r, 'potion')) + '<em class="kl">1-mal, das Pokémon-Center füllt auf</em>', 'Ganzer Run'])(clTrank(b)),
+    potion: (T => [T.n, T.frei ? 'Voll' : '+' + clTrPz(T.heal), (T.frei ? 'geheilt und frei von ' + Effekte.mark('Zuständen') + ', ' : 'KP, ') + 'wenn ein Pokémon unter 25 % fällt' + (alt => alt ? '<em>Bisher ' + clTrPz(Battle.TRANK[alt - 1].heal) + '</em>' : '')(CL.itemStufe(r, 'potion')) + '<em class="kl">' + CL.trankAuf(r) + '-mal, das Pokémon-Center füllt auf</em>', 'Ganzer Run'])(clTrank(b)),
     cure: ['Hyperheiler', CL.stufeVon(b) + '×', Effekte.mark('Zustände heilen') + (alt => alt ? '<em>Bisher ' + alt + '×</em>' : '')(CL.itemStufe(r, 'cure')) + '<em class="kl">Alle 3 Sekunden, das Pokémon-Center füllt auf</em>', 'Ganzer Run'],
     ball: ['Pokéball', '+1', 'Platz im Pokéball<em>Dann ' + (CL.bankPlatz(r) + 1) + ' Plätze</em>', 'Ganzer Run'], radar: ['Itemradar', 'Mehr', 'Items am Wegesrand', 'Ganzer Run'], power: ['Premium Power Pro', '+10 %', 'Lauftempo für alle deine Pokémon' + (CL.hasBoost(r, 'power') ? '<em>Zusammen +' + Math.round((CL.walkBoost(r) - 1) * 100 + 10) + ' %</em>' : ''), 'Ganzer Run'],
     rball: ['Team Rockets Superball', '1', 'zufälliges Pokémon eines Trainers<em>Chance nach jedem Sieg gegen ihn</em>', 'Ganzer Run'],
@@ -2034,7 +2034,7 @@ function clBoostGroups(r) {
 }
 // Wo ein Traineritem liegt: in der Hand, was man selbst einsetzen kann, sonst im Beutel. Sonderbonbons und TMs sind sofort verbraucht und liegen nirgends
 const clInHand = b => !!CL.BOOSTS[b.k]?.stufen, clImBeutel = b => !clInHand(b) && !['candy', 'tm'].includes(b.k);
-const clBagN = r => Object.entries(r.bag || {}).filter(([, n]) => n > 0), clHandN = r => { const t = clTonicNow(r); return (t.potion ? 1 : 0) + t.cures; }; // Hand: wie oft man noch einsetzen kann
+const clBagN = r => Object.entries(r.bag || {}).filter(([, n]) => n > 0), clHandN = r => { const t = clTonicNow(r); return t.potion + t.cures; }; // Hand: wie oft man noch einsetzen kann
 const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Traineritem: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
 // ---------- Cardlocke: Vollbild-Oberfläche ----------
 // Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Schaden von
@@ -2141,8 +2141,8 @@ function clPartyLive(sm) { // im Kampf, jedes Bild: KP, Ladebalken, Treffer und 
   const t = sm.t, r = cur?.cardlocke, nuz = r?.mode === 'nuzlocke', hand = sm.hand = clHand(r); const hn = r ? clHandN(r) : 0; if (sm.handN !== hn) { if (sm.handN != null) { clBar(); if (clSheet?.k === 'hand') clSheetDraw(); } sm.handN = hn; }
   for (const [j, f] of clFightMap) {
     const e = clPartyEls[j]; if (!e || !e.hp) continue;
-    const fl = hand ? (hand.potion && f.hp < f.maxHp * 0.75 && sm.kannNutzen('potion', f) ? 'p' + f.potion : '') + (hand.cure && sm.kannNutzen('cure', f) ? 'c' + (f.cures - sm.cureN) : '') : ''; // Flaschen zum Antippen: links der Trank, rechts der Hyperheiler
-    if (fl !== (e.fl || '')) { e.fl = fl; e.pfr.querySelectorAll('.flasche').forEach(x => x.remove()); e.pfr.insertAdjacentHTML('beforeend', (fl[0] === 'p' ? '<span class="flasche" data-nutze="potion" title="' + Battle.TRANK[f.potion - 1].n + ' einsetzen">' + clBoostIcon({ k: 'potion', s: f.potion }) + '</span>' : '') + (fl.includes('c') ? '<span class="flasche re" data-nutze="cure" title="Hyperheiler einsetzen">' + clBoostIcon({ k: 'cure' }) + '<i>' + (f.cures - sm.cureN) + '</i></span>' : '')); }
+    const fl = hand ? (hand.potion && f.hp < f.maxHp * 0.75 && sm.kannNutzen('potion', f) ? 'p' + f.potion + '.' + (f.potAuf - sm.potUsed.length) : '') + (hand.cure && sm.kannNutzen('cure', f) ? 'c' + (f.cures - sm.cureN) : '') : ''; // Flaschen zum Antippen: links der Trank, rechts der Hyperheiler
+    if (fl !== (e.fl || '')) { e.fl = fl; e.pfr.querySelectorAll('.flasche').forEach(x => x.remove()); e.pfr.insertAdjacentHTML('beforeend', (fl[0] === 'p' ? '<span class="flasche" data-nutze="potion" title="' + Battle.TRANK[f.potion - 1].n + ' einsetzen">' + clBoostIcon({ k: 'potion', s: f.potion }) + (f.potAuf > 1 ? '<i>' + (f.potAuf - sm.potUsed.length) + '</i>' : '') + '</span>' : '') + (fl.includes('c') ? '<span class="flasche re" data-nutze="cure" title="Hyperheiler einsetzen">' + clBoostIcon({ k: 'cure' }) + '<i>' + (f.cures - sm.cureN) + '</i></span>' : '')); }
     const hp = f.alive ? Math.max(0, f.hp / f.maxHp) : 0;
     if (Math.abs(hp - e.hpV) > 0.001) { if (hp < e.hpV - 0.004 && f.alive) clFlash(e.root, 'hit'); e.hp.style.transform = 'scaleX(' + hp.toFixed(3) + ')'; e.hpV = hp; }
     if (e.hold != null) for (let n = e.snackN || 0; n < (f.snack?.length || 0); n++) clLog('🫐 ' + f.name + ' isst ' + CL.ITEMS[f.snack[n]].n + ' sofort.', 'gain'); e.snackN = f.snack?.length || 0;
@@ -2303,7 +2303,7 @@ function clSheetBody() {
   }
   if (k === 'hand') { // was man auch selbst einsetzen kann
     const g = clBoostGroups(r).filter(x => clInHand(x.b));
-    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
+    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b, r)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {
@@ -2404,7 +2404,7 @@ function clShOffer(s, r, P, j) {
 const clDuSeg = (r, own) => '<div class="duSeg">' + [[0, r.geist ? r.geist.name : r.rocket ? 'Team Rocket' : r.rival ? CL.rivalOf(r.rival.tr).n : r.beg ? 'Mogelbäume' : CL.gymOf(r.gym).name], [1, 'Dein Team']].map(([o, n]) => '<button data-duside="' + o + '" class="' + (own === !!o ? 'on' : '') + '" aria-pressed="' + (own === !!o) + '">' + esc(n) + '</button>').join('') + '</div>';
 // Pokémon des Gegners: erst alle als Karten, nach Tipp Werte und Attacken wie im Kampf
 function clShFoe(r, P, j) {
-  const g = !r.geist && !r.rival && !r.rocket && r.gym && CL.gymOf(r.gym), gt = g ? g.fx : r.geist ? CL.TRAINERS[r.geist.tr]?.d : CL.eliteOf(r)?.d, gfx = gt ? '<p class="trNote"><b>Fähigkeit:</b> ' + eff(gt).replace(/(\d) %/g, '$1\u00a0%') + '</p>' : ''; // Fähigkeit des Arenaleiters oder Elite-Rivalen
+  const g = !r.geist && !r.rival && !r.rocket && r.gym && CL.gymOf(r.gym), gt = g ? g.fx : r.geist ? (t => t?.dg || t?.d)(CL.TRAINERS[r.geist.tr]) : CL.eliteOf(r)?.d, gfx = gt ? '<p class="trNote"><b>Fähigkeit:</b> ' + eff(gt).replace(/(\d) %/g, '$1\u00a0%') + '</p>' : ''; // Fähigkeit des Arenaleiters oder Elite-Rivalen
   const T = clFoeTeam(r), F = clFoeMk(r, P, T); if (!T.length || F.length < T.length) return '<p class="muted">Kartenwerte werden geladen …</p>';
   if (j == null) return '<div class="evTeam duFoes" style="--n:' + (T.length > 4 ? 3 : 2) + '">' + T.map((e, i) => '<button data-duel="' + i + '">' + clEvTile(e, P[e.id]) + '</button>').join('') + '</div>' + gfx + '<div class="clBtns"><button data-shx="1">Zurück</button></div>';
   const e = T[j], c = P[e.id], f = Battle.makeFighter(F[j]), tr = r.geist ? r.geist.tr : r.rival?.tr, note = tr && CL.trainerNote({ trainer: tr, team: [], boosts: [] }, Battle.mitTafel(c, e.item), j),
@@ -2541,7 +2541,7 @@ function clFoeTeam(r) {
 }
 function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
   const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, Battle.mitTafel(P[m.id], m.item), P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
+  return (list || r.team).map((m, i) => clMk(P, m.id, i, { ...clTrMods(r, P[m.id], m), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, Battle.mitTafel(P[m.id], m.item), P), poisonAdd, potion: tn.potion, potAuf: tn.potAuf, cures: tn.cures, walkUp, cdTeam, pika: pika && clIsPika(P[m.id]) })).filter(Boolean);
 }
 // Leerlauf: Team steht in der aktuellen Arena, Fackeln und Wasser bewegen sich; neue Karten springen in den Ring
 const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
@@ -3762,7 +3762,7 @@ function clEventHtml(s, r, P) {
     if (e.bon) return clEvScene('find', '#f0b83c', clTiFig('candy'), e.bon > 1 ? 'Sonderbonbons!' : 'Sonderbonbon!', (e.bon > 1 ? 'Noch <b>' + e.bon + '</b>. ' : '') + 'Wer bekommt +1 Level?', 'Gefunden am Wegesrand.', clEvTeam(s, 'data-digb'));
     if (e.en || e.bo) {
       const o = e.bo || { k: 'energy', t: e.en }, skill = e.en && CL.skillFree(r).includes(e.en);
-      return clEvScene('find', clBoostCol(o), '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', eff(clBoostDesc(o)), 'Gefunden am Wegesrand.', skill ? '<button class="pri" data-skt="' + esc(e.en) + '">Skill wählen</button><button id="clNext">Später</button>' : next);
+      return clEvScene('find', clBoostCol(o), '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', eff(clBoostDesc(o, r)), 'Gefunden am Wegesrand.', skill ? '<button class="pri" data-skt="' + esc(e.en) + '">Skill wählen</button><button id="clNext">Später</button>' : next);
     }
     if (e.ei) {
       const bk = r.bank || [], voll = bk.length >= CL.maxBank(r), frei = r.team.length < CL.MAX_TEAM, w = voll && e.weg && bk.find(m => m.id === e.weg), ei = (key, sub, b) => clEvScene('egg', '#6fd07a', obj(ClArt.eventArt('egg'), 'evEiB'), 'Ein Ei!', key, sub, b);
@@ -4008,14 +4008,14 @@ function clAbbruch(s) { // der letzte Kampf wurde nicht zu Ende gespielt
 function clShare(r, stage, P) { // EP-Teiler nach jedem Kampf: Zeile für die Meldung
   const g = CL.shareXp(r, stage, CL.xpUpOf(r, P)); return g ? '<br>▲ EP-Teiler: ' + esc(P[g.id]?.name || '') + ' +' + String(g.n).replace('.', ',') + '\u00a0EP' + (g.up ? ', jetzt Lv\u00a0' + g.level : '') + '.' : '';
 }
-function clTonicNow(r) { const t = CL.tonics(r), sm = clFightOn && arena?.sim; return { potion: t.potion && !sm?.potUsed, cures: Math.max(0, t.cures - (sm?.cureN || 0)) }; } // im Kampf zählt mit, was schon verbraucht ist
+function clTonicNow(r) { const t = CL.tonics(r), sm = clFightOn && arena?.sim; return { potion: Math.max(0, t.potAuf - (sm?.potUsed?.length || 0)), cures: Math.max(0, t.cures - (sm?.cureN || 0)) }; } // im Kampf zählt mit, was schon verbraucht ist
 // Automatisch oder von Hand, einzustellen im Fenster „Hand“ (Jan, 31.12.2026): r.hand = {potion: 1, cure: 1}. Von Hand erscheint die Flasche im Kampf auf den Bildern unten, die KI nutzt sie immer automatisch
 const clHand = r => KI.an ? null : r?.hand || null;
 const clHandBtns = (r, k) => CL.BOOSTS[k]?.stufen ? '<span class="boHand" role="group" aria-label="Einsetzen">' + [['', 'Automatisch'], ['1', 'Manuell']].map(([v, n]) => '<button data-hand="' + k + ':' + v + '" aria-pressed="' + (!!r.hand?.[k] === !!v) + '">' + n + '</button>').join('') + '</span>' + (r.hand?.[k] ? '<span class="muted">' + (k === 'potion' ? 'Im Kampf erscheint die Flasche unten auf den Bildern deiner Pokémon, sobald eins unter 75 % KP hat. Tippe sie an.' : 'Im Kampf erscheint die Flasche unten auf den Bildern deiner Pokémon, sobald eins einen Zustand hat. Tippe sie an.') + '</span>' : '') : '';
-const clTonicTxt = (r, k) => { if (k !== 'potion' && k !== 'cure') return ''; const t = clTonicNow(r); return '<br><b class="boLeft">' + (k === 'potion' ? t.potion ? 'Voll' : 'Leer bis zum nächsten Pokémon-Center' : 'Noch ' + t.cures + ' von ' + CL.itemStufe(r, 'cure') + (CL.itemStufe(r, 'cure') === 1 ? ' Aufladung' : ' Aufladungen')) + '</b>'; };
+const clTonicTxt = (r, k) => { if (k !== 'potion' && k !== 'cure') return ''; const t = clTonicNow(r); return '<br><b class="boLeft">' + (k === 'potion' ? t.potion ? CL.trankAuf(r) > 1 ? 'Noch ' + t.potion + ' von ' + CL.trankAuf(r) + ' Aufladungen' : 'Voll' : 'Leer bis zum nächsten Pokémon-Center' : 'Noch ' + t.cures + ' von ' + CL.itemStufe(r, 'cure') + (CL.itemStufe(r, 'cure') === 1 ? ' Aufladung' : ' Aufladungen')) + '</b>'; };
 function clTonicEnd(r, sm, P) { // nach dem Kampf: Verbrauch merken und melden
-  CL.tonicsUsed(r, sm); const n = CL.tonics(r).cures;
-  return (sm.potUsed ? '<br>' + (b => clBoostIcon(b, 'msgIco') + ' ' + clBoostName(b) + ' für ' + esc(P[sm.potUsed]?.name || '') + ', jetzt leer.')({ k: 'potion', s: CL.itemStufe(r, 'potion') }) : '') + (sm.cureN ? '<br>' + clBoostIcon({ k: 'cure' }, 'msgIco') + ' Hyperheiler: ' + (n ? 'noch ' + n + (n === 1 ? ' Aufladung.' : ' Aufladungen.') : 'jetzt leer.') : '');
+  CL.tonicsUsed(r, sm); const { cures: n, potAuf: pn } = CL.tonics(r);
+  return (sm.potUsed.length ? '<br>' + (b => clBoostIcon(b, 'msgIco') + ' ' + clBoostName(b) + ' für ' + esc([...new Set(sm.potUsed)].map(id => P[id]?.name || '').join(' und ')) + (pn ? ', noch ' + pn + (pn === 1 ? ' Aufladung.' : ' Aufladungen.') : ', jetzt leer.'))({ k: 'potion', s: CL.itemStufe(r, 'potion') }) : '') + (sm.cureN ? '<br>' + clBoostIcon({ k: 'cure' }, 'msgIco') + ' Hyperheiler: ' + (n ? 'noch ' + n + (n === 1 ? ' Aufladung.' : ' Aufladungen.') : 'jetzt leer.') : '');
 }
 const clZerrTxt = (z, P) => z ? '<br>🌀 ' + esc(P[z.id]?.name || '') + ' ist aus der Zerrwelt zurück' + (z.bank ? ' und wartet im Pokéball.' : '.') : '';
 function clLigaTxt(l, g, t, r) { // Sieg gegen Arenaleiter, Top 4 oder Champion: was man dafür bekommt
