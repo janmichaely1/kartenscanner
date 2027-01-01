@@ -22,7 +22,7 @@
   // Zeiger laufen rückwärts und immer schneller
   const zeiger = q => -PI / 2 - Math.pow(q, 2.4) * TAU * 5;
   // Aufladen am Boden (unter den Karten): große Uhr unter Dialga, Wellen laufen nach innen
-  function timeGround(A, a, t) { // der Zahnkranz (r * 1,13) ist genau der Kreis, in dem alle langsamer laufen
+  function timeGround(A, a, t) { // nur Bild: gebremst wird der ganze Kampf (Sim.zeitK)
     const g = A.ctx, k = a.kreis, u = t - k.t0, T = k.until - k.t0, q = cl(u / T), e = ease(cl(u / 0.5)) * cl((k.until + 0.3 - t) / 0.3), r = k.r / 1.13 * (0.25 + 0.75 * ease(cl(u / 0.5))), x = a.x, y = a.y;
     shade(g, x, y, r * 1.6, Z[0], 0.85 * e, r * 0.9); glow(g, x, y, r * 1.4, Z[2], 0.55 * e, r * 0.75);
     uhr(g, x, y, r, 0.52, -t * (0.6 + 3 * q * q), zeiger(q), zeiger(q) / 12 - 1.2, 0.95 * e);

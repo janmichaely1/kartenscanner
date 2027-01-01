@@ -338,8 +338,8 @@
     // v216: Traumfresser (Darkrai): versinkt 1,5 s als Schatten im Boden (nicht angreifbar), ein kleiner Schatten erscheint hinter dem Ziel, trifft und versinkt wieder; heilt um die Hälfte des Schadens
     // Schemenriss (nur Giratina, auch als Drachen-Karte eine Psycho-Attacke): reißt den Boden vor sich auf (delay), verschwindet darin (gone), rast an anderer Stelle durch die Gegner heraus (len, w, rush: Dauer), am Ende Klauenhieb um sich (r, slash)
     phantomRift: { k: 'psychic', n: 'Schemenriss', arch: 'phantom', range: 999, len: 82.5, w: 13.2, r: 13.6, delay: 0.75, gone: 0.2, rush: 0.2, mult: 0.6, slash: 1.5, flat: true, knock: 18, vis: 'riftClaw', cdFix: 8 },
-    // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, laufen alle anderen in der Uhr um ihn langsamer, auch das eigene Team
-    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.2, delay: 0.8, mult: 1.7, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
+    // v691: Zeitenlärm (nur Dialga, Drachen- und Metall-Karten): lädt sehr lange auf, dann ein Strahl wie Hyperstrahl, aber breiter; Getroffene warten bei allen Attacken 3 s länger (cdPlus). rend: geht durch Hindernisse. kreis: solange er lädt, läuft der ganze Kampf mit Faktor slow (Sim.zeitK), auch das eigene Team, nur die Kampfzeit oben nicht (Sim.zeit); r ist nur noch die Größe der Uhr im Bild. chargeT und delay sind echte Sekunden
+    timeRoar: { k: 'dragon', n: 'Zeitenlärm', quake: true, ult: true, arch: 'beam', range: 220, w: 28, glide: 700, kreis: { r: 66, slow: 0.5 }, chargeT: 2.7, delay: 0.8, mult: 1.7, stun: 1, cdPlus: 3, rend: true, vis: 'beamTime', flash: true, shake: 0.5, cdFix: 10 },
     // v733: Raumschlag (nur Palkia, Drachen- und Wasser-Karten): Sichel fliegt quer durch die Arena (roll: Sekunden für die Strecke), schneidet durch Hindernisse (rend) und trifft jeden, wenn sie ankommt. Die Schneise bleibt noch kurz verzerrt (nur Bild). tear: durchbricht und beendet Schilde, gegnerische Flächen, Fallen, Kugeln und Gefahren der Arena
     spaceRend: { k: 'dragon', n: 'Raumschlag', quake: true, ult: true, arch: 'beam', range: 600, tempo: 200, w: 27, delay: 1.2, mult: 1, full: 0.5, warp: 0.2, tear: true, vis: 'spaceRend', flood: true, rend: true, roll: 1.25, shake: 0.3, cdFix: 7.5 },
     dreamEater: { k: 'dark', n: 'Traumfresser', arch: 'dream', range: 100, delay: 0.8, vanish: 1.5, mult: 1.5, drain: 0.5, asleep: 2, vis: 'claws', cdFix: 6 }, // asleep: Schaden mal so viel gegen Schlafende (st.sleep)
@@ -660,7 +660,7 @@
     if (d.para) out.push(d.para >= 1 ? 'Lähmt' : pct(d.para) + ' Chance: lähmt');
     if (d.burnAlways) out.push('Verbrennt immer');
     if (d.warp) out.push(pct(d.warp) + ' Chance: teleportiert an eine zufällige Stelle der Arena');
-    if (d.kreis) out.push('Beim Aufladen: Alle im Kreis um dich laufen ' + pct(1 - d.kreis.slow) + ' langsamer, auch dein Team');
+    if (d.kreis) out.push('Beim Aufladen: Der ganze Kampf läuft ' + pct(1 - d.kreis.slow) + ' langsamer, auch dein Team. Nur die Kampfzeit läuft normal weiter');
     if (d.cdPlus) out.push('Verlängert alle Abklingzeiten getroffener Gegner um ' + num(d.cdPlus) + ' s');
     if (d.poisonAll) out.push('Vergiftet immer');
     if (d.confuse) out.push('Verwirrt');
@@ -734,7 +734,7 @@
     F(d.arch === 'volcano', 'hinterlässt einen Lavasee'); F(d.wind, 'gibt erlittenen Schaden zurück'); F(d.abyss, 'unter ' + pct(d.abyss) + ' KP: sofort besiegt'); F(d.teamHeal, 'heilt eigene Pokémon ' + pct(d.teamHeal || 0) + ' KP je Sekunde'); F(d.allyHeal, 'heilt ein anderes Pokémon um ' + pct(d.allyHeal) + ' KP'); F(d.healPer, 'heilt dich je Treffer um ' + pct(d.healPer) + ' KP'); F(d.heal, 'heilt dich um ' + pct(d.heal) + ' KP'); F(d.healHit, 'heilt dich je Licht um ' + pct(d.healHit) + ' KP'); F(d.drain, 'heilt dich um ' + pct(d.drain) + ' des Schadens');
     F(d.charm, pct(d.charm || 0) + ': verwirrt und lähmt'); F(d.starLuck, 'Team darin: +' + pct(d.starLuck || 0) + ' Volltrefferchance für ' + s(d.starDur || 3)); F(d.luck, 'Team darin: +' + pct(d.luck || 0) + ' Volltrefferchance'); F(d.gloom, 'Finsternis-Pokémon darin: +' + pct(d.gloom || 0) + ' Schaden, ' + pct(d.gloomEvade || 0) + ' Ausweichchance'); F(d.cleanse || d.cleanseAll, (d.cleanseAll ? 'bei Treffer: ' : '') + 'entfernt Zustände im Team'); F(d.cleanseOne, 'entfernt je einen Zustand bei dir und einem anderen'); F(d.rally, 'Team: +' + pct(d.rally || 0) + ' Schaden für ' + s(d.rallyDur || 2.5)); F(d.recoil, 'kostet dich ' + pct(d.recoil) + ' KP');
     // hält Gegner auf
-    F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.sleepAim, 'Ziel schläft ' + s(d.sleepAim)); F(d.sog, 'zieht Gegner in die Mitte'); F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, (d.floatCh ? pct(d.floatCh) + ': ' : '') + 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst alle im Kreis'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
+    F(d.sleep, 'Gegner schlafen ' + s(d.sleep)); F(d.sleepAim, 'Ziel schläft ' + s(d.sleepAim)); F(d.sog, 'zieht Gegner in die Mitte'); F(d.fear, 'macht ' + s(d.fear) + ' Angst'); F(d.stun, (d.stunP ? pct(d.stunP) + ': ' : '') + 'betäubt ' + s(d.stun)); F(d.stunFor, 'betäubt ' + s(d.stunFor)); F(d.boltStun, 'betäubt ' + s(d.boltStun)); F(d.root, typeof d.root === 'number' ? 'hält ' + s(d.root) + ' fest' : 'hält fest'); F(d.floatFor || d.levitate || d.lift, (d.floatCh ? pct(d.floatCh) + ': ' : '') + 'lässt Gegner ' + s(d.floatFor || d.levitate || d.delay) + ' schweben'); F(d.paraFix || d.para, (d.para && d.para < 1 ? pct(d.para) + ': ' : '') + 'lähmt' + (d.paraFix ? ' ' + s(d.paraFix) : '')); F(d.warp, pct(d.warp || 0) + ': teleportiert'); F(d.kreis, 'bremst beim Aufladen den ganzen Kampf'); F(d.cdPlus, 'Abklingzeit der Gegner +' + s(d.cdPlus)); F(d.burnAlways, 'verbrennt immer'); F(d.poisonAll, 'vergiftet immer'); F(d.gifts, d.gifts > 1 ? 'vergiftet ' + d.gifts + '-fach' : 'vergiftet immer'); F(d.confuse, 'verwirrt'); F(d.puddle, 'hinterlässt eine Giftlache');
     // Schaden und Schutz
     F(d.tear, 'durchbricht Schilde'); F(d.tear, 'beendet Zonen und Fallen');
     F(d.full, pct(d.full) + ': Volltreffer'); F(d.dbl, pct(d.dbl) + ': doppelter Schaden'); F(d.asleep, (d.asleep === 2 ? 'doppelter' : num(d.asleep || 0) + '-facher') + ' Schaden gegen Schlafende'); F(d.lowBonus, '+' + pct(d.lowBonus) + ' Schaden unter 50 % KP'); F(d.shieldUp, '+' + pct(d.shieldUp) + ' Schaden mit eigenem Schild'); F(d.crush, 'beendet Zonen und Fallen'); F(d.sunR, 'bei Sonne ' + pct(d.sunR - 1) + ' größer'); F(d.soulUp, 'bei K.o.: +' + pct(d.soulUp) + ' Schaden'); F(d.rage, 'je Einsatz +' + pct(d.rage) + ' Schaden'); F(d.cdGrow, 'Abklingzeit je Einsatz +' + s(d.cdGrow)); F(d.charges, d.charges + ' Aufladungen'); F(d.ready, 'zu Beginn sofort bereit'); F(d.startN, 'zu Beginn ' + d.startN + ' Aufladungen'); F(d.ward, pct(d.wardP || 0) + ': friert ' + s(d.ward) + ' ein'); F(d.ward, 'wehrt Angriffe ab'); F(d.aura, '+' + pct(d.swift - 1) + ' Lauftempo'); F(d.blades && !d.ward, pct(d.bladeCut) + ' weniger Schaden für dich'); F(d.blades && !d.ward, '+' + pct(d.bladeSpd) + ' Lauftempo'); F(d.selfShield, 'Schild für ' + s(d.selfShield)); F(d.bubble, d.bubbleAlly ? 'Projektilschild für dich und ein anderes Pokémon' : 'Projektilschild'); if (d.fort) { F(1, 'wirft ' + s(d.fort.dur) + ' Projektile zurück'); F(1, pct(d.fort.cut) + ' weniger Schaden für dich'); F(1, '−' + pct(d.fort.slow) + ' Lauftempo'); } F(d.evade, pct(d.evadeP || 0.5) + ' Ausweichchance'); F(d.haste, '+100 % Lauftempo'); F(d.boost, 'Temposchub'); F(d.wash, 'heilt dich um ' + pct(d.wash || 0) + ' KP'); F(d.wash, 'beendet deine Verbrennung');
@@ -1069,7 +1069,7 @@
   class Sim {
     // opts.teams: zwei Teams (Karte.team 'p' / 'e'), kein Schaden im eigenen Team, alle sofort im Ring
     constructor(cards, rnd = Math.random, opts = {}) {
-      this.rnd = rnd; this.t = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = []; this.dolls = []; this.neu = [];
+      this.rnd = rnd; this.t = 0; this.plus = 0; this.events = []; this.pending = []; this.refill = []; this.ko = []; this.zones = []; this.shots = []; this.judg = []; this.bonds = []; this.rings = []; this.booms = []; this.rocks = []; this.dolls = []; this.neu = [];
       // Turnier (Free for all): ffa = Teamkampf ohne die Cardlocke-Beeren, tag = Paare (Karte.team = Nummer des Paars), king = Kill-King
       this.tag = !!opts.tag; this.king = !!opts.king; this.sides = !!opts.teams || this.tag; this.ffa = !opts.teams || !!opts.ffa;
       this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
@@ -1384,7 +1384,7 @@
         if (hd < 1) { const out = vx * nx + vy * ny; if (out < 0) { vx -= out * nx; vy -= out * ny; } vx += nx * (1.2 - hd); vy += ny * (1.2 - hd); }
       }
       if (env) [vx, vy] = env.steer(f, vx, vy);
-      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * this.kreisSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
+      const fast = f.item === 'boots', sp = f.mspd * (fast ? 2 : 1) * (f.lastOn ? 1 + f.lastUp : 1) * (f.walkUp || 1) * f.handWalk * (f.item === 'plate' ? PLATE_SPD : 1) * (env ? Math.max(fast ? 1 : 0, env.speed(f)) : 1) * Math.max(f.st.haste > t ? 2 : 1, f.st.swift && f.st.swift.until > t ? f.st.swift.mul : 1) * (f.st.slow > t ? SLOW_TEMPO : 1) * (f.ctr ? f.ctr.d.windSlow : 1) * this.bladeSpeed(f) * (boosted(f, t) ? BOOST.mul : 1) * (f.st.para > t ? PARA_SLOW : 1) * (this.skOn ? this.skSpeed(f) : 1); // Lähmung: 30 % langsamer
       f.x += vx * sp * dt; f.y += vy * sp * dt; this.collide(f);
       { const l = Math.hypot(vx, vy); if (l > 0.5 && this.rocks.length && Math.hypot(f.x - ox, f.y - oy) < l * sp * dt * 0.25) { const q = f.slot % 2 ? 1 : -1; f.x += -vy / l * sp * dt * q; f.y += vx / l * sp * dt * q; this.collide(f); } } // steckt frontal an einem Hindernis fest: seitlich herum
       this.clamp(f); if (env) env.walls(f, ox, oy);
@@ -1392,6 +1392,7 @@
     }
     step(dt) {
       if (this.done) return;
+      { const k = this.zeitK(); if (k < 1) { this.plus += dt * (1 - k); dt *= k; } } // Zeitenlärm lädt: alles läuft langsamer, this.zeit nicht
       this.t += dt; const t = this.t;
       if (this.teams && t >= this.cureAt) this.autoCure();
       if (t >= this.stromAt) this.stromschlag(); // Enigmara
@@ -1453,7 +1454,7 @@
       if (this.gast) this.gast.step(); // Raikou, Entei oder Suicune platzt herein (trio.js)
       if (this.lati) this.lati.step(); // Latias oder Latios schaut zu und fliegt über die Map (lati.js)
       const teamEnd = this.teams && new Set([...this.alive(), ...this.queue].filter(f => !f.wild).map(f => f.team)).size <= 1;
-      if (this.teams && this.limit && !teamEnd && t >= this.limit) this.timeUp = this.standing();
+      if (this.teams && this.limit && !teamEnd && this.zeit >= this.limit) this.timeUp = this.standing();
       if ((teamEnd || this.timeUp) && this.gast && this.gast.halt()) return; // erst flieht der wilde Gast
       if (teamEnd || this.timeUp || (!this.teams && !this.queue.length && !this.refill.length && !this.pending.length && one)) {
         const w = this.alive()[0] || this.ko[this.ko.length - 1];
@@ -1876,8 +1877,15 @@
       if (a.alive && (def.arch === 'melee' || def.arch === 'dashline' || def.arch === 'runblade' || def.arch === 'zigzag' || def.dash) && this.rnd() < z.def.wardP) this.iceUp(a, z.def.ward, b);
       return true;
     }
-    // Zeitenlärm: wer in Dialgas Uhr steht (nicht er selbst), läuft halb so schnell. Turbotreter und Magnetsalve schützen wie sonst auch
-    kreisSpeed(f) { const t = this.t; if (!(this.kreisT > t) || f.item === 'boots' || this.magOn(f)) return 1; for (const a of this.slots) { const q = a && a !== f && a.alive && a.kreis; if (q && q.until > t && Math.hypot(f.x - a.x, (f.y - a.y) / 0.52) < q.r) return q.slow; } return 1; }
+    // Zeitenlärm: solange ein Dialga auflädt, läuft die Zeit im Kampf (this.t) nur mit diesem Faktor. Alles hängt an this.t: Laufen, Attacken, Abklingzeiten, Zustände, Flächen, Arena
+    zeitK() { if (!(this.kreisT > this.t)) return 1; let k = 1; for (const a of this.slots) if (a && a.alive && a.kreis && a.kreis.until > this.t) k = Math.min(k, a.kreis.slow); return k; }
+    get zeit() { return this.t + this.plus; } // Kampfzeit wie oben angezeigt, wird von Zeitenlärm nicht gebremst
+    // Uhr zerstört (Raumschlag), Dialga lädt weiter: der Rest dauert gleich viele echte Sekunden, läuft der Kampf wieder normal, also entsprechend mehr Kampfzeit
+    uhrWeg(f) {
+      const t = this.t, k = f.kreis.slow; f.kreis.until = t; if (this.zeitK() < 1) return; // ein anderes Dialga bremst noch
+      const um = x => x > t ? t + (x - t) / k : x; for (const p of this.pending) if (p.a === f && p.def && p.def.kreis && !p.tide) p.at = um(p.at);
+      f.holdUntil = um(f.holdUntil); f.busyUntil = um(f.busyUntil); f.windT = um(f.windT); f.castEnd = um(f.castEnd); this.events.push({ e: 'uhrWeg', a: f, um });
+    }
     bladeSpeed(f) { const fo = this.fortOn(f); if (fo) return 1 - fo.slow; for (const z of this.zones) if (z.a === f && z.left > 0) return 1 + (z.def.bladeSpd || 0); return 1; } // Klingenwirbel: schneller, solange Klingen kreisen; Eisenfestung: langsamer, solange sie steht
     // Faktor für erlittenen Schaden: Jarry (Teamplatz 2) und Klingenwirbel (solange Klingen kreisen)
     fortOn(f) { return f.mir && f.mir.n && f.mir.until > this.t ? f.mir.d : null; } // Eisenfestung steht
@@ -1978,13 +1986,14 @@
         return;
       }
       if (d.chargeT) { // erst aufladen (steht still), dann zielen und schießen
-        if (a.sk && a.sk.Kf) a.windT = t + d.chargeT;
-        const hold = t + d.chargeT + (d.arch === 'beam' ? d.delay || 0.3 : 0);
-        a.holdUntil = hold; a.busyUntil = t + d.chargeT;
+        const zk = d.kreis ? d.kreis.slow : 1, lade = d.chargeT * zk; // Zeitenlärm bremst auch sich selbst: so bleiben es echte Sekunden
+        if (a.sk && a.sk.Kf) a.windT = t + lade;
+        const hold = t + lade + (d.arch === 'beam' ? (d.delay || 0.3) * zk : 0);
+        a.holdUntil = hold; a.busyUntil = t + lade;
         if (d.hover) { a.hovT0 = t; a.holdUntil = a.hovT1 = a.flyUntil = t + d.chargeT + d.delay; a.kb = null; a.dash = null; } // Himmelssturz: hoch in der Luft, kein Rückstoß
         if (d.kreis) { a.kreis = { ...d.kreis, t0: t, until: hold }; this.kreisT = Math.max(this.kreisT || 0, a.kreis.until); }
-        this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + d.chargeT });
-        this.pending.push({ chargeEnd: true, at: t + d.chargeT, a, b, def: d, k: a.k });
+        this.events.push({ e: 'charge', a, def: d, k: d.k || a.k, t0: t, t1: hold, tc: t + lade });
+        this.pending.push({ chargeEnd: true, at: t + lade, a, b, def: d, k: a.k });
         return;
       }
       this.launch(a, b, d);
@@ -2023,7 +2032,7 @@
       else if (d.arch === 'proj') delay = a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 + dd / PSPEED.fighting : 0.12 + dd / (PSPEED[a.k] || 150);
       else if (d.from === 'proj') delay = 0.15 + dd / (d.lob || 140);
       else if (d.arch === 'melee') delay = d.rush || (d.dash ? 0.3 : 0.18) + (d.windup || 0);
-      else delay = d.delay || 0.3;
+      else delay = (d.delay || 0.3) * (d.kreis && a.kreis && a.kreis.until > t ? d.kreis.slow : 1);
       const wind = t + (d.arch === 'proj' ? d.pspeed ? d.delay || 0.1 : a.k === 'electric' ? 0.15 : a.k === 'fighting' ? 0.25 : 0.12 : d.from === 'proj' ? 0.15 : delay); a.castEnd = wind; // nur das Ausholen, nicht der Flug
       if (a.sk && a.sk.Kf) a.windT = Math.max(a.windT || 0, wind); // Standfest
       if (d.air) delay += d.air; // Steinwurf: längere Flugzeit
@@ -2580,7 +2589,7 @@
       if (d.tear) {
         for (const f of this.foesOf(a)) {
           if (f.mir && on(f.x, f.y, f.mir.r, f.mir.r * 0.75)) this.unmirror(f);
-          if (f.kreis && f.kreis.until > t && on(f.x, f.y, f.kreis.r, f.kreis.r * 0.52)) f.kreis.until = t; // Uhr von Zeitenlärm
+          if (f.kreis && f.kreis.until > t && on(f.x, f.y, f.kreis.r, f.kreis.r * 0.52)) this.uhrWeg(f); // Uhr von Zeitenlärm
         }
         for (let i = this.dolls.length - 1; i >= 0; i--) { const D = this.dolls[i]; if (this.isFoe(a, D.f) && on(D.x, D.y, D.r, D.r)) { this.dolls.splice(i, 1); this.events.push({ e: 'dollEnd', x: D.x, y: D.y, t }); } }
         for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (this.isFoe(a, s.a) && on(s.x, s.y, 5, 5)) { this.shots.splice(i, 1); done(s.x, s.y, 14, s.k || s.a.k, true); } }
@@ -2987,7 +2996,7 @@
         this.events.push({ e: 'revive', f: b, x: b.x, y: b.y, t: this.t }); return;
       }
       if (b.hp <= 0) {
-        b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
+        b.hp = 0; b.alive = false; b.koT = this.t; b.koZ = this.zeit; b.killer = a; this.ko.push(b);
         if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; const E = a.einsatz, n = (kind === 'hit' || kind === 'crit') && this.hitDef && this.hitDef.n; if (E && n in E && this.isFoe(a, b) && ++E[n] % 2 === 0) a.doppelN = (a.doppelN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
         if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
@@ -3261,7 +3270,7 @@
       if (this.sim.t < 0 && !this.opts.idle) this.vorspiel(dt); // Begegnung: Gegner kommen erst noch
       else if (this.opts.idle) this.sim.t += real; // Leerlauf (Cardlocke zwischen Kämpfen): nur Zeit für Animationen, kein Kampf
       else if (!frozen) { const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) this.sim.step(dt / n); } // bei ×1,5/×2 in kleinen Schritten rechnen
-      this.consume(); this.update(frozen ? dt * 0.25 : dt); this.draw();
+      this.consume(); this.update((frozen ? dt * 0.25 : dt) * this.sim.zeitK()); this.draw(); // Zeitenlärm bremst auch die Funken
     }
     stop() { this.running = false; }
     // Vor dem Kampf (sim.t < 0, siehe vomBaum): Nur die Zeit läuft, die Gegner fallen auf ihre Plätze
@@ -3300,6 +3309,7 @@
         else if (ev.e === 'gast') { if (root.Trio) root.Trio.ereignis(this, ev, t); }
         else if (ev.e === 'lati') { if (root.Lati) root.Lati.ereignis(this, ev, t); }
         else if (ev.e === 'charge') this.charges.push(ev);
+        else if (ev.e === 'uhrWeg') { for (const c of [...this.charges, ...this.casts]) if (c.a === ev.a && c.def.kreis) { c.t1 = ev.um(c.t1); if (c.tc) c.tc = ev.um(c.tc); } }
         else if (ev.e === 'shotCut') this.fx = this.fx.filter(f => f.src !== ev.c);
         else if (ev.e === 'mirHit' && ev.fort) { this.strikes.push({ vis: 'fortHit', k: 'metal', x: ev.x, y: ev.y, t0: t, dur: 0.35 }); this.burst(ev.x, ev.y - 13, 14, ['#ffffff', '#ffd23f', '#c8d2e4'], 80, 0.35, 60, 1); }
         else if (ev.e === 'crush') { const r = Math.max(14, Math.min(40, ev.r)); this.strikes.push({ vis: 'crushed', k: ev.k, x: ev.x, y: ev.y, r, t0: t, dur: 0.6, seed: Math.random() * 1000, tear: ev.tear }); if (!ev.quiet) this.num(ev.x, ev.y - 20, ev.tear ? 'ZERRISSEN!' : 'PLATT!', ev.tear ? '#ff9af0' : '#e8eef8'); this.shakeUntil = Math.max(this.shakeUntil, t + 0.12); }
@@ -3939,7 +3949,7 @@
       }
       if (f.alive && f.st.fear && f.st.fear.until > t && FX()) PT().scared(this, x, y, FW, FH, t);
       if (f.alive && f.st.iced > t) { ctx.fillStyle = '#c8f0ffa0'; ctx.fillRect(x + 1, y + 1, IW, IH); ctx.fillStyle = '#ffffffd0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 5, y + 3 + (i * 7) % 12, 1, 4); } // eingefroren
-      if (f.alive && (f.st.slow > t || this.sim.kreisT > t && this.sim.kreisSpeed(f) < 1)) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
+      if (f.alive && (f.st.slow > t || !(f.kreis && f.kreis.until > t) && this.sim.zeitK() < 1)) { ctx.fillStyle = '#3fa7ff44'; ctx.fillRect(x + 1, y + 1, IW, IH); }
       if (f.alive && f.st.steel > t && !(f.st.shield > t)) { const a0 = ctx.globalAlpha, q = (t * 0.9 + f.slot * 0.3) % 1.6; ctx.globalAlpha = a0 * Math.min(1, (f.st.steel - t) / 0.4); ctx.fillStyle = '#7d8aa8'; for (const [ex, ey, ew, eh] of [[-2, -2, 7, 1], [-2, -2, 1, 7], [FW - 5, -2, 7, 1], [FW + 1, -2, 1, 7], [-2, FH + 1, 7, 1], [-2, FH - 5, 1, 7], [FW - 5, FH + 1, 7, 1], [FW + 1, FH - 5, 1, 7]]) { const near = Math.abs((ex + ey + 4) / (FW + FH) - q) < 0.22; ctx.fillStyle = near ? '#ffffff' : '#a9b6d2'; ctx.fillRect(x + ex, y + ey, ew, eh); } ctx.globalAlpha = a0; } // Stahlpanzer: ruhige Metallecken, ein Glanz läuft darüber
       if (f.alive && f.st.shield > t && Math.floor(t * 6) % 2) { ctx.fillStyle = '#e6ecff'; ctx.fillRect(x - 2, y - 2, FW + 4, 1); ctx.fillRect(x - 2, y + FH + 1, FW + 4, 1); ctx.fillRect(x - 2, y - 2, 1, FH + 4); ctx.fillRect(x + FW + 1, y - 2, 1, FH + 4); }
       if (f.alive && f.taunt && f.taunt.until > t && f.taunt.by.alive) { // provoziert: pochendes Wutzeichen über der Ecke

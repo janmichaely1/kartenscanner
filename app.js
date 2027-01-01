@@ -2619,7 +2619,7 @@ function clFrame(sm) {
 // Restzeit des Kampfes unter der Stufe
 function clTimeDraw(sm) {
   const el = $('clTime'), on = clFightOn && sm?.limit && !arena?.opts.idle; el.hidden = !on; if (!on) return;
-  const s = Math.max(0, Math.ceil(sm.limit - Math.max(0, sm.t))), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
+  const s = Math.max(0, Math.ceil(sm.limit - Math.max(0, sm.zeit))), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (el.textContent !== x) el.textContent = x; el.classList.toggle('low', s <= 10);
 }
 function clHud() { clTimeDraw(arena?.sim); clCompass(); clParty(); clBar(); clDmgDraw(); clTrainerDraw(); clAufDraw(); clSternDraw(); clIcogDraw(); clFoDraw(); clSheetDraw(); clIdle(); }
 function clBanner(text, sub, cls) {
@@ -3597,7 +3597,7 @@ const clAufSiegel = (a, r = cur?.cardlocke) => '<span class="pgS">' + [
   a.fo && clAufS('Fossil-Teil', 'Ein Teil einer Fossilkarte, angefangene zuerst. Ab der Hälfte der Teile kannst du sie im Fossil-Labor wecken.', '#7df4ff', FO_ICO, 'lv'),
   a.pk && clAufS(SLOT_TXT[a.pk][0], SLOT_TXT[a.pk][1], a.pk === 'gold' ? '#ffc62e' : '#8cc6ff', ClArt.slotSym(a.pk))].filter(Boolean).join('') + '</span>';
 const clAufBlatt = a => '<b>' + esc(clAufN(a)) + '</b><span>' + clAufT(a) + '</span>';
-const clAufQ = (sm, mine, ko) => ({ t: sm.t, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, ...Auftrag.koZeit(sm.ko), mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0, doppel: f.doppelN || 0, ate: f.ate || 0, kp: f.hp / f.maxHp })) }); // was ein Kampf für Aufträge hergibt
+const clAufQ = (sm, mine, ko) => ({ t: sm.zeit, fx: sm.fxN, beeren: sm.beerenN || 0, schaetze: sm.schaetzeN || 0, ...Auftrag.koZeit(sm.ko), mine: mine.map(f => ({ id: f.cid, k: f.kills || 0, ko: ko(f), level: f.level, typen: Battle.typesOf(f), voll: f.vollN || 0, heim: f.heimN || 0, doppel: f.doppelN || 0, ate: f.ate || 0, kp: f.hp / f.maxHp })) }); // was ein Kampf für Aufträge hergibt
 const clAufWahl = r => clEvScene('auftrag', '#d8b070', clEvFig(clEvCard(AUF_KARTE, 'auftrag'), '', '', 'foil'), 'Neue Aufträge', 'Such dir einen aus.', 'Tippe auf ein Siegel, um den Lohn zu sehen.',
   '<div class="pgL">' + r.auf.wahl.map((a, i) => '<button class="pg" data-auf="' + i + '">' + clPgC(clAufSeed(a) + i) + '<span class="pgT">' + clAufBlatt(a) + '</span>' + clAufSiegel(a) + '</button>').join('') + '</div>').replace('class="evx"', 'class="evx aux"');
 // Neue Aufträge sind da, der alte war noch offen (Wunsch des Nutzers): erst dieses Fenster, dann die Auswahl

@@ -100,7 +100,7 @@
       if (a.p >= a.n) out.push(ab(run, s));
     } return out;
   }
-  const koZeit = ko => ({ kt: ko.filter(f => f.team === 'e' && f.killer && f.killer.team === 'p').map(f => f.koT).sort((a, b) => a - b) }); // wann eigene Pokémon Gegner besiegt haben (Kettenreaktion, Blitzstart)
+  const koZeit = ko => ({ kt: ko.filter(f => f.team === 'e' && f.killer && f.killer.team === 'p').map(f => f.koZ ?? f.koT).sort((a, b) => a - b) }); // wann eigene Pokémon Gegner besiegt haben (Kettenreaktion, Blitzstart)
   const name = a => ART[a.k].n(a), text = (a, w = x => x) => ART[a.k].d(a, w);
 
   // ---------- Pergament malen ----------
