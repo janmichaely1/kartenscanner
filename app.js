@@ -2924,7 +2924,7 @@ function clRender() {
   clPopSet(p);
 }
 // Ankunft in einer neuen Region (Jan, 31.12.2026): erst der Film über den ganzen Bildschirm (Tippen überspringt ihn), darunter wartet, was sich geändert hat
-const CL_FILM = { 2: 'johto-film.mp4' }, clFilme = {}; // Hoenn: Film kommt noch, hier als 3: 'hoenn-film.mp4' eintragen. Region ohne Film zeigt gleich die Ankunft
+const CL_FILM = { 2: 'johto-film.mp4', 3: 'hoenn-film.mp4' }, clFilme = {}; // Region ohne Film zeigt gleich die Ankunft
 const clFilmLade = n => clFilme[n] = clFilme[n] || fetch(CL_FILM[n]).then(a => { if (!a.ok) throw new Error('Film ' + a.status); return a.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch(e => { console.warn(e); delete clFilme[n]; return null; }); // ganz geladen, damit er nicht stockt
 function clAnkunft(s, r, P) {
   const q = r.ankunft, name = CL.REGIONEN[q.n];
