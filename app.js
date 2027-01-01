@@ -2528,7 +2528,7 @@ function clIdle() {
   if (clFightOn || !cur || !clOn()) return;
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
-  const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
+  const plt = CL.platteDa(r), wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + (plt ? plt.art + plt.m : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
   if (!ArenaArt.da(id) && clVor !== id + '!') { if (clVor !== id) { clVor = id; ArenaArt.vor(id).then(() => { if (clVor !== id) return; clVor = id + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
   clVor = '';
@@ -2537,7 +2537,7 @@ function clIdle() {
   clLayout();
   const sim = new Battle.Sim([...own, ...geg], Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, turm: r?.turm, deko: st ? CL.stadionDeko(r) : 0 }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
-  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand });
+  arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand, platte: plt });
   arena.start(); clIdleKey = key; clBackdrop();
 }
 // Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
@@ -2765,8 +2765,9 @@ function clRender() {
   if (r && r.phase !== 'over' && !clFightOn) { const u = CL.uniqMoves(r, P); for (const x of u) clLog(x.fest ? P[x.id].name + ' kann jetzt ' + x.neu + ' statt ' + x.alt + '.' : P[x.id].name + ' hatte ' + x.alt + ' doppelt' + (x.neu ? ' und hat jetzt auch ' + x.neu : '') + '.', 'gain'); if (u.length) save(); }
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'kammer' && !r.beg && clRanked.length) { if (CL.kammerStart(r)) clLog('🚪 Du stehst in einer versiegelten Kammer.', 'gain'); else CL.endEvent(r); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
-  clHud();
+  clHud(); clKamFelder(r);
   if (clFightOn) return clPopSet('');
   let p = '';
   if (over) {
@@ -2841,6 +2842,7 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
+  if (r.phase === 'event' && r.event?.type === 'kammer' && r.beg) return clKamPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -2861,6 +2863,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
+    if (r.beg?.art === 'kammer') return clPopSet('<div class="hainP kamP"><h3>' + esc(CL.REGIS[r.beg.regi].n) + '</h3><p>Es ist wach. Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
     if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
@@ -3708,6 +3711,21 @@ function clHainR(r) {
   save(); clRender();
 }
 function clHainGo(r) { clearTimeout(clHainTo); if (CL.hainWeg(r)) { save(); return clStartFight(); } save(); clRender(); }
+// Versiegelte Kammer (Jan, 31.12.2026): neun Felder am Boden, über denen unsichtbare Knöpfe liegen. Ein Versuch, darum erst drücken und dann bestätigen
+function clKamPop(r) {
+  const b = r.beg, R = CL.REGIS[b.regi];
+  clPopSet('<div class="hainP kamP"><h3>Versiegelte Kammer</h3><p>Drücke das Muster der ' + esc(R.platte) + '. Ein Versuch.</p><div class="clBtns"><button id="clKamWeg">Weggehen</button><button class="pri" id="clKamGo"' + (b.an.includes('1') ? '' : ' disabled') + '>Bestätigen</button></div></div>');
+}
+function clKamFelder(r) { // Knöpfe nur, solange das Muster eingegeben wird
+  const el = $('clKam'), b = !clFightOn && r?.phase === 'event' && r.event?.type === 'kammer' && r.beg?.art === 'kammer' ? r.beg : null, id = b && 'kammer-' + b.regi; el.hidden = !b; if (!b) return;
+  if (el.dataset.id !== id) { el.dataset.id = id; const V = Battle.ARENAS[id].view; el.innerHTML = Array.from({ length: 9 }, (_, i) => { const [x, y] = Battle.AR.KAMMER_FELD(i); return '<button data-kam="' + i + '" style="left:' + (x - 17.5 - V.x) / V.w * 100 + '%;top:' + (y - 16 - V.y) / V.h * 100 + '%;width:' + 35 / V.w * 100 + '%;height:' + 30 / V.h * 100 + '%"></button>'; }).join(''); }
+  [...el.children].forEach((k, i) => { k.setAttribute('aria-pressed', b.an[i] === '1'); k.setAttribute('aria-label', 'Reihe ' + (Math.floor(i / 3) + 1) + ', Feld ' + (i % 3 + 1)); });
+}
+function clKamGo(r) {
+  const n = CL.REGIS[r.beg.regi], ok = CL.kammerPruef(r, clRanked, Math.random); if (ok == null) return; save();
+  if (ok) return clStartFight();
+  clMsg = { cls: 'lose', html: '🚪 Das war nicht das richtige Muster. Die Kammer schließt sich, bis du eine neue ' + esc(n.platte) + ' findest.' }; clBanner('Falsches Muster', 'Die Kammer schließt sich', 'lose'); clRender();
+}
 // Zugewachsener Weg (Jan, 30.12.2026): gießen geht nur mit einer Wasser-Attacke in Team oder Pokéball, sonst durchschlagen und kämpfen
 function clWegWer(r) { for (const m of [...r.team, ...(r.bank || [])]) { const f = clFighter(cur, m), z = f && Battle.wasserZug(f); if (z) return { m, f, z }; } return null; }
 function clWegPop(r) {
@@ -3737,7 +3755,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
+  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'kammer' ? foes[0].name + ' erwacht!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
@@ -3749,7 +3767,7 @@ function clStartFight() {
   if (r.beg?.art === 'hain') Battle.vomBaum(sim, matchMedia('(prefers-reduced-motion: reduce)').matches); // Gegner fallen erst herunter, dann geht es los
   clRender(); // Porträts mit Ladebalken, Pop-up weg
   arena = new Battle.Arena($('clCanvas'), sim, {
-    rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand,
+    rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand, platte: CL.platteDa(r),
     onKo(ev) {
       const txt = ev.fall ? (ev.a && ev.a !== ev.b ? ev.a.name + ' stößt ' + ev.b.name + ' aus dem Ring' : ev.b.name + ' stürzt aus dem Ring') : ev.a && ev.a !== ev.b ? ev.a.name + ' besiegt ' + ev.b.name : ev.b.name + ' ist erledigt';
       if (ev.b.team === 'p') { if (r.mode === 'nuzlocke') { clDead.add(ev.b.cid); if (r.live) { r.live.ko.push(ev.b.cid); save(); } } clLog('💔 ' + txt, 'hurt'); if (sim.reserveIn && !rsC.da) { rsC.da = true; clLog(sim.reserveIn.name + ' springt aus dem Pokéball ein!', 'gain'); } } else { clLog(txt, 'ko'); clAufDraw(); }
@@ -3818,7 +3836,7 @@ function clFightEnd(s, sm) {
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'kammer' && !won ? '<br>' + esc(B0.gegner) + ' schläft wieder ein.' : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
@@ -3917,6 +3935,8 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clGo') return clStartFight();
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
+  if (b.id === 'clKamGo') return r.beg?.art === 'kammer' ? clKamGo(r) : undefined;
+  if (b.id === 'clKamWeg') { CL.kammerWeg(r); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
@@ -4117,6 +4137,7 @@ $('clSheet').onclick = e => {
 $('clx').addEventListener('click', e => {
   if (e.target.closest('dfn[data-resi]')) return clSheetToggle('resi');
   if (e.composedPath().some(n => n.id === 'clPop' || n.id === 'clSheet')) return; // Pfad vom Klick-Zeitpunkt: Inhalt kann schon neu gezeichnet sein
+  const kam = e.target.closest('[data-kam]'); if (kam) { const q = cur?.cardlocke; if (!clFightOn && q?.event?.type === 'kammer' && CL.kammerDruck(q, +kam.dataset.kam)) { save(); clRender(); } return; } // Versiegelte Kammer: Feld drücken
   const s = cur, r = s?.cardlocke, pj = e.target.closest('[data-pj]'), bar = e.target.closest('[data-bar]');
   if (pj) {
     const j = +pj.dataset.pj;
