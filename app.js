@@ -4629,7 +4629,7 @@ function halleOpfer(e) {
 function halleOpferBox(e) {
   if (!e.ende || !e.name) return ''; const L = halleOpfer(e), n = L.reduce((a, x) => a + x.k.length, 0);
   if (!L.length) return '<p class="hOp0">Pokémon von Spielern besiegt: 0</p>';
-  return '<details class="hTi hOp"><summary>Pokémon von Spielern besiegt (' + n + ')</summary>' + L.map(x => '<section><h4>' + esc(x.name) + '</h4><p>' + [x.k.length ? x.k.length + ' Pokémon besiegt' : '', x.aus ? x.aus > 1 ? x.aus + ' Runs beendet' : 'Run beendet' : ''].filter(Boolean).join(', ') + (x.unklar ? '. Das letzte Team wurde damals noch nicht gespeichert.' : '') + '</p>' +
+  return '<details class="hTi hOp"><summary>Pokémon von Spielern besiegt (' + n + ')</summary>' + L.map(x => '<section><h4>' + esc(x.name) + '</h4><p>' + [x.k.length ? x.k.length + ' Pokémon besiegt' : '', x.aus ? x.aus > 1 ? x.aus + ' Runs beendet' : 'Run beendet' : ''].filter(Boolean).join(', ') + (x.unklar ? '. Wer im letzten Kampf dabei war, wurde damals noch nicht gespeichert.' : '') + '</p>' +
     (x.k.length ? '<ul class="hTot">' + x.k.map(k => '<li>' + hallePic(k) + '<b>' + esc(k.n) + '</b><span>Level ' + k.lv + '</span></li>').join('') + '</ul>' : '') + '</section>').join('') + '</details>';
 }
 function halleListe() {
