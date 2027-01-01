@@ -1,10 +1,10 @@
 // Aufträge: 1 von 3 Aufgaben. Nach jeder geschafften Stufe kommen zu 5 % neue Aufträge, der alte ist dann weg. In den ersten 5 Stufen nach einem neuen Auftrag kommt sicher keiner (Wunsch des Nutzers). Regeln ohne DOM, in Node testbar. Prüfen: node tools/auftrag-pruefen.js
 // run.auf = { neu: neue Aufträge stehen an, b: Bonusauftrag vom Glücksautomaten (läuft neben a und verfällt nicht), mehr: [weitere geschaffte, ihr Lohn kommt danach], ruhe: so viele geschaffte Stufen kommt noch keiner, w: geschaffte Stufen seit der Ruhe ohne neue Aufträge, wahl: [3 Aufträge] | fehlt, a: laufender Auftrag, lohn: geschaffter Auftrag, dessen Belohnung noch aussteht }
 // run.aufZ = { voll, heim, brand, gift, … }: wie oft das je Kampf zuletzt gelang (gleitendes Mittel). Danach richten sich Angebot und Ziel, damit das Team es schaffen kann
-// Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), e: Effekt (nur 'fx'), en: Energietyp als Lohn, lv: Level als Lohn, sk: Zahl zufälliger Skills als Lohn, plan: 1 = Trainingsplan als Lohn }
+// Auftrag = { k: Art, n: Ziel, p: Stand, t: Typ (nur 'typ'), e: Effekt (nur 'fx'), en: Energietyp als Lohn, lv: Level als Lohn, sk: Zahl zufälliger Skills als Lohn, plan: 1 = Trainingsplan als Lohn, fo: 1 = Fossil-Teil als Lohn }
 (function (root) {
   'use strict';
-  const CHANCE = 0.01 /* erste Stufe nach der Ruhe (Jan, 31.12.2026, vorher 5 %) */, MEHR = 0.01 /* je Stufe ohne neue Aufträge kommt so viel Chance dazu (Jan, 30.12.2026) */, RUHE = 5, SCHNELL = 20, SKILLS = 0.1, PLAN = 0.05 /* ganz selten: So oft bringt einer der 3 Aufträge den Trainingsplan statt seines normalen Lohns (Jan, 31.12.2026) */; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
+  const CHANCE = 0.01 /* erste Stufe nach der Ruhe (Jan, 31.12.2026, vorher 5 %) */, MEHR = 0.01 /* je Stufe ohne neue Aufträge kommt so viel Chance dazu (Jan, 30.12.2026) */, RUHE = 5, SCHNELL = 20, SKILLS = 0.1, FOTEIL = 0.2 /* So oft bringt einer der 3 Aufträge ein Fossil-Teil statt seines normalen Lohns (Jan, 01.01.2027: „Aufträge können einem auch ein Fossilteil geben“) */, PLAN = 0.05 /* ganz selten: So oft bringt einer der 3 Aufträge den Trainingsplan statt seines normalen Lohns (Jan, 31.12.2026) */; // SKILLS: So oft bringt einer der 3 Aufträge 2 zufällige Skills statt seines normalen Lohns
   // Texte: „Besiege X Gegner …“, wenn Besiegte zählen, „Gewinne X Kämpfe …“, wenn Siege zählen
   const mal = n => n === 1 ? '1 Kampf' : n + ' Kämpfe';
   const FX = { brand: ['Feuerteufel', 'Verbrenne'], gift: ['Giftmischer', 'Vergifte'], para: ['Unter Strom', 'Lähme'], slow: ['Zeitlupe', 'Verlangsame'], frost: ['Eiszeit', 'Friere'], conf: ['Durcheinander', 'Verwirre'], stun: ['Sternchen sehen', 'Betäube'], schlaf: ['Gute Nacht', 'Versetze'], fest: ['Festgewachsen', 'Halte'], float: ['Schwerelos', 'Lass'], angst: ['Buh!', 'Jage'] };
@@ -46,7 +46,7 @@
     return { kann, mach };
   }
   const SCHWER = new Set(['typ', 'klein', 'heil', 'schnell', 'solo', 'bunt', 'voll', 'fx', 'heim', 'beeren', 'beeren2', 'schatz', 'neu']); // nur hier kann der Lohn 2 Skills sein
-  const mitSkills = a => { delete a.en; delete a.lv; a.sk = 2; }, mitPlan = a => { delete a.en; delete a.lv; a.plan = 1; };
+  const mitSkills = a => { delete a.en; delete a.lv; a.sk = 2; }, mitPlan = a => { delete a.en; delete a.lv; a.plan = 1; }, mitTeil = a => { delete a.en; delete a.lv; a.fo = 1; };
   // Neues Angebot: immer mindestens eine Energie und einmal Level, keiner wie der Bonusauftrag. Rückgabe: der alte Auftrag, wenn er nicht geschafft wurde
   function angebot(run, o, rnd) {
     const A = run.auf = run.auf || {}, alt = A.a || null, { kann, mach } = werk(run, o, rnd), frei = k => kann(k) && !(A.b && A.b.k === k); delete A.neu; delete A.z; delete A.a;
@@ -54,6 +54,7 @@
     nimm(K.find(k => ART[k].lohn.en)); nimm(K.find(k => ART[k].lohn.lv && !ART[k].lohn.en)); K.forEach(nimm); mix(Object.keys(ART).filter(kann), rnd).forEach(nimm);
     const S = L.filter(a => SCHWER.has(a.k)); if (o.skills && S.length && rnd() < SKILLS) mitSkills(S[Math.floor(rnd() * S.length)]);
     const T = S.filter(a => !a.sk); if (o.plan && T.length && rnd() < PLAN) mitPlan(T[Math.floor(rnd() * T.length)]);
+    const F = L.filter(a => !a.sk && !a.plan && L.some(b => b !== a && b.en) && L.some(b => b !== a && b.lv && !b.en)); if (o.fossil && F.length && rnd() < FOTEIL) mitTeil(F[Math.floor(rnd() * F.length)]); // Energie und Level stehen weiter zur Wahl
     A.wahl = mix(L, rnd); return alt;
   }
   // Was außerhalb der Kämpfe zählt (Entwicklungen, Level), beginnt beim Annehmen bei 0
@@ -67,7 +68,7 @@
   // Glücksautomat: ein zufälliger Bonusauftrag, der neben dem normalen läuft. Nur einer zur Zeit, anders als der normale
   function bonus(run, o, rnd) {
     const A = run.auf = run.auf || {}; if (A.b) return null; const { kann, mach } = werk(run, o, rnd), a = mach(mix(Object.keys(ART).filter(k => kann(k) && !(A.a && A.a.k === k)), rnd)[0]);
-    if (o.skills && SCHWER.has(a.k) && rnd() < SKILLS / 3) mitSkills(a); else if (o.plan && SCHWER.has(a.k) && rnd() < PLAN / 3) mitPlan(a); return A.b = start(run, a);
+    if (o.skills && SCHWER.has(a.k) && rnd() < SKILLS / 3) mitSkills(a); else if (o.plan && SCHWER.has(a.k) && rnd() < PLAN / 3) mitPlan(a); else if (o.fossil && !a.sk && rnd() < FOTEIL / 3) mitTeil(a); return A.b = start(run, a);
   }
   function ab(run, s) { const A = run.auf, a = A[s]; delete A[s]; const l = { ...a, bon: a.lv || 0 }; if (A.lohn) (A.mehr = A.mehr || []).push(l); else A.lohn = l; return l; } // geschafft: Lohn steht an
   function weiter(run) { const A = run.auf; delete A.lohn; if (A.mehr && A.mehr.length) A.lohn = A.mehr.shift(); if (A.mehr && !A.mehr.length) delete A.mehr; } // Lohn abgeholt
@@ -111,6 +112,6 @@
     }
     g.putImageData(B, 0, 0);
   }
-  const api = { pergament, CHANCE, MEHR, RUHE, SKILLS, PLAN, FX, stufe, merke, stand, neuestes, bonus, weiter, laufend, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
+  const api = { pergament, CHANCE, MEHR, RUHE, SKILLS, PLAN, FOTEIL, FX, stufe, merke, stand, neuestes, bonus, weiter, laufend, SCHNELL, ART, dran, angebot, nimm, kampf, name, text };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Auftrag = api;
 })(typeof self !== 'undefined' ? self : this);

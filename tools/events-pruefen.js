@@ -11,6 +11,10 @@ for (const [stage, soll] of Object.entries(SOLL)) {
   assert(!z[+stage < 100 ? 'weg' : 'flunschlik'], 'ab Stufe 100 Mogelbäume statt Flunschlik');
   console.log('Stufe ' + stage + ': ' + Object.keys(soll).map(k => k + ' ' + ((z[k] || 0) / N * 100).toFixed(1) + ' %').join(', '));
 }
-// Chance nach einem Sieg: 15 % plus 15 % je Stufe ohne Event, der neutrale Skill „Events öfter“ gibt 5 % dazu
-for (let k = 0; k < 7; k++) assert(Math.abs(CL.eventChance({ evSince: k }) - 0.15 * (k + 1)) < 1e-9, 'Chance nach ' + k + ' Stufen ohne Event');
+// Chance nach einem Sieg: 10 % plus 20 % je Stufe ohne Event, der neutrale Skill „Events öfter“ gibt je 5 % dazu (es gibt ihn zweimal)
+for (let k = 0; k < 6; k++) assert(Math.abs(CL.eventChance({ evSince: k }) - (0.1 + 0.2 * k)) < 1e-9, 'Chance nach ' + k + ' Stufen ohne Event');
+{ // „Events öfter“ liegt zweimal im Baum (Nev, Ne2): 10, 15 und 20 % Grundchance, auch in den Bäumen ohne Knospen (v: 0)
+  const ST = require('../skilltree.js'); for (let s = 1; s <= 200; s++) for (const v of [0, 1]) { const T = ST.build(s, v), o = {}; for (const t of ST.TYPES) T[t].forEach((n, i) => { if (n.s === 'Nev' || n.s === 'Ne2') { assert(!o[n.s], n.s + ' doppelt'); o[n.s] = [t, i]; } });
+    for (const [L, soll] of [[[], 0.1], [['Nev'], 0.15], [['Ne2'], 0.15], [['Nev', 'Ne2'], 0.2]]) { const h = {}; for (const k of L) (h[o[k][0]] = h[o[k][0]] || []).push(o[k][1]); for (const e of [0, 2]) assert(Math.abs(CL.eventChance({ evSince: e, skill: { s, v, h } }) - soll - 0.2 * e) < 1e-9, L + ' ' + e); } }
+}
 console.log('Alles richtig');
