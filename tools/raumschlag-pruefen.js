@@ -1,7 +1,7 @@
 // Prüft Raumschlag (Palkia): durchbricht Schilde, beendet gegnerische Flächen, Fallen und Geschosse, lässt eigene stehen
 const B = require('../battle.js'), ST = require('../skilltree.js'); require('../skills.js');
 let ok = 0, bad = 0; const soll = (n, w, x = '') => { if (w) ok++; else { bad++; console.log('FALSCH', n, x); } };
-const K = (id, team, m) => ({ id, name: 'Pidgey', en: 'Pidgey', type: 'Colorless', hp: 900, rarity: 'Rare', level: 10, retreat: 2, weak: [], resist: [], team, moves: [m] });
+const K = (id, team, m) => ({ id, name: 'Pidgey', en: 'Pidgey', type: 'Colorless', hp: 900, rarity: 'Rare', level: 17, retreat: 2, weak: [], resist: [], team, moves: [m] });
 const NORM = { k: 'normal', tier: 1, v: 0 };
 // vor(s, e, a, t): Zustand kurz bevor die Sichel ankommt; Rückgabe: Schaden am Ziel, Sim, Ereignisse
 function lauf(vor, o = {}) {

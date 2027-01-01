@@ -1,12 +1,12 @@
-// Prüft den Levelball (+2 Level je Ball bei der Kartenwahl, unbegrenzt stapelbar) und den Trainingsplan (seltener Lohn für Aufträge): node tools/levelball-pruefen.js [Bildordner]
+// Prüft den Levelball (+1 Level je Ball bei der Kartenwahl, unbegrenzt stapelbar) und den Trainingsplan (seltener Lohn für Aufträge): node tools/levelball-pruefen.js [Bildordner]
 // Mit Bildordner entstehen Bilder aus dem Spiel, das braucht Playwright und das Netz (Karten von TCGdex)
 const assert = require('node:assert'), CL = require('../cardlocke.js'), A = require('../auftrag.js'), ST = require('../skilltree.js'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
 const M = (id, level = 5, x) => ({ id, level, moves: [null], kos: 0, ...x }), ball = n => Array.from({ length: n }, () => ({ k: 'lball' })), lauf = x => ({ ...CL.newRun('normal'), start: null, trainer: 'nurse', stage: 42, wins: 41, phase: 'pick', event: null, team: [M('a', 20), M('b', 18), M('c', 4)], bank: [], boosts: [], ...x });
 { // Levelball
-  for (const n of [0, 1, 3, 12]) { assert.equal(CL.pickLevel(lauf({ boosts: ball(n) })), 1 + 2 * n); assert.equal(CL.pickLevel(lauf({ boosts: ball(n), trainer: 'oak', neuLv: 1 })), 5 + 1 + 2 * n, 'mit Prof. Eich und Automat'); }
-  const r = lauf({ boosts: ball(2), offer: [{ id: 'z' }] }); assert.equal(CL.previewPick(r, { id: 'z' }, {}).m.level, 5); assert.equal(CL.newLevel(r) + CL.neuPlus(r), 1, 'Tausch, Beute und Begegnung bleiben gleich');
+  for (const n of [0, 1, 3, 12]) { assert.equal(CL.pickLevel(lauf({ boosts: ball(n) })), 1 + n); assert.equal(CL.pickLevel(lauf({ boosts: ball(n), trainer: 'oak', neuLv: 1 })), 5 + 1 + n, 'mit Prof. Eich und Automat'); }
+  const r = lauf({ boosts: ball(2), offer: [{ id: 'z' }] }); assert.equal(CL.previewPick(r, { id: 'z' }, {}).m.level, 3); assert.equal(CL.newLevel(r) + CL.neuPlus(r), 1, 'Tausch, Beute und Begegnung bleiben gleich');
   const kommt = n => { for (let i = 0; i < 3000; i++) if (CL.boostOffer(lauf({ boosts: ball(n) }), Math.random).some(o => o.k === 'lball')) return true; return false; }; assert(kommt(0) && kommt(3) && kommt(12), 'unbegrenzt');
-  const w = lauf({ phase: 'boost', boost: { offer: [{ k: 'lball' }], next: 'pick' } }); CL.chooseBoost(w, 0); assert.equal(CL.pickLevel(w), 3); assert.equal(w.phase, 'pick'); }
+  const w = lauf({ phase: 'boost', boost: { offer: [{ k: 'lball' }], next: 'pick' } }); CL.chooseBoost(w, 0); assert.equal(CL.pickLevel(w), 2); assert.equal(w.phase, 'pick'); }
 { // Trainingsplan: Durchschnitt der 5 höchsten Level, auch aus dem Pokéball
   const lohn = x => lauf({ auf: { lohn: { k: 'heil', n: 1, p: 1, plan: 1, bon: 0 } }, ...x });
   let r = lohn({ team: [M('a', 30), M('b', 28), M('c', 26), M('d', 3), M('e', 24)], bank: [M('f', 22), M('g', 1)] }); assert.equal(CL.planZiel(r), 26);

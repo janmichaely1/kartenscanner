@@ -94,8 +94,8 @@
     });
     return tree;
   }
-  // g: 3 kommt fast zum Schluss dazu, g: 4 als Allerletztes, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4); };
+  // g: 3 kommt fast zum Schluss dazu, g: 4 und danach g: 5 als Allerletztes, damit die Bäume laufender Runs sonst gleich bleiben
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(neutral(aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed), seed, 4), seed, 5); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau

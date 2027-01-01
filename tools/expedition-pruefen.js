@@ -16,6 +16,9 @@ const E = run => Object.values(CL.skillOf(run).f).reduce((a, b) => a + b, 0);
   assert(CL.digTool(r, 'hammer')); CL.digHit(r, 28); assert.equal(e.k, 2); assert.deepEqual([27, 28, 29, 21, 22, 23, 33, 34, 35].map(j => e.T[j]), [1, 1, 1, 2, 1, 2, 2, 1, 2]);
   e.T.fill(0); e.T[35] = 1; e.T[0] = 1; assert.equal(CL.digHit(r, 14), null, 'offene Felder kosten nichts'); assert.equal(e.k, 2); assert(!CL.digTool(r, 'bagger'));
   e.k = 1; e.w = 'hammer'; CL.digHit(r, 35); assert.equal(e.k, 0); assert.equal(e.ende, 'zu'); assert.equal(CL.digHit(r, 0), null, 'nach dem Einsturz geht nichts mehr'); assert.equal(e.bon, 0); CL.endEvent(r); assert.equal(r.phase, 'fight'); }
+{ // Neutraler Skill „Stützbalken“: 9 statt 7 Schläge, auch in Bäumen ohne Knospen (v: 0)
+  const ST = require('../skilltree.js'); for (const v of [0, 1]) { const T = ST.build(BAUM, v), t = ST.TYPES.find(t => T[t].some(n => n.s === 'Nug')), r = lauf({ skill: { s: BAUM, v, h: { [t]: [T[t].findIndex(n => n.s === 'Nug')] }, f: {} } });
+    assert.equal(CL.digSchlaege(lauf()), 7); assert.equal(CL.digSchlaege(r), 9); CL.digStart(r, R, P); assert.equal(r.event.k, 9); assert.equal(r.event.max, 9); } }
 { // Funde: Energie sofort, Bonbons danach verteilen, auch an den Pokéball
   const r = lauf(); CL.digStart(r, R, P); const e = r.event; e.T.fill(1); e.I = [{ k: 'energy', t: 'Fire', c: [0, 1, 6, 7] }, { k: 'candy', c: [3, 4] }]; e.T[7] = 2; const v = E(r);
   CL.digHit(r, 0); assert.equal(E(r), v); CL.digHit(r, 7); assert.equal(E(r), v + 1); assert(!CL.digCandy(r, 0), 'erst nach dem Graben'); CL.digHit(r, 3); assert.equal(e.ende, 'alles'); assert.equal(e.bon, 1); assert(CL.digCandy(r, -1)); assert.equal(r.bank[0].level, 6); assert(!r.event && r.phase === 'fight'); }
