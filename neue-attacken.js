@@ -22,7 +22,7 @@
     elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 43, dur: 3, tick: 0.5, perTick: true, mult: 0.15, speed: 55, zug: 0.1, lade: 0.25, platz: 1, pr: 30, knock: 10, delay: 1, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 18 },
-    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 3, delay: 0.45, vis: 'nTausch', cdFix: 7 },
+    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 2.5, delay: 0.45, vis: 'nTausch', cdFix: 7 },
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
