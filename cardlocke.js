@@ -555,7 +555,7 @@
   // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026) · // Gegner 40 % langsamer, Angebote halb so schnell
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026; in Kanto seit v868 wieder wie davor, siehe KANTO_LV) · // Gegner 40 % langsamer, Angebote halb so schnell
   // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
   // cardStage = „Kartenstufe“, nach der Stärke und Sperrstufen gehen, für Angebote und alle Gegner (Stufe 50 zählt wie 41, Stufe 100 wie 66). Level und Anzahl der Gegner hängen weiter an der echten Stufe
   const SLOW = [[20, 0.7], [50, 0.5]]; // [ab Stufe, Tempo]
@@ -567,9 +567,10 @@
   // Gegner-Level (v528, Wunsch des Nutzers): ab Stufe 100 steigt es 20 % schneller, ohne Sprung. Gilt für alle Gegner, weil ihr Level hiervon abhängt
   const LV_FAST = [100, 1.2]; // [ab Stufe, Tempo]
   const foeRoh = s => s < CFG.lvFrom ? 1 : 1 + (s - CFG.lvFrom + Math.max(0, s - LV_FAST[0]) * (LV_FAST[1] - 1)) / CFG.lvStep; // ungerundet, ohne Regionen
+  const KANTO_LV = 1 / 0.95, foeKanto = s => 1 + (foeRoh(s) - 1) * KANTO_LV; // In Kanto steigt es wieder 5 % schneller, also so schnell wie vor v806 (Jan, 01.01.2027). Ab Johto rechnet alles auf dieser Kurve, foeRoh gilt nur noch für die Liga in Kanto (ligaBasis)
   // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 20 % schneller als in der davor (Jan, 01.01.2027, bis v865: 10 %)
-  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
-  function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeRoh(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeRoh(s) - foeRoh(ab)) * REGION_LV ** (n - 1)); }
+  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeKanto(ab) / 2]; };
+  function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeKanto(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeKanto(s) - foeKanto(ab)) * REGION_LV ** (n - 1)); }
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
   // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da, keiner resistiert sich selbst.
   // Farblos-Attacken machen bei allen Gegnern 5 % weniger, Farblos-Gegner haben nur das. Ist der Typ auf der Karte eine Schwäche, gilt die Schwäche
@@ -858,6 +859,8 @@
   }
   // Pokémon von Arenaleitern (v258, seit v528 10 bis 28 statt 30 %): höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
   const LIGA_LV = 0.95; // Level von Arenaleitern, Top 4 und Champions steigen in allen Regionen nochmal 5 % langsamer als die der übrigen Gegner (Jan, 01.01.2027). Der Mindestabstand (+1 bzw. +2) bleibt
+  // In Kanto hat jedes ihrer Pokémon ein Level weniger als in v867 (Jan, 01.01.2027): Sie rechnen dort weiter mit foeRoh statt foeKanto, am Ende minus 1. Ab Johto unverändert
+  const LIGA_KANTO = 1, ligaBasis = run => regionVon(run) < 2 ? Math.floor(foeRoh(run.stage) + 1e-9) : foeLevel(run.stage, run), ligaMinus = (run, lv) => regionVon(run) < 2 ? Math.max(1, lv - LIGA_KANTO) : lv;
   const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * LIGA_LV * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
   // Kampfstil: eigene Karten stellt der Spieler ein (m.style, fehlt = Ausgewogen). Arenaleiter, Rivalen und Team Rocket bekommen passende
@@ -896,14 +899,14 @@
   const TOP_RANK1 = 0.9, TOP_MIN = 7, topErst = run => !((run && run.champs) || []).length, topFrei = x => x.rank <= TOP_RANK1 && !OR.legendOf(x.en || x.name);
   const staerke = L => L.reduce((a, x) => a + Math.log(Math.max(1, x.power)), 0) / Math.max(1, L.length);
   function topTeam(run, ranked, rnd) {
-    const g = TOP4[run.gym.top], c = curve(run.stage, run), pool = typPool(ranked, g.type, TOP_N, g.real), art = x => B.fitKey(x.en || x.name), offen = L => L.filter(x => cardOpen(x, run.stage, GATE_FOE));
+    const g = TOP4[run.gym.top], pool = typPool(ranked, g.type, TOP_N, g.real), art = x => B.fitKey(x.en || x.name), offen = L => L.filter(x => cardOpen(x, run.stage, GATE_FOE));
     const auf = offen(pool), best = L => { const da = new Set(); return [...L].sort((x, y) => y.power - x.power).filter(x => !da.has(art(x)) && da.add(art(x))); };
     const beste = auf => { const L = best(auf.filter(x => !(x.stars > 0))); return L.length < TOP_N ? best(auf) : L; }; // je Pokémon die stärkste Karte, die auf dieser Stufe schon vorkommt (Art Rares nur, wenn es sonst nicht reicht)
     let L = beste(auf); L = L.slice(0, Math.max(TOP_POOL, Math.ceil(L.length / 2)));
     if (topErst(run)) L = topMild(L, [auf, offen(ranked.filter(x => x.type === g.type)), offen(ranked.filter(x => x.type === g.type || echt(x, spielTyp(g.type))))].map(l => beste(l.filter(topFrei))), art);
     const got = mix(L, rnd).slice(0, TOP_N); // zufällige 5 aus den stärksten
     for (let i = 0; got.length < TOP_N && i < 50; i++) got.push(pickOne(auf.length ? auf : pool, rnd)); // sehr kleine Sets: Pokémon doppelt
-    return got.map(x => { const mv = animaticMove(x, rnd, run); return { id: x.id, level: ligaLevel(c.lvl, TOP_LV[0] + rnd() * (TOP_LV[1] - TOP_LV[0])), moves: mv ? [null, mv] : null }; });
+    return got.map(x => { const mv = animaticMove(x, rnd, run); return { id: x.id, level: ligaMinus(run, ligaLevel(ligaBasis(run), TOP_LV[0] + rnd() * (TOP_LV[1] - TOP_LV[0]))), moves: mv ? [null, mv] : null }; });
   }
   // sonst: Auswahl ohne die Regel der ersten Runde · stufen: erlaubte Karten, von eng (nur Typ) bis weit
   function topMild(sonst, stufen, art) {
@@ -916,12 +919,12 @@
   // Champion: sein Pokémon aus ace (zufällige Karte, Animatic, egal welche Sets), dazu die stärksten seiner Lieblinge aus den Sets, jedes einmal, alle schillernd
   const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja, Bianka, Flavia) unabhängig von den Sets mitbringt
   function champTeam(run, ranked, rnd) {
-    const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage, run).lvl, regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV), A = C.ace.length ? pickOne(C.ace, rnd) : null, mv = A && animaticMove(A, rnd, run), N = C.n - (A ? 1 : 0), got = []; // Saverio hat kein besonderes Pokémon
+    const C = CHAMPS[run.gym.champ], lv = ligaMinus(run, ligaLevel(ligaBasis(run), regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV)), A = C.ace.length ? pickOne(C.ace, rnd) : null, mv = A && animaticMove(A, rnd, run), N = C.n - (A ? 1 : 0), got = []; // Saverio hat kein besonderes Pokémon
     const add = (L, n = N) => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < n && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
     add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
     return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
-  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(curve(run.stage, run).lvl, rnd), moves: mv ? [null, mv] : null }; }
+  function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: ligaMinus(run, gymLevel(ligaBasis(run), rnd)), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
   function pairTeam(run, ranked, rnd) {
     const g = run.gym, G = GYMS2[g.who], c = curve(run.stage, run), lo = clamp01(c.lo + 0.1), hi = clamp01(c.hi + 0.1), fest = x => G.pair.some(f => f(x));
