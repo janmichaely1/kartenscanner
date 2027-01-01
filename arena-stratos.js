@@ -119,7 +119,7 @@
     c.drawImage(q.cv, V.x, V.y, V.w, V.h);
     // warmes Licht von links oben, kühler Schatten rechts unten
     c.save(); c.globalCompositeOperation = 'soft-light'; const lg = c.createLinearGradient(V.x, V.y, V.x + V.w, V.y + V.h * 0.8); lg.addColorStop(0, 'rgba(255,196,110,0.75)'); lg.addColorStop(0.45, 'rgba(255,160,110,0.3)'); lg.addColorStop(1, 'rgba(60,40,130,0.35)'); c.fillStyle = lg; c.fillRect(V.x, V.y, V.w, V.h); c.restore();
-    if (klein) { const T = [[SCHILD.y, () => schildMalen(null, c, 0, BS, 0.02, null)], ...C.obst.filter(o => o.kind !== 'sschild').map(o => [o.y, () => { const b = bild(BS, o, 0); schatten(c, b, o.x, o.y); put(c, b, o.x, o.y); }])].sort((a, b) => a[0] - b[0]); for (const q of LUFT) luefter(c, q, 0.4, 0); armMalen(c, BS, 0); armMalen(c, BS, 0, 0, 1); for (const q of T) q[1](); }
+    if (klein) { const T = [[SCHILD.y, () => schildMalen(null, c, 0, BS, 0.02, null)], ...C.obst.filter(o => o.kind !== 'sschild').map(o => [o.y, () => { const b = bild(BS, o, 0); schatten(c, b, o.x, o.y); put(c, b, o.x, o.y); if (o.kind === 'sbeet') put(c, blattB(BS, 0), o.x, o.y - 3.4); }])].sort((a, b) => a[0] - b[0]); for (const q of LUFT) luefter(c, q, 0.4, 0); armMalen(c, BS, 0); armMalen(c, BS, 0, 0, 1); for (const q of T) q[1](); }
     vignette(c, V, '#2a1040', 0.26);
   });
 
