@@ -2275,6 +2275,7 @@
     }
     ringOut(f, src) {
       if (!f.alive || f.sh) return;
+      if (this.env && this.env.eig && this.env.eig.rettet && f.abyssT !== this.t && this.env.eig.rettet(f, src)) return; // M.S. Anne: ein Rettungsring zieht ihn zurück
       f.fallT = this.t; f.kb = null;
       if (src && src !== f) src.rings = (src.rings || 0) + 1;
       this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t, abyss: f.abyssT === this.t });
@@ -3831,6 +3832,7 @@
     }
     drawFighter(f, t) {
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
+      if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && f.abyssT !== f.koT) { const s = root.ArenaHD?.kit.STURZ?.[this.sim.arenaId]; if (s) return s(this, f, t); } // Stratos City: fällt tief in die Straßenschlucht
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
