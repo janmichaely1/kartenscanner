@@ -23,7 +23,6 @@
     else if (name === 'arrow') path([[0, -28], [24, 0], [10, 0], [10, 28], [-10, 28], [-10, 0], [-24, 0]], col, '#0c4a1c', 4);
     else if (name === 'plus') path([[-9, -26], [9, -26], [9, -9], [26, -9], [26, 9], [9, 9], [9, 26], [-9, 26], [-9, 9], [-26, 9], [-26, -9], [-9, -9]], col, '#7a1230', 4);
     else if (name === 'shred') { path([[-22, -14], [4, -24], [24, -6], [10, 6], [16, 20], [-10, 22], [-6, 6]], col, '#3a2400', 2); path([[-14, -9], [2, -16], [8, -4], [-6, 2]], '#ffffff88'); }
-    else if (name === 'coin') { const q = x.createLinearGradient(-22, -26, 22, 26); q.addColorStop(0, '#fff6bf'); q.addColorStop(.45, '#ffcb2e'); q.addColorStop(1, '#c97a08'); x.beginPath(); x.arc(0, 0, 28, 0, 7); x.fillStyle = q; x.fill(); x.lineWidth = 3; x.strokeStyle = '#8a4b00'; x.stroke(); x.beginPath(); x.arc(0, 0, 20, 0, 7); x.lineWidth = 2.5; x.strokeStyle = '#a86205'; x.stroke(); x.beginPath(); x.moveTo(-20, 0); x.lineTo(20, 0); x.stroke(); x.beginPath(); x.arc(0, 0, 6.5, 0, 7); x.fillStyle = '#fff6cf'; x.fill(); x.stroke(); } // Goldmünze mit Pokéball
     else if (name === 'conf') path([[-20, -12], [20, -12], [20, 12], [-20, 12]], col);
     return pics[id] = c;
   }
@@ -128,15 +127,15 @@
       at(B, () => auf(0)); if (G) at(B + 460, () => auf(1));
       at(B, () => stream(2, G ? 34 : 18, () => add({ x: x + (R() - .5) * box.width * 1.8, y: y + (R() - .5) * box.height * 1.4, vx: 0, vy: -30, z: 14 + R() * 30, e: .7 + R() * .5, blink: true, grow: true, s: pic('star', pick(C)) })));
     }
-    if (o.k === 'jackpot') { // volle Eskalation: drei Explosionen, Feuerwerk, Blitze, Münzfontänen. Nur die drei Explosionen blitzen, damit es nicht flackert
-      const J = el.querySelector('.jpR'), muenze = f => ({ z: 24 + R() * 22, e: 1.9 + R() * .7, solid: true, flip: 5 + R() * 7, w: (R() - .5) * 3, r: (R() - .5), s: pic('coin', ''), ...f });
-      const knallt = (i, px) => { boom(1.2 + i * .12, px); shake(J, px, 620); sparks(70 + i * 20, big * (2.1 + i * .3)); burst(44, x, y, big * (1.9 + i * .3), () => muenze({ d: 1, g: H * 1.1 })); burst(26, x, y, big * 1.8, () => ({ z: 24 + R() * 46, e: 1.1 + R(), d: 1.6, blink: true, s: pic('star', pick(C)) })); for (let b = 0; b < 4 + i * 2; b++) bolt(x, y, pick(C)); };
+    if (o.k === 'jackpot') { // volle Eskalation: drei Explosionen, Feuerwerk, Blitze, Energiefontänen. Nur die drei Explosionen blitzen, damit es nicht flackert
+      const J = el.querySelector('.jpR'), scheibe = f => ({ z: 24 + R() * 22, e: 1.9 + R() * .7, solid: true, flip: 5 + R() * 7, w: (R() - .5) * 3, r: (R() - .5), s: energie(), ...f });
+      const knallt = (i, px) => { boom(1.2 + i * .12, px); shake(J, px, 620); sparks(70 + i * 20, big * (2.1 + i * .3)); burst(44, x, y, big * (1.9 + i * .3), () => scheibe({ d: 1, g: H * 1.1 })); burst(26, x, y, big * 1.8, () => ({ z: 24 + R() * 46, e: 1.1 + R(), d: 1.6, blink: true, s: pic('star', pick(C)) })); for (let b = 0; b < 4 + i * 2; b++) bolt(x, y, pick(C)); };
       at(B, () => { el.classList.add('bumm'); knallt(0, 26); });
       for (let i = 0; i < 8; i++) at(B + 260 + i * 120, () => { shake(S, 9 + i, 110); ring(x, y, C[i % 4], big * .9, 12); buzz(18); }); // jeder Buchstabe schlägt ein
       at(B + 1900, () => knallt(1, 32)); at(B + 3900, () => { knallt(2, 40); flash('#fff6c8', .7, 700); ring(x, y, '#ff3fa8', big * 2, 60); });
       for (let t = 700; t < 5400; t += 290) at(B + t, () => { const fx = W * (.08 + .84 * R()), fy = H * (.06 + .6 * R()), c = pick(['#ff4f7a', '#ffd23f', '#5dffb0', '#4fb4ff', '#d28bff', '#ff9a3f']); ring(fx, fy, c, big * .38, 9); burst(22, fx, fy, big * .85, () => ({ z: 12 + R() * 20, e: .8 + R() * .6, d: 2, g: H * .3, s: pic('glow', c) })); });
       for (let t = 420; t < 5200; t += 640) at(B + t, () => bolt(x, y, pick(C)));
-      at(B, () => { for (const d of [0, 1]) stream(5.1, 36, () => add(muenze({ x: d ? W + 10 : -10, y: H * .98, vx: (d ? -1 : 1) * W * (.25 + R() * .75), vy: -H * (.95 + R() * .6), g: H * 1.25 }))); stream(5.1, 18, () => add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .25, z: 24 + R() * 20, e: 2, solid: true, flip: R() < .5 ? 0 : 5, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: R() < .6 ? energie() : pic('conf', pick(C)) })); });
+      at(B, () => { for (const d of [0, 1]) stream(5.1, 36, () => add(scheibe({ x: d ? W + 10 : -10, y: H * .98, vx: (d ? -1 : 1) * W * (.25 + R() * .75), vy: -H * (.95 + R() * .6), g: H * 1.25 }))); stream(5.1, 18, () => add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .25, z: 24 + R() * 20, e: 2, solid: true, flip: R() < .5 ? 0 : 5, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: R() < .6 ? energie() : pic('conf', pick(C)) })); });
     }
     // Regen bei allem Guten: Energien, dazu Konfetti in den Farben des Symbols (bei Item und Boostern nur Energien)
     const nurEn = ['item', 'pack', 'energy', 'tree', 'gold'].includes(o.k);
