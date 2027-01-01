@@ -32,17 +32,16 @@
         ...[[66, 142], [150, 142], [66, 268], [150, 268]].map(([x, y]) => o(x, y, 8, 'akiste', 55, { loot: 'mix', low: true, fix: true })),
         o(108, 160, 9, 'abuffet', 50, { loot: 'heal', low: true }), o(108, 252, 9, 'abuffet', 50, { loot: 'heal', low: true }),
         ...[[36, 174], [180, 174], [36, 238], [180, 238]].map(([x, y]) => o(x, y, 7, 'aliege', 28, { low: true })), o(32, 206, 6, 'apalme', 60, { topple: true }), o(184, 206, 6, 'apalme', 60, { topple: true })],
-      ev: ['brecher', 'feuerwerk'], wx: { p: 0.25, k: ['rain', 'fog'] }, tags: 'Schiffsdeck mit spitzem Bug, Seegang, Reling, Pool',
-      feat: ['Das Schiff neigt sich nach links und rechts. Kisten und leichte Pokémon rutschen mit. Eisenkugel, Elite-Pokémon und alle in der Luft nicht.', 'Rutschende Kisten rammen alle im Weg: 4 % Schaden.', 'Die Reling hält leichte Stöße auf und bricht bei harten. Wer durch eine Lücke fliegt, geht über Bord und ist raus.', 'Zwei Rettungsringe hängen an der Reling. Jeder zieht einmal ein Pokémon aus dem Meer, es erleidet 8 % Schaden. Wasser-Pokémon schwimmen selbst zurück.', 'Die Riesenwelle rollt quer übers Deck: 5 % Schaden, schiebt alle weg und löscht Verbrennungen. Hinter Mast, Buffet, Palme oder Lastwagen ist man sicher. Wasser-Pokémon heilt sie um 5 %.', 'Beim Feuerwerk fallen sechs Raketen aufs Deck.', 'In Kisten und Buffets liegen Beeren.', 'Unter dem alten Lastwagen liegt ein Schatz (Kampf, Metall, Drache oder Normal schiebt ihn weg): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] }
+      ev: ['feuerwerk'], wx: { p: 0.25, k: ['rain', 'fog'] }, tags: 'Schiffsdeck mit spitzem Bug, Seegang, Reling, Pool',
+      feat: ['Das Schiff neigt sich nach links und rechts. Kisten und leichte Pokémon rutschen mit. Eisenkugel, Elite-Pokémon und alle in der Luft nicht.', 'Rutschende Kisten rammen alle im Weg: 4 % Schaden.', 'Die Reling hält leichte Stöße auf und bricht bei harten. Wer durch eine Lücke fliegt, geht über Bord und ist raus.', 'Zwei Rettungsringe hängen an der Reling. Jeder zieht einmal ein Pokémon aus dem Meer, es erleidet 8 % Schaden. Wasser-Pokémon schwimmen selbst zurück.', 'Beim Feuerwerk fallen sechs Raketen aufs Deck.', 'In Kisten und Buffets liegen Beeren.', 'Unter dem alten Lastwagen liegt ein Schatz (Kampf, Metall, Drache oder Normal schiebt ihn weg): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] }
   });
 
   // ======== Regeln. E = Env, siehe arenas.js. Alle Werte von Claude gesetzt ========
-  const RUTSCH = 10, AB = 0.45, KISTE_V = 62, KISTE_HIT = 0.04, KISTE_STOSS = 24, HALT = 2.5, HART = 6, MUERBE = 0.5, RING_WEIT = 84, RING_HIT = 0.08, RING_WART = 0.95, RING_FLUG = 0.7, W_WARN = 1.6, W_LAUF = 1.7, W_HIT = 0.05, W_STOSS = 34, W_HEIL = 0.05, FW_HIT = 0.06, FW_R = 15;
-  const SCHUTZ = new Set(['amast', 'abuffet', 'apalme', 'alaster']), schwer = f => f.elite || f.item === 'heavy', WX0 = MX - 122, WX1 = MX + 122;
-  const wogeX = (w, t) => { const q = (t - w.t0 - W_WARN) / W_LAUF; return w.dir > 0 ? WX0 + (WX1 - WX0) * q : WX1 - (WX1 - WX0) * q; };
+  const RUTSCH = 10, AB = 0.45, KISTE_V = 62, KISTE_HIT = 0.04, KISTE_STOSS = 24, HALT = 2.5, HART = 6, MUERBE = 0.5, RING_WEIT = 84, RING_HIT = 0.08, RING_WART = 0.95, RING_FLUG = 0.7, FW_HIT = 0.06, FW_R = 15;
+  const schwer = f => f.elite || f.item === 'heavy';
   class Anne {
     constructor(E) {
-      this.E = E; this.S = E.sim; this.t0 = -(E.sim.rnd() < 0.5 ? 0 : WIEGE / 2) - 1; this.reling = Array.from({ length: STUECKE }, (_, i) => ({ i, st: 0, t0: -9, hitT: -9, kraft: 0 })); this.ringe = RINGE.map((r, i) => ({ ...r, i, f: null, t0: -9, weg: false })); this.woge = null; this.raketen = []; this.v = new Map(); this.hit = new Map();
+      this.E = E; this.S = E.sim; this.t0 = -(E.sim.rnd() < 0.5 ? 0 : WIEGE / 2) - 1; this.reling = Array.from({ length: STUECKE }, (_, i) => ({ i, st: 0, t0: -9, hitT: -9, kraft: 0 })); this.ringe = RINGE.map((r, i) => ({ ...r, i, f: null, t0: -9, weg: false })); this.raketen = []; this.v = new Map(); this.hit = new Map();
     }
     lage(t = this.S.t) { return lage(t - this.t0); }
     frei(f, t) { return !(f.flyUntil > t || f.floatUntil > t || f.liftUntil > t || f.hop || f.sh || f.rettung || (f.dash && f.dash.until > t)); }
@@ -57,18 +56,8 @@
     // ---- Ereignisse ----
     event(k, spot) {
       const t = this.S.t, E = this.E;
-      if (k === 'brecher') { this.woge = { t0: t, dir: this.S.rnd() < 0.5 ? -1 : 1, hit: new Set() }; return true; }
       if (k === 'feuerwerk') { for (let i = 0; i < 6; i++) { const [x, y] = spot(); E.later(t + 0.5 + i * 0.42, () => { this.raketen.push({ x, y, t0: this.S.t, t1: this.S.t + 1.2, i }); E.warn(x, y, FW_R, 1.2, 'rakete', L => { E.ev('rakete', { x, y, i }); for (const f of L) { E.hurt(f, FW_HIT, 'meteor'); E.push(f, x, y, 12); if (f.alive) f.st.burn = { until: this.S.t + 2, src: null }; } E.smash(x, y, 12, 'fire'); }); }); } return true; }
       return false;
-    }
-    geschuetzt(x, y, dir) { return this.S.rocks.some(o => o.hp > 0 && SCHUTZ.has(o.kind) && (x - o.x) * dir > 0 && (x - o.x) * dir < o.r + 30 && abs(y - o.y) < o.r + 7); }
-    wogeStep(t, al) {
-      const w = this.woge, E = this.E, S = this.S; if (!w) return; if (t > w.t0 + W_WARN + W_LAUF + 1.2) { this.woge = null; return; } if (t < w.t0 + W_WARN) return; const x = wogeX(w, t);
-      for (const f of al) { if (!f.alive || w.hit.has(f) || (f.x - x) * w.dir > 0 || f.sh) continue; w.hit.add(f); if (f.flyUntil > t || f.floatUntil > t || f.hop || f.rettung || f.swim) continue;
-        const wasser = f.ck === 'water' || f.ck2 === 'water'; f.st.burn = null; if (wasser) { S.heal ? S.heal(f, Math.round(f.maxHp * W_HEIL), f) : f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * W_HEIL)); E.ev('wogegut', { x: f.x, y: f.y }); continue; }
-        if (this.geschuetzt(f.x, f.y, w.dir)) { E.ev('wogezu', { x: f.x, y: f.y }); continue; }
-        E.hurt(f, W_HIT, 'flood'); E.ev('wogehit', { x: f.x, y: f.y, dir: w.dir }); if (!f.alive) continue; f.st.slow = Math.max(f.st.slow || 0, t + 1.5); if (!schwer(f)) S.knock(f, w.dir, 0, W_STOSS, null); }
-      for (const o of S.rocks) if (o.hp > 0 && !w.hit.has(o) && (o.x - x) * w.dir < 0) { w.hit.add(o); o.burn = 0; o.hitT = t; if (o.kind === 'akiste') this.v.set(o, w.dir * KISTE_V); }
     }
     // ---- Kisten: rutschen quer übers Deck, prallen gegen Hindernisse und Reling, rammen Pokémon ----
     kisten(t, dt, al) {
@@ -86,7 +75,7 @@
     }
     step(t, dt, al) {
       const S = this.S, E = this.E, L = this.lage(t); this.al = al; if (this.sL !== undefined && sg(L) !== this.sL && abs(L) > 0.05) { this.sL = sg(L); E.ev('kippt', { x: MX, y: 200, dir: sg(L) }); } if (this.sL === undefined) this.sL = sg(L);
-      this.kisten(t, dt, al); this.wogeStep(t, al); this.raketen = this.raketen.filter(q => q.t1 + 1.4 > t);
+      this.kisten(t, dt, al); this.raketen = this.raketen.filter(q => q.t1 + 1.4 > t);
       // leichte Pokémon rutschen mit, aber nie von allein über Bord
       if (abs(L) > AB) { const k = (abs(L) - AB) / (1 - AB) * sg(L); for (const f of al) { f.rutscht = 0; if (!f.alive || !this.frei(f, t) || schwer(f) || S.magOn(f) || f.swim || (f.kb && f.kb.until > t) || t - f.enterT < 1) continue; const g = [1.3, 1, 0.7, 0.45, 0.25][Math.min(4, f.retreat ?? 1)], dx = k * RUTSCH * g * dt, r = amRand(f.x, f.y), rand = hyp(r.x - f.x, r.y - f.y); if (r.nx * dx > 0 && rand < 7) continue; f.rutscht = k * g; E.shift(f, dx, 0); } } else for (const f of al) f.rutscht = 0;
       // Rettungsringe ziehen zurück an Deck
@@ -112,11 +101,10 @@
     steer(f, vx, vy) {
       const t = this.S.t, L = this.lage(t), R = amRand(f.x, f.y), d = hyp(R.x - f.x, R.y - f.y), q = this.reling[stueckBei(R.s)], m = 4 + (q.st >= 2 ? 5 : 0); if (d < m && !amHaus(R)) { const k = (1 - d / m) * 1.5; vx -= R.nx * k; vy -= R.ny * k; }
       for (const o of this.S.rocks) if (o.kind === 'akiste' && o.hp > 0 && abs(o.kv || 0) > 14 && (f.x - o.x) * o.kv > 0 && abs(f.x - o.x) < 46 && abs(f.y - o.y) < 15) vy += (f.y < o.y ? -1 : 1) * 1.2; // aus dem Weg
-      const w = this.woge; if (w && !w.hit.has(f) && f.ck !== 'water' && f.ck2 !== 'water' && !this.geschuetzt(f.x, f.y, w.dir)) { let be = null, bd = 60; for (const o of this.S.rocks) if (o.hp > 0 && SCHUTZ.has(o.kind)) { const x = o.x + w.dir * (o.r + 15), e = hyp(x - f.x, o.y - f.y); if (e < bd) { bd = e; be = [x, o.y]; } } if (be) return [vx * 0.2 + (be[0] - f.x) / bd * 1.3, vy * 0.2 + (be[1] - f.y) / bd * 1.3]; if ((f.x - MX) * w.dir > 50) vx -= w.dir; }
       return [vx, vy];
     }
   }
-  const TITEL = { brecher: 'RIESENWELLE!', feuerwerk: 'FEUERWERK!' };
-  const api = { arenen, KLASSEN: { anne: Anne }, ids: ['anne'], TITEL, FARBEN: { brecher: '#8ce4f4', feuerwerk: '#ffb4e0' }, FLAMME: ['akiste', 'abuffet', 'aliege', 'apalme'], MX, BUG, HECK, DECK, HAUS, POOL, RINGE, FORM, UMFANG, STUECKE, breite, innen, weiter, randPunkt, amRand, stueckBei, amHaus, lage, WIEGE, wogeX, W_WARN, W_LAUF, RING_WART, RING_FLUG };
+  const TITEL = { feuerwerk: 'FEUERWERK!' };
+  const api = { arenen, KLASSEN: { anne: Anne }, ids: ['anne'], TITEL, FARBEN: { feuerwerk: '#ffb4e0' }, FLAMME: ['akiste', 'abuffet', 'aliege', 'apalme'], MX, BUG, HECK, DECK, HAUS, POOL, RINGE, FORM, UMFANG, STUECKE, breite, innen, weiter, randPunkt, amRand, stueckBei, amHaus, lage, WIEGE, RING_WART, RING_FLUG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Anne = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,4 +1,4 @@
-// Prüft die M.S. Anne (Kanto): Form, Seegang, Kisten, Reling, Rettungsringe, Riesenwelle, Feuerwerk. node tools/anne-pruefen.js [Ordner mit altem Stand]
+// Prüft die M.S. Anne (Kanto): Form, Seegang, Kisten, Reling, Rettungsringe, Feuerwerk. node tools/anne-pruefen.js [Ordner mit altem Stand]
 // Teile einzeln: TEIL=regeln, alt oder kampf; N = Kämpfe, AB = erster Zufallswert
 const path = require('path'), B = require('../battle.js'), AR = require('../arenas.js'), AN = require('../anne.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
 let n = 0, falsch = 0; const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } }, ID = 'anne', A = AR.ARENAS[ID], TEIL = process.env.TEIL, will = k => !TEIL || TEIL === k, AB = +process.env.AB || 0, ell = (a, b, c, d) => Math.hypot(a - c, (b - d) / 0.75), W = AN.WIEGE;
@@ -24,11 +24,6 @@ if (will('regeln')) {
   { const q = steh(200, 143); for (const r of q.X.ringe) r.weg = true; const L = stoss(q, 60); ok(L.includes('relingweg') && !q.f.alive && q.f.fallT, 'harter Stoß ohne Ring: raus'); }
   { const q = steh(200, 143); q.f.ck = 'water'; for (const r of q.X.reling) r.st = 2; const L = stoss(q, 60); ok(q.f.alive && L.includes('swim'), 'Wasser-Pokémon schwimmt'); lauf(q.s, 4); ok(q.f.alive && !q.f.swim, 'und kommt zurück'); ok(q.X.ringe.every(r => !r.weg), 'ohne Rettungsring'); }
   { const q = steh(108, 326); q.s.knock(q.f, 0, 1, 60, q.g); lauf(q.s, 0.6); ok(q.f.alive && !q.f.rettung, 'Deckshaus hält'); }
-  // Riesenwelle
-  { const q = steh(60, 290); q.X.event('brecher'); q.X.woge.dir = 1; const L = lauf(q.s, AN.W_WARN + AN.W_LAUF + 0.3); ok(L.includes('wogehit') && nah(heil(q.f), 0.95) && q.f.x > 70, 'Welle: 5 %, schiebt: ' + heil(q.f) + ' ' + q.f.x); }
-  { const q = steh(60, 290); q.X.event('brecher'); q.X.woge.dir = 1; q.X.woge.t0 -= AN.W_WARN; q.f.st.burn = { until: q.s.t + 9, src: null }; lauf(q.s, 1); ok(!q.f.st.burn, 'Welle löscht'); }
-  { const q = steh(130, 160); q.X.event('brecher'); q.X.woge.dir = 1; const L = lauf(q.s, 3.6); ok(L.includes('wogezu') && heil(q.f) === 1, 'hinter dem Buffet geschützt'); }
-  { const q = steh(60, 290); q.f.ck = 'water'; q.f.hp = q.f.maxHp * 0.5; q.X.event('brecher'); lauf(q.s, 3.6); ok(heil(q.f) > 0.53, 'Wasser-Pokémon heilt sie: ' + heil(q.f)); }
   // Feuerwerk, Schatz
   { const q = steh(60, 290); q.X.event('feuerwerk', () => [60, 290]); const L = lauf(q.s, 2); ok(L.includes('rakete') && heil(q.f) < 0.95, 'Rakete trifft'); }
   { const q = steh(60, 290), o = q.s.rocks.find(o => o.kind === 'alaster'); q.s.hitObst(o, 999, q.f, 'fighting'); ok(lauf(q.s, 0.2).includes('reveal') || q.E.picks.length >= 3, 'Lastwagen gibt den Schatz frei'); }
