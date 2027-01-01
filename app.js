@@ -2763,7 +2763,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
 }
 // Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
-  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'schmiede', 'fossil'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
+  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'schmiede', 'fossil', 'auktion'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
   const z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); if (r.skill.z === z) return; r.skill.z = z; save(); setTimeout(() => clOn() && !clFightOn && !SkilltreeUI.an && clSkt(), Math.max(0, clPopHold - Date.now()));
 }
 for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => { if (clSktKi && e.isTrusted) { KI.ende(); clSktKi = false; clearTimeout(clSktT); } }, true); // Mensch tippt in den Baum, den die KI geöffnet hat: Er übernimmt
@@ -3004,6 +3004,7 @@ const EV_CARDS = {
   rocket: ['sm/sm115/68'], // Jessie & James
   dig: ['sm/sm7/168'], // Expedition ins Unterirdische
   alph: ['hgss/hgss3/76'], // Alph-Ruinen
+  auktion: ['sv/sv07/165'], // Kombu
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel); hier für die Urlauberin
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
@@ -3017,7 +3018,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], auktion: ['water', '#ffe2a0'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3089,7 +3090,7 @@ function clEvFx(x) { // Lichteffekt hinter der Karte, Mitte = Mitte der Bühne
   }
   const f = EV_FX[x.dataset.fx], ti = x.querySelector('.tiFig, .tmDisc'), h = (ti || x.querySelector('.evHero'))?.getBoundingClientRect();
   clFoInsel(x.dataset.fx === 'fossil'); if (!f || !h || !b.width) return EvFx.hide();
-  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.st ? ClArt.stoneTafel(x.dataset.st) : x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + x.querySelector('h3')?.textContent });
+  const ok = EvFx.show($('evFx'), { mode: f[0], item: ti && (ti.matches('.tmDisc') ? 'tm' : x.dataset.item || x.dataset.ev), sym: x.dataset.st ? ClArt.stoneTafel(x.dataset.st) : x.dataset.t ? ClArt.energySym(x.dataset.t) : '', pop: !!x.dataset.t, i: h.width / 2, a: f[2] || x.dataset.col, b: x.dataset.col2 || f[1], x: (h.left + h.width / 2 - b.left) / b.width, y: (h.top + h.height / 2 - b.top) / b.height, s: Math.min(h.width, h.height * 0.8) / Math.min(b.width, b.height), key: x.dataset.fx + (x.matches('.aux2') ? '' : x.querySelector('h3')?.textContent) });
   $('clx').classList.toggle('noFx', !ok);
 }
 // Auftritt der Elite-Rivalen: läuft einmal über den ganzen Bildschirm, der Lichteffekt der Szene (evfx.js) liegt dahinter. Tippen überspringt.
@@ -3214,7 +3215,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'], auktion: ['Auktion', 'Kisten gegen Level.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3463,6 +3464,60 @@ function clSmGib(s, r, i) { // Stein fliegt ins Maul, Zobiris kaut, die Energie 
     fig.animate([0, -3, 2.5, -3, 2.5, -2, 0].map((g, i) => ({ transform: 'rotate(' + g + 'deg) scale(' + (i % 2 ? 1.035 : 1) + ')' })), { duration: 560 }).onfinish = () => { el.innerHTML = ClArt.energy(t); flug(mund, start, 560, .2, 1); }; };
   setTimeout(() => { el.remove(); cv.remove(); clSmKaut = -1; if (clOn() && cur === s) clRender(); }, 1750);
 }
+// Auktion (auktion.js): Kombu auf seiner Bühne, davor die Kiste auf dem Tisch, darunter die vier Bieter. Die Regeln rechnen sofort alles aus, gezeigt wird es nacheinander
+// clAuS = was gerade zu sehen ist, solange die Gebote laufen: { e, g, f, raus, sagt: [je Bieter], zu }. Danach gilt wieder e selbst
+let clAuS = null, clAuN = 0;
+const clAuBild = p => 'https://assets.tcgdex.net/' + (cur?.lang || 'de') + '/' + p + '/high.webp', clAuLv = n => n + '\u00a0Level', clAuWer = (w, P, m) => w === Auktion.DU ? esc(P[m?.id]?.name || 'Du') : Auktion.WER[w].n;
+const clAuInhalt = (k, P) => k.k === 'energy' ? [k.t.length > 1 ? 'Zwei Energien' : esc(TYP_W[k.t[0]] || k.t[0]) + '-Energie', 'Schaltet ' + (k.t.length > 1 ? '2 Skills' : '1 Skill') + ' im Skilltree frei.'] : k.k === 'item' ? [esc(CL.ITEMS[k.i].n), clItKurz(k.i)] : [esc(P[k.leg.id]?.name || 'Pokémon'), esc([P[k.leg.id] ? typTxt(P[k.leg.id]) : '', 'Level ' + k.leg.level, k.leg.shiny ? 'schillernd' : '', k.leg.ani ? 'Animatic' : ''].filter(Boolean).join(', '))];
+const clAuDing = (k, P) => k.k === 'energy' ? '<div class="auE">' + k.t.map(t => ClArt.energy(t)).join('') + '</div>' : k.k === 'item' ? '<div class="auE">' + ClArt.itemIcon(k.i) + '</div>' : P[k.leg.id] ? '<div class="auKa">' + clImg({ ...P[k.leg.id], img: Bilder.gross(P[k.leg.id].img) }, k.leg.shiny, false, k.leg.ani) + '</div>' : '';
+function clAuSicht(e) { return clAuS?.e === e ? clAuS : { e, g: e.g, f: e.f, raus: e.raus, sagt: [], zu: e.ph === 'weg' }; }
+function clAuReihe(r, P, e, v) { // Aoki, Enigmara, Angler und das eigene Pokémon
+  const m = CL.auktionM(r), c = P[m?.id];
+  return '<div class="auR">' + [0, 1, 2, 3].map(w => {
+    const W = Auktion.WER[w], du = w === Auktion.DU, fuehrt = v.f === w, raus = v.raus[w] && !(v.zu && fuehrt), sw = Auktion.schwitzt(e, w) && !raus && (fuehrt || v.sagt[w]);
+    return '<div class="auB' + (fuehrt ? ' vorn' : '') + (raus ? ' raus' : '') + (sw ? ' sw' : '') + (du ? ' du' : '') + '"><span class="auP">' + (du ? c ? '<img alt="" style="' + picCss(c, 1) + '" src="' + esc(c.img) + '">' : '' : '<i style="' + Auktion.schnitt(clAuBild(W.karte), W.x, W.y, W.s) + '"></i>') + (sw ? '<u>' + Auktion.TROPFEN + '</u>' : '') + (w === Auktion.ANGLER && !e.L[w] ? '<em aria-hidden="true">z</em><em aria-hidden="true">z</em>' : '') + '</span>' +
+      (v.sagt[w] ? '<q>' + v.sagt[w] + '</q>' : '') + '<b>' + clAuWer(w, P, m) + '</b><small>' + (du ? 'Level ' + (m ? m.level + (!v.zu && e.ph === 'weg' && e.f === w ? e.g : 0) : '') : W.art) + '</small></div>';
+  }).join('') + '</div>';
+}
+const clAuStand = (r, P, e, v) => v.zu ? v.f < 0 ? 'Niemand will die Kiste.' : v.f === Auktion.DU ? 'Für <b>' + clAuLv(v.g) + '</b> gehört die Kiste dir!' : 'Für <b>' + clAuLv(v.g) + '</b> an ' + clAuWer(v.f, P) + '.' : v.f < 0 ? 'Noch kein Gebot' : 'Gebot: <b>' + clAuLv(v.g) + '</b> von ' + clAuWer(v.f, P, CL.auktionM(r));
+function clAuKnoepfe(r, e, v) {
+  const lauf = clAuS?.e === e; if (v.zu && !lauf) return '<button class="pri" data-au="weiter">' + (e.i < e.K.length - 1 ? 'Nächste Kiste' : 'Weiter') + '</button>';
+  const geht = !lauf && CL.auktionGeht(r), m = CL.auktionM(r), arm = !lauf && m && m.level - Auktion.naechst(e) < 1; return clEvBtns('<button data-au="passen"' + (lauf ? ' disabled' : '') + '>Passen</button>', '<button class="pri" data-au="hoeher"' + (geht ? '' : ' disabled') + '>' + (arm ? 'Zu wenig Level' : 'Biete ' + clAuLv(v.g + e.u)) + '</button>');
+}
+function clAuScene(s, r, P, e, no, next) {
+  if (!e.K) { if (!clRanked.length || !clLoadDone) return '<p class="muted">' + (clLoadDone ? 'Kombu hat schon geschlossen.' : 'Kartenwerte werden geladen …') + '</p>' + (clLoadDone ? next : ''); if (!CL.auktionStart(r, clRanked, Math.random, P)) { CL.endEvent(r); save(); return next; } save(); }
+  if (!e.z) return clEvScene('auktion', '#4aa0e0', clEvFig(clEvArt(e), '', '', 'foil'), 'Auktion in Puerto Marinedo', 'Kombu versteigert <b>3 Kisten</b>. Geboten wird mit Leveln.', 'Wer gewinnt, zahlt wirklich. Welches Pokémon bietet für dich?', clEvTeam(s, 'data-auz', (m, j) => j >= 0 && CL.aukKann(r, m)) + no('Weitergehen'));
+  const v = clAuSicht(e), k = e.K[e.i], zu = k.zu && !v.zu, [t, d] = zu ? ['Verdeckte Kiste', k.k === 'mon' ? 'Was mag da drin sein? Es <b>rumpelt</b>.' : 'Was mag da drin sein?'] : clAuInhalt(k, P);
+  const buehne = '<div class="auW' + (zu ? ' zu' : '') + (zu && k.k === 'mon' ? ' rum' : '') + (v.zu && !v.neu ? ' fertig' : '') + '"><div class="auG" style="' + Auktion.schnitt(clAuBild(Auktion.KOMBU), 0.5, 0.33, 0.83, 1.69) + '"></div>' + Auktion.TISCH + '<div class="auK">' + (k.zu && zu ? '' : Auktion.HINTEN) + (zu ? '' : '<div class="auI">' + clAuDing(k, P) + '</div>') + Auktion.VORNE(k.zu ? '?' : e.i + 1) + (k.zu ? Auktion.DECKEL : '') + '</div>' + Auktion.HAMMER + '<span class="auNr">Kiste ' + (e.i + 1) + ' von ' + e.K.length + '</span>' + (v.zu && v.f >= 0 && !v.neu ? '<span class="auV">Verkauft</span>' : '') + '</div>';
+  return clEvScene('auktion', '#4aa0e0', buehne, t, '', d, '<div class="auX">' + clAuReihe(r, P, e, v) + '<p class="auS" aria-live="polite">' + clAuStand(r, P, e, v) + '</p>' + clAuKnoepfe(r, e, v) + '</div>').replace('class="evx"', 'class="evx aux2"');
+}
+function clAuMal(s, r, ganz) { // zeigt den Stand, ohne die Bühne neu aufzubauen (sonst flackert das Bild)
+  const pop = $('clPop'), X = pop.querySelector('.auX'), e = r.event; if (!X || ganz || pop.hidden) return clRender(); const P = clPoolMap(s), h = document.createElement('div'); h.innerHTML = clEventHtml(s, r, P);
+  const alt = X.querySelectorAll('.auB'), nu = h.querySelectorAll('.auB'); alt.forEach((a, i) => { const n = nu[i]; if (a.className !== n.className) a.className = n.className; for (const q of ['q', 'small']) { const x = a.querySelector(q), y = n.querySelector(q); if (x && y) { if (x.textContent !== y.textContent) { if (q === 'q') x.replaceWith(y); else x.textContent = y.textContent; } } else if (x) x.remove(); else if (y) a.querySelector('b').before(y); } const aP = a.querySelector('.auP'), nP = n.querySelector('.auP'); if (aP.querySelectorAll('u').length !== nP.querySelectorAll('u').length) { aP.querySelectorAll('u').forEach(u => u.remove()); aP.append(...nP.querySelectorAll('u')); } });
+  X.querySelector('.auS').innerHTML = h.querySelector('.auS').innerHTML; [...X.children].slice(2).forEach(x => x.remove()); X.append(...[...h.querySelector('.auX').children].slice(2)); clPopHtml = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
+}
+function clAuSpiel(s, r, S, alt, ganz) { // spielt die Gebote S nacheinander ab. alt: Stand davor
+  const e = r.event; save(); if (!S || e?.type !== 'auktion') { clAuS = null; return clRender(); } const nr = ++clAuN, ruhig = clSmRuhig(), v = clAuS = { e, ...alt, raus: [...alt.raus], sagt: [], zu: false }; if (ruhig) { clAuS = null; return clRender(); }
+  const da = () => nr === clAuN && clOn() && cur === s && r.event === e, wart = ms => new Promise(f => setTimeout(f, ms)), halt = ms => { clDigBis = Math.max(clDigBis, Date.now() + ms); }; halt(900); clAuMal(s, r, ganz);
+  (async () => {
+    if (ganz) await wart(900);
+    for (const q of S) { if (!da()) return;
+      if (q.zu == null) { const du = q.w === Auktion.DU, sw = Auktion.schwitzt(e, q.w); if (!du) { halt(1100); await wart(q.raus ? 420 : 520); if (!da()) return; } v.sagt = [];
+        if (q.raus) { v.raus[q.w] = true; v.sagt[q.w] = du ? 'Passe' : ['Zu teuer', 'Na gut', 'Schade'][q.w]; } else { v.g = q.g; v.f = q.w; v.sagt[q.w] = (sw ? 'Äh, ' : '') + q.g + '!'; navigator.vibrate?.(12); } clAuMal(s, r); halt(700); await wart(du ? 260 : 380); continue; }
+      const H = () => $('clPop').querySelector('.auH'), Z = ['Zum Ersten …', 'Zum Zweiten …', 'Zum Dritten!']; if (q.zu < 0) { v.zu = true; continue; } v.sagt = [];
+      for (let i = 0; i < 3; i++) { halt(2600); await wart(i ? 430 : 300); if (!da()) return; const p = $('clPop').querySelector('.auS'); if (p) p.textContent = Z[i]; const h = H(); if (h) { h.classList.remove('hau'); void h.getBoundingClientRect(); h.classList.add('hau'); } navigator.vibrate?.(i === 2 ? 40 : 15); }
+      await wart(480); if (!da()) return; const k = e.K[e.i]; if (k.zu) { halt(1500); const W = $('clPop').querySelector('.auW'); W?.classList.add('hoch'); await wart(520); if (!da()) return; } v.zu = true;
+    }
+    if (!da()) return; if (v.zu && e.ph === 'weg') { const k = e.K[e.i], n = clAuInhalt(k, clPoolMap(s))[0]; clLog('🔨 ' + (k.weg === Auktion.DU ? n + ' ersteigert für ' + k.g + ' Level.' : k.weg < 0 ? n + ' bleibt bei Kombu.' : n + ' geht an ' + Auktion.WER[k.weg].n + '.'), k.weg === Auktion.DU ? 'gain' : ''); }
+    await wart(160); if (!da()) return; clAuS = null; if (e.ph === 'weg') clRender(); else clAuMal(s, r);
+  })();
+}
+function clAuKnopf(s, r, d) {
+  const e = r.event; if (clAuS?.e === e) return; const leer = { g: 0, f: -1, raus: [false, false, false, false] }, alt = { g: e.g, f: e.f, raus: [...(e.raus || leer.raus)] }, neu = () => ({ ...leer, raus: [false, false, e.L?.[Auktion.ANGLER] === 0, false] });
+  if (d.auz != null) { const S = CL.auktionZahlt(r, +d.auz, Math.random); return S && clAuSpiel(s, r, S, neu(), true); }
+  if (d.au === 'weiter') { const S = CL.auktionWeiter(r, Math.random); if (!S) return; if (r.event !== e) { save(); return clRender(); } return clAuSpiel(s, r, S, neu(), true); }
+  const S = d.au === 'hoeher' ? CL.auktionBiet(r, Math.random) : CL.auktionPass(r, Math.random); if (S) clAuSpiel(s, r, S, alt);
+}
 // Alph-Ruinen (alph.js): Karte, Steinbild, Wahl des Worts, Wort aus lebenden Icognito
 const clAlTafel = (e, cls, mehr) => '<div class="alW' + (cls ? ' ' + cls : '') + '"><canvas class="alR"></canvas><div class="alB">' + Array.from({ length: Alph.FELDER }, (_, t) => { const i = e.b.indexOf(t), l = t === Alph.LUECKE; return '<button' + (l ? ' class="alS" tabindex="-1" aria-hidden="true"' : ' data-alph="' + t + '" aria-label="Stein ' + (t + 1) + ', Reihe ' + ((i / 3 | 0) + 1) + ', Spalte ' + (i % 3 + 1) + '"') + ' style="--x:' + i % 3 + ';--y:' + (i / 3 | 0) + '"><canvas></canvas></button>'; }).join('') + '</div><canvas class="alG"></canvas>' + (mehr || '') + '</div>';
 const clAlInfo = e => '<div class="alI"><canvas class="alV" role="img" aria-label="So sieht das fertige Bild aus"></canvas><div class="dgBar"><b>' + (e.k === 1 ? 'Noch 1 Zug' : 'Noch ' + e.k + ' Züge') + '</b><i style="--k:' + e.k / Alph.ZUEGE + '"></i></div><small>Links siehst du das fertige Bild.</small></div>';
@@ -3628,8 +3683,8 @@ function clEventHtml(s, r, P) {
     if (e.type === 'shop' && !e.items) { e.items = CL.shopOffer(r, Math.random); save(); }
     const it = e.pick && CL.ITEMS[e.pick], loot = e.rocket || e.found || e.type === 'find';
     const sw = it && e.swap != null && CL.heldFor(r, e.swap, e.pick);
-    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (['erbe', 'schatz'].includes(e.found) ? P[e.von]?.img ? clEvFig(clImg(P[e.von], false, false)) : '' : e.found === 'safari' ? '' : e.found === 'dig' ? clEvFig(clEvCard(EV_CARDS.dig[0], 'dig'), '', '', 'foil') : e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
-      clItKurz(e.pick), e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'safari' ? 'Der Wärter der Safari-Zone schenkt es dir für seine Goldzähne.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
+    if (it) return clEvScene(e.rocket ? 'rocket' : loot ? 'find' : 'shop', e.rocket ? '#e0506a' : loot ? '#f0b83c' : '#ff7a90', (['erbe', 'schatz'].includes(e.found) ? P[e.von]?.img ? clEvFig(clImg(P[e.von], false, false)) : '' : e.found === 'safari' || e.found === 'auktion' ? '' : e.found === 'dig' ? clEvFig(clEvCard(EV_CARDS.dig[0], 'dig'), '', '', 'foil') : e.found ? clEvFig(clFullImg('giovanni'), '', '', 'foil') : e.rocket ? clEvFig(clEvCard(EV_CARDS.rocket[0], 'rocket'), '', '', 'foil') : e.type === 'find' ? '' : art()) + itemFig(e.pick), esc(it.n) + (loot ? '!' : ''),
+      clItKurz(e.pick), e.found === 'schatz' ? esc(P[e.von]?.name || 'Dein Pokémon') + ' hat das Item in der Arena gefunden.' : e.found === 'erbe' ? 'Das trug ' + (P[e.von] ? esc(P[e.von].name) : 'dein altes Pokémon') + '.' : e.found === 'legende' ? 'Das trug die andere Hälfte der LEGENDE.' : e.found === 'safari' ? 'Der Wärter der Safari-Zone schenkt es dir für seine Goldzähne.' : e.found === 'auktion' ? 'Das hast du bei Kombu ersteigert.' : e.found === 'dig' ? 'Das hast du ausgegraben.' : e.found ? 'Giovannis Leute haben es „besorgt“.' : e.rocket ? 'Team Rocket hat es verloren.' : e.type === 'find' ? 'Es lag am Wegesrand.' : '', sw ? clSwapAskHtml(P, CL.at(r, e.swap), sw, e.pick) : '<p class="evKey evAsk">' + (it.berry ? 'Wer bekommt sie?' : 'Wer trägt es?') + '</p>' + clEvTeam(s, 'data-buy', null, m => clNutzt(e.pick, clFighter(s, { ...m, item: e.pick })) ? '' : 'ohne Wirkung') + (loot ? no(e.found === 'erbe' ? 'Wegwerfen' : 'Liegen lassen') : no('Anderes Item', 'clItemBack')));
     return clEvScene('shop', '#ff7a90', art(), e.gross ? 'Großes Pokémon-Center' : 'Pokémon-Center', (n => (e.zwei ? 'Noch <b>' : 'Such dir <b>') + ['ein Geschenk', 'zwei Geschenke', 'drei Geschenke'][n - 1] + (e.zwei ? '</b> für dich.' : '</b> aus.'))(CL.shopN(r) - (e.zwei | 0)), e.refill && !e.zwei ? (r.boosts || []).filter(b => CL.stufeVon(b)).map(clBoostName).join(' und ') + ' wieder aufgefüllt.' : '', '<div class="evShelf' + (e.gross ? ' gross' : '') + '">' +
       e.items.map(k => '<button data-item="' + k + '">' + ClArt.itemIcon(k) + '<span><b>' + esc(CL.ITEMS[k].n) + '</b><span>' + clItKurz(k) + '</span></span></button>').join('') + '</div>' + no('Danke, nichts'));
   }
@@ -3665,6 +3720,7 @@ function clEventHtml(s, r, P) {
   }
   if (e.type === 'dig') return clDigScene(s, r, e, art, next);
   if (e.type === 'schmiede') return clSmScene(s, r, e, next);
+  if (e.type === 'auktion') return clAuScene(s, r, P, e, no, next);
   if (e.type === 'alph') return clAlScene(e, art, next, no);
   if (e.type === 'fossil') return clFoScene(s, r, P, e, next, no);
   if (e.type === 'plant') { // Kraftwerk: Strom einschalten, dann springt eine Energie heraus
@@ -3691,7 +3747,7 @@ function clEventHtml(s, r, P) {
       save();
     }
     const o = e.leg, c = P[o.id];
-    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Legendär, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+    return clEvScene('legend', '#ffd257', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', (e.auktion ? 'Ersteigert' : 'Legendär') + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Weiterziehen')));
   }
   if (e.type === 'berries') {
@@ -4084,6 +4140,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (b.id === 'clEiAuf' && r.event?.type === 'egg') r.event.auf = true;
   else if (d.evpick != null && r.event?.type === 'choice') CL.chooseEvent(r, +d.evpick);
   else if (b.id === 'clReroll') { clPackNo = true; CL.reroll(r, clRanked, Math.random, new Set(s.scans.map(x => x.cardId).filter(Boolean))); }
+  else if (r.event?.type === 'auktion' && (d.auz != null || d.au)) return clAuKnopf(s, r, d);
   else if (b.id === 'clYes' && r.event?.offer) { CL.acceptTrade(r, r.event.offer); clMsg = { html: 'Getauscht! ' + esc(P[r.event.offer.get]?.name || '') + ' ist jetzt in deinem Team.' + clNeuBeere(r, P, r.event.offer.get) }; CL.endEvent(r); }
   else if (d.care != null && r.event?.type === 'daycare' && !r.event.gone) { const m = CL.toCare(r, +d.care, Math.random); if (m) r.event.gone = m.id; }
   else if (b.id === 'clRocketGo' && r.event?.type === 'rocket') { if (CL.fightRocket(r)) { clMsg = { html: '🚀 Team Rocket wartet im Ring. Wähle deine Kämpfer!' }; } }
