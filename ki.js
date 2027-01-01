@@ -133,6 +133,7 @@
     if (r.phase === 'boost' && r.boost) return booster(x);
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
+    if (CL.reiseDran(r)) return { sel: '#clReise', txt: 'Reist weiter nach ' + CL.REGIONEN[CL.reiseZiel(r)], why: 'Der Champion ist besiegt.' };
     if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: r.ankunft.n > 1 ? 'Alle Level sind halbiert, auch die der Gegner.' : 'Hier beginnt der Run.' };
     if (r.arenaChoice) {
       if (r.arenaChoice.includes('dig')) return { sel: '[data-arena="dig"]', txt: 'Geht in den Untergrund', why: 'Dort stecken Energien und Sonderbonbons.' };
