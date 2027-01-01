@@ -4,6 +4,8 @@
 (function (root) {
   const TU = typeof module !== 'undefined' && module.exports ? require('./turm.js') : root.Turm; // Turm-Arena: der Turm als Bauwerk
   const JO = typeof module !== 'undefined' && module.exports ? require('./johto.js') : root.Johto; // Turmruine, See des Zorns, Dukatia City
+  const FA = typeof module !== 'undefined' && module.exports ? require('./farm.js') : root.Farm; // Kuhmuh-Farm
+  const AN = typeof module !== 'undefined' && module.exports ? require('./anne.js') : root.Anne; // M.S. Anne (Kanto)
   const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -328,7 +330,8 @@
     frida: ['FROSTWELLEN!', 'Alle 4 Sekunden läuft eine Frostwelle über das Feld. Sie verlangsamt deine Pokémon und kostet sie 3 % KP (nicht Eis)'],
     cynthia: ['STERNENSTRAHL!', 'Ein Strahl trifft ein Pokémon von Cynthia, am liebsten Knakrack. Er betäubt es 0,5 s und macht es zum Elite-Pokémon: 4-fache KP, −10 % Abklingzeit, kein Rückstoß, Effekte 75 % kürzer. Sein Level bleibt gleich'], delion: ['FEUERRING!', 'Ein Ring aus Feuer zieht sich langsam zusammen. Deine Pokémon verlieren im Feuer und außerhalb jede Sekunde 3 % KP (nicht Feuer)'],
     troy: ['MEGA-STEIN!', 'Alle 3 Sekunden schießt eine zufällige der vier Säulen einen Lichtstrahl in die Mitte. Getroffene Pokémon von dir verlieren 3 % KP, Troys Pokémon erleiden danach 2 s lang 15 % weniger Schaden'],
-    wassili: ['DAS WASSER STEIGT!', 'Das Becken läuft in 12 Sekunden voll. Je höher das Wasser steht, desto langsamer laufen alle Pokémon, am Ende um 40 % (nicht Wasser). Wasser-Attacken haben 30 % mehr Reichweite, Radius und Breite'], diantha: ['SPIEGELBILDER!', 'Aus zwei Spiegeln treten Kopien von Guardevoir und kämpfen mit. Sie haben 20 % der KP und verursachen 10 % des Schadens']
+    wassili: ['DAS WASSER STEIGT!', 'Das Becken läuft in 12 Sekunden voll. Je höher das Wasser steht, desto langsamer laufen alle Pokémon, am Ende um 40 % (nicht Wasser). Wasser-Attacken haben 30 % mehr Reichweite, Radius und Breite'], diantha: ['SPIEGELBILDER!', 'Aus zwei Spiegeln treten Kopien von Guardevoir und kämpfen mit. Sie haben 20 % der KP und verursachen 10 % des Schadens'],
+    saverio: ['BIZARRORAUM!', 'Bizarroraum liegt auf dem ganzen Feld, bis zwei seiner vier Pokémon besiegt sind. Saverios langsame Pokémon laufen so schnell wie sonst flinke, deine flinken so langsam wie sonst schwere. Seine Abklingzeiten laufen 20 % schneller, deine 20 % langsamer']
   };
   const CHAMP_KO = 3; // Champion: so viele seiner Pokémon müssen besiegt sein, dann beginnt sein Effekt (Wunsch von Jan). Gegenstände gibt es dort keine
   const ELITE_LADEN = 1.4, ELITE_STUN = 0.5, feuerR = d => 128 - 60 * Math.max(0, Math.min(1, (d - 1) / 11)); // Sternenstrahl (Wunsch von Jan): lädt so lange, dann wird das Ziel zum Elite-Pokémon und ist kurz betäubt. Feuerring: Radius d Sekunden nach dem Auslösen
@@ -341,6 +344,8 @@
   const PEGEL_T = 12, PEGEL_BREMSE = 0.4, pegel = d => Math.max(0, Math.min(1, (d - 0.6) / PEGEL_T));
   // Diantha (Jan, 31.12.2026): zwei Kopien ihres Guardevoir treten aus den Spiegeln und kämpfen mit, 20 % der KP und 10 % des Schadens (Jan, zuerst 30 und 50 %). BILD_VOR: so lange dauert der Weg aus dem Spiegel
   const BILD_VOR = 0.9, KOPIE_HP = 0.2, KOPIE_DMG = 0.1;
+  // Saverio (Jan, 01.01.2027): Bizarroraum auf dem ganzen Feld für sein Team, von Kampfbeginn an, bis die Hälfte seiner Pokémon besiegt ist, also RAUM_KO (F.ende). Bei den anderen Champions beginnt der Effekt erst dann. Abklingzeiten RAUM_ZEIT schneller oder langsamer (Jan: 20 %, halb so viel wie bei der Attacke Bizarroraum), ohne Schaden. Lauftempo umgekehrt (Rückzug 4 läuft wie Rückzug 0), aber kein Pokémon des Spielers wird dadurch schneller und keins von Saverio langsamer
+  const RAUM_KO = 2, RAUM_ZEIT = 0.2, raumTempo = f => { const v = f.mspd || 20, q = (40 - v) / v; return f.team === 'p' ? Math.min(1, q) : Math.max(1, q); };
   const BAHN_V = 15, STRUDEL_R = 30, NEBEL_R = 34, WIND_R = 10, KOMET_R = 26, RING_X = 70, RING_Y = 64, SCHOLLE_R = 15, TRICK_T = 4, TRICK_KP = 0.05, FROST_T = 4, FROST_V = 70, FROST_KP = 0.03, STEG_T = 4, STEG_B = 20, STEG_KP = 0.05; // Willi: Takt und KP je Tausch · Frida: Takt, Tempo der Welle und KP
   const bahn = y => { const i = Math.floor((y - 85) / (254 / 6)); return i < 0 || i > 5 ? 0 : i % 2 ? 1 : -1; }; // Poppy: Laufrichtung der Platte
   const mondWinkel = t => 0.6 + t * 0.16, imMond = (x, y, t) => { const u = x - 108, v = (y - 212) / 0.85, a = mondWinkel(t); return Math.hypot(u, v) < 92 && Math.hypot(u - Math.cos(a) * 44, v - Math.sin(a) * 44) > 70; }; // Melanie: heller Halbmond
@@ -362,10 +367,10 @@
   // Champion-Stadion (Wunsch von Jan): größer und epischer als die Stadien der Top 4, nur für den Kampf gegen den Champion. Je Champion (liga.js) eigene Farben. Grafik: arena-champion.js
   // Wassili (Jan, 31.12.2026): sobald das Becken vollläuft, sind Wasser-Attacken aller Pokémon 30 % größer: Reichweite, Radius, Breite. w0: Hindernisse stoppen den Strahl wie bisher
   const FLUT_GR = 1.3, FLUT_DEF = new WeakMap(), flutDef = (d, weit) => { let e = FLUT_DEF.get(d); if (!e) { e = { ...d, flut: true, range: (d.range || weit) * FLUT_GR }; for (const k of ['w', 'r', 'sr', 'touch', 'jump']) if (typeof d[k] === 'number') e[k] = d[k] * FLUT_GR; if (d.w) e.w0 = d.w0 || d.w; FLUT_DEF.set(d, e); } return e; };
-  const CHAMPION = { cynthia: 'Alter Sternentempel aus großen Steinen, in den Fugen leuchtet blaues Licht.', delion: 'Dunkler Vulkanstein mit glühenden Fugen, mittendrin ein gemeißelter Steinring.', troy: 'Sechseckige Basaltsäulen, zwischen denen grünes Licht leuchtet, mittendrin ein riesiger geschliffener Smaragd.', wassili: 'Bühne aus schimmernden Kacheln, die wie Schuppen liegen, mittendrin ein rundes Wasserbecken. Wasser fließt über die Treppen der Ränge.', diantha: 'Schlosssaal aus poliertem Marmor, mittendrin ein großes Fenster aus buntem Glas. Auf den vier Säulen stehen Spiegel.' };
+  const CHAMPION = { cynthia: 'Alter Sternentempel aus großen Steinen, in den Fugen leuchtet blaues Licht.', delion: 'Dunkler Vulkanstein mit glühenden Fugen, mittendrin ein gemeißelter Steinring.', troy: 'Sechseckige Basaltsäulen, zwischen denen grünes Licht leuchtet, mittendrin ein riesiger geschliffener Smaragd.', wassili: 'Bühne aus schimmernden Kacheln, die wie Schuppen liegen, mittendrin ein rundes Wasserbecken. Wasser fließt über die Treppen der Ränge.', diantha: 'Schlosssaal aus poliertem Marmor, mittendrin ein großes Fenster aus buntem Glas. Auf den vier Säulen stehen Spiegel.', saverio: 'Schachbrett aus violettem Stein, das sich wie in einem Strudel verdreht, mittendrin eine Uhr, die rückwärts läuft. Über den vier Säulen schweben Zylinder, um die Pokébälle kreisen.' };
   const rund = (cx, cy, a, b, r) => ({ p: [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].flatMap(([u, v, w]) => [0, 18, 36, 54, 72, 90].map(q => { const z = (w + q) * Math.PI / 180; return [cx + u * (a - r) + Math.cos(z) * r, cy + v * (b - r) + Math.sin(z) * r].map(n => Math.round(n * 10) / 10); })) });
   for (const k in CHAMPION) Object.defineProperty(ARENAS, 'stadion-' + k, { value: { n: 'Champion-Stadion', em: '👑', hd: true, stadion: k, champion: true, fall: false, view: { x: -78, y: -76, w: 372, h: 496 }, feet: rund(108, 212, 124, 136, 50),
-    obst: [], tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], 'Sind drei Pokémon des Champions besiegt: ' + FINALE[k][1] + '.'] } });
+    obst: [], tags: 'Stadion des Champions', feat: ['Das größte Stadion der Liga. Hier kämpfst du nur gegen den Champion.', CHAMPION[k], (k === 'saverio' ? 'Zu Beginn des Kampfes: ' : 'Sind drei Pokémon des Champions besiegt: ') + FINALE[k][1] + '.'] } });
   // Zugewachsener Weg (Wunsch von Jan): enger Hohlweg, den drei Mogelbäume versperren. Nur für diese Begegnung, darum nicht aufzählbar wie die Stadien. Grafik: arena-weg.js
   // Breite: Eine Karte ist 35 breit. Drei nebeneinander füllen den Weg von Böschung zu Böschung (Füße 60 … 156), darum 3 gegen 3. spots: oben die Sperre, unten das eigene Team
   const SPERRE = [[68, 150], [108, 150], [148, 150]];
@@ -407,7 +412,7 @@
     if (r() < 0.5) { const a = 34 + r() * 12, b = a * 0.9; return [[-a, -b], [a, -b], [-a, b], [a, b]].map(([x, y]) => [n(mx + x), n(my + y)]); } // Quadrat
     const a = 48 + r() * 14, b = 46 + r() * 12; return [[0, -b], [a, 0], [-a, 0], [0, b]].map(([x, y]) => [n(mx + x), n(my + y)]); // Raute
   }
-  Object.assign(ARENAS, JO.arenen());
+  Object.assign(ARENAS, JO.arenen(), FA.arenen(), AN.arenen());
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
@@ -415,7 +420,7 @@
   const FLUT_W = 14; // so weit läuft die Flut den Strand hinauf (bis v636: 32)
 
   // ---- Werte ----
-  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum', 'beerbaum', 'korb', 'fbkiste', 'fbreuse']);
+  const FLAME = new Set(['tree', 'pine', 'palm', 'bush', 'berrybush', 'toxic', 'vine', 'deadtree', 'rootgate', 'barrel', 'sign', 'crate', 'gshroom', 'puff', 'snapper', 'hollow', 'cart', 'hay', 'dummy', 'rack', 'stall', 'barr', 'cargo', 'ribs', 'mast', 'boat', 'cherry', 'zaun', 'maple', 'sbaum', 'beerbaum', 'korb', 'fbkiste', 'fbreuse', 'fkiste', 'fkarre', ...AN.FLAMME]);
   const MAUER = new Set(['wall', 'tower', 'twall']); // Ruinendorf: gemauert, schwere Schläge brechen sie schneller, zurück bleibt Schutt
   const ZIER = new Set(['zaun', 'gmauer', 'gring']); // Kanto-Garten: Zäune und Mauern, ohne Schutt, der bremst
   const HOUSE_HIDE = 0.1, HOUSE_AREA = 1.2, WELL_R = 32, BELL_R = 40, BELL_STUN = 1, RUB_R = 11; // Haus: je stehender Mauer 10 % (höchstens 30 %), dass Geschosse danebengehen; Flächen +20 %
@@ -426,7 +431,7 @@
     fog: { em: '🌫️', l: 'Nebel', d: 'Reichweite −20 %', n: 'NEBEL', rng: 0.8 }, dark: { em: '🌑', l: 'Dunkelheit', d: 'Reichweite −25 %', n: 'DUNKELHEIT', rng: 0.75 }
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!', wunderturm: 'DER WUNDERTURM!', platzregen: 'PLATZREGEN!', obstregen: 'FRÜCHTEREGEN!', raketenstart: 'RAKETENSTART!', wellengang: 'WELLENGANG!', geysir: 'DER GEYSIR BRICHT AUS!', geysire: 'GEYSIRE!', dampf: 'DICHTER DAMPF' };
-  Object.assign(EV_NAME, JO.TITEL);
+  Object.assign(EV_NAME, JO.TITEL, FA.TITEL, AN.TITEL);
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -581,7 +586,7 @@
   const BERRY_COL = { berry: ['#3a6ae0', '#8ab0ff'], sitrus: ['#e8b820', '#fff08a'], lum: ['#4aa83c', '#b0f08a'], ganlon: ['#7a4ac8', '#c8a0ff'], liechi: ['#d83a3a', '#ff9a8a'], salac: ['#2ab0a0', '#9af4e0'], lansat: ['#e84a9a', '#ffb0d8'], leppa: ['#e0702a', '#ffc08a'] };
   const BERRY_P = 0.5; // Chance je Kampf, dass schon eine Beere daliegt
   const BERRY_MIX = { route: { berry: 1, sitrus: 0.1, lum: 0.6, leppa: 0.6 }, forest: { berry: 1, sitrus: 0.1, ganlon: 0.6 }, island: { berry: 0.5, sitrus: 0.05, liechi: 0.6, salac: 0.6, lansat: 0.3 } };
-  // Cardlocke (v612): Was sonst sofort wirkte (heal, haste, shield, power aus Truhen, Kisten, Krügen, Schätzen …), sind dort Beeren. mix = alle Beeren, Gewichte wie im Shop
+  // Cardlocke (v612): Was sonst sofort wirkte (heal, haste, shield, power aus Truhen, Kisten, Krügen, Schätzen …), sind dort Beeren. mix = alle Beeren, Gewichte wie im Pokémon-Center
   const LOOT_MIX = { heal: { berry: 1, sitrus: 0.1 }, haste: { salac: 1 }, shield: { ganlon: 1 }, power: { liechi: 1 }, mix: { berry: 1, sitrus: 0.1, lum: 0.6, ganlon: 0.6, liechi: 0.6, salac: 0.6, lansat: 0.3, leppa: 0.6 } };
   // Schätze hinter verschlossenen Türen (Jan, 30.12.2026): drei Fundstücke, jedes einzeln ausgelost. 10 % Item, 40 % Sonderbonbon, sonst eine zufällige Beere.
   // Item und Sonderbonbon sammeln nur eigene Pokémon ein; nach dem Sieg gehören sie einem (sim.funde, cardlocke.js: fundeRein)
@@ -834,8 +839,10 @@
       if (!L.includes(F.ziel)) F.ziel = L.find(f => /\bgarchomp\b/i.test(f.en || f.name)) || L[Math.floor(S.rnd() * L.length)];
       const f = F.ziel; if (t < F.t0 + ELITE_LADEN || f.sh || f.hole) return; F.traf = t; S.zumElite(f, ELITE_STUN); this.ev('elite', { x: f.x, y: f.y });
     }
+    imRaum(f) { const F = this.fin; return !!F && F.k === 'saverio' && !F.ende && !(f.team === 'p' && this.sim.magOn(f)); }
+    bizarro(F, t, dt, al) { if (!F.ende && this.sim.ko.filter(f => f.team !== 'p').length >= RAUM_KO) F.ende = t; for (const f of al) if (f.alive && this.imRaum(f)) this.sim.pauseCd(f, f.team === 'p' ? dt * RAUM_ZEIT * (f.elite ? 0.25 : 1) : -dt * RAUM_ZEIT); }
     finStep(t, dt, al) {
-      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (k === 'cynthia') return this.eliteStrahl(F, t, al); if (t < F.t0 + 1) return;
+      const F = this.fin, S = this.sim, k = F.k, L = al.filter(f => f.alive && f.team === 'p'), luft = f => f.flyUntil > t || f.floatUntil > t, fest = f => f.item === 'heavy' || f.elite; if (k === 'bruno') this.inRing(F, t, al); if (k === 'cynthia') return this.eliteStrahl(F, t, al); if (k === 'saverio') return this.bizarro(F, t, dt, al); if (t < F.t0 + 1) return;
       const takt = F.next <= t; if (takt) F.next = t + 1;
       if (k === 'herbaro') { if (takt) for (const f of al) if (f.alive && f.team !== 'p') S.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
       else if (k === 'teresa') { if (takt) for (const f of al) if (f.alive && !typ(f, 'fighting') && !typ(f, 'metal')) this.hurt(f, 0.03, 'weather'); }
@@ -960,12 +967,12 @@
     // ---- je Rechenschritt ----
     step(dt) {
       const S = this.sim, t = S.t, A = this.A, al = S.alive().filter(f => !f.sh); // im Boden versunken (Traumfresser): Umgebung wirkt nicht
-      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); const G = A.evGap || EV_GAP; this.nextEv = t + G[0] + S.rnd() * G[1]; }
+      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; if (this.eig && this.eig.faelltAus && this.eig.faelltAus(k)) this.lastEv = k; else this.event(k); const G = A.evGap || EV_GAP; this.nextEv = t + G[0] + S.rnd() * G[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);
       if (this.twist) this.twistStep(t, al);
-      if (this.fin) this.finStep(t, dt, al); else if (A.champion) { if (S.teams && S.ko.filter(f => f.team !== 'p').length >= CHAMP_KO) this.finale(A.stadion); } else if (A.stadion && FINALE[A.stadion] && !((this.reibT || 0) > t)) { this.reibT = t + 0.5; for (const o of [...S.rocks]) if (o.fix && o.hp > 0) for (const f of al) if (o.hp > 0 && f.hitT > t - 0.5 && ell(f.x, f.y, o.x, o.y) < 40) S.hitObst(o, 9, null, null); } // wird direkt daneben gekämpft, gehen die Gegenstände schnell kaputt (Wunsch von Jan)
+      if (this.fin) this.finStep(t, dt, al); else if (A.champion) { if (A.stadion === 'saverio') { if (S.teams) this.finale(A.stadion); } else if (S.teams && S.ko.filter(f => f.team !== 'p').length >= CHAMP_KO) this.finale(A.stadion); } else if (A.stadion && FINALE[A.stadion] && !((this.reibT || 0) > t)) { this.reibT = t + 0.5; for (const o of [...S.rocks]) if (o.fix && o.hp > 0) for (const f of al) if (o.hp > 0 && f.hitT > t - 0.5 && ell(f.x, f.y, o.x, o.y) < 40) S.hitObst(o, 9, null, null); } // wird direkt daneben gekämpft, gehen die Gegenstände schnell kaputt (Wunsch von Jan)
       if (this.eig) this.eig.step(t, dt, al);
       if (this.drake && al.length) this.drakeStep(this.drake, t); if (this.petal && this.petal.until <= t) this.petal = null;
       if (this.wave) this.waveStep(t, al); if (A.roof) this.spikes(t, al); if (A.tief) this.garten(t, al); if (this.seile.length) this.seilStep(t); if (this.turm) this.turm.step(dt, t, al);
@@ -1102,7 +1109,7 @@
     night(f) { return this.wx && this.wx.k === 'dark' && typ(f, 'dark') ? 2 : 1; } // Finsternis-Pokémon sehen im Dunkeln: doppelte statt verkürzter Reichweite
     rng(f) { if (f.trig > 60 && !(f.def && f.def.self) && this.night(f) > 1) return 2; const W = this.wx && WEATHER[this.wx.k]; return W && W.rng && f.trig > 60 ? W.rng : 1; }
     imDunkeln(f) { return !!this.fin && this.fin.k === 'melanie' && typ(f, 'dark') && this.sim.t > this.fin.t0 + 1 && !imMond(f.x, f.y, this.sim.t); } // Melanies Finsternis: 20 % Ausweichchance
-    speed(f) { const W = this.wx && WEATHER[this.wx.k], F = this.fin; return (F && F.k === 'wassili' && !typ(f, 'water') && !(f.flyUntil > this.sim.t) ? 1 - PEGEL_BREMSE * pegel(this.sim.t - F.t0) : 1) * (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1) * (this.eig ? this.eig.speed(f) : 1); }
+    speed(f) { const W = this.wx && WEATHER[this.wx.k], F = this.fin; return (F && F.k === 'wassili' && !typ(f, 'water') && !(f.flyUntil > this.sim.t) ? 1 - PEGEL_BREMSE * pegel(this.sim.t - F.t0) : 1) * (this.imRaum(f) ? raumTempo(f) : 1) * (f.tslow ? 0.5 : 1) * (W && W.spd && !typ(f, 'ice') ? W.spd : 1) * (this.eig ? this.eig.speed(f) : 1); }
     // freier Platz: keine Mauer, keine Gefahr, kein Loch
     free(x, y) { return !cellAt(this.A, x, y).w && !this.haz.some(h => !h.off && inHaz(h, x, y)) && !this.crumb.some(c => c.st !== 'ok' && ell(x, y, c.x, c.y) < c.r + 4) && !(this.maze && this.sim.rocks.some(o => ell(x, y, o.x, o.y) < o.r + 9)); }
     // Vorsichtig (Kampfstil): kann f geradeaus dorthin zurückweichen?
@@ -1387,8 +1394,8 @@
     speed() { return 1; }
     steer() { return null; }
   }
-  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen, ...JO.KLASSEN };
+  const EIGEN = { rocket: Rocket, riff: Riff, wueste: Wueste, baumhausen: Baum, moosbach: Moosbach, flossbrunn: Flossbrunn, quellen: Quellen, ...JO.KLASSEN, ...FA.KLASSEN, ...AN.KLASSEN };
 
-  const api = { ARENAS, KAMMER_FELD, plattenPlatz, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
+  const api = { ARENAS, KAMMER_FELD, plattenPlatz, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RAUM_KO, RAUM_ZEIT, raumTempo, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T, WT_T, SPIEL_CD, BECKEN, becken, FLOSS, flossQ, NAHT, SEILE_Y, DRIFT, DRIFT_T, RK, SAT_CD, GEYSIR_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -16,9 +16,9 @@
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
     Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Legendäre Karten 50 % häufiger' },
     Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
-    New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
+    New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Pokémon-Center: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
     Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 },
-    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
+    Ns2: { d: 'Pokémon-Center: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
   };
   // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
   for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { n: w + 'schutz', d: '−10 % erlittener Schaden durch ' + w + '-Attacken', res: t, g: 2 };
@@ -179,8 +179,8 @@
       },
       skStep(f) {
         const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
-        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
-        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
+        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? f.kpTeil || 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
+        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? f.kpTeil || 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
         if (s.Ke && !f.ke) { f.ke = 1; f.rausch = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + f.rausch; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); }

@@ -6,7 +6,7 @@
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
   const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.04;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
@@ -993,9 +993,9 @@
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     c = mitTafel(c); const lv = Math.max(1, c.level || 1), ck = kindOf(c), k = c.typ0 ? kindOf({ ...c, type: c.typ0 }) : ck; // k: Typ der eigenen Attacke, ck: Typ des Pokémon (nur bei Arceus mit Tafel verschieden)
-    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +4 % pro Level (Jan, 01.01.2027, vorher 5 %)
     const d0 = effDmg(c);
-    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 5 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
+    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 4 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
@@ -1019,7 +1019,7 @@
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
-  const ELITE_KP = 4, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
+  const STRAHL_KP = 2, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
     newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
     steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
@@ -1927,7 +1927,7 @@
       if (d.sunR && this.env && this.env.wx && this.env.wx.k === 'sun') d = { ...d, r: d.r * d.sunR, vis: 'bloomSun' }; // Riesenblüte: bei Sonne größer, blüht prächtiger
       if (d.wetterT && this.env && this.env.wx && /^(rain|storm)$/.test(this.env.wx.k)) d = { ...d, chargeT: d.wetterT }; // Donner: bei Regen und Gewitter schneller geladen
       if (a.sk) d = this.skCast(a, d);
-      let b = a.tgt; a.lastD = a.def;
+      let b = a.tgt; a.lastD = a.def; (a.einsatz = a.einsatz || {})[d.n] = 0; // so viele Gegner hat dieser Einsatz schon besiegt (Auftrag Doppelschlag)
       let more = 0; if (d.cdGrow) { const N = a.castsOf = a.castsOf || {}; more = d.cdGrow * (N[d.n] || 0); N[d.n] = (N[d.n] || 0) + 1; } // Draco Meteor: jeder Einsatz im Kampf verlängert die nächste Abklingzeit
       if (d.sunCd && this.env && this.env.wx && this.env.wx.k === 'sun') more -= Math.min(d.sunCd, a.cd - 1); // Solarstrahl: bei Sonne kürzer
       a.next = t + (a.cd + more) * (a.sk ? this.skCd(a) : 1) * (a.st.para > t ? PARA_CD : 1) * (0.95 + rnd() * 0.1); // Lähmung: 30 % längere Abklingzeit
@@ -2276,6 +2276,7 @@
     }
     ringOut(f, src) {
       if (!f.alive || f.sh) return;
+      if (this.env && this.env.eig && this.env.eig.rettet && f.abyssT !== this.t && this.env.eig.rettet(f, src)) return; // M.S. Anne: ein Rettungsring zieht ihn zurück
       f.fallT = this.t; f.kb = null;
       if (src && src !== f) src.rings = (src.rings || 0) + 1;
       this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t, abyss: f.abyssT === this.t });
@@ -2741,7 +2742,7 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
-            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(a.maxHp * d.hpMin / 0.9, a.hp * d.hpDmg) / (a.elite ? 4 : 1) : a.dmg * d.mult * (d.stoss ? 1 + d.stoss * hits : 1), d, { fx: 0.8, small: true });
+            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(a.maxHp * d.hpMin / 0.9, a.hp * d.hpDmg) * (a.elite ? a.kpTeil || 0.25 : 1) : a.dmg * d.mult * (d.stoss ? 1 + d.stoss * hits : 1), d, { fx: 0.8, small: true });
             if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; if (d.stoss) this.knockHit(f, uy * side, -ux * side, d.knock, a, { ...d, fling: 1 }, hd); else this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
@@ -2976,7 +2977,7 @@
       }
       if (b.hp <= 0) {
         b.hp = 0; b.alive = false; b.koT = this.t; b.killer = a; this.ko.push(b);
-        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
+        if (a && a !== b) { a.kills = (a.kills || 0) + 1; a.xpPlus = (a.xpPlus || 0) + Math.floor((b.level || 0) / 10); if (weakTo(b, a)) a.heimN = (a.heimN || 0) + 1; const E = a.einsatz, n = (kind === 'hit' || kind === 'crit') && this.hitDef && this.hitDef.n; if (E && n in E && this.isFoe(a, b) && ++E[n] % 2 === 0) a.doppelN = (a.doppelN || 0) + 1; } // xpPlus: +1 Erfahrung je volle 10 Level des Besiegten (Cardlocke)
         if (a && a !== b && a.item === 'souldew' && a.alive) this.heal(a, Math.round(a.maxHp * DEW_HEAL)); // Seelentau
         if (a && a !== b && a.koRage) { a.rage = (a.rage || 0) + a.koRage; this.events.push({ e: 'rally', x: a.x, y: a.y, p: a.rage, t: this.t }); } // früher Siegfried (bis v318), derzeit ungenutzt
         if (b.mourn && this.sides) for (const f of this.alive()) if (f.team === b.team) { f.rage = (f.rage || 0) + b.mourn; this.events.push({ e: 'rally', x: f.x, y: f.y, p: f.rage, t: this.t }); } // Elite-Rivale N: alle anderen werden stärker
@@ -2996,13 +2997,13 @@
     spend(f) { f.spent = f.item; f.item = null; }
     // Luxusbombe: der Angreifer verliert einen Teil seiner max. KP (Elite ein Viertel davon, wie bei Egelsamen) und fliegt weg
     luxBoom(b, a) {
-      const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
+      const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? a.kpTeil || 0.25 : 1)));
       this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
-    // Champion Cynthia: wird mitten im Kampf zum Elite-Pokémon, mit denselben Werten wie ein Elite-Gegner. Das Level bleibt, der Anteil der KP auch. stun: so lange betäubt, ungekürzt
+    // Champion Cynthia: wird mitten im Kampf zum Elite-Pokémon, mit denselben Werten wie ein Elite-Gegner, aber doppelten statt vierfachen KP (Jan, 01.01.2027). kpTeil: gleicht bei Schaden nach max. KP die Elite-KP aus, sonst ein Viertel. Das Level bleibt, der Anteil der KP auch. stun: so lange betäubt, ungekürzt
     zumElite(f, stun) {
       if (f.elite || !f.alive) return; const t = this.t, alt = f.st;
-      f.elite = true; f.eliteT = t; for (const k of ['maxHp', 'hp', 'barrier', 'barrierMax']) f[k] *= ELITE_KP;
+      f.elite = true; f.eliteT = t; f.kpTeil = 1 / STRAHL_KP; for (const k of ['maxHp', 'hp', 'barrier', 'barrierMax']) f[k] *= STRAHL_KP;
       f.cdK *= ELITE_CD; f.cd *= ELITE_CD; for (const m of f.moves) m.cd *= ELITE_CD;
       f.st = Object.assign(eliteSt(f, this), alt); f.st.stun = f.st.root = t + stun / fxOf(f); f.kb = f.dash = null;
     }
@@ -3448,7 +3449,7 @@
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
           if (ev.abyss) { this.sinks.push(ev.f); this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
-          else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, ev.f.strom ? 'MITGERISSEN!' : 'ABSTURZ!', ev.f.strom ? '#bfe8ff' : '#ffcc33'); }
+          else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, ev.f.strom ? 'MITGERISSEN!' : this.sim.arenaId === 'anne' ? 'PLATSCH!' : 'ABSTURZ!', ev.f.strom ? '#bfe8ff' : '#ffcc33'); }
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b), ex = ev.b.exec && !ev.b.exec.back; // Seelenketten: Stempel und Splitter kommen erst beim Zerreißen
           if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
@@ -3834,6 +3835,7 @@
     }
     drawFighter(f, t) {
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
+      if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && f.abyssT !== f.koT) { const s = root.ArenaHD?.kit.STURZ?.[this.sim.arenaId]; if (s) return s(this, f, t); } // Stratos City: fällt tief in die Straßenschlucht
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß

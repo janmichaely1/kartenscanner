@@ -18,23 +18,24 @@
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
   const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
-  const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
-  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
-  const EX_CHANCE = 0.6; // v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
-  const MEGA_ATK_CHANCE = 0.35; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v707 40 %, Wunsch des Nutzers)
+  const STAR_CHANCE = [1, 0.12 / 0.33, 0.015 / 0.075]; // Art Rare deutlich seltener (mal Lila 0,33 = 12 %), Super Art Rare noch viel seltener (mal Gold 0,075 = 1,5 %, bis v855 2 %, bis v707 2,5 %, Wunsch des Nutzers)
+  const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.33, 0.075]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (bis v855 lila 40 %, gold 15 %; v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
+  const EX_CHANCE = 0.4; // bis v855 60 %. v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
+  const MEGA_ATK_CHANCE = 0.25; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v855 35 %, bis v707 40 %, Wunsch des Nutzers)
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
-  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
-  // RGB-Mew (Rot, Grün, Blau): halb so oft wie andere Super Art Rares, ebenfalls überall (v638)
-  const CLASSIC_CHANCE = 0.4, RGB_CHANCE = 0.5, classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || '') ? CLASSIC_CHANCE : 1;
+  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers), bei der Kartenwahl fest 5 % einer Common (bis v855 6 %). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
+  // RGB-Mew (Rot, Grün, Blau): ein Drittel so oft wie andere Super Art Rares (0,5 % einer Common, bis v855 1 %), ebenfalls überall (v638)
+  const CLASSIC_CHANCE = 0.4, CLASSIC_CARD = 0.05, RGB_CHANCE = 1 / 3, isClassic = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || ''), classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : isClassic(c) ? CLASSIC_CHANCE : 1;
   const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
     if (t <= 3 && !(c.stars > 0) && isExV(c)) return EX_CHANCE;
     if (/mega attack/i.test(r || '')) return MEGA_ATK_CHANCE;
+    if (t === 5 && !c.stars && !B.isBwr(r) && isClassic(c)) return CLASSIC_CARD; // unabhängig vom Wert der Goldkarten
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
-  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
+  const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
@@ -46,7 +47,7 @@
   // spaet: Arenen und Mogelbäume, die es bis v789 ab Stufe 100 gab, kommen jetzt ab Region 2. Der normale Modus verlässt Kanto nie, dort bleibt es bei Stufe 100
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
-  const JOHTO_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
+  const JOHTO_PCT = { shop: 18 /* davon rund 3 fürs Fossil-Labor */, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 7 /* wie in Kanto: 2 vom Fossil-Labor (Jan, 01.01.2027) */, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
   // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen, dafür das Trickhaus mit 5. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
   const HOENN_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, weg: 1 }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
   const eventPct = (k, stage, run) => regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
@@ -169,7 +170,7 @@
       s: 'Du beginnst mit 2 Pokémon auf Level 2.', d: 'Larry (Teamplatz 1) macht 20 % mehr Schaden. Jarry (Teamplatz 2) erleidet 20 % weniger Schaden.' },
     christoph: { n: 'Christoph', img: 'christoph.webp',
       fixed: { level: 5, shiny: true, noEvolve: true, card: B.sarFix({ id: 'ex7-108', name: 'Flemmli ★', en: 'Torchic Star', img: TCG + 'en/ex/ex7/108/low.webp', type: 'Fire', hp: 70, dmg: 20, atk: 'Spring Back', retreat: 1, weak: ['Water'], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false }) },
-      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Deine Flemmli, Jungglut und Lohgock bekommen pro Level 8 % mehr KP und Schaden statt 5 %.' }
+      s: 'Schillerndes Flemmli ★ auf Level 5. Es kann sich nicht entwickeln.', d: 'Deine Flemmli, Jungglut und Lohgock bekommen pro Level 8 % mehr KP und Schaden statt 4 %.' }
   };
   // Henri: Famieps und Pummeluff. extra: mitgelieferte Karten, falls die Sets der Session weniger als 3 passende haben. Die Famieps-Karte in ihrer Hand legt das Stylesheet hinter das Loch im Bild (index.html)
   const henriCard = (id, path, name, en, type, hp, dmg, atk, atkEn, rarEn, stage, evolveFrom) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 1, weak: [type === 'Psychic' ? 'Metal' : 'Fighting'], resist: [], rarEn, stage, evolveFrom, stars: 0, ex: false });
@@ -234,7 +235,7 @@
   // Fossil-Teile und Fossil-Labor (fossil.js, fossil-daten.js, Jan, 31.12.2026): Für jedes Fossil in den Sets der Session gibt es nach jeder geschafften Stufe zu 5 % ein Teil, dazu zu 3 % eins für ein anderes Fossil der Region und zu 1 % eins für irgendein weiteres (3 % und 1 % von Claude). Ab der Hälfte der Teile (FO.TEILE, FO.halb) kann man die Karte im Labor zusammensetzen, jedes weitere gibt einen Bonus (Jan, 1.1.2027). Den ganzen Run über und in allen Regionen, die Teile bleiben beim Wechsel (Jan, 1.1.2027). In Kanto lässt sich jede Art einmal wecken, danach immer wieder neu, sonst wären die 5 % des Labors nicht erreichbar (von Claude)
   // Das Labor kommt nur, wenn von einem Fossil mindestens die Hälfte da ist, dann bei 7,5 % der Events. Über den ganzen Run sind das rund 3 %, mehr, wenn man lieber weiter sammelt. Die übrigen Events behalten ihre Anteile. Zahl der Teile, 7,5 % und Boni von Claude
   // run.fot = { Art: { c: Fossilkarte, s: Bruch, da: [gefundene Teile], wach: Region, in der es geweckt wurde } }, run.fotNeu = [[Art, Teil]] noch nicht gezeigte Funde, run.foNoch: nach dem Wecken wartet noch ein Fossil
-  const FOSSIL_TEIL = 0.025, FOSSIL_REGION = [0.015, { 1: [0, 1, 2], 2: [0, 1, 2] /* Alph-Ruinen */, 3: [3, 4], 4: [5, 6], 5: [7, 8], 6: [9, 10], 8: [11] }], FOSSIL_REST = 0.005 /* alle drei halbiert (Jan, 01.01.2027) */, FOSSIL_P = 0.075, FOSSIL_P2 = 0.1, FOSSIL_EX = 0.3; // Chance je Fossil der Sets und Stufe · auf eins der Region (Arten je Region) · auf irgendein anderes · Anteil des Labors in Kanto · ab Johto, im Schnitt rund 5 % (Jan, 1.1.2027) · Anteil von V und GX, sobald sie erlaubt sind
+  const FOSSIL_TEIL = 0.025, FOSSIL_REGION = [0.015, { 1: [0, 1, 2], 2: [0, 1, 2] /* Alph-Ruinen */, 3: [3, 4], 4: [5, 6], 5: [7, 8], 6: [9, 10], 8: [11] }], FOSSIL_REST = 0.005 /* alle drei halbiert (Jan, 01.01.2027) */, FOSSIL_P = { 1: 0.12, 2: 0.07, 3: 0.1 }, fossilP = run => FOSSIL_P[Math.min(3, run.region || 1)], FOSSIL_EX = 0.3; // Chance je Fossil der Sets und Stufe · auf eins der Region (Arten je Region) · auf irgendein anderes · Anteil des Labors je Region, solange eins erwachen kann: in Kanto und Johto im Schnitt rund 3 % der Events (Jan, 1.1.2027), gemessen mit 2 bis 3 Fossilien in den Sets · Anteil von V und GX, sobald sie erlaubt sind
   const FOSSIL_K = FD.POKEMON, FOSSIL_ARTEN = FD.ARTEN.length; // Karten springen ein, wenn die Sets der Session keins davon haben
   const fossilVon = run => { const e = run && (run.event || run.leg); return e && e.type === 'fossil' ? e : null; }, fossilRegion = run => run.region || 1;
   const fossilTeile = run => Object.entries(run && run.fot || {}).map(([k, f]) => ({ k: +k, ...f, n: FO.TEILE[k], voll: f.da.length >= FO.TEILE[k], reif: f.da.length >= FO.halb(FO.TEILE[k]), karte: FD.KARTEN.find(c => c.id === f.c) })).filter(f => f.karte); // alles, wovon man mindestens ein Teil hat
@@ -437,7 +438,7 @@
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
-      case 'christoph': return isTorchicLine(c) ? { lvBonus: 0.08 } : {}; // Wunsch von Jan, 31.12.2026: 8 % statt 5 % pro Level (vorher fest 50 % mehr KP und Schaden)
+      case 'christoph': return isTorchicLine(c) ? { lvBonus: 0.08 } : {}; // Wunsch von Jan, 31.12.2026: 8 % statt 4 % pro Level (vorher fest 50 % mehr KP und Schaden)
       case 'henri': return isHenriMon(c) ? { second: 'Rechte Hand' } : {};
       case 'flo': return isMunchlax(c) ? { hpMul: 1.5, item2: 'leftovers', eatAt: FLO_EAT, canEvo: true } : isSnorlax(c) ? { hpMul: 1.5, item2: 'leftovers', eatAt: FLO_EAT, ownMv: FLO_MV } : {}; // item2: fester zweiter Itemplatz; eatAt: isst jede Beere schon unter diesem KP-Anteil; canEvo: Evolith wirkt; ownMv: eigene Attacke ist immer diese (29.12.2026, vom Nutzer)
       case 'fire': return { burnJump: 2 };
@@ -493,7 +494,7 @@
     if (run && run.trainer === 'heiko') return c.canEvo ? 'Heiko: steigt beim Entwickeln um ' + HEIKO_UP + ' Level' : '';
     if (run && run.trainer === 'fabi') return (run.start ? isStarter(c) : [...(run.team || []), ...(run.bank || [])].some(x => x.id === c.id && x.ep2)) ? 'Fabi: bekommt doppelte Erfahrungspunkte' : '';
     if (neu) return Object.keys(m).length ? T.n + ': ' + neu : run.trainer === 'angler' && c.id === T.fixed.card.id ? 'Angler: +1 Level pro Stufe, wird auf Level 10 zu Garados' : '';
-    return m.chainP ? 'Volkner: 15 % Chance auf Kettenblitz bei Treffern' : m.lvBonus ? 'Christoph: pro Level 8 % mehr KP und Schaden statt 5 %' : m.guard ? 'Jarry: erleidet 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
+    return m.chainP ? 'Volkner: 15 % Chance auf Kettenblitz bei Treffern' : m.lvBonus ? 'Christoph: pro Level 8 % mehr KP und Schaden statt 4 %' : m.guard ? 'Jarry: erleidet 20 % weniger Schaden' : run && run.trainer === 'duo' && m.dmgMul ? 'Larry: macht 20 % mehr Schaden' : '';
   }
 
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -678,8 +679,9 @@
   function packTypes(run, ranked) { const n = {}; for (const c of ranked) if (cardOpen(c, run.stage)) n[c.type] = (n[c.type] || 0) + 1; return Object.keys(n).filter(t => n[t] >= 3); }
   function openBooster(run, ranked, rnd, boost) {
     if (boosterGlow(run, ranked, rnd)) { run.event = null; run.offer = null; run.only = 'glow'; run.phase = 'pick'; makeOffer(run, ranked, rnd, boost); return run.only; }
-    const ts = packTypes(run, ranked); if (!ts.length || !run.event || run.event.type !== 'booster') return null;
-    run.event = null; run.offer = null; run.only = pickOne(ts, rnd); run.phase = 'pick';
+    const e = run.event, ts = packTypes(run, ranked); if (!e || e.type !== 'booster' || !ts.length && !e.pk) return null;
+    if (e.pk) run.box = true; // Lohn eines Auftrags: neue Tüte wie am Glücksautomaten, nicht resealed
+    run.event = null; run.offer = null; run.only = e.pk === 'gold' || !ts.length ? 'gold' : pickOne(ts, rnd); run.phase = 'pick';
     makeOffer(run, ranked, rnd, boost); return run.only;
   }
   // Animatic: zweite Attacke sofort beim Erhalt. Eigener Typ (Eis bei eisigen Wasser-Karten), Stufe mindestens wie die eigene (mind. 2),
@@ -748,6 +750,7 @@
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
     if (!run.event && run.eiDa && run.team.length) { if (!--run.eiDa) delete run.eiDa; run.event = { type: 'find', ei: true }; } // gewonnenes Ei, für das im Pokéball kein Platz war
+    if (!run.event && (run.packs || []).length && run.team.length) { run.event = { type: 'booster', pk: run.packs.shift(), glow: false }; if (!run.packs.length) delete run.packs; } // Booster als Lohn eines Auftrags
     if (!run.event && sternVoll(run) && run.team.length) { delete run.sterne; run.event = { type: 'jirachi' }; } // 17 Sterne beisammen
     if (!run.event && run.dig && run.team.length) { delete run.dig; run.event = { type: 'dig' }; } // Untergrund auf dem Weg in die neue Arena
     if (!run.event && run.begDa && run.team.length) { run.event = { type: run.begDa }; delete run.begDa; } // Begegnung (BEGEGNUNG)
@@ -913,10 +916,10 @@
   // Champion: sein Pokémon aus ace (zufällige Karte, Animatic, egal welche Sets), dazu die stärksten seiner Lieblinge aus den Sets, jedes einmal, alle schillernd
   const champCards = run => { const C = run && run.gym && (CHAMPS[run.gym.champ] || GYMS2[run.gym.who]); return C ? [...(C.ace || []), ...C.extra].map(c => B.sarFix({ ...c })) : []; }; // Karten, die er (auch Ben & Svenja, Bianka, Flavia) unabhängig von den Sets mitbringt
   function champTeam(run, ranked, rnd) {
-    const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage, run).lvl, regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV), A = pickOne(C.ace, rnd), mv = animaticMove(A, rnd, run), got = [];
-    const add = L => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < C.n - 1 && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
-    add(ranked.filter(x => C.mons.test(x.en || x.name || ''))); add(C.extra);
-    return [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }, ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
+    const C = CHAMPS[run.gym.champ], lv = ligaLevel(curve(run.stage, run).lvl, regionVon(run) > 1 ? CHAMP_LV2 : CHAMP_LV), A = C.ace.length ? pickOne(C.ace, rnd) : null, mv = A && animaticMove(A, rnd, run), N = C.n - (A ? 1 : 0), got = []; // Saverio hat kein besonderes Pokémon
+    const add = (L, n = N) => { for (const x of [...L].sort((a, b) => power(b) - power(a))) if (got.length < n && !got.some(y => B.fitKey(y.en || y.name) === B.fitKey(x.en || x.name))) got.push(x); };
+    add(ranked.filter(x => C.mons.test(x.en || x.name || '') && (x.retreat || 0) >= (C.schwer || 0)), C.aus); if (C.aus) got.splice(0, got.length, ...mix(got, rnd).slice(0, N)); add(C.extra); // aus: zufällige aus so vielen der stärksten
+    return [...(A ? [{ id: A.id, level: lv, animatic: true, moves: mv ? [null, mv] : null }] : []), ...got.map(x => ({ id: x.id, level: lv, shiny: true }))];
   }
   function gymMon(run, x, rnd) { const mv = rnd() < GYM_MOVE2 ? animaticMove(x, rnd, run) : null; return { id: x.id, level: gymLevel(curve(run.stage, run).lvl, rnd), moves: mv ? [null, mv] : null }; }
   // Weitere Arenaleiter (GYMS2): Ihre festen Pokémon (Ben & Svenja: Lunastein und Sonnfel) sind immer dabei, der Rest sind andere Pokémon ihres Typs
@@ -1029,7 +1032,7 @@
     if (won >= EVENT_FROM) run.evSince = event && !rival ? 0 : (run.evSince || 0) + 1; // jede Stufe ohne Event: +20 %
     if (rival) markSeen(run, 'duel');
     const gymNext = !!(geist && run.gymNext) || (!reist && run.stage >= GYM_FROM && !resting(run, 'duel') && rnd() < gymChance(run));
-    if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,1 %
+    if (run.stage >= GYM_FROM && !gymNext) run.gymSince = (run.gymSince || 0) + 1; // jede Stufe ohne Arenaleiter: +1,5 %
     if (gymNext) markSeen(run, 'duel');
     run.elite = !gymNext && (!!(geist && run.elite) || (!reist && run.stage >= ELITE_FROM && !resting(run, 'elite') && rnd() < ELITE_RATE)); // Elite-Pokémon ab Stufe 20: 2 %
     if (run.elite) markSeen(run, 'elite');
@@ -1082,7 +1085,7 @@
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
   // Ab Hoenn gibt es nur noch die Arenen der Region und die vier Standard-Maps, die halb so oft kommen (Jan, 01.01.2027). Kanto und Johto behalten vorerst ihre Auswahl. REGION_DAZU: ältere Arenen, die auch zur Region gehören
   const STANDARD_ARENEN = ['route', 'forest', 'cave', 'classic'], REGION_DAZU = { 3: ['wreck'] };
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht', 'farm'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
   const arenaEigen = (run, k) => arenaRegion[k] === regionVon(run) || (REGION_DAZU[regionVon(run)] || []).includes(k);
   const arenaDa = (run, k) => regionVon(run) > 2 ? arenaEigen(run, k) || STANDARD_ARENEN.includes(k) : arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
@@ -1104,14 +1107,14 @@
   }
   const eventChance = run => EVENT_RATE + (neutral(run, 'Nev') ? 0.05 : 0) + (neutral(run, 'Ne2') ? 0.05 : 0) + EVENT_STEP * (run.evSince || 0); // mit einem Skill 15 %, mit beiden 20 % Grundchance. v845: 10 % plus 20 % pro Stufe ohne Event (Wunsch von Jan, 1.1.2027; ab v823 15 % plus 15 %, ab v579 13 % plus 11 %, davor 10 % plus 10 %); nach Event zurück auf 10 %
   const eliteLevel = run => Math.round(Math.max(1, ...[...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1)) * ELITE_LV_MUL); // Elite: 50 % über dem höchsten Pokémon des Spielers, auch Pokéball und Pension (Jan, 30.12.2026)
-  const gymChance = run => GYM_STEP * ((run.gymSince || 0) + 1); // 1,1 % plus 1,1 % pro Stufe ohne Arenaleiter: 8 Orden hat man im Mittel auf Stufe 125 (simuliert, 100 bis 150)
+  const gymChance = run => GYM_RATE + GYM_STEP * (run.gymSince || 0); // 2 % plus 1,5 % pro Stufe ohne Arenaleiter (Jan, 01.01.2027; davor 1,1 % plus 1,1 %), gilt auch für Top 4 und Champion. Simuliert in Kanto: 8 Orden im Mittel auf Stufe 111 (90 bis 133), Champion auf 177
   function afterLoss(run, rnd) {
     rollArena(run, rnd || Math.random); if (run.geist) run.geistW = run.wins;
     run.gym = null; run.geist = null; run.gymNext = false; run.event = null; run.elite = false;
     if (run.mode === 'nuzlocke') { run.phase = 'over'; return 'over'; }
     run.losses++;
     if (run.losses >= maxLosses(run)) { run.phase = 'over'; return 'over'; }
-    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch) && popFind(run) ? 'event' : 'fight';
+    run.stage = Math.max(1, Math.floor(run.stage / 10) * 10); run.phase = (run.dig || sternVoll(run) || run.snatch || run.packs) && popFind(run) ? 'event' : 'fight';
     return 'fallback';
   }
   function endEvent(run) {
@@ -1130,7 +1133,7 @@
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
     const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
-    if (a === 'shop' && fossilDran(run) && rnd() < (fossilRegion(run) > 1 ? FOSSIL_P2 : FOSSIL_P) * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
+    if (a === 'shop' && fossilDran(run) && rnd() < fossilP(run) * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
   }
@@ -1633,7 +1636,7 @@
     if (i >= 0) { if (!learn(run, idxOf(run, e.card), e.tm, i, poolMap)) return false; } else e.spin.nope = true;
     e.tm = null; return true;
   }
-  // Shop: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
+  // Pokémon-Center: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
   const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
@@ -1756,7 +1759,7 @@
   const safariDa = e => (e.mons || []).map((m, i) => i).filter(i => e.mons[i].st === 'da').sort((a, b) => e.mons[b].t - e.mons[a].t || a - b); // gefangene, das seltenste zuerst
   function safariWahl(run, i) { const e = run.event, m = e && e.type === 'safari' && e.ende && e.mons[i]; if (!m || m.st !== 'da') return false; const { t, st, ...leg } = m; e.wahl = i; e.leg = leg; return true; }
   function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
-  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Shop), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
+  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Pokémon-Center), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
   const BERRY_N = 3;
   const berryN = run => neutral(run, 'Nbb') ? 5 : BERRY_N;
   function berryTree(rnd, n = BERRY_N) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].berry), out = []; while (out.length < n && ks.length) { const k = pickItem(ks, rnd); out.push(k); ks.splice(ks.indexOf(k), 1); } return out; }
@@ -2163,16 +2166,17 @@
   function aufPlan(run, idx) { const l = run.auf && run.auf.lohn; if (!l || !l.plan || !planOk(run, idx)) return false; at(run, idx).level = planZiel(run); AU.weiter(run); return true; }
   function aufOpts(run, P, rnd) {
     const alle = [...run.team, ...(run.bank || [])], art = m => typenVon(m, P);
-    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage, run).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, fossil: fossilLage(run, new Set(), rnd).da(), plan: planZiel(run) - Math.min(...alle.map(m => m.level)) >= PLAN_AB, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), schaetze: B.AR.schaetze(run.arena),
+    return { typen: run.team.map(m => art(m).filter(t => ST.TYPES.includes(t))), energie: () => teamEnergy(run, rnd, P), offen: t => energyLeft(run, t) > 0, gegner: curve(run.stage, run).n, alle: new Set(alle.flatMap(art)).size, skills: freeTypes(run).length >= 2, fossil: fossilLage(run, new Set(), rnd).da(), plan: planZiel(run) - Math.min(...alle.map(m => m.level)) >= PLAN_AB, nuz: run.mode === 'nuzlocke', beeren: B.AR.beeren(run.arena), futter: run.team.some(m => m.berry || m.berry2), schaetze: B.AR.schaetze(run.arena),
       evo: run.stage < EVENT_END && alle.some((m, i) => stoneTargets(run, i < run.team.length ? i : run.team.length - 1 - i, P).length > 0) };
   }
   function aufAngebot(run, poolMap, rnd) { return AU.angebot(run, aufOpts(run, poolMap || {}, rnd), rnd); }
   // Lohn: Energie und Skills gibt es sofort, Level verteilt man danach. Sind keine 2 Zweige mehr offen, gibt es für jeden fehlenden Skill 2 Level
-  function aufLohn(run, l, rnd, sets) { giveEnergy(run, l.en); if (l.fo) { const t = fossilGib(run, sets || new Set(), rnd); if (t) l.fot = t; else { delete l.fo; l.lv = l.bon = 2; } } if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
+  // Booster warten in run.packs, bis kein anderes Event ansteht (popFind): nach der Kartenwahl der Stufe, vor dem nächsten Kampf
+  function aufLohn(run, l, rnd, sets) { giveEnergy(run, l.en); if (l.pk) (run.packs = run.packs || []).push(l.pk); if (l.fo) { const t = fossilGib(run, sets || new Set(), rnd); if (t) l.fot = t; else { delete l.fo; l.lv = l.bon = 2; } } if (l.sk) { l.skl = freeSkills(run, l.sk, rnd); l.bon += 2 * (l.sk - l.skl.length); } return l; }
   function aufKampf(run, q, rnd, sets) { rnd = rnd || Math.random; q = { ...q, neu: AU.neuestes(run), duell: !!(run.gym || run.rival || run.rocket) }; AU.merke(run, q); if (q.beeren) run.beerN = (run.beerN || 0) + q.beeren; const L = AU.kampf(run, q); for (const z of L) if (z.fertig) aufLohn(run, z.l, rnd, sets); if (q.won) AU.stufe(run, rnd); return L; }
   function aufStand(run, rnd, sets) { return AU.stand(run).map(l => aufLohn(run, l, rnd, sets)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
-  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); return true; }
+  function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); if (run.packs && run.phase === 'fight' && !duel(run) && popFind(run)) run.phase = 'event'; return true; }
   function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
@@ -2329,7 +2333,7 @@
   const api = {
     HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
+    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, fossilP, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilGib, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
