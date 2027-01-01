@@ -3072,7 +3072,7 @@ function clEvArt(e, type = e.type) { // e.card: gelostes Bild, bleibt während d
   return clEvCard(e.card, type);
 }
 // Kleines Bild für die Auswahl der Urlauberin
-const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), schmiede: () => ClArt.stone('Psychic'), trick: () => '<span class="evTuer">' + [0, 1].map(k => '<img alt="" src="' + ArenaHD.kit.TRICKHAUS.bild(0, 1, k) + '">').join('') + '</span>', attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
+const clEvThumb = (e, k) => EV_CARDS[k] ? clEvArt(e, k) : '<span class="evObj">' + ({ slot: () => '<span class="slTh">' + ['up2', 'up2', 'up2'].map(k => '<i>' + ClArt.slotSym(k) + '</i>').join('') + '</span>', wheel: () => Rad.mini(CL.wheelPlus(cur?.cardlocke)), booster: () => clEvPack(), wonder: () => ClArt.cardBack(), stone: () => ClArt.stone('Fire'), schmiede: () => ClArt.stone('Psychic'), trick: () => '<span class="evTuer">' + [0, 1].map(k => '<img alt="" src="' + ArenaHD.kit.TRICKHAUS.bild(0, 1, k) + '">').join('') + '</span>', attack: () => ClArt.boostIcon({ k: 'tm' }, 'tmDisc', '#9d7bff'), berries: () => ClArt.itemIcon('sitrus'), find: () => ClArt.itemIcon('claw') }[k] || (() => ClArt.eventArt(k)))() + '</span>';
 const clEvPack = (glow, pk) => '<span class="evPack' + (glow || pk === 'gold' ? ' glow' : '') + '"><span>' + ClArt.packTop(pk === 'gold') + '</span><span>' + ClArt.packBody(!glow && !pk, pk === 'gold') + '</span></span>';
 // Flunschliks Rache: Bild ist eine zufällige Flunschlik-Karte (deutsche Kartenliste, sonst englisch „Stunfisk“)
 let clFlunP = null;
@@ -3380,28 +3380,28 @@ function clSlotScene(s, r, P, e) {
 const RAD_HIT = 1900, clRadRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2; // so lange läuft der Auftritt des Ergebnisses, bevor die Frage „Tauschen?“ kommt
 const clRadPic = (c, l) => clImg({ ...c, img: Bilder.gross(c?.img || '') }, l?.shiny, false, l?.animatic), clRadNabe = c => c?.img ? '<img alt="" style="' + picCss(c, 1) + '" src="' + esc(c.img) + '">' : ClArt.ball();
 function clRadScene(s, r, P, e) {
-  const neu = !e.ens, ens = CL.wheelEnergies(r, Math.random), col = '#ffd84a', no = '<button id="clNo">Nicht drehen</button>', sp = e.spin; if (neu) save();
+  const neu = !e.ens, plus = CL.wheelPlus(r), ens = CL.wheelEnergies(r, Math.random), col = '#ffd84a', no = '<button id="clNo">Nicht drehen</button>', sp = e.spin; if (neu) save();
   const sc = (html, ...a) => clEvScene('wheel', a[5] || col, html, a[0], a[1] && '<span>' + a[1] + '</span>', a[2], a[3], a[4]).replace('class="evx"', 'class="evx whx"');
   if (!sp) {
     const j = e.card ? CL.idxOf(r, e.card) : null, m = j != null && CL.at(r, j), c = m && P[m.id];
-    if (!c) return clEvScene('wheel', col, Rad.html({ ens, nabe: ClArt.ball() }), 'Glücksrad', e.zwei ? 'Noch eine Drehung! Wer kommt aufs Rad?' : 'Wer kommt aufs Rad?', '6 von 13 Feldern geben Level, 4 eine Energie und eins ein Ei. Beim Totenkopf ist die Karte für immer weg.', clEvTeam(s, 'data-wheel') + no);
-    return sc(Rad.html({ ens, cls: 'bereit', nabe: clRadNabe(c) }), 'Glücksrad', 'Gib dem Rad Schwung!', 'Wisch darüber oder tippe auf „Drehen“.', '<button class="pri" data-dreh="1">Drehen</button>' + clEvBtns('<button id="clRadCard">Andere Karte</button>', no));
+    if (!c) return clEvScene('wheel', col, Rad.html({ ens, plus, nabe: ClArt.ball() }), 'Glücksrad', e.zwei ? 'Noch eine Drehung! Wer kommt aufs Rad?' : 'Wer kommt aufs Rad?', '6 von 13 Feldern geben Level, 4 eine Energie und eins ein Ei. Beim Totenkopf ist die Karte für immer weg.', clEvTeam(s, 'data-wheel') + no);
+    return sc(Rad.html({ ens, plus, cls: 'bereit', nabe: clRadNabe(c) }), 'Glücksrad', 'Gib dem Rad Schwung!', 'Wisch darüber oder tippe auf „Drehen“.', '<button class="pri" data-dreh="1">Drehen</button>' + clEvBtns('<button id="clRadCard">Andere Karte</button>', no));
   }
   const c = P[sp.id], n = esc(c?.name || sp.name || ''), leer = '<div class="whLeer" aria-hidden="true"></div>', next = '<button class="pri" id="clNext">Weiter</button>';
-  if (Rad.laeuft(e)) return sc(Rad.html({ ens, cls: 'run', nabe: clRadNabe(c) }), 'Glücksrad', 'Viel Glück, ' + n + '!', '\u00a0', leer + '<button class="pri whAus" disabled>Drehen</button>');
+  if (Rad.laeuft(e)) return sc(Rad.html({ ens, plus, cls: 'run', nabe: clRadNabe(c) }), 'Glücksrad', 'Viel Glück, ' + n + '!', '\u00a0', leer + '<button class="pri whAus" disabled>Drehen</button>');
   const hit = Rad.frisch(e), it = CL.ITEMS[sp.item], spM = [...r.team, ...(r.bank || [])].find(m => m.id === sp.id);
   if (sp.ask && spM && !(hit && Date.now() < e.radBis)) return sc(clRadEnde(sp, c, false), 'Glücksrad', '', '', clSwapAskHtml(P, spM, sp.ask, sp.item), null, Rad.licht('item'));
-  const lv = 'Jetzt <b>Level ' + sp.level + '</b>.', [t, key, sub] = { up1: ['+1 Level!', n + ' steigt auf.', lv], up2: ['+2 Level!', n + ' steigt auf.', lv], up3: ['+3 Level!', n + ' steigt auf.', lv], up5: ['+5 Level!', 'Hauptgewinn für ' + n + '!', lv],
+  const lv = 'Jetzt <b>Level ' + sp.level + '</b>.', up = '+' + (sp.level - sp.from) + ' Level!', [t, key, sub] = { up1: [up, n + ' steigt auf.', lv], up2: [up, n + ' steigt auf.', lv], up3: [up, n + ' steigt auf.', lv], up5: [up, 'Hauptgewinn für ' + n + '!', lv],
     energy: [esc(TYP_W[sp.en] || '') + '-Energie!', 'Schaltet einen Skill im Skilltree frei.', '\u00a0'], skull: ['Totenkopf!', n + ' ist für immer weg.', '\u00a0'], egg: ['Ein Ei!', clEiDa(sp.voll), sp.voll ? '\u00a0' : 'Es schlüpft irgendwann auf deiner Reise.'], item: [it ? esc(it.n) + '!' : 'Item!', it ? clItShort(sp.item) : '', n + (it?.berry ? ' trägt sie jetzt.' : ' trägt es jetzt.')] }[sp.res] || [n, lv, '\u00a0'];
   return sc(clRadEnde(sp, c, hit), t, key, sp.ask ? '\u00a0' : sub, leer + (sp.ask ? '<button class="pri whAus" disabled>Weiter</button>' : sp.res === 'energy' && CL.skillFree(r).length ? '<button class="pri" data-skt="' + esc(sp.en) + '">Skill wählen</button><button id="clNext">Weiter</button>' : next), sp.res === 'skull' ? 'wheelBad' : 'wheel', Rad.licht(sp.res, sp.en));
 }
 // Das Rad steht: Feld leuchtet, die Karte springt aus der Nabe und bekommt, was auf dem Feld stand. hit = mit Auftritt
 function clRadEnde(sp, c, hit) {
-  const gut = sp.res !== 'skull', num = { up1: '+1', up2: '+2', up3: '+3', up5: '+5' }[sp.res], viel = sp.res === 'up5' ? 40 : sp.res === 'up3' ? 30 : sp.res === 'up1' ? 16 : 24, z = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x); };
+  const gut = sp.res !== 'skull', num = CL.WHEEL_UP[sp.res] && '+' + (sp.level - sp.from), viel = sp.res === 'up5' ? 40 : sp.res === 'up3' ? 30 : sp.res === 'up1' ? 16 : 24, z = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x); };
   const marke = '<span class="whM">' + (sp.res === 'skull' ? '<svg viewBox="-16 -16 32 32">' + Rad.SCHAEDEL + '</svg>' : sp.item ? ClArt.itemIcon(sp.item) : sp.res === 'energy' ? ClArt.energy(sp.en) : sp.res === 'egg' ? ClArt.ei() : num || '') + '</span>';
   const konf = hit && gut ? '<div class="whF" aria-hidden="true">' + Array.from({ length: viel }, (_, i) => { const a = (i + z(i)) / viel * 6.283, w = 34 + 30 * z(i + 50); return '<i style="--x:' + (Math.sin(a) * w).toFixed(1) + ';--y:' + (-Math.cos(a) * w * 0.8 - 8).toFixed(1) + ';--r:' + Math.round(z(i + 9) * 900 - 450) + 'deg;--w:' + (z(i + 3) * 0.16).toFixed(2) + 's;--k:' + ['var(--ec)', '#fff3cf', '#ffd257', '#ff5fa8', '#4ad4ff'][i % 5] + '"></i>'; }).join('') + '</div>' : '';
-  const ens = cur.cardlocke.event.ens, seg = Rad.platz(sp.seg, sp.res, sp.en, ens);
-  return Rad.html({ ens, cls: 'ende e-' + sp.res + (hit ? ' hit' : ''), rot: Rad.ziel(seg, sp.jit), sieg: seg, nabe: clRadNabe(c), vorn: '<b class="whBl"></b>' + konf + (c ? '<div class="whC"><div class="whCi">' + clRadPic(c, sp.look) + '</div>' + marke + '</div>' : '') });
+  const ens = cur.cardlocke.event.ens, plus = CL.wheelPlus(cur.cardlocke), seg = Rad.platz(sp.seg, sp.res, sp.en, ens);
+  return Rad.html({ ens, plus, cls: 'ende e-' + sp.res + (hit ? ' hit' : ''), rot: Rad.ziel(seg, sp.jit), sieg: seg, nabe: clRadNabe(c), vorn: '<b class="whBl"></b>' + konf + (c ? '<div class="whC"><div class="whCi">' + clRadPic(c, sp.look) + '</div>' + marke + '</div>' : '') });
 }
 let clRadV = 0; // Schwung aus dem Wisch
 function clRadStart(s, r) {
