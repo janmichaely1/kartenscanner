@@ -1187,7 +1187,7 @@ $('btnActs').onclick = () => { $('actH').textContent = cur.name; $('copyBox').st
 
 // ---------- Kampfmodus (Free for all) ----------
 // Jede verschiedene Pokémon-Karte der Session kämpft (in gemeinsamen Sessions die aller Spieler).
-// Doppelte Karten = Level (+5 % pro Level). Besitzer = wer die Karte am häufigsten gezogen hat.
+// Doppelte Karten = Level (+4 % pro Level). Besitzer = wer die Karte am häufigsten gezogen hat.
 let arena = null, btSpeed = (() => { try { const v = parseFloat(localStorage.getItem(KEY + '.speed')) || 1; return v >= 2 ? 2 : v === 1.5 ? 1.5 : 1; } catch (e) { return 1; } })(); // Tempo 1, 1,5 oder 2 (früher bis 3, wird zu 2)
 function battleCards(s) {
   const by = new Map();
