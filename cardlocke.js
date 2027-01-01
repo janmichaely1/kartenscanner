@@ -1342,7 +1342,7 @@
   }
   const GEIST_FEST = ['Rechte Hand', 'Urteilskraft', 'Metronom']; // kommen von selbst dazu (Trainerin Henri, Arceus, Mew)
   function geistMon(k, c) {
-    const own = p => B.makeFighter({ ...c, level: 1, mew: isMew(c), pick: p }).def.n, N = (k.mv || []).filter(q => !GEIST_FEST.includes(q.n));
+    const own = p => B.makeFighter({ ...c, level: k.lv, mew: isMew(c), pick: p }).def.n, N = (k.mv || []).filter(q => !GEIST_FEST.includes(q.n));
     const p = [0, 1].find(i => N.some(q => q.n === own(i))), on = p == null ? null : own(p), out = [];
     for (const q of N.slice(0, 2)) { const x = q.n === on ? null : moveOf(q); if (x || !out.includes(null)) out.push(x); } // null = eigene Attacke
     return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, ...(k.beere2 ? { berry2: k.beere2 } : {}), hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(p == null ? {} : { pick: p }), ...(k.rv && k.rv.r ? { rv: { ...k.rv } } : {}), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
@@ -1962,7 +1962,9 @@
   const festMove = (run, c) => { const n = run && c && trainerMods(run, c, 0).ownMv; return n ? B.moveNamed(n) : null; };
   const ownMove = (run, c, flip) => { const f = festMove(run, c); if (f) return f; const p = atkPick(run, c.id); return B.onlyMove(B.pairOf(c, B.kindOf(c)), flip ? 1 - p : p); };
   // Namen der Attacken einer Karte. null im Spielstand = eigene Attacke, sie hängt nur an der Karte und dem Los in run.atk
-  const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return (s ? [L[0] || null, B.moveNamed(s)] : L).map(x => mvName(x || ownMove(run, c))); };
+  // Was m gerade wirklich kann: Zeitenlärm und Raumschlag erst ab Level 17, davor eine andere Attacke (B.vorher)
+  const jetzt = (run, m, c, x) => { const y = x || ownMove(run, c); return B.zuFrueh(y, m.level) ? B.vorher(c, y.k, m.moves) : y; };
+  const moveNames = (run, m, c) => { const L = m.moves && m.moves.length ? m.moves : [null], s = trainerMods(run, c, 0).second; return (s ? [L[0] || null, B.moveNamed(s)] : L).map(x => mvName(jetzt(run, m, c, x))); };
   const knows = (run, m, c, move) => !!c && moveNames(run, m, c).includes(mvName(move));
   // Nach einer Entwicklung ist die eigene Attacke die der neuen Karte und kann eine sein, die das Pokémon schon gelernt hat. Dann nimmt es seine andere passende eigene Attacke,
   // hilft das nicht, wird die gelernte durch eine neue passende ersetzt. Gibt [{ id, alt, neu }] zurück. Läuft bei jedem Zeichnen zwischen den Kämpfen und heilt so auch alte Spielstände
@@ -1998,13 +2000,15 @@
   // (Stufe mindestens wie die eigene, mind. 2; nie eine, die sie schon kann). Mew lernt nichts. Wartet in run.learnQ, bis der Spieler entscheidet.
   const LEARN_FROM = 5, LEARN_CHANCE = 0.05;
   const sameMove = (a, b) => !!a && !!b && a.k === b.k && a.tier === b.tier && (a.v || 0) === (b.v || 0);
-  const learnMove = (c, m, rnd, run) => animaticMove(c, rnd, run, m.moves);
+  const learnMove = (c, m, rnd, run) => animaticMove(c, rnd, run, [...(m.moves || []), jetzt(run, m, c, null)]);
   // before: Map id -> Level vor der Aktion. Würfelt für jedes gewonnene Level ab LEARN_FROM.
   function rollLearn(run, before, poolMap, rnd) {
     let n = 0; run.learnQ = run.learnQ || [];
     for (const m of [...run.team, ...(run.bank || [])]) {
       const old = before.get(m.id); if (old == null || m.level <= old) continue;
       const c = poolMap && poolMap[m.id]; if (!c || fixedMoves(c, run)) continue;
+      const eigen = ownMove(run, c); // Dialga und Palkia erreichen Level 17 und haben ihren Platz für die eigene Attacke schon anders belegt: Zeitenlärm oder Raumschlag anbieten
+      if (B.zuFrueh(eigen, old) && !B.zuFrueh(eigen, m.level) && !knows(run, m, c, eigen)) { run.learnQ.push({ id: m.id, move: { k: eigen.k, tier: eigen.tier, v: eigen.v }, level: B.AB_LEVEL[eigen.v] }); n++; }
       for (let lv = old + 1; lv <= m.level; lv++) {
         if (lv < LEARN_FROM || run.learnQ.some(q => q.id === m.id) || rnd() >= LEARN_CHANCE) continue;
         const mv = learnMove(c, m, rnd, run); if (mv) { run.learnQ.push({ id: m.id, move: mv, level: lv }); n++; }
