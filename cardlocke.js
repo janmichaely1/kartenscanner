@@ -1051,7 +1051,7 @@
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 4: ['grossmoor'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
   const arenaDa = (run, k) => arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
   function losArena(run, ids, rnd) { const w = k => arenaRegion[k] === regionVon(run) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
