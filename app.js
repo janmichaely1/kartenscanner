@@ -3705,7 +3705,7 @@ function clEventHtml(s, r, P) {
   if (e.type === 'wheel') return clRadScene(s, r, P, e);
   if (e.type === 'shop' || e.type === 'find') {
     if (e.type === 'find' && CL.findRoll(r, Math.random, { P, ranked: clRanked, isPika: id => clIsPika(P[id]) })) { save(); if (e.type !== 'find') return clEventHtml(s, r, P); } // Stein und TM haben ihre eigene Ansicht
-    if (e.bon) return clEvScene('find', '#f0b83c', clTiFig('candy'), 'Sonderbonbons!', 'Noch <b>' + e.bon + '</b>. Wer bekommt +1 Level?', 'Gefunden am Wegesrand.', clEvTeam(s, 'data-digb'));
+    if (e.bon) return clEvScene('find', '#f0b83c', clTiFig('candy'), e.bon > 1 ? 'Sonderbonbons!' : 'Sonderbonbon!', (e.bon > 1 ? 'Noch <b>' + e.bon + '</b>. ' : '') + 'Wer bekommt +1 Level?', 'Gefunden am Wegesrand.', clEvTeam(s, 'data-digb'));
     if (e.en || e.bo) {
       const o = e.bo || { k: 'energy', t: e.en }, skill = e.en && CL.skillFree(r).includes(e.en);
       return clEvScene('find', clBoostCol(o), '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', eff(clBoostDesc(o)), 'Gefunden am Wegesrand.', skill ? '<button class="pri" data-skt="' + esc(e.en) + '">Skill wählen</button><button id="clNext">Später</button>' : next);

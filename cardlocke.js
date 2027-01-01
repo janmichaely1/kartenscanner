@@ -1738,13 +1738,13 @@
   // Ei am Wegesrand (Jan, 29.12.2026): zu 15 % liegt beim Event „find“ statt eines Items ein Ei. Es liegt im Pokéball und belegt dort einen Platz (run.eier: Zahl der Siege, bei der es schlüpft)
   // und schlüpft nach 5 bis 100 gewonnenen Stufen: 90 % lila, 10 % legendär (gold), 2 Attacken, trägt ein Glücks-Ei. Nur unterste Entwicklungsformen (EV.unterste). Sperrstufen und Stärkefenster gelten dafür nicht
   const EI_RATE = 0.15, EI_MIN = 5, EI_MAX = 100, EI_GOLD = 0.1;
-  // Sonst liegt dort irgendein Item aus dem Spiel, nicht nur eins zum Tragen (Jan, 01.01.2027). Anteile von Claude, in % der Funde ohne Ei. o = { P: Kartenwerte, ranked, isPika }
-  // item: zum Tragen oder Beere (e.pick) · bon: Sonderbonbons (e.bon, verteilt digCandy) · stone und tm: weiter wie das Event „Stein“ und „Attacke“ (e.weg) · energy: passt zum Team (e.en) · boost: Traineritem (e.bo)
-  const FUND = { item: 30, bon: 20, stone: 15, tm: 10, energy: 10, boost: 15 }, FUND_BON = 2;
+  // Sonst liegt dort irgendein Item aus dem Spiel, nicht nur eins zum Tragen (Jan, 01.01.2027). Anteile in % der Funde ohne Ei: Item und Sonderbonbons von Jan, der Rest von Claude. o = { P: Kartenwerte, ranked, isPika }
+  // item: zum Tragen oder Beere (e.pick) · bon und bon2: 1 oder 2 Sonderbonbons (e.bon, verteilt digCandy) · stone und tm: weiter wie das Event „Stein“ und „Attacke“ (e.weg) · energy: passt zum Team (e.en) · boost: Traineritem (e.bo)
+  const FUND = { item: 50, bon: 15, bon2: 5, stone: 15, tm: 5, energy: 5, boost: 5 }, FUND_BON = { bon: 1, bon2: 2 };
   function findRoll(run, rnd, o = {}) {
     const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei || e.ende) return false; if (rnd() < EI_RATE) { e.ei = true; return true; }
     const P = o.P || {}; let x = rnd() * 100, k = 'item'; for (const q in FUND) if ((x -= FUND[q]) < 0) { k = q; break; }
-    if (k === 'bon') { e.bon = FUND_BON; e.ende = true; return true; }
+    if (FUND_BON[k]) { e.bon = FUND_BON[k]; e.ende = true; return true; }
     if (k === 'stone') { e.type = 'stone'; e.weg = true; addStone(run, e.stone = stoneType(run, o.ranked || [], P, rnd)); return true; }
     if (k === 'tm' && run.team.some((m, i) => canLearn(run, i, P))) { e.type = 'attack'; e.weg = true; e.move = randomMove(rnd); return true; }
     if (k === 'energy') { const t = teamEnergy(run, rnd, P); if (t) { e.en = t; e.ende = true; giveEnergy(run, t); return true; } }
