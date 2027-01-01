@@ -567,10 +567,10 @@
   // Gegner-Level (v528, Wunsch des Nutzers): ab Stufe 100 steigt es 20 % schneller, ohne Sprung. Gilt für alle Gegner, weil ihr Level hiervon abhängt
   const LV_FAST = [100, 1.2]; // [ab Stufe, Tempo]
   const foeRoh = s => s < CFG.lvFrom ? 1 : 1 + (s - CFG.lvFrom + Math.max(0, s - LV_FAST[0]) * (LV_FAST[1] - 1)) / CFG.lvStep; // ungerundet, ohne Regionen
-  const KANTO_LV = 1 / 0.95, foeKanto = s => 1 + (foeRoh(s) - 1) * KANTO_LV; // In Kanto steigt es wieder 5 % schneller, also so schnell wie vor v806 (Jan, 01.01.2027). Die Steigung ab Johto rechnet weiter mit foeRoh
-  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 20 % schneller als in der davor (Jan, 01.01.2027, bis v865: 10 %), Johto 20 % schneller als foeRoh, nicht als foeKanto
-  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
-  function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeKanto(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeRoh(s) - foeRoh(ab)) * REGION_LV ** (n - 1)); }
+  const KANTO_LV = 1 / 0.95, foeKanto = s => 1 + (foeRoh(s) - 1) * KANTO_LV; // In Kanto steigt es wieder 5 % schneller, also so schnell wie vor v806 (Jan, 01.01.2027). Ab Johto rechnet alles auf dieser Kurve, foeRoh gilt nur noch für die Liga in Kanto (ligaBasis)
+  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 20 % schneller als in der davor (Jan, 01.01.2027, bis v865: 10 %)
+  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeKanto(ab) / 2]; };
+  function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeKanto(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeKanto(s) - foeKanto(ab)) * REGION_LV ** (n - 1)); }
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
   // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da, keiner resistiert sich selbst.
   // Farblos-Attacken machen bei allen Gegnern 5 % weniger, Farblos-Gegner haben nur das. Ist der Typ auf der Karte eine Schwäche, gilt die Schwäche
