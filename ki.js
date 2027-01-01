@@ -2,7 +2,7 @@
 // Die KI weiß nicht mehr als ein Spieler: Gegner, die das Spiel nicht zeigt, würfelt sie für ihre Probekämpfe selbst aus. Teams von Arenaleiter, Rivale und Team Rocket kennt sie, die zeigt auch der Team-Knopf.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
-  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung;
+  const B = node ? require('./battle.js') : root.Battle, CL = node ? require('./cardlocke.js') : root.Cardlocke, GR = node ? require('./grabung.js') : root.Grabung, AL = node ? require('./alph.js') : root.Alph;
 
   // ---------- Probekämpfe ----------
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -52,7 +52,7 @@
     else l = CL.enemies({ ...R, geist: null, rival: null, rocket: null, gym: art === 'gym' ? { ...r.gym, team: null } : null, elite: art === 'elite' }, x.ranked, Math.random);
     const rv = art === 'geist' ? { trainer: r.geist.tr } : art === 'rival' ? { trainer: (r.rival || r.event).tr } : art === 'gym' && r.gym && { trainer: CL.gymOf(r.gym).tr };
     return l.map((e, i) => { const c = x.P[e.id] || (rv && (CL.trainerCards(rv.trainer).find(q => q.id === e.id) || CL.trainerCards(rv.trainer)[0])); if (!c || (rv && c.id !== e.id && !x.P[e.id])) return null; const md = rv ? CL.trainerMods({ ...rv, team: l }, B.mitTafel(c, e.item), i) : {};
-      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
+      return { ...c, id: 'e' + i + ':' + e.id, cid: e.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[e.id] : null, ...md, ...CL.regionMods(r, c), team: 'e', level: e.level, shiny: !!e.shiny, animatic: !!e.animatic, moves: e.moves || null, style: e.style, elite: !!e.elite, hpMul: (e.hpMul || 1) * (md.hpMul || 1), dmgMul: (e.dmgMul || 1) * (md.dmgMul || 1), item: e.item || null, berry: e.berry || null, ...(art === 'geist' ? CL.geistExtra(e) : {}) }; }).filter(Boolean);
   }
   function lagen(r, x, n, art) { // Gegnerteams für die Bewertung: nächste Stufe und ein Blick voraus
     const st = art === 'gym' && r.gym && (r.gym.top || r.gym.champ), beg = !st && CL.begVon(r), off = (!st && !beg && r.arenaUp && r.arenaUp.off) || [], el = art === 'rival' && CL.ELITE_RIVALS[(r.rival || r.event).tr], wxFix = !!(el && el.wx), wx = wxFix ? el.wx : st || beg ? null : CL.curWx(r), out = [];
@@ -127,12 +127,13 @@
       const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
       return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
     }
-    if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
+    if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig', 'fossil'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
     if (r.phase === 'pick') return kartenwahl(x);
     if (r.phase === 'boost' && r.boost) return booster(x);
     if (r.phase === 'event' && r.event) return ereignis(x);
     if (r.phase !== 'fight') return null;
+    if (r.ankunft) return { sel: '#clAnkunft', txt: 'Kommt in ' + CL.REGIONEN[r.ankunft.n] + ' an', why: r.ankunft.n > 1 ? 'Alle Level sind halbiert, auch die der Gegner.' : 'Hier beginnt der Run.' };
     if (r.arenaChoice) {
       if (r.arenaChoice.includes('dig')) return { sel: '[data-arena="dig"]', txt: 'Geht in den Untergrund', why: 'Dort stecken Energien und Sonderbonbons.' };
       const q = await werte(x, r.arenaChoice.map(id => ({ own: own(r, P), arena: id }))), i = q.res[1] && q.res[1].w > q.res[0].w ? 1 : 0;
@@ -164,6 +165,7 @@
     }
     if (!r.team.length) return null;
     const q = await werte(x, [{ own: own(r, P, kaempfer) }], { art: art || 'stufe', max: 16, min: 6, ms: 1200 });
+    if (art === 'gym' && CL.gymFrei(r) && q.n && q.res[0].win < (r.mode === 'nuzlocke' ? 0.6 : 0.35)) return { sel: '#clGymNo', txt: 'Lässt ' + CL.gymOf(r.gym).name + ' aus', why: 'Geschätzte Siegchance nur ' + pct(q.res[0].win) + '. Arenaleiter sind freiwillig.' };
     return { sel: '#clGo', txt: 'Startet den Kampf', why: q.n ? 'Geschätzte Siegchance: ' + pct(q.res[0].win) + ' (' + q.n + ' Probekämpfe)' : '', chance: q.n ? q.res[0].win : null };
   }
 
@@ -231,8 +233,14 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'plant', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
+    }
+    if (e.type === 'alph') {
+      if (!e.b) return { sel: '#clAlGo', txt: 'Sieht sich das Steinbild an', why: 'Die Icognito helfen dem ganzen Team.' };
+      if (e.wort || e.ende === 'zu') return weiter;
+      if (e.ende) { const w = ['KRAFT', 'LEBEN', 'SCHUTZ', 'TEMPO', 'HEILUNG', 'WISSEN'].find(w => e.w.includes(w)); return { sel: '[data-alwort="' + w + '"]', txt: 'Wählt das Wort ' + w, why: 'Es hilft dem ganzen Team ' + AL.lang(e) + '.' }; }
+      const i = AL.rat(e); return i == null ? null : { sel: '[data-alph="' + e.b[i] + '"]', txt: 'Schiebt das Steinbild zusammen', why: '', quick: true };
     }
     if (e.type === 'dig') {
       if (!e.T) return { sel: '#clDigGo', txt: 'Geht auf Expedition', why: 'Hinter der Wand stecken Energien und Sonderbonbons.' };
@@ -241,6 +249,12 @@
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
     }
+    if (e.type === 'schmiede' && e.wer === 'gran') {
+      if (e.ende) return weiter; if (e.t) return { sel: '[data-sm="schlag"]', txt: 'Schlägt mit dem Hammer zu', why: '', quick: true };
+      const L = e.mit ? [e.mit] : Object.keys(r.bag || {}).filter(t => r.bag[t] > 0 && CL.typOffen(r, t)), n = t => A.filter(l => B.hasType(P[l[0].id], t)).length, t = L.sort((a, b) => n(b) - n(a))[0];
+      return t ? { sel: '[data-smst="' + t + '"]', txt: 'Legt den ' + CL.STONES[t] + ' auf den Amboss', why: 'Die Energie passt am besten zum Team.' } : { sel: '#clNo', txt: 'Geht weiter', why: '' };
+    }
+    if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
     if (e.type === 'traum') return e.ende ? { sel: '#clTraumWach', txt: 'Wacht auf', why: 'Der Albtraum ist vorbei.' } : !r.beg ? null : { sel: '#clTraumLos', txt: 'Schläft ein', why: 'Im Traum stirbt niemand, und nach einem Sieg wächst der Skilltree.' };
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
@@ -248,7 +262,8 @@
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
-    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg') { // auch die Beute des Superballs und das Pokémon aus dem Ei
+    if (e.type === 'fossil' && !e.leg) { if (e.k != null) return { sel: '#clFoGo', txt: 'Macht im Fossil-Labor weiter', why: '' }; return { sel: '[data-fo]', txt: 'Erweckt ein Fossil', why: 'Ein Urzeit-Pokémon gibt es nur hier.' }; }
+    if (e.type === 'legend' || e.type === 'snatch' || e.type === 'egg' || e.type === 'fossil') { // auch die Beute des Superballs und das Pokémon aus dem Ei
       const o = e.leg; if (!o) return null; if (e.type !== 'legend' && !P[o.id]) return weiter;
       const nm = name(x, o.id), nein = { sel: '#clNo', txt: 'Lässt ' + nm + ' ziehen', why: 'Es macht das Team in den Probekämpfen nicht stärker.' }, ja = why => ({ sel: '[data-pick="0"]', txt: 'Nimmt ' + nm + ' mit', why });
       if (r.team.length < CL.MAX_TEAM) return ja('Im Team ist noch Platz.');
@@ -375,7 +390,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'auftrag', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
@@ -384,7 +399,7 @@
   const auftrag = job => new Promise(ok => { const w = worker(); if (!w) return setTimeout(() => ok(rechne({ ...job, min: 2, max: 4, ms: 300 })), 0); const id = ++wId; wWarte.set(id, { ok, job }); w.postMessage({ id, job }); });
 
   const lage = () => { const r = A.run, S = A.sicht; if (!r) return 'kein'; const e = r.event;
-    return JSON.stringify([r.phase, r.stage, r.wins, r.beg && r.beg.z, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T], r.auf, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
+    return JSON.stringify([r.phase, r.stage, r.wins, r.beg && r.beg.z, r.losses, r.team, r.bank, r.bag, r.offer && r.offer.map(o => o.id), r.rerolls, r.start, e && [e.type, e.opts, e.offer, e.move, e.result, e.spin, e.items, e.pick, e.gone, e.stone, e.lost, e.t, e.leg, e.berries, e.sel, e.given, e.swap, e.ask, e.pack, e.card, e.n, e.tm, e.wahl, e.tr, !!e.team, e.k, e.w, e.bon, e.ende, e.T, e.k != null && e.s], r.auf, r.boost && [r.boost.candy, r.boost.tm, r.boost.offer, !!r.boost.zwei], r.arenaChoice, r.fusion && r.fusion.id, r.skill, [r.geist, r.rival, r.rocket, r.gym].map(g => g && g.pick), (r.learnQ || []).length, S]); };
   const PAUSE = { 1: 2000, 1.5: 1200, 2: 600 }; // so lange ist die Wahl vor dem Drücken zu sehen, je nach Tempo ×1/×1,5/×2
   const wartezeit = p => Math.max(p.eilig && A.tempo === 2 ? 0 : p.min || 0, (PAUSE[A.tempo] || 1200) * (p.quick ? 0.45 : 1));
   const wahlDran = () => { const r = A.run; return (!r || r.phase === 'over') && !A.sicht.neu; }; // Normal oder Nuzlocke wählt der Mensch

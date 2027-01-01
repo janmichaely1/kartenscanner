@@ -57,7 +57,7 @@ const schaden = (own, foe) => { let sum = 0; for (let i = 0; i < 400; i++) { con
   const run = { team: [{ id: 'a', item: 'focus' }, { id: 'b', item: 'luxbomb' }, { id: 'c', item: 'stretcher' }, { id: 'd', item: 'focus' }], bank: [] };
   CL.keepBerries(run, [{ cid: 'a', item: null, spent: 'focus' }, { cid: 'b', item: null, spent: 'luxbomb' }, { cid: 'c', item: 'stretcher', carried: true }, { cid: 'd', item: 'focus' }]);
   ok(run.team.map(m => m.item || '-').join() === '-,-,stretcher,focus', 'Nach dem Kampf: Verbrauchtes ist weg, der Rest bleibt');
-  for (const k of ['valor', 'luxbomb', 'stretcher']) ok(CL.lootKeys().includes(k), k + ' ist zu finden');
+  for (const k of ['valor', 'luxbomb', 'stretcher']) ok(CL.lootKeys({ region: 2 }).includes(k), k + ' ist zu finden');
 }
 { let lang = 0; for (let i = 0; i < 200; i++) { const it = ['valor', 'luxbomb', 'focus', 'stretcher'], C = Array.from({ length: 10 }, (_, j) => karte(i + j * 3, j < 5 ? 'p' : 'e', { id: 'z' + j, item: it[(i + j) % 4], ex: j % 3 === 0 })), q = B.simulate(C, ST.rng(i), { teams: true, limit: 60 }); lang = Math.max(lang, q.t); if (!q.done || q.alive().length + q.ko.length !== 10 || new Set(q.ko).size !== q.ko.length) ok(false, 'Kampf ' + i + ' geht nicht auf'); } ok(lang < 62, 'Kämpfe enden'); }
 console.log(n + ' Prüfungen, ' + bad + ' falsch'); process.exit(bad ? 1 : 0);
