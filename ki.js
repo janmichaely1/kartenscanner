@@ -124,8 +124,8 @@
     }
     if (r.auf && r.auf.wahl && r.auf.alt) return { sel: '#clAufNeu', txt: 'Schaut sich die neuen Aufträge an', why: 'Der alte wurde nicht rechtzeitig fertig.' };
     if (r.auf && r.auf.wahl) { // Energien sind selten, sonst zählt die Zahl der Level
-      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
-      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : 'Er bringt ' + a.lv + ' Level.' };
+      const w = a => a.k === 'letzt' || a.k === 'schnell' ? 1 : (a.sk ? 6 : 0) + (a.plan ? 5 : 0) + (a.en ? 3 : 0) + (a.fo ? 2 : 0) + (a.lv || 0), i = r.auf.wahl.reduce((b, a, i, L) => (w(a) > w(L[b]) ? i : b), 0), a = r.auf.wahl[i];
+      return { sel: '[data-auf="' + i + '"]', txt: 'Nimmt einen Auftrag an', why: a.sk ? 'Er bringt 2 Skills.' : a.plan ? 'Er bringt einen Trainingsplan.' : a.en ? 'Er bringt eine Energie für den Skilltree.' : a.fo ? 'Er bringt ein Fossil-Teil.' : 'Er bringt ' + a.lv + ' Level.' };
     }
     if (CL.skillFree(r).length && !(['event', 'pick'].includes(r.phase) && r.event && ['slot', 'wheel', 'plant', 'dig', 'jirachi', 'fossil'].includes(r.event.type))) { const q = await skillwahl(x); if (q) return q; }
     if (S.frage) return { sel: '#clRelBack', txt: 'Schaut noch mal hin', why: '', quick: true }; // offene Rückfrage beim Ersetzen: neu wählen
