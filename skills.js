@@ -147,7 +147,7 @@
   }
 
   // ---------- Wirkung im Kampf: Methoden für Sim. H = Helfer aus battle.js ----------
-  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleiches Aussehen; Brandfleck brennt nur 2 s (v633) und macht 5 statt 20 % je Takt (v897)
+  const FLAMMEN = { k: 'fire', tier: 2, arch: 'zone', dur: 3, tick: 0.5, perTick: true, mult: 0.2, burnAlways: true, typeP: 0, vis: 'zFlames' }; // Flammenspur und Brandfleck: gleiches Aussehen; Brandfleck brennt nur 2 s (v633) und macht 5 statt 20 % je Takt (v898)
   const RAM = { n: 'Wandelnde Festung', k: 'metal', tier: 2, arch: 'aoe', knock: 10, typeP: 0 }, RAM_T = 0.5, RAM_R = 30; // alle 0,5 s jeder Gegner, der so nah ist
   const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;

@@ -109,7 +109,7 @@ const team = (sk, i, m = 4) => { const s = kampf([...Array.from({ length: m }, (
 }
 // 4. Alle Skills eines Zweigs auf einmal, quer durch die Attacken: keine Fehler, kein endloser Kampf
 let t0 = Date.now(), lang = 0; for (let s = 0; s < 400; s++) { const R = ST.rng(s + 99), C = Array.from({ length: 8 }, (_, i) => { const q = Math.floor(R() * 11), sk = {}; for (const k in SK.LIST) if (SK.LIST[k].t === TY[q]) sk[k] = 1; sk.S5 = 2; return karte(q, i < 4 ? 'p' : 'e', { id: 'v' + s + i, sk, elite: i === 7 && s % 5 === 0 }); }); const q = B.simulate(C, ST.rng(s), { teams: true }); if (!q.done) ok(false, 'Kampf ' + s + ' endet nicht'); for (const f of q.slots) if (f && !isFinite(f.hp + f.x + f.y)) ok(false, 'Kampf ' + s + ': kaputte Werte'); lang = Math.max(lang, q.t); }
-{ // Jans Werte ab v897
+{ // Jans Werte ab v898
   const A = [...Object.keys(B.ATTACKS).flatMap(k => [0, 1, 2].flatMap(v => [1, 2, 3, 4, 5].map(t => [k, B.atk(k, t, v)]))).filter(x => x[1]), ...Object.values(B.SIG).map(d => [d.k || 'normal', d])], roh = n => { const x = A.find(([, d]) => d.n === n); return [x[0], { knock: 0, ...x[1] }]; }, mit = (n, k) => { const [t, d] = roh(n); return [d, SK.def(d, t, { sk: { [k]: 1 }, skv: {} })]; };
   let [d, e] = mit('Schwertregen', 'Ma'); ok(e.cnt === d.cnt + 2 && nah((e.cnt - 1) * e.gap, (d.cnt - 1) * d.gap + 1), 'Klingenregen: 2 Schwerter mehr, 1 s länger');
   [d, e] = mit('Hitzewelle', 'Fc'); ok(nah(e.r, d.r * 1.5, 0.1) && nah(e.delay, d.delay + 0.3) && !e.echo, 'Hitzestau: 50 % größer, 0,3 s länger aufladen, keine zweite Welle');
