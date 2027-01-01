@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 836</p>
+    <p class="ver">Version 837</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1090,6 +1090,14 @@ button.mv.on{border-color:var(--acc)}
 #clx .wk.rs span{white-space:nowrap}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
 #clx.elOn #clTop,#clx.elOn #clMid,#clx.elOn #clBot{visibility:hidden}#clx.elOn #clTop *,#clx.elOn #clMid *,#clx.elOn #clBot *{visibility:hidden!important}#clx.elOn #evBg::after{opacity:0}
+/* Speersäule (speer.js): gemalter Tempel als Hintergrund. Beim Zurückdrehen fliegen die Scherben der Karte rückwärts zusammen */
+#spCv{position:absolute;inset:0;width:100%;height:100%;display:block}#spCv[hidden]{display:none}#clx:not(.wide) #evBg[data-ev="speer"]::after{background:linear-gradient(transparent 44%,rgba(5,6,20,.5) 60%,rgba(5,6,20,.74))}#clx.wide #evBg[data-ev="speer"]::after{background:linear-gradient(90deg,transparent 34%,rgba(5,6,20,.6) 54%)}
+#clx .spWahl .evT,#clx .evx[data-ev="speer"] .evFig.gone .evCard{filter:grayscale(1) brightness(.82) contrast(1.05)}#clx #clPop .spWahl button{background:rgba(8,12,34,.8);border-color:#7fb4f0aa}#clx .evx[data-ev="speer"] .evFig.gone .evCard{transform:none}#clx .evx[data-ev="speer"] figcaption{color:#fff;text-shadow:0 1px 2px #000,0 0 6px #050614,0 0 12px #050614}
+#clEl.i-speer{--ec:#3f9dff;--ec2:#d6f2ff;--tb:2.7s;--te:4.2s;background:none}#clEl.i-speer .elF{animation:spF 3.4s both}@keyframes spF{0%{transform:scale(.86) rotate(5deg)}78%{transform:scale(1) rotate(0)}84%{transform:scale(1.1)}100%{transform:none}}#clEl.i-speer .elF::before{animation-delay:var(--tb)}
+#clEl.i-speer .spS{position:absolute;inset:0;opacity:0;filter:grayscale(1) brightness(.8);will-change:transform;animation:spS 1.9s var(--sd) cubic-bezier(.5,0,.25,1) both}@keyframes spS{0%{opacity:0;transform:translate(calc(var(--h)*var(--dx)),calc(var(--h)*var(--dy))) rotate(var(--dr)) scale(.35)}22%{opacity:1}100%{opacity:1;transform:none}}
+#clEl .spK{position:absolute;inset:0;z-index:2;opacity:0;animation:fuF .01s var(--tb) both}#clEl .spK img,#clEl .spK .shineWrap,#clEl .spK .aniWrap{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:4.6%/3.3%}
+#clEl .spL{position:absolute;inset:-1px;z-index:3;border-radius:4.6%/3.3%;background:linear-gradient(#fff,#dff4ff);box-shadow:0 0 30px 8px var(--ec2),0 0 80px 22px var(--ec);opacity:0;animation:spL 1.5s 2.2s both}@keyframes spL{0%{opacity:0}33%{opacity:1}100%{opacity:0}}#clEl.i-speer .elB{animation-name:elGb}#clEl.i-speer .elC{animation:elQ .45s var(--tb) linear both}
+#clEl .spG{position:absolute;left:0;top:0;width:calc(var(--h)*2);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#d6f2ffb0,#3f9dff55 45%,#3f9dff00);animation:evoG 3.6s both}#clEl.i-speer .fuR.z{animation-delay:2.9s}#clEl.i-speer .fuG{z-index:4;animation-delay:3.1s}#clEl.i-speer .elT small{animation-delay:.3s;letter-spacing:.14em;text-indent:.14em}#clEl.i-speer .elT b.lang{animation-delay:var(--tb)}
 #clEl{position:absolute;inset:0;z-index:7;overflow:hidden;cursor:pointer;background:#000}#clEl[hidden]{display:none}#clEl.go{background:none}#clEl:not(.go)>*{visibility:hidden}
 #clEl i,#clEl b,#clEl small,#clEl span{font-style:normal}
 #clEl .elV{position:absolute;inset:0;background:#000;opacity:0;animation:elV .5s ease-out both}@keyframes elV{from{opacity:1}to{opacity:0}}
@@ -1578,7 +1586,7 @@ button.mv.on{border-color:var(--acc)}
   </defs></svg>
   <canvas id="clBack" width="54" height="72" aria-hidden="true"></canvas><i id="clDunkel" aria-hidden="true"></i><i id="clBlitz" aria-hidden="true"></i>
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
-  <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
+  <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><canvas id="spCv" hidden></canvas><i class="b"></i></div>
   <div id="clSaf" hidden></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
@@ -1739,6 +1747,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="skilltree.js?v=752"></script>
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=807"></script>
+<script src="speer.js?v=837"></script>
 <script src="schmiede.js?v=820"></script>
 <script src="alph.js?v=820"></script>
 <script src="fossil-daten.js?v=812"></script>
@@ -1746,17 +1755,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=837"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=837"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=836"></script>
+<script src="app.js?v=837"></script>
 </body>
 </html>

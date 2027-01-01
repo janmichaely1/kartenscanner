@@ -233,7 +233,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'speer', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -248,6 +248,11 @@
       if (e.ende) { const t = (await sortiert(x, A))[0]; return { sel: '[data-digb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Sonderbonbon', why: 'Es ist das stärkste Pokémon.' }; }
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
+    }
+    if (e.type === 'speer') { // das Gestorbene mit dem höchsten Level, ist alles voll, nur wenn es höher ist als das niedrigste eigene
+      if (e.da) return { ...weiter, min: 2600, eilig: true }; const w = CL.speerWahl(r).sort((a, b) => b.m.level - a.m.level)[0]; if (!w) return null;
+      const voll = CL.speerVoll(r), lo = [...A].sort((a, b) => a[0].level - b[0].level)[0]; if (voll && lo[0].level >= w.m.level) return e.wen ? { sel: '#clSpBack', txt: 'Überlegt es sich anders', why: '', quick: true } : { sel: '#clNo', txt: 'Geht weiter', why: 'Alle eigenen Pokémon haben ein höheres Level.' };
+      return e.wen ? { sel: '[data-spweg="' + lo[1] + '"]', txt: 'Trennt sich von ' + name(x, lo[0].id), why: 'Es hat das niedrigste Level.' } : { sel: '[data-spw="' + w.m.id + '"]', txt: 'Holt ' + name(x, w.m.id) + ' zurück', why: 'Dialga dreht dafür die Zeit zurück.' };
     }
     if (e.type === 'schmiede' && e.wer === 'gran') {
       if (e.ende) return weiter; if (e.t) return { sel: '[data-sm="schlag"]', txt: 'Schlägt mit dem Hammer zu', why: '', quick: true };
