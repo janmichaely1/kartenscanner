@@ -2429,7 +2429,7 @@
     kannBluehen() { return !this.done && this.alive().some(f => f.team === 'p' && f.hp > 0 && (f.hp < f.maxHp || this.zustand(f) >= 0)); }
     bluehen() {
       if (!this.kannBluehen()) return false; const L = this.alive().filter(f => f.team === 'p' && f.hp > 0); this.events.push({ e: 'blume', L, t: this.t });
-      for (const f of L) { this.heal(f, f.maxHp - f.hp, null, true); this.cleanse(f, 1, 0); f.st.frost = f.st.iced = 0; } return true;
+      for (const f of L) { this.heal(f, Math.ceil(f.maxHp - f.hp), null, true); this.cleanse(f, 1, 0); f.st.frost = f.st.iced = 0; } return true;
     }
     autoCure() {
       if (this.hand && this.hand.cure) return;
