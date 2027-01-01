@@ -335,6 +335,10 @@
     plaetze: [[58, 158], [158, 158], [74, 200], [142, 200], [22, 178], [194, 178], [38, 214], [178, 214], [28, 146], [188, 146], [8, 208], [208, 208]],
     obst: [o(108, 172, 9, 'beerbaum', 0, { fix: true }), o(40, 112, 8, 'hainbaum', 0, { fix: true, v: 0 }), o(176, 112, 8, 'hainbaum', 0, { fix: true, v: 1 })], haz: [], grass: [],
     tags: 'Begegnung', feat: ['Eine Wiese mitten im Wald. Hierher kommst du nur, wenn du den Beerenbaum findest.'] } });
+  // Kampfmetro (Jan, 01.01.2027): Zugwagen, nie ausgelost, nur für diese Begegnung (BEGEGNUNG in cardlocke.js). Vier Haltestangen stehen im Weg, Attacken gehen daran vorbei. Grafik: arena-metro.js
+  Object.defineProperty(ARENAS, 'metro', { value: { n: 'Kampfmetro', em: '🚇', hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { p: [[4, 122], [212, 122], [216, 126], [216, 344], [212, 348], [4, 348], [0, 344], [0, 126]] },
+    obst: [[58, 178], [158, 178], [58, 292], [158, 292]].map(([x, y], v) => o(x, y, 4, 'stange', 0, { fix: true, low: true, v })), haz: [], grass: [],
+    tags: 'Begegnung', feat: ['Ein Wagen der Kampfmetro. Hierher kommst du nur, wenn du in den Zug steigst.', 'Die vier Haltestangen stehen im Weg, Attacken gehen daran vorbei.'] } });
   // Wo die vier Gegenstände im Stadion stehen (Wunsch von Jan): jedes Mal woanders, aber immer als Quadrat oder Raute und nicht weit auseinander. Dieselbe Zahl = dieselben Plätze, damit sie vor und im Kampf gleich stehen
   function aufstellung(zahl) {
     let q = (zahl >>> 0) || 1; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
