@@ -20,15 +20,16 @@
   };
   // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
   for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { d: '−10 % erlittener Schaden durch ' + w + '-Attacken', res: t, g: 2 };
-  // Skills von N (Jan, 01.01.2027: „Ns boni sollen als Skills verkörpert werden“): Jede Antwort auf seine Fragen lässt einen am Skilltree wachsen, an einem eigenen kleinen Zweig. Vw = Wahrheit, Vi = Ideale, die Zahl ist die Frage.
-  // Gelten für jedes eigene Pokémon, egal welcher Typ. Werte von Claude gesetzt, nicht von Jan. Gespeichert in run.skill.n (cardlocke.js)
+  // Skills von N (Jan, 01.01.2027: „Ns boni sollen als Skills verkörpert werden“). Die Zahl ist die Frage. Vw = Wahrheit: Ein neuer Skill wächst an Ns eigenem kleinen Zweig und gilt für jedes eigene Pokémon.
+  // Vi = Ideale: N verändert einen Skill, der schon im Baum ist (s: welcher Standard-Skill). Sein Vorteil wird größer, dafür kommt ein Nachteil dazu. Er ersetzt den alten und gilt weiter nur für den Typ seines Zweigs
+  // Welche Skills und alle Werte hat Claude gesetzt, nicht Jan. Gespeichert in run.skill.n (cardlocke.js)
   const VONN = {
-    Vw1: { d: '+5 % Ausweichchance' }, Vi1: { d: '−10 % Abklingzeit, +5 % erlittener Schaden' },
-    Vw2: { d: '−5 % erlittener Schaden' }, Vi2: { d: '+10 % Schaden, −5 % KP' },
-    Vw3: { d: 'Zustände haben zu 40 % keinen Effekt' }, Vi3: { d: '+30 % Lauftempo, −3 % KP' },
-    Vw4: { d: 'Heilt alle 3 s 1 % der max. KP' }, Vi4: { d: '+12 % Volltrefferchance, −5 % KP' },
-    Vw5: { d: 'Beginnt jeden Kampf mit einem Schild mit 5 % der max. KP' }, Vi5: { d: '+20 % Schaden, +10 % erlittener Schaden' },
-    Vw6: { d: '+5 % KP' }, Vi6: { d: '+20 % Schaden unter 50 % KP, darüber −5 % Schaden' }
+    Vw1: { d: '+5 % Ausweichchance' }, Vi1: { s: 'S2', d: '−20 % Abklingzeit, +8 % erlittener Schaden' },
+    Vw2: { d: '−5 % erlittener Schaden' }, Vi2: { s: 'S1', d: '+35 % Schaden, −8 % KP' },
+    Vw3: { d: 'Zustände haben zu 40 % keinen Effekt' }, Vi3: { s: 'S7', d: '+75 % Lauftempo, −3 % KP' },
+    Vw4: { d: 'Heilt alle 3 s 1 % der max. KP' }, Vi4: { s: 'S8', d: '+35 % Volltrefferchance, −6 % KP' },
+    Vw5: { d: 'Beginnt jeden Kampf mit einem Schild mit 5 % der max. KP' }, Vi5: { s: 'S3', d: '+30 % KP, −8 % Schaden' },
+    Vw6: { d: '+5 % KP' }, Vi6: { s: 'S4', d: '+20 % Ausweichchance, −8 % Schaden' }
   };
   const LIST = {
     ...L('Fire', {
@@ -99,7 +100,7 @@
     const s = c.sk, v = c.skv || {}, q = k => s[k] || 0, x = { ...c }, mul = (k, m) => { if (m !== 1) x[k] = (x[k] || 1) * m; };
     const z = 1 + 0.03 * (q('C8') ? v.zweige || 0 : 0);
     mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.05 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
-    if (q('Vw6')) mul('hpMul', 1.05); for (const k of ['Vi2', 'Vi4']) if (q(k)) mul('hpMul', 0.95); if (q('Vi2')) mul('dmgMul', 1.1); if (q('Vi5')) mul('dmgMul', 1.2); if (q('Vi1')) mul('cdTrain', 0.9); if (q('Vi3')) { mul('walkUp', 1.3); mul('hpMul', 0.97); } // Ns Skills
+    if (q('Vw6')) mul('hpMul', 1.05); if (q('Vi1')) mul('cdTrain', 0.8); if (q('Vi2')) { mul('dmgMul', 1.35); mul('hpMul', 0.92); } if (q('Vi3')) { mul('walkUp', 1.75); mul('hpMul', 0.97); } if (q('Vi4')) mul('hpMul', 0.94); if (q('Vi5')) { mul('hpMul', 1.3); mul('dmgMul', 0.92); } if (q('Vi6')) mul('dmgMul', 0.92); // Ns Skills
     const add = (q('K5') ? Math.max(1, c.level || 1) : 0) + (q('C6') ? (v.farblos || 1) * Math.floor((v.stufe || 0) / 10) : 0); if (add) x.hpAdd = (x.hpAdd || 0) + add;
     if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.06);
     return x;
@@ -197,7 +198,7 @@
       // Einsatz: Volltreffer, erste Attacke, Zähler
       skCast(a, d) {
         const t = this.t, s = a.sk, k = d.k || a.k; if (!s) return d; const b = a.tgt;
-        const p = 0.02 * (s.S8 || 0) + (s.Vi4 ? 0.12 : 0) + (s.E7 && b && b.st.para > t ? 0.1 : 0) + (s.M7 && a.st.steel > t ? 0.2 : 0) + (s.R1 && k === 'dragon' ? 0.08 : 0);
+        const p = 0.02 * (s.S8 || 0) + (s.Vi4 ? 0.35 : 0) + (s.E7 && b && b.st.para > t ? 0.1 : 0) + (s.M7 && a.st.steel > t ? 0.2 : 0) + (s.R1 && k === 'dragon' ? 0.08 : 0);
         if (p && !d.vt && this.rnd() < p) d = { ...d, vt: true };
         if (s.K8 && !a.k8 && k === 'fighting') { a.k8 = true; d = { ...d, first: true }; }
         if (d.sx === 'bloom' && a.bloomUp) d = { ...d, r: d.r * (1 + a.bloomUp), mult: d.mult * (1 + a.bloomUp) };
@@ -219,14 +220,13 @@
       // Verwirrt: Chance und Ziel des Fehlschlags
       skConf(a) { return this.foesOf(a).some(f => has(f, 'Y5')) ? 0.65 : 0.5; },
       skConfAt(a) { if (!this.sides || !this.foesOf(a).some(f => has(f, 'Y7'))) return a; return this.alive().filter(f => f !== a && f.team === a.team && !f.sh).sort((x, y) => dist(x, a) - dist(y, a))[0] || a; },
-      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.05 * ((s.S4 || 0) + (s.Vw1 || 0))); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
+      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.05 * ((s.S4 || 0) + (s.Vw1 || 0) + (s.Vi6 ? 4 : 0))); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
       skEvaded(b) { if (has(b, 'D7')) this.skShove(b); },
       // Schadensfaktor eines Treffers
       skDmg(a, b, d, o) {
         const t = this.t, k = d.k || a.k, s = a.sk, q = b.st; let m = 1; if (b.dust > t) m *= 1.15; if (a.glow > t) m *= 1.1;
-        if (b.sk) { if (b.sk.R2 && b.hp > b.maxHp * 0.7) m *= 0.85; if (b.adapt && b.adapt[k] > t) m *= 0.85; if (b.sk.Vw2) m *= 0.95; if (b.sk.Vi1) m *= 1.05; if (b.sk.Vi5) m *= 1.1; }
+        if (b.sk) { if (b.sk.R2 && b.hp > b.maxHp * 0.7) m *= 0.85; if (b.adapt && b.adapt[k] > t) m *= 0.85; if (b.sk.Vw2) m *= 0.95; if (b.sk.Vi1) m *= 1.08; }
         if (!s) return m; const root = q.root > t || q.stun > t, hp = b.hp / b.maxHp;
-        if (s.Vi6) m *= a.hp < a.maxHp * 0.5 ? 1.2 : 0.95;
         if (s.F4 && q.burn && q.burn.until > t) m *= 1.1; if (s.W4 && (q.slow > t || q.frost > t || q.iced > t)) m *= 1.1; if (s.P4 && root) m *= 1.1; if (s.K4 && root) m *= 1.1; if (s.E4 && q.para > t) m *= 1.1; if (s.Y4 && (q.conf || b.floatUntil > t)) m *= 1.1;
         if (s.D4 && q.poison && q.poison.until > t) m *= 1.1; if (s.D6 && hp < 0.3) m *= 1.2; if (s.D8 && o.area) m *= 1.1; if (s.M4 && (a.st.steel > t || a.st.shield > t || a.st.bubble > t)) m *= 1.1;
         if (s.R4 && this.sides && !this.slots.some(f => f && f !== a && f.alive && f.team === a.team)) m *= 1.25; if (s.R5 && hp > 0.7) m *= 1.15; if (a.wachs && k === 'grass') m *= 1 + a.wachs; if (a.r7) m *= 1 + 0.02 * a.r7; if (a.r9) m *= 1 + 0.15 * a.r9;

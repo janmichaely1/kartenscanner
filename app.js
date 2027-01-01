@@ -1901,8 +1901,8 @@ const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? 
 const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style="background:' + Battle.COL[k] + '"></i>').join('');
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
-const clSkTxt = (r, c) => { const L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
-  return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join('') + CL.nSkills(r).map(k => '<li style="--c:' + SkilltreeUI.COL[k[1] === 'w' ? 'NW' : 'N'][0] + '">' + eff(Skills.text(k, 1)) + '</li>').join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
+const clSkTxt = (r, c) => { const baum = Skilltree.mitN(CL.skillTree(r), null, CL.nSkills(r)).tree, L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = baum[t][i], s = k.v || k.s; if (!k.n && s !== 'Qm') n[s] = (n[s] || 0) + 1; }
+  return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join('') + CL.nSkills(r).filter(k => k[1] === 'w').map(k => '<li style="--c:' + SkilltreeUI.COL.NW[0] + '">' + eff(Skills.text(k, 1)) + '</li>').join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
 const clHalbTxt = c => { const h = Legende.hälfte(c.id); return h ? '<p class="trNote">' + (h === 'oben' ? 'Obere' : 'Untere') + ' Hälfte einer LEGENDE. <span class="muted">Hast du beide Hälften, verschmelzen sie zu einer Karte mit zwei Typen.</span></p>' : ''; };
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity || c?.rar); // Rahmenfarbe nach Seltenheit
 const RAR_NAME = ['Normal', 'Ungewöhnlich', 'Selten', 'Sehr selten', 'Episch', 'Legendär']; // Namen der Rahmenstufen grau, grün, blau, gelb, lila, gold (Wunsch des Nutzers)
@@ -2761,17 +2761,17 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
     zu() { X.classList.remove('sktOn'); clSktKi = false; clSktBis = 0; if (!clOn()) return; clRender(); const x = $('clPop').querySelector('.evx'); if (x && !$('clPop').hidden) clEvFx(x); }
   });
 }
-// Die Frage von N (Jan, 01.01.2027): Frage, zwei Antworten mit dem Skill darunter, darüber drei Steine für die bisherigen Antworten. Regeln in cardlocke.js (nStart …)
+// Die Frage von N (Jan, 01.01.2027): Frage und zwei Antworten, die nur andeuten, was im Skilltree passiert, darüber drei Steine für die bisherigen Antworten. Regeln in cardlocke.js (nStart …)
 const clNSteine = r => '<span class="nSt" role="img" aria-label="Frage ' + Math.min(CL.N_FRAGEN, CL.nSkills(r).length + 1) + ' von ' + CL.N_FRAGEN + '">' + Array.from({ length: CL.N_FRAGEN }, (_, i) => '<i class="' + ({ w: 'w', i: 'i' }[CL.nSkills(r)[i]?.[1]] || '') + '"></i>').join('') + '</span>';
 const N_KARTE = ['bw/bw3/101', 'sv/sv10.5b/170', 'sv/sv10.5b/163']; // N kommt als echte Karte (Jan, 01.01.2027: „Mach bei N, dass da eine Karte kommt“), bei jeder Frage eine andere
 function clNPop(r) {
-  const e = r.event, T = CL.N_TEXT[e.f], first = !e.seen, neu = first || Date.now() - e.seen < 1500, ant = (a, n) => '<button class="nA ' + a + '" data-nant="' + a + '"><small>' + n + '</small><b>' + T[a] + '</b><span>' + esc(CL.skillInfo('V' + a + e.f).d).replace(/(\d) %/g, '$1\u00a0%') + '</span></button>';
+  const e = r.event, T = CL.N_TEXT[e.f], first = !e.seen, neu = first || Date.now() - e.seen < 1500, ant = (a, n) => '<button class="nA ' + a + '" data-nant="' + a + '"><small>' + n + '</small><b>' + T[a] + '</b></button>';
   clPopSet('<div class="ev">' + clEvScene('n', '#9fb2e8', '<figure class="evFig foil nK' + (neu ? ' neu' : '') + '"><div class="evCard"><img alt="N" src="https://assets.tcgdex.net/de/' + N_KARTE[CL.nSkills(r).length] + '/high.webp">' + (neu ? '<div class="nRu">' + ClArt.cardBack() + '</div>' : '') + '</div></figure>' + clNSteine(r), 'N', '„' + T.f + '“', '', '<div class="nAnt">' + ant('w', 'Wahrheit') + ant('i', 'Ideale') + '</div>', 'n') + '</div>', first);
   const k = $('clPop').querySelector('.nK'), im = k?.querySelector('img'); if (im && !k.classList.contains('da')) { const da = () => k.classList.add('da'); im.onload = da; im.onerror = () => { im.onerror = da; im.src = 'n.webp?v=1'; }; if (im.complete && im.naturalWidth) da(); } // dreht sich erst um, wenn das Bild da ist. Ohne Netz: nur die Figur
   if (first && !$('clPop').hidden) { e.seen = Date.now(); save(); }
 }
-function clNAntwort(r, a) { // der Skill wächst sofort am Skilltree, erst danach geht es weiter
-  const i = CL.nAntwort(r, a); if (i == null) return; const k = CL.nSkills(r)[i]; clLog('Neuer Skill von N (' + (a === 'w' ? 'Wahrheit' : 'Ideale') + '): ' + CL.skillInfo(k).d + '.', 'gain'); save(); clRender(); clSkt(null, [['N', i]]);
+function clNAntwort(r, a) { // der Skilltree zeigt sofort, was die Antwort bewirkt, erst danach geht es weiter
+  const x = CL.nAntwort(r, a, clPoolMap(cur)); if (!x) return; clLog((a === 'w' ? 'Neuer Skill von N: ' : 'N hat einen ' + TYP_W[x.auf[0][0]] + '-Skill verändert: ') + CL.skillInfo(x.k).d + '.', 'gain'); save(); clRender(); clSkt(null, x.auf);
 }
 function clDrachePop(r, nur) { // nur: Kampf wurde abgebrochen, kein Umkehren mehr
   const b = r.beg, w = b.d === 'reshiram'; clPopSet('<div class="hainP nDr"><h3>' + esc(b.karte.name) + '</h3><p>' + (nur ? 'Es wartet auf dich.' : 'Es hat deine Antworten gehört: ' + (w ? 'die Wahrheit' : 'die Ideale') + '. Besiegst du es, kommt es mit.') + ' Level\u00a0' + b.team[0].level + '</p><div class="clBtns">' + (nur ? '' : '<button id="clDrWeg">Umkehren</button>') + '<button class="pri" id="clDrGo">Kämpfen</button></div></div>');
@@ -2792,7 +2792,7 @@ function clRender() {
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
-  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'n' && !r.event.f) { if (!CL.nStart(r, Math.random)) CL.endEvent(r); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'n' && !r.event.f) { if (!CL.nStart(r, Math.random, clPoolMap(cur))) CL.endEvent(r); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'drache' && !r.beg) { CL.dracheStart(r, Math.random); clLog('🐉 Auf der Drachenstiege wartet ' + r.beg.karte.name + '.', 'gain'); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !r.event.mons && clLoadDone && !CL.safariStart(r, clRanked, Math.random)) { r.event = CL.rollEvent(r, Math.random); save(); } // zu wenig Karten: anderes Event
   if (Safari.an && (!clSafariDa(r) || clSafE !== r.event)) clSafariZu();
@@ -4407,7 +4407,7 @@ function halleRein(o) {
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t, ...(v.b.s ? { s: Math.max(1, z(v.b.s, 5)) } : {}) }, n: z(v.n, 999) })) };
   if (hat(CL.REGIONEN, String(o.region)) && o.region > 1) Object.assign(e, { region: z(o.region, 9), regAb: z(o.regAb, 99999), regLv: Math.max(1, Math.min(999, +o.regLv || 1)) });
-  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)), ...(n => n.length ? { n } : {})([...new Set(l(o.skill.n, 9))].filter(k => typeof k === 'string' && Object.hasOwn(Skills.VONN, k)).slice(0, CL.N_FRAGEN)) };
+  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)), ...(n => n.length ? { n } : {})([...new Set(l(o.skill.n, 9))].filter(k => typeof k === 'string' && /^(Vw[1-6]|Vi[1-6]:[A-Z][a-z]+:\d{1,2})$/.test(k) && (k[1] === 'w' || Skilltree.TYPES.includes(Skilltree.teilN(k).t))).slice(0, CL.N_FRAGEN)) };
   return e.id && e.name && e.stufe ? e : null;
 }
 let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
@@ -4486,7 +4486,7 @@ function halleTiBox(e) {
   return '<section class="hBo"><h3>Traineritems (' + L.reduce((a, x) => a + x.n, 0) + ')</h3><div class="hBoR">' + L.map((x, i) => '<button type="button" data-ti="' + i + '" aria-pressed="false" aria-label="' + esc(halleTiN(x)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</div><p aria-live="polite">Tippe auf ein Item, um zu sehen, was es kann.</p></section>';
 }
 // Skilltree eines Runs ansehen: dasselbe Fenster wie im Spiel, nur ohne Freischalten
-const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0) + (e.skill?.n?.length || 0);
+const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0) + (e.skill?.n || []).filter(k => k[1] === 'w').length;
 const halleSktBtn = e => halleSkillN(e) ? '<button type="button" class="hSkt" data-skt="' + esc(e.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14L6 9.500M12 14l6-4.500M12 14V6.500"/><circle cx="5" cy="8" r="2.300"/><circle cx="19" cy="8" r="2.300"/><circle cx="12" cy="4.500" r="2.300"/></svg>Skilltree ansehen<small>' + halleSkillN(e) + (halleSkillN(e) === 1 ? ' Skill' : ' Skills') + '</small></button>' : e.boosts.some(x => x.b.k === 'energy') ? '<p class="hSktN">Der Skilltree wurde bei diesem Run noch nicht gespeichert.</p>' : '';
 function halleSkt(e, von) {
   const tree = Skilltree.build(e.skill.s, e.skill.v), have = {}, W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', ');

@@ -74,8 +74,15 @@
   }
   // g: 3 kommt ganz zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
   const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(v ? knospen(T, seed) : T, seed, 3); };
-  // Zweig von N: eine Kette aus höchstens drei Skills, kein Teil des ausgelosten Baums (die Nummern darin bleiben, wie sie sind). L = run.skill.n, z. B. ['Vw2', 'Vi1']. Gibt Baum und Stand mit dem Zweig zurück, ohne L bleibt alles, wie es ist
-  const mitN = (tree, have, L) => L && L.length ? { tree: { ...tree, N: L.map((s, i) => ({ p: i - 1, l: i + 2, k: i + 1 < L.length ? [i + 1] : [], s })) }, have: { ...have, N: L.map((_, i) => i) } } : { tree, have };
+  // Zweig von N: eine Kette aus höchstens drei Skills, kein Teil des ausgelosten Baums (die Nummern darin bleiben, wie sie sind). L = run.skill.n, z. B. ['Vw2', 'Vi1:Fire:12']. Gibt Baum und Stand mit dem Zweig zurück, ohne L bleibt alles, wie es ist
+  // Ein Eintrag von run.skill.n: 'Vw2' oder 'Vi3:Fire:12' (Skill, den N verändert hat: Zweig und Nummer)
+  const teilN = e => { const [k, t, i] = e.split(':'); return t ? { k, t, i: +i } : { k }; };
+  function mitN(tree, have, L) { // v am Skill: N hat ihn verändert
+    const W = (L || []).filter(e => e[1] === 'w'), I = (L || []).filter(e => e[1] === 'i').map(teilN).filter(x => x.t); if (!W.length && !I.length) return { tree, have };
+    const T2 = tree && { ...tree }, H = have && { ...have }; if (T2) for (const { k, t, i } of I) if (T2[t][i] && T2[t][i].s === SK.VONN[k].s) T2[t] = T2[t].map((n, j) => j === i ? { ...n, v: k } : n);
+    if (W.length) { if (T2) T2.N = W.map((s, i) => ({ p: i - 1, l: i + 2, k: i + 1 < W.length ? [i + 1] : [], s })); if (H) H.N = W.map((_, i) => i); }
+    return { tree: T2, have: H };
+  }
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
@@ -83,6 +90,6 @@
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
   const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k] || SK.VONN[k];
-  const api = { TYPES, mitN, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
+  const api = { TYPES, mitN, teilN, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);
