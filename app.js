@@ -2434,7 +2434,7 @@ function clShDuel(s, r, P, j) {
 function clShMenu(s, r) {
   const best = Math.max(s.clBest || 0, r?.best || 0);
   let h = '<h3>Cardlocke</h3>';
-  if (r) h += '<dl class="shStats"><dt>Region</dt><dd>' + clRegion(r) + '</dd><dt>Stufe</dt><dd>' + r.stage + '</dd><dt>Modus</dt><dd>' + clModeName(r) + '</dd>' + (r.name ? '<dt>Name</dt><dd>' + (r.adel ? '<span class="adelN">' + Schloss.titel(r.adel) + '</span> ' : '') + esc(r.name) + '</dd>' : '') + (r.adel ? '<dt>Adelstitel</dt><dd>' + Schloss.titel(r.adel) + ', +' + Schloss.kp(r.adel) + '\u00a0% KP fürs Team</dd>' : '') + (CL.trainerOf(r) ? '<dt>Trainer</dt><dd>' + esc(CL.trainerOf(r).n) + '</dd>' : '') + (r.mode !== 'nuzlocke' ? '<dt>Niederlagen übrig</dt><dd>' + Math.max(0, CL.maxLosses(r) - r.losses) + '</dd>' : '') +
+  if (r) h += '<dl class="shStats"><dt>Region</dt><dd>' + clRegion(r) + '</dd><dt>Stufe</dt><dd>' + r.stage + '</dd><dt>Modus</dt><dd>' + clModeName(r) + '</dd>' + (r.name ? '<dt>Name</dt><dd>' + (r.adel ? '<span class="adelN">' + Schloss.titel(r.adel) + '</span> ' : '') + esc(r.name) + '</dd>' : '') + (r.adel ? '<dt>Adelstitel</dt><dd>' + Schloss.titel(r.adel) + '</dd>' : '') + (CL.trainerOf(r) ? '<dt>Trainer</dt><dd>' + esc(CL.trainerOf(r).n) + '</dd>' : '') + (r.mode !== 'nuzlocke' ? '<dt>Niederlagen übrig</dt><dd>' + Math.max(0, CL.maxLosses(r) - r.losses) + '</dd>' : '') +
     '<dt>Siege</dt><dd>' + (r.wins || 0) + '</dd><dt>Rekord</dt><dd>Stufe ' + best + '</dd>' + (r.rerolls > 0 ? '<dt>Neu ziehen</dt><dd>' + r.rerolls + '×</dd>' : '') + '</dl>' +
     (CL.badgesOf(r).length ? '<p class="bdgR">Arenaorden: ' + CL.badgesOf(r).map(k => badgeBtn(k)).join('') + '</p>' : '') +
     (r.zerr ? '<p>🌀 In der Zerrwelt bis zum nächsten Sieg: ' + esc(clPoolMap(s)[r.zerr.m.id]?.name || '') + '</p>' : '') +
@@ -3597,8 +3597,8 @@ function clEventHtml(s, r, P) {
   const itemFig = k => '<figure class="evFig evItemFig"><div class="evOrb">' + ClArt.itemIcon(k) + '</div></figure>', obj = (h, cls) => '<div class="' + cls + '">' + h + '</div>';
   if (e.type === 'schloss' && e.ehr) { // Ehrung nach dem Sieg
     const q = e.ehr, a = r.adel, B = Schloss.BRIEFE[q.brief], auf = q.neu > q.alt, t = Schloss.titel({ ...a, t: q.neu });
-    return clEvScene('schloss', '#e8b84a', '<div class="schlW' + (auf ? ' neu' : '') + '">' + Schloss.wappen(q.neu) + '</div>', auf ? 'Du bist jetzt ' + t + '!' : 'Du bleibst ' + t + '!', '<b>+' + Schloss.kp({ t: q.neu }) + ' % KP</b> für dein ganzes Team' + (auf ? ', vorher +' + Schloss.kp({ t: q.alt }) + ' %.' : '. Höher geht es nicht.'), 'Dein Titel gilt den ganzen Run.',
-      '<div class="schlL">' + '<span>' + clBoostIcon({ k: 'candy' }) + B.bonbon + ' Sonderbonbons</span>' + (q.item ? '<span>' + ClArt.itemIcon(q.item) + esc(CL.ITEMS[q.item].n) + '</span>' : '') + (q.en.length ? '<span><i>' + q.en.map(t => ClArt.energy(t)).join('') + '</i>' + q.en.length + ' Energien</span>' : '') + '</div><button class="pri" id="clSchlossNimm">Annehmen</button>');
+    return clEvScene('schloss', '#e8b84a', '<div class="schlW' + (auf ? ' neu' : '') + '">' + Schloss.wappen(q.neu) + '</div>', auf ? 'Du bist jetzt ' + t + '!' : 'Du bleibst ' + t + '!', auf ? 'Dein Titel gilt den ganzen Run.' : 'Höher geht es nicht.', '', 
+      '<div class="schlL">' + '<span>' + clBoostIcon({ k: 'candy' }) + B.bonbon + ' Sonderbonbons</span>' + (q.item ? '<span>' + ClArt.itemIcon(q.item) + esc(CL.ITEMS[q.item].n) + '</span>' : '') + (q.en.length ? '<span><i>' + q.en.map(t => ClArt.energy(t)).join('') + '</i>' + q.en.length + (q.en.length > 1 ? ' Energien' : ' Energie') + '</span>' : '') + '</div><button class="pri" id="clSchlossNimm">Annehmen</button>');
   }
   if (e.type === 'choice') return clEvScene('choice', '#8fa8ff', '', 'Wohin geht die Reise?', 'Wähle eins von zwei Events.', '', '<div class="evWays">' +
     e.opts.map((k, i) => '<button data-evpick="' + i + '"><span class="evT">' + clEvThumb(e, k) + '</span><b>' + esc((EV_INFO[k] || [k])[0]) + '</b><span>' + esc((EV_INFO[k] || ['', ''])[1]) + '</span></button>').join('') + '</div>');
@@ -3765,16 +3765,15 @@ function clWegPop(r) {
     '<button id="clWegNass"' + (w ? '' : ' disabled') + '><span class="arenaEm">💧</span><b>Bäume gießen</b><span>' + (w ? esc(w.f.name) + ' setzt ' + esc(w.z.def.n) + ' ein.' : 'Du brauchst eine Wasser-Attacke.') + '</span></button>' +
     '<button id="clWegGo"><span class="arenaEm">🪓</span><b>Durchschlagen</b><span>Sind ja nur Bäume. Was soll schon passieren?</span></button></div></div>');
 }
-// Kampfschloss (Jan, 01.01.2027): beim ersten Besuch die Anrede, dann drei Briefe. Der gewählte klappt auf, danach steht der Gegner fest
-const clAdelTxt = r => r && r.adel ? '<p><b>Adelstitel:</b> ' + Schloss.titel(r.adel) + ', +' + Schloss.kp(r.adel) + '\u00a0% KP für dein Team</p>' : '';
+// Kampfschloss (Jan, 01.01.2027): drei Briefe, der gewählte klappt auf, danach steht der Gegner fest
+const clAdelTxt = r => r && r.adel ? '<p><b>Adelstitel:</b> ' + Schloss.titel(r.adel) + '</p>' : '';
 const clSchlossCol = ['#d8574c', '#5f95e6', '#b070e8'], clSchlossWer = r => { const k = r.beg.wer[r.beg.brief]; return { ...Schloss.WER[k], n: Schloss.gegner(k) }; };
 let clSchlossT = 0;
 function clSchlossPop(r) {
-  const a = r.adel; if (!a) return clPopSet('<div class="wegP schlP" style="--ec:#e8b84a">' + Schloss.wappen(0, 'schlA') + '<h3>Kampfschloss</h3><p>„Willkommen! Hier trägt jeder einen Titel. Wie darf ich dich ankündigen?“</p><div class="evWays">' + Schloss.TITEL[0].map((t, i) => '<button data-adel="' + i + '"><b>' + t + '</b></button>').join('') + '</div><div class="clBtns"><button id="clSchlossWeg">Weitergehen</button></div></div>');
-  const hoch = a.t < Schloss.MAX, n = { ...a, t: a.t + 1 };
+  const a = r.adel;
   clPopSet('<div class="wegP schlP" style="--ec:#e8b84a"><h3>' + Schloss.wappen(a.t, 'schlA k') + ' ' + Schloss.titel(a) + (r.name ? ' ' + esc(r.name) : '') + '</h3><p>Öffne einen Brief für ein Ehrenduell 3 gegen 3.</p><div class="evWays">' +
-    Schloss.BRIEFE.map((b, i) => '<button data-brief="' + i + '">' + Schloss.brief(i) + '<b>' + b.n + '</b><span class="schlV">Level ' + CL.schlossLevel(r, i) + '</span><span>' + [b.bonbon + '\u00a0Sonderbonbons', b.item && b.item + ' Item', b.energie && b.energie + ' Energien'].filter(Boolean).join('<br>') + '</span></button>').join('') +
-    '</div><p class="schlR"><b>Sieg:</b> ' + (hoch ? 'Du wirst ' + Schloss.titel(n) + ', +' + Schloss.kp(n) + '\u00a0% KP fürs Team.' : 'Du bleibst ' + Schloss.titel(a) + '.') + '<br><b>Niederlage:</b> ' + (a.t ? 'Du wirst wieder ' + Schloss.titel({ ...a, t: a.t - 1 }) + '.' : 'Du behältst deinen Titel.') + (r.mode === 'nuzlocke' ? '<br>Kein Pokémon stirbt.' : '') + '</p><div class="clBtns"><button id="clSchlossWeg">Weitergehen</button></div></div>');
+    Schloss.BRIEFE.map((b, i) => '<button data-brief="' + i + '">' + Schloss.brief(i) + '<b>' + b.n + '</b><span class="schlV">Level ' + CL.schlossLevel(r, i) + '</span><span>' + b.lohn + '</span></button>').join('') +
+    '</div><div class="clBtns"><button id="clSchlossWeg">Weitergehen</button></div></div>');
 }
 function clSchlossBrief(s, r, i, b) {
   if (clSchlossT || clFightOn || !CL.schlossDa(r) || !clRanked.length) return; b.classList.add('auf');
@@ -3885,9 +3884,9 @@ function clFightEnd(s, sm) {
     if (tod) halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(wer ? wer.n : B0.gegner) + '!</b>' + tUp + (wer && !won ? '<br>„' + esc(wer.lose) + '“<br>' + (rr.lohn && rr.lohn.neu < rr.lohn.alt ? 'Du bist wieder <b>' + Schloss.titel(r.adel) + '</b>, +' + Schloss.kp(r.adel) + '\u00a0% KP fürs Team.' : 'Du bleibst <b>' + Schloss.titel(r.adel) + '</b>.') : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (tod && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(wer ? wer.n : B0.gegner) + '!</b>' + tUp + (wer && !won ? '<br>„' + esc(wer.lose) + '“' : '') + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (tod && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
-    clBanner(won ? 'Sieg' : 'Niederlage', wer && !won && rr.lohn && rr.lohn.neu < rr.lohn.alt ? 'Du bist wieder ' + Schloss.titel(r.adel) : B0.n, won ? 'win' : 'lose');
+    clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
   }
   if (r.rocket) { // Team Rocket: eigene Auswertung, keine Stufe, kein Leben
@@ -3987,7 +3986,6 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clSafGo') return clSafariLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
-  if (d.adel != null) { if (CL.schlossAnrede(r, +d.adel)) { clLog('🏰 „Ich darf vorstellen: ' + Schloss.titel(r.adel) + (r.name ? ' ' + r.name : '') + '!“', 'gain'); save(); } return clRender(); }
   if (d.brief != null) return clSchlossBrief(cur, r, +d.brief, b);
   if (b.id === 'clSchlossWeg') { if (!clSchlossT) { CL.schlossWeg(r); save(); clRender(); } return; }
   if (b.id === 'clSchlossNimm') { CL.schlossNimm(r); save(); return clRender(); }

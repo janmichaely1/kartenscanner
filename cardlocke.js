@@ -413,7 +413,7 @@
   // Achromas: Ist c das Pokémon mit dem niedrigsten Level im Team (Gleichstand: vorderer Platz), das höchste Level im Team, sonst 0
   function potenzial(run, c) { const L = run.team || []; if (L.length < 2) return 0; const u = L.reduce((a, b) => b.level < a.level ? b : a), hi = Math.max(...L.map(m => m.level)); return u.id === c.id && hi > u.level ? hi : 0; }
   // Werte, die der Trainer einer eigenen Karte im Kampf mitgibt; slot = Teamplatz (0 = erster), −1 = nicht im Team
-  const trainerMods = (run, c, slot) => SW.mods(run, ALP.mods(run, trainerWerte(run, c, slot))); // SW: Adelstitel (run.adel) // dazu die Wörter der Icognito (run.icog, alph.js), gelten fürs ganze Team
+  const trainerMods = (run, c, slot) => ALP.mods(run, trainerWerte(run, c, slot)); // dazu die Wörter der Icognito (run.icog, alph.js), gelten fürs ganze Team
   function trainerWerte(run, c, slot) {
     switch (run && run.trainer) {
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
@@ -1426,22 +1426,22 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
-  // Kampfschloss (Jan, 01.01.2027), ab Kalos: einen von drei Briefen öffnen, dann ein Ehrenduell 3 gegen 3. Sieg: ein Titel höher und der Lohn des Briefs. Niederlage: ein Titel tiefer, aber nie unter den ersten, sonst kostet sie nichts
+  // Kampfschloss (Jan, 01.01.2027), ab Kalos: einen von drei Briefen öffnen, dann ein Ehrenduell 3 gegen 3. Sieg: ein Titel höher und der Lohn des Briefs. Niederlage: nichts passiert
   // run.beg = { art, z: Schritt (KI), wer: je Brief ein Schlüssel aus SW.WER, brief: gewählter Brief, n, pick, team } · danach run.event = { type: 'schloss', ehr: { alt, neu, brief, item, en } }: die Ehrung, schlossNimm verteilt den Lohn
   const SCHLOSS_N = 3, schlossDa = run => run.beg && run.beg.art === 'schloss' && !run.beg.team ? run.beg : null;
   function schlossStart(run, rnd) {
+    if (!run.adel) run.adel = { t: 0 }; // beim ersten Besuch: Baron
     if (!run.beg) { const frei = L => L.filter(k => k !== run.schlossZu); run.beg = { art: 'schloss', z: 0, wer: SW.BRIEFE.map(b => pickOne(frei(b.wer), rnd)) }; } return run.beg; // schlossZu: wer zuletzt dran war, kommt nicht gleich wieder
   }
-  function schlossAnrede(run, w) { const b = schlossDa(run); if (!b || run.adel) return false; run.adel = { t: 0, w: w ? 1 : 0 }; b.z++; return true; } // erster Besuch
   const schlossLevel = (run, i) => { const l = curve(run.stage, run).lvl; return Math.max(l + i, Math.round(l * SW.BRIEFE[i].lv)); }; // der teurere Brief ist auch auf kleinen Leveln schwerer
   function schlossBrief(run, i, ranked, rnd) {
-    const b = schlossDa(run); if (!b || !run.adel || !SW.BRIEFE[i] || !(ranked || []).length) return false;
+    const b = schlossDa(run); if (!b || !SW.BRIEFE[i] || !(ranked || []).length) return false;
     const c = curve(run.stage, run), L = pickIn(typPool(ranked, SW.WER[b.wer[i]].t, SCHLOSS_N), c.lo, c.hi, SCHLOSS_N, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return false;
     b.brief = i; b.z++; b.n = SCHLOSS_N; b.pick = []; b.team = giveStyles(run, ranked, L.map(x => ({ id: x.id, level: schlossLevel(run, i) })), rnd); run.schlossZu = b.wer[i]; run.event = null; run.phase = 'fight'; return true;
   }
   function schlossWeg(run) { if (!schlossDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; } // hinausgehen darf man, solange kein Brief offen ist
   function schlossEnde(run, won, rnd, b) {
-    const a = run.adel, alt = a.t, q = SW.BRIEFE[b.brief]; a.t = won ? Math.min(SW.MAX, alt + 1) : Math.max(0, alt - 1); if (!won) return { alt, neu: a.t };
+    const a = run.adel, alt = a.t, q = SW.BRIEFE[b.brief]; if (!won) return { alt, neu: alt }; a.t = Math.min(SW.MAX, alt + 1);
     const en = []; for (let j = 0; j < q.energie; j++) en.push(energyType(run, rnd, en[0]) || energyType(run, rnd) || 'Colorless');
     run.event = { type: 'schloss', ehr: { alt, neu: a.t, brief: b.brief, en, item: q.item ? pickItem(lootKeys(run).filter(k => !ITEMS[k].berry), rnd) : null } }; return { alt, neu: a.t };
   }
@@ -2176,7 +2176,7 @@
 
   const api = {
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, SCHLOSS_REGION, SCHLOSS_RATE, toedlich, schlossDa, schlossStart, schlossAnrede, schlossLevel, schlossBrief, schlossWeg, schlossNimm, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, SCHLOSS_REGION, SCHLOSS_RATE, toedlich, schlossDa, schlossStart, schlossLevel, schlossBrief, schlossWeg, schlossNimm, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

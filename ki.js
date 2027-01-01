@@ -257,7 +257,7 @@
     if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
     if (e.type === 'schloss') { // Kampfschloss: der teuerste Brief, den die drei stärksten vom Level her schaffen
-      if (e.ehr) return { sel: '#clSchlossNimm', txt: 'Nimmt die Ehrung an', why: '' }; if (!r.beg) return null; if (!r.adel) return { sel: '[data-adel="0"]', txt: 'Stellt sich vor', why: '', quick: true };
+      if (e.ehr) return { sel: '#clSchlossNimm', txt: 'Nimmt die Ehrung an', why: '' }; if (!r.beg) return null;
       const L = A.map(l => l[0].level).sort((a, b) => b - a).slice(0, 3), m = L.reduce((a, b) => a + b, 0) / L.length, i = m >= CL.schlossLevel(r, 2) * 1.1 ? 2 : m >= CL.schlossLevel(r, 1) * 1.05 ? 1 : 0;
       return { sel: '[data-brief="' + i + '"]', txt: 'Öffnet den ' + ['einfachen', 'silbernen', 'goldenen'][i] + ' Brief', why: 'Die drei Stärksten haben im Schnitt Level ' + Math.round(m) + ', die Gegner Level ' + CL.schlossLevel(r, i) + '.' };
     }

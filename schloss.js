@@ -1,15 +1,15 @@
-// Begegnung „Kampfschloss“ (Kalos, Jan, 01.01.2027): drei Einladungen zur Wahl, ein Ehrenduell 3 gegen 3, und mit jedem Sieg steigt der eigene Adelstitel. Je Titel bekommt das Team den ganzen Run +2 % KP.
+// Begegnung „Kampfschloss“ (Kalos, Jan, 01.01.2027): drei Einladungen zur Wahl, ein Ehrenduell 3 gegen 3, und mit jedem Sieg steigt der eigene Adelstitel. Der Titel ist reine Ehre, ohne Bonus und immer in der männlichen Form (Jan).
 // Hier stehen Titel, Gegner und Briefe (ohne DOM, in Node testbar), unten die gemalten Briefe und Wappen. Ablauf in cardlocke.js (schloss…), Fenster in app.js (clSchloss…), Saal in arena-schloss.js. Prüfen: node tools/schloss-pruefen.js
-// run.adel = { t: Titel (0–5), w: 0 männlich | 1 weiblich }, fehlt vor dem ersten Besuch
+// run.adel = { t: Titel (0–5) }, fehlt vor dem ersten Besuch. Die weiblichen Formen tragen nur die Gegnerinnen
 (function (root) {
   'use strict';
   const TCG = 'https://assets.tcgdex.net/de/';
-  const TITEL = [['Baron', 'Baronin'], ['Vicomte', 'Vicomtesse'], ['Graf', 'Gräfin'], ['Marquis', 'Marquise'], ['Herzog', 'Herzogin'], ['Großherzog', 'Großherzogin']], MAX = TITEL.length - 1, KP = 2; // KP: Prozent je Titel (Vorschlag aus dem Doc)
-  // Briefe: lv = Level der Gegner gegenüber einem normalen Gegner dieser Stufe (Werte aus dem Doc). Lohn von Claude: Jeder Brief bringt alles vom vorigen und etwas dazu
+  const TITEL = [['Baron', 'Baronin'], ['Vicomte', 'Vicomtesse'], ['Graf', 'Gräfin'], ['Marquis', 'Marquise'], ['Herzog', 'Herzogin'], ['Großherzog', 'Großherzogin']], MAX = TITEL.length - 1;
+  // Briefe: lv = Level der Gegner gegenüber einem normalen Gegner dieser Stufe (Werte aus dem Doc). Jeder Sieg bringt ein Traineritem (Jan), die Mengen sind von Claude: jeder Brief bringt alles vom vorigen und etwas dazu. lohn: mehr verrät das Fenster nicht (Jan)
   const BRIEFE = [
-    { n: 'Einfacher Brief', lv: 1, bonbon: 2, item: 0, energie: 0, wer: ['tierno', 'trovato', 'sannah', 'serena'], c: ['#f4ead2', '#cdb78c', '#b8262e', '#ff9a8a'] },
-    { n: 'Silberner Brief', lv: 1.15, bonbon: 2, item: 1, energie: 0, wer: ['connie', 'citro', 'astrid'], c: ['#eef4fc', '#93a5bf', '#2c5cae', '#a8ccff'] },
-    { n: 'Goldener Brief', lv: 1.3, bonbon: 2, item: 1, energie: 2, wer: ['narcisse', 'dracena'], c: ['#ffeaa0', '#d29a2c', '#6a2a9c', '#dcaaff'] }
+    { n: 'Einfacher Brief', lv: 1, lohn: 'Belohnung', bonbon: 2, item: 1, energie: 0, wer: ['tierno', 'trovato', 'sannah', 'serena'], c: ['#f4ead2', '#cdb78c', '#b8262e', '#ff9a8a'] },
+    { n: 'Silberner Brief', lv: 1.15, lohn: 'Gute Belohnung', bonbon: 2, item: 1, energie: 1, wer: ['connie', 'citro', 'astrid'], c: ['#eef4fc', '#93a5bf', '#2c5cae', '#a8ccff'] },
+    { n: 'Goldener Brief', lv: 1.3, lohn: 'Besondere Belohnung', bonbon: 2, item: 1, energie: 2, wer: ['narcisse', 'dracena'], c: ['#ffeaa0', '#d29a2c', '#6a2a9c', '#dcaaff'] }
   ];
   // Gegner aus Kalos mit Bildern echter Karten. t: Typ ihrer Pokémon, r: ihr Titel, w: weiblich
   const WER = {
@@ -24,9 +24,7 @@
     dracena: { n: 'Dracena', card: 'sv/sv08/231', t: 'Dragon', r: 5, w: 1, q: 'Ach, wie reizend! Meine Drachen haben sich schon so auf Besuch gefreut.', lose: 'Nicht traurig sein. Möchtest du eine Tasse Tee?' }
   };
   for (const k in WER) WER[k].img = TCG + WER[k].card + '/high.webp';
-  const titel = a => a ? TITEL[a.t][a.w ? 1 : 0] : '', gegner = k => { const g = WER[k]; return g ? TITEL[g.r][g.w] + ' ' + g.n : ''; };
-  const kp = a => a ? (a.t + 1) * KP : 0; // Prozent mehr KP. Schon der erste Titel zählt
-  const mods = (run, m) => run && run.adel ? { ...m, hpMul: ((m && m.hpMul) || 1) * (1 + kp(run.adel) / 100) } : m; // wie trainerMods in cardlocke.js
+  const titel = a => a ? TITEL[a.t][0] : '', gegner = k => { const g = WER[k]; return g ? TITEL[g.r][g.w] + ' ' + g.n : ''; };
   // ======== Bilder ========
   const KRONE = [3, 3, 5, 5, 7, 7]; // Zacken je Titel
   function krone(t, x, y, b) { const n = KRONE[t], h = b * 0.42, s = b / (n - 1); let d = 'M' + (x - b / 2) + ' ' + y; for (let i = 0; i < n; i++) { const u = x - b / 2 + i * s, g = h * (1 - Math.abs(i - (n - 1) / 2) / (n - 1) * 0.35); d += 'L' + u.toFixed(1) + ' ' + (y - g).toFixed(1); if (i < n - 1) d += 'L' + (u + s / 2).toFixed(1) + ' ' + (y - h * 0.34).toFixed(1); } d += 'L' + (x + b / 2) + ' ' + y + 'Z';
@@ -45,6 +43,6 @@
   function brief(i) { const [h, d, s, l] = BRIEFE[i].c; return '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M4 30h92v56a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="' + d + '"/><g class="swC"><rect x="13" y="33" width="74" height="50" rx="2" fill="#fffdf4" stroke="' + d + '"/><path d="M24 45h52M24 53h52M24 61h34" stroke="#8a7a60" stroke-width="2.400" stroke-linecap="round" opacity=".55"/></g>' +
     '<path d="M4 30 50 62 96 30v56a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="' + h + '" stroke="' + d + '" stroke-width="1.400" stroke-linejoin="round"/><path d="M5 88 42 56M95 88 58 56" stroke="' + d + '" stroke-width="1.400"/>' + (i === 2 ? '<path d="M9 40v44h82V40" fill="none" stroke="#fff6cf" stroke-width="1.200" opacity=".8"/>' : '') +
     '<g class="swK"><path d="M4 30 50 66 96 30z" fill="' + h + '" stroke="' + d + '" stroke-width="1.600" stroke-linejoin="round"/><path d="M12 31.500 50 61 88 31.500" fill="none" stroke="#fff" opacity=".6" stroke-width="1.200"/><g><path d="M50 47c5-2 8 1 11 4 4 3 4 7 2 11-1 5-5 7-9 8-5 2-9 0-13-3-4-3-5-7-4-12 2-5 8-7 13-8z" fill="' + s + '"/><circle cx="50" cy="59" r="8.400" fill="none" stroke="' + l + '" stroke-width="1.200" opacity=".8"/><path d="M44 62v-6l3 2.600L50 54l3 4.600 3-2.600v6z" fill="' + l + '"/></g></g></svg>'; }
-  const api = { TITEL, MAX, KP, BRIEFE, WER, titel, gegner, kp, mods, wappen, brief };
+  const api = { TITEL, MAX, BRIEFE, WER, titel, gegner, wappen, brief };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Schloss = api;
 })(typeof self !== 'undefined' ? self : this);
