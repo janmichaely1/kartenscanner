@@ -7,13 +7,14 @@
   const BIG = new Map(), SMALL = {}, VOR = new Map(); // VOR: im Voraus gemalt, noch nicht gebraucht
   function bg(id, small) { if (small) return SMALL[id] || (SMALL[id] = H.bg(id, true)); let b = BIG.get(id); if (b) BIG.delete(id); else { b = VOR.get(id) || H.bg(id); VOR.delete(id); } BIG.set(id, b); if (BIG.size > 2) BIG.delete(BIG.keys().next().value); return b; }
   // Hintergrund im Voraus malen (arena-worker.js), damit das Spiel beim Betreten nicht stehen bleibt. Ergebnis true = liegt bereit; false = geht hier nicht, bg malt dann wie immer sofort
-  const DATEIEN = ['turm', 'johto', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-hoehle', 'arena-rocket', 'arena-riff', 'arena-johto', 'arena-zornsee', 'arena-dukatia', 'arena-weg', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
+  const DATEIEN = ['turm', 'johto', 'nevaio', 'arenas', 'arena-hd', 'arena-hd2', 'arena-hd3', 'arena-dorf', 'arena-burg', 'arena-eis', 'arena-wrack', 'arena-rose', 'arena-drache', 'arena-biome', 'arena-kanto', 'arena-wald', 'arena-hain', 'arena-insel', 'arena-strand', 'arena-schlucht', 'arena-turm', 'arena-himmel', 'arena-stadion', 'arena-champion', 'arena-tempel', 'arena-vulkan', 'arena-hoehle', 'arena-rocket', 'arena-riff', 'arena-johto', 'arena-zornsee', 'arena-dukatia', 'arena-hoenn', 'arena-nevaio', 'arena-weg', 'attack-fx'], da = id => BIG.has(id) || VOR.has(id), JOBS = new Map();
   let W = null, aus = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap, ruhe = 0;
   const ende = () => { if (W) W.terminate(); W = null; const L = [...JOBS.values()]; JOBS.clear(); for (const j of L) { clearTimeout(j.to); j.ok(false); } };
   // Aufwendige Modelle einer Arena (K.WARM) nacheinander in Pausen rechnen, damit der Kampf ohne Ruckler beginnt
-  const warm = id => { const f = H.kit.WARM[id], wand = (AR.ARENAS[id].obst || []).some(o => o.kind === 'crackwall') && H.kit.WANDWARM; if (!f && !wand) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = [...(f ? f(S) : []), ...(wand ? wand(id, S) : [])], los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
+  const bildId = sim => (sim.arenaId || 'classic') + (sim.jahr != null && (AR.ARENAS[sim.arenaId] || {}).jahre ? '@' + sim.jahr : ''); // Arenen mit Jahreszeiten haben je Jahreszeit ein eigenes Bild
+  const warm = bild => { const [id, jahr] = bild.split('@'), f = H.kit.WARM[id], wand = (AR.ARENAS[id].obst || []).some(o => o.kind === 'crackwall') && H.kit.WANDWARM; if (!f && !wand) return; const S = Math.max(2, Math.min(6, Math.round(innerWidth * (root.devicePixelRatio || 1) / AR.ARENAS[id].view.w))), L = [...(f ? f(S, jahr) : []), ...(wand ? wand(id, S) : [])], los = root.requestIdleCallback ? fn => root.requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60), weiter = () => { const m = L.shift(); if (!m) return; try { m(); } catch (e) { return; } los(weiter); }; los(weiter); };
   function vor(id) {
-    if (da(id)) return Promise.resolve(true); if (aus || !AR.ARENAS[id]) return Promise.resolve(false);
+    if (da(id)) return Promise.resolve(true); const A = AR.ARENAS[id.split('@')[0]]; if (aus || !A || A.jahre && !id.includes('@')) return Promise.resolve(false);
     if (JOBS.has(id)) return JOBS.get(id).p;
     const j = {}; j.p = new Promise(ok => { j.ok = ok; }); j.to = setTimeout(() => { aus = true; ende(); }, 15000); JOBS.set(id, j); clearTimeout(ruhe);
     try {
@@ -27,6 +28,11 @@
       W.postMessage({ id });
     } catch (e) { aus = true; ende(); }
     return j.p;
+  }
+  // Hintergrund zu Kampfbeginn. Hat die Jahreszeit gewechselt (sim.jahrAlt), bleibt das Bild davor in g.altBg, arena-nevaio.js blendet um. Ist das neue noch nicht gemalt, steht solange das alte da (g.wartBg), der Wechsel beginnt dann bei g.bgT0
+  function bgVon(g) {
+    const S = g.sim, id = bildId(S), alt = S.jahrAlt != null && id.includes('@') ? S.arenaId + '@' + S.jahrAlt : ''; g.bgT0 = 0; if (!alt || !da(alt)) return bg(id);
+    g.altBg = bg(alt); if (da(id) || aus) return bg(id); g.wartBg = true; vor(id).then(() => { g.bg = bg(id); if (g.hd) g.bg = H.fit(g.bg, g.view, g.S); g.wartBg = false; g.bgT0 = Math.max(0, S.t); }); return g.altBg;
   }
   // unter den Karten: Kulisse, Flächen, Geräte im Boden, Warnkreise
   function under(g, t) { if (!g.sim.env || g.sim.arenaId === 'classic') return H3.classic(g, t); /* Steinring hat nur mit festem Wetter eine Umgebung */ if (mycel(g)) { H.under(g, t); H3.boden(g, t); } else H3.under(g, t); }
@@ -43,7 +49,7 @@
   const PORT = { sun: ['#fff4b0', '#ffd04d', '#e8862a', '#8a4a14'], ghost: ['#e8d8ff', '#a86aff', '#5a2aa8', '#1a0a30'], leaf: ['#e0ffc0', '#8ae85a', '#2aa84a', '#0c3a1a'], cherry: ['#fff0f4', '#ffb4cc', '#f06a9c', '#8a2450'], fairy: ['#ffe0fc', '#c89aff', '#7a3ae0', '#1a0c44'], frost: ['#ffffff', '#8af0ff', '#2a9ae0', '#0c3468'] };
 
   // ======== Ereignisse der Simulation → Partikel, Texte, Wackeln ========
-  const TITLE_C = { finale: '#ffe28a', meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4', leaves: '#ffb04a', laser: '#ff5a6a', giftgas: '#c88aff', kran: '#ffcf48', leck: '#8cdcff', ...root.Johto.FARBEN };
+  const TITLE_C = { finale: '#ffe28a', meteor: '#ff6a1f', quake: '#c8a070', icefall: '#9fe7ff', arrows: '#ff5a4a', tide: '#3ab0d4', sunbeam: '#ffe88a', ghosts: '#a88aff', sun: '#ffb02e', rain: '#3fa7ff', hail: '#c8f4ff', storm: '#ffe14d', sandstorm: '#e8b85a', blizzard: '#d4ecff', fog: '#b8b4d8', dark: '#6a5a9a', wind: '#e8f8ff', spores: '#ff9cf0', wisps: '#8affe0', siege: '#ffb04a', farrows: '#ff8a3a', ram: '#ffb04a', coldwave: '#a8ecff', surf: '#7ae0e8', twister: '#e4eefc', kraken: '#e06a9a', petals: '#ff9cc4', leaves: '#ffb04a', laser: '#ff5a6a', giftgas: '#c88aff', kran: '#ffcf48', leck: '#8cdcff', ...root.Johto.FARBEN, ...root.Nevaio.FARBEN };
   const RUB = { rootgate: ['#5a3a22', '#7a5434', '#3a8a30'], icegate: ['#ffffff', '#bfe6f8', '#6ab0d8'], icewin: ['#ffffff', '#d4f2ff', '#8cccf0'], cabin: ['#8a5a3c', '#d8a470', '#ffd95a'], crypt: ['#5a5668', '#3a3848', '#8a88a0'], cell: ['#8a869a', '#b0aec4', '#5a5668'], hollow: ['#6a4c64', '#a8849a', '#4cb486'] };
   function event(g, ev) {
     const FX = H.kit.FX[g.sim.arenaId], brk = g.brk, wfx = g.wfx; if (FX && FX(g, ev)) { if (ev.v === 'reveal' && ev.kind === 'crackwall') { g.brk = brk; g.wfx = wfx; } return; } // Arena mit eigenen Effekten; Trümmer und Staub der rissigen Wand kommen schon aus K.WAND
@@ -120,5 +126,5 @@
       case 'haunt': g.burst(x, y - 12, 20, ['#e8e0ff', '#9a8aff', '#ff5aa0'], 50, 0.5, 0, 2); g.num(x, y - 34, 'BUH!', '#c8b8ff'); break;
     }
   }
-  root.ArenaArt = { bg, vor, da, under, over, object: H.object, event };
+  root.ArenaArt = { bg, bgVon, vor, da, bildId, under, over, object: H.object, event };
 })(typeof self !== 'undefined' ? self : this);

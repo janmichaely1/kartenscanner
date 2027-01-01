@@ -220,7 +220,7 @@
     if (Math.random() < 0.6) g.part(q.x + (Math.random() - 0.5) * q.rx * 1.6, q.y - 8, (Math.random() - 0.5) * 8, -22 - Math.random() * 18, 1, Math.random() < 0.6 ? '#ffb02e' : '#ff6a1f', 1, 0, true);
   }
   // Farnspitzen vor der unteren Kartenkante
-  function grassOver(g, x, yb, w, t, seed) { if (g.sim.arenaId !== 'mycel') return root.ArenaHD3.grassOver(g, x, yb, w, t, seed); smooth(g, c => { for (let i = 0; i < 6; i++) { const q = (i + 0.5) / 6; put(c, frondSpr((i + (seed || 0)) % 3), x + q * w, yb + 4, (i % 2 ? 1 : -1) * 0.62, 0.62, Math.sin(t * 2 + i + (seed || 0)) * 0.09); } }); }
+  function grassOver(g, x, yb, w, t, seed) { const eig = kit.GRASV && kit.GRASV[g.sim.arenaId]; if (eig) return smooth(g, c => eig(g, c, x, yb, w, t, seed || 0)); if (g.sim.arenaId !== 'mycel') return root.ArenaHD3.grassOver(g, x, yb, w, t, seed); smooth(g, c => { for (let i = 0; i < 6; i++) { const q = (i + 0.5) / 6; put(c, frondSpr((i + (seed || 0)) % 3), x + q * w, yb + 4, (i % 2 ? 1 : -1) * 0.62, 0.62, Math.sin(t * 2 + i + (seed || 0)) * 0.09); } }); }
 
   // ---- Hexenring (Tor) ----
   const ringSpr = back => spr('ring' + back, 48, 40, 24, 24, c => { if (back) { oval(c, 0, 0, 14.5, 9.4, rad(c, 0, 0, 0, 0, 0, 14.5, [0, '#1a0c44'], [0.75, '#2a1466'], [1, 'rgba(30,20,80,0)'])); } for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + 0.2, y = Math.sin(a) * 10; if ((y < 0) !== back) continue; mush(c, Math.cos(a) * 16, y + 1.6, { w: 2.5 + (i % 3) * 0.5, h: 3.6 + (i % 2) * 1.4, P: PAL[i % 3 === 0 ? 'rose' : i % 3 === 1 ? 'violet' : 'cyan'], seed: i + 1, spots: 4, ring: false }); } });
@@ -352,6 +352,6 @@
   const PAINT = {}, OBJ2 = {};
   const kit = { TAU, rng, up, h1, hex, A, mix, cl, ease, canvas, lin, rad, oval, glow, glowCv, mist, leaf, blades, fern, spr, put, al, shadow, smooth, flame, bolt, crack, PAINT, OBJ2, OBJ, lightLayer, tick, LI: {}, AMB: {}, OBER: {}, WARM: {}, LICHT: {}, HAZ: {}, SCHALTER: {}, TORE: {}, UFER: {}, KLAPPE: {}, FLUT: {}, GEYS: {}, SCHOLLE: {}, EINSCHLAG: {}, FX: {}, SPLITTER: {}, GANZ: new Set() }; // AMB, OBER: belebte Kulisse unter und über den Karten je Arena; LICHT: Zusätzliches auf der Lichtebene; HAZ: eigene Flächen (Pech); SCHALTER: eigener Schalter; FLUT, GEYS: eigene Flut, eigene Geysire (quelle, strahl); SCHOLLE: eigene treibende Scholle; EINSCHLAG: eigene fallende Brocken, true = gemalt; GANZ: Objekte, die ihre Risse selbst malen
   // small: kleine Vorschau (Arenawahl), in geringerer Auflösung gemalt
-  const bg = (id, small) => { const o = BK; BK = small ? 1.6 : 4; try { return PAINT[id] ? PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }, BK) : paintMycel(ARENAS[id].view); } finally { BK = o; } };
+  const bg = (bild, small) => { const [id, jahr] = bild.split('@'), o = BK; /* id@2: dieselbe Arena in einer anderen Fassung (Nevaio City: Jahreszeit) */ BK = small ? 1.6 : 4; try { return PAINT[id] ? PAINT[id](ARENAS[id].view || { x: 0, y: 0, w: 216, h: 288 }, BK, jahr) : paintMycel(ARENAS[id].view); } finally { BK = o; } };
   root.ArenaHD = { bg, fit, under, over, object, weather, grassOver, glow, kit };
 })(typeof self !== 'undefined' ? self : this);

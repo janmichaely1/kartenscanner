@@ -1255,9 +1255,11 @@ $('btPick').onclick = e => {
   if (ru) { ffaRule[ru.dataset.for] = ru.dataset.rule; lsSet('.ffaRule.' + ru.dataset.for, ru.dataset.rule); return ru.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ru))); }
   if (mo) { ffaMode = mo.dataset.mode; lsSet('.ffaMode', ffaMode); return openFfaPick(); }
   const b = e.target.closest('[data-ffa]'); if (!b) return;
-  ffaArena = b.dataset.ffa; ArenaArt.vor(ffaArena); try { localStorage.setItem(KEY + '.ffaArena', ffaArena); } catch (e) { }
+  ffaArena = b.dataset.ffa; ArenaArt.vor(ffaBild(ffaArena)); try { localStorage.setItem(KEY + '.ffaArena', ffaArena); } catch (e) { }
   openBattle();
 };
+let ffaJahr = Math.floor(Math.random() * 4), ffaJahrWo = ''; // Nevaio City: Jahreszeit des nächsten Kampfes und die Arena davor, jeder weitere Kampf dort nimmt die nächste
+const ffaBild = id => ArenaArt.bildId({ arenaId: id, jahr: ffaJahr });
 let ffaLast = ''; // Zufall: nicht zweimal hintereinander dasselbe Stadion
 function ffaArenaId() {
   if (Battle.ARENAS[ffaArena]) return ffaLast = ffaArena;
@@ -1358,7 +1360,8 @@ function ffaFight(cards, opts, arenaId = ffaArenaId()) {
   const T = tour, s = T.s; T.spec = [cards, opts, arenaId]; ffaMenu(false);
   if (arena) arena.stop();
   $('btEnd').hidden = true; $('btEnd').innerHTML = ''; $('btCanvas').hidden = false; $('btLog').hidden = $('btSpeed').hidden = $('btSpeed2').hidden = false;
-  const sim = new Battle.Sim(cards, Math.random, { ...opts, arena: arenaId });
+  const mitJahr = (Battle.ARENAS[arenaId] || {}).jahre, jahr = mitJahr ? ffaJahr : null, jahrAlt = mitJahr && ffaJahrWo === arenaId ? (ffaJahr + 3) % 4 : null; ffaJahrWo = arenaId; if (mitJahr) { ffaJahr = (ffaJahr + 1) % 4; setTimeout(() => ArenaArt.vor(ffaBild(arenaId)), 4000); }
+  const sim = new Battle.Sim(cards, Math.random, { ...opts, arena: arenaId, jahr, jahrAlt });
   $('btTitle').textContent = sim.arena.em + ' ' + sim.arena.n;
   const no = T.cards.noImg;
   $('btLog').textContent = no ? no + (no === 1 ? ' Karte ohne Bild macht' : ' Karten ohne Bild machen') + ' noch nicht mit.' : 'Tippe ein Pokémon an: Werte und Attacken';
@@ -2439,7 +2442,7 @@ function clShMenu(s, r) {
     (r.zerr ? '<p>🌀 In der Zerrwelt bis zum nächsten Sieg: ' + esc(clPoolMap(s)[r.zerr.m.id]?.name || '') + '</p>' : '') +
     (r.daycare?.length ? '<p>🏡 In der Pension: ' + r.daycare.map(d => esc(clPoolMap(s)[d.m.id]?.name || '')).join(', ') + '</p>' : '');
   else h += '<p class="muted" style="text-align:center">Rekord: Stufe ' + best + '</p>';
-  if (r) h += clArenaInfo(Battle.ARENAS[CL.kampfArena(r)] || Battle.ARENAS.classic) + (CL.stadion(r) ? '' : clWxLine(CL.curWx(r))); // was in der aktuellen Arena passiert
+  if (r) h += clArenaInfo(Battle.ARENAS[CL.kampfArena(r)] || Battle.ARENAS.classic) + (CL.stadion(r) ? '' : clWxLine(CL.curWx(r))) + clJahrLine(r); // was in der aktuellen Arena passiert
   if (clLoadInfo) h += '<p class="muted">' + esc(clLoadInfo) + '</p>';
   if (CL.regionVon(r) > 1) h += '<button data-resi="1">Resistenzen</button>';
   h += '<button data-log="1">Kampflog</button>';
@@ -2538,25 +2541,28 @@ let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fe
 function clIdle() {
   if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
-  const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
-  const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
+  const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : [], jahr = r && !st ? CL.arenaJahr(r) : null, bild = ArenaArt.bildId({ arenaId: id, jahr }); if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
+  const wx = r && !st ? CL.curWx(r) : null, key = bild + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
   if (key === clIdleKey && arena?.opts.idle && arena.running) return;
-  if (!ArenaArt.da(id) && clVor !== id + '!') { if (clVor !== id) { clVor = id; ArenaArt.vor(id).then(() => { if (clVor !== id) return; clVor = id + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
+  if (!ArenaArt.da(bild) && clVor !== bild + '!') { if (clVor !== bild) { clVor = bild; ArenaArt.vor(bild).then(() => { if (clVor !== bild) return; clVor = bild + '!'; clIdle(); }); } return; } // neue Arena erst im Hintergrund malen, das Spiel läuft solange weiter
   clVor = '';
   const prev = new Set(arena?.opts.idle && arena.sim.arenaId === id ? arena.sim.slots.filter(Boolean).map(f => f.cid) : []);
   if (arena) arena.stop();
   clLayout();
-  const sim = new Battle.Sim([...own, ...geg], Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, turm: r?.turm, deko: st ? CL.stadionDeko(r) : 0 }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
+  const sim = new Battle.Sim([...own, ...geg], Math.random, { teams: true, arena: id, off, wx, wxQuiet: true, turm: r?.turm, deko: st ? CL.stadionDeko(r) : 0, jahr }); // anhaltendes Wetter ist auch zwischen den Kämpfen zu sehen
   for (const f of sim.slots) if (f && prev.has(f.cid)) f.noDrop = true;
   arena = new Battle.Arena($('clCanvas'), sim, { idle: true, rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand });
   arena.start(); clIdleKey = key; clBackdrop();
+  if (jahr != null) ArenaArt.vor(ArenaArt.bildId({ arenaId: id, jahr: CL.jahrDann(r) })); // Jahreszeit des nächsten Kampfes schon malen
 }
 // Hintergrund des ganzen Bildschirms: Die Arena läuft über ihren Rand hinaus weiter (gespiegelt, deckungsgleich am Rand) und wird nach außen
 // allmählich unscharf und dunkler. So hat keine Map eine sichtbare Kante. Wird nur bei neuer Arena oder neuer Anordnung gemalt. Wackelt das Kampfbild, schiebt clRuck das fertige Bild nur mit; dafür steht es ringsum etwas über den Bildschirm hinaus.
 let clRand = null; // Maße der Fortsetzung: ue Überstand, l/t Ecke der Arena, k Bildpunkte je Einheit; für schwankende Arenen auch ur, das ruhige Bild
 function clBackdrop() {
   const a = arena, cv = $('clBack'), X = $('clx'), k = X.clientWidth, s = $('clStage').style, w = parseFloat(s.width), h = parseFloat(s.height), ue = Math.ceil(5 * w / (a?.view.w || 216)) + 2, W = k && k + 2 * ue, H = X.clientHeight + 2 * ue, L = parseFloat(s.left) + ue, T = parseFloat(s.top) + ue; if (!a?.bg || !W || !(w > 0)) return;
-  const id = [a.sim.arenaId, W, H, L, T, w].join('|'); if (cv.dataset.id === id) return; cv.dataset.id = id; cv.style.setProperty('--ue', ue + 'px'); const rand = ArenaHD.kit.RAND?.[a.sim.arenaId], bild = rand ? rand(a) : a.bg; // Himmelsbrücke: die Brücke liegt nicht im Hintergrundbild
+  const wechsel = a.altBg && ArenaHD.kit.ALTDA?.(a), jid = wechsel ? 'alt' + a.sim.jahrAlt : a.sim.jahr ?? '', id = [a.sim.arenaId, W, H, L, T, w].join('|') + '|' + jid, vorher = cv.dataset.id || ''; if (vorher === id) return; cv.dataset.id = id;
+  if (a.altBg && !wechsel && vorher === id.slice(0, -String(jid).length) + 'alt' + a.sim.jahrAlt && cv.animate) { const q = cv.cloneNode(); q.removeAttribute('id'); q.className = 'clBackAlt'; q.getContext('2d').drawImage(cv, 0, 0); cv.after(q); q.animate([{ opacity: 1 }, { opacity: 0 }], 900).onfinish = () => q.remove(); } // Nevaio City: Die Fortsetzung am Bildschirmrand blendet zur neuen Jahreszeit über
+  cv.style.setProperty('--ue', ue + 'px'); const rand = ArenaHD.kit.RAND?.[a.sim.arenaId], bild = rand ? rand(a) : wechsel ? a.altBg : a.bg; // Himmelsbrücke: die Brücke liegt nicht im Hintergrundbild
   const q = Math.min(1.5, window.devicePixelRatio || 1), neu = (b, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(b)), height: Math.max(1, Math.ceil(h)) }), glatt = c => { c = c.getContext('2d'); c.imageSmoothingQuality = 'high'; return c; };
   const B = cv.width = Math.round(W * q), Z = cv.height = Math.round(H * q), g = glatt(cv), l = L * q, t = T * q, bw = w * q, bh = h * q;
   for (let i = Math.floor(-l / bw); l + i * bw < B; i++) for (let j = Math.floor(-t / bh); t + j * bh < Z; j++) { // Kacheln, jede zweite gespiegelt
@@ -2598,7 +2604,7 @@ function clTon() {
   for (const [el, v] of [[D, d.toFixed(2)], [F, h.toFixed(2)]]) if (el.dataset.v !== v) el.style.opacity = el.dataset.v = v;
 }
 function clFrame(sm) {
-  if (arena) { clTon(); clRuck(); }
+  if (arena) { clTon(); clRuck(); if (arena.altBg) clBackdrop(); }
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
   const now = performance.now(); if (now - clTickT < 90) return; clTickT = now;
   clTimeDraw(sm);
@@ -2929,6 +2935,8 @@ async function clFilm(n, s, r) {
   try { await v.play(); save(); } catch (e) { console.warn('Film', e); if (da()) clEliteOff(); } // gemerkt wird er erst, wenn er läuft
 }
 const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung, nur am Wegekreuz (v280: nicht mehr vor Kämpfen); alle Besonderheiten und das Wetter stehen im Menü
+// Nevaio City: Jahreszeit und die im nächsten Kampf
+const clJahrLine = r => { const j = CL.arenaJahr(r); if (j == null) return ''; const J = Nevaio.JAHR, n = clFightOn ? (j + 1) % 4 : CL.jahrDann(r), z = q => J[q].em + ' <b>' + J[q].n + '</b>'; return '<p class="ar">' + z(j) + ' · ' + esc(J[j].d) + (n === j ? '' : '</p><p class="ar">Im nächsten Kampf: ' + z(n) + ' · ' + esc(J[n].d)) + '</p>'; };
 const clWxLine = k => { const W = k && Battle.AR.WEATHER[k]; return W ? '<p class="ar">' + W.em + ' <b>' + esc(W.l) + '</b> · ' + esc(W.d) + '</p>' : ''; }; // anhaltendes Wetter
 const clWxInfo = ar => '<li>' + (ar.wx ? 'Wetter (' + Math.round(ar.wx.p * 100) + ' % je Kampf): ' + ar.wx.k.map(k => Battle.AR.WEATHER[k].l).join(', ') + '. Es bleibt, bis es nach einem Kampf aufhört (' + Math.round(CL.WX_END * 100) + ' %).' : 'Hier gibt es kein Wetter.') + '</li>';
 const clArenaInfo = ar => '<h4>' + ar.em + ' ' + esc(ar.n) + '</h4><ul class="mvInfo"><li>' + (ar.fall ? 'Absturz am Rand' : 'Wände am Rand, kein Absturz') + '</li>' + ar.feat.map(x => '<li>' + /* hier brennt meist Gras und friert Wasser */ Effekte.mark(esc(x), ['brand', 'frost', 'gift']) + '</li>').join('') + clWxInfo(ar) + '</ul>' + (ar.ev ? '<p class="muted" style="font-size:12px">Beim Betreten ist jedes Element nur zu 50 % da. Was zerstört wird, wächst zwischen den Kämpfen zum Teil nach.</p>' : '');
@@ -3780,7 +3788,7 @@ function clStartFight() {
   clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
-  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
+  const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX, ...CL.jahrLos(r) }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
   if (sim.env?.wx) { const W = Battle.AR.WEATHER[sim.env.wx.k]; clLog(W.em + ' ' + W.l + ': ' + W.d); }
   const tk = CL.trioLos(r, Math.random); if (tk) { const q = CL.trioGast(r, tk, Math.random), f = Battle.makeFighter(q.karte); f.hp = Math.max(1, Math.round(f.maxHp * q.rest)); sim.gast = new Trio.Gast(sim, f, Math.random); sim.gast.k = tk; } // Raikou, Entei oder Suicune platzt gleich herein
   clFightMap = new Map();
@@ -4619,7 +4627,7 @@ function renderHome() {
   if (!r) setHtml($('hmC').querySelector('small'), top ? 'Neuer Run' : 'Session starten');
   if ($('home').classList.contains('on')) runVor(top); else runVorDraw();
   Menu.daten({ id: neu, stufe: r ? r.stage : 1, regal: top ? vorschau(top, 11) : [] });
-  $('sessHead').hidden = list.length < 2; if (top) setTimeout(() => ArenaArt.vor(r?.arena || 'classic'), 1500); // Arena des Runs schon vor dem Betreten malen
+  $('sessHead').hidden = list.length < 2; if (top) setTimeout(() => ArenaArt.vor(ArenaArt.bildId({ arenaId: r?.arena || 'classic', jahr: r?.arenaUp?.jahr })), 1500); // Arena des Runs schon vor dem Betreten malen
   setHtml($('sessList'), list.filter(s => s !== top).map(s => { const p = vorschau(s, 1)[0], q = homeRun(s); return '<button type="button" class="hmSlot" data-wahl="' + esc(s.id) + '"><span class="imw">' + (p ? '<img alt="" loading="lazy" src="' + esc(p) + '">' : '<span class="back"></span>') + '</span><span class="grow"><b>' + esc(s.name) + '</b><small>' + homeInfo(s) + '</small></span>' + (q ? '<em>Stufe ' + q.stage + '</em>' : '') + '</button>'; }).join(''));
 }
 const homeInfo = s => nCards(s) + ', ' + fmtDate(s.created) + (isShared(s) ? ', gemeinsam' : '');
