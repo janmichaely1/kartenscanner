@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 836</p>
+    <p class="ver">Version 839</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -743,6 +743,9 @@ button.mv.on{border-color:var(--acc)}
 #clx #clPop[hidden],#clx #clSheet[hidden]{display:none}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
+/* Die Frage von N: links weiß, rechts schwarz wie die beiden Steine */
+#clx .evHero:has(.nSt){padding-bottom:28px;box-sizing:border-box}#clx .evFig.nK{--h:min(100cqh - 42px,118cqw,470px)}#clx .nRu{position:absolute;inset:0;border-radius:inherit;overflow:hidden}#clx .nRu>*{display:block;width:100%;height:100%}#clx #clPop .evFig.nK.neu{animation:none}#clx #clPop .evFig.nK.neu.da{animation:nDreh .95s both}#clx .nK.neu.da .nRu{animation:nRueck .95s both}@keyframes nDreh{0%{transform:perspective(900px) rotateY(180deg) scale(.82)}50%{transform:perspective(900px) rotateY(90deg) scale(1.06)}100%{transform:none}}@keyframes nRueck{0%,49.9%{visibility:visible}50%,100%{visibility:hidden}}@media (prefers-reduced-motion:reduce){#clx #clPop .evFig.nK.neu.da,#clx .nK.neu.da .nRu{animation-duration:.01s}}#clx .nSt{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:9px}#clx .nSt i{width:17px;height:17px;border-radius:50%;border:2px solid #aebbe688;background:#0b0e1a88;box-sizing:border-box}#clx .nSt i.w{background:radial-gradient(circle at 35% 30%,#fff,#cfd9f2);border-color:#fff}#clx .nSt i.i{background:radial-gradient(circle at 35% 30%,#56668e,#0a0d18 70%);border-color:#7fdcff}
+#clx .nAnt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#clx #clPop .nAnt .nA{display:grid;grid-template-rows:auto 1fr;gap:5px;min-height:118px;padding:10px 8px;text-align:center;white-space:normal;border-radius:14px;align-items:center}#clx .nA small{font-size:12px;font-weight:600}#clx .nA b{font-size:16px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}#clx #clPop .nAnt .w{background:linear-gradient(#fbfcff,#d3dcf0);color:#1a2036;border:1px solid #fff}#clx #clPop .nAnt .i{background:linear-gradient(#232a42,#090c17);color:#f0f6ff;border:1px solid #4a86c8}
 #clMid:has(.hainP){align-items:flex-end}#clx .scr:has(.hainP){padding:5px 8px 6px}.hainP{text-align:center}#clx .hainP p{margin:0 0 5px;font-size:13px;line-height:1.3}#clx #clPop .hainP .clBtns{margin:0}#clx #clPop .hainP button{min-height:44px;white-space:nowrap;padding:6px 8px;font-size:14px}
 /* Safari-Zone (safari-bild.js): Zeichenfläche über alles, Anzeigen im Stil der Knopfleiste */
 #clSaf{position:absolute;inset:0;z-index:0;overflow:hidden;background:#7fb8d8;color:var(--parch);-webkit-user-select:none;user-select:none}#clSaf[hidden]{display:none}#clx.safSpiel #clSaf{z-index:7}#clSaf>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -996,7 +999,7 @@ button.mv.on{border-color:var(--acc)}
 .stX svg,.stZ svg{width:20px;height:20px;stroke:#eef1ff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .stU{position:absolute;left:0;right:0;bottom:0;padding:26px 10px calc(var(--safe-b,0px) + 10px);background:linear-gradient(#05060d00,#05060df2 34px);pointer-events:none}.stU>*{pointer-events:auto}
 .stZ{position:absolute;right:14px;top:calc(var(--safe-t,0px) + 74px);display:grid;gap:8px}
-.stL{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));max-width:520px;margin:0 auto}
+.stL{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));max-width:520px;margin:0 auto}.stL:has([data-zw="N"]){grid-template-columns:repeat(12,minmax(0,1fr))}
 :is(#clx #clSkt,#haSkt) .stL button{position:relative;height:48px;display:grid;place-items:center;border-radius:10px}.stL svg{width:min(30px,8.2vw);height:auto;filter:none}:is(#clSkt,#haSkt) .stL .aus svg{opacity:.45;filter:saturate(.55)}
 .stL i{position:absolute;right:0;top:1px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:#eef1ff;color:#0b0d1c;font:800 11px/17px 'Archivo HUD',Archivo,system-ui,sans-serif;text-align:center}
 .stL .an::after{content:"";position:absolute;bottom:0;width:22px;height:3px;border-radius:2px;background:#fff}
@@ -1681,10 +1684,10 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="johto.js?v=820"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=828"></script>
+<script src="arenas.js?v=834"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
-<script src="skills.js?v=772"></script>
+<script src="skills.js?v=839"></script>
 <script src="neue-attacken.js?v=820"></script>
 <script src="trio.js?v=820"></script>
 <script src="arena-hd.js?v=744"></script>
@@ -1716,7 +1719,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-zornsee.js?v=820"></script>
 <script src="arena-dukatia.js?v=820"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=828"></script>
+<script src="arena-stiege.js?v=834"></script>
+<script src="arena-art.js?v=834"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=820"></script>
 <script src="legende.js?v=2"></script>
@@ -1736,8 +1740,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="evfx.js?v=825"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=826"></script>
-<script src="skilltree.js?v=752"></script>
-<script src="skilltree-ui.js?v=713"></script>
+<script src="skilltree.js?v=839"></script>
+<script src="skilltree-ui.js?v=839"></script>
 <script src="grabung.js?v=807"></script>
 <script src="schmiede.js?v=820"></script>
 <script src="alph.js?v=820"></script>
@@ -1746,17 +1750,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=839"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=839"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=836"></script>
+<script src="app.js?v=839"></script>
 </body>
 </html>

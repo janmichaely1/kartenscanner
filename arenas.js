@@ -329,6 +329,10 @@
     reihe: true, spots: [SPERRE, [[68, 290], [108, 290], [148, 290]]],
     obst: [o(57, 200, 7, 'berrybush', 70, { fix: true, loot: 'heal' }), o(159, 240, 7, 'berrybush', 70, { fix: true, loot: 'heal' }), o(158, 192, 8, 'boulder', 170, { fix: true }), o(58, 250, 8, 'boulder', 170, { fix: true })],
     tags: 'enger Weg zwischen steilen Böschungen', feat: ['Ein enger Weg zwischen steilen Böschungen. Drei Mogelbäume stehen quer darüber, außen herum kommt niemand.', 'In den beiden Beerenbüschen steckt je eine Beere.', 'Felsen am Wegrand halten Angriffe auf.'] } });
+  // Drachenstiege (Frage von N, Vorschlag von Claude): runde Plattform auf der Spitze des Turms, hinter dem Rand nur Wolken. Nur für diese Begegnung. Grafik: arena-stiege.js
+  Object.defineProperty(ARENAS, 'drachenstiege', { value: { n: 'Drachenstiege', em: '🐉', hd: true, fall: false, view: { x: -36, y: -4, w: 288, h: 384 }, feet: { e: [108, 236, 114, 104] },
+    obst: [o(28, 196, 9, 'pillar', 190, { fix: true }), o(188, 196, 9, 'pillar', 190, { fix: true }), o(40, 292, 9, 'pillar', 190, { fix: true }), o(176, 292, 9, 'pillar', 190, { fix: true })],
+    tags: 'Begegnung', feat: ['Die Spitze eines uralten Turms, hoch über den Wolken. Je nach deinen Antworten wartet hier Reshiram oder Zekrom.', 'Vier alte Säulen halten Angriffe auf.'] } });
   // Beerenhain (Begegnung ab Stufe 200, Wunsch von Jan): nie ausgelost, nur für diese Begegnung (BEGEGNUNG in cardlocke.js). Vorn der Beerenbaum, dahinter die zwei Bäume, aus denen die Gegner fallen. Grafik: arena-hain.js
   // plaetze: Landeplätze der Gegner der Reihe nach · kronen: von wo sie fallen (links, rechts)
   Object.defineProperty(ARENAS, 'beerenhain', { value: { n: 'Beerenhain', em: '🫐', hd: true, fall: false, view: WEIT, feet: { e: [108, 226, 116, 114] }, kronen: [[40, 62], [176, 62]],
