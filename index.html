@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 834</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1505,6 +1505,31 @@ button.mv.on{border-color:var(--acc)}
 #clx.wide .evx.smx.smx{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
 @media (prefers-reduced-motion:reduce){#clx .smW::before{animation:none}}
 /* Alph-Ruinen: Steinbild zum Schieben */
+#clx .evx.aux2{grid-template-rows:minmax(0,1fr) auto}#clx .aux2 .evHero{overflow-x:clip}
+/* Auktion: Kombu, Tisch, Kiste, vier Bieter. --u = 1 % der Bühnenbreite */
+#clx .auW{--w:min(100cqw,100cqh/.84,620px);--u:calc(var(--w)/100);position:relative;width:var(--w);height:calc(84*var(--u));flex:none;overflow:hidden;background:#1a3050;box-shadow:0 0 0 2px #0d0a10,0 0 0 4px #c9923c,0 14px 30px #000b}
+#clx .auG{position:absolute;inset:0 0 auto;height:calc(59.2*var(--u));background-repeat:no-repeat}#clx .auG::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,transparent 45%,#0a1226aa)}
+#clx .auT{position:absolute;left:0;bottom:0;width:100%;height:calc(36*var(--u))}
+#clx .auK{position:absolute;left:calc(27*var(--u));top:calc(28*var(--u));width:calc(46*var(--u));height:calc(42.2*var(--u));filter:drop-shadow(0 calc(1.4*var(--u)) calc(1*var(--u)) #1a0a04b0)}#clx .auK>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#clx .auI{position:absolute;left:50%;bottom:45%;transform:translateX(-50%);animation:auHoch .5s .25s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes auHoch{from{transform:translate(-50%,70%)}}
+#clx .auE{display:flex;justify-content:center;filter:drop-shadow(0 0 calc(2.400*var(--u)) #ffe9a8)}#clx .auE svg{width:calc(20*var(--u));height:calc(20*var(--u))}#clx .auE svg+svg{margin-left:calc(-3*var(--u))}
+#clx .auKa{width:calc(23*var(--u));aspect-ratio:63/88;margin-bottom:calc(-9*var(--u));transform:rotate(-4deg)}#clx .auKa img,#clx .auKa .aniWrap,#clx .auKa .shineWrap{display:block;width:100%;height:100%;border-radius:calc(1*var(--u))}
+#clx .auW.rum .auK{animation:auRum 2.6s infinite}@keyframes auRum{0%,62%,100%{transform:none}66%,74%,82%{transform:translate(-1px,-3px) rotate(-1.800deg)}70%,78%,86%{transform:translate(1px,0) rotate(1.800deg)}}
+#clx .auKd{transform-origin:50% 45%}#clx .auW.hoch .auKd{animation:auDe .55s cubic-bezier(.3,0,.8,.6) forwards}@keyframes auDe{20%{transform:translateY(4%)}100%{transform:translate(70%,-190%) rotate(70deg)}}#clx .auW:not(.zu) .auKd{display:none}
+#clx .auW::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 62%,#fffbe0,#ffd86a88 24%,transparent 60%);opacity:0;pointer-events:none}#clx .auW.hoch::after{animation:auLi 1s .28s ease-out both}@keyframes auLi{30%{opacity:1}100%{opacity:.5}}
+#clx .auH{position:absolute;right:calc(2*var(--u));bottom:calc(15*var(--u));width:calc(22*var(--u))}#clx .auHs{transform-origin:110px 58px;transform-box:view-box}#clx .auH.hau .auHs{animation:auHau .3s ease-in}@keyframes auHau{45%{transform:rotate(32deg)}80%{transform:rotate(-3deg)}}
+#clx .auNr{position:absolute;left:0;top:calc(3*var(--u));padding:5px 12px 5px 9px;font:700 max(11px,min(3.400*var(--u),15px))/1 Archivo,system-ui,sans-serif;color:#fff;background:#12254acc;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
+#clx .auV{position:absolute;left:50%;top:calc(57*var(--u));padding:calc(1.2*var(--u)) calc(3*var(--u));font:800 calc(7.500*var(--u))/1 Archivo,system-ui,sans-serif;color:#d8232f;background:#fff6e4e8;border:calc(.9*var(--u)) solid;border-radius:calc(1*var(--u));transform:translate(-50%,-50%) rotate(-9deg);animation:auSt .3s ease-in}@keyframes auSt{from{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.200)}}
+#clx .auX{display:grid;gap:8px}#clx .auR{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:20px}
+#clx .auB{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;text-align:center}#clx .auP{position:relative;display:block;width:min(100%,74px);aspect-ratio:1;overflow:hidden;background:#1b2436;box-shadow:0 0 0 1px #0b0b12,0 0 0 2.500px #6f7c94;transition:filter .2s,box-shadow .2s}#clx .auP i,#clx .auP img{position:absolute;display:block;width:100%;height:100%;background-repeat:no-repeat}#clx .auP img{inset:auto;max-width:none}
+#clx .auB b{max-width:100%;margin-top:3px;font:700 clamp(10.5px,3.35vw,13px)/1.1 Archivo,system-ui,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#clx .auB small{font:500 11.5px/1.15 Archivo,system-ui,sans-serif;color:#c9d3e6}
+#clx .auB.vorn .auP{box-shadow:0 0 0 1px #0b0b12,0 0 0 4px #ffcf4a,0 0 16px 4px #ffcf4a88}#clx .auB.raus .auP{filter:grayscale(1) brightness(.5)}#clx .auB.raus b,#clx .auB.raus small{color:#8b93a4}
+#clx .auB q{quotes:none;position:absolute;z-index:3;top:-20px;padding:4px 8px 5px;font:800 14px/1 Archivo,system-ui,sans-serif;color:#1a1420;background:#fff;border-radius:9px;white-space:nowrap;box-shadow:0 2px 6px #0009;animation:auQ .22s cubic-bezier(.2,1.6,.4,1)}#clx .auB q::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}@keyframes auQ{from{transform:scale(.3)}}
+#clx .auB.sw .auP{overflow:visible;animation:auZi .16s infinite alternate}@keyframes auZi{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}#clx .auP u{position:absolute;z-index:2;right:-5px;top:-7px;width:34%;height:42%;animation:auSw 1.3s infinite ease-in-out}#clx .auP u svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px #000a)}@keyframes auSw{0%{transform:translateY(-3px) scale(.92)}60%,100%{transform:translateY(5px)}}
+#clx .auP em{position:absolute;right:12%;top:10%;font:italic 800 17px/1 Archivo,system-ui,sans-serif;color:#fff;animation:auZ 2s infinite}#clx .auP em+em{right:30%;top:26%;font-size:12px;animation-delay:-.5s}@keyframes auZ{50%{transform:translate(3px,-4px);opacity:.5}}
+#clx #clPop .evBody .auS{font-size:16px;line-height:1.3;color:#fff;min-height:1.3em}#clx .auS b{color:#ffd76a}#clx .auX button{min-height:48px}#clx .auX button:disabled{opacity:.5}
+#clx.wide .evx.aux2.aux2{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}#clx.wide .evx.aux2 .evHero{justify-content:flex-end}@media (max-height:480px){#clx .auX{gap:5px}#clx .auP{width:56px}#clx .auX button{min-height:42px!important}}@media (max-height:620px){#clx:not(.wide) .auP{width:58px}#clx:not(.wide) .auX{gap:5px}}
+@media (prefers-reduced-motion:reduce){#clx .auW *,#clx .auR *{animation:none!important}}
 #clx .evx.alx{grid-template-rows:minmax(0,1fr) auto}#clx .alW{--w:min(100cqh,100cqw,560px);position:relative;width:var(--w);height:var(--w);flex:none;filter:drop-shadow(0 12px 22px #000c)}#clx .alW>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #clx .alB{position:absolute;inset:8.5%}#clx #clPop .alB button{position:absolute;left:0;top:0;width:calc(100%/3);height:calc(100%/3);min-width:0;min-height:0;margin:0;padding:0;border:0;border-image:none;background:none;box-shadow:none;border-radius:0;clip-path:none;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%));transition:transform .16s cubic-bezier(.3,.7,.3,1);touch-action:none;-webkit-tap-highlight-color:transparent}
 #clx .alB canvas{display:block;width:100%;height:100%;pointer-events:none}#clx #clPop .alB button:focus-visible{outline:2px solid #ffe3a6;outline-offset:-4px;z-index:1}#clx #clPop .alB button.kiPick{outline:3px solid #7fd0ff!important;outline-offset:-4px;animation:none}
@@ -1740,23 +1765,24 @@ button.mv.on{border-color:var(--acc)}
 <script src="skilltree-ui.js?v=713"></script>
 <script src="grabung.js?v=807"></script>
 <script src="schmiede.js?v=820"></script>
+<script src="auktion.js?v=834"></script>
 <script src="alph.js?v=820"></script>
 <script src="fossil-daten.js?v=812"></script>
 <script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=834"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=834"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=834"></script>
 </body>
 </html>
