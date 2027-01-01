@@ -37,16 +37,18 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0], trick: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen, Trickhaus: erst ab Johto oder Hoenn (REGION_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
-  // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
-  const REGIONEN = { 1: 'Kanto', 2: 'Johto' }, REGION_MAX = 2, regionVon = run => (run && run.region) || 1;
+  // Sinnoh folgt später: hier ergänzen. Bis dahin bleibt der Run nach dem dritten Champion in Hoenn
+  const REGIONEN = { 1: 'Kanto', 2: 'Johto', 3: 'Hoenn' }, REGION_MAX = 3, regionVon = run => (run && run.region) || 1;
   // spaet: Arenen und Mogelbäume, die es bis v789 ab Stufe 100 gab, kommen jetzt ab Region 2. Der normale Modus verlässt Kanto nie, dort bleibt es bei Stufe 100
   const spaet = (run, stage = run ? run.stage : 1) => regionVon(run) > 1 || (stage >= EVENT_END && !(run && run.mode === 'nuzlocke'));
   // Anteile der Events ab Johto in % (Jan, 31.12.2026), Summe 100: Steine 5 und Wundertausch 2 (Jan, 01.01.2027), keine legendäre Begegnung (dafür Raikou, Entei und Suicune), das Pokémon-Center (shop) bekommt den Rest
   const JOHTO_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, alph: 5, weg: 1 }, SCHMIEDE_AB = 2, ZOB_AB = 3; // Zobiris kommt erst ab Hoenn (Jan, 01.01.2027), bis dahin trifft man nur Granforgita
-  const eventPct = (k, stage, run) => regionVon(run) > 1 ? JOHTO_PCT[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
+  // Anteile in Hoenn in % (Jan, 01.01.2027), Summe 100: wie Johto, aber ohne Alph-Ruinen, dafür das Trickhaus mit 5. Granforgita und Zobiris (schmiede) teilen sich ihre 5. Extra: Platten, Kammern und Sterne
+  const HOENN_PCT = { shop: 20, stone: 5, attack: 10, wheel: 7.5, slot: 7.5, plant: 7, wonder: 2, trader: 5, daycare: 5, rocket: 5, berries: 5, booster: 5, find: 5, schmiede: 5, trick: 5, weg: 1 }, REGION_PCT = { 2: JOHTO_PCT, 3: HOENN_PCT };
+  const eventPct = (k, stage, run) => regionVon(run) > 1 ? (REGION_PCT[regionVon(run)] || HOENN_PCT)[k] || 0 : run && (k === 'weg' || k === 'flunschlik') ? (k === 'weg') === spaet(run, stage) ? 1 : 0 : EVENT_PCT[k][stage >= EVENT_END ? 2 : stage >= EVENT_LATE ? 1 : 0];
   function pickEvent(rnd, stage, bad, mul, run) { // bad(k): gerade gesperrt, die übrigen teilen sich den Anteil. Nichts übrig: null · mul: { Event: so viel mal so oft }, genau, den Rest geben die anderen ab
     const L = EVENTS.filter(k => eventPct(k, stage, run) > 0 && !(bad && bad(k))), w = k => eventPct(k, stage, run), sum = L.reduce((a, k) => a + w(k), 0), M = L.filter(k => mul && mul[k] > 1);
     const mehr = M.reduce((a, k) => a + mul[k] * w(k), 0), rest = sum - M.reduce((a, k) => a + w(k), 0), f = M.length && rest > 0 && mehr < sum ? (sum - mehr) / rest : 1, g = k => f === 1 ? w(k) : M.includes(k) ? mul[k] * w(k) : f * w(k);
@@ -1037,7 +1039,7 @@
       const alt = m.level, neu = halbLevel(alt); m.level = neu; m.kp = Math.min(m.kp || 0, kosNeeded(neu, m.shiny) - 1); if (m.auf0 != null) m.auf0 -= alt - neu; lv.push([m.id, alt, neu]); // auf0: Der Stand des Auftrags „Aufstieg“ bleibt
     }
     if (run.stark) run.stark = run.stark.map(halbKarte); // sonst wären im Geist dieses Runs die Gestorbenen aus der alten Region viel zu stark
-    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg;
+    run.arena = pickOne(REGION_ARENEN[n], rnd); run.arenaSince = 0; run.arenaUp = run.arenaChoice = null; delete run.arenaDig; delete run.arenaWeg; delete run.platte;
     return run.ankunft = { n, lv }; // zeigt das Spiel einmal an, dann ankommen()
   }
   function ankommen(run) { if (!run.ankunft) return false; delete run.ankunft; return true; }
@@ -1059,10 +1061,13 @@
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
-  const arenaDa = (run, k) => arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
+  // Ab Hoenn gibt es nur noch die Arenen der Region und die vier Standard-Maps, die halb so oft kommen (Jan, 01.01.2027). Kanto und Johto behalten vorerst ihre Auswahl. REGION_DAZU: ältere Arenen, die auch zur Region gehören
+  const STANDARD_ARENEN = ['route', 'forest', 'cave', 'classic'], REGION_DAZU = { 3: ['wreck'] };
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const arenaEigen = (run, k) => arenaRegion[k] === regionVon(run) || (REGION_DAZU[regionVon(run)] || []).includes(k);
+  const arenaDa = (run, k) => regionVon(run) > 2 ? arenaEigen(run, k) || STANDARD_ARENEN.includes(k) : arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
-  function losArena(run, ids, rnd) { const w = k => arenaRegion[k] === regionVon(run) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
+  function losArena(run, ids, rnd) { const w = k => arenaEigen(run, k) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
   function zweiOrte(run, ids, rnd) {
     const a = losArena(run, ids, rnd), b = losArena(run, ids.filter(k => k !== a), rnd);
     delete run.arenaDig; if (rnd() < DIG_CROSS) { run.arenaDig = b; run.arenaChoice = [a, 'dig']; } else run.arenaChoice = [a, b]; run.arenaUp = null; return a; // arenaDig: dort kommt man nach dem Untergrund heraus
@@ -1384,12 +1389,12 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
-  const REGI_REGION = 3, PLATTE_RATE = 0.05, KAMMER_RATE = 0.09; // Kammer: nur auf Stufen ohne Event, Arenaleiter und Elite gewürfelt, das sind zusammen rund 5 % je Stufe (tools/kammer-pruefen.js misst es)
+  const REGI_REGION = 3, PLATTE_RATE = 0.05, KAMMER_RATE = 0.097; // Kammer: nur auf Stufen ohne Event, Arenaleiter und Elite gewürfelt, das sind zusammen rund 5 % je Stufe (tools/kammer-pruefen.js misst es)
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
     kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
-    trick: { from: Infinity /* kommt mit den Regionen, ab Hoenn (Region 3) */, rate: 0.02, arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde }
+    trick: { arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde } // normales Event in Hoenn (HOENN_PCT)
   };
   const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1427,10 +1432,10 @@
   const isRegi = (c, a) => new RegExp('\\b' + REGIS[a].n + '\\b', 'i').test(nameOf(c));
   const platteDa = run => run && run.platte && !run.beg && kampfArena(run) === (run.arena || 'classic') ? run.platte : null; // liegt gerade sichtbar auf der Map (nicht in Stadien und Begegnungen)
   function regiMuster(rnd) { const L = [0, 1, 2, 3, 4, 5, 6, 7, 8], n = rnd() < 0.5 ? 4 : 5, an = new Set(); while (an.size < n) an.add(L.splice(Math.floor(rnd() * L.length), 1)[0]); return Array.from({ length: 9 }, (_, i) => an.has(i) ? '1' : '0').join(''); }
-  // Neue Stufe: zu 5 % liegt eine Platte da, zuerst von einem Regi, dessen Muster man noch nicht kennt. Kennt man alle, zeigt sie ein bekanntes Muster noch einmal
+  // Neue Stufe: zu 5 % liegt eine Platte da, auch wenn noch eine Kammer aussteht (Jan, 01.01.2027). Das Regi ist zufällig; kennt man sein Muster schon, zeigt die Platte es noch einmal
   function platteNeu(run, rnd) {
     if (!inHoenn(run)) return null; if (run.platte) return run.platte; const L = Object.keys(REGIS).filter(a => !regiStand(run, a).fertig); if (!L.length || rnd() >= PLATTE_RATE) return null;
-    const neu = L.filter(a => !regiStand(run, a).m), art = pickOne(neu.length ? neu : L, rnd); return run.platte = { art, m: regiStand(run, art).m || regiMuster(rnd) };
+    const art = pickOne(L, rnd); return run.platte = { art, m: regiStand(run, art).m || regiMuster(rnd) };
   }
   function platteGesehen(run) { const p = platteDa(run); if (!p) return; (run.regi = run.regi || {})[p.art] = { m: p.m }; delete run.platte; }
   function kammerStart(run) { if (run.beg) return run.beg; const a = kammerArt(run); if (!a || !regiStand(run, a).m) return null; delete run.regi.da; return run.beg = { art: 'kammer', regi: a, an: '000000000' }; }
@@ -2267,7 +2272,7 @@
   }
 
   const api = {
-    REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
+    HOENN_PCT, REGION_DAZU, STANDARD_ARENEN, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
