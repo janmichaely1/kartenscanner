@@ -1,4 +1,4 @@
-// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 45 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit rund 67 Skills auf 7 Ebenen, in jedem Run neu ausgelost.
 (function (root) {
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
@@ -25,7 +25,7 @@
     return N;
   }
   // Mutation: Selten führt von einem Skill der Ebene 3 ein Strang zu einem besonderen Skill der Ebene 4 im Zweig nebenan. Der hat dann zwei Ursprünge:
-  // aufgedeckt über jeden der beiden, freizuschalten mit jeder der beiden Energien. m am Ausgangspunkt: [Typ, Nummer] des Ziels, q am Ziel: [Typ, Nummer] des Ausgangspunkts
+  // aufgedeckt über jeden der beiden, freizuschalten mit jeder der beiden Energien, wirkt bei Pokémon beider Typen (wirkt). m am Ausgangspunkt: [Typ, Nummer] des Ziels, q am Ziel: [Typ, Nummer] des Ausgangspunkts
   const MUT_P = 0.5;
   function mutate(tree, seed) {
     const R = rng(seed + 424243), reihe = N => { const O = []; (function go(i) { O.push(i); N[i].k.forEach(go); })(0); return O; }, eine = L => L[Math.floor(R() * L.length)];
@@ -72,15 +72,39 @@
     }
     return tree;
   }
-  // g: 3 kommt ganz zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return neutral(v ? knospen(T, seed) : T, seed, 3); };
+  // 3 Standard-Skills mehr je Zweig (Jan, 01.01.2027): auf Ebene 3, 4 und 5, alle verschieden. Nur hinter Skills mit höchstens 2 Nachfolgern, damit vor Ebene 6 selten 4 auf einmal aufgehen; ist auf einer Ebene keiner frei, eine Ebene weiter außen.
+  // Kommt nach allem anderen, damit die Nummern in den Bäumen laufender Runs gleich bleiben. z: nachträglich angehängt
+  function dazu(N, p, S, R) { const k = N[p].k, da = S.filter(s => !k.some(j => N[j].s === s)), s = da[Math.floor(R() * da.length)]; N.push({ p, l: N[p].l + 1, k: [], s, z: 1 }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1); return s; }
+  const stdVon = t => Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(t));
+  function mehrStd(tree, seed) {
+    TYPES.forEach((t, x) => {
+      const N = tree[t], R = rng(seed + 909091 + x * 7919); let S = stdVon(t);
+      for (const l of [2, 3, 4]) { const P = [l, 4, 3, 5].map(l => N.map((n, i) => i).filter(i => { const n = N[i]; return n.l === l && !n.n && !n.m && !n.z && n.s !== 'Qm' && n.k.length < (l > 4 ? 2 : 3); })).find(L => L.length), s = dazu(N, P[Math.floor(R() * P.length)], S, R); S = S.filter(k => k !== s); }
+    });
+    return tree;
+  }
+  // Ebenen 6 und 7 (Jan, 01.01.2027): Jeder zweite Skill der Ebene 5 hat 1 bis 3 Standard-Skills hinter sich (neutrale zählen nicht mit), die 5 von v608 eingerechnet. Hinter manchen davon liegt noch ein einzelner auf Ebene 7, dann ist Schluss
+  const ZAHL6 = [1, 1, 2, 2, 3], P7 = 0.2; // Anteile von Claude: 40 % einer, 40 % zwei, 20 % drei
+  function aussen(tree, seed) {
+    TYPES.forEach((t, x) => {
+      const N = tree[t], R = rng(seed + 313137 + x * 7919), S = stdVon(t), L = N.filter(n => n.l === 5 && !n.n), da = n => n.k.filter(j => !N[j].n).length, hat = L.filter(da), frei = L.filter(n => !da(n));
+      while (hat.length < Math.round(L.length / 2)) hat.push(frei.splice(Math.floor(R() * frei.length), 1)[0]);
+      for (const n of hat) { const z = ZAHL6[Math.floor(R() * ZAHL6.length)]; while (da(n) < z) dazu(N, N.indexOf(n), S, R); }
+      for (const n of N.filter(n => n.l === 6 && !n.n)) if (R() < P7) dazu(N, N.indexOf(n), S, R);
+    });
+    return tree;
+  }
+  // g: 3 kommt fast zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return aussen(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
+  // Welche freigeschalteten Skills bei einem Pokémon mit den Typen T wirken: [Zweig, Nummer]. Alle aus den eigenen Zweigen, dazu Mutationen, die aus einem dieser Typen stammen
+  const wirkt = (tree, have, T) => [...T, ...TYPES.filter(t => !T.includes(t))].flatMap(t => (have[t] || []).filter(i => { const n = tree[t][i]; return n && (T.includes(t) || !!n.q && T.includes(n.q[0])); }).map(i => [t, i]));
   const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
-  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, info, rng };
+  const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, wirkt, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
 })(typeof self !== 'undefined' ? self : this);

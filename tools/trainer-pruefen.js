@@ -94,14 +94,16 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   assert.deepEqual([5, 20, 40].map(level => B.makeFighter({ ...f, level, ...M(f) }).maxHp), [227, 434, 709], 'Flemmli ★, Werte von Jans Karte');
   assert.deepEqual(M(k('x3', 'Fire')), {}); assert(CL.TRAINERS.christoph.d.includes('pro Level 8 % mehr KP')); assert.equal(CL.trainerNote({ trainer: 'christoph' }, f, 0), 'Christoph: pro Level 8 % mehr KP und Schaden statt 5 %');
 }
-{ // Fabi: immer ein Starter der Generationen 1 bis 4, nur er bekommt doppelte Erfahrung, Level zählen einfach
+{ // Fabi: Wahl aus 3 Startern der Generationen 1 bis 4 mit drei verschiedenen Typen, nur der gewählte bekommt doppelte Erfahrung, Level zählen einfach
   const pool0 = (...m) => { const P = pool(...m); for (const c of Object.values(P)) if (c.en === 'Squirtle') c.name = c.en = 'Psyduck'; return P; }; // ohne Starter
-  const F = CL.TRAINERS.fabi, start = (P, rnd) => { const r = CL.newRun('normal', 'fabi'), o = CL.makeOffer(r, CL.rank(P), rnd); assert.equal(o.length, 1); assert.equal(CL.applyPick(r, o[0]), 'add'); return r; }, ids = {};
+  const F = CL.TRAINERS.fabi, start = (P, rnd) => { const r = CL.newRun('normal', 'fabi'), o = CL.makeOffer(r, CL.rank(P), rnd), K = o.map(x => P[x.id] || F.extra.find(c => c.id === x.id)); assert.equal(o.length, 3); assert(K.every(CL.isStarter)); assert.equal(new Set(K.map(c => c.type)).size, 3, 'drei verschiedene Typen'); for (const c of K) ids[c.id] = (ids[c.id] || 0) + 1; r.angebot = o.map(x => x.id); assert.equal(CL.applyPick(r, o[Math.floor(rnd() * 3)]), 'add'); return r; }, ids = {};
+  assert(!F.start.auto);
   assert.equal(F.extra.length, 12); assert(F.extra.every(CL.isStarter)); assert(F.s.includes('Generation 1 bis 4'));
   assert(!CL.isStarter({ en: 'Ivysaur' }) && CL.isStarterLine({ en: 'Ivysaur' }) && !CL.isStarterLine({ en: 'Pikachu' }) && CL.isStarter({ en: "Ethan's Cyndaquil" }));
-  wdh(1200, rnd => { const r = start(pool0(), rnd), m = r.team[0]; ids[m.id] = (ids[m.id] || 0) + 1; assert.equal(m.level, 3); assert(m.ep2); assert.equal(r.phase, 'fight'); }); assert.equal(Object.keys(ids).length, 12); assert(Math.min(...Object.values(ids)) > 60, JSON.stringify(ids));
+  wdh(1200, rnd => { const r = start(pool0(), rnd), m = r.team[0]; assert.equal(r.team.length, 1); assert.equal(m.level, 3); assert(m.ep2); assert.equal(r.phase, 'fight'); }); assert.equal(Object.keys(ids).length, 12); assert(Math.min(...Object.values(ids)) > 220, JSON.stringify(ids)); // je Typ 4 Pokémon, jedes gleich oft
   const eig = k('e1', 'Fire', { name: 'Glumanda', en: 'Charmander', hp: 60, dmg: 20 }), PE = pool0(eig, k('e2', 'Fire', { name: 'Glutexo', en: 'Charmeleon', stage: 'Stage1', evolveFrom: 'Charmander', hp: 90 }));
-  wdh(40, rnd => { const r = start(PE, rnd); assert.equal(r.team[0].id, 'e1', 'Karte aus den Sets zuerst'); });
+  wdh(40, rnd => { const r = start(PE, rnd); assert(r.angebot.includes('e1'), 'Karte aus den Sets zuerst'); });
+  { const D = pool0(k('d1', 'Lightning', { name: 'Glumanda', en: 'Charmander', hp: 60, dmg: 20 }), k('d2', 'Lightning', { name: 'Karnimani', en: 'Totodile', hp: 60, dmg: 20 }), k('d3', 'Fire', { name: 'Hydropi', en: 'Mudkip', hp: 60, dmg: 20 })); wdh(200, rnd => { const a = start(D, rnd).angebot; assert(a.includes('d1') && !a.includes('d2') && !a.includes('d3')); }); } // Delta Species: nie zweimal derselbe Typ
   const neu = tr => { const r = CL.newRun('normal', tr); r.start = null; r.phase = 'fight'; r.team = [{ id: 'e1', level: 3, moves: [null], ...(tr === 'fabi' ? { ep2: true } : {}) }, { id: 'k1', level: 3, moves: [null] }]; return r; }, ep = m => { let n = m.kp || 0; for (let l = 3; l < m.level; l++) n += CL.kosNeeded(l, m.shiny); return n; };
   const sieg = (tr, f) => { const r = neu(tr); f(r); CL.afterWin(r, { ko: [], kills: { e1: 5, k1: 5 }, xp: { e1: 2 } }, ST.rng(1)); return r.team.map(ep); };
   assert.deepEqual(sieg('volkner', () => {}), [7, 5]); assert.deepEqual(sieg('fabi', () => {}), [14, 5]); assert.deepEqual(sieg('fabi', r => { r.team[0].item = 'luckyegg'; }), [24, 5]); // Glücks-Ei: +1 je K.o., auch das doppelt

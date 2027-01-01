@@ -26,9 +26,9 @@ const johto = x => { const r = lauf({ champs: [CH[0]], ...x }); assert(CL.reisen
   const e = (k, s, m) => CL.eventPct(k, s, lauf({ mode: m, stage: s })); assert.deepEqual([e('weg', 150, 'nuzlocke'), e('flunschlik', 150, 'nuzlocke'), e('weg', 150, 'normal'), e('flunschlik', 150, 'normal'), e('weg', 50, 'normal'), e('schmiede', 150, 'nuzlocke'), e('alph', 150, 'normal')], [0, 1, 1, 0, 0, 0, 0]);
   for (const m of ['nuzlocke', 'normal']) for (const s of [5, 60, 150]) assert.equal(Object.keys(CL.EVENT_PCT).reduce((a, k) => a + e(k, s, m), 0), 100);
 }
-{ // Arenen: Kanto 12, die vier aus Johto doppelt so oft, im normalen Modus ab Stufe 100 mehr
-  const da = x => CL.andereArenen({ ...lauf(x), arena: 'x' }); assert.equal(da({}).length, 12); assert.equal(da({ mode: 'normal' }).length, 23); assert.equal(da({ mode: 'normal', stage: 99 }).length, 12); const r = johto(), z = {}, N = 60000; assert.equal(CL.andereArenen({ ...r, arena: 'x' }).length, 27);
-  for (let i = 0; i < N; i++) { r.arena = 'x'; r.arenaSince = 200; CL.rollArena(r, R); z[r.arena] = (z[r.arena] || 0) + 1; } for (const k in z) assert(Math.abs(z[k] / N * 31 - (CL.REGION_ARENEN[2].includes(k) ? 2 : 1)) < 0.15, k);
+{ // Arenen: Kanto 13 (mit M.S. Anne), die vier aus Johto doppelt so oft, im normalen Modus ab Stufe 100 mehr
+  const da = x => CL.andereArenen({ ...lauf(x), arena: 'x' }); assert.equal(da({}).length, 13); assert.equal(da({ mode: 'normal' }).length, 24); assert.equal(da({ mode: 'normal', stage: 99 }).length, 13); const r = johto(), z = {}, N = 60000; assert.equal(CL.andereArenen({ ...r, arena: 'x' }).length, 28);
+  for (let i = 0; i < N; i++) { r.arena = 'x'; r.arenaSince = 200; CL.rollArena(r, R); z[r.arena] = (z[r.arena] || 0) + 1; } for (const k in z) assert(Math.abs(z[k] / N * 32 - (CL.REGION_ARENEN[2].includes(k) ? 2 : 1)) < 0.15, k);
   for (let i = 0; i < 2000; i++) { const q = { ...r, arena: 'x', arenaSince: 200, boosts: [{ k: 'cross' }] }; CL.rollArena(q, R); assert.notEqual(q.arenaChoice[0], q.arenaChoice[1]); assert(q.arenaChoice.every(Boolean)); }
 }
 { // Items erst ab Johto
