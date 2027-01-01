@@ -1292,13 +1292,13 @@
   // Die Kopien haben halbe KP, keine Skills und keine Traineritems. Sind sie besiegt, kommt Darkrai selbst als Elite-Pokémon (Sim.boss in battle.js). Erst wer auch Darkrai besiegt, bekommt den Skill.
   // Niemand stirbt im Traum, auch nicht im Nuzlocke. Wer dort besiegt wurde, verliert aber Item und Beeren. Niederlage: Im nächsten Kampf schläft das Team am Anfang MUEDE Sekunden (run.muede)
   // Danach spricht Darkrai (run.event.ende), erst mit „Aufwachen“ geht es weiter (traumWach)
-  const DARKRAI = { id: 'dp4-4', name: 'Darkrai', en: 'Darkrai', img: TCG + 'en/dp/dp4/4/low.webp', type: 'Darkness', hp: 80, dmg: 40, atk: 'Schlafloch', atkEn: 'Sleep Hole', retreat: 1, weak: ['Fighting'], resist: ['Psychic'], rarEn: 'Rare Holo', stage: 'Basic', evolveFrom: '', stars: 0, ex: false }, KOPIE_HP = 0.5;
+  const DARKRAI = { id: 'dp4-4', name: 'Darkrai', en: 'Darkrai', img: TCG + 'en/dp/dp4/4/low.webp', type: 'Darkness', hp: 80, dmg: 40, atk: 'Schlafloch', atkEn: 'Sleep Hole', retreat: 1, weak: ['Fighting'], resist: ['Psychic'], rarEn: 'Rare Holo', stage: 'Basic', evolveFrom: '', stars: 0, ex: false }, KOPIE_HP = 0.5, DARKRAI_HP = 2; // 2-fache statt 4-facher KP: Jans Wahl, 01.01.2027
   const MUEDE = 3, traumDa = run => run.beg && run.beg.art === 'traum' && !run.beg.team ? run.beg : null;
   const traumTypen = (run, P) => { const w = skillOf(run).w || {}; return [...new Set(run.team.flatMap(m => typenVon(m, P)))].filter(t => ST.TYPES.includes(t) && w[t] == null); }; // Zweige, an denen noch etwas wachsen kann
   function traumStart(run, P) { if (run.beg) return run.beg; if (!traumTypen(run, P).length) { endEvent(run); return null; } return run.beg = { art: 'traum' }; }
   function traumWeg(run) { if (!traumDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; }
   // Level des stärksten im Team statt 50 % mehr wie bei anderen Elite-Pokémon: Es ist schon der zweite Kampf hintereinander
-  function traumLos(run) { const b = traumDa(run); if (!b || !run.team.length) return false; b.team = run.team.map(m => ({ id: m.id, level: m.level })); b.boss = { id: DARKRAI.id, level: Math.max(...run.team.map(m => m.level || 1)), elite: true, hpMul: ELITE_HP, ownMv: 'Traumnebel', second: 'Traumfresser' }; run.event = null; run.phase = 'fight'; return true; }
+  function traumLos(run) { const b = traumDa(run); if (!b || !run.team.length) return false; b.team = run.team.map(m => ({ id: m.id, level: m.level })); b.boss = { id: DARKRAI.id, level: Math.max(...run.team.map(m => m.level || 1)), elite: true, hpMul: DARKRAI_HP, ownMv: 'Traumnebel', second: 'Traumfresser' }; run.event = null; run.phase = 'fight'; return true; }
   const traumSieger = all => all.filter(f => f.team === 'e' && !f.elite && !f.alive && f.killer && f.killer.team === 'p' && f.killer.cid === f.cid).map(f => f.cid); // wer seine eigene Kopie besiegt hat
   function wachse(run, t, rnd) { // hängt „Wacher Geist“ an einen zufälligen freigeschalteten Skill des Zweigs, sonst an die Startkugel. Rückgabe [Typ, Nummer]
     const S = skillOf(run); if (S.w && S.w[t] != null) return null; const T = skillTree(run), L = (S.h[t] || []).filter(i => i && ST.wuchs(T, t, i)), i = ST.traumNr(T, t);
@@ -1984,7 +1984,7 @@
   }
 
   const api = {
-    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, MUEDE, traumTypen, traumStart, traumWeg, traumLos, traumSieger, traumWach, DARKRAI, KOPIE_HP, wachse,
+    BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, MUEDE, traumTypen, traumStart, traumWeg, traumLos, traumSieger, traumWach, DARKRAI, KOPIE_HP, DARKRAI_HP, wachse,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
