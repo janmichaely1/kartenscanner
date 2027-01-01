@@ -115,7 +115,7 @@
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.75, mult: 1.5, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true, cdFix: 4.8 }
     ],
     dark: [
-      { n: 'Schattenklaue', cdFix: 2.9, arch: 'melee', range: 34, mult: 1.05, full: 0.3, knock: 8, vis: 'claws' }, // v903: 30 % Volltreffer statt 10 % doppeltem Schaden; v121: Nahkampf statt Geschoss
+      { n: 'Schattenklaue', cdFix: 2.9, arch: 'melee', range: 34, mult: 1, full: 0.3, knock: 8, vis: 'claws' }, // v903: 30 % Volltreffer statt 10 % doppeltem Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 40, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 8 }, // 7 Treffer
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 1, half: true, delay: 0.2, drain: 0.15, soulUp: 0.5, vis: 'chain', cdMul: 1.728 }, // half: Schaden halbiert sich mit jedem weiteren Ziel (100, 50, 25 %); heilt sich um 15 % des Schadens statt Teamkollegen
@@ -213,7 +213,7 @@
       { n: 'Giftspitzen', arch: 'trap', cdFix: 6.5, range: 80, r: 18.18, dur: 8, mult: 0.4667, gifts: 5, typeP: 0, from: 'proj' }, // gifts: Stapel Gift beim Auslösen (statt des zufälligen Typ-Effekts)
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
-      { n: 'Finsterkralle', cdFix: 3.6, arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.9, full: 0.1, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
+      { n: 'Finsterkralle', cdFix: 3.6, arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.85, full: 0.1, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
       { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 3, tick: 1, w: 6, gap: 50, mult: 0.84, field: 0.3, stun: 0.5, knock: 0, from: 'self', vis: 'bondNova', cdFix: 7.2 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 1 Takt je Sekunde; field = Schaden je Takt für alle im Dreieck, die gerade kein Strahl trifft (v373); w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.5, cdFix: 6.6, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
