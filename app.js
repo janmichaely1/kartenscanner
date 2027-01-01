@@ -1909,7 +1909,10 @@ const RAR_NAME = ['Normal', 'Ungewöhnlich', 'Selten', 'Sehr selten', 'Episch', 
 // Karteninfos: Typ als Schildchen, Werte nebeneinander, Seltenheit als Wort in der Rahmenfarbe. hp: aktuelle KP im Kampf, mehr: weitere Werte
 const clChips = f => '<span class="tchip">' + clTypDot(f) + esc(typTxt(f)) + '</span>';
 const clRarTxt = c => '<div><dt>Seltenheit</dt><dd class="rarW ' + clRar(c) + '">' + RAR_NAME[+clRar(c).slice(3)] + '</dd></div>';
-const clWerte = (f, c, hp, mehr) => '<dl class="shStats neben"><div><dt>KP</dt><dd id="clShHp">' + (hp == null ? '' : Math.max(0, Math.round(hp)) + ' / ') + f.maxHp + '</dd></div><div><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></div>' + clWeak(f) + clResi(f) + clAlter(c) + (mehr || '') + clRarTxt(c) + '</dl>';
+const clWerte = (f, c, hp, mehr, ende) => '<dl class="shStats neben"><div><dt>KP</dt><dd id="clShHp">' + (hp == null ? '' : Math.max(0, Math.round(hp)) + ' / ') + f.maxHp + '</dd></div><div><dt>Schaden</dt><dd>' + Math.round(f.dmg / Battle.DMG_SCALE) + '</dd></div>' + clWeak(f) + clResi(f) + clAlter(c) + (mehr || '') + clRarTxt(c) + (ende || '') + '</dl>';
+// Kraft der ultimativen Waffe: Flordelis' Gesicht aus der Karte bei den Werten, antippen zeigt den Bonus (wie bei den drei Seen, Wunsch von Jan)
+const clWaWert = m => m.dmgP ? '<div class="waI"><dt>Waffe</dt><dd><button data-mvi="waffe"' + (clMvOpen === 'waffe' ? ' class="on"' : '') + ' aria-expanded="' + (clMvOpen === 'waffe') + '" aria-label="Kraft der ultimativen Waffe anzeigen"><img alt="" src="https://assets.tcgdex.net/de/' + EV_CARDS.waffe[0] + '/high.webp"></button></dd></div>' : '';
+const clWaOffen = m => m.dmgP && clMvOpen === 'waffe' ? '<p class="trNote"><b>Die ultimative Waffe</b><br>Macht ' + m.dmgP + '\u00a0% mehr Schaden.</p>' : '';
 // Animatic: Bild lebt. Normale Karten nur im Bildfenster, Full Arts (Art Rare, Ultra Rare, Gold …) auf der ganzen Karte
 const clFull = c => c?.fullArt ?? ((c?.stars || 0) > 0 || CL.rarTier(c?.rarEn || c?.rarity) >= 4); // fullArt: geerbter Rahmen, das Bild selbst kann trotzdem normal sein
 const ANI_MOTES = [[14, 7, 5.6, -0.4, '#ffe27a'], [27, 5, 6.8, -3.1, '#8ff6ff', 1], [41, 8, 5.1, -1.7, '#ff9cf0'], [55, 5, 7.4, -5.2, '#ffffff', 1], [66, 7, 6.2, -2.4, '#b9a4ff'],
@@ -2358,12 +2361,11 @@ function clShCard(s, r, P, j, bank) {
     '<h3 class="shName">' + esc(c.name) + herTxt(m) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' +
     (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '<br><span class="muted">30 % kürzere Abklingzeit. Jeder besiegte Gegner zählt doppelt.</span></p>' : '') +
     clChips(f) +
-    clWerte(f, c, live ? live.hp : null, '<div><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd></div>') + '<p class="shEp"><span>Nächstes Level</span><b>' + Math.floor(kp) + ' / ' + need + ' EP</b></p>' +
-    '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>';
+    clWerte(f, c, live ? live.hp : null, '<div><dt>K.o.s</dt><dd>' + (m.kos || 0) + '</dd></div>', clWaWert(m)) + '<p class="shEp"><span>Nächstes Level</span><b>' + Math.floor(kp) + ' / ' + need + ' EP</b></p>' +
+    '<span class="bar xp wide"><i style="width:' + Math.min(100, Math.round(kp / need * 100)) + '%"></i></span></div></div>' + clWaOffen(m);
   { const l = live || m; h += clItemLine(r, 'berry', l.berry, f) + clItemLine(r, 'berry2', l.berry2, f) + (live && !live.item ? '' : clItemLine(r, 'item', m.item, f)); }
   h += clZwei(f);
   const trN = bank ? CL.trainerNote(r, Battle.mitTafel(c, m.item), -1) : CL.trainerNote(r, Battle.mitTafel(c, m.item), j);
-  if (m.dmgP) h += '<p class="trNote"><b>Ultimative Waffe: macht ' + m.dmgP + '\u00a0% mehr Schaden</b></p>';
   if (trN || m.noEvolve) h += '<p class="trNote">' + (trN ? '<b>' + esc(trN) + '</b>' : '') + (m.noEvolve ? (trN ? '<br>' : '') + '<span class="muted">Kann sich nicht entwickeln.</span>' : '') + '</p>';
   h += clSkTxt(r, f);
   h += clHalbTxt(c) + '<h4>Attacken</h4><div>' + f.moves.map((mv, i) => clMvBtn(mv, key + ':' + i)).join('') + '</div>' + f.moves.map((mv, i) => clMvOpen === key + ':' + i ? clMvInfo(mv, f.mew) : '').join('') + clStilWahl(m, bank ? -1 - j : j);
@@ -2428,7 +2430,7 @@ function clShDuel(s, r, P, j) {
     '<div class="shCard"><div class="big">' + clImg({ ...c, img: Bilder.gross(c.img) }, m.shiny, true, m.animatic) + '</div><div>' +
     '<h3 class="shName">' + esc(c.name) + '</h3><p class="shSub">' + (bank ? ClArt.ball('msgIco') + ' im Pokéball · ' : '') + 'Level ' + m.level + (m.shiny ? ' · ✨ schillernd' : Battle.isShinyRar(c) ? ' · ✨ im Kampf schillernd' : '') + (c.stars ? ' · ' + '★'.repeat(c.stars) : '') + '</p>' + (m.animatic ? '<p class="shAni">' + clAniTxt('sm') + '</p>' : '') +
     clChips(f) +
-    clWerte(f, c) + '</div></div>' + clItemLine(r, 'berry', m.berry, f) + clItemLine(r, 'berry2', m.berry2, f) + clItemLine(r, 'item', m.item, f) + clZwei(f) +
+    clWerte(f, c, null, '', clWaWert(m)) + '</div></div>' + clWaOffen(m) + clItemLine(r, 'berry', m.berry, f) + clItemLine(r, 'berry2', m.berry2, f) + clItemLine(r, 'item', m.item, f) + clZwei(f) +
     (note ? '<p class="trNote"><b>' + esc(note) + '</b></p>' : '') + '<h4>' + (f.moves.length > 1 ? 'Attacken' : 'Attacke') + '</h4>' + clOfMoves(f) + clStilWahl(m, bank ? r.team.length - 1 - j : j) +
     '<div class="clBtns"><button data-shx="1">Zurück</button><button class="pri" data-duelpick="' + esc(m.id) + '"' + (!on && full ? ' disabled' : '') + '>' + (on ? 'Abwählen' : full ? 'Auswahl voll' : 'Auswählen') + '</button></div>';
 }

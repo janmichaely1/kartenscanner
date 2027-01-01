@@ -19,7 +19,7 @@ const lv = r => [...r.team, ...r.bank].map(m => m.level), sum = r => lv(r).reduc
 }
 console.log('ok    Regeln');
 if (process.argv.includes('--regeln')) process.exit(0);
-// Oberfläche (braucht Playwright und Kartendaten von TCGdex). Bilder in den angegebenen Ordner, FILM=1 nimmt dazu Filme auf, TEIL=eins|zwei|blume|ki|eng spielt nur einen Teil
+// Oberfläche (braucht Playwright und Kartendaten von TCGdex). Bilder in den angegebenen Ordner, FILM=1 nimmt dazu Filme auf, TEIL=eins|zwei|icon|blume|kiblume|ki|eng spielt nur einen Teil
 const http = require('http'), fs = require('fs'), path = require('path'), W = path.join(__dirname, '..'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => { let f = path.join(W, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { s.writeHead(e ? 404 : 200, { 'Content-Type': TYP[path.extname(f)] || 'application/octet-stream' }); s.end(f.endsWith(path.sep + 'app.js') && b ? String(b).replace("const API = '", "window.__t={get db(){return db},get sim(){return arena?.sim},auf:s=>{cur=s;openCardlocke()}};\nconst API = '") : b); }); });
 const err = [];
@@ -38,6 +38,11 @@ const err = [];
   }
   if (teil('zwei')) {
     await auf(); await g.click('[data-wa="2"]'); await g.waitForSelector('[data-wawer="1"]'); await g.click('#clWaBack'); await g.waitForSelector('[data-wa="2"]'); await g.click('[data-wa="2"]'); await g.click('[data-wawer="1"]'); await g.waitForSelector('#clWaGo'); await passt('Vorschau 2'); await foto('6-vorschau-kraft', 500); await g.click('#clWaGo'); for (let i = 0; i < 7; i++) await foto('7-schuss-kraft-' + i, 900); await zu(); await foto('8-schillert', 900); await passt('Ergebnis 2'); const r = await run(); assert(r.team[1].shiny && r.team[1].dmgP === 20); assert.deepEqual(r.team.map(m => m.level), [58, 50, 43, 42, 38]); console.log('ok    Kraft bündeln');
+  }
+  if (teil('icon')) { // die Kraft steht als Gesicht bei den Werten, erst antippen zeigt den Text
+    for (const [n, s] of [['', { width: 390, height: 844 }], ['-320', { width: 320, height: 568 }], ['-quer', { width: 844, height: 390 }]]) {
+      await auf({ phase: 'fight', event: null, waffe: 2, stage: 612, wins: 611, team: kern.map((m, i) => i ? m : { ...m, shiny: true, dmgP: 20 }) }, s); await g.waitForSelector('#clGo', { timeout: 60000 }); await g.evaluate(() => { document.querySelectorAll('#clParty button, #clParty [data-pj]')[0].click(); }); await g.waitForSelector('.waI button'); assert(!await g.$('#clSheet .trNote')); await foto('13-icon' + n, 1200);
+      await g.click('.waI button'); assert(/20\s% mehr Schaden/.test(await g.textContent('#clSheet .trNote'))); await foto('14-icon-offen' + n, 500); await g.click('.waI button'); assert(!await g.$('#clSheet .trNote')); } console.log('ok    Icon bei den Werten');
   }
   if (teil('blume')) {
     await auf(); await g.click('#clWaNo'); await g.waitForSelector('#clNext'); await passt('Azett'); await foto('9-azett', 1200); assert.equal((await run()).blume, 1); await g.click('#clNext'); await g.waitForTimeout(700);
