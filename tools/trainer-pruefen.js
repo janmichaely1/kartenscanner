@@ -1,5 +1,6 @@
 // Prüft Achromas, Lola, Pepper, Heiko, Fabi und die Arenaleiter Ben & Svenja: node tools/trainer-pruefen.js · mit Zahl dahinter: misst auch die Stärke (Kämpfe je Vergleich)
 const assert = require('assert'), CL = require('../cardlocke.js'), B = require('../battle.js'), ST = require('../skilltree.js');
+require('../alter.js').heute = 2026; // Altersbonus: feste Werte unten gelten für 2026
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless'], NAM = { Fire: 'Vulpix', Water: 'Squirtle', Grass: 'Oddish', Lightning: 'Voltorb', Psychic: 'Abra', Fighting: 'Machop', Darkness: 'Murkrow', Metal: 'Aron', Colorless: 'Rattata' };
 const k = (id, type, o = {}) => ({ id, name: NAM[type], en: NAM[type], type, hp: 70, dmg: 30, retreat: 1, weak: [], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, ...o });
 const pool = (...mehr) => { const P = {}; for (let i = 0; i < 90; i++) { const c = k('k' + i, T[i % 9], { hp: 50 + i, dmg: 20 + i }); P[c.id] = c; } for (const c of mehr) P[c.id] = c; return CL.markEvo(P); };
