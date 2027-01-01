@@ -327,11 +327,12 @@
         const R = clone(r); CL.putItem(CL.at(R, l[1]), e.spin.item, R); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w;
         return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.spin.ask].n : 'Behält ' + CL.ITEMS[e.spin.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig };
       }
-      if (e.spin) return { ...weiter, min, eilig };
-      if (e.card) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
-      if (A.length < 3) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
+      if (e.spin && e.spin.res === 'x2' && A.some(l => l[0].id === e.card)) return { sel: '[data-dreh]', txt: 'Dreht nochmal, alles zählt ×' + e.mal, why: '', min, eilig };
+      if (e.spin && e.spin.res !== 'x2') return { ...weiter, min, eilig };
+      if (e.card && !e.spin) return { sel: '[data-dreh]', txt: 'Dreht das Glücksrad', why: '', quick: true };
+      if (A.length < 3 && !e.spin) return { sel: '#clNo', txt: 'Dreht nicht am Glücksrad', why: 'Mit nur ' + A.length + (A.length === 1 ? ' Karte' : ' Karten') + ' ist der Totenkopf zu riskant.' };
       const w = (await sortiert(x, A)).pop();
-      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 13 Feldern bringen Level, 4 eine Energie, eins ein Ei, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
+      return { sel: '[data-wheel="' + w.j + '"]', txt: 'Setzt ' + name(x, w.m.id) + ' aufs Glücksrad', why: '6 von 14 Feldern bringen Level, 4 eine Energie, eins ein Ei, eins verdoppelt, eins ist der Totenkopf. Deshalb die schwächste Karte.' };
     }
     if (e.type === 'shop' || e.type === 'find') {
       if (e.type === 'find' && e.bon > 0) { const t = (await sortiert(x, A))[0]; return { sel: '[data-digb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Sonderbonbon', why: 'Es ist das stärkste Pokémon.' }; }

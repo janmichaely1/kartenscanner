@@ -74,7 +74,7 @@
   const at = (run, idx) => idx < 0 ? (run.bank || [])[-1 - idx] : run.team[idx];
   function setAt(run, idx, m) { if (idx < 0) run.bank[-1 - idx] = m; else run.team[idx] = m; }
   function dropAt(run, idx) { if (idx < 0) run.bank.splice(-1 - idx, 1); else run.team.splice(idx, 1); }
-  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up5', 'energy', 'item', 'up2', 'energy', 'up3', 'energy', 'egg']; // Glücksrad: 13 gleich große Felder (Reihenfolge wie SEG in rad.js)
+  const WHEEL = ['up1', 'up2', 'energy', 'up1', 'skull', 'up5', 'energy', 'item', 'up2', 'energy', 'up3', 'x2', 'energy', 'egg']; // Glücksrad: 14 gleich große Felder (Reihenfolge wie SEG in rad.js)
   const WHEEL_UP = { up1: 1, up2: 2, up3: 3, up5: 5 }, wheelPlus = run => regionVon(run) - 1; // Level-Felder in Kanto, je Region danach 1 Level mehr (Jan, 01.01.2027)
   const NORMAL_RAR = new Set(['Common', 'Uncommon', 'Rare', 'Rare Holo', 'None']);
   const ATK_KEYS = ['fire', 'water', 'ice', 'grass', 'electric', 'psychic', 'fighting', 'dark', 'metal', 'dragon', 'normal', 'fairy'];
@@ -757,7 +757,7 @@
   // Items eines Pokémon, das für immer geht (ersetzt, Händler, Wundertausch): Das Spiel fragt gleich danach, wer sie bekommt. Ein wartendes Event kommt danach (event.nach)
   function erben(run, m) { for (const k of ['item', 'berry', 'berry2']) if (m && m[k] && ITEMS[m[k]]) (run.erbe = run.erbe || []).push({ k: m[k], von: m.id }); }
   function popFind(run) {
-    if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
+    if ((run.erbe || []).length && run.team.length) { const q = run.erbe.shift(), nach = run.event; if (!run.erbe.length) delete run.erbe; run.event = { type: 'shop', items: [q.k], pick: q.k, found: q.rad ? 'rad' : 'erbe', von: q.von, ...(nach ? { nach } : {}) }; return true; }
     const sn = !run.event && run.snatch; if (sn) { delete run.snatch; if (sn.trio || !teamIds(run).has(sn.leg.id)) run.event = { type: 'snatch', ...sn, leg: { ...sn.leg, level: sn.leg.level + neuPlus(run), her: sn.from.replace(/^Geist von /, '') } }; }
     if (!run.event && (run.finds || []).length && run.team.length) { const q = run.finds.shift(), k = q.k || q; run.event = { type: 'shop', items: [k], pick: k, found: q.von || true }; } // q: Item, bei einer LEGENDE-Fusion { k, von }
     if (!run.event && run.team.length && eiReif(run)) run.event = { type: 'egg' }; // Welches Pokémon schlüpft, lost eiSchlupf, sobald die Karten geladen sind
@@ -1601,14 +1601,16 @@
   }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
-    const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
-    const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null, voll = false;
-    if (WHEEL_UP[res]) m.level += WHEEL_UP[res] + wheelPlus(run);
-    else if (res === 'energy') giveEnergy(run, en);
-    else if (res === 'item') { const ks = lootKeys(run); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item, run); if (ask === item) ask = null; } // zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
-    else if (res === 'egg') voll = !winEgg(run, rnd);
-    else dropAt(run, idx);
-    return { res, seg, id: m.id, level: m.level, item, ...(en ? { en } : {}), ...(voll ? { voll } : {}), ...(ask ? { ask } : {}) };
+    const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg], ev = run.event || {}, mal = ev.mal || 1;
+    if (res === 'x2') { ev.mal = mal * 2; return { res, seg, id: m.id, level: m.level, mal: ev.mal }; } // ×2 (Jan, 02.01.2027): noch einmal drehen, das Ergebnis zählt mal-fach. Nochmal ×2: vierfach usw.
+    const en = res === 'energy' ? wheelEnergies(run, rnd)[WHEEL.slice(0, seg).filter(k => k === 'energy').length] : null; let item = null, ask = null, voll = false; const ens = [], mehr = [], tot = [], R0 = () => [...run.team.keys(), ...(run.bank || []).map((_, i) => -1 - i)];
+    if (WHEEL_UP[res]) m.level += (WHEEL_UP[res] + wheelPlus(run)) * mal;
+    else if (res === 'energy') for (let i = 0; i < mal; i++) { const t = !i || energyLeft(run, en) > 0 ? en : energyType(run, rnd); if (!t) break; giveEnergy(run, t); ens.push(t); } // Zweig fertig: der Rest in zufälligen anderen
+    else if (res === 'item') { const ks = lootKeys(run); item = ks.length ? pickItem(ks, rnd) : null; if (item && !(ask = heldFor(run, idx, item))) putItem(m, item, run); if (ask === item) ask = null;
+      for (let i = 1; i < mal && ks.length; i++) { const k = pickItem(ks.filter(k => k !== item && !mehr.includes(k)), rnd) || pickItem(ks, rnd); mehr.push(k); (run.erbe = run.erbe || []).push({ k, rad: 1 }); } } // weitere Items: danach fragt popFind, wer sie trägt. Zufälliges Item (kein Herz); Platz belegt: erst fragen (ask = altes Item)
+    else if (res === 'egg') { for (let i = 0; i < mal; i++) if (!winEgg(run, rnd)) voll = true; }
+    else { dropAt(run, idx); for (let i = 1; i < mal && R0().length; i++) { const j = pickOne(R0(), rnd); tot.push(at(run, j).id); dropAt(run, j); } } // Totenkopf mal-fach: weitere zufällige Pokémon aus Team und Pokéball
+    return { res, seg, id: m.id, level: m.level, item, ...(mal > 1 ? { mal } : {}), ...(en ? { en } : {}), ...(ens.length > 1 ? { ens } : {}), ...(mehr.length ? { mehr } : {}), ...(tot.length ? { tot } : {}), ...(voll ? { voll } : {}), ...(ask ? { ask } : {}) };
   }
   // Glücksautomat (v443, Vorgabe des Nutzers): Eine eigene Karte steckt im Automaten, bis zu 5-mal drehen. Nur 3 gleiche Symbole in der mittleren Reihe wirken, und zwar auf diese Karte.
   // Ob gedreht gewonnen wird, entscheidet SLOT_WIN; welches Symbol, ist gleich verteilt (nur gold seltener). Was bei der Karte nichts brächte (schon schillernd, lernt nichts, letzte Karte), gewinnt nicht
