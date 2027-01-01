@@ -93,7 +93,6 @@
     for (const q of E.grass) if (q.st === 'burn') glow(c, q.x, q.y - 5, q.rx * 1.7, '#ff7a2a', 0.45 * cl((t - q.t0) / 0.6), q.ry * 2.6);
     for (const o of g.sim.rocks) if (o.hp > 0) { const G = GLOWOBJ[o.kind]; if (G) glow(c, o.x + (G[2] || 0), o.y + (G[3] || -10), G[1], G[0], (0.3 + 0.08 * sin(t * 3 + o.x)) * dark); if (o.burn && t - o.burn < 6) glow(c, o.x, o.y - 18, 38, '#ff7a2a', 0.45); }
     if (K.LICHT[id]) K.LICHT[id](g, c, t, V);
-    if (id === 'pyramid') { const on = g.totemT && t - g.totemT < 1.2; for (const x of [63, 153]) for (const u of [-4.2, 4.2]) glow(c, x + u, 127.4, on ? 13 : 6, '#3affd8', on ? 0.9 : 0.4 + 0.15 * sin(t * 2 + x)); }
   }
 
   // ======== Flächen: Lava, Wasser, See, Sumpf, Heilquelle, Stacheln ========
@@ -167,7 +166,7 @@
     c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.64); c.rotate(t * 2); put(c, spr('ptw' + k, 32, 32, 16, 16, c => { for (let q = 0; q < 3; q++) for (let i = 0; i < 40; i++) { const u = i / 40, a = q * TAU / 3 + u * 4.4, d = 1 + u * 10.6; glow(c, cos(a) * d, sin(a) * d, 2.5 - u * 0.9, q === 1 ? P[0] : P[1], 0.6 * (1 - u * 0.7)); } }), 0, 0); c.restore();
     for (let i = 0; i < 4; i++) { const q = fr(up(t) * 0.5 + i / 4); glow(c, x + sin(i * 2 + t) * 9, y - q * 18, 2.6, i % 2 ? P[0] : P[1], sin(q * Math.PI)); }
   }
-  function drawSwitch(g, c, s, t, on) { if (K.SCHALTER[g.sim.arenaId]) return K.SCHALTER[g.sim.arenaId](g, c, s, t, on || g.sim.env.gateT > t); put(c, spr('sw' + on, 34, 28, 17, 14, c => { oval(c, 1, 2, 14, 8.6, 'rgba(6,4,34,0.45)'); oval(c, 0, 0.8, 13, 8.2, '#4c5480'); oval(c, 0, -0.4, 12.4, 7.6, lin(c, -12, -6, 12, 6, [0, '#d8e0ff'], [0.5, '#8a94c0'], [1, '#5c6694'])); oval(c, 0, -0.4, 8.8, 5.3, '#2e3358'); if (on) { oval(c, 0, 0.2, 7.6, 4.4, rad(c, -2, -1.6, 0, 0, 0, 8, [0, '#f0fff0'], [0.4, '#7affb0'], [1, '#1c9a5c'])); glow(c, 0, 0, 13, '#6affa0', 0.7); } else { oval(c, 0, -0.4, 7.8, 4.6, '#8e1c34'); oval(c, 0, -2.6, 7.6, 4.4, rad(c, -2.6, -4.6, 0, 0, -2.4, 8, [0, '#ffd0c4'], [0.35, '#ff6a5a'], [1, '#c42e42'])); } }), s.x, s.y); if (!on) ring(c, s.x, s.y, 14 + sin(t * 4), 8.8 + sin(t * 4) * 0.6, A('#ff9a8a', 0.5), 0.7); }
+  function drawSwitch(g, c, s, t, on) { if (K.SCHALTER[g.sim.arenaId]) return K.SCHALTER[g.sim.arenaId](g, c, s, t, on); put(c, spr('sw' + on, 34, 28, 17, 14, c => { oval(c, 1, 2, 14, 8.6, 'rgba(6,4,34,0.45)'); oval(c, 0, 0.8, 13, 8.2, '#4c5480'); oval(c, 0, -0.4, 12.4, 7.6, lin(c, -12, -6, 12, 6, [0, '#d8e0ff'], [0.5, '#8a94c0'], [1, '#5c6694'])); oval(c, 0, -0.4, 8.8, 5.3, '#2e3358'); if (on) { oval(c, 0, 0.2, 7.6, 4.4, rad(c, -2, -1.6, 0, 0, 0, 8, [0, '#f0fff0'], [0.4, '#7affb0'], [1, '#1c9a5c'])); glow(c, 0, 0, 13, '#6affa0', 0.7); } else { oval(c, 0, -0.4, 7.8, 4.6, '#8e1c34'); oval(c, 0, -2.6, 7.6, 4.4, rad(c, -2.6, -4.6, 0, 0, -2.4, 8, [0, '#ffd0c4'], [0.35, '#ff6a5a'], [1, '#c42e42'])); } }), s.x, s.y); if (!on) ring(c, s.x, s.y, 14 + sin(t * 4), 8.8 + sin(t * 4) * 0.6, A('#ff9a8a', 0.5), 0.7); }
   const scholle = (c, s, t) => put(c, spr('slab', 40, 30, 20, 15, c => { oval(c, 0, 2.4, 15, 8.6, 'rgba(255,220,110,0.75)'); stoneArt(c, 0, 9, 14, 5, ROCK.dark, { h: 0.7, sh: false }); }), s.x, s.y + sin(t * 2) * 0.6);
   function geyser(g, c, q, t, id) {
     if (K.GEYS[id]) return K.GEYS[id].quelle(g, c, q, t);
