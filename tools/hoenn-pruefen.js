@@ -1,6 +1,6 @@
 // Prüft die drei Hoenn-Arenen: Wüste am Wunderturm (Treibsand, Kaktus, Turm), Baumhausen (Lianen, Windspiele, Kelche, Fässer), Xeneroville (Rote und Blaue Kugel, See). node tools/hoenn-pruefen.js [Ordner mit altem Stand]
 // Teile einzeln (gleichzeitig starten): TEIL=regeln, alt oder eine Arena (wueste, baumhausen, xeneroville); N = Kämpfe, AB = erster Zufallswert
-const path = require('path'), B = require('../battle.js'), AR = require('../arenas.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
+const path = require('path'), B = require('../battle.js'), CL = require('../cardlocke.js'), AR = require('../arenas.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
 let n = 0, falsch = 0; const ok = (x, s) => { n++; if (!x) { falsch++; console.log('FALSCH: ' + s); } };
 const TEIL = process.env.TEIL, will = k => !TEIL || TEIL === k, AB = +process.env.AB || 0, NEU = ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'], ell = (a, b, c, d) => Math.hypot(a - c, (b - d) / 0.75);
 // zwei Pokémon, die nichts tun; a steht auf (x, y), b weit weg
@@ -10,7 +10,7 @@ const lauf = (s, t, fn) => { const L = []; for (let i = 0; i < t * 30; i++) { s.
 
 if (will('regeln')) {
   const MY = { wueste: 216, baumhausen: 208, moosbach: 212, flossbrunn: 212, quellen: 208 };
-  for (const id of NEU) { const A = AR.ARENAS[id]; ok(A && A.from === 100, id + ' erst ab Stufe 100'); ok(A.feat.length >= 5 && A.tags && A.n, id + ' Texte');
+  for (const id of NEU) { const A = AR.ARENAS[id]; ok(A && CL.arenaDa({ mode: 'nuzlocke', region: 3, stage: 400 }, id) && !CL.arenaDa({ mode: 'nuzlocke', region: 2, stage: 400 }, id) && !CL.arenaDa({ mode: 'normal', stage: 400 }, id), id + ' nur in Hoenn'); ok(A.feat.length >= 5 && A.tags && A.n, id + ' Texte');
     for (const o of A.obst) { ok(AR.inShape(A.feet, o.x, o.y) && (!A.zone || !A.zone(o.x, o.y).w), id + ' ' + o.kind + ' steht auf der Fläche'); const art = k => k.replace(/^kugel.$/, 'kugel'); if (!o.secret) ok(A.obst.some(p => art(p.kind) === art(o.kind) && p !== o && Math.abs(p.x + o.x - 216) < 1 && Math.abs(p.y + o.y - 2 * MY[id]) < 1), id + ' ' + o.kind + ' ' + o.x + ',' + o.y + ' hat ein Gegenstück'); }
     for (const o of A.obst) for (const p of A.obst) if (p !== o) ok(ell(o.x, o.y, p.x, p.y) > o.r + p.r + 4, id + ' ' + o.kind + ' klebt an ' + p.kind); }
   const quiet = q => { q.f.hp = q.f.maxHp; q.g.hp = q.g.maxHp; };
