@@ -1383,7 +1383,8 @@
   ];
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    trick: { from: Infinity /* kommt mit den Regionen, ab Hoenn (Region 3) */, rate: 0.02, arena: 'trickhaus', n: 'Trickhaus', gegner: 'die Dojo-Schüler', ende: trickEnde }
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
@@ -1425,6 +1426,38 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
+  // Trickhaus (Jan, 31.12.2026): drei Räume mit je drei Türen. In Raum 1 und 2 führt eine Tür weiter, hinter einer wartet ein Kampf (zählt nicht als Stufe), eine führt zurück zum Eingang. In Raum 3 liegt hinter jeder Tür ein Schatz, eine darf man öffnen
+  // run.beg = { art, raum: 0–2, T: je Raum was hinter den Türen ist, auf: offene Türen in diesem Raum, sieg: [Raum: Schüler besiegt], tipp: Tür, die der Trickmeister nennt, team/tuer: nur während des Kampfs }
+  // Zurück am Eingang sind alle Türen vertauscht. Besiegte Schüler bleiben besiegt, ihre Tür steht dann schon offen: höchstens zwei Kämpfe je Besuch
+  const TRICK_WEG = ['weiter', 'kampf', 'zurueck'], TRICK_SCHATZ = ['item', 'energy', 'candy', 'egg'], TRICK_TIPP = 0.6, TRICK_BONBON = 3, TRICK_ENERGIE = 2;
+  function trickRaum(b, raum, rnd) { // Raum betreten
+    b.raum = raum; b.auf = []; delete b.tipp; if (raum === 2) return;
+    const T = b.T[raum]; if (b.sieg[raum]) b.auf.push(T.indexOf('kampf'));
+    const w = T.indexOf('weiter'), zu = [0, 1, 2].filter(i => i !== w && !b.auf.includes(i)); b.tipp = rnd() < TRICK_TIPP ? w : pickOne(zu, rnd);
+  }
+  function trickNeu(b, rnd) { b.T = [mix(TRICK_WEG, rnd), mix(TRICK_WEG, rnd), b.T ? b.T[2] : mix(TRICK_SCHATZ, rnd).slice(0, 3)]; trickRaum(b, 0, rnd); }
+  function trickStart(run, rnd) { if (!run.beg) { const b = { art: 'trick', sieg: [] }; trickNeu(b, rnd); run.beg = b; } return run.beg; }
+  const trickDa = run => run.beg && run.beg.art === 'trick' && !run.beg.team ? run.beg : null, trickArt = (run, i) => { const b = trickDa(run); return b && !b.auf.includes(i) && b.T[b.raum][i] || null; };
+  function trickWeg(run) { if (!trickDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; } // hinausgehen darf man immer
+  function trickTuer(run, i, ranked, rnd) { // Rückgabe { art, … } oder null
+    const b = trickDa(run), art = trickArt(run, i); if (!art) return null;
+    if (art === 'weiter') { trickRaum(b, b.raum + 1, rnd); return { art }; }
+    if (art === 'zurueck') { trickNeu(b, rnd); return { art }; }
+    if (art === 'kampf') { // so viele und so starke Gegner wie in einem normalen Kampf dieser Stufe, möglichst Kampf-Pokémon
+      const c = curve(run.stage, run), K = ranked.filter(x => x.type === 'Fighting'), L = pickIn(K.length >= 6 ? K : ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return null;
+      b.team = L.map(x => ({ id: x.id, level: c.lvl })); b.tuer = i; run.event = null; run.phase = 'fight'; return { art };
+    }
+    const q = { art }; run.event = null; delete run.beg;
+    if (art === 'energy') { q.en = []; for (let j = 0; j < TRICK_ENERGIE; j++) { const t = energyType(run, rnd, q.en[0]) || energyType(run, rnd) || 'Colorless'; q.en.push(t); giveEnergy(run, t); } }
+    if (art === 'egg') q.voll = !winEgg(run, rnd);
+    endEvent(run);
+    if (art === 'item') { q.item = pickItem(lootKeys(run).filter(k => !ITEMS[k].berry), rnd); run.event = { type: 'shop', items: [q.item], pick: q.item, found: 'trick', ...(run.event ? { nach: run.event } : {}) }; run.phase = 'event'; }
+    if (art === 'candy') { run.boost = { offer: [], candy: TRICK_BONBON, next: run.phase }; run.phase = 'boost'; }
+    return q;
+  }
+  function trickEnde(run, won, rnd, b) { // Sieg: zurück in denselben Raum, die Tür steht offen. Niederlage: Man fliegt aus dem Haus
+    if (!won) return null; b.sieg[b.raum] = true; if (!b.auf.includes(b.tuer)) b.auf.push(b.tuer); if (b.auf.includes(b.tipp)) b.tipp = b.T[b.raum].indexOf('weiter'); delete b.team; delete b.tuer; run.beg = b; run.event = { type: 'trick' }; return null;
+  }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -2195,7 +2228,7 @@
 
   const api = {
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg, trickStart, trickArt, trickTuer, trickWeg, TRICK_BONBON,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

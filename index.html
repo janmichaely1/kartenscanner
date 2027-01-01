@@ -757,6 +757,19 @@ button.mv.on{border-color:var(--acc)}
 .sfP ul{margin:4px 0 9px;padding:0;list-style:none;font-size:13px;line-height:1.35}#clx .sfP .evKey{font-size:15px;line-height:1.35;margin:4px 0 6px;text-wrap:balance}.sfP li{margin:2px 0}
 #clx .sfW{display:grid;grid-template-columns:repeat(var(--n),minmax(0,64px));justify-content:center;gap:8px;margin:2px 0 10px}#clx #clPop .sfW button{min-height:0;padding:0;border:2px solid transparent;border-image:none;border-radius:6px;background:none;opacity:.62;transition:transform .15s,opacity .15s}#clx #clPop .sfW button.on{opacity:1;border-color:var(--gold);transform:translateY(-3px)}#clx .sfW img{display:block;width:100%;border-radius:4px}@media (max-height:480px){#clx .sfW{grid-template-columns:repeat(var(--n),minmax(0,42px));margin-bottom:6px}}.sfLeer{display:flex;gap:18px}.sfLeer svg{width:64px;height:64px;filter:grayscale(1);opacity:.6}
 #clMid:has(.wegP){align-items:flex-end}.wegP{text-align:center}.wegP p{margin:4px 0 8px;text-wrap:balance}.wegP .clBtns>button:only-child{grid-column:1/-1}.wegP .evTeam .evT{height:66px}.wegP .vsGo{margin-top:8px}.wegP .evWays .arenaEm{font-size:24px;line-height:1}#clx #clPop .wegP .evWays button{padding:8px 6px;gap:3px}#clx #clPop .wegP .evWays button:disabled{opacity:.5;filter:grayscale(.8)}
+.trickP h3{margin:0}#clx .trickP .evWays{grid-template-columns:repeat(3,minmax(0,1fr))}#clx #clPop .trickP .evWays{gap:8px}
+/* Schiebetüren im Trickhaus: Rahmen aus Kirschholz, Flügel wie in der Rückwand, dahinter Licht. Beim Antippen schieben sie auf */
+#clx #clPop .trickP .trT{position:relative;padding:9px 6px 5px;gap:5px;border:0;border-radius:4px;background:linear-gradient(90deg,#2a120c,#7c4228 5px,#4a2217 7px,transparent 7px,transparent calc(100% - 7px),#4a2217 calc(100% - 7px),#7c4228 calc(100% - 5px),#2a120c),linear-gradient(#8a4c2e,#5a2c1c 9px,#1c0d0a 10px,#33170f);box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,200,140,.4)}
+#clx .trickP .trT::before{content:"";position:absolute;left:-3px;right:-3px;top:-2px;height:7px;border-radius:2px;background:linear-gradient(#b8744a,#703c26 55%,#3a1a10)}
+#clx .trickP .trB{position:relative;display:flex;width:100%;aspect-ratio:52/63;overflow:hidden;background:#1c0d0a}
+#clx .trickP .trB img{display:block;width:50%;height:100%;position:relative;transition:transform .28s cubic-bezier(.3,.8,.4,1)}#clx .trickP .auf .trB img{width:100%}
+#clx .trickP .trB i{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#fff6cc,#ffc050 45%,#8a4412)}
+#clx .trickP .trT:not(.auf) .trB img:nth-of-type(1){transform:translateX(-1.5%)}#clx .trickP .trT:not(.auf) .trB img:nth-of-type(2){transform:translateX(1.5%)}
+@media (hover:hover){#clx .trickP .trT:not(.auf):hover .trB img:nth-of-type(1){transform:translateX(-14%)}#clx .trickP .trT:not(.auf):hover .trB img:nth-of-type(2){transform:translateX(14%)}}
+#clx .trickP .trT:not(.auf):active .trB img:nth-of-type(1){transform:translateX(-40%)}#clx .trickP .trT:not(.auf):active .trB img:nth-of-type(2){transform:translateX(40%)}
+#clx #clPop .trickP .evWays .trT.auf:disabled{opacity:.75;filter:none}
+#clx.wide #clPop .trickP .evWays{grid-template-columns:repeat(3,112px);justify-content:center}#clx.wide.low #clPop .trickP .evWays{grid-template-columns:repeat(3,92px)}
+#clx #clPop .trickP .evWays b{font-size:14px;color:#ffe9bc;text-shadow:0 1px 2px #000}#clx #clPop .trickP .clBtns{margin:8px 0 0}#clx #clPop .trickP .clBtns button{min-height:44px;font-size:13px}
 @keyframes clPopIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes clReveal{0%{opacity:0;transform:scale(.4) rotate(-6deg)}60%{opacity:1;transform:scale(1.05) rotate(1.5deg)}100%{transform:none}}
 #clBanner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;z-index:2}
@@ -1749,6 +1762,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-quellen.js?v=850"></script>
 <script src="arena-verlies.js?v=841"></script>
 <script src="arena-weg.js?v=758"></script>
+<script src="arena-trick.js?v=850"></script>
 <script src="arena-art.js?v=841"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=820"></script>
