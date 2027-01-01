@@ -179,8 +179,8 @@
       },
       skStep(f) {
         const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
-        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
-        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
+        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? f.kpTeil || 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
+        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? f.kpTeil || 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
         if (s.Ke && !f.ke) { f.ke = 1; f.rausch = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + f.rausch; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); }
