@@ -1107,7 +1107,7 @@
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
   // Ab Hoenn gibt es nur noch die Arenen der Region und die vier Standard-Maps, die halb so oft kommen (Jan, 01.01.2027). Kanto und Johto behalten vorerst ihre Auswahl. REGION_DAZU: ältere Arenen, die auch zur Region gehören
   const STANDARD_ARENEN = ['route', 'forest', 'cave', 'classic'], REGION_DAZU = { 3: ['wreck'] };
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht', 'farm'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht', 'farm'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'], 8: ['spikeford'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
   const arenaEigen = (run, k) => arenaRegion[k] === regionVon(run) || (REGION_DAZU[regionVon(run)] || []).includes(k);
   const arenaDa = (run, k) => regionVon(run) > 2 ? arenaEigen(run, k) || STANDARD_ARENEN.includes(k) : arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
