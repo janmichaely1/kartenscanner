@@ -1738,7 +1738,19 @@
   // Ei am Wegesrand (Jan, 29.12.2026): zu 15 % liegt beim Event „find“ statt eines Items ein Ei. Es liegt im Pokéball und belegt dort einen Platz (run.eier: Zahl der Siege, bei der es schlüpft)
   // und schlüpft nach 5 bis 100 gewonnenen Stufen: 90 % lila, 10 % legendär (gold), 2 Attacken, trägt ein Glücks-Ei. Nur unterste Entwicklungsformen (EV.unterste). Sperrstufen und Stärkefenster gelten dafür nicht
   const EI_RATE = 0.15, EI_MIN = 5, EI_MAX = 100, EI_GOLD = 0.1;
-  function findRoll(run, rnd) { const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei) return false; if (rnd() < EI_RATE) e.ei = true; else e.pick = pickItem(lootKeys(run), rnd); return true; }
+  // Sonst liegt dort irgendein Item aus dem Spiel, nicht nur eins zum Tragen (Jan, 01.01.2027). Anteile in % der Funde ohne Ei: Item und Sonderbonbons von Jan, der Rest von Claude. o = { P: Kartenwerte, ranked, isPika }
+  // item: zum Tragen oder Beere (e.pick) · bon und bon2: 1 oder 2 Sonderbonbons (e.bon, verteilt digCandy) · stone und tm: weiter wie das Event „Stein“ und „Attacke“ (e.weg) · energy: passt zum Team (e.en) · boost: Traineritem (e.bo)
+  const FUND = { item: 50, bon: 15, bon2: 5, stone: 15, tm: 5, energy: 5, boost: 5 }, FUND_BON = { bon: 1, bon2: 2 };
+  function findRoll(run, rnd, o = {}) {
+    const e = run.event; if (!e || e.type !== 'find' || e.pick || e.ei || e.ende) return false; if (rnd() < EI_RATE) { e.ei = true; return true; }
+    const P = o.P || {}; let x = rnd() * 100, k = 'item'; for (const q in FUND) if ((x -= FUND[q]) < 0) { k = q; break; }
+    if (FUND_BON[k]) { e.bon = FUND_BON[k]; e.ende = true; return true; }
+    if (k === 'stone') { e.type = 'stone'; e.weg = true; addStone(run, e.stone = stoneType(run, o.ranked || [], P, rnd)); return true; }
+    if (k === 'tm' && run.team.some((m, i) => canLearn(run, i, P))) { e.type = 'attack'; e.weg = true; e.move = randomMove(rnd); return true; }
+    if (k === 'energy') { const t = teamEnergy(run, rnd, P); if (t) { e.en = t; e.ende = true; giveEnergy(run, t); return true; } }
+    if (k === 'boost') { const L = boostKinds(run, rnd, o.isPika).filter(b => b !== 'candy' && b !== 'tm'); if (L.length) { const b = pickOne(L, rnd); e.bo = BOOSTS[b].stufen ? { k: b, s: itemStufe(run, b) + 1 } : { k: b }; e.ende = true; addBoost(run, e.bo); return true; } }
+    e.pick = pickItem(lootKeys(run), rnd); return true;
+  }
   // Pokéball voll: idx macht Platz. Es geht ins Team, wenn dort etwas frei ist, sonst für immer (sein Item fragt danach nach einem neuen Träger)
   function takeEgg(run, rnd, idx) {
     const e = run.event; if (!e || !e.ei) return false; const bank = run.bank = run.bank || [];
@@ -2121,7 +2133,7 @@
   }
   function digHit(run, i) { const e = run.event; if (!e || e.type !== 'dig') return null; const z = GR.schlag(e, i); if (z) for (const f of z.funde) { if (f.k === 'energy') giveEnergy(run, f.t); if (f.k === 'stone') addStone(run, f.t); if (f.k === 'item') e.nach = { type: 'shop', items: [f.t], pick: f.t, found: 'dig' }; } return z; } // Item: danach fragt das Spiel, wer es trägt
   function digTool(run, w) { const e = run.event; if (!e || e.type !== 'dig' || !e.T || e.ende || !GR.KOSTEN[w] || e.k < GR.KOSTEN[w]) return false; e.w = w; return true; }
-  function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || e.type !== 'dig' || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
+  function digCandy(run, idx) { const e = run.event, m = at(run, idx); if (!e || !['dig', 'find'].includes(e.type) || !e.ende || !(e.bon > 0) || !m) return false; m.level++; if (--e.bon <= 0) endEvent(run); return true; }
   // Sterne (Jan, 31.12.2026): Nur in Hoenn (Region 3) fällt im Kampf manchmal ein Stern auf die Arena, egal auf welcher Map. Wer ihn antippt, bekommt ihn (run.sterne).
   // Bei 17 schließt sich nach dem Kampf Jirachi an: zu 80 % schillernd, sonst Animatic. Danach zählt es von vorn. Die Regionen sind noch nicht gebaut: bis run.region gesetzt wird, ist das hier aus
   const STERN_AB = 3, STERN_N = 17, STERN_RATE = 0.2, JI_SHINY = 0.8; // höchstens 1 Stern je Kampf, Chance von Claude: 17 Sterne in rund 85 Kämpfen, wenn man keinen verpasst
@@ -2205,11 +2217,15 @@
   function aufStand(run, rnd, sets) { return AU.stand(run).map(l => aufLohn(run, l, rnd, sets)); }
   function aufCandy(run, idx) { const l = run.auf && run.auf.lohn, m = at(run, idx); if (!l || !(l.bon > 0) || !m) return false; m.level++; if (--l.bon <= 0) AU.weiter(run); return true; }
   function aufLohnOk(run) { if (!run.auf || !run.auf.lohn || run.auf.lohn.bon > 0 || run.auf.lohn.plan) return false; AU.weiter(run); if (run.packs && run.phase === 'fight' && !duel(run) && popFind(run)) run.phase = 'event'; return true; }
-  function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
+  function boostKinds(run, rnd, isPika) { // welche Traineritems es gerade geben kann, ohne Energie
     const pika = typeof isPika === 'function' && run.team.some(m => isPika(m.id));
     const kinds = Object.keys(BOOSTS).filter(k => k !== 'energy' && (BOOSTS[k].stufen ? itemStufe(run, k) < BOOSTS[k].stufen : (run.boosts || []).filter(b => b.k === k).length < (BOOSTS[k].once ? 1 : BOOSTS[k].max || Infinity)) && (k !== 'pika' || pika) && (!['candy', 'tm'].includes(k) || run.team.length));
     const ts = itemStufe(run, 'potion'), ti = kinds.indexOf('potion'); if (ts && ti >= 0 && rnd() >= TRANK_SELTEN ** ts) kinds.splice(ti, 1);
     if (rnd() >= TOXIN_SELTEN) kinds.splice(kinds.indexOf('toxin'), 1);
+    return kinds;
+  }
+  function boostOffer(run, rnd, isPika, zahl = 2) { // isPika(Karten-ID): Kugelblitz gibt es nur mit einem Pikachu im Team · Energie: Typ immer Zufall, auch ohne passendes Pokémon (Wunsch des Nutzers)
+    const kinds = boostKinds(run, rnd, isPika);
     const out = [], en = rnd() < ENERGY_P || kinds.length < 2 ? energyType(run, rnd) : null;
     while (out.length < (en ? zahl - 1 : zahl) && kinds.length) {
       const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0];
@@ -2370,7 +2386,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
