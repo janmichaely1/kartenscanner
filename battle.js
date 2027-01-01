@@ -827,9 +827,9 @@
     if ('rarEn' in c || !('rar' in c)) c.rarEn = SAR_RAR;
     return c;
   }
-  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +100 % (v638, vorher +66 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
+  // Seltenheit → Basis-Bonus auf KP und Schaden: Super Art Rare (Special Illustration Rare), Secret, Mega Hyper, Futuristic, Black White Rare und Goldstar +66 % (v171, vorher +54 %), RGB-Mew +300 % (v895, Jan, 01.01.2027, vorher +100 %), Gold (Hyper, Gold, Classic Collection) +40 % (v172, vorher +35 %),
   // Art Rare (Illustration Rare) und Delta Species +50 % (v638, vorher +35 %), Mega Attack Rare +25 %, andere Full Arts (Ultra Rare, Full Art) +10 %
-  const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 2;
+  const SAR_MUL = 1.66, AR_MUL = 1.5, RGB_MUL = 4;
   // V, VMAX, VSTAR, V-UNION (Icognito V ist nur ein Buchstabe)
   const isV = c => { const n = String(c.en || c.name || '').trim(); return /[\s-](V|VMAX|VSTAR|V-UNION)$/.test(n) && !/^(unown|icognito)\b/i.test(n); };
   const isRegel = c => !!c.ex || isV(c) || /[\s-](ex|EX|GX)$/.test(String(c.en || c.name || '').trim()); // Reif der Tapferkeit: ex, GX und alle Arten von V
@@ -3196,7 +3196,7 @@
   const VIS = (art, name) => { const F = root.AttackFX; return F && F[art] && F[art][name]; };
   const TITEL = { css: 'italic 700 $px Kanit,Arial,sans-serif', ls: 0.02 }; let titelDa = false; // Schrift der Ansagen oben im Kampf (hud.css); zwischengespeichert wird erst, wenn sie geladen ist
   if (root.document && document.fonts) document.fonts.load('italic 700 20px Kanit').catch(() => { }).then(() => { titelDa = true; }); else titelDa = true;
-  const SHAKE = 0.35; // v193: Bildschirm-Wackeln 30 % schwächer, v888: noch einmal halbiert (gilt für alle Attacken, Bäume und Arena-Ereignisse)
+  const SHAKE = 0.35; // v193: Bildschirm-Wackeln 30 % schwächer, v897: noch einmal halbiert (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   // Beerenhain: Gegner stehen fest auf Plätzen rund um den Baum und fallen vorher nacheinander aus den Kronen der hinteren Bäume. Die Uhr beginnt unter null, gekämpft wird erst ab 0
   function vomBaum(sim, ruhig) {
     const L = sim.slots.filter(f => f && f.team !== 'p'), P = sim.arena.plaetze || [], K = sim.arena.kronen || [[108, 60]], je = 0.17, dauer = 0.75; sim.ruhig = !!ruhig;
