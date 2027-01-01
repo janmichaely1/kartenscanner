@@ -223,9 +223,10 @@
     const A = (rnd() < FOSSIL_EX ? [3, 2, 1] : [2, 1, 3]).map(T).find(l => l.length) || X; let x = rnd() * A.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < A.length - 1 && (x -= cardChance(A[i])) >= 0) i++; return A[i];
   }
   const fossilLevel = (run, k, m) => Math.max(1, Math.round(foeLevel(run.stage, run) * m / FO.TEILE[k]), newLevel(run)) + neuPlus(run); // Jan, 31.12.2026: Anteil der gefundenen Teile mal Gegnerlevel. Professor Eich und Glücksautomat gelten wie bei jeder neuen Karte
+  const FOSSIL_SHINY = 0.2, FOSSIL_ANI = 0.05; // Jan, 01.01.2027: Chancen, wenn alle Teile da sind (unabhängig voneinander), sonst wie bei jeder Karte
   function fossilEnde(run, ranked, rnd) {
-    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(FO.TEILE[e.k], e.m), c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: fossilLevel(run, e.k, e.m), shiny: n > 2 || rnd() < shinyRate(run) };
-    const mv = n > 1 ? animaticMove(c, rnd, run) : null; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv || animaticMove(c, rnd, run); } else if (mv) o.moves = [null, mv];
+    const e = fossilVon(run); if (!e || e.k == null || e.leg) return false; const n = e.n = FO.stufe(FO.TEILE[e.k], e.m), voll = e.m >= FO.TEILE[e.k], c = fossilKarte(run, ranked, rnd), o = { id: c.id, level: fossilLevel(run, e.k, e.m), shiny: rnd() < Math.max(voll ? FOSSIL_SHINY : 0, shinyRate(run)) };
+    const mv = n > 1 ? animaticMove(c, rnd, run) : null; if (rnd() < Math.max(voll ? FOSSIL_ANI : 0, animaticRate(run))) { o.ani = true; o.mv = mv || animaticMove(c, rnd, run); } else if (mv) o.moves = [null, mv];
     e.leg = o; run.fot[e.k].wach = fossilRegion(run); if (fossilReif(run).length) run.foNoch = 1; delete e.seen; return true;
   }
   // Zugewachsener Weg (Jan, 30.12.2026): Drei Mogelbäume versperren einen engen Weg, 3 gegen 3, doppelte KP. Weitergehen kann man nur durch den Kampf.
