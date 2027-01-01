@@ -516,7 +516,7 @@
   const BERRY_COL = { berry: ['#3a6ae0', '#8ab0ff'], sitrus: ['#e8b820', '#fff08a'], lum: ['#4aa83c', '#b0f08a'], ganlon: ['#7a4ac8', '#c8a0ff'], liechi: ['#d83a3a', '#ff9a8a'], salac: ['#2ab0a0', '#9af4e0'], lansat: ['#e84a9a', '#ffb0d8'], leppa: ['#e0702a', '#ffc08a'] };
   const BERRY_P = 0.5; // Chance je Kampf, dass schon eine Beere daliegt
   const BERRY_MIX = { route: { berry: 1, sitrus: 0.1, lum: 0.6, leppa: 0.6 }, forest: { berry: 1, sitrus: 0.1, ganlon: 0.6 }, island: { berry: 0.5, sitrus: 0.05, liechi: 0.6, salac: 0.6, lansat: 0.3 } };
-  // Cardlocke (v612): Was sonst sofort wirkte (heal, haste, shield, power aus Truhen, Kisten, Krügen, Schätzen …), sind dort Beeren. mix = alle Beeren, Gewichte wie im Shop
+  // Cardlocke (v612): Was sonst sofort wirkte (heal, haste, shield, power aus Truhen, Kisten, Krügen, Schätzen …), sind dort Beeren. mix = alle Beeren, Gewichte wie im Pokémon-Center
   const LOOT_MIX = { heal: { berry: 1, sitrus: 0.1 }, haste: { salac: 1 }, shield: { ganlon: 1 }, power: { liechi: 1 }, mix: { berry: 1, sitrus: 0.1, lum: 0.6, ganlon: 0.6, liechi: 0.6, salac: 0.6, lansat: 0.3, leppa: 0.6 } };
   // Schätze hinter verschlossenen Türen (Jan, 30.12.2026): drei Fundstücke, jedes einzeln ausgelost. 10 % Item, 40 % Sonderbonbon, sonst eine zufällige Beere.
   // Item und Sonderbonbon sammeln nur eigene Pokémon ein; nach dem Sieg gehören sie einem (sim.funde, cardlocke.js: fundeRein)

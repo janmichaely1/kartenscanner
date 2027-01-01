@@ -1504,7 +1504,7 @@
     if (i >= 0) { if (!learn(run, idxOf(run, e.card), e.tm, i, poolMap)) return false; } else e.spin.nope = true;
     e.tm = null; return true;
   }
-  // Shop: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
+  // Pokémon-Center: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
   const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
@@ -1627,7 +1627,7 @@
   const safariDa = e => (e.mons || []).map((m, i) => i).filter(i => e.mons[i].st === 'da').sort((a, b) => e.mons[b].t - e.mons[a].t || a - b); // gefangene, das seltenste zuerst
   function safariWahl(run, i) { const e = run.event, m = e && e.type === 'safari' && e.ende && e.mons[i]; if (!m || m.st !== 'da') return false; const { t, st, ...leg } = m; e.wahl = i; e.leg = leg; return true; }
   function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
-  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Shop), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
+  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Pokémon-Center), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
   const BERRY_N = 3;
   const berryN = run => neutral(run, 'Nbb') ? 5 : BERRY_N;
   function berryTree(rnd, n = BERRY_N) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].berry), out = []; while (out.length < n && ks.length) { const k = pickItem(ks, rnd); out.push(k); ks.splice(ks.indexOf(k), 1); } return out; }
