@@ -6,32 +6,18 @@
   const STEIN = ['#141c30', '#2a3a56', '#4c6484', '#8098b4', '#bccede'], WAND = ['#0c1222', '#1c2840', '#344a68', '#5a7694', '#94aec6'], SCHNEE = ['#4c6c9c', '#8cb0d4', '#c4dcf0', '#ecf6fc', '#ffffff'], EISF = ['#0c3064', '#1c5c98', '#3c90c4', '#84c8e8', '#e4f8ff'], EISK = ['#1c5c98', '#4ca0d4', '#98d8f4', '#dcf6ff', '#ffffff'];
   TG[ID] = EISF; const TW = 22, TH = 16.5, X0 = 9, X1 = 207, Y0 = 163.7, Y1 = 295.8; // Rand der Eisfläche im Bild
   const MX = 108, MY = 214, MZ = MY / ST, RX = 118, RZ = 122 / ST, q8 = (x, z) => ((abs(x - MX) / RX) ** 9 + (abs(z - MZ) / RZ) ** 9) ** (1 / 9);
-  // ---- Regigigas ---- a: 0 schläft (Schnee, blass), 1 wach. aus: Steinpaare, die dunkel bleiben (ein Regi aus Hoenn steht dir bei): 1 rot, 2 blau, 4 silbern
-  const SX = 108, SY = 119, SG = 1.42; // Platz und Größe der Statue
-  const EDEL = [['#ff2c38', ['#7c0814', '#e01828', '#ff4450', '#ffa098', '#fff0e8']], ['#3c9cff', ['#0c2c88', '#1c68e0', '#48a4ff', '#a4d8ff', '#f0fcff']], ['#dce8f4', ['#5c6c80', '#a4b4c4', '#dce8f4', '#ffffff', '#ffffff']]];
-  const PAARE = [[13, 50, 15.4], [13.6, 39, 19.2], [12.4, 28, 19.8]]; // x, y, z der drei Paare
-  const gigas = (w, wach) => { // Stoffe: 0 weiß, 1 gelb, 2 schwarz, 3 Moos, 4–6 Steine, 7 Fassung
-    w.drehk(0, 8, 0, [[0, 11], [6, 18], [18, 22], [32, 23.4], [44, 20], [52, 12], [55, 0]], 0, 0, { n: 44, wob: (a) => 1 - 0.14 * abs(sin(a)) ** 2 });
-    w.ei(0, 58, 4, 7, 15, 10, 1, 0.02); w.ei(0, 45, 13.5, 6.2, 17, 8.6, 1, 0.02); w.ei(0, 31, 18, 3.4, 9, 5, 1, 0); // Kamm, läuft vorn spitz zu
-    for (const [x, y, z] of [[-3.2, 52, 20.4], [3.2, 52, 20.4], [-2.9, 44, 22], [2.9, 44, 22], [0, 36.5, 22.9], [-3.4, 60, 14], [3.4, 60, 14]]) w.kugel(x, y, z, 1.15, 2);
-    for (const s of [-1, 1]) {
-      w.ei(s * 27, 52, 0, 9, 17, 12, 1, 0.02); w.kugel(s * 29, 40, 1, 9.6, 0); // Schulterkuppel
-      w.kette([[s * 31, 38, 2, 8.6], [s * 41, 26, 7, 8], [s * 45, 16, 12, 8.4]], 0, 0, 0.07);
-      for (const [q, r] of [[0.3, 8.9], [0.72, 8.7]]) { const x = s * (31 + 12 * q), y = 38 - 18 * q, z = 2 + 8 * q; w.kette([[x - s * 0.9, y + 1.3, z - 0.5, r], [x + s * 0.9, y - 1.3, z + 0.5, r]], 2, 0, 0.3); } // schwarze Streifen
-      w.ei(s * 46, 13, 14, 11.4, 6, 11, 1, 0.02); w.ei(s * 46.5, 10, 15.5, 8.6, 5, 9, 2); // goldener Armreif
-      for (const [a, b] of [[-6, 20], [0.5, 23], [7, 20]]) w.kette([[s * 46 + a * 0.8, 7.5, b - 3, 3.7], [s * 46 + a, 3.4, b + 3.4, 3.1]], 0, 0.04, 0.2); // drei Finger
-      w.kegel(s * 12, 0, 5, 10.4, 9, 13, 0); w.kegel(s * 12, 5, 5, 10.7, 10.2, 2.6, 2); // Beine
-      w.krone([[s * 15, 2.5, 13, 5.4], [s * 8, 2, 15, 4.4], [s * 21, 2, 8, 4.6]], 5 + s, 1.5, 2.2, 3, 0.02, 3);
-      w.krone([[s * 15, 58, -3, 5.6], [s * 20, 53, -7, 5]], 9 + s, 1.5, 2.3, 3, 0.02, 3);
-      for (const [x, y, z, a] of [[19, 47, 8.5, 2], [20.6, 24, 9.5, 2]]) w.kiste(s * x, y, z, a, 1.3, 4, 2, 0, s * 0.7, 0.4);
-      PAARE.forEach(([x, y, z], i) => { w.ei(s * x, y, z, 4.4, 3.7, 2.6, 7); w.ei(s * x, y + 0.5, z + 1.4, 3.3, 2.8, 2.4, 4 + i, 0); });
-    } };
-  const stoffeG = (wach, aus) => { const grund = (x, y, z) => glatt(x / 5, z / 5 + y / 6) * 0.05, schn = f => (x, y, z, na, nb) => { const v = f ? f(x, y, z) : 0; if (wach) return v; const k = nb + glatt(x / 5, z / 4) * 0.3; return k > 0.72 ? [0.16, 1] : [v - 0.05, 0]; }, m = (P, f, x) => ({ P, Q: [SCHNEE], f: schn(f), ...x });
-    const W = wach ? ['#3c4460', '#7c88a4', '#b8c4d4', '#eceef2', '#ffffff'] : ['#1c2840', '#425674', '#7088a4', '#a4b8ca', '#d4e2ee'], G = wach ? ['#6c3408', '#b46c10', '#f0b024', '#ffdc5c', '#fff8c0'] : ['#2c3040', '#5c5c60', '#94907c', '#beb89c', '#dcd8c4'], S = wach ? ['#04060c', '#10141e', '#262c38', '#4c5464', '#8c96a8'] : ['#0c1424', '#1c283c', '#34445c', '#546880', '#8498ac'], M = wach ? ['#08301c', '#146038', '#2c9c4c', '#74d068', '#d4f8a0'] : ['#14303c', '#285058', '#4c7c7c', '#84a8a4', '#c4dcd8'], dunkel = ['#0c101c', '#1c2434', '#343e50', '#5c687c', '#94a4b4'];
-    return [m(W, grund, { glanz: 0.08 }), m(G, grund, { glanz: 0.16, hart: 20 }), m(S, null, { glanz: 0.14 }), m(M, null), ...EDEL.map(([, P], i) => wach && !(aus & 1 << i) ? { P, glut: true, f: () => -0.34, glanz: 0.5 } : { P: dunkel, glanz: 0.35 }), { P: S, glanz: 0.1 }]; };
-  const gigasM = (wach, aus) => k => ding(250, 190, 100, 110, k, stoffeG(wach, aus), w => { w.ort(0, 0, 0, 0, SG); gigas(w, wach); w.ort(0, 0); }, { L, hoch: [-1, 110], amb: wach ? 0.36 : 0.28, sonne: 0.5, schatten: [6, 12, 40, 0.46] });
-  const punkt = ([x, y, z], s) => [SX + s * x * SG, SY + (z + 2.6) * SG * ST - y * SG * sqrt(1 - ST * ST)]; // Stein im Bild
-  const skala = g => Math.max(2, Math.min(5, g.S || 3)), bildG = (S, wach, aus = 0) => fest('bzg' + wach + aus, S, gigasM(wach, aus));
+  // ---- Regigigas ---- von der echten Karte (A2-179) freigestellt: regigigas.webp wach, regigigas-statue.webp als verschneite Steinstatue. Bauch und Füße, die auf der Karte verdeckt sind, sind ergänzt
+  const SX = 108, SY = 143, GW = 158, GH = GW * 750 / 1083; // Füße und Größe der Statue
+  const EDEL = [['#ff3c6c', ['#7c0814', '#e01828', '#ff4450', '#ffa098', '#fff0e8']], ['#3ce0e8', ['#0c2c88', '#1c68e0', '#48a4ff', '#a4d8ff', '#f0fcff']], ['#dce8f4', ['#5c6c80', '#a4b4c4', '#dce8f4', '#ffffff', '#ffffff']]];
+  const PAARE = [[[0.3733, 0.347], [0.6226, 0.347]], [[0.392, 0.455], [0.6087, 0.457]], [[0.41, 0.567], [0.5893, 0.567]]]; // die drei Paare im Bild, links und rechts
+  const BILD = [null, null], hol = w => { if (BILD[w] || typeof Image === 'undefined') return BILD[w]; const im = BILD[w] = new Image(); im.onload = () => { const da = () => { im.da = true; }; im.decode ? im.decode().then(da, da) : da(); }; im.src = w ? 'regigigas.webp' : 'regigigas-statue.webp'; return im; };
+  const punkt = ([x, y]) => [SX + (x - 0.5) * GW, SY + (y - 1) * GH]; // Edelstein im Bild
+  const klein = (im, S) => { if (im.S === S) return im.kl; const cv = canvas(Math.round(GW * S), Math.round(GH * S)), d = cv.getContext('2d'); d.imageSmoothingQuality = 'high'; d.drawImage(im, 0, 0, cv.width, cv.height); im.S = S; return im.kl = cv; }, // sauber auf Anzeigegröße gerechnet, sonst flimmern die Tuschepunkte
+    maleG = (c, w, S, dx = 0, atem = 0) => { const im = hol(w); if (im && im.da) c.drawImage(klein(im, S), SX - GW / 2 + dx, SY - GH * (1 + atem), GW, GH * (1 + atem)); };
+  // Spiegelung im Eis: einmal gemalt, nach unten hin ausgeblendet
+  const spiegel = w => { const im = hol(w); if (!im || !im.da) return null; if (im.sp) return im.sp; const k = 2, h = 96, cv = canvas(GW * k, h * k), d = cv.getContext('2d'); d.scale(k, k); d.save(); d.translate(0, GH); d.scale(1, -1); d.filter = 'blur(' + 1.1 * k + 'px)'; d.drawImage(im, 0, 0, GW, GH); d.restore(); d.globalCompositeOperation = 'destination-in'; const g = d.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(0, 0, GW, h); return im.sp = cv; };
+  const male = (c, w, S, al, dx, atem) => { const sp = spiegel(w); if (sp) { c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); c.globalAlpha = al; c.drawImage(sp, SX - GW / 2, Y0 - 7, GW, 96); c.restore(); } c.globalAlpha = al; maleG(c, w, S, dx, atem); c.globalAlpha = 1; };
+  const skala = g => Math.max(2, Math.min(5, g.S || 3));
 
   // ---- Felsen auf dem Eis ---- vier Formen: Findling mit Schneehaube, unten am Eis angefroren
   const felsM = i => k => ding(48, 48, 24, 32, k, [{ P: STEIN, Q: [SCHNEE], f: (x, y, z, na, nb) => { const v = glatt(x / 4 + i * 5, z / 4 + y / 4) * 0.14 + (abs(glatt(x / 6 + i, y / 6 + z / 7)) < 0.04 ? -0.16 : 0); return nb + glatt(x / 4, z / 4 + i) * 0.35 > 0.66 && y > 3 ? [0.12, 1] : [v, 0]; }, glanz: 0.06 }, { P: EISK, f: (x, y, z) => glatt(x / 2, z / 2) * 0.1, glanz: 0.4, hart: 16 }, { P: SCHNEE }], w => {
@@ -77,8 +63,8 @@
       for (const [x, y] of LAMPE) { w.ort(x, y / ST); w.kegel(0, 0, 0, 5.4, 3, 4, 1); w.kegel(0, 4, 0, 2.2, 2.2, 12, 1); w.kegel(0, 15, 0, 3, 6.4, 5, 1, 0.02); w.klotz(0, 24, 0, [[1, 0.5, 0.2, 3], [-1, 0.5, 0.2, 3], [0.1, 0.5, 1, 3], [0, 0.5, -1, 3], [0, -1, 0, 4]], 10, 3, -0.1); w.ort(0, 0); }
     }, M);
     c.drawImage(s.cv, V.x, V.y, V.w, V.h);
-    // Spiegelung der Statue, der Säulen und des kalten Lichts im Eis
-    const sp = canvas((X1 - X0) * BS, (Y1 - Y0) * BS), d = sp.getContext('2d'), G = gigasM(0, 0)(Math.min(BS, 2)); d.setTransform(BS, 0, 0, BS, -X0 * BS, -Y0 * BS); d.save(); d.translate(0, 2 * (Y0 - 9)); d.scale(1, -1); d.filter = 'blur(' + 1.1 * BS + 'px)'; put(d, G, SX, SY); d.filter = 'none'; d.restore();
+    // Spiegelung des kalten Lichts im Eis (die Statue spiegelt sich in K.TEMPEL)
+    const sp = canvas((X1 - X0) * BS, (Y1 - Y0) * BS), d = sp.getContext('2d'); d.setTransform(BS, 0, 0, BS, -X0 * BS, -Y0 * BS);
     for (const [x, y] of LAMPE) if (y < 200) glow(d, x, y + 48, 26, '#5ce0e4', 0.5, 50); d.globalCompositeOperation = 'destination-in'; const gr = d.createLinearGradient(0, Y0, 0, Y0 + 92); gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(X0, Y0, X1 - X0, Y1 - Y0); c.drawImage(sp, X0, Y0, X1 - X0, Y1 - Y0);
     c.save(); c.globalCompositeOperation = 'screen'; for (const [x, y] of LAMPE) { glow(c, x, y - 13, 34, '#48d8e0', 0.6); glow(c, x, y + 4, 44, '#2c98c0', 0.3); }
     // Licht durch das Loch im Dach
@@ -94,12 +80,13 @@
   const ausVon = b => (b.regis || []).reduce((n, a) => n | { stein: 1, eis: 2, metall: 4 }[a], 0);
   K.TEMPEL = (g, t) => {
     if (g.sim.arenaId !== ID) return; const c = g.ctx, S = skala(g), b = beg(g), [wach, hell] = wachT(g, t), aus = b ? ausVon(b) : 0, V = g.view, li = g.lite; c.save(); c.imageSmoothingEnabled = true;
+    // Statue: bebt beim Erwachen, schläft sonst unter Schnee
+    const beb = wach < 1 && hell > 0 ? (rnd() - 0.5) * 1.6 : 0, atem = wach >= 1 ? 0.006 + 0.006 * sin(t * (g.sim.t > 10 || g.opts.idle ? 2.6 : 1.3)) : 0;
+    c.globalAlpha = 1; c.save(); c.translate(SX, SY - 3); c.scale(1, 0.2); const sg = c.createRadialGradient(0, 0, 20, 0, 0, GW * 0.56); sg.addColorStop(0, 'rgba(4,10,30,0.62)'); sg.addColorStop(0.6, 'rgba(4,10,30,0.42)'); sg.addColorStop(1, 'rgba(4,10,30,0)'); c.fillStyle = sg; c.fillRect(-GW, -GW, 2 * GW, 2 * GW); c.restore(); // Schatten am Boden
+    hol(1); if (wach < 1) male(c, 0, S, 1, beb, 0); if (wach > 0) male(c, 1, S, kern(wach), beb, atem);
     // Platte
     const an = b && (b.s[1] < 0 && (!g.gleit || t > g.gleit.t1)); put(c, fest('bzp' + (an ? 1 : 0), S, platteM(an)), ...FELD(4, -1)); if (b && !b.team) glow(c, ...FELD(4, -1), 30, '#ffd45c', 0.3 + 0.16 * sin(t * 2.6)); if (an && b.team) glow(c, ...FELD(4, -1), 46, '#ffe08c', 0.4);
-    // Statue: bebt beim Erwachen, schläft sonst unter Schnee
-    const beb = wach < 1 && hell > 0 ? (rnd() - 0.5) * 1.1 : 0; if (wach < 1) { const q = bildG(S, 0); schatten(c, q, SX, SY); put(c, q, SX + beb, SY); }
-    if (wach > 0) { const q = bildG(S, 1, aus); if (wach >= 1) schatten(c, q, SX, SY); c.globalAlpha = kern(wach); put(c, q, SX + beb, SY); c.globalAlpha = 1; }
-    if (hell > 0) { const voll = g.sim.t > 10 || g.opts.idle, puls = voll ? 0.75 + 0.2 * sin(t * 5) : 0.34 + 0.1 * sin(t * 1.8); PAARE.forEach((p, i) => { if (aus & 1 << i) return; const a = kern((hell - i * 0.3) * 5) * (t < 0 ? 1 : puls); for (const s of [-1, 1]) { const [x, y] = punkt(p, s); glow(c, x, y, t < 0 ? 15 : 11, EDEL[i][0], a * 0.9); if (t < 0) glow(c, x, y, 5, '#ffffff', a * 0.7); } }); }
+    if (hell > 0) { const voll = g.sim.t > 10 || g.opts.idle, puls = voll ? 0.75 + 0.2 * sin(t * 5) : 0.34 + 0.1 * sin(t * 1.8); PAARE.forEach((p, i) => { if (aus & 1 << i) { for (const q of p) { const [x, y] = punkt(q); c.globalAlpha = kern(wach); c.fillStyle = '#2c3446'; c.beginPath(); c.ellipse(x, y, 3.7, 4.2, 0, 0, TAU); c.fill(); c.globalAlpha = 1; } return; } const a = kern((hell - i * 0.3) * 5) * (t < 0 ? 1 : puls); for (const q of p) { const [x, y] = punkt(q); glow(c, x, y, t < 0 ? 15 : 11, EDEL[i][0], a * 0.9); if (t < 0) glow(c, x, y, 5, '#ffffff', a * 0.7); } }); }
     // Spuren auf dem Eis: feine helle Kratzer, verblassen
     g.bzS = (g.bzS || []).filter(q => t - q.t0 < 9 && t >= q.t0 - 1); c.lineCap = 'round'; for (const q of g.bzS) { const a = 0.5 * (1 - (t - q.t0) / 9), e = cl((t - q.t0) / q.d); c.strokeStyle = 'rgba(232,250,255,' + a.toFixed(3) + ')'; c.lineWidth = 0.7; for (const o of [-4.5, 4.5]) { const u = q.x1 === q.x0 ? o : 0, v = u ? 0 : o * 0.5; c.beginPath(); c.moveTo(q.x0 + u, q.y0 + v); c.lineTo(q.x0 + (q.x1 - q.x0) * e + u, q.y0 + (q.y1 - q.y0) * e + v); c.stroke(); } }
     // Rutschendes Pokémon: Platz der Karte
@@ -115,5 +102,5 @@
   // Vor allem: fallender Schnee, Atem der Statue
   (K.VORN = K.VORN || {})[ID] = (g, c, t) => { if (g.lite) return; const V = g.view, [, hell] = wachT(g, t); for (let i = 0; i < 46; i++) { const v = 9 + h1(i, 1) * 13, p = ((t * v / 300 + h1(i, 2)) % 1 + 1) % 1, x = V.x + 40 + h1(i, 3) * (V.w - 80) + sin(t * 0.7 + i) * 7, y = -6 + p * 310; c.globalAlpha = sin(p * Math.PI) * (0.35 + 0.5 * h1(i, 5)); c.fillStyle = '#f4fbff'; c.beginPath(); c.arc(x, y, 0.5 + h1(i, 6) * 0.8, 0, TAU); c.fill(); } c.globalAlpha = 1;
     if (hell > 0) for (let i = 0; i < 4; i++) { const p = ((t * 0.28 + i / 4) % 1 + 1) % 1; mist(c, SX + (i % 2 ? 1 : -1) * (10 + p * 34), SY - 24 - p * 14, 12 + p * 16, 7 + p * 8, '#e0f4ff', 0.16 * sin(p * Math.PI)); } };
-  K.WARM[ID] = S => [() => bildG(S, 0), ...[0, 1, 2, 3].map(i => () => fels(S, i)), () => fest('bzp0', S, platteM(false)), () => fest('bzp1', S, platteM(true)), () => bildG(S, 1)];
+  K.WARM[ID] = S => [() => hol(0), () => hol(1), ...[0, 1, 2, 3].map(i => () => fels(S, i)), () => fest('bzp0', S, platteM(false)), () => fest('bzp1', S, platteM(true))];
 })(typeof self !== 'undefined' ? self : this);
