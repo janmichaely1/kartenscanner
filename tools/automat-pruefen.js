@@ -33,6 +33,20 @@ for (const b of [0, 1, 3]) {
   { const r = neu({ ...o, event: null, snatch: { leg: { id: 'k4', level: 8 }, from: 'X' } }); CL.endEvent(r); gleich(r.event && r.event.type, 'snatch', w + 'Beute kommt'); gleich(r.event.leg.level, 8 + b, w + 'Beute zeigt'); CL.takeLegend(r); gleich(r.team[2].level, 8 + b, w + 'Beute'); }
   { const r = frei(); CL.applyPick(r, { id: 'k2' }, null, false, null, P); gleich(r.team[0].level, 6, w + 'gleiche Karte bekommt nur ihr Level-Up'); }
 }
+// Animatic ist ohne Gewinn nur ganz selten zu sehen, ein Zehntel so oft wie andere Symbole
+{ let a = 0, u = 0, n = 0; for (let i = 0; i < 15000; i++) { const sp = CL.spinSlot(neu(), R, P, rnd); if (sp.win === 'anim') continue; n++; const L = sp.g.flat(); if (L.includes('anim')) a++; if (L.includes('up2')) u++; ok(sp.g.every(c => new Set(c).size === 3), 'Symbol doppelt auf einer Walze'); }
+  ok(a > 0 && a / u > 0.07 && a / u < 0.2, 'Animatic zu sehen in ' + (a / n * 100).toFixed(1) + ' %, +2 Level in ' + (u / n * 100).toFixed(1) + ' %'); console.log('Animatic ohne Gewinn zu sehen: ' + (a / n * 100).toFixed(1) + ' % der Drehungen'); }
+// Animatic zu 0,5 % aller Drehungen, Fossil-Teil, Levelball oder Pokéball (Jan, 01.01.2027)
+ok(Math.abs(z.anim / N - 0.005) < 0.002, 'Animatic ' + (z.anim / N * 100).toFixed(2) + ' % statt 0,5 %');
+for (const k of ['foteil', 'kugel']) ok(Math.abs(z[k] / z.up2 - 1) < 0.3, k + ' nicht so oft wie +2 Level');
+const dreh = (will, o, sets) => { for (let i = 0; i < 4000; i++) { const r = neu(JSON.parse(JSON.stringify(o || {}))), sp = CL.spinSlot(r, R, P, rnd, sets); if (sp.win === will) return [r, sp]; } return []; };
+{ const [r, sp] = dreh('anim'), m = r.team[0]; ok(m.animatic && !r.team[1].animatic, 'falsche Karte Animatic'); ok(!!sp.move && m.moves.length === 2 && m.moves[1] === sp.move, 'Animatic ohne zweite Attacke'); ok(!sp.old.animatic, 'vorher schon Animatic'); }
+{ const zwei = { k: 'fire', tier: 1, v: 0 }, [r, sp] = dreh('anim', { team: [{ ...mon(2), moves: [null, zwei] }, mon(3)] }); ok(!sp.move && r.team[0].moves[1].k === 'fire' && r.team[0].moves.length === 2, 'Animatic überschreibt eine Attacke'); }
+ok(!dreh('anim', { team: [{ ...mon(2), animatic: true }, mon(3)] })[0], 'schon Animatic: kein Gewinn');
+{ const [r, sp] = dreh('foteil', {}, new Set(['sv03.5'])), f = CL.fossilTeile(r); ok(f.length === 1 && f[0].da.length === 1 && f[0].k === sp.fot[0] && r.fotNeu.length === 1, 'Fossil-Teil fehlt'); }
+{ const fot = {}; for (const c of require('../fossil-daten.js').KARTEN) fot[c.k] = { c: c.id, s: 1, da: [0, 1, 2, 3, 4, 5, 6].slice(0, require('../fossil.js').TEILE[c.k]) }; ok(!dreh('foteil', { fot })[0], 'alle Teile da: kein Gewinn'); }
+{ let b = 0, l = 0; for (let i = 0; i < 60; i++) { const [r, sp] = dreh('kugel'); sp.ball === 'ball' ? b++ : l++; gleich(r.boosts.length, 1, 'Ball fehlt'); sp.ball === 'ball' ? gleich(CL.bankPlatz(r), CL.bankPlatz({}) + 1, 'Pokéball wirkt nicht') : gleich(CL.pickLevel(r), CL.pickLevel(neu()) + CL.LBALL_UP, 'Levelball wirkt nicht'); } ok(b > 12 && l > 12, 'Bälle ungleich: ' + b + ' zu ' + l);
+  for (let i = 0; i < 20; i++) gleich(dreh('kugel', { boosts: [{ k: 'ball' }, { k: 'ball' }, { k: 'ball' }] })[1].ball, 'lball', 'vierter Pokéball'); }
 // Jedes Symbol braucht Bild, Texte und Auftritt
 const lies = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), app = lies('app.js'), jp = lies('jackpot.js'), art = lies('clart.js');
 const zeile = (t, a) => { const i = t.indexOf(a); return i < 0 ? '' : t.slice(i, t.indexOf('\n', i)); };
@@ -42,7 +56,7 @@ for (const k of CL.SLOT) {
   const txt = app.slice(app.indexOf('const SLOT_TXT'), app.indexOf('const clShSlot'));
   ok(hat(txt), k + ' ohne Erklärung'); ok(k === 'tm' || hat(zeile(app, 'const JP_FX')), k + ' ohne Bühne');
   ok(hat(zeile(jp, 'const BOOM')) && (k === 'energy' || hat(zeile(jp, 'const PAL'))), k + ' ohne Auftritt');
-  ok(['item', 'energy'].includes(k) || hat(symb) || symb.includes('SLOT_ART.' + k + ' ='), k + ' ohne Bild');
+  ok(['item', 'energy'].includes(k) || hat(symb) || symb.includes('SLOT_ART.' + k + ' =') || k === 'anim' && symb.includes('ANIM_TXT'), k + ' ohne Bild');
 }
 console.log(Object.entries(z).map(([k, v]) => k + ' ' + (v / N * 100).toFixed(2) + ' %').join(', ') + ', gesamt ' + (n / N * 100).toFixed(1) + ' %');
 console.log(fehler ? fehler + ' Fehler' : 'Alles richtig'); process.exit(fehler ? 1 : 0);
