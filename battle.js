@@ -2276,6 +2276,7 @@
     }
     ringOut(f, src) {
       if (!f.alive || f.sh) return;
+      if (this.env && this.env.eig && this.env.eig.rettet && f.abyssT !== this.t && this.env.eig.rettet(f, src)) return; // M.S. Anne: ein Rettungsring zieht ihn zurück
       f.fallT = this.t; f.kb = null;
       if (src && src !== f) src.rings = (src.rings || 0) + 1;
       this.events.push({ e: 'ringout', f, a: src, x: f.x, y: f.y, t: this.t, abyss: f.abyssT === this.t });
@@ -3448,7 +3449,7 @@
           const A = this.center(ev.f); this.num(A.x - 6, A.y - 10, '+' + ev.h, '#6dff7a');
         } else if (ev.e === 'ringout') {
           if (ev.abyss) { this.sinks.push(ev.f); this.burst(ev.x, ev.y, 22, ['#8a4dff', '#2b1240', '#d45bff', '#150820'], 35, 0.7, -20); this.num(ev.x, ev.y - 34, 'VERSCHLUNGEN!', '#d45bff'); }
-          else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, ev.f.strom ? 'MITGERISSEN!' : 'ABSTURZ!', ev.f.strom ? '#bfe8ff' : '#ffcc33'); }
+          else { this.burst(ev.x, ev.y, 14, ['#8a7f9e', '#5d5470', '#b0a8c4'], 30, 0.5, 60); this.num(ev.x, ev.y - 34, ev.f.strom ? 'MITGERISSEN!' : this.sim.arenaId === 'anne' ? 'PLATSCH!' : 'ABSTURZ!', ev.f.strom ? '#bfe8ff' : '#ffcc33'); }
         } else if (ev.e === 'ko') {
           const B = this.center(ev.b), ex = ev.b.exec && !ev.b.exec.back; // Seelenketten: Stempel und Splitter kommen erst beim Zerreißen
           if (!ex && (this.now || 0) - this.lastUltHit < 500 && !this.stamps.some(s => this.now - s.t0 < 350)) { this.slowUntil = this.now + 650; this.slowK = 0.3; this.stamps.push({ s: 'K.O.!', x: B.x, y: B.y - 10, t0: this.now, c: '#ff4d4d' }); } if (!ev.fall && !ex) this.burst(B.x, B.y, 16, ['#ffffff', '#bbbbbb', '#777777'], 30, 0.6, 20);
@@ -3834,6 +3835,7 @@
     }
     drawFighter(f, t) {
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
+      if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && f.abyssT !== f.koT) { const s = root.ArenaHD?.kit.STURZ?.[this.sim.arenaId]; if (s) return s(this, f, t); } // Stratos City: fällt tief in die Straßenschlucht
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
       const ctx = this.ctx, P = { x: Math.round(f.x), y: Math.round(f.y) }, FW = f.elite ? 53 : 35, FH = f.elite ? 42 : 28, IW = FW - 2, IH = FH - 2; // Elite: Karte 1,5× so groß
