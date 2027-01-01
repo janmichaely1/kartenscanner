@@ -3872,6 +3872,7 @@
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       if (f.alive && f.swim && !(f.liftUntil > t) && !(f.floatUntil > t)) y += 7 + Math.round(Math.sin(t * 3.4 + f.slot)); // schwimmt: Karte taucht unten ein
+      if (f.alive && f.tief > 0.3) y += f.tief; // Großmoor: steht im Schlamm, die Karte sinkt ein (arena-grossmoor.js malt den Schlamm davor)
       let ko = 0;
       if (!f.alive) {
         if (f.sinkY != null) { y += Math.round(f.sinkY); x += Math.round(Math.sin(t * 26) * 0.9); } else {
