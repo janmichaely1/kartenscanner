@@ -1,14 +1,14 @@
 /* Gewinn-Auftritt des Glücksautomaten (v454): läuft über den ganzen Bildschirm, wenn 3 gleiche Symbole in der Mitte stehen.
    Jackpot.play(el, o) startet ihn, Jackpot.stop() bricht ab (Tippen). o:
-   k = Symbol (rip, swap, tm, shiny, up2, neulv, hp, dmg, item, pack, energy, tree, gold, egg), col = Farbe, win = Rechteck der Walzen, from = Rechteck der Karte im Automaten (beide relativ zu el),
+   k = Symbol (rip, swap, tm, shiny, up2, neulv, hp, dmg, item, pack, energy, tree, gold, egg, auftrag, anim, foteil, kugel), col = Farbe, win = Rechteck der Walzen, from = Rechteck der Karte im Automaten (beide relativ zu el),
    alt / neu = Karte vorher / nachher (HTML; bei pack, gold und egg ist alt die Tüte oder das Ei, es kommt aus den Walzen), icon = Symbol, das in die Karte einschlägt (HTML), title, sub = Text,
    machine = Automat (wackelt), go() = Bühne umschalten (Hintergrund), back() = Bühne zurück, end() = fertig.
    Teilchen malt ein 2D-Canvas aus fertigen kleinen Bildern, alles andere bewegt sich nur per transform und opacity. */
 (function (root) {
   'use strict';
   const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree
-  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500, auftrag: 1330 };
-  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'], auftrag: ['#e8bd78', '#fff0c8', '#d8483a'] };
+  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500, auftrag: 1330, anim: 1450, foteil: 1330, kugel: 1330 };
+  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'], auftrag: ['#e8bd78', '#fff0c8', '#d8483a'], anim: ['#ff4fd8', '#ffcf3f', '#5dffb0', '#4fb4ff', '#ffffff'], foteil: ['#e8cf9a', '#7df4ff', '#a08a6c'], kugel: ['#ff4a4a', '#ffffff', '#ffc62e'] };
   let el = null, cv = null, g = null, raf = 0, W = 0, H = 0, dpr = 1, L = [], rings = [], bolts = [], streams = [], last = 0, T = [], run = 0, o = null, ends = 0, slow = 0;
   const pics = {}, R = Math.random, pick = a => a[Math.floor(R() * a.length)], at = (ms, f) => { const n = run; T.push(setTimeout(() => { if (n === run) f(); }, ms)); };
   const EN = () => Object.keys(root.ClArt.EN_COL), energie = () => pic('energy', o && o.en || pick(EN())); // gewinnt man eine Energie, fliegt nur dieser Typ
@@ -99,8 +99,8 @@
       for (const d of [0, 70, 160, 330, 600, 980, 1400, 1850]) at(B + d, () => { bolt(x, y, C[0]); if (d < 200) bolt(x, y, C[0]); });
       at(B, () => stream(2, 26, () => { const a = R() * 6.3; add({ x: x + Math.cos(a) * box.width * .6, y: y + Math.sin(a) * box.height * .55, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 - 60, z: 10 + R() * 20, e: .8, s: pic('glow', C[0]) }); }));
     }
-    if (o.k === 'shiny') at(B, () => {
-      boom(1.14, 9); q('.jpA').style.visibility = 'hidden'; q('.jpN').style.visibility = 'visible'; sparks(60, big * 1.9); burst(46, x, y, big * 1.5, () => ({ z: 16 + R() * 40, e: 1 + R() * 1.3, d: 1.7, blink: true, s: pic('star', pick(C)) }));
+    if (o.k === 'shiny' || o.k === 'anim') at(B, () => {
+      boom(o.k === 'anim' ? 1.26 : 1.14, o.k === 'anim' ? 20 : 9); q('.jpA').style.visibility = 'hidden'; q('.jpN').style.visibility = 'visible'; sparks(60, big * 1.9); burst(46, x, y, big * 1.5, () => ({ z: 16 + R() * 40, e: 1 + R() * 1.3, d: 1.7, blink: true, s: pic('star', pick(C)) }));
       stream(2.2, 40, () => add({ x: x + (R() - .5) * box.width * 1.7, y: y + (R() - .5) * box.height * 1.35, vx: 0, vy: -24, z: 14 + R() * 34, e: .7 + R() * .5, blink: true, grow: true, s: pic('star', pick(C)) }));
     });
     if (o.k === 'up2') {
@@ -116,7 +116,7 @@
       for (const d of [420, 760]) at(B + d, () => { const px = x + (R() - .5) * box.width, py = y + (R() - .5) * box.height; ring(px, py, '#ffb02a', big * .5, 16); shake(S, 11, 300); burst(26, px, py, big * 1.2, () => ({ z: 14 + R() * 30, e: .5 + R() * .5, d: 2.4, s: pic('glow', pick(C)) })); });
       at(B, () => stream(2.2, 34, () => add({ x: R() * W, y: H + 10, vx: (R() - .5) * 60, vy: -H * (.4 + R() * .6), z: 8 + R() * 16, e: 1.5, blink: true, s: pic('glow', pick(C)) })));
     }
-    if (o.k === 'item' || o.k === 'energy' || o.k === 'tree' || o.k === 'neulv' || o.k === 'auftrag') {
+    if (o.k === 'item' || o.k === 'energy' || o.k === 'tree' || o.k === 'neulv' || o.k === 'auftrag' || o.k === 'foteil' || o.k === 'kugel') {
       at(B, () => { boom(1.12, 14); sparks(56); an(q('.jpI'), [{ transform: 'scale(1.7)' }, { transform: 'scale(.9)', offset: .5 }, { transform: 'none' }], { duration: 420 }); burst(30, x, y, big * 1.4, () => ({ z: 16 + R() * 32, e: 1 + R(), d: 1.7, blink: true, s: pic('star', pick(C)) })); });
     }
     if (o.k === 'neulv') at(B, () => stream(2.2, 22, () => add({ x: R() * W, y: H + 20, vx: 0, vy: -H * (.6 + R() * .8), z: 16 + R() * 30, e: 1.5, up: true, solid: true, s: pic('arrow', '#8dff86') })));
