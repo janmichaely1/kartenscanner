@@ -344,7 +344,7 @@
       for (const k of e.items || []) { if (CL.ITEMS[k].life) { O.push({ k, fest: 0.035 + 0.03 * r.losses }); continue; } for (const j of await traeger(k)) { O.push({ k, j, n: L.length, extra: k === 'luckyegg' ? 0.012 : 0 }); L.push(mit(k, j)); } }
       const q = await werte(x, L, { ms: 2400 }); for (const o of O) o.v = o.fest != null ? o.fest : q.res[o.n].w - q.res[0].w + o.extra; const b = best(O);
       if (b.v < -0.01) return { sel: '#clNo', txt: 'Nimmt nichts', why: 'Kein Item hilft dem Team weiter.' };
-      plan.item = b.k; plan.itemJ = b.j; return { sel: '[data-item="' + b.k + '"]', txt: 'Nimmt im Shop: ' + CL.ITEMS[b.k].n, why: b.fest != null ? 'Ein Leben mehr verlängert den ganzen Run.' : 'Für ' + name(x, r.team[b.j].id) + '. ' + vergleich(q, b.n, 0) };
+      plan.item = b.k; plan.itemJ = b.j; return { sel: '[data-item="' + b.k + '"]', txt: 'Nimmt im Pokémon-Center: ' + CL.ITEMS[b.k].n, why: b.fest != null ? 'Ein Leben mehr verlängert den ganzen Run.' : 'Für ' + name(x, r.team[b.j].id) + '. ' + vergleich(q, b.n, 0) };
     }
     if (e.type === 'daycare') {
       if (e.gone) return weiter;
@@ -402,7 +402,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'farm', 'anne', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'lati', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }
