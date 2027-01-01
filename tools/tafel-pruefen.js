@@ -24,5 +24,5 @@ console.log('ok    Arceus und Urteilskraft wechseln den Typ, sonst bleibt alles 
   console.log('ok    Urteilskraft im Kampf mit allen Typen'); }
 { // Skills, Regenbogenorden, Trainer
   const r = { ...CL.newRun('normal'), start: null, stage: 5, team: [{ id: 'a', level: 5, moves: [null], item: 'tafelDragon' }] }, P = { a: A() };
-  assert.deepEqual(CL.trainerMods({ trainer: 'levy' }, B.mitTafel(P.a, 'tafelDragon'), 0), { cdTrain: 0.75, cdStart: true }); assert.deepEqual(CL.typenVon(r.team[0], P), ['Dragon']); }
+  assert.deepEqual(CL.trainerMods({ trainer: 'levy' }, B.mitTafel(P.a, 'tafelDragon'), 0), { dmgMul: 1.25, cdStart: true }); assert.deepEqual(CL.typenVon(r.team[0], P), ['Dragon']); }
 { const L = CL.lootKeys(), N = 60000, R = ST.rng(8); let n = 0; for (let i = 0; i < N; i++) n += !!I[CL.pickItem(L, R)].tafel; const G = L.reduce((a, k) => a + (I[k].w || 1), 0); console.log('ok    Tafeln: ' + (n / N * 100).toFixed(1) + ' % aller Items, Klaue ' + (100 / (G - 2.2)).toFixed(2) + ' → ' + (100 / G).toFixed(2) + ' %'); assert(n / N < 0.07); }

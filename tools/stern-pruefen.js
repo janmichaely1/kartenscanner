@@ -1,4 +1,4 @@
-// Prüft die Sterne in Hoenn: Regeln (Chance, Zähler, Jirachi mit 80 % schillernd und 20 % Animatic, Wunsch), danach im Browser fallen lassen, antippen, Jirachi mitnehmen (Playwright, Netz).
+// Prüft die Sterne in Hoenn: Regeln (Chance, Zähler, Jirachi mit 80 % schillernd und 20 % Animatic, sechs Wünsche, Schutz), danach im Browser fallen lassen, antippen, Jirachi mitnehmen (Playwright, Netz).
 // node tools/stern-pruefen.js [Bildordner]   (NUR=regeln: ohne Browser, KI=1: die KI spielt, GR=844x390: andere Größe)
 const CL = require('../cardlocke.js'), ST = require('../skilltree.js'), assert = require('assert');
 const M = (id, x) => ({ id, level: 5, moves: [null], kos: 0, ...x }), S = 'sv03.5-', P = { a: { id: 'a', name: 'A', type: 'Fire' }, b: { id: 'b', name: 'B', type: 'Water' } };
@@ -11,13 +11,22 @@ for (const region of [undefined, 1, 2, 4, 5]) { const r = lauf({ region }); asse
   const w = kopie(r); w.event = { type: 'shop' }; w.phase = 'event'; CL.endEvent(w); assert.equal(w.event.type, 'jirachi', 'wartet auf ein anderes Event'); assert(!CL.sternVoll(w)); }
 const da = (rnd, x) => { const r = lauf({ event: { type: 'jirachi' }, phase: 'event', ...x }); assert(CL.jirachiDa(r, rnd, P)); assert(!CL.jirachiDa(r, rnd, P), 'steht fest'); return r; };
 { let sh = 0, an = 0; for (let i = 0; i < 6000; i++) { const o = da(ST.rng(i)).event.leg; assert(!!o.shiny !== !!o.ani, 'immer genau eins von beiden'); if (o.shiny) sh++; else { an++; assert(o.mv, 'Animatic hat eine zweite Attacke'); } } assert(Math.abs(sh / 6000 - 0.8) < 0.02); console.log('schillernd ' + (sh / 60).toFixed(1) + ' %, Animatic ' + (an / 60).toFixed(1) + ' %'); }
-{ const r = da(Math.random); CL.jirachiDa(r, Math.random, P); assert.equal(CL.takeLegend(r), 'add'); assert.equal(r.team[2].id, '30th-155'); assert(r.team[2].shiny || r.team[2].animatic); assert(r.gast['30th-155']); assert(!r.event && r.phase === 'fight');
+{ const r = da(Math.random); r.event.wz = true; assert.equal(CL.takeLegend(r), 'add'); assert.equal(r.team[2].id, '30th-155'); assert(r.team[2].shiny || r.team[2].animatic); assert(r.gast['30th-155']); assert(!r.event && r.phase === 'fight');
   const z = da(Math.random, { team: r.team }); assert.notEqual(z.event.leg.id, '30th-155', 'beim nächsten Mal ein anderes'); }
-{ // Wunsch (JI_WUNSCH, noch aus)
-  const mit = () => { const r = da(Math.random); assert(!r.event.w); r.event.w = { items: ['claw', 'scope', 'dice'], t: 'Fire' }; return r; }, summe = r => Object.values(CL.skillOf(r).f).reduce((x, y) => x + y, 0);
-  { const r = mit(); assert.equal(CL.takeLegend(r), null, 'erst der Wunsch'); assert(!CL.jiLevel(r, 0)); CL.jiWunsch(r, 'it'); CL.jiWunsch(r, ''); CL.jiWunsch(r, 'lv'); assert(CL.jiLevel(r, 1)); assert.equal(r.team[1].level, 8); assert.equal(CL.takeLegend(r), 'add'); }
-  { const r = mit(); CL.jiWunsch(r, 'it'); assert(CL.jiItem(r, 'scope')); assert.equal(r.event.type, 'shop'); CL.endEvent(r); assert.equal(r.event.type, 'jirachi'); assert.equal(CL.takeLegend(r), 'add'); }
-  { const r = mit(), v = summe(r); assert(CL.jiWunsch(r, 'en')); assert.equal(summe(r), v + 1); CL.endEvent(r); assert.equal(r.event.type, 'jirachi'); assert.equal(CL.takeLegend(r), 'add'); }
+{ // die sechs Wünsche: Der Zufall entscheidet
+  const summe = r => Object.values(CL.skillOf(r).f).reduce((x, y) => x + y, 0), skn = r => CL.skillN(r), zahl = {}, N = 3000;
+  for (let i = 0; i < N; i++) { const rnd = ST.rng(i * 7 + 1), r = da(rnd, { mode: 'nuzlocke', skill: { s: i, v: 1, h: {}, f: {} } }), e = r.event, v = kopie(r), n0 = skn(r); assert.equal(CL.takeLegend(r), null, 'erst der Wunsch'); assert(!CL.jiItem(r, 'claw') && !CL.jiEnergie(r, 0, rnd, P));
+    assert(CL.jiWunsch(r, rnd, P)); assert(!CL.jiWunsch(r, rnd, P), 'nur einer'); const w = e.w, m = r.team.find(m => m.id === w.id), alt = v.team.find(m => m.id === w.id); zahl[w.k] = (zahl[w.k] || 0) + 1;
+    if (w.k === 'glanz') assert(m.shiny && !alt.shiny); if (w.k === 'kraft') assert.equal(m.level, alt.level + 5); if (w.k === 'schutz') assert(m.schutz); if (w.k === 'wissen') { assert.equal(w.sk.length, 3); assert(skn(r) >= n0 + 3); }
+    if (w.k === 'schatz') { assert.equal(new Set(w.items).size, 3); CL.endEvent(r); assert(!e.wz, 'erst wählen'); assert(CL.jiItem(r, w.items[1])); assert.equal(r.event.pick, w.items[1]); }
+    if (w.k === 'fluss') { for (const n of [1, 2]) { assert(w.L.length === 2 && w.L[0] !== w.L[1]); const t = w.L[n - 1]; assert(CL.jiEnergie(r, n - 1, rnd, P)); assert.equal(w.hab[n - 1], t); assert.equal(summe(r), n); } assert(!CL.jiEnergie(r, 0, rnd, P)); }
+    CL.endEvent(r); assert.equal(r.event, e); assert(e.wz); assert.equal(CL.takeLegend(r), 'add'); }
+  for (const k of ['glanz', 'kraft', 'wissen', 'schatz', 'schutz', 'fluss']) assert(Math.abs(zahl[k] / N - 1 / 6) < 0.03, k); console.log('Wünsche', JSON.stringify(zahl));
+  assert(!CL.jiKann(da(Math.random), P).includes('schutz'), 'im normalen Modus stirbt niemand'); assert(!CL.jiKann(da(Math.random, { team: [M('a', { shiny: true })] }), P).includes('glanz'));
+  const nz = x => lauf({ mode: 'nuzlocke', team: [M('a', { schutz: true }), M('b')], ...x }); // Schutz: einmal
+  { const r = nz(), o = []; assert.deepEqual(CL.jiRette(r, ['a', 'b'], o), ['b']); assert.deepEqual(o, ['a']); assert(!r.team[0].schutz); assert.deepEqual(CL.jiRette(r, ['a']), ['a'], 'beim zweiten Mal nicht mehr'); }
+  { const r = nz(); CL.fightLive(r, [], 3); r.live.ko = ['a', 'b']; const q = CL.abortFight(r); assert.deepEqual(q.dead, ['b']); assert.deepEqual(q.sch, ['a']); assert.deepEqual(r.team.map(m => m.id), ['a']); assert(!r.team[0].schutz); }
+  { const r = nz(); CL.fightLive(r, [], 2); r.live.ko = ['a', 'b']; assert(CL.abortFight(r).over, 'alle besiegt: verloren'); }
 }
 console.log('Regeln: alles richtig'); if (process.env.NUR === 'regeln') process.exit(0);
 const http = require('http'), fs = require('fs'), path = require('path'), R0 = path.join(__dirname, '..'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -44,8 +53,20 @@ const srv = http.createServer((q, s) => { let f = path.join(R0, decodeURICompone
     await kampf({ sterne: 3 }); await liegt(false); assert.equal((await ev()).n, 3, 'verpasst');
     await kampf({ sterne: 16 }); await tipp(); await g.waitForFunction(() => document.querySelector('#clSt b').textContent === '17/17'); await foto('5-voll', 300);
     await g.evaluate(() => { window.__cl.arena.speed = 2; }); await g.waitForFunction(() => __cl.cur.cardlocke.phase !== 'fight' || __cl.cur.cardlocke.event, null, { timeout: 90000 });
+    for (const k of ['glanz', 'kraft', 'wissen', 'schatz', 'schutz', 'fluss']) { // jeder Wunsch einmal
+      if (k !== 'glanz') await g.emulateMedia({ reducedMotion: 'reduce' }); await los(run({ mode: 'nuzlocke', phase: 'event', event: { type: 'jirachi' }, skill: { s: 5, v: 1, h: {}, f: {} } })); await g.waitForSelector('#clJiGo', { timeout: 90000 }); if (k === 'glanz') await foto('w0-wunsch', 1800);
+      await g.evaluate(k => { const o = window.__jw = window.__jw || Cardlocke.jiWunsch; Cardlocke.jiWunsch = (r, rnd, P) => { const L = Cardlocke.jiKann(r, P); let n = 0; return o(r, () => n++ ? 0.4 : (L.indexOf(k) + 0.5) / L.length, P); }; }, k);
+      await g.click('#clJiGo'); if (k === 'glanz') await foto('w0-zufall', 700); await g.waitForFunction(() => !document.getElementById('clJiGo')); assert.equal((await ev()).e.w.k, k); await foto('w-' + k, 1500);
+      if (k === 'schatz') { await g.click('[data-jii]'); await foto('w-schatz-2', 900); await g.click('[data-buy="0"]'); } else { if (k === 'fluss') { await g.click('[data-jie="0"]'); await foto('w-fluss-2', 600); await g.click('[data-jie="1"]'); await foto('w-fluss-3', 600); } await g.click('#clNext'); }
+      await g.waitForSelector('[data-pick="0"]'); if (k === 'glanz') await foto('w9-kommt-mit', 900);
+      if (k === 'schutz') { await g.click('[data-pick="0"]'); await g.waitForFunction(() => !__cl.cur.cardlocke.event); const j = (await ev()).team.findIndex(m => m.schutz); assert(j >= 0); await g.evaluate(j => clSheetToggle('card', j), j); await g.click('[data-mvi="ji"]'); await foto('w-schutz-werte', 900); await g.keyboard.press('Escape'); }
+    }
+    { // Schutz im Kampf: alle mit 1 KP, das beschützte lebt weiter, der Rest ist tot
+      await los(run({ mode: 'nuzlocke', rocket: null, team: [M(S + '001', { level: 1, schutz: true }), M(S + '006', { level: 900 }), M(S + '009', { level: 900 })] })); await g.waitForSelector('#clGo', { timeout: 90000 }); await g.click('#clGo'); await g.evaluate(() => { __cl.arena.speed = 2; const t = setInterval(() => { const f = __cl.arena?.sim.slots.find(f => f && f.team === 'p' && f.cid.endsWith('001') && f.alive); if (f) f.hp = Math.min(f.hp, 1); else if (!__cl.arena) clearInterval(t); }, 50); });
+      await g.waitForFunction(() => __cl.arena?.sim.ko.some(f => f.cid.endsWith('001')), null, { timeout: 60000 }); await foto('s1-im-kampf', 500); await g.waitForFunction(() => !__cl.cur.cardlocke.live, null, { timeout: 90000 }); const r = await ev(), m = r.team.find(m => m.id.endsWith('001')); assert(m && !m.schutz, 'lebt noch, Schutz ist weg'); await foto('s2-danach', 1200); }
+    await g.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [n, x] of [['6-schillernd', { shiny: true }], ['7-animatic', { ani: true, mv: 1 }]]) { // Jirachi zeigen und mitnehmen
-      await los(run({ sterne: 0, region: 3, phase: 'event', event: { type: 'jirachi' } })); await g.waitForSelector('#clPop [data-ev="jirachi"] [data-pick]', { timeout: 90000 }); await g.evaluate(x => { const o = __cl.cur.cardlocke.event.leg; if (x.shiny) { delete o.ani; delete o.mv; o.shiny = true; } else { o.shiny = false; o.ani = true; o.mv = o.mv || Cardlocke.animaticMove(__cl.clPoolMap(__cl.cur)[o.id], Math.random, __cl.cur.cardlocke); } __cl.render(); }, x);
+      await los(run({ sterne: 0, region: 3, phase: 'event', event: { type: 'jirachi', wz: true, w: { k: 'kraft' } } })); await g.waitForSelector('#clPop [data-ev="jirachi"] [data-pick]', { timeout: 90000 }); await g.evaluate(x => { const o = __cl.cur.cardlocke.event.leg; if (x.shiny) { delete o.ani; delete o.mv; o.shiny = true; } else { o.shiny = false; o.ani = true; o.mv = o.mv || Cardlocke.animaticMove(__cl.clPoolMap(__cl.cur)[o.id], Math.random, __cl.cur.cardlocke); } __cl.render(); }, x);
       await foto(n, 2500); if (x.shiny) { await g.click('#clLegInfo'); await foto('8-werte', 900); await g.keyboard.press('Escape'); } await g.click('[data-pick="0"]'); await g.waitForFunction(() => __cl.cur.cardlocke.team.some(m => m.id === '30th-155')); const m = (await ev()).team.find(m => m.id === '30th-155'); assert(x.shiny ? m.shiny : m.animatic); await foto(n + '-team', 900); }
     await g.click('#clGo'); await foto('9-jirachi-kaempft', 5000); // auch der Kampf mit der mitgelieferten Karte läuft
     await los(run({ region: 1 })); await g.waitForSelector('#clGo'); assert(await g.isHidden('#clSt'), 'außerhalb von Hoenn kein Zähler');
