@@ -2844,6 +2844,8 @@ function clRender() {
   if (r.phase === 'boost' && r.boost) { // Traineritem: Szene über den ganzen Bildschirm, 2 zur Wahl
     const bs = r.boost, first = !bs.seen;
     if (bs.candy) p = '<div class="ev">' + clEvScene('candy', '#3f9bf0', (bs.fund && P[bs.von]?.img ? clEvFig(clImg(P[bs.von], false, false)) : '') + clTiFig('candy'), bs.fund ? bs.von === 'metro' ? 'Sonderbonbons' : 'Gefunden!' : 'Sonderbonbons', bs.fund && bs.von === 'metro' ? 'Im Koffer: noch <b>' + bs.candy + '</b>' : bs.fund ? clFundTxt(P[bs.von], 'bonbon', bs.candy) : 'Noch <b>' + bs.candy + '</b>. Wer bekommt +1 Level?', bs.fund ? 'Wer bekommt +1 Level?' : (n => n < 2 ? '' : n < CL.candyN(r) ? 'Erst bekommt jedes Pokémon eins.' : 'Jedes Mal ein anderes Pokémon.')(r.team.length + (r.bank || []).length), clEvTeam(s, 'data-candy', (m, j) => CL.candyOk(r, j))) + '</div>';
+    else if (bs.stern) { const geht = (m, j) => CL.sternOk(r, j, P), da = [...r.team.keys(), ...(r.bank || []).map((_, i) => -1 - i)].some(j => CL.sternOk(r, j, P)); // Kampfmetro
+      p = '<div class="ev">' + clEvScene('shiny', '#ff9ce8', '<figure class="evFig tiFig tiI meSt">' + ClArt.slotSym('shiny') + '</figure>', 'Schillernd', 'Wer soll schillern?', 'Es schillert für immer und greift schneller an.', da ? clEvTeam(s, 'data-stern', geht) : '<button class="pri" id="clSternNo">Alle schillern schon: weiter</button>', 'pack') + '</div>'; }
     else if (bs.tm) {
       const m = clTmRepl != null && CL.at(r, clTmRepl);
       p = '<div class="ev">' + (clMvVglOn('tmrepl', m) ? clMvVglScene(s, m, bs.tm) : clTmScene(bs.tm, m ? clTmReplace(s, m, 'data-tmrepl', '<button id="clTmBack">Andere Karte</button>') : '<p class="evKey">Wer lernt die Attacke?</p>' + clEvTeam(s, 'data-tmlearn', (m, j) => CL.canLearn(r, j, P, bs.tm), true) + (clTmAlle(r).some(j => CL.canLearn(r, j, P, bs.tm)) ? '' : '<button id="clTmNo">Niemand kann sie lernen: weiter</button>'))) + '</div>';
@@ -3648,6 +3650,7 @@ function clEventHtml(s, r, P) {
     if (CL.ELITE_RIVALS[e.tr]) return clEvScene('rival', EL_COL[e.tr], clEvFig(clFullImg(e.tr), '', '', 'foil'), '<small class="elK">Elite-Rivale</small> ' + esc(t.n) + ' fordert dich heraus!', eff(t.d), '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')), e.tr);
     return clEvScene('rival', '#ff5a3d', clEvFig(clFullImg(e.tr), '', '', 'foil'), esc(t.n) + (/&/.test(t.n) ? ' fordern' : ' fordert') + ' dich heraus!', clLockedTr().includes(e.tr) ? 'Gewinn, dann ist der <b>Trainer frei</b>.' : 'Kampf gegen <b>' + e.team.length + ' Pokémon</b>.', '„' + esc(tk.q) + '“', clEvBtns('<button class="pri" id="clRivalGo">Annehmen</button>', no('Ablehnen')));
   }
+  if (e.type === 'booster' && e.metro) return clEvScene('booster', e.gold ? '#ffc52e' : '#5aa2f2', clJpPack(!!e.gold).replace('jpP', 'evPack'), e.gold ? 'Premium-Booster!' : 'Ein Booster!', '', e.gold ? SLOT_TXT.gold[1] : 'Aus dem Koffer der Kampfmetro. ' + SLOT_TXT.pack[1], clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen')), e.gold ? 'legend' : 'booster');
   if (e.type === 'booster') { const neu = e.glow == null, gl = CL.boosterGlow(r, clRanked, Math.random); if (neu) save();
     return clEvScene(gl ? 'glow' : 'booster', gl ? '#ffd76a' : '#5aa2f2', clEvPack(gl), 'Ein Booster!', '', gl ? 'Es leuchtet!' : 'Es sieht resealed aus.', clEvBtns('<button class="pri" id="clBoosterOpen">Öffnen</button>', no('Liegen lassen'))); }
   if (e.type === 'snatch') { // Team Rockets Superball
@@ -3773,25 +3776,42 @@ function clWegNass(s, r) {
   arena = new Battle.Arena($('clCanvas'), sim, { rand: true, onFrame: clFrame, ansY: () => clAnsY, tafel: clTafel(r), beg: clBegStand }); arena.speed = btSpeed; arena.start(); clBackdrop();
 }
 // Kampfmetro (Jan, 01.01.2027): fünf Wagen, zwischen den Kämpfen wird nicht geheilt. Nach jedem Sieg aussteigen oder weiterfahren
-const clMeFach = { candy: ['Sonder\u00adbonbons', () => clBoostIcon({ k: 'candy' })], energy: ['Energie', () => ClArt.energy('Lightning')], item: ['Item', () => ClArt.itemIcon('claw')], energy2: ['Zwei Energien', () => ClArt.energy('Fire') + ClArt.energy('Water')], gold: ['Seltene Karte', () => '<i class="meKa">★</i>'] };
-const clMeKoffer = w => '<div class="meK" role="list" aria-label="Koffer">' + CL.METRO_LOHN.map((k, i) => '<span role="listitem" class="' + (i < w ? 'da' : i === w ? 'nx' : '') + '" aria-label="' + clMeFach[k][0] + (i < w ? ', im Koffer' : ', Wagen ' + (i + 1)) + '"><span class="meI">' + clMeFach[k][1]() + '</span><b>' + clMeFach[k][0] + '</b></span>').join('') + '</div>';
+// Gewinne: [Farbe, Name, kurze Erklärung, Bild]. Was im nächsten Wagen liegt, steht groß im Koffer, darunter die Linie mit fünf Haltestellen: eingepackt, als Nächstes, verdeckt (Jan, 01.01.2027)
+const clMeInfo = (r, P, x) => { const enT = (x.en || []).map(t => TYP_W[t] || t), z = k => [SLOT_TXT[k][0], SLOT_TXT[k][1], ClArt.slotSym(k)];
+  switch (x.k) {
+    case 'candy': return ['#4fa8f0', x.n + ' Sonderbonbons', 'Jedes gibt einem Pokémon +1 Level.', clBoostIcon({ k: 'candy' }) + '<em>' + x.n + '</em>'];
+    case 'energy': return [SkilltreeUI.COL[x.en[0]]?.[0] || '#f0b83c', enT[0] + '-Energie', 'Schaltet einen Skill im Skilltree frei.', ClArt.energy(x.en[0])];
+    case 'energy2': return [SkilltreeUI.COL[x.en[0]]?.[0] || '#f0b83c', x.en[0] === x.en[1] ? '2 ' + enT[0] + '-Energien' : enT[0] + '- und ' + enT[1] + '-Energie', 'Schalten zwei Skills im Skilltree frei.', x.en.map(t => ClArt.energy(t)).join('')];
+    case 'item': return ['#f0b83c', CL.ITEMS[x.item].n, clItShort(x.item).replace(/ <em>.*/, ''), ClArt.itemIcon(x.item)];
+    case 'tm': return [Battle.COL[x.move.k] || '#9d7bff', clMvName(x.move), 'Neue Attacke, ' + (KEY_DE[x.move.k] || x.move.k) + ' ' + '★'.repeat(x.move.tier), clBoostIcon({ k: 'tm', move: x.move })];
+    case 'card': { const c = x.leg && P[x.leg.id]; return ['#ffc52e', c ? esc(c.name) : 'Seltene Karte', 'Neue Karte, Level ' + (x.leg?.level || '?'), c ? '<span class="meC">' + clImg(c, x.leg.shiny, false, x.leg.ani) + '</span>' : '<b class="meQ">?</b>']; }
+    case 'shiny': return ['#ff9ce8', 'Schillernd', 'Ein Pokémon deiner Wahl schillert für immer und greift schneller an.', ClArt.slotSym('shiny')];
+    default: return [JP_FX[x.k][1], ...z(x.k)];
+  } };
+const clMeKoffer = (r, P) => { const w = r.beg.w, L = r.beg.L || [], nx = w < CL.METRO_N && L[w], q = nx && clMeInfo(r, P, nx);
+  return '<div class="meK">' + (w < CL.METRO_N ? '<div class="meN" style="--c:' + (q ? q[0] : '#f0b83c') + '"><span class="meR"></span><span class="meB">' + (q ? q[3] : '<b class="meQ">?</b>') + '</span><div><small>' + (w === CL.METRO_N - 1 ? 'Im letzten Wagen' : 'In Wagen ' + (w + 1)) + '</small><b>' + (q ? q[1] : 'Wird geladen …') + '</b>' + (q ? '<span>' + q[2] + '</span>' : '') + '</div></div>' : '') +
+    '<div class="meL" style="--w:' + Math.min(w, CL.METRO_N - 1) + '"><i class="meS"></i>' + Array.from({ length: CL.METRO_N }, (_, i) => { const x = i <= w && L[i], f = x && clMeInfo(r, P, x);
+      return f ? '<span class="' + (i < w ? 'da' + (i === w - 1 ? ' neu' : '') : 'nx') + '" style="--c:' + f[0] + '" role="button" tabindex="0" data-effn="' + f[1] + '" data-effd="' + f[2] + '" data-effc="' + f[0] + '" aria-label="' + f[1] + (i < w ? ', im Koffer' : ', im nächsten Wagen') + '">' + f[3] + '</span>' : '<span class="zu" aria-label="Wagen ' + (i + 1) + ', noch verdeckt"><b>?</b></span>'; }).join('') + '</div></div>'; };
 let clMeAn = null; // Run, der gerade in den nächsten Wagen geht
 function clMetroPop(r) {
   if (clMeAn === r) return clPopSet('');
+  const P = clPoolMap(cur); if (clLoadDone && CL.metroZeig(r, clRanked, P, Math.random)) save();
   const w = r.beg.w, fit = CL.metroFit(r), letzt = w === CL.METRO_N - 1, btns = (a, g) => '<div class="clBtns">' + a + g + '</div>';
-  if (!w) return clPopSet('<div class="ev">' + clEvScene('metro', '#f0b83c', clEvFig(clEvCard('sm/sm9/176', 'metro'), '', '', 'foil'), 'Kampfmetro', 'Fünf Wagen, in jedem wartet ein Kampf. <b>Dazwischen wird nicht geheilt.</b>', 'Mit jedem Wagen füllt sich der Koffer. Wer verliert, lässt ihn im Zug.', clMeKoffer(0) + btns('<button id="clMeAus">Weitergehen</button>', '<button class="pri" id="clMeGo">Einsteigen</button>'), 'trader') + '</div>');
-  clPopSet('<div class="wegP meP" style="--ec:#f0b83c"><h3>' + (w >= CL.METRO_N ? 'Endstation!' : 'Wagen ' + w + ' geschafft') + '</h3><p>' + (w >= CL.METRO_N ? 'Hin und Her salutieren: „Bravo! Der Koffer gehört dir.“' : !fit ? 'Dein Team kann nicht mehr kämpfen.' : letzt ? 'Im letzten Wagen warten <b>Hin und Her</b> mit zwei Elite-Pokémon.' : 'Der Schaffner fragt: „Aussteigen oder weiterfahren?“') + '</p>' + clMeKoffer(w) +
-    (w >= CL.METRO_N ? btns('', '<button class="pri" id="clMeAus">Koffer öffnen</button>') : btns('<button id="clMeAus">Aussteigen</button>', '<button class="pri" id="clMeGo"' + (fit ? '' : ' disabled') + '>Weiterfahren</button>')) + '</div>');
+  if (!w) return clPopSet('<div class="ev">' + clEvScene('metro', '#f0b83c', clEvFig(clEvCard('sm/sm9/176', 'metro'), '', '', 'foil'), 'Kampfmetro', 'Fünf Wagen, in jedem wartet ein Kampf. <b>Dazwischen wird nicht geheilt.</b>', 'Jeder Wagen bringt etwas für den Koffer. Wer verliert, lässt ihn im Zug.', clMeKoffer(r, P) + btns('<button id="clMeAus">Weitergehen</button>', '<button class="pri" id="clMeGo"' + (r.beg.L?.length ? '' : ' disabled') + '>Einsteigen</button>'), 'trader') + '</div>');
+  clPopSet('<div class="wegP meP" style="--ec:#f0b83c"><h3>' + (w >= CL.METRO_N ? 'Endstation!' : 'Wagen ' + w + ' geschafft') + '</h3><p>' + (w >= CL.METRO_N ? 'Hin und Her salutieren: „Bravo! Der Koffer gehört dir.“' : !fit ? 'Dein Team kann nicht mehr kämpfen.' : letzt ? 'Im letzten Wagen warten <b>Hin und Her</b> mit zwei Elite-Pokémon.' : 'Der Schaffner fragt: „Aussteigen oder weiterfahren?“') + '</p>' + clMeKoffer(r, P) +
+    (w >= CL.METRO_N ? btns('', '<button class="pri" id="clMeAus">Koffer öffnen</button>') : btns('<button id="clMeAus">Aussteigen</button>', '<button class="pri" id="clMeGo"' + (fit && r.beg.L?.length > w ? '' : ' disabled') + '>Weiterfahren</button>')) + '</div>');
 }
 function clMetroGo(s, r) { // erst wird es dunkel, dann beginnt im nächsten Wagen der Kampf
-  if (clMeAn || clFightOn || !CL.metroDa(r) || !CL.metroFit(r) || !clRanked.length) return;
+  if (clMeAn || clFightOn || !CL.metroDa(r) || !(r.beg.L?.length > r.beg.w) || !CL.metroFit(r) || !clRanked.length) return;
   const M = ArenaHD.kit.METRO, da = M && arena?.sim.arenaId === 'metro'; clMeAn = r; if (da) M.weiter(); clRender();
   setTimeout(() => { clMeAn = null; if (cur !== s || s.cardlocke !== r || !clOn() || clFightOn) return; if (!CL.metroWeiter(r, clRanked, Math.random)) return clRender(); save(); clStartFight(); }, da ? M.WEG : 0);
 }
 function clMetroAus(r) {
-  if (clMeAn || clFightOn) return; const q = CL.metroAus(r, clRanked, Math.random); if (!q) return;
-  if (q.n) clLog('🚇 Ausgestiegen nach Wagen ' + q.n + '.', 'gain'); if (q.en.length) { const t = q.en.map(t => TYP_W[t] || t).join('- und ') + '-Energie'; clMsg = { cls: 'win', html: q.en.map(t => ClArt.energy(t, 'msgIco')).join(' ') + ' Aus dem Koffer: ' + esc(t) + '!' }; clBanner(q.en.length + (q.en.length === 1 ? ' Energie' : ' Energien'), t, 'win'); }
-  save(); clRender();
+  if (clMeAn || clFightOn) return; const P = clPoolMap(cur), q = CL.metroAus(r, clRanked, P, Math.random); if (!q) return;
+  if (q.n) clLog('🚇 Ausgestiegen nach Wagen ' + q.n + '.', 'gain');
+  const en = q.en.map(t => TYP_W[t] || t), T = [en.length && [en[0] === en[1] ? '2 ' + en[0] + '-Energien' : en.join('- und ') + '-Energie', q.en.map(t => ClArt.energy(t, 'msgIco')).join(' ')], q.neulv && ['Neue Karten +1 Level', ''], q.ei && ['Ein Ei', '🥚'], q.auf && ['Bonusauftrag: ' + clAufN(q.auf), '📜'], q.sk?.length && [q.sk.length + (q.sk.length > 1 ? ' Skills' : ' Skill'), '']].filter(Boolean); // was sofort wirkt
+  if (T.length) { clMsg = { cls: 'win', html: 'Aus dem Koffer:<br>' + T.map(x => (x[1] ? x[1] + ' ' : '') + '<b>' + esc(x[0]) + '</b>').join('<br>') + (q.voll ? '<br>' + clEiDa(true) : '') }; clBanner('Koffer auf!', T.map(x => x[0]).join(', '), 'win'); }
+  save(); clRender(); if (q.sk?.length && !KI.an && !SkilltreeUI.an) clSkt(null, q.sk); // wie am Glücksautomaten: Der Baum deckt sie nacheinander auf
 }
 function clStartFight() {
   const s = cur, r = s.cardlocke, P = clPoolMap(s);
@@ -4078,7 +4098,10 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
     if (CL.useTm(r, j, null, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; else if (CL.canLearn(r, j, P, mv)) clTmRepl = j;
   } else if (d.tmrepl != null && clTmRepl != null && r.boost?.tm) {
     const j = clTmRepl, mv = r.boost.tm; if (CL.useTm(r, j, +d.tmrepl, P)) clMsg = { html: clBoostIcon({ k: 'tm', move: mv }, 'msgIco') + ' ' + esc(P[CL.at(r, j).id]?.name || '') + ' lernt ' + esc(clMvName(mv)) + '.' }; clTmRepl = null;
-  } else if (b.id === 'clTmNo') CL.skipTm(r);
+  } else if (d.stern != null && r.boost?.stern) {
+    const m = CL.at(r, +d.stern); if (m && CL.useStern(r, +d.stern, P)) clMsg = { cls: 'win', html: '✨ ' + esc(P[m.id]?.name || '') + ' schillert jetzt.' };
+  } else if (b.id === 'clSternNo') CL.useStern(r, null, P);
+  else if (b.id === 'clTmNo') CL.skipTm(r);
   else if (b.id === 'clTmBack') clTmRepl = null;
   else if (d.arena && r.arenaChoice) { if (CL.chooseArena(r, d.arena)) { const u = d.arena === 'dig', a = Battle.ARENAS[u ? r.arena : d.arena]; clMsg = u ? { html: '⛏️ Ab in den Untergrund. Danach: <b>' + esc(a.n) + '</b>.' } : { html: a.em + ' Auf zur Arena: <b>' + esc(a.n) + '</b>.' }; } }
   else if (d.auf != null && r.auf?.wahl) { delete r.auf.alt; const a = Auftrag.nimm(r, +d.auf); if (a) clMsg = { html: '📜 Auftrag „' + esc(clAufN(a)) + '“: ' + clAufT(a) }; }
