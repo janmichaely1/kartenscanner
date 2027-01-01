@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 830</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -744,6 +744,14 @@ button.mv.on{border-color:var(--acc)}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
 #clMid:has(.hainP){align-items:flex-end}#clx .scr:has(.hainP){padding:5px 8px 6px}.hainP{text-align:center}#clx .hainP p{margin:0 0 5px;font-size:13px;line-height:1.3}#clx #clPop .hainP .clBtns{margin:0}#clx #clPop .hainP button{min-height:44px;white-space:nowrap;padding:6px 8px;font-size:14px}
+/* Die Wolly-Herde (herde.js): Zeichenfläche über alles, oben Zeit und Lohn */
+#clHe{--st:var(--safe-t);position:absolute;inset:0;z-index:0;overflow:hidden;background:#5c9430;color:var(--parch);-webkit-user-select:none;user-select:none}#clHe[hidden]{display:none}#clx.heSpiel #clHe{z-index:7}#clHe>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#clHe :is(.heT,.heX,.heKI){position:absolute;opacity:0;pointer-events:none;transition:opacity .3s}#clHe.spielt:not(.aus) :is(.heT,.heX){opacity:1}#clHe.spielt:not(.aus):not(.ki) .heX{pointer-events:auto}#clHe.spielt.ki:not(.aus) .heKI{opacity:1;pointer-events:auto}#clHe.ki .heX{display:none}
+#clHe .heT{left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:grid;justify-items:center;gap:8px}#clHe .heZ{display:block;width:min(100%,430px);height:12px;padding:3px;box-sizing:border-box;background:#120f0ce0;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}#clHe .heZ i{display:block;height:100%;background:linear-gradient(90deg,#e0a63c,#ffe58a);transform-origin:0 50%;will-change:transform}#clHe .heZ i.knapp{background:linear-gradient(90deg,#b8241c,#ff7a4a)}
+#clHe .heL{display:flex;gap:10px}#clHe .heL span{display:flex;align-items:center;gap:3px;height:28px;padding:0 5px 0 7px;border-radius:14px;background:#120f0cd0}#clHe .heL i{width:9px;height:9px;border-radius:50%;background:#fff3;transition:background .2s}#clHe .heL i.da{background:#fff;animation:heDa .4s cubic-bezier(.2,1.6,.4,1)}#clHe .heL b{display:grid;place-items:center;width:22px;height:22px;margin-left:2px;opacity:.5;filter:grayscale(.9);transition:opacity .2s}#clHe .heL b :is(svg,img,canvas,span){display:block;width:22px;height:22px}#clHe .heL .da b{opacity:1;filter:none;animation:heDa .5s cubic-bezier(.2,1.6,.4,1)}@keyframes heDa{from{transform:scale(2.2)}}
+#clx #clHe .heX{right:12px;top:calc(var(--safe-t) + 54px);min-height:44px;padding:0 4px;font:700 13px/1 Archivo,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}#clx #clHe .heKI{left:50%;top:calc(var(--safe-t) + 66px);transform:translateX(-50%);min-height:44px;padding:0 18px;white-space:nowrap;font:700 14px/1 Archivo,system-ui,sans-serif;color:#fff0c4;background:#120f0ce6}
+@media (orientation:landscape) and (max-height:520px){#clHe .heT{display:flex;justify-content:center;align-items:center;gap:14px}#clHe .heZ{width:200px}#clx #clHe .heX{top:calc(var(--safe-t) + 2px)}}
+.heErg{display:flex;justify-content:center;gap:10px}.heErg span{display:grid;justify-items:center;align-content:start;gap:4px;width:98px;padding:12px 4px 9px;border-radius:12px;background:rgba(10,20,8,.66);opacity:.45;filter:grayscale(.9);text-align:center}.heErg .da{opacity:1;filter:none;box-shadow:inset 0 0 0 1.5px #ffe07a}.heErg i{display:grid;place-items:center;width:58px;height:58px}.heErg i :is(svg,img,canvas,span){display:block;width:58px;height:58px}.heErg b{font-size:13px;line-height:1.15}.heErg small{font-size:12px;opacity:.75}@media (max-height:520px){.heErg{flex-direction:column;gap:5px}.heErg span{grid-template-columns:34px 1fr auto;align-items:center;justify-items:start;width:220px;padding:4px 10px}.heErg i,.heErg i :is(svg,img,canvas,span){width:32px;height:32px}}
 /* Safari-Zone (safari-bild.js): Zeichenfläche über alles, Anzeigen im Stil der Knopfleiste */
 #clSaf{position:absolute;inset:0;z-index:0;overflow:hidden;background:#7fb8d8;color:var(--parch);-webkit-user-select:none;user-select:none}#clSaf[hidden]{display:none}#clx.safSpiel #clSaf{z-index:7}#clSaf>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #clx.safOn :is(#clDmgP,#clDmgE,#clTrainer,.clAufS){visibility:hidden}
@@ -1580,6 +1588,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clSaf" hidden></div>
+  <div id="clHe" hidden></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span><span id="clTime" role="timer" aria-label="Restzeit" hidden></span></button>
@@ -1746,7 +1755,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="herde.js?v=830"></script>
+<script src="cardlocke.js?v=830"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>

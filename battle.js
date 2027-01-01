@@ -741,6 +741,7 @@
   const isBwr = r => /black\s*(&|and)?\s*white|schwarz[\s-]*wei(ß|ss)|\brgb\b/i.test(String(r || ''));
   // v170: Secret Rares wie Super Art Rares; Classic Collection (Celebrations) wie Gold; Shiny Rares sind im Kampf immer schillernd
   // v173: Goldkarten der Mega-Ära (Mega Hyper, Futuristic), Black White Rares und RGB-Mew ebenfalls wie Super Art Rares (RGB-Mew seit v638 mit eigenem Bonus und halber Häufigkeit)
+  const SCHILLER = { 'swsh1-152': 'wolly-schiller.webp' }; // Karten mit eigenem Bild, wenn sie schillern: das schwarze Wolly aus dem Galar-Event (herde.js)
   const isSarRar = r => isBwr(r) || /secret|mega hyper|futuristi[cs]/i.test(String(r || '')), isClassic = r => /classic collection/i.test(String(r || '')), isShinyRar = c => /\bshiny\b/i.test(String((c && (c.rar || c.rarEn || c.rarity)) || ''));
   function rarTier(r) {
     if (isBwr(r) || isClassic(r)) return 5;
@@ -3218,7 +3219,7 @@
       this.shakeUntil = 0; this.quakeUntil = 0; this.flashUntil = 0; this.running = false; if (sim.t < 0) this.shakeUntil = this.quakeUntil = this.flashUntil = this.darkUntil = sim.t; // Vorspiel (vomBaum): Die Uhr beginnt unter null
       this.amb = Array.from({ length: 22 }, () => ({ x: V.x + Math.random() * V.w, y: V.y + 60 + Math.random() * (V.h - 68), v: 3 + Math.random() * 6, c: Math.random() < 0.5 ? '#ffe9a8' : '#c9a8ff', ph: Math.random() * 6 }));
     }
-    img(f) { // Bilder gelten über den Kampf hinaus: Wer schon zu sehen war, ist im nächsten Kampf sofort da
+    img(f) { const sb = f.shiny && SCHILLER[f.cid]; if (sb && f.img !== sb) f.img = sb; // Bilder gelten über den Kampf hinaus: Wer schon zu sehen war, ist im nächsten Kampf sofort da
       let im = this.imgs.get(f.id); if (im) return im;
       const B = root.Bilder, u0 = B ? B.gross(f.img) : String(f.img || '').replace('/low.webp', '/high.webp'); im = BILD.get(u0);
       if (im) BILD.delete(u0); else { im = new Image(); im.decoding = 'async'; const q = im; q.onerror = () => { const u = B && B.weiter(q.src), L = root.Legende; if (u) q.src = u; else if (L && L.lesen(q.src)) L.ersatz(q.src).then(n => { if (n) q.src = n; }); }; q.src = u0; }
@@ -4475,7 +4476,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { fluchT: Math.floor(FLUCH_T), schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { TRANK, WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { SCHILLER, TRANK, WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
