@@ -1361,7 +1361,7 @@
     return (m, team) => skillsFor({ skill, team, stage: e.stufe }, B.mitTafel(cards[m.id], m.item), cards);
   }
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
-    const mul = run && regionVon(run) > regionVon(e) ? Math.min(1, foeLevelRoh(e.stufe, run) / foeLevelRoh(e.stufe, e)) : 1; // Geist aus einer früheren Region: Dort waren die Level auf dieser Stufe viel höher, darum im selben Verhältnis niedriger wie bei den übrigen Gegnern
+    const mul = run ? 0.5 ** Math.max(0, regionVon(run) - regionVon(e)) : 1; // Geist aus einer früheren Region: je Region, in der er nie war, einmal halbiert wie das eigene Team beim Wechsel (Jan, 01.01.2027, vorher im Verhältnis der Gegner-Level)
     const sk = geistSkills(e, cards), tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra({ ...m, ...sk(m, []) }) }); return f.maxHp * f.dmg; };
     return geistWahl(e).filter(k => cards[k.id]).map(k => geistMon(k, cards[k.id])).map(m => ({ m, w: wert(m) })).sort((a, b) => b.w - a.w).slice(0, GEIST_N).map((x, i, L) => ({ ...x.m, ...sk(x.m, L.map(y => y.m)), level: Math.max(1, Math.round(x.m.level * mul * GEIST_LV)) }));
   }
