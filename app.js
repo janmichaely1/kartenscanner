@@ -1992,7 +1992,7 @@ function clBoostShort(b, r) { // [Name, groß, Text, gilt, Zusatz]
   if (b.k === 'energy') { const n = (CL.skillOf(r).h[b.t] || []).length;
     return [clBoostName(b), '1 Skill', 'im Skilltree, für ' + (TYP_W[b.t] || b.t) + '-Pokémon' + (n ? '<em>Bisher ' + n + '</em>' : ''), 'Ganzer Run']; }
   if (b.k === 'tm') return [esc(clMvName(b.move)), '<small>TM · ' + esc(KEY_DE[b.move.k] || b.move.k) + ' ' + '★'.repeat(b.move.tier) + '</small>', clTmFacts(b.move), 'Für 1 Pokémon'];
-  if (b.k === 'toxin') { const n = CL.poisonBoost(r); return ['Toxinrezept', '+1', 'Schaden pro ' + Effekte.mark('Gift\u00adstapel') + (n ? '<em>Zusammen +' + (n + 1) + '</em>' : ''), 'Ganzer Run']; }
+  if (b.k === 'toxin') { const n = CL.poisonBoost(r); return ['Toxinrezept', '+50 %', 'Schaden durch ' + Effekte.mark('Gift') + (n ? '<em>Zusammen +' + Math.round(n * 100 + 50) + ' %</em>' : ''), 'Ganzer Run']; }
   return { candy: ['Sonder\u00adbonbons', '+' + CL.candyN(r), (n => n > 1 ? 'Level, verteilt auf ' + n + ' Pokémon' : 'Level für dein Pokémon')(Math.min(CL.candyN(r), r.team.length + (r.bank || []).length)), 'Sofort'], pika: ['Kugelblitz', '−25 %', 'Abklingzeit für alle Pikachu', 'Ganzer Run'],
     share: ['EP-Teiler', '+' + CL.shareN(r.stage) + ' EP', 'nach jedem Kampf für dein niedrigstes Level<em>Alle 100 Stufen +1</em>', 'Ganzer Run'],
     potion: (T => [T.n, T.frei ? 'Voll' : '+' + clTrPz(T.heal), (T.frei ? 'geheilt und frei von ' + Effekte.mark('Zuständen') + ', ' : 'KP, ') + 'wenn ein Pokémon unter 25 % fällt' + (alt => alt ? '<em>Bisher ' + clTrPz(Battle.TRANK[alt - 1].heal) + '</em>' : '')(CL.itemStufe(r, 'potion')) + '<em class="kl">1-mal, das Pokémon-Center füllt auf</em>', 'Ganzer Run'])(clTrank(b)),
