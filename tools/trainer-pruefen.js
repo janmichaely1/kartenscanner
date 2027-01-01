@@ -1,5 +1,6 @@
 // Prüft Achromas, Lola, Pepper, Heiko, Fabi und die Arenaleiter Ben & Svenja: node tools/trainer-pruefen.js · mit Zahl dahinter: misst auch die Stärke (Kämpfe je Vergleich)
 const assert = require('assert'), CL = require('../cardlocke.js'), B = require('../battle.js'), ST = require('../skilltree.js');
+require('../alter.js').heute = 2026; // Altersbonus: feste Werte unten gelten für 2026
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless'], NAM = { Fire: 'Vulpix', Water: 'Squirtle', Grass: 'Oddish', Lightning: 'Voltorb', Psychic: 'Abra', Fighting: 'Machop', Darkness: 'Murkrow', Metal: 'Aron', Colorless: 'Rattata' };
 const k = (id, type, o = {}) => ({ id, name: NAM[type], en: NAM[type], type, hp: 70, dmg: 30, retreat: 1, weak: [], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, ...o });
 const pool = (...mehr) => { const P = {}; for (let i = 0; i < 90; i++) { const c = k('k' + i, T[i % 9], { hp: 50 + i, dmg: 20 + i }); P[c.id] = c; } for (const c of mehr) P[c.id] = c; return CL.markEvo(P); };
@@ -77,7 +78,7 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
 }
 { // Ben & Svenja
   const P = pool(), R = CL.rank(P), eig = pool(k('l1', 'Psychic', { name: 'Lunastein', en: 'Lunatone' }), k('s1', 'Psychic', { name: 'Sonnfel', en: 'Solrock' }), k('s2', 'Psychic', { name: 'Sonnfel ex', en: 'Solrock ex', ex: true })), RE = CL.rank(eig); let bs = 0, n = 0;
-  wdh(4000, rnd => { const r = CL.newRun('normal'); r.stage = 30; CL.chooseGym(r, R, rnd); if (r.gym.type !== 'Psychic') return assert(!r.gym.who); n++; if (r.gym.who) bs++; }); assert(Math.abs(bs / n - 0.5) < 0.09, bs + '/' + n);
+  wdh(4000, rnd => { const r = CL.newRun('normal'); r.stage = 30; CL.chooseGym(r, R, rnd); if (r.gym.who) assert.equal(CL.GYMS2[r.gym.who].type, r.gym.type); if (r.gym.type !== 'Psychic') return; n++; if (r.gym.who === 'bensvenja') bs++; }); assert(Math.abs(bs / n - 1 / 3) < 0.09, bs + '/' + n);
   for (const stage of [9, 30, 100]) wdh(100, (rnd, i) => { const r = CL.newRun('normal'); r.stage = stage; r.gym = { type: 'Psychic', who: 'bensvenja', n: 2 + i % 4, pick: [] }; const own = i % 2, Q = own ? eig : P, C = Object.fromEntries(CL.champCards(r).map(c => [c.id, c])), t = CL.gymTeam(r, own ? RE : R, rnd).map(e => Q[e.id] || C[e.id]);
     assert.equal(t.length, 2 + i % 4); assert(CL.isLunatone(t[0]) && CL.isSolrock(t[1])); assert.equal(t.filter(c => CL.isLunatone(c) || CL.isSolrock(c)).length, 2); if (own) assert.deepEqual([t[0].id, t[1].id], ['l1', 's1']); });
   const r = CL.newRun('normal'); r.gym = { type: 'Psychic', who: 'bensvenja', n: 2, pick: [] }; assert.equal(CL.gymOf(r.gym).name, 'Ben & Svenja'); assert.equal(CL.foeTrainer(r), 'bensvenja');
