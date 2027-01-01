@@ -2680,7 +2680,7 @@
           const wand = this.turm && (p.wand || this.turm.halt(p.ax, p.ay, p.x, p.y)); if (wand) { wand.t = t; this.hitP = wand; this.hitObst(this.turm.fels, a.dmg * (d.mult ?? 1), a, d.k || a.k); return; } // Turm-Arena: Die Mauer fängt es ab
           const rock = this.rocks.find(o => { if (o.low || o.kind === 'turm') return false; /* niedrig (Brunnen): Geschosse fliegen darüber */ const vx = p.x - p.ax, vy = p.y - p.ay, L = vx * vx + vy * vy || 1, q = Math.max(0, Math.min(1, ((o.x - p.ax) * vx + (o.y - p.ay) * vy) / L)); return Math.hypot(p.ax + vx * q - o.x, p.ay + vy * q - o.y) < o.r; });
           if (rock) { this.events.push({ e: 'blocked', k: a.k, x: rock.x, y: rock.y, t }); if (this.env) { this.env.touch(d.k || a.k, rock.x, rock.y, 4, a, d); if (rock.mirror) this.env.mirror(rock, a, d, a.dmg * (d.mult ?? 1)); } this.hitObst(rock, a.dmg, a, d.k || a.k); return; }
-          if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
+          if (this.env) { this.env.touch(d.k || a.k, p.x, p.y, 6, a, d); if (b.alive && this.rnd() < this.env.hide(b, a)) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; } } // hohes Gras und Dampf verstecken
           if (!b.alive || (!d.sure && (Math.hypot(b.x - p.x, b.y - p.y) > HIT_R + (d.fat || 0) || this.rnd() < BASE_MISS))) { this.events.push({ e: 'miss', a, b, k: a.k, x: p.x, y: p.y, t }); return; }
           if (this.parry(b, p)) { // Poppy
             const l = Math.hypot(p.x - p.ax, p.y - p.ay) || 1, ux = (p.x - p.ax) / l, uy = (p.y - p.ay) / l, x = b.x - ux * 6, y = b.y - uy * 6, s = { free: true, a, def: d, k: d.k || p.k, x, y, ox: p.ax, oy: p.ay, ux, uy, t0: t, dmg: a.dmg * (d.mult ?? 1), sp: d.pspeed || PSPEED[d.k || p.k] || 150, left: 260 };
@@ -3542,8 +3542,8 @@
       this.ruck = ruck;
       ctx.drawImage(this.bg, V.x, V.y, V.w, V.h);
       root.ArenaArt.under(this, t);
-      const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn) => { const d = wk ? wk(this, x, t) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit
-      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); mit(d.x, () => ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h)); } ctx.imageSmoothingEnabled = false;
+      const wk = root.ArenaHD.kit.WANK?.[this.sim.arenaId], mit = (x, fn, y) => { const d = wk ? wk(this, x, t, y) : 0; if (!d) return fn(); ctx.translate(0, d); fn(); ctx.translate(0, -d); }; // Himmelsbrücke: Was auf ihr steht, schwankt in der Böe mit
+      ctx.imageSmoothingEnabled = this.hd; for (const d of this.decals) { const left = d.t0 + d.life - t; ctx.globalAlpha = Math.max(0, Math.min(this.hd ? 0.6 : 0.9, left / 1.5, (t - d.t0) * 8)); mit(d.x, () => ctx.drawImage(d.cv, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h), d.y); } ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.globalAlpha = 1;
       if (!this.hd) for (const a of this.amb) { if (Math.sin(t * 3 + a.ph) > -0.3) { ctx.fillStyle = a.c; ctx.fillRect(Math.round(a.x), Math.round(a.y), 1, 1); } }
@@ -3560,9 +3560,9 @@
       for (const s of this.strikes) if (s.vis === 'bloomSun' && FX()) PT().bloomBed(this, s, t); // Riesenblüte bei Sonne: Blüte unter den Karten
       for (const s of this.strikes) if (s.vis === 'steelRoll' && FX()) PT().rollTrack(this, s, t); // plattgewalzte Spur, unter den Karten
       if (FX()) PT().legendUnder(this, t); // Zeitenlärm: Uhr am Boden · Raumschlag: verzerrte Schneise (attack-fx3.js)
-      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'under'));
+      for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'under'), z.y);
       this.drawNeu(t, true, mit);
-      for (const s of this.strikes) mit(s.x, () => this.drawStrike(s, t, true)); // Bodenfeuer und Risse der Einschläge
+      for (const s of this.strikes) mit(s.x, () => this.drawStrike(s, t, true), s.y); // Bodenfeuer und Risse der Einschläge
       this.sprung = this.sprung.filter(z => t < z.until); for (const z of this.sprung) this.drawZone(z, t, 'under');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, true);
       for (const q of this.sim.bonds) if (FX()) { PT().bonds(this, q, t, true, !this.sim.teams || q.a.team === 'p'); if (t > q.t1 - 0.5 && t < q.until) this.darkUntil = Math.max(this.darkUntil, Math.min(q.until, t + 0.4)); } // Punkte: gegnerische bleiben unsichtbar
@@ -3572,10 +3572,10 @@
       this.sm = false;
       const fs = [...this.sim.slots.filter(Boolean), ...this.sim.rocks.map(o => ({ rock: o, y: o.y })), ...this.sim.dolls.map(D => ({ doll: D, y: D.y })), ...[...(root.ArenaHD?.kit.TEILE?.[this.sim.arenaId]?.(this, t) || []), ...(root.ArenaHD?.kit.REST?.(this, t) || [])].map(([y, teil]) => ({ teil, y })), ...(root.ArenaHD3?.beeren(this, t) || []).map(([y, teil, x]) => ({ teil, y, x }))].sort((a, b) => a.y - b.y); // teil: Bauwerke der Arena, die mit den Pokémon nach hinten und vorn sortiert werden (alter Turm)
       for (const f of fs) {
-        if (f.teil) { const mal = () => root.ArenaHD.kit.smooth(this, f.teil); f.x == null ? mal() : mit(f.x, mal); continue; }
-        if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t)); continue; }
-        if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t)); continue; }
-        const wd = wk && f.alive ? wk(this, f.x, t) : 0; if (wd) ctx.translate(0, wd);
+        if (f.teil) { const mal = () => root.ArenaHD.kit.smooth(this, f.teil); f.x == null ? mal() : mit(f.x, mal, f.y); continue; }
+        if (f.rock) { mit(f.rock.x, () => this.drawRock(f.rock, t), f.rock.y); continue; }
+        if (f.doll) { mit(f.doll.x, () => this.drawDoll(f.doll, t), f.doll.y); continue; }
+        const wd = wk && f.alive ? wk(this, f.x, t, f.y) : 0; if (wd) ctx.translate(0, wd);
         for (const g of this.trails.get(f) || []) { ctx.globalAlpha = Math.max(0, 0.35 * (1 - (t - g.t) / 0.18)); ctx.fillStyle = COL[f.k]; ctx.fillRect(Math.round(g.x) - 16, Math.round(g.y) - 27, 32, 25); }
         ctx.globalAlpha = 1;
         const fl = this.flames.filter(o => o.f === f); for (const o of fl) this.drawFlame(o, t, false);
@@ -3585,6 +3585,7 @@
         else if (f.alive && f.rutsch) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(Math.max(0.2, Math.abs(Math.cos((t - f.rutsch.t0) * 11))), 1); ctx.translate(-f.x, 0); this.drawFighter(f, t); ctx.restore(); } // Pfeilplatten im Rocket-Versteck: Die Karte wirbelt beim Rutschen
         else if (f.alive && t - f.eliteT < 0.35) { const u = (t - f.eliteT) / 0.35, k = 0.66 + 0.34 * u + 0.22 * Math.sin(u * Math.PI); ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); ctx.translate(-f.x, -f.y); this.drawFighter(f, t); ctx.restore(); } // wächst zum Elite-Pokémon
         else if (f.alive && ((f.rolle && this.sim.neu.includes(f.rolle.o)) || (f.rolleT1 > t && !(f.st.stun > t) && !(f.st.sleep > t))) && FX() && FX().neuRolle) FX().neuRolle(this, f, t); // Walzer: Steinkugel
+        else if (f.alive && root.ArenaHD.kit.TRICK?.[this.sim.arenaId]?.(this, f, t)) { /* Skatepark: Karte dreht sich im Sprung, gemalt in der Arena */ }
         else this.drawFighter(f, t);
         for (const o of fl) this.drawFlame(o, t, true);
         if (wd) ctx.translate(0, -wd);
@@ -3592,7 +3593,7 @@
       if (this.sim.gast && root.Trio) root.Trio.malen(this, t); // rennt gerade herein oder hinaus
       const vorn = root.ArenaHD.kit.VORN?.[this.sim.arenaId]; if (vorn) root.ArenaHD.kit.smooth(this, c => vorn(this, c, t)); // steht vor den Pokémon: vordere Pfeiler der Himmelsbrücke
       this.sm = !!FX();
-      this.drawNeu(t, false, mit); for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'over')); for (const z of this.sprung) this.drawZone(z, t, 'over');
+      this.drawNeu(t, false, mit); for (const z of this.sim.zones) mit(z.x, () => this.drawZone(z, t, 'over'), z.y); for (const z of this.sprung) this.drawZone(z, t, 'over');
       for (const w of this.sim.booms) if (w.on && FX()) PT().boom(this, w, t, false);
       for (const q of this.sim.bonds) if (FX()) PT().bonds(this, q, t, false, !this.sim.teams || q.a.team === 'p');
       for (const q of this.sim.rings) if (!q.on && FX()) PT().hoopFly(this, q, t);
@@ -3866,7 +3867,8 @@
       }
       if (f.alive && f.leapT1 > t && t >= f.leapT0) { const u = (t - f.leapT0) / (f.leapT1 - f.leapT0); y -= Math.round((f.leapOben === f.leapT0 ? (u < 0.65 ? 1 : Math.cos((u - 0.65) / 0.35 * Math.PI / 2)) : Math.sin(u * Math.PI)) * 34); } // Bauchplatscher: Sprung. Drachenflug: ist schon oben und landet am Ende
       if (f.alive && f.hopT1 > t && t >= f.hopT0) { const h = Math.sin((t - f.hopT0) / (f.hopT1 - f.hopT0) * Math.PI), ga = ctx.globalAlpha; y -= Math.round(h * 19); ctx.globalAlpha = ga * 0.4; this.disc(P.x, P.y + 1, 15 - 5 * h, '#0a1024', 5 - 1.5 * h); ctx.globalAlpha = ga; } // Platscher: kleiner Hüpfer mit Schatten
-      if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
+      if (f.alive && f.hop && f.hop.h) { const u = Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)), h = 4 * u * (1 - u), ga = ctx.globalAlpha; y -= Math.round(h * f.hop.h); x += Math.round(Math.sin(u * Math.PI * 4) * 3 * (1 - u)); ctx.globalAlpha = ga * (0.5 - 0.25 * h); this.disc(P.x, P.y + 1, 15 - 6 * h, '#0a1024', 5 - 2 * h); ctx.globalAlpha = ga; } // Fontäne: hoch in die Luft, der Schatten bleibt am Boden
+      else if (f.alive && f.hop) y -= Math.round(Math.sin(Math.min(1, (t - f.hop.t0) / (f.hop.t1 - f.hop.t0)) * Math.PI) * 62); // Sprungpilz: hoher Bogen
       if (f.lungeT && t - f.lungeT < 0.18) { x += (f.lungeX || 0) * 2; y += (f.lungeY || 0) * 2; }
       else if (f.alive && f.st.fear && f.st.fear.until > t) x += Math.floor(t * 22) % 2 ? 1 : -1; // zittert vor Angst
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
@@ -4385,8 +4387,8 @@
     drawNeu(t, under, mit) {
       const X = FX(); if (!X || !X.neuDraw) return;
       if (under) { this.neuAus = this.neuAus.filter(o => t - o.aus0 < 0.3); this.neuWege = this.neuWege.filter(s => t - s.t0 < s.dur); }
-      for (const L of [this.sim.neu, this.neuAus]) for (const o of L) mit(o.x, () => X.neuDraw(this, o, t, under));
-      for (const s of this.neuWege) mit(s.x, () => X.neuStrich(this, s, t, under));
+      for (const L of [this.sim.neu, this.neuAus]) for (const o of L) mit(o.x, () => X.neuDraw(this, o, t, under), o.y);
+      for (const s of this.neuWege) mit(s.x, () => X.neuStrich(this, s, t, under), s.y);
       if (under) for (const c of this.casts) { const fn = X.neuBoden[c.def.neu]; if (fn && t <= c.t1) fn(this, c, t, Math.max(0, (t - c.t0) / (c.t1 - c.t0 || 1))); } // Ausholen: Teil am Boden
     }
     drawStrike(s, t, sohle = false) { // sohle: nur der Teil am Boden, unter den Karten
