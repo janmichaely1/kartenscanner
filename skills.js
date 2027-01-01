@@ -24,12 +24,12 @@
   // Vi = Ideale: N verändert einen Skill, der schon im Baum ist (s: welcher Standard-Skill). Sein Vorteil wird größer, dafür kommt ein Nachteil dazu. Er ersetzt den alten und gilt weiter nur für den Typ seines Zweigs
   // Welche Skills und alle Werte hat Claude gesetzt, nicht Jan. Gespeichert in run.skill.n (cardlocke.js)
   const VONN = {
-    Vw1: { d: '+5 % Ausweichchance' }, Vi1: { s: 'S2', d: '−20 % Abklingzeit, +8 % erlittener Schaden' },
-    Vw2: { d: '−5 % erlittener Schaden' }, Vi2: { s: 'S1', d: '+35 % Schaden, −8 % KP' },
-    Vw3: { d: 'Zustände haben zu 40 % keinen Effekt' }, Vi3: { s: 'S7', d: '+75 % Lauftempo, −3 % KP' },
-    Vw4: { d: 'Heilt alle 3 s 1 % der max. KP' }, Vi4: { s: 'S8', d: '+35 % Volltrefferchance, −6 % KP' },
-    Vw5: { d: 'Beginnt jeden Kampf mit einem Schild mit 5 % der max. KP' }, Vi5: { s: 'S3', d: '+30 % KP, −8 % Schaden' },
-    Vw6: { d: '+5 % KP' }, Vi6: { s: 'S4', d: '+20 % Ausweichchance, −8 % Schaden' }
+    Vw1: { n: 'Wachsamkeit', d: '+5 % Ausweichchance' }, Vi1: { n: 'Ungeduld', s: 'S2', d: '−20 % Abklingzeit, +8 % erlittener Schaden' },
+    Vw2: { n: 'Behutsamkeit', d: '−5 % erlittener Schaden' }, Vi2: { n: 'Volle Kraft', s: 'S1', d: '+35 % Schaden, −8 % KP' },
+    Vw3: { n: 'Klarer Kopf', d: 'Zustände haben zu 40 % keinen Effekt' }, Vi3: { n: 'Atemlos', s: 'S7', d: '+75 % Lauftempo, −3 % KP' },
+    Vw4: { n: 'Zeit heilt', d: 'Heilt alle 3 s 1 % der max. KP' }, Vi4: { n: 'Alles auf eins', s: 'S8', d: '+35 % Volltrefferchance, −6 % KP' },
+    Vw5: { n: 'Obhut', d: 'Beginnt jeden Kampf mit einem Schild mit 5 % der max. KP' }, Vi5: { n: 'Großes Herz', s: 'S3', d: '+30 % KP, −8 % Schaden' },
+    Vw6: { n: 'Bodenhaftung', d: '+5 % KP' }, Vi6: { n: 'Sanfte Welt', s: 'S4', d: '+20 % Ausweichchance, −8 % Schaden' }
   };
   const LIST = {
     ...L('Fire', {
@@ -220,7 +220,7 @@
       // Verwirrt: Chance und Ziel des Fehlschlags
       skConf(a) { return this.foesOf(a).some(f => has(f, 'Y5')) ? 0.65 : 0.5; },
       skConfAt(a) { if (!this.sides || !this.foesOf(a).some(f => has(f, 'Y7'))) return a; return this.alive().filter(f => f !== a && f.team === a.team && !f.sh).sort((x, y) => dist(x, a) - dist(y, a))[0] || a; },
-      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.05 * ((s.S4 || 0) + (s.Vw1 || 0) + (s.Vi6 ? 4 : 0))); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
+      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.05 * (s.S4 || 0) + (s.Vw1 ? 0.05 : 0) + (s.Vi6 ? 0.2 : 0)); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
       skEvaded(b) { if (has(b, 'D7')) this.skShove(b); },
       // Schadensfaktor eines Treffers
       skDmg(a, b, d, o) {
