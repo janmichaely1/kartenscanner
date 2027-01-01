@@ -304,12 +304,12 @@
       if (e.result) return { ...weiter, txt: 'Freut sich über ' + name(x, e.result.id) };
       if (!r.team.length) return { sel: '#clNo', txt: 'Lehnt ab', why: '' };
       const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(), ids = new Set(A.map(l => l[0].id)), pool = x.ranked.filter(c => !ids.has(c.id)); if (!pool.length) return { sel: '#clNo', txt: 'Lehnt ab', why: '' };
-      const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = pool[Math.floor(Math.random() * pool.length)]; R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
+      const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = CL.pickSelten(pool, Math.random, r); R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
       const q = await werte(x, [{ own: own(r, P) }, { lists }], { min: 8 }), ja = q.res[1].w > q.res[0].w + 0.01;
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
     }
     if (e.type === 'slot') { // Glücksautomat: schwächste Karte im Team hinein, dann alle Drehungen nutzen
-      const n = CL.slotN(r) - (e.n || 0), min = e.spin ? e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
+      const n = CL.slotN(r) - (e.n || 0), min = e.spin ? e.spin.win === 'jackpot' ? 28500 : e.spin.win ? 9000 : 4800 : 0, eilig = true; // so lange laufen Walzen und Gewinn-Auftritt; auf Tempo ×2 ohne Animation
       if (e.ask) { const R = clone(r); CL.slotSwap(R, true); const q = await werte(x, [{ own: own(r, P) }, { own: own(R, P) }]), ja = q.res[1].w > q.res[0].w; return { sel: '[data-swap="' + (ja ? 1 : 0) + '"]', txt: ja ? 'Tauscht: ' + CL.ITEMS[e.spin.item].n + ' statt ' + CL.ITEMS[e.ask].n : 'Behält ' + CL.ITEMS[e.ask].n, why: ja ? vergleich(q, 1, 0) : 'Das alte Item hilft mehr.', min, eilig }; }
       if (e.tm) { const j = CL.idxOf(r, e.card), b = await lernen(x, e.tm, [j]); return { sel: '[data-slotrepl="' + (b && b.j != null && b.i != null ? b.i : -1) + '"]', txt: b && b.j != null ? name(x, e.card) + ' lernt ' + move(e.tm) : 'Lehnt ' + move(e.tm) + ' ab', why: '', min, eilig }; }
       if (e.pack) return { sel: '#clSlotPack', txt: e.pack === 'gold' ? 'Öffnet den Premium-Booster' : 'Öffnet das Booster', why: '', quick: true, min, eilig };

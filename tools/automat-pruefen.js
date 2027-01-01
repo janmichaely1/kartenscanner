@@ -12,7 +12,8 @@ const neu = (o = {}) => ({ mode: 'normal', skill: { s: BAUM, v: 1, h: {}, f: {} 
 const N = 15000, z = {}; let n = 0, falsch = 0, lv = 0;
 for (let i = 0; i < N; i++) {
   const r = neu(), sp = CL.spinSlot(r, R, P, rnd), mid = sp.g.map(c => c[1]), drei = mid[0] === mid[1] && mid[1] === mid[2];
-  if (drei !== !!sp.win || sp.win && mid[0] !== sp.win) falsch++;
+  const reihe = k => sp.g.every(c => c[k] === sp.g[0][k]);
+  if (drei !== !!sp.win || sp.win && sp.win !== 'jackpot' && mid[0] !== sp.win || (reihe(0) && reihe(1) && reihe(2)) !== (sp.win === 'jackpot')) falsch++;
   if (sp.win) { n++; z[sp.win] = (z[sp.win] || 0) + 1; }
   if (sp.win === 'neulv' && (r.neuLv !== 1 || r.team.some(m => m.level !== 5))) lv++;
 }
@@ -47,6 +48,22 @@ ok(!dreh('anim', { team: [{ ...mon(2), animatic: true }, mon(3)] })[0], 'schon A
 { const fot = {}; for (const c of require('../fossil-daten.js').KARTEN) fot[c.k] = { c: c.id, s: 1, da: [0, 1, 2, 3, 4, 5, 6].slice(0, require('../fossil.js').TEILE[c.k]) }; ok(!dreh('foteil', { fot })[0], 'alle Teile da: kein Gewinn'); }
 { let b = 0, l = 0; for (let i = 0; i < 60; i++) { const [r, sp] = dreh('kugel'); sp.ball === 'ball' ? b++ : l++; gleich(r.boosts.length, 1, 'Ball fehlt'); sp.ball === 'ball' ? gleich(CL.bankPlatz(r), CL.bankPlatz({}) + 1, 'Pokéball wirkt nicht') : gleich(CL.pickLevel(r), CL.pickLevel(neu()) + CL.LBALL_UP, 'Levelball wirkt nicht'); } ok(b > 12 && l > 12, 'Bälle ungleich: ' + b + ' zu ' + l);
   for (let i = 0; i < 20; i++) gleich(dreh('kugel', { boosts: [{ k: 'ball' }, { k: 'ball' }, { k: 'ball' }] })[1].ball, 'lball', 'vierter Pokéball'); }
+// Jackpot (Jan, 01.01.2027): 1 % aller Drehungen, drei verschiedene Reihen, alle drei Gewinne wirken, Animatic bleibt selten
+ok(Math.abs(z.jackpot / N - CL.SLOT_JACK) < 0.0025 && CL.SLOT_JACK === 0.01, 'Jackpot ' + (z.jackpot / N * 100).toFixed(2) + ' % statt 1 %');
+{ const je = {}, NJ = 3000; let mitAnim = 0;
+  for (let i = 0; i < NJ; i++) {
+    let erst = true; const r = neu({ team: [{ ...mon(2), item: 'claw', moves: i % 2 ? [null, { k: 'fire', tier: 1, v: 0 }] : [null] }, mon(3)] }), sp = CL.spinSlot(r, R, P, () => erst ? (erst = false, 0.01) : rnd()), L = sp.jack.map(w => w.win), m = r.team[0], da = k => L.includes(k), e = r.event, tl = k => sp.jack.find(w => w.win === k);
+    for (const k of L) je[k] = (je[k] || 0) + 1; if (da('anim')) mitAnim++;
+    ok(sp.win === 'jackpot' && L.length === 3 && new Set(L).size === 3 && sp.g.every(c => c.join() === L.join()), 'Jackpot: Reihen falsch ' + L);
+    ok(!da('rip') && !da('swap') && !(da('pack') && da('gold')) && e.card === 'k2' && r.team.length === 2, 'Jackpot nimmt die Karte oder zwei Booster ' + L);
+    gleich(e.n, 1, 'Jackpot kostet mehr als einen Spin'); gleich(m.level, 5 + (da('up2') ? 2 : 0), 'Jackpot +2 Level'); gleich(r.neuLv || 0, +da('neulv'), 'Jackpot neue Karten'); gleich(m.hpUp || 0, da('hp') ? CL.SLOT_HP : 0, 'Jackpot KP'); gleich(m.dmgUp || 0, da('dmg') ? CL.SLOT_DMG : 0, 'Jackpot Schaden');
+    gleich(!!m.shiny, da('shiny'), 'Jackpot schillernd'); gleich(!!m.animatic, da('anim'), 'Jackpot Animatic'); gleich(e.pack || null, da('pack') ? 'pack' : da('gold') ? 'gold' : null, 'Jackpot Booster'); gleich(r.boosts.length, +da('kugel'), 'Jackpot Ball'); if (da('tree')) gleich(tl('tree').sk.length, 2, 'Jackpot Skills'); if (da('energy')) ok(Object.values(CL.skillOf(r).f).some(n => n > 0) && sp.en === tl('energy').en, 'Jackpot Energie');
+    if (da('egg')) ok(tl('egg').voll === false || !da('kugel'), 'Jackpot: Pokéball gewonnen, trotzdem kein Platz fürs Ei'); if (da('tm')) ok(i % 2 || da('anim') ? !!e.tm || !e.tm && m.moves.length === 2 : m.moves.length === 2, 'Jackpot Attacke');
+    if (e.ask) { ok(!!CL.slotSwap(r, false) && tl('item').nope, 'Jackpot: Item liegen lassen'); } if (e.tm) ok(CL.slotLearn(r, -1, P) && tl('tm').nope, 'Jackpot: nicht lernen');
+    if (e.pack) { ok(CL.slotPack(r, R, rnd), 'Jackpot: Booster geht nicht auf'); gleich(r.phase, 'pick', 'Jackpot Booster'); } else ok(!!CL.spinSlot(r, R, P, rnd), 'nach dem Jackpot geht es nicht weiter');
+  }
+  ok(mitAnim / NJ > 0.03 && mitAnim / NJ < 0.07, 'Animatic in ' + (mitAnim / NJ * 100).toFixed(1) + ' % der Jackpots statt rund 5 %'); for (const k of CL.SLOT) ok(['rip', 'swap'].includes(k) || je[k], k + ' nie im Jackpot');
+  console.log('Jackpot: ' + Object.entries(je).map(([k, v]) => k + ' ' + (v / NJ * 100).toFixed(1) + ' %').join(', ')); }
 // Jedes Symbol braucht Bild, Texte und Auftritt
 const lies = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), app = lies('app.js'), jp = lies('jackpot.js'), art = lies('clart.js');
 const zeile = (t, a) => { const i = t.indexOf(a); return i < 0 ? '' : t.slice(i, t.indexOf('\n', i)); };

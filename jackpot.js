@@ -6,9 +6,9 @@
    Teilchen malt ein 2D-Canvas aus fertigen kleinen Bildern, alles andere bewegt sich nur per transform und opacity. */
 (function (root) {
   'use strict';
-  const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree
-  const BOOM = { rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500, auftrag: 1330, anim: 1450, foteil: 1330, kugel: 1330 };
-  const PAL = { rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'], auftrag: ['#e8bd78', '#fff0c8', '#d8483a'], anim: ['#ff4fd8', '#ffcf3f', '#5dffb0', '#4fb4ff', '#ffffff'], foteil: ['#e8cf9a', '#7df4ff', '#a08a6c'], kugel: ['#ff4a4a', '#ffffff', '#ffc62e'] };
+  const KICK = 520, HOLD = 3750, BACK = 380, TREE = 2700, JACK = 7200; // ms: Energien aus den Walzen, dann die Bühne, dann zurück in den Automaten. TREE: 2 Skills, kürzer und ohne Rückweg, es geht gleich zum Skilltree (nicht in der Kette eines Jackpots, o.kette). JACK: der große Auftritt des Jackpots (k = jackpot), danach kommen die drei Gewinne einzeln
+  const BOOM = { jackpot: 1150, rip: 1500, swap: 1620, tm: 1330, shiny: 1250, up2: 1200, neulv: 1330, hp: 1200, dmg: 1330, item: 1330, energy: 1330, tree: 1330, pack: 1450, gold: 1600, egg: 1500, auftrag: 1330, anim: 1450, foteil: 1330, kugel: 1330 };
+  const PAL = { jackpot: ['#ffc52e', '#fff0a0', '#ff3fa8', '#4fd8ff', '#ffffff'], rip: ['#ff2f4a', '#ff8a5a', '#7a0418'], swap: ['#ff7ae0', '#8a7bff', '#ffffff'], tm: null, shiny: ['#ff6ad5', '#ffe14a', '#5af0ff', '#8dff86', '#ffffff'], up2: ['#5dff6a', '#d6ff7a', '#ffffff'], neulv: ['#4fb4ff', '#8dff86', '#ffffff'], hp: ['#ff6f93', '#ffb5c6', '#ffffff'], dmg: ['#ff5a1f', '#ffb02a', '#fff0a0'], item: ['#ffd84a', '#ff9f2a', '#fff6c0'], pack: ['#5aa2f2', '#bfe0ff', '#ffe27a'], tree: ['#2fd6b8', '#c9a2ff', '#ffffff'], gold: ['#ffc52e', '#fff0a0', '#ff9a1f'], egg: ['#6fe07a', '#fff6dc', '#5fe8d2'], auftrag: ['#e8bd78', '#fff0c8', '#d8483a'], anim: ['#ff4fd8', '#ffcf3f', '#5dffb0', '#4fb4ff', '#ffffff'], foteil: ['#e8cf9a', '#7df4ff', '#a08a6c'], kugel: ['#ff4a4a', '#ffffff', '#ffc62e'] };
   let el = null, cv = null, g = null, raf = 0, W = 0, H = 0, dpr = 1, L = [], rings = [], bolts = [], streams = [], last = 0, T = [], run = 0, o = null, ends = 0, slow = 0;
   const pics = {}, R = Math.random, pick = a => a[Math.floor(R() * a.length)], at = (ms, f) => { const n = run; T.push(setTimeout(() => { if (n === run) f(); }, ms)); };
   const EN = () => Object.keys(root.ClArt.EN_COL), energie = () => pic('energy', o && o.en || pick(EN())); // gewinnt man eine Energie, fliegt nur dieser Typ
@@ -27,7 +27,7 @@
     return pics[id] = c;
   }
   // ---- Teilchen ---- x, y, vx, vy in Pixeln (pro s); g = Schwerkraft; d = Bremsen; z = Größe; e = Lebenszeit; flip = dreht sich um die Hochachse
-  const add = p => { if (L.length < (slow > 8 ? 150 : 340)) L.push({ t: 0, g: 0, d: 0, r: R() * 6.3, w: (R() - .5) * 8, z: 20, e: 1, ...p }); };
+  const add = p => { if (L.length < (slow > 8 ? 150 : o && o.k === 'jackpot' ? 560 : 340)) L.push({ t: 0, g: 0, d: 0, r: R() * 6.3, w: (R() - .5) * 8, z: 20, e: 1, ...p }); };
   function burst(n, x, y, v, f) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, s = v * (.25 + .75 * R()); add({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, ...f(i) }); } }
   const ring = (x, y, col, v, w) => rings.push({ x, y, col, v, w, t: 0 });
   function bolt(x, y, col) { // Blitz vom Rand in die Karte
@@ -65,13 +65,13 @@
     const C = PAL[o.k] || [o.col, '#ffffff'], esc = (z => o.title.split(' ').map(w => '<span>' + [...w].map(ch => '<i style="--i:' + z++ + '">' + ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[ch] || ch) + '</i>').join('') + '</span>').join(' '))(0);
     const text = '<div class="jpT' + (o.title.length > 13 ? ' lang' : '') + '"><b>' + esc + '</b><p>' + o.sub + '</p></div>'; // steht zweimal: hinten als Platzhalter, vorn lesbar über allen Teilchen
     el.className = 'k-' + o.k; el.style.setProperty('--jc', o.col); el.hidden = false;
-    el.innerHTML = '<i class="jpF"></i><div class="jpS"><div class="jpK"><div class="jpA">' + o.alt + '</div>' + (o.neu ? '<div class="jpN">' + o.neu + '</div>' : '') + (o.k === 'rip' ? '<div class="jpH l">' + o.alt + '</div><div class="jpH r">' + o.alt + '</div>' : '') + '<i class="jpG"></i>' + (o.icon ? '<div class="jpI">' + o.icon + '</div>' : '') + '</div>' + text + '</div><canvas class="jpC"></canvas><div class="jpS vorn"><div class="jpK"></div>' + text + '</div>';
+    el.innerHTML = (o.k === 'jackpot' ? '<div class="jpR"><i></i><i></i></div>' : '') + '<i class="jpF"></i><div class="jpS"><div class="jpK"><div class="jpA">' + o.alt + '</div>' + (o.neu ? '<div class="jpN">' + o.neu + '</div>' : '') + (o.k === 'rip' ? '<div class="jpH l">' + o.alt + '</div><div class="jpH r">' + o.alt + '</div>' : '') + '<i class="jpG"></i>' + (o.icon ? '<div class="jpI">' + o.icon + '</div>' : '') + '</div>' + text + '</div><canvas class="jpC"></canvas><div class="jpS vorn"><div class="jpK"></div>' + text + '</div>';
     for (const S of el.querySelectorAll('.jpS')) { const b = S.querySelector('.jpT b'), mx = Math.max(...[...b.children].map(e => e.offsetWidth)), pl = getComputedStyle(S).flexDirection === 'row' ? S.querySelector('.jpT').clientWidth : S.clientWidth; if (mx > pl - 8) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * (pl - 8) / mx) + 'px'; } // sehr lange Namen kleiner
     W = el.clientWidth; H = el.clientHeight; dpr = Math.min(root.devicePixelRatio || 1, 1.5); cv = el.querySelector('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g = cv.getContext('2d'); if (!raf) raf = requestAnimationFrame(frame);
     const q = s => el.querySelector(s), K = q('.jpK'), S = q('.jpS'), box = K.getBoundingClientRect(), E = el.getBoundingClientRect(), x = box.left - E.left + box.width / 2, y = box.top - E.top + box.height / 2, big = Math.min(W, H);
     const to0 = 'translate(' + (o.from.x + o.from.w / 2 - x) + 'px,' + (o.from.y + o.from.h / 2 - y) + 'px) scale(' + o.from.h / box.height + ')', wx = o.win.x + o.win.w / 2, wy = o.win.y + o.win.h / 2, bad = o.k === 'rip';
     // 1. Automat: Blitz, Wackeln, Energien schießen aus der Mittelreihe (beim Zerreißen rote Funken)
-    flash(bad ? '#ff2038' : '#fff3c0', .3, 420); shake(o.machine, 13, KICK); buzz([40, 30, 40, 30, 90]); ring(wx, wy, bad ? '#ff2f4a' : '#ffe27a', big * .8, 16);
+    flash(bad ? '#ff2038' : '#fff3c0', .3, 420); shake(o.machine, o.k === 'jackpot' ? 24 : 13, KICK); buzz([40, 30, 40, 30, 90]); ring(wx, wy, bad ? '#ff2f4a' : '#ffe27a', big * .8, 16);
     for (let i = 0; i < 60; i++) { const vx = (R() - .5) * W * 1.7, vy = -H * (.35 + .75 * R()); add(bad ? { x: wx + (R() - .5) * o.win.w, y: wy, vx, vy: vy * .7, g: H * 1.5, z: 12 + R() * 16, e: 1 + R(), s: pic('glow', pick(C)) } : { x: wx + (R() - .5) * o.win.w, y: wy, vx, vy, g: H * 1.9, z: 24 + R() * 22, e: 1.7 + R() * .7, solid: true, flip: R() < .5 ? 4 + R() * 6 : 0, w: (R() - .5) * 5, r: (R() - .5) * 1.2, s: energie() }); }
     // 2. Bühne: Karte fliegt groß in die Mitte
     at(KICK, () => {
@@ -127,13 +127,23 @@
       at(B, () => auf(0)); if (G) at(B + 460, () => auf(1));
       at(B, () => stream(2, G ? 34 : 18, () => add({ x: x + (R() - .5) * box.width * 1.8, y: y + (R() - .5) * box.height * 1.4, vx: 0, vy: -30, z: 14 + R() * 30, e: .7 + R() * .5, blink: true, grow: true, s: pic('star', pick(C)) })));
     }
+    if (o.k === 'jackpot') { // volle Eskalation: drei Explosionen, Feuerwerk, Blitze, Energiefontänen. Nur die drei Explosionen blitzen, damit es nicht flackert
+      const J = el.querySelector('.jpR'), scheibe = f => ({ z: 24 + R() * 22, e: 1.9 + R() * .7, solid: true, flip: 5 + R() * 7, w: (R() - .5) * 3, r: (R() - .5), s: energie(), ...f });
+      const knallt = (i, px) => { boom(1.2 + i * .12, px); shake(J, px, 620); sparks(70 + i * 20, big * (2.1 + i * .3)); burst(44, x, y, big * (1.9 + i * .3), () => scheibe({ d: 1, g: H * 1.1 })); burst(26, x, y, big * 1.8, () => ({ z: 24 + R() * 46, e: 1.1 + R(), d: 1.6, blink: true, s: pic('star', pick(C)) })); for (let b = 0; b < 4 + i * 2; b++) bolt(x, y, pick(C)); };
+      at(B, () => { el.classList.add('bumm'); knallt(0, 26); });
+      for (let i = 0; i < 8; i++) at(B + 260 + i * 120, () => { shake(S, 9 + i, 110); ring(x, y, C[i % 4], big * .9, 12); buzz(18); }); // jeder Buchstabe schlägt ein
+      at(B + 1900, () => knallt(1, 32)); at(B + 3900, () => { knallt(2, 40); flash('#fff6c8', .7, 700); ring(x, y, '#ff3fa8', big * 2, 60); });
+      for (let t = 700; t < 5400; t += 290) at(B + t, () => { const fx = W * (.08 + .84 * R()), fy = H * (.06 + .6 * R()), c = pick(['#ff4f7a', '#ffd23f', '#5dffb0', '#4fb4ff', '#d28bff', '#ff9a3f']); ring(fx, fy, c, big * .38, 9); burst(22, fx, fy, big * .85, () => ({ z: 12 + R() * 20, e: .8 + R() * .6, d: 2, g: H * .3, s: pic('glow', c) })); });
+      for (let t = 420; t < 5200; t += 640) at(B + t, () => bolt(x, y, pick(C)));
+      at(B, () => { for (const d of [0, 1]) stream(5.1, 36, () => add(scheibe({ x: d ? W + 10 : -10, y: H * .98, vx: (d ? -1 : 1) * W * (.25 + R() * .75), vy: -H * (.95 + R() * .6), g: H * 1.25 }))); stream(5.1, 18, () => add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .25, z: 24 + R() * 20, e: 2, solid: true, flip: R() < .5 ? 0 : 5, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: R() < .6 ? energie() : pic('conf', pick(C)) })); });
+    }
     // Regen bei allem Guten: Energien, dazu Konfetti in den Farben des Symbols (bei Item und Boostern nur Energien)
     const nurEn = ['item', 'pack', 'energy', 'tree', 'gold'].includes(o.k);
-    if (!bad && o.k !== 'dmg') at(B, () => stream(1.9, 30, () => { const en = nurEn || R() < .5; add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .2, z: en ? 24 + R() * 18 : 9 + R() * 11, e: 2.1, solid: true, flip: en && R() < .5 ? 0 : 4 + R() * 6, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: en ? energie() : pic('conf', pick(C)) }); }));
+    if (!bad && o.k !== 'dmg' && o.k !== 'jackpot') at(B, () => stream(1.9, 30, () => { const en = nurEn || R() < .5; add({ x: R() * W, y: -24, vx: (R() - .5) * 90, vy: H * (.3 + R() * .3), g: H * .2, z: en ? 24 + R() * 18 : 9 + R() * 11, e: 2.1, solid: true, flip: en && R() < .5 ? 0 : 4 + R() * 6, r: (R() - .5) * 1.2, w: (R() - .5) * 4, s: en ? energie() : pic('conf', pick(C)) }); }));
     at(B + 60, () => el.classList.add('txt'));
-    if (o.k === 'tree') { at(TREE, () => stop()); ends = performance.now() + TREE; return TREE; }
-    at(HOLD, () => finish(n, bad ? null : to0, K));
-    ends = performance.now() + HOLD + BACK; return HOLD + BACK;
+    if (o.k === 'tree' && !o.kette) { at(TREE, () => stop()); ends = performance.now() + TREE; return TREE; }
+    const halt = o.k === 'jackpot' ? JACK : HOLD; at(halt, () => finish(n, bad ? null : to0, K));
+    ends = performance.now() + halt + BACK; return halt + BACK;
   }
   function finish(n, to0, K) { // zurück in den Automaten
     streams = []; el.classList.add('aus'); const f = o; f.back();
@@ -145,5 +155,5 @@
     if (el) { el.hidden = true; el.className = ''; el.innerHTML = ''; } el = cv = g = null; L = []; streams = [];
     if (f && !quiet) { f.back(); f.end(); } else if (f) f.back();
   }
-  root.Jackpot = { play, stop, warm: () => EN().forEach(t => pic('energy', t)), get an() { return !!o; }, ms: HOLD + BACK };
+  root.Jackpot = { play, stop, warm: () => EN().forEach(t => pic('energy', t)), get an() { return !!o; }, ms: HOLD + BACK, jackMs: JACK + BACK };
 })(typeof window !== 'undefined' ? window : globalThis);
