@@ -115,7 +115,7 @@ let t0 = Date.now(), lang = 0; for (let s = 0; s < 400; s++) { const R = ST.rng(
   [d, e] = mit('Hitzewelle', 'Fc'); ok(nah(e.r, d.r * 1.5, 0.1) && nah(e.delay, d.delay + 0.3) && !e.echo, 'Hitzestau: 50 % größer, 0,3 s länger aufladen, keine zweite Welle');
   [d, e] = mit('Gedankenwelle', 'Yb'); ok(nah(e.r, d.r * 1.25, 0.1) && e.typeP === d.typeP, 'Gedankenflut: nur größer');
   [d, e] = mit('Fürsorge', 'Cf'); ok(e.allyN === 3 && nah(e.allyHeal, d.allyHeal / 2), 'Große Fürsorge: 3 Pokémon, halbe Heilung');
-  for (const n of ['Kraftschlag', 'Gigaschlag', 'Kreuzhieb', 'Pfeilerschlag']) { [d, e] = mit(n, 'K1'); ok(nah(e.mult, d.mult * 1.5) && nah(e.knock, d.knock * 1.5), 'Schlagkraft: ' + n); } [d, e] = mit('Sprungkick', 'K1'); ok(e.mult === d.mult, 'Schlagkraft nicht bei Tritten');
+  for (const n of ['Kraftschlag', 'Gigaschlag', 'Kreuzhieb', 'Pfeilerschlag', 'Feuerschlag', 'Rankenhieb', 'Raumschlag']) { [d, e] = mit(n, 'K1'); ok(nah(e.mult, d.mult * 1.5) && nah(e.knock, d.knock > 0 ? d.knock * 1.5 : d.knock), 'Schlagkraft: ' + n); } [d, e] = mit('Sprungkick', 'K1'); ok(e.mult === d.mult, 'Schlagkraft nicht bei Tritten');
   [d, e] = mit('Feuersturm', 'F9'); ok(nah(e.r, d.r * 1.2, 0.1) && nah(e.wander, d.wander * 1.2), 'Feuerwalze: 20 % größer und schneller');
   const S = [0, 5, 10].map(i => karte(i, 'p', i === 10 ? { sk: { Ad: 1, A8: 1 }, skv: {} } : {})).concat(karte(1, 'e')), s = kampf(S, 3), L = s.alive(), f = L.find(x => x.sk), b = L.find(x => x.team === 'p' && x !== f); L.forEach(x => { x.hp = x.maxHp / 2; });
   s.skArea(f, L[3], { moon: 0.03 }, {}, 0, 0, 0); ok(nah(b.hp / b.maxHp, 0.53, 0.01) && L.find(x => x.team === 'e').hp === L.find(x => x.team === 'e').maxHp / 2, 'Mondschein: 3 % für das Team, auch ohne Treffer');

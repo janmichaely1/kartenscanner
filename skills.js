@@ -50,7 +50,7 @@
       Ya: ['Psystrahl teilt sich in 3 Strahlen, die äußeren machen halben Schaden', 'Psystrahl'], Yb: ['Gedankenwelle ist 25 % größer', 'Gedankenwelle'], Yc: ['Schwebebann: Der Absturz trifft auch Gegner in der Nähe', 'Schwebebann'], Yd: ['Barriere wirft den geblockten Angriff zurück', 'Barriere'],
       Ye: ['Gedankenband: Wer von einer Psycho-Attacke geheilt wird, bekommt einen Projektilschild (höchstens alle 8 s)', '', 2] }),
     ...L('Fighting', {
-      K1: ['Kraftschlag, Gigaschlag, Kreuzhieb und Pfeilerschlag: +50 % Schaden und Rückstoß'], K2: ['Betäubung dauert 25 % länger'], K3: ['+20 Reichweite mit Ansturm'], K4: ['+10 % Schaden gegen Betäubte oder Festgehaltene'], K5: ['+1 KP pro Level'], K6: ['Unter 30 % KP: einmal Temposchub und Projektilschild'],
+      K1: ['Alle Attacken mit Schlag oder Hieb im Namen: +50 % Schaden und Rückstoß'], K2: ['Betäubung dauert 25 % länger'], K3: ['+20 Reichweite mit Ansturm'], K4: ['+10 % Schaden gegen Betäubte oder Festgehaltene'], K5: ['+1 KP pro Level'], K6: ['Unter 30 % KP: einmal Temposchub und Projektilschild'],
       K7: ['Volltreffer machen +75 statt +50 % Schaden'], K8: ['Die erste Kampf-Attacke macht +50 % Schaden und betäubt 1,5 s'], K9: ['Kampfgeist: Jeder erlittene Treffer gibt +3 % Schaden (bis 45 %)'],
       Ka: ['Steinwurf zerspringt und trifft Gegner ringsum mit 60 % Schaden', 'Steinwurf'], Kb: ['Wirbeltritt dreht sich dreimal, weitere Tritte mit halbem Schaden', 'Wirbeltritt'], Kc: ['Pfeilerschlag: Die Säule ist 30 % größer, kippt nach 2 s um und macht +50 % Schaden', 'Pfeilerschlag'], Kd: ['Spitzsteine treffen alle Gegner in der Nähe', 'Spitzsteine'],
       Ke: ['Kampfrausch: Bis zum ersten eigenen Treffer +20 % Lauftempo und ein Schild mit 10 % der max. KP', '', 2], Kf: ['Standfest: Beim Ausholen −50 % erlittener Schaden', '', 2] }),
@@ -115,7 +115,7 @@
   }
   // Attacke anpassen (einmal je Kampf). k = Typ der Attacke
   const R = (v, m) => Math.round(v * m * 10) / 10, ZONE = new Set(['zone']), FLAECHE = new Set(['aoe', 'zone', 'multi', 'volcano', 'boom']);
-  const SCHLAG = new Set(['Kraftschlag', 'Gigaschlag', 'Kreuzhieb', 'Pfeilerschlag']); // Schlagkraft: Schlag- und Hiebattacken vom Typ Kampf
+  const SCHLAG = /schlag|hieb/i; // Schlagkraft zählt nach dem Namen, auch bei Attacken anderer Typen (Feuerschlag, Rankenhieb, Raumschlag)
   function def(d0, k, c) {
     const s = c.sk; if (!s) return d0; const q = n => s[n] || 0; let d = { ...d0, k }; const N = d.n, grow = m => { for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = R(d[f], m); if (d.final) d.final = { ...d.final, r: R(d.final.r, m) }; };
     const zone = d.arch === 'zone' && isFinite(d.dur), longer = u => { const o = d.dur; d.dur = o + u; if (!d.perTick && !d.storm) d.mult = (d.mult ?? 1) * d.dur / o; }; // Takt und Schaden je Takt bleiben gleich
@@ -133,7 +133,7 @@
     if (q('E9') && N === 'Kettenblitz') d.zurueck = true; if (q('Ea') && N === 'Donnerwelle') d.sx = 'ueber'; if (q('Eb') && N === 'Lähmfeld') d.vsPara = 1.5; if (q('Ec') && N === 'Gewittersturm') d.tick *= 0.75; if (q('Ed') && N === 'Spannungsfalle') d.sx = 'kurz';
     if (q('Y2')) { if (d.floatFor) d.floatFor *= 1.5; if (d.levitate) d.levitate *= 1.5; }
     if (q('Ya') && N === 'Psystrahl') d.prism = 0.4; if (q('Yb') && N === 'Gedankenwelle') d.r = R(d.r, 1.25); if (q('Yc') && N === 'Schwebebann') d.slamR = 45; if (q('Yd') && N === 'Barriere') d.bubMir = true;
-    if (q('K1') && SCHLAG.has(N)) { d.mult *= 1.5; d.knock *= 1.5; } if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
+    if (q('K1') && SCHLAG.test(N)) { d.mult = (d.mult ?? 1) * 1.5; if (d.knock > 0) d.knock *= 1.5; } if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
     if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
     if (q('Ma') && N === 'Schwertregen') { d.gap = ((d.cnt - 1) * d.gap + 0.5) / (d.cnt + 1); d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.sog = { ...d.sog, r: R(d.sog.r, 1.3) }; }
