@@ -264,8 +264,6 @@ float iMap(vec3 w){vec3 p=iR(w)+vec3(0,.10,0);float b=iBx(p,vec3(.60,.74,.17),.1
 vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w)+vec3(0,.10,0);me=0.;ro=.15;if(p.y>.76&&length(p.xz-vec2(.36,0))<.12){me=.7;return p.y>.87?B:vec3(.72,.76,.82);}vec2 q=p.xy-vec2(0,.19);
 if(p.z>.12&&p.z<.152&&abs(q.x)<.44&&abs(q.y)<.37){ro=.6;vec3 c=vec3(.01,.07,.09)+A*.10*step(.86,fract(q.y*14.));float y=fract(q.y*1.35-T*.45+.5)-.5;float v=abs(y/1.35+abs(q.x)*.75-.06);float m=smoothstep(.062,.045,v)*step(abs(q.x),.24)*smoothstep(.36,.26,abs(q.y));return c+B*m*1.7;}
 if(p.z>.172&&p.y<-.34)return p.x<-.15?vec3(1.,.30,.24):vec3(.05,.24,.24);return A*(.85+.15*smoothstep(-.7,.7,p.y));}`+'MARCH',
-    // Supertrank: Sprühflasche mit Abzug
-    potion: SPRAY.replace(/BODY/g, '.52,.52').replace(/CAP/g, 'vec3(.62,.30,.86)').replace('MARK', 'length(vec2(q.x,(q.y+.02-abs(q.x)*.75)*1.1))-.17'),
     // Hyperheiler: dieselbe Flasche, höher und mit gelbem Kopf
     cure: SPRAY.replace(/BODY/g, '.44,.60').replace(/CAP/g, 'vec3(.20,.62,.42)').replace('MARK', 'min(max(abs(q.x)-.21,abs(q.y)-.065),max(abs(q.x)-.065,abs(q.y)-.21))'),
     // Itemradar: Handgerät, auf dem runden Schirm kreist der Suchstrahl
@@ -314,6 +312,8 @@ vec3 iMat(vec3 w,vec3 n,out float me,out float ro){vec3 p=iR(w);me=0.;ro=.75;if(
 vec4 item(vec2 q){float r=.66,l=length(q),px=1.5/I;float arc=iB(q,1.)+iB(q*rot(2.1),2.)+iB(q*rot(4.),3.)*.8;vec3 gl=vec3(1.,.72,.12)*(.10/(max(l-r,0.)+.13))*smoothstep(1.3,.7,l)*.75+(vec3(1.,.95,.6)*arc*.8+vec3(1.,.8,.2)*arc*.4)*smoothstep(1.25,1.,l);if(l>r+px)return vec4(gl,0.);vec2 m=q/r;float z=sqrt(max(0.,1.-dot(m,m)));vec3 n=vec3(m,z);vec2 k=m/(.45+z)+vec2(T*.12,0);float f=fbm(k*2.+fbm(k*2.6-T*.5)*1.6);float ve=smoothstep(.10,0.,abs(f-.5));vec3 c=mix(vec3(.98,.42,.02),vec3(1.,.86,.18),smoothstep(-.8,.9,m.y+.7*(f-.5)));c+=vec3(1.,.95,.7)*ve*.55*z;c+=vec3(1.,.9,.5)*pow(z,3.)*.35;float fr=pow(1.-z,2.4);c+=iEnv(reflect(vec3(0,0,-1),n))*(.14+.5*fr);c+=vec3(1.,.85,.3)*fr*.8;c+=vec3(1.,.95,.7)*arc*.35;return vec4(c,smoothstep(px,-px,l-r));}`
   };
   ITEM.rball = ITEM.energy; // Superball: dieselbe Glaskugel mit eigenem Symbol
+  // Trank bis Top-Genesung (potion1 bis potion5): Sprühflasche mit Abzug, mit jeder Stufe größer, eigener Kopf. Die Farbe kommt aus Battle.TRANK
+  [['.40,.40', '.36,.23,.69'], ['.46,.46', '.62,.30,.86'], ['.50,.51', '.95,.75,.18'], ['.53,.56', '.88,.92,.98'], ['.56,.61', '.95,.75,.18']].forEach(([b, c], i) => { const T = 'length(vec2(q.x,(q.y+.02-abs(q.x)*.75)*1.1))-.17'; ITEM['potion' + (i + 1)] = SPRAY.replace(/BODY/g, b).replace(/CAP/g, 'vec3(' + c + ')').replace('MARK', i < 4 ? T : 'min(' + T + ',abs(length(q)-.27)-.02)'); });
   for (const k in ITEM) ITEM[k] = ITEM[k].replace('MARCH', MARCH);
   const MAIN2 = `
 void main(){vec2 g=gl_FragCoord.xy;float sd=0.,e=1e3;
