@@ -36,7 +36,7 @@
       Wf: ['Splittereis: Endet das Einfrieren, erleidet der Gegner 10 % seiner max. KP als Schaden', '', 2], Wg: ['Strömung: Jeder Treffer mit einer Wasser-Attacke verlängert die Abklingzeit des Gegners um 0,3 s', '', 2] }),
     ...L('Grass', {
       P1: ['Pflanzen-Treffer heilen 15 statt 10 % des Schadens'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % der max. KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer erleiden 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
-      P7: ['Zu viel Heilung wird zum Schild (bis 25 % der max. KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % der max. KP pro Sekunde und heilen dich'],
+      P7: ['Zu viel Heilung wird zum Schild (bis 25 % der max. KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 5 s lang 1 % der max. KP pro Sekunde und heilen dich'],
       Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin erleiden von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'],
       Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 2 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
     ...L('Lightning', {
@@ -179,7 +179,7 @@
       },
       skStep(f) {
         const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
-        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? f.kpTeil || 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
+        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.01 * (f.elite ? f.kpTeil || 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
         if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? f.kpTeil || 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
@@ -247,7 +247,7 @@
           if (melee(D) && a.alive && !this.magOn(a)) { if (z.F5 && this.rnd() < 0.25) this.burnUp(a, b); if (z.E5 && this.rnd() < 0.25) this.paralyze(a, undefined, b); if (z.A5 && this.rnd() < 0.2) a.st.conf = true; if (z.P5) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } }
         }
         if (!s || o.xs) return;
-        if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 4.05, next: on ? b.seed.next : t + 1 }; }
+        if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 5.05, next: on ? b.seed.next : t + 1 }; }
         if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && !(b.st.burn && b.st.burn.until > t) && this.rnd() < 0.33) this.burnUp(b, a, true); // Siedewasser: gewürfelt je Treffer. Brennt 3 s, weitere Treffer verlängern nicht (v591)
         if (s.W8 && b.alive && (b.st.slow > t) && this.once(a, 'w8x', b) && this.rnd() < 0.1) this.iceUp(b, 1);
         if (s.Y9 && k === 'psychic' && b.alive && this.once(a, 'y9x', b) && this.rnd() < 0.3) this.pending.push({ sk: 'hall', at: t + 5, a, b, dmg: d * 0.5, def: { n: 'Nachhall', k: 'psychic', tier: 2, arch: 'echo', typeP: 0 } });
