@@ -10,4 +10,6 @@ for (const [stage, soll] of Object.entries(SOLL)) {
   assert(!z[+stage < 100 ? 'weg' : 'flunschlik'], 'ab Stufe 100 Mogelbäume statt Flunschlik');
   console.log('Stufe ' + stage + ': ' + Object.keys(soll).map(k => k + ' ' + ((z[k] || 0) / N * 100).toFixed(1) + ' %').join(', '));
 }
+// Chance nach einem Sieg: 15 % plus 15 % je Stufe ohne Event, der neutrale Skill „Events öfter“ gibt 5 % dazu
+for (let k = 0; k < 7; k++) assert(Math.abs(CL.eventChance({ evSince: k }) - 0.15 * (k + 1)) < 1e-9, 'Chance nach ' + k + ' Stufen ohne Event');
 console.log('Alles richtig');
