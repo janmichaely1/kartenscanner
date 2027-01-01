@@ -23,10 +23,10 @@
     step() {
       const S = this.sim, t = S.t, f = this.f;
       if (this.art === 'warte') {
-        if (S.limit && t > S.limit - 6) this.art = 'weg'; else if (t >= this.at) { const [x, y] = S.randomSpot(24); f.x = this.rand(this.seite); f.y = y - 10; this.lauf('rein', x, y, REIN); }
+        if (S.limit && S.zeit > S.limit - 6) this.art = 'weg'; else if (t >= this.at) { const [x, y] = S.randomSpot(24); f.x = this.rand(this.seite); f.y = y - 10; this.lauf('rein', x, y, REIN); }
       } else if (this.art === 'da') {
         if (!f.alive) { this.art = 'besiegt'; return; }
-        if (t >= this.at || (S.limit && t >= S.limit - 1)) this.flieh();
+        if (t >= this.at || (S.limit && S.zeit >= S.limit - 1)) this.flieh();
       } else if (this.art === 'rein' || this.art === 'raus') {
         const u = Math.min(1, (t - this.t0) / (this.t1 - this.t0)), q = this.art === 'rein' ? 1 - (1 - u) ** 2 : u * (0.35 + 0.65 * u);
         f.x = lerp(this.x0, this.x1, q); f.y = lerp(this.y0, this.y1, q); f.moving = true;
