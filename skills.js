@@ -27,7 +27,7 @@
     ...L('Fire', {
       F1: ['Verbrennt zu 50 statt 33 %'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
       F7: ['Verbrennung kostet 6 statt 4 % der max. KP pro Sekunde'], F8: ['Unter 20 % KP: einmal Glutschild'], F9: ['Feuersturm und Feuerwirbel sind 20 % größer. Feuersturm bewegt sich 20 % schneller, Feuerwirbel folgt dem Gegner langsam', 'Feuersturm, Feuerwirbel'],
-      Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle ist doppelt so groß, lädt aber 0,3 s länger auf', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'],
+      Fa: ['Glut zerplatzt und trifft bis zu 2 Gegner daneben mit 60 % Schaden', 'Glut'], Fb: ['Flammenwurf schwenkt zur Seite und trifft einen ganzen Bereich', 'Flammenwurf'], Fc: ['Hitzewelle ist 50 % größer, lädt aber 0,3 s länger auf', 'Hitzewelle'], Fd: ['Glutfallen lassen 3 s lang eine brennende Fläche zurück', 'Glutfalle'],
       Fe: ['Flammenspur: Mit Flammenmähne brennt der Boden unter dem Pokémon 3 s lang nach', 'Flammenmähne', 2] }),
     ...L('Water', {
       W1: ['Verlangsamt zu 50 statt 33 %'], W2: ['Rückstoß und Sog sind 25 % stärker'], W3: ['Kann nicht verbrannt werden'], W4: ['+10 % Schaden gegen Verlangsamte oder Eingefrorene'], W5: ['Regenmacher: Kämpfe beginnen zu 20 % mit Regen'], W6: ['Strahlen und Wellen sind 15 % breiter'],
@@ -124,7 +124,7 @@
     if (q('F3') && FLAECHE.has(d.arch)) grow(1.1);
     if (q('F9')) { if (N === 'Feuersturm') d.wander *= 1.2; if (N === 'Feuerwirbel') d.move = 20; /* steht sonst still */ if (N === 'Feuersturm' || N === 'Feuerwirbel') d.r = R(d.r, 1.2); }
     if (q('Fa') && N === 'Glut') d.sx = 'splash'; if (q('Fb') && N === 'Flammenwurf') d.sweep = 0.45;
-    if (q('Fc') && N === 'Hitzewelle') { d.r = R(d.r, 2); d.delay += 0.3; } if (q('Fd') && N === 'Glutfalle') d.sx = 'teppich'; if (q('Fe') && N === 'Flammenmähne') d.sx = 'spur';
+    if (q('Fc') && N === 'Hitzewelle') { d.r = R(d.r, 1.5); d.delay += 0.3; } if (q('Fd') && N === 'Glutfalle') d.sx = 'teppich'; if (q('Fe') && N === 'Flammenmähne') d.sx = 'spur';
     if (q('W2')) { if (d.knock) d.knock *= 1.25; if (d.pull) d.pull *= 1.25; if (d.final && d.final.knock) d.final = { ...d.final, knock: d.final.knock * 1.25 }; }
     if (q('W6') && d.arch === 'beam') d.w *= 1.15; if (q('W9') && (N === 'Aquaknarre' || N === 'Hydrokanone')) d.sx = 'prall';
     if (q('Wa') && N === 'Hydropumpe') d.pileUp = 0.2; if (q('Wb') && N === 'Surfer') d.startN = 2; if (q('Wc') && N === 'Krabbhammer') d.sx = 'krabbe'; if (q('Wd') && N === 'Hagelschauer') { d.cnt += 3; d.hunt = true; }

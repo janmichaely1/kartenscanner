@@ -112,7 +112,7 @@ let t0 = Date.now(), lang = 0; for (let s = 0; s < 400; s++) { const R = ST.rng(
 { // Jans Werte ab v887
   const A = [...Object.keys(B.ATTACKS).flatMap(k => [0, 1, 2].flatMap(v => [1, 2, 3, 4, 5].map(t => [k, B.atk(k, t, v)]))).filter(x => x[1]), ...Object.values(B.SIG).map(d => [d.k || 'normal', d])], roh = n => { const x = A.find(([, d]) => d.n === n); return [x[0], { knock: 0, ...x[1] }]; }, mit = (n, k) => { const [t, d] = roh(n); return [d, SK.def(d, t, { sk: { [k]: 1 }, skv: {} })]; };
   let [d, e] = mit('Schwertregen', 'Ma'); ok(e.cnt === d.cnt + 2 && nah((e.cnt - 1) * e.gap, (d.cnt - 1) * d.gap + 0.5), 'Klingenregen: 2 Schwerter mehr, 0,5 s länger');
-  [d, e] = mit('Hitzewelle', 'Fc'); ok(nah(e.r, d.r * 2, 0.1) && nah(e.delay, d.delay + 0.3) && !e.echo, 'Hitzestau: doppelt so groß, 0,3 s länger aufladen, keine zweite Welle');
+  [d, e] = mit('Hitzewelle', 'Fc'); ok(nah(e.r, d.r * 1.5, 0.1) && nah(e.delay, d.delay + 0.3) && !e.echo, 'Hitzestau: 50 % größer, 0,3 s länger aufladen, keine zweite Welle');
   [d, e] = mit('Gedankenwelle', 'Yb'); ok(nah(e.r, d.r * 1.25, 0.1) && e.typeP === d.typeP, 'Gedankenflut: nur größer');
   [d, e] = mit('Fürsorge', 'Cf'); ok(e.allyN === 3 && nah(e.allyHeal, d.allyHeal / 2), 'Große Fürsorge: 3 Pokémon, halbe Heilung');
   for (const n of ['Kraftschlag', 'Gigaschlag', 'Kreuzhieb', 'Pfeilerschlag']) { [d, e] = mit(n, 'K1'); ok(nah(e.mult, d.mult * 1.5) && nah(e.knock, d.knock * 1.5), 'Schlagkraft: ' + n); } [d, e] = mit('Sprungkick', 'K1'); ok(e.mult === d.mult, 'Schlagkraft nicht bei Tritten');
