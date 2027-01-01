@@ -55,7 +55,7 @@
   // wide: Gebiet so viel breiter als sonst (oval), Höhe bleibt (v381, nur Gewittersturm)
   // storm: Gewitterwolken über einer Fläche, Blitze schlagen über die ganze Dauer verteilt ein
   // levitate: Gegner schweben n Sekunden hilflos in der Luft (keine Bewegung, kein Angriff) und knallen dann herunter (slam)
-  // quake: nur diese Angriffe lassen den Bildschirm wackeln
+  // quake: nur diese Angriffe lassen den Bildschirm wackeln · ruhig: trotzdem nicht (quake zählt auch für Bäume und Hindernisse)
   // cdMul: Abklingzeit-Faktor des Angriffs (sonst Stufe 4–5: +10 %)
   const SLEEP_T = 2; // Schlaf: so viele Sekunden (Traumnebel, Finsternis, Sporenwolke); Regeln stehen bei sleep()
   const ATTACKS = {
@@ -200,7 +200,7 @@
       { n: 'Heilwunsch', arch: 'proj', mult: 0.3, allyHeal: 0.1, cdFix: 2.28 },
       { n: 'Psychofalle', arch: 'trap', cdFix: 6, range: 100, r: 18.18, dur: 7, mult: 0.7333, floatAfter: 2, from: 'proj' },
       { n: 'Gedankenheilung', arch: 'aoe', range: 110, r: 26, delay: 0.6, mult: 0.6, allyHeal: 0.14, from: 'rune', vis: 'mindRing', cdMul: 1.11 },
-      { n: 'Psychosturm', quake: true, arch: 'multi', range: 110, r: 36, cnt: 7, sr: 13, gap: 0.1, fall: 0.25, delay: 0.4, mult: 0.52, knock: 10, drop: 'star', vis: 'mindRing', final: { r: 34, mult: 0.62, knock: 18, vis: 'pillar' }, flash: true, shake: 0.3 }
+      { n: 'Psychosturm', quake: true, ruhig: true, arch: 'multi', range: 110, r: 36, cnt: 7, sr: 13, gap: 0.1, fall: 0.25, delay: 0.4, mult: 0.52, knock: 10, drop: 'star', vis: 'mindRing', final: { r: 34, mult: 0.62, knock: 18, vis: 'pillar' }, flash: true, shake: 0.3 }
     ],
     fighting: [
       { n: 'Spitzsteine', arch: 'trap', cdFix: 6, range: 80, r: 18.18, dur: 8, mult: 0.8, toss: 40, tossHp: 0.05, from: 'proj' },
@@ -224,7 +224,7 @@
       { n: 'Klingenwurf', cdFix: 1.8, arch: 'proj', range: 80, mult: 0.6, delay: 0.1, pspeed: 320, boost: 1 },
       { n: 'Magnetbombe', cdFix: 4, arch: 'aoe', range: 90, r: 20, sog: { r: 30, t: 0.5, v: 60 }, typeP: 0, delay: 0.6, mult: 1.1, knock: 16, from: 'proj', vis: 'boom' }, // sog: zieht erst t Sekunden lang alle im Radius r zur Mitte (v = Tempo), dann die Explosion
       { n: 'Stahlstrahl', cdFix: 5.5, arch: 'beam', range: 140, w: 14, delay: 0.5, mult: 1, shieldUp: 0.5, knock: 12, vis: 'beamHyper' }, // shieldUp: so viel mehr Schaden, wenn der Anwender beim Abfeuern einen Schild, Projektilschild oder Stahlpanzer hat
-      { n: 'Eisenfestung', quake: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.5, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 8 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 150 % Schaden, 8 s Abklingzeit; n = Schildplatten im Bild
+      { n: 'Eisenfestung', quake: true, ruhig: true, arch: 'aoe', self: true, r: 40, delay: 0.5, mult: 1.5, knock: 30, from: 'self', vis: 'fortress', fort: { n: 3, dur: 5, rad: 24, bounce: 1, cut: 0.5, slow: 0.5 }, shake: 0.45, flash: true, cdFix: 8 } // v146: Stahlkuppel als eigene Grafik; v335: wirft 5 s lang alle Projektile zurück (voller Schaden), solange 50 % weniger erlittener Schaden und 50 % langsamer; 150 % Schaden, 8 s Abklingzeit; n = Schildplatten im Bild
     ],
     dragon: [
       // v135: Drachenbrüllen ersetzt Drachenschild (gleiche Karten: varP 22,5 %): Fläche um sich, 40 %, alle eigenen im Radius +20 % Schaden für 2,5 s, feste Abklingzeit 4,5 s
@@ -315,7 +315,7 @@
     kingBlade: { k: 'metal', n: 'Königsklinge', arch: 'melee', range: 22, mult: 1.8, knock: 0, stun: 1, vis: 'bigSlash', cdMul: 1.2, cdAdd: -0.2 }, // v109: RW 22, 180 %, kein Rückstoß, betäubt 1 s
     ram: { k: 'metal', n: 'Rammbock', arch: 'dashline', range: 75, len: 75, w: 18, delay: 0.45, hpDmg: 0.5, hpMin: 0.1, knock: 30, vis: 'ramDash', shake: 0.25, cdFix: 7.4 }, // v379: Schaden = Hälfte der eigenen aktuellen KP, mindestens 10 % der max. KP (Elite: davon ein Viertel, sie haben vierfache KP)
     // Stahlwalze (v585): rollt vom Anwender geradeaus (roll: Sekunden für die ganze Strecke), überrollt Hindernisse und beendet, was sie berührt (crush): gegnerische Zonen, Fallen, stehende Schattenfesseln und Gefahren der Arena. Nicht, was am Körper eines Pokémon hängt
-    steelRoller: { k: 'metal', n: 'Stahlwalze', quake: true, arch: 'beam', range: 140, w: 17, delay: 0.7, mult: 1.1, knock: 28, slowFor: 2, vis: 'steelRoll', flood: true, shake: 0.3, roll: 1.5, crush: true, cdFix: 6.5 },
+    steelRoller: { k: 'metal', n: 'Stahlwalze', quake: true, ruhig: true, arch: 'beam', range: 140, w: 17, delay: 0.7, mult: 1.1, knock: 28, slowFor: 2, vis: 'steelRoll', flood: true, shake: 0.3, roll: 1.5, crush: true, cdFix: 6.5 },
     tailSweep: { k: 'dragon', n: 'Drachenschweif', cdFix: 3.6, full: 0.2, fling: 0.2, para: 0.2, stun: 1, stunP: 0.2, arch: 'aoe', self: true, r: 36, delay: 0.6, mult: 1.2, knock: 39, from: 'self', vis: 'tailSweep' }, // v124: Rückstoß +30 %
     skyDive: { k: 'dragon', n: 'Himmelssturz', arch: 'aoe', range: 999, arenaR: 0.9, r: 36.36, chargeT: 2, hover: true, plunge: true, delay: 0.45, mult: 2.2, stun: 0.75, knock: 26, from: 'leap', vis: 'diveCrash', shake: 0.5, cdFix: 7.8, recoil: 0.1 }, // v290: schwebt 2 s beim Aufladen, zielt dann und stürzt sich selbst auf das Ziel (plunge, v430); Reichweite 90 % der Arenabreite (arenaR) · // v103: 200 % Schaden, kostet dich 10 % deiner max. KP; v104: Abklingzeit +1 s
     bellyFlop: { k: 'normal', n: 'Bauchplatscher', arch: 'aoe', range: 70, r: 30, delay: 1.5, mult: 1.5, knock: 24, from: 'leap', leap: true, vis: 'quake', shake: 0.3, cdFix: 4.9 }, // v190: Abklingzeit 4,5 s bei Rückzug 2 · v110: Ausholen 1,5 s, 150 %
@@ -2496,7 +2496,7 @@
     typeEffect(a, b, d, ch, k = a.k, p) {
       const t = this.t, rnd = this.rnd;
       if (p !== 1 && !sameType(a.ck, k) && !(a.ck2 && sameType(a.ck2, k)) && !(a.sk && a.sk[SK.TYP_SK[k]])) return; // nur beim eigenen Typ, mit Mutation auch beim Typ des Skills
-      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && a.sk[SK.TYP_SK[k]] && p !== 0 ? 0.07 : 0)) return;
+      if (!(ch > 0) || rnd() >= typeChance(k, p) + (a.sk && a.sk[SK.TYP_SK[k]] && p !== 0 ? 0.17 : 0)) return;
       ch = 1; if (this.magOn(b) && ['fire', 'water', 'ice', 'electric', 'psychic', 'dark'].includes(k)) return;
       switch (k) {
         case 'fire': if (b.alive) this.burnUp(b, a); break; // Verbrennung: 4 % max. KP pro Sekunde, erneut = nur länger
@@ -3196,7 +3196,7 @@
   const VIS = (art, name) => { const F = root.AttackFX; return F && F[art] && F[art][name]; };
   const TITEL = { css: 'italic 700 $px Kanit,Arial,sans-serif', ls: 0.02 }; let titelDa = false; // Schrift der Ansagen oben im Kampf (hud.css); zwischengespeichert wird erst, wenn sie geladen ist
   if (root.document && document.fonts) document.fonts.load('italic 700 20px Kanit').catch(() => { }).then(() => { titelDa = true; }); else titelDa = true;
-  const SHAKE = 0.7; // v193: Bildschirm-Wackeln überall 30 % schwächer (gilt für alle Attacken, Bäume und Arena-Ereignisse)
+  const SHAKE = 0.35; // v193: Bildschirm-Wackeln 30 % schwächer, v897: noch einmal halbiert (gilt für alle Attacken, Bäume und Arena-Ereignisse)
   // Beerenhain: Gegner stehen fest auf Plätzen rund um den Baum und fallen vorher nacheinander aus den Kronen der hinteren Bäume. Die Uhr beginnt unter null, gekämpft wird erst ab 0
   function vomBaum(sim, ruhig) {
     const L = sim.slots.filter(f => f && f.team !== 'p'), P = sim.arena.plaetze || [], K = sim.arena.kronen || [[108, 60]], je = 0.17, dauer = 0.75; sim.ruhig = !!ruhig;
@@ -4317,7 +4317,7 @@
       this.strikes.push(s);
       if (ev.shake) this.shakeUntil = Math.max(this.shakeUntil, t + ev.shake);
       if (ev.shake >= 0.3) this.stoss(ev.x2 ?? x, (ev.shake - 0.1) / 0.4);
-      if (ev.def && ev.def.quake) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0));
+      if (ev.def && ev.def.quake && !ev.def.ruhig && (ev.def.arch !== 'volcano' || ev.vis === 'erupt')) this.quakeUntil = Math.max(this.quakeUntil, t + Math.max(0.45, ev.shake || 0)); // Vulkan: nur der Ausbruch wackelt, nicht jede Lavabombe
       const tier = ev.def ? ev.def.tier : 2, ult = isUlt(ev.def);
       if (glide !== false) this.glows.push({ x: ev.x2, y: ev.y2 - 6, r: (ev.w || 10) * 1.1, c: P[2], c2: P[0], t0: t + glide, dur: 0.3 }); // leuchtet erst, wenn die Blasen ankommen
       else if (!['shieldUp', 'chain', 'soulChain', 'steelRoll', 'spaceRend', 'beamTime'].includes(ev.vis)) {
