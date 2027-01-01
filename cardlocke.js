@@ -951,14 +951,17 @@
     const c = curve(run.stage, run), kt = ranked.filter(x => x.type === g.type), list = kt.length >= 3 ? kt : typPool(ranked, g.type, 3);
     return giveStyles(run, ranked, pickIn(list.length ? list : ranked, clamp01(c.lo + 0.1), clamp01(c.hi + 0.1), g.n || c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => gymMon(run, x, rnd)), rnd);
   }
+  function eliteFoe(run, e, rnd) { // Karte e als Elite-Pokémon, mit einer zweiten, starken Attacke
+    const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) };
+    return { id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] };
+  }
   function enemies(run, ranked, rnd) {
     const c = curve(run.stage, run);
     if (run.beg && run.beg.team) return run.beg.team.map(e => ({ ...e })); // Begegnung: Gegner stehen fest
     if (run.geist || run.rival || run.rocket) return (run.geist || run.rival || run.rocket).team.map(e => ({ ...e })); // Rivalenkampf, Team Rocket: Team steht schon fest
     if (run.elite) { // Elite: ein einzelnes starkes Pokémon, vierfache KP, höheres Level
       const e = pickIn(ranked, clamp01(c.lo + 0.15), clamp01(c.hi + 0.15), 1, rnd, null, true, null, run.stage, GATE_FOE)[0] || ranked[ranked.length - 1];
-      const mk = pickOne(ATK_KEYS.filter(k => k !== B.TYPE_KEY[e.type]), rnd), mt = 3 + Math.floor(rnd() * 3), mv = { k: mk, tier: mt, v: B.pickV(mk, mt, rnd()) }; // zweite, starke Attacke
-      return [{ id: e.id, level: eliteLevel(run), elite: true, hpMul: ELITE_HP, moves: [null, mv] }];
+      return [eliteFoe(run, e, rnd)];
     }
     if (run.gym) return gymTeam(run, ranked, rnd).map(e => ({ ...e }));
     return pickIn(ranked, c.lo, c.hi, c.n, rnd, null, true, null, run.stage, GATE_FOE).map(x => ({ id: x.id, level: c.lvl }));
@@ -978,7 +981,7 @@
   // res: {ko: [ids der eigenen K.o.-Karten], kills: {id: besiegte}, xp: {id: zusätzliche Erfahrung für Gegner ab Level 10}}
   function afterWin(run, res, rnd) {
     const won = run.stage, geist = run.geist, wasGym = !!run.gym, wasElite = !!run.elite && !geist; // Geist: Arenaleiter oder Elite dieser Stufe kommen danach
-    const levelUps = [];
+    const levelUps = []; platteGesehen(run);
     const gymPick = wasGym ? new Set(run.gym.pick || []) : null; let liga = null;
     for (const m of [...run.team, ...(run.bank || [])]) { // K.O.s zählen (auch Pokéball-Karten aus dem Arenakampf); genug K.O.s = Level-up
       const k = (res && res.kills && res.kills[m.id]) || 0;
@@ -1010,7 +1013,7 @@
     if (run.elite) markSeen(run, 'elite');
     run.event = event; run.gymNext = gymNext;
     if (!event && !gymNext && !run.elite && !geist && !reist) begRoll(run, rnd);
-    const arenaChanged = reist ? null : rollArena(run, rnd);
+    const arenaChanged = reist ? null : rollArena(run, rnd); if (!reist) platteNeu(run, rnd);
     run.geist = null;
     if (wasGym || (geist && run.snatch)) popFind(run); // Geist: sein Pokémon kommt statt der Kartenwahl
     run.phase = wasGym || (geist && run.event) ? (run.event ? 'event' : 'fight') : 'pick';
@@ -1054,7 +1057,7 @@
   // Untergrund (Wunsch des Nutzers): kein Event aus dem Topf, sondern bei jedem Arenawechsel zu 10 %. Mit Wegekreuz steht er stattdessen zu 20 % an Stelle der zweiten Arena. Danach geht es in der neuen Arena weiter
   const DIG_RATE = 0.1, DIG_CROSS = 0.2;
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
   const arenaDa = (run, k) => arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
   function losArena(run, ids, rnd) { const w = k => arenaRegion[k] === regionVon(run) ? 2 : 1; let x = rnd() * ids.reduce((a, k) => a + w(k), 0); return ids.find(k => (x -= w(k)) < 0) || ids[ids.length - 1]; }
@@ -1378,15 +1381,19 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  const REGI_REGION = 3, PLATTE_RATE = 0.05, KAMMER_RATE = 0.09; // Kammer: nur auf Stufen ohne Event, Arenaleiter und Elite gewürfelt, das sind zusammen rund 5 % je Stufe (tools/kammer-pruefen.js misst es)
+  const TEMPEL_REGION = 4, TEMPEL_RATE = 0.02; // Blizzach-Tempel: ab Sinnoh, je freier Stufe
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
+    kammer: { wenn: run => regiBekannt(run).length > 0, rate: KAMMER_RATE, n: 'Versiegelte Kammer', je: run => { const a = kammerArt(run), R = REGIS[a]; return R ? { arena: 'kammer-' + a, gegner: R.n, karten: () => [R.karte] } : {}; }, ende: kammerEnde },
+    tempel: { wenn: run => tempelDa(run), rate: TEMPEL_RATE, arena: 'blizzach', n: 'Blizzach-Tempel', gegner: 'Regigigas', karten: () => GIGAS, ende: tempelEnde },
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
-  const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
+  const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null; return b && b.je ? { ...b, ...b.je(run) } : b; }; // je: hängt vom Run ab (Kammer: welches Regi)
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
-    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
+    const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); if (k === 'kammer') run.regi.da = pickOne(regiBekannt(run), rnd); return run.begDa = k; }
     return null;
   }
   // Ende des Kampfs einer Begegnung: Erfahrung zählt, sonst wie bei Team Rocket
@@ -1403,6 +1410,88 @@
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
   }
+  // ---- Versiegelte Kammer (Jan, 31.12.2026), ab Hoenn (dritte Region) ---- Auf jeder normalen Map kann eine Platte im Boden liegen: Stein für Regirock, Eis für Regice, Metall für Registeel, darauf ein Muster aus neun Punkten.
+  // Hat man die Stufe mit der Platte gewonnen, kann später die passende Kammer kommen. Dort drückt man das Muster und kämpft gegen das Regi. Falsches Muster: Kammer zu, bis eine neue Platte mit neuem Muster kommt. Jedes Regi nur einmal je Run
+  // Freigeschaltet, sobald run.region (Nummer der Region, kommt mit dem Regionen-Update) 3 ist. run.platte = { art, m } liegt auf der Map dieser Stufe · run.regi = { stein: { m: bekanntes Muster } oder { fertig: 1 }, …, da: Kammer, die gerade kommt }
+  const regiCard = (id, name, type, hp, dmg, atk, atkEn, rarEn, weak, resist) => ({ id, name, en: name, img: TCG + 'de/sv/' + id.replace('-', '/') + '/low.webp', type, hp, dmg, atk, atkEn, retreat: 3, weak, resist, rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const REGIS = {
+    stein: { n: 'Regirock', platte: 'Steinplatte', karte: regiCard('sv09-082', 'Regirock', 'Fighting', 130, 120, 'Durchbrechendes Lasso', 'Breaching Lariat', 'Rare', ['Grass'], []) },
+    eis: { n: 'Regice', platte: 'Eisplatte', karte: regiCard('sv09-042', 'Regice', 'Water', 120, 90, 'Blizzard', 'Blizzard', 'Uncommon', ['Metal'], []) },
+    metall: { n: 'Registeel', platte: 'Metallplatte', karte: regiCard('sv08-125', 'Registeel', 'Metal', 130, 60, 'Wuthammer', 'Raging Hammer', 'Uncommon', ['Fire'], ['Grass']) }
+  };
+  const inHoenn = run => run.region === REGI_REGION, regiStand = (run, a) => (run.regi || {})[a] || {};
+  const regiBekannt = run => inHoenn(run) ? Object.keys(REGIS).filter(a => regiStand(run, a).m && !regiStand(run, a).fertig) : [];
+  const kammerArt = run => run.beg ? run.beg.regi : (run.regi || {}).da;
+  const isRegi = (c, a) => new RegExp('\\b' + REGIS[a].n + '\\b', 'i').test(nameOf(c));
+  const platteDa = run => run && run.platte && !run.beg && kampfArena(run) === (run.arena || 'classic') ? run.platte : null; // liegt gerade sichtbar auf der Map (nicht in Stadien und Begegnungen)
+  function regiMuster(rnd) { const L = [0, 1, 2, 3, 4, 5, 6, 7, 8], n = rnd() < 0.5 ? 4 : 5, an = new Set(); while (an.size < n) an.add(L.splice(Math.floor(rnd() * L.length), 1)[0]); return Array.from({ length: 9 }, (_, i) => an.has(i) ? '1' : '0').join(''); }
+  // Neue Stufe: zu 5 % liegt eine Platte da, zuerst von einem Regi, dessen Muster man noch nicht kennt. Kennt man alle, zeigt sie ein bekanntes Muster noch einmal
+  function platteNeu(run, rnd) {
+    if (!inHoenn(run)) return null; if (run.platte) return run.platte; const L = Object.keys(REGIS).filter(a => !regiStand(run, a).fertig); if (!L.length || rnd() >= PLATTE_RATE) return null;
+    const neu = L.filter(a => !regiStand(run, a).m), art = pickOne(neu.length ? neu : L, rnd); return run.platte = { art, m: regiStand(run, art).m || regiMuster(rnd) };
+  }
+  function platteGesehen(run) { const p = platteDa(run); if (!p) return; (run.regi = run.regi || {})[p.art] = { m: p.m }; delete run.platte; }
+  function kammerStart(run) { if (run.beg) return run.beg; const a = kammerArt(run); if (!a || !regiStand(run, a).m) return null; delete run.regi.da; return run.beg = { art: 'kammer', regi: a, an: '000000000' }; }
+  function kammerDruck(run, i) { const b = run.beg; if (!b || b.art !== 'kammer' || b.team || !(i >= 0 && i < 9)) return false; b.an = b.an.slice(0, i) + (b.an[i] === '1' ? '0' : '1') + b.an.slice(i + 1); return true; }
+  function kammerWeg(run) { const b = run.beg; if (!b || b.art !== 'kammer' || b.team) return false; delete run.beg; endEvent(run); return true; } // weggehen: Das Muster gilt weiter, die Kammer kann wiederkommen
+  function kammerPruef(run, ranked, rnd) { // true: richtig, es kommt zum Kampf · false: falsch, Kammer zu · null: noch nichts gedrückt
+    const b = run.beg; if (!b || b.art !== 'kammer' || b.team || !b.an.includes('1')) return null;
+    if (b.an !== regiStand(run, b.regi).m) { run.regi[b.regi] = {}; kammerWeg(run); return false; }
+    const own = teamIds(run), da = new Set(), K = [...ranked, REGIS[b.regi].karte].filter(c => isRegi(c, b.regi) && !da.has(c.id) && da.add(c.id)), frei = K.filter(c => !own.has(c.id)), c = pickOne(frei.length ? frei : K, rnd);
+    b.team = [eliteFoe(run, c, rnd)]; b.karte = c; run.event = null; run.phase = 'fight'; return true;
+  }
+  function kammerEnde(run, won, rnd, b) { // Sieg: Das Regi will mit, wie bei einer legendären Begegnung
+    run.regi[b.regi] = { fertig: 1 }; if (won) regiLohn(run, b.karte, rnd); return null;
+  }
+  function regiLohn(run, c, rnd) {
+    const own = teamIds(run); if (own.has(c.id)) return;
+    run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [c.id, c]]);
+    run.event = { type: 'legend', leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }, regi: true };
+  }
+  // ---- Blizzach-Tempel (Jan, 01.01.2027), ab Sinnoh (vierte Region) ---- Regigigas schläft hinten im Tempel, davor liegt spiegelglattes Eis mit Felsen. Man wischt, das vorderste Pokémon im Team rutscht bis zum nächsten Felsen oder zur Wand.
+  // In höchstens 12 Zügen muss es auf die Platte vor der Statue. Dann wacht Regigigas auf und es kommt zum Kampf. Keine Züge mehr oder weggegangen: Der Tempel kann mit neuem Eis wiederkommen. Nach dem Kampf ist er für diesen Run vorbei
+  // run.beg = { art: 'tempel', eis: 72 Felder (1 = Fels), s: [Spalte, Reihe], z: Züge, id: wer rutscht } · run.tempel = 1: Kampf war schon. Werte von Claude gesetzt, nicht von Jan
+  const EIS = { w: 9, h: 8, mitte: 4, zuege: 12 }, EIS_RI = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // hoch, rechts, runter, links. Die Platte liegt über der mittleren Spalte (Reihe -1)
+  const gigasCard = (id, path, hp, dmg, atk, atkEn, rarEn) => ({ id, name: 'Regigigas', en: 'Regigigas', img: TCG + 'de/' + path + '/low.webp', type: 'Colorless', hp, dmg, atk, atkEn, retreat: 4, weak: ['Fighting'], resist: [], rarEn, stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const GIGAS = [gigasCard('sv08.5-086', 'sv/sv08.5/086', 160, 100, 'Juwelenbrecher', 'Jewel Breaker', 'Uncommon'), gigasCard('swsh10-130', 'swsh/swsh10/130', 150, 150, 'Gigatonnen-Brecher', 'Gigaton Break', 'Holo Rare'), gigasCard('sm4-84', 'sm/sm4/84', 180, 160, 'Gigantischer Stampfer', 'Giant Stomp', 'Rare')];
+  const isGigas = c => /\bregigigas\b/i.test(nameOf(c)), tempelDa = run => run.region === TEMPEL_REGION && !run.tempel && run.team.length > 0;
+  // Ein Zug: wohin es von [x, y] aus rutscht. Auf der Platte bleibt es stehen
+  function eisZug(eis, [x, y], d) {
+    const [u, v] = EIS_RI[d] || [0, 0]; if (!u && !v) return [x, y];
+    for (;;) { const a = x + u, b = y + v; if (b === -1 && a === EIS.mitte && y === 0) return [a, b]; if (a < 0 || b < 0 || a >= EIS.w || b >= EIS.h || eis[b * EIS.w + a] === '1') return [x, y]; x = a; y = b; }
+  }
+  // Kürzester Weg zur Platte als Liste von Richtungen, null: geht nicht
+  function eisWeg(eis, s) {
+    const da = new Map([[s.join(), null]]), Q = [s];
+    for (const p of Q) { if (p[1] < 0) { const L = []; for (let k = p.join(); da.get(k); k = da.get(k)[0]) L.unshift(da.get(k)[1]); return L; } for (let d = 0; d < 4; d++) { const n = eisZug(eis, p, d), k = n.join(); if (!da.has(k)) { da.set(k, [p.join(), d]); Q.push(n); } } }
+    return null;
+  }
+  // Neues Eis: kürzester Weg 6 bis 8 Züge, und von jeder erreichbaren Stelle kommt man noch zur Platte (keine Sackgassen)
+  function eisNeu(rnd) {
+    let gut = null; const { w, h, mitte } = EIS, s = [mitte, h - 1];
+    for (let i = 0; i < 4000; i++) {
+      const n = 11 + Math.floor(rnd() * 5), F = Array(w * h).fill('0'); for (let j = 0; j < n; j++) F[Math.floor(rnd() * w * h)] = '1'; F[s[1] * w + s[0]] = F[mitte] = '0';
+      const eis = F.join(''), L = eisWeg(eis, s); if (!L || L.length < 5) continue; if (L.length > 8) continue;
+      const da = new Set([s.join()]), Q = [s]; let ok = true; for (const p of Q) { if (p[1] < 0) continue; if (!eisWeg(eis, p)) { ok = false; break; } for (let d = 0; d < 4; d++) { const q = eisZug(eis, p, d), k = q.join(); if (!da.has(k)) { da.add(k); Q.push(q); } } }
+      if (!ok) continue; if (L.length >= 6) return { eis, s }; gut = gut || { eis, s };
+    }
+    return gut || { eis: '000010000' + '000000000'.repeat(6) + '000000000', s };
+  }
+  function tempelStart(run, rnd) { if (run.beg) return run.beg; if (!tempelDa(run)) return null; return run.beg = { art: 'tempel', ...eisNeu(rnd), z: 0, id: run.team[0].id }; }
+  const tempelAuf = run => { const b = run && run.beg; return b && b.art === 'tempel' && !b.team ? b : null; }; // gerade auf dem Eis
+  function tempelZug(run, d, ranked, rnd) { // null: geht nicht · sonst { von, nach, ziel, aus }: ziel = auf der Platte, es kommt zum Kampf; aus = keine Züge mehr
+    const b = tempelAuf(run); if (!b || b.z >= EIS.zuege) return null; const von = b.s, nach = eisZug(b.eis, von, d); if (von[0] === nach[0] && von[1] === nach[1]) return null;
+    b.s = nach; b.z++; const ziel = nach[1] < 0, aus = !ziel && b.z >= EIS.zuege; if (ziel) tempelWach(run, ranked, rnd); return { von, nach, ziel, aus };
+  }
+  // Regirock, Regice und Registeel im Team oder Pokéball: Regigigas startet je Regi mit 15 % weniger KP
+  const regisDabei = (run, ranked) => { const L = [...run.team, ...(run.bank || [])].map(m => (run.gast || {})[m.id] || ranked.find(c => c.id === m.id) || Object.values(REGIS).map(r => r.karte).find(c => c.id === m.id)).filter(Boolean); return Object.keys(REGIS).filter(a => L.some(c => isRegi(c, a))); };
+  const GIGAS_HP = 8; // riesig: 8-fache KP, mit der üblichen 4-fachen wäre es besiegt, kaum dass es wach ist
+  function tempelWach(run, ranked, rnd) {
+    const b = run.beg, own = teamIds(run), da = new Set(), K = [...ranked.filter(isGigas), ...GIGAS].filter(c => !da.has(c.id) && da.add(c.id)), frei = K.filter(c => !own.has(c.id)), c = pickOne(frei.length ? frei : K, rnd);
+    b.team = [{ ...eliteFoe(run, c, rnd), hpMul: GIGAS_HP }]; b.karte = c; b.regis = regisDabei(run, ranked); run.event = null; run.phase = 'fight';
+  }
+  function tempelWeg(run) { if (!tempelAuf(run)) return false; delete run.beg; endEvent(run); return true; }
+  function tempelEnde(run, won, rnd, b) { run.tempel = 1; if (won) regiLohn(run, b.karte, rnd); return null; }
   // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
   const HAIN_N = 12, HAIN_P = 0.5;
   const zweitLevel = run => { const L = [...run.team, ...(run.bank || []), ...careMembers(run)].map(m => m.level || 1).sort((a, b) => b - a); return L[1] || L[0] || 1; }; // zweithöchstes Level des Spielers, auch Pokéball und Pension
@@ -2146,6 +2235,7 @@
   }
 
   const api = {
+    TEMPEL_REGION, EIS, GIGAS, GIGAS_HP, isGigas, eisZug, eisWeg, eisNeu, tempelDa, tempelStart, tempelAuf, tempelZug, tempelWeg, regisDabei, REGIS, REGI_REGION, regiBekannt, platteDa, platteNeu, kammerStart, kammerDruck, kammerWeg, kammerPruef,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
