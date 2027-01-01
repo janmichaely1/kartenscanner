@@ -3187,12 +3187,12 @@
   }
   // Blizzach-Tempel: Regigigas ist die ersten 10 s halb so schnell und halb so stark und startet je Regi aus Hoenn (regis) mit 15 % weniger KP. Im Vorspiel (t < 0) erwacht die Statue, die Felsen versinken (arena-blizzach.js),
   // dein Team läuft herein und Regigigas springt aufs Eis. id: Wer über das Eis gerutscht ist und schon auf der Platte steht
-  const TRAEGE = 0.5, TRAEGE_T = 10, REGI_KP = 0.15, GIGAS_VOR = 3.8;
+  const TRAEGE = 0.5, TRAEGE_T = 10, REGI_KP = 0.15, GIGAS_VOR = 4.6;
   function gigasWacht(sim, { regis = [], id = null, ruhig = true } = {}) {
     const G = sim.slots.find(f => f && f.team !== 'p'); if (!G) return sim; sim.ruhig = !!ruhig; G.noDrop = true; G.traege = TRAEGE_T; G.riese = 1.22; G.hp = Math.max(1, Math.round(G.maxHp * (1 - REGI_KP * regis.length))); [G.x, G.y] = sim.clampXY(108, 206);
     for (const f of sim.slots) if (f && f.team === 'p') { f.noDrop = true; if (ruhig) continue; const pl = f.cid === id; f.einlauf = { x: pl ? 108 : 108 + (f.x - 108) * 0.35, y: pl ? 154 : 352, zx: f.x, zy: f.y, t0: pl ? -2.2 : -2.5 + (f.slot % 5) * 0.12, t1: pl ? -1.5 : -1.2 + (f.slot % 5) * 0.12, hop: pl ? 16 : 0 }; f.x = f.einlauf.x; f.y = f.einlauf.y; }
     if (regis.length) sim.gigasHint = regis.map(a => ({ stein: 'REGIROCK', eis: 'REGICE', metall: 'REGISTEEL' })[a]).join(' & ') + ' ' + (regis.length > 1 ? 'SCHWÄCHEN' : 'SCHWÄCHT') + ' REGIGIGAS';
-    if (!ruhig) { G.ausBaum = { x: 108, y: 84, t0: -0.85, t1: -0.1 }; sim.t = sim.gigasT = -GIGAS_VOR; }
+    if (!ruhig) { G.ausBaum = { x: G.x, y: G.y - 34, t0: -0.55, t1: -0.1 }; sim.t = sim.gigasT = -GIGAS_VOR; }
     return sim;
   }
   // Zugewachsener Weg: Ein eigenes Pokémon gießt die Mogelbäume mit seiner Wasser-Attacke (echter Angriff, macht aber nichts kaputt). Beim ersten Treffer rennen sie den Weg hinauf davon. rufe: { schreck, fertig }
@@ -3271,7 +3271,7 @@
       if (S.gigasT) { const u = t - S.gigasT; if (u > 1 && t < -0.9) { this.shakeUntil = this.quakeUntil = t + 0.05; this.shakeAmp = 1.5; } for (const f of S.slots) if (f && f.riese && f.ausBaum && !f.ausBaum.da && t >= f.ausBaum.t1) { f.ausBaum.da = true; this.gigasFx(f.x, f.y, t); } }
       for (const f of S.slots) if (f && f.ausBaum && !f.ausBaum.da && t >= f.ausBaum.t1) { f.ausBaum.da = true; this.burst(f.x, f.y, 12, ['#8ed848', '#5e9a2e', '#c89c62', '#eafa94'], 42, 0.5, 40); if (!S.ruhig) { this.shakeUntil = this.quakeUntil = t + 0.12; this.shakeAmp = 2.2; } }
     }
-    // Regigigas landet oder wacht richtig auf: Schneewolke, Risse, Druckwelle
+    // Regigigas landet (die Statue wird vorher zur Karte, siehe arena-blizzach.js) oder wacht richtig auf: Schneewolke, Risse, Druckwelle
     gigasFx(x, y, t) {
       this.burst(x, y - 2, 46, ['#ffffff', '#d4f2ff', '#98d8f4', '#ffdc5c'], 120, 0.8, 60, 2); this.glows.push({ x, y: y - 12, r: 40, c: '#8adcff', c2: '#ffffff', t0: t, dur: 0.5 }); this.stoss?.(x, 1);
       if (!this.sim.ruhig) { this.shakeUntil = this.quakeUntil = t + 0.4; this.shakeAmp = 4; }
