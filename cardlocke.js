@@ -35,9 +35,9 @@
   }
   const SHINY_RATE = 0.004, EVENT_RATE = 0.15, EVENT_STEP = 0.15, GYM_STEP = 0.011, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
-  // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
+  // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [9, 11.5, 14], safari: [3, 3, 3], /* Safari-Zone (Jan, 31.12.2026): 3 % in Kanto, der Anteil kommt vom Pokémon-Center */ stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
@@ -1092,14 +1092,14 @@
     if (e && e.type === 'shop' && e.neu && !e.found && !e.rocket && e.items.length && (e.zwei | 0) + 1 < shopN(run)) { e.zwei = (e.zwei | 0) + 1; /* so viele hat man schon, bis v640 true */ e.pick = null; delete e.swap; delete e.neu; run.phase = 'event'; return; } // neutrale Skills: noch ein Item
     run.event = e && e.nach || null; if (popFind(run) || run.event) { run.phase = 'event'; return; } run.phase = run.team.length ? 'fight' : 'pick'; } // ohne Karte erst neue wählen
   const FIND_RATE = 0.15; // Giovanni: Item nach einer gewonnenen Stufe (Jan, 29.12.2026: 15 statt 7,5 %, als Ausgleich dafür, dass bei ihm kein Team Rocket auftaucht)
-  const STONE_MUL = 1.45; // Heiko: Entwicklungssteine im Schnitt 30 % öfter (mehr als 1,3, weil nach jedem Stein 5 Stufen Pause ist; geprüft in tools/trainer-pruefen.js). Steht absichtlich nicht im Spiel (Wunsch des Nutzers)
+  const STONE_MUL = 1.35; // Heiko: Entwicklungssteine im Schnitt 30 % öfter (mehr als 1,3, weil nach jedem Stein 5 Stufen Pause ist; geprüft in tools/trainer-pruefen.js). Steht absichtlich nicht im Spiel (Wunsch des Nutzers)
   // Neues Event. Giovanni: kein Team-Rocket-Überfall. Urlauberin: 2 verschiedene zur Wahl
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
     const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
-    const center = fossilRegion(run) > 1; let a = fossilDran(run) && !center && rnd() < FOSSIL_P ? 'fossil' : roll() || 'shop'; // ab Johto gibt das Pokémon-Center den Anteil des Labors ab, rund 5 %, damit es dort von 20 auf 15 % kommt (Jan, 1.1.2027)
-    if (center && a === 'shop' && fossilDran(run) && rnd() < FOSSIL_P2 * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
+    let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
+    if (a === 'shop' && fossilDran(run) && rnd() < (fossilRegion(run) > 1 ? FOSSIL_P2 : FOSSIL_P) * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
     return b ? { type: 'choice', opts: [a, b] } : { type: a };
   }
