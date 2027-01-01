@@ -4,6 +4,7 @@
 (function (root) {
   const TU = typeof module !== 'undefined' && module.exports ? require('./turm.js') : root.Turm; // Turm-Arena: der Turm als Bauwerk
   const JO = typeof module !== 'undefined' && module.exports ? require('./johto.js') : root.Johto; // Turmruine, See des Zorns, Dukatia City
+  const SK = typeof module !== 'undefined' && module.exports ? require('./skatepark.js') : root.Skatepark; // Skatepark (Kalos)
   const typ = (f, k) => f.ck === k || f.ck2 === k; // LEGENDE-Karten haben zwei Typen
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inShape = (sh, x, y) => sh.e ? Math.hypot((x - sh.e[0]) / sh.e[2], (y - sh.e[1]) / sh.e[3]) <= 1 + 1e-9 : inPoly(sh.p, x, y);
@@ -343,6 +344,7 @@
     const a = 48 + r() * 14, b = 46 + r() * 12; return [[0, -b], [a, 0], [-a, 0], [0, b]].map(([x, y]) => [n(mx + x), n(my + y)]); // Raute
   }
   Object.assign(ARENAS, JO.arenen());
+  Object.defineProperty(ARENAS, 'skatepark', { value: { ...SK.arena(), hd: true }, enumerable: SK.AN }); // Skatepark: abgeschaltet bis zum Update mit Kalos, steht so lange in keiner Liste
   for (const id in ARENAS) ARENAS[id].hd = true; // alle Arenen sind weich gemalt (seit v317), auch Kreise, Linien und Funken im Kampf
   ARENAS.grove.edge = growShape(ARENAS.grove.feet, 10); // Drachenhain: dahinter bricht der Fels ab
   ARENAS.island.edge = growShape(ARENAS.island.feet, 9); // Inselroute: am nassen Sandrand geht's ins Meer
@@ -362,6 +364,7 @@
   };
   const EV_NAME = { meteor: 'METEORITEN!', icefall: 'EISZAPFEN!', quake: 'ERDBEBEN!', arrows: 'PFEILFALLE!', tide: 'FLUT!', sunbeam: 'LICHTSTRAHL', ghosts: 'GEISTERSTUNDE', wind: 'STURMBÖE', spores: 'SPORENREGEN!', wisps: 'IRRLICHTER', siege: 'KATAPULTE!', farrows: 'BRANDPFEILE!', ram: 'RAMMBOCK!', coldwave: 'KÄLTEWELLE!', surf: 'BRANDUNG!', kraken: 'KRAKENARME!', twister: 'WINDHOSE!', petals: 'BLÜTENSTURM', leaves: 'LAUBSTURM', drake: 'DRACHENFEUER!', laser: 'SICHERHEITSLASER!', giftgas: 'GIFTGAS!', kran: 'KISTEN VON OBEN!', leck: 'WASSEREINBRUCH!' };
   Object.assign(EV_NAME, JO.TITEL);
+  Object.assign(EV_NAME, SK.TITEL); for (const k of SK.BRENNT) FLAME.add(k);
   const GATE_DUR = 7, FLAG_R = 28, FLAG_T = 3, ANVIL_R = 26, ANVIL_DUR = 8, BELL_CD = 14; // Burghof: Fallgitter unten, Umkreis der Fahne, so lange muss ein Team dort allein stehen
   // Eishöhle: Kältewelle (Vorwarnung, Dauer, Weg von Rand zu Rand), Schutz hinter allem, was hoch genug ist; Splitter, Pfütze, Pause zwischen gelösten Eiszapfen
   const EIS = new Set(['icepil', 'icespk', 'iceblk', 'frock', 'icewin']), WAVE_WARN = 1.6, WAVE_DUR = 1.9, SHIELD_L = 44, POOL_T = 12, ROOF_CD = 5;
@@ -1106,12 +1109,12 @@
     }
     // ---- Kampf ----
     dmg(a, b, k, area) { // Wetter, Höhe, Haus (Flächen hallen zwischen den Mauern)
-      let m = area && a !== b && this.A.houses && this.cover(this.houseAt(b.x, b.y)) ? HOUSE_AREA : 1; const W = this.wx && WEATHER[this.wx.k]; if (W) { if (W.up === k) m *= WX_UP; if (W.down === k) m *= WX_DOWN; }
+      let m = area && a !== b && this.A.houses && this.cover(this.houseAt(b.x, b.y)) ? HOUSE_AREA : 1; if (this.eig && this.eig.dmg) m *= this.eig.dmg(a, b, k, area); const W = this.wx && WEATHER[this.wx.k]; if (W) { if (W.up === k) m *= WX_UP; if (W.down === k) m *= WX_DOWN; }
       if (this.A.levels && a !== b) { const d = (a.z || 0) - (b.z || 0); if (d >= 0.5) m *= HIGH; else if (d <= -0.5) m *= LOW; }
       return m;
     }
-    kb(f) { for (const h of this.haz) if (h.slick && inHaz(h, f.x, f.y)) return 1.3; return 1; }
-    hide(f) { for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return this.petal ? 0.25 : 0; }
+    kb(f) { if (this.eig && this.eig.stoss) return this.eig.stoss(f); for (const h of this.haz) if (h.slick && inHaz(h, f.x, f.y)) return 1.3; return 1; }
+    hide(f, a) { if (this.eig && this.eig.versteckt) return this.eig.versteckt(f, a); for (const g of this.grass) if (g.st === 'norm' && inHaz(g, f.x, f.y)) return 0.2; for (const h of this.haz) if (h.st === 'steam' && inHaz(h, f.x, f.y)) return 0.3; if (this.A.houses) return Math.min(0.3, HOUSE_HIDE * this.cover(this.houseAt(f.x, f.y))); return this.petal ? 0.25 : 0; }
     // Spiegel: Angriff springt auf den nächsten anderen Gegner
     mirror(o, a, d, dmg) { const S = this.sim, f = S.foesOf(a).filter(f => dist(f, o) < 130).sort((p, q) => dist(p, o) - dist(q, o))[0]; o.actT = S.t; if (!f) return; this.ev('mirror', { x0: o.x, y0: o.y - 14, x: f.x, y: f.y - 12, k: d.k || a.k }); S.hitUnit(a, f, dmg * 0.7, d, { fx: 0.4 }); }
   }
@@ -1217,6 +1220,7 @@
     steer() { return null; }
   }
   const EIGEN = { rocket: Rocket, riff: Riff, ...JO.KLASSEN };
+  Object.assign(EIGEN, SK.KLASSEN);
 
   const api = { ARENAS, SCHATZ, FUND_COL, SPAWN_P, beeren: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.loot && o.kind !== 'snowman'), schaetze: id => ((ARENAS[id] || {}).obst || []).some(o => o.secret === 'loot' || o.kind === 'chest'), rollOff, rollWx, visit, lostKeys, regrow, always, Env, inPoly, inShape, inHaz, shapeCenter, growShape, WEATHER, slabAt, bubbleAt, geyAt, wispAt, waveX, surfX, SURF_WARN, SURF_RUN, SURF_X, twistAt, TW_WARN, TW_RUN, TW_R, ROSE_CD, FLAG_T, ARM_WARN, WAVE_WARN, WAVE_DUR, DR_ROAR, DR_FLY, PETAL_DUR, cellAt, canStep, GARTEN, gartenKarte, GX, GY, GW, GH, lineWalk, waypoint, FLUT_W, typ, FLAME, BERRY_COL, BERRY_MIX, Maze, clearLine, STADION, CHAMPION, aufstellung, FINALE, bahn, BAHN_V, mondWinkel, imMond, STRUDEL_R, NEBEL_R, SCHOLLE_R, KOMET_R, ELITE_LADEN, ELITE_STUN, FROST_V, STEG_B, feuerR, CHAMP_KO, RING_X, RING_Y, STROM, imStrom, SEIL_HP, SEIL_BRAND, TU, STRAHL_VON, STRAHL_B, STRAHL_SCHUTZ, pegel, FLUT_GR, BILD_VOR, strahlPhase, imStrahl, pfeilBahn, laserX, LAS_WARN, LAS_RUN, LAS_H, KLON_R, PF_UM, LECK_WARN, LECK_T, LACHE_T };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Arenas = api;
