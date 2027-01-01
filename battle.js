@@ -115,7 +115,7 @@
       { n: 'Gigaschlag', quake: true, arch: 'aoe', self: true, dash: true, r: 32, delay: 0.75, mult: 1.5, knock: 30, from: 'dash', vis: 'gigaPunch', shake: 0.5, flash: true, cdFix: 4.8 }
     ],
     dark: [
-      { n: 'Schattenklaue', arch: 'melee', range: 34, mult: 1.1, knock: 8, vis: 'claws', dbl: 0.1 }, // v117: 10 % Chance auf doppelten Schaden; v121: Nahkampf statt Geschoss
+      { n: 'Schattenklaue', cdFix: 2.9, arch: 'melee', range: 34, mult: 1.05, full: 0.3, knock: 8, vis: 'claws' }, // v903: 30 % Volltreffer statt 10 % doppeltem Schaden; v121: Nahkampf statt Geschoss
       { n: 'Finsterpuls', arch: 'aoe', self: true, r: 45, delay: 0.35, mult: 0.8, paraFix: 2, knock: 10, from: 'self', vis: 'darkPulse' }, // v102: Fläche +50 % (r 30 → 45)
       { n: 'Schwarzes Loch', arch: 'zone', range: 40, r: 31.82, dur: 3, tick: 3 / 7, mult: 0.9, pull: 51, from: 'proj', vis: 'zHole', cdFix: 8 }, // 7 Treffer
       { n: 'Seelenraub', arch: 'chain', range: 100, cnt: 3, jump: 50, mult: 1, half: true, delay: 0.2, drain: 0.15, soulUp: 0.5, vis: 'chain', cdMul: 1.728 }, // half: Schaden halbiert sich mit jedem weiteren Ziel (100, 50, 25 %); heilt sich um 15 % des Schadens statt Teamkollegen
@@ -130,7 +130,7 @@
     ],
     dragon: [
       { n: 'Drachenatem', arch: 'proj', range: 77, mult: 1.32, cdFix: 3.12 }, // v418: 132 % (vorher 120 %), Reichweite 77 (vorher 70)
-      { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.05, full: 0.1, dash: true, vis: 'triSlash' },
+      { n: 'Drachenklaue', arch: 'melee', range: 34, mult: 1.2, full: 0.3, vis: 'triSlash' }, // v903: kein Ansturm mehr
       { n: 'Drachenpuls', cdFix: 3.6, arch: 'aoe', range: 90, r: 22, delay: 0.6, mult: 1.15, knock: 14, from: 'proj', vis: 'boom', shake: 0.2 },
       { n: 'Drachenwirbel', arch: 'zone', range: 90, r: 24, dur: 3, tick: 0.375, mult: 1.2, pull: 20, move: 22, from: 'self', delay: 0.3, vis: 'zDragon' },
       { n: 'Draco Meteor', quake: true, arch: 'multi', range: 110, r: 36, cnt: 5, sr: 32, gap: 0.14, fall: 0.45, delay: 0.5, mult: 0.66, knock: 14, drop: 'comet', vis: 'boom', flash: true, shake: 0.4, cdFix: 6, cdGrow: 1.8 } // v129: jeder Einschlag mit 4-facher Fläche (Radius ×2), 66 % je Meteor; v162: +1 s Abklingzeit
@@ -213,7 +213,7 @@
       { n: 'Giftspitzen', arch: 'trap', cdFix: 6.5, range: 80, r: 18.18, dur: 8, mult: 0.4667, gifts: 5, typeP: 0, from: 'proj' }, // gifts: Stapel Gift beim Auslösen (statt des zufälligen Typ-Effekts)
       // v140: Hinterhalt ersetzt Schattenschild (gleiche Karten: varP 22,5 %): verschwindet im Schatten, taucht hinter dem Ziel auf und schlägt zu; +50 % gegen Ziele unter 50 % KP
       { n: 'Hinterhalt', arch: 'melee', blink: true, range: 90, delay: 0.25, mult: 1, knock: 8, lowBonus: 0.5, vis: 'claws', varP: 0.225 },
-      { n: 'Finsterkralle', cdFix: 3.6, arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 1.0, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
+      { n: 'Finsterkralle', cdFix: 3.6, arch: 'dashline', range: 75, len: 78, w: 11, delay: 0.3, mult: 0.9, full: 0.1, knock: 0, stun: 1, stunP: 0.1, vis: 'phantomDash' },
       { n: 'Schattenfesseln', arch: 'bonds', range: 999, delay: 0.45, wait: 3, dur: 3, tick: 1, w: 6, gap: 50, mult: 0.84, field: 0.3, stun: 0.5, knock: 0, from: 'self', vis: 'bondNova', cdFix: 7.2 }, // v338 (ersetzt Nachtfall): 3 zufällige Punkte in der Arena, nach 3 s schießt von jedem ein Strahl zum nächsten (Dreieck), 1 Takt je Sekunde; field = Schaden je Takt für alle im Dreieck, die gerade kein Strahl trifft (v373); w = halbe Breite wie bei allen Strahlen; gap = Mindestabstand der Punkte
       // v105: 140 % Schaden; Gegner im Riss mit weniger als 10 % KP werden unter die Karte gezogen und stürzen ab
       { n: 'Abgrundriss', quake: true, arch: 'aoe', range: 90, r: 27.5, delay: 1.0, mult: 1.5, cdFix: 6.6, abyss: 0.1, root: 3, from: 'rift', vis: 'rift', shake: 0.55, flash: true, darken: 0.9 }
@@ -359,7 +359,7 @@
     iceFang: { k: 'ice', n: 'Eiszahn', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 10, vis: 'jaws' },
     steelWing: { k: 'metal', n: 'Stahlflügel', cdFix: 3.96, arch: 'dashline', range: 110, len: 113, w: 13, delay: 0.35, mult: 0.9, knock: 16, vis: 'ramDash', selfShield: 2 }, // v338: Reichweite 110 (vorher 75, Strecke wächst mit), nach einem Treffer 2 s −30 % erlittener Schaden
     steelBite: { k: 'metal', n: 'Stahlbiss', arch: 'melee', range: 34, dash: true, mult: 1.15, knock: 12, vis: 'jaws' },
-    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.37, full: 0.2, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.35, knock: 0, vis: 'triSlash' },
+    furySwipes: { k: 'normal', n: 'Kratzfurie', cdFix: 5.2, full: 0.3, fullEach: true, arch: 'melee', range: 34, claw: [3, 5], mult: 0.35, knock: 0, vis: 'triSlash' },
     sugarRain: { k: 'fairy', n: 'Zuckerregen', cdFix: 3.6, arch: 'multi', range: 95, r: 18, cnt: 6, sr: 12, gap: 0.1, fall: 0.35, delay: 0.3, mult: 0.42, knock: 4, heal: 0.06, drop: 'candy', vis: 'glitter' }
   };
   // Gift-Pokémon gibt es als Finsternis-, Psycho- und Pflanzen-Karten: gleiche Attacke, Typ der Karte
@@ -2333,7 +2333,7 @@
         if (def.abschlag) { d *= def.abschlag; crit = true; } // Kahili: Abschlag
         if (a.trotz && a !== b && b.hp > a.hp) d *= a.trotz; // Top 4 Melanie: stark oder schwach ist ihr gleich
         if (a.rampe && a !== b && this.star === a) d *= 1 + a.rampe; // Kamilla
-        if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Schattenklaue: Chance auf doppelten Schaden
+        if (def.dbl && rnd() < def.dbl) { d *= 2; crit = true; } // z. B. Kreuzhieb: Chance auf doppelten Schaden
         if (def.asleep && b.st.sleep > t) { d *= def.asleep; crit = true; } // Traumfresser: gegen Schlafende
         if (a.st && a.st.rally && a.st.rally.until > t) d *= a.st.rally.mul; // Drachenbrüllen
         if (a.st && a.st.power && a.st.power.until > t) d *= a.st.power.mul; // Lydzibeere
