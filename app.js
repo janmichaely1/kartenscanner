@@ -1961,7 +1961,7 @@ const clBoostDesc = b => b.k === 'energy' ? 'Schaltet im Skilltree einen Skill f
 const clBoostIcon = (b, cls) => ClArt.boostIcon(b, cls, b.move && Battle.COL[b.move.k]);
 // Traineritem-Wahl (v307): zwei gleich große Hälften, im Hochformat oben und unten, im Querformat links und rechts. Jede Hälfte ist der Knopf,
 // hat ihr eigenes Licht und zeigt das Item als 3D-Körper (evfx.js). Dazu Name, das Wichtigste groß, ein kurzer Satz, wie lange es gilt
-const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', helm: '#4fc85a', rainbow: '#ff8ad0', bonus: '#5aa2f2', pin: '#c48cff', lball: '#ffc62e', cross: '#c98a4a' };
+const BO_COL = { candy: '#4fa8f0', pika: '#f0c419', toxin: '#a45cf0', share: '#2fc4b2', cure: '#e2c23a', ball: '#ff4a4a', radar: '#3fc8e8', power: '#ff9a2e', rball: '#d0406a', meister: '#9a5cf0', helm: '#4fc85a', rainbow: '#ff8ad0', bonus: '#5aa2f2', pin: '#c48cff', lball: '#ffc62e', cross: '#c98a4a' };
 const clBoostCol = b => b.k === 'potion' ? clTrank(b).c : b.k === 'energy' ? ClArt.EN_COL[b.t] || '#ececec' : b.k === 'tm' ? Battle.COL[b.move.k] : BO_COL[b.k] || '#ecc665';
 // TM kurz und geordnet: Trifft, Schaden, Abklingzeit, Effekt. Alle Einzelheiten stehen nach dem Lernen in den Karteninfos
 function clTmFacts(mv) {
@@ -2025,8 +2025,8 @@ function clBoostGroups(r) {
   return g;
 }
 // Wo ein Traineritem liegt: in der Hand, was man selbst einsetzen kann, sonst im Beutel. Sonderbonbons und TMs sind sofort verbraucht und liegen nirgends
-const clInHand = b => !!CL.BOOSTS[b.k]?.stufen, clImBeutel = b => !clInHand(b) && !['candy', 'tm'].includes(b.k);
-const clBagN = r => Object.entries(r.bag || {}).filter(([, n]) => n > 0), clHandN = r => { const t = clTonicNow(r); return (t.potion ? 1 : 0) + t.cures; }; // Hand: wie oft man noch einsetzen kann
+const clInHand = b => !!CL.BOOSTS[b.k]?.stufen || b.k === 'meister', clImBeutel = b => !clInHand(b) && !['candy', 'tm'].includes(b.k);
+const clBagN = r => Object.entries(r.bag || {}).filter(([, n]) => n > 0), clHandN = r => { const t = clTonicNow(r); return (t.potion ? 1 : 0) + t.cures + (r.boosts || []).filter(b => b.k === 'meister').length; }; // Hand: wie oft man noch einsetzen kann
 const clBoostBar = r => { const g = clBoostGroups(r); return g.length ? ' <span class="boostBar">' + g.map((x, i) => '<button class="boostBtn' + (clMvOpen === 'bo:' + i ? ' on' : '') + '" data-mvi="bo:' + i + '" title="' + esc(clBoostName(x.b)) + '" aria-label="Traineritem: ' + esc(clBoostName(x.b)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</span>' : ''; };
 // ---------- Cardlocke: Vollbild-Oberfläche ----------
 // Die Arena füllt den Bildschirm (zwischen den Kämpfen steht dein Team darin). Darüber: Stufen-Lineal mit Herzen, Schaden von
@@ -2227,7 +2227,7 @@ const clEiTxt = n => n <= 5 ? 'Schlüpft bald!' : n <= 20 ? 'Bewegt sich manchma
 function clBar() {
   const r = cur?.cardlocke, k = clSheet?.k === 'bcard' ? 'bank' : clSheet?.k, bag = r ? clBagN(r).reduce((a, [, n]) => a + n, 0) + (r.boosts || []).filter(clImBeutel).length : 0;
   const it = [['menu', 'Menü und Run-Übersicht', CL_ICO.menu, ''], ['speed', 'Tempo: ×' + String(btSpeed).replace('.', ',') + ', antippen zum Ändern', CL_ICO.speed, '×' + String(btSpeed).replace('.', ',')], ['bag', 'Beutel', CL_ICO.bag, bag || ''],
-    ['bank', 'Pokéball', ClArt.ball(), r ? clBankN(r) : ''], ['hand', 'Hand: Trank und Hyperheiler', CL_ICO.hand, r?.boosts?.some(clInHand) ? clHandN(r) : ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
+    ['bank', 'Pokéball', ClArt.ball(), r ? clBankN(r) : ''], ['hand', 'Hand: was du selbst einsetzen kannst', CL_ICO.hand, r?.boosts?.some(clInHand) ? clHandN(r) : ''], ['skt', r && CL.skillFree(r).length ? 'Skilltree, Skill wählen' : 'Skilltree', CL_ICO.skt, r ? CL.skillFree(r).length ? '!' : CL.skillN(r) || '' : ''], ['orden', 'Ordenschatulle', ClArt.caseIcon(), r ? CL.badgesOf(r).length + '/' + CL.BADGES : ''],
     ['heal', 'Heilung statt Schaden anzeigen', CL_FL.heal, '']];
   $('clBar').innerHTML = it.map(([id, lab, ico, n]) => '<button class="slot' + (k === id || id === 'heal' && clHeal ? ' on' : '') + (id === 'skt' && n === '!' ? ' frei' : '') + '" data-bar="' + id + '" aria-label="' + esc(lab) + '"' + (id === 'speed' ? '' : ' aria-pressed="' + (id === 'heal' ? clHeal : k === id) + '"') + '>' + ico + (n !== '' ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
 }
@@ -2294,7 +2294,7 @@ function clSheetBody() {
   }
   if (k === 'hand') { // was man auch selbst einsetzen kann
     const g = clBoostGroups(r).filter(x => clInHand(x.b));
-    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + clBoostIcon(x.b) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
+    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + (x.b.k === 'meister' ? '<button class="boBild' + (clSheet.mb ? ' on' : '') + '" data-mbbild="1" aria-expanded="' + !!clSheet.mb + '" aria-label="Meisterball antippen">' + clBoostIcon(x.b) + '</button>' : clBoostIcon(x.b)) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + (x.b.k === 'meister' ? clMbTxt() : '') + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {
@@ -2536,7 +2536,7 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
 const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
 let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
-  if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
+  if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor' || Fabrik.an && Fabrik.modus !== 'tor') return; // Safari-Zone und Pokéball-Fabrik: darunter steht die Arena still
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
   const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
@@ -2599,6 +2599,7 @@ function clTon() {
 }
 function clFrame(sm) {
   if (arena) { clTon(); clRuck(); }
+  clMbTakt();
   if (clFightOn && !arena?.opts.idle) clPartyLive(sm);
   const now = performance.now(); if (now - clTickT < 90) return; clTickT = now;
   clTimeDraw(sm);
@@ -2620,7 +2621,7 @@ function clBanner(text, sub, cls) {
 }
 let clHeim = false; // Cardlocke über das Tor auf der Startseite geöffnet
 function clExit() {
-  if (SkilltreeUI.an) SkilltreeUI.close(true); $('clx').classList.remove('sktOn'); clSafariZu();
+  if (SkilltreeUI.an) SkilltreeUI.close(true); $('clx').classList.remove('sktOn'); clSafariZu(); clFabrikZu(); clMbZu();
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; clSheet = null; clBankSwap = null; clIdleKey = ''; clPopHtml = null; clEliteOff();
   KI.ende();
   clFs(false); if (clHeim) return goHome(); renderRank(); show('rank'); // zurück dorthin, wo man herkam
@@ -2779,6 +2780,7 @@ function clRender() {
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !r.event.mons && clLoadDone && !CL.safariStart(r, clRanked, Math.random)) { r.event = CL.rollEvent(r, Math.random); save(); } // zu wenig Karten: anderes Event
   if (Safari.an && (!clSafariDa(r) || clSafE !== r.event)) clSafariZu();
+  if (Fabrik.an && (!clFabrikDa(r) || clFabE !== r.event)) clFabrikZu();
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2856,6 +2858,7 @@ function clRender() {
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
   if (r.phase === 'event' && r.event?.type === 'safari' && !clLoadDone && !(r.event.mons || [{}]).every(m => P[m.id])) return clPopSet('<div class="hainP"><p class="evKey">Kartenwerte werden geladen …</p></div>');
   if (clSafariDa(r)) return clSafariPop(r, P);
+  if (clFabrikDa(r)) return clFabrikPop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -3007,6 +3010,7 @@ const EV_CARDS = {
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel); hier für die Urlauberin
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
+  fabrik: ['bw/bw10/94'], // Meisterball (Plasma Blast), Wunsch von Jan
   safari: ['sv/sv03.5/115'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
@@ -3017,7 +3021,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { fabrik: ['legend', '#ffb0e8'], safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3214,7 +3218,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], fabrik: ['Pokéball-Fabrik', 'Sortier kaputte Bälle aus.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3653,6 +3657,8 @@ function clEventHtml(s, r, P) {
     if (e.geist) return clEvScene('geist', GEIST_COL, clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' folgt dir!', 'Vom ' + esc(e.from) + ', <b>Level ' + o.level + '</b>',
       esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : '') + [o.berry, o.berry2, o.item].filter(k => k && CL.ITEMS[k]).map(k => '<br>' + ClArt.itemIcon(k, 'msgIco') + ' ' + esc(CL.ITEMS[k].n)).join(''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
+    if (e.meister) return clEvScene('fabrik', '#9a5cf0', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + ' gefangen!', 'Im Meisterball, <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
+      '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen')));
     return clEvScene('snatch', '#d0406a', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name) + '!', 'Beute von ' + esc(e.from) + ', <b>Level ' + o.level + '</b>', esc(typTxt(c)) + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
       '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Dalassen')));
   }
@@ -3677,6 +3683,10 @@ function clEventHtml(s, r, P) {
     const o = { k: 'energy', t: e.t }, L = clTiLook(o), frei = CL.skillFree(r).includes(e.t);
     return clEvScene('plant', L.a, '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', '<b>1 Skill</b> im Skilltree, für ' + esc(TYP_W[e.t] || e.t) + '-Pokémon',
       'Gilt den ganzen Run.', frei ? '<button class="pri" data-skt="' + esc(e.t) + '">Skill wählen</button><button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-item="energy" data-t="' + e.t + '" data-col2="' + L.b + '"');
+  }
+  if (e.type === 'fabrik') { // Das Band steht
+    if (e.ok) return clEvScene('fabrik', '#9a5cf0', clEvFig(art(), '', '', 'foil'), 'Ein Meisterball!', 'Er fängt <b>einmal</b> einen normalen Gegner deiner Wahl, auch ein <b>Elite-Pokémon</b>.', e.n + ' Bälle richtig sortiert. Der Direktor schenkt ihn dir, er liegt in deiner Hand.', next);
+    return clEvScene('candy', '#3f9bf0', clTiFig('candy'), 'Das Band steht still', 'Nach ' + Fabrik.FEHLER + ' Fehlern war Schluss. Zum Trost gibt es <b>Sonderbonbons</b>.', 'Noch ' + e.bon + '. Wer bekommt +1 Level?', clEvTeam(s, 'data-digb'));
   }
   if (e.type === 'safari') { // Safari-Zone vorbei: eins der gefangenen behalten
     const L = CL.safariDa(e), o = e.leg, c = o && P[o.id]; if (!c) return clEvScene('safari', '#8fc04a', '<div class="sfLeer">' + Array.from({ length: 3 }, () => ClArt.ball()).join('') + '</div>', 'Nichts gefangen', 'Diesmal waren sie schneller.', '', next);
@@ -3729,6 +3739,52 @@ function clHainR(r) {
   save(); clRender();
 }
 function clHainGo(r) { clearTimeout(clHainTo); if (CL.hainWeg(r)) { save(); return clStartFight(); } save(); clRender(); }
+// Pokéball-Fabrik (Jan, 01.01.2027): Die Halle steht hinter dem kleinen Fenster (fabrik-bild.js). „An die Arbeit“ startet das Band, dann läuft das Sortieren über den ganzen Bildschirm
+const clFabrikDa = r => !!r && !clFightOn && r.phase === 'event' && r.event?.type === 'fabrik' && !r.event.ende;
+const CL_FLARE = 'https://assets.tcgdex.net/de/xy/g1/73a/high.webp'; // Team Flare-Rüpel über die ganze Karte
+let clFabE = null, clFabBsp = ''; // das Event, zu dem das offene Bild gehört · Beispiele guter und kaputter Bälle
+function clFabrikZu() { if (!Fabrik.an) return; Fabrik.zu(); $('clx').classList.remove('fabOn', 'fabSpiel'); }
+function clFabrikPop(r) {
+  const e = r.event; if (Fabrik.an && Fabrik.modus !== 'tor') return clPopSet('');
+  if (!Fabrik.an) {
+    $('clx').classList.add('fabOn'); clFabE = e;
+    Fabrik.auf($('clFab'), { stand: { zeit: e.zeit, f: e.f, n: e.n }, ruepel: CL_FLARE, auto: () => KI.an, still: () => KI.an && btSpeed === 2,
+      melde: k => { if ((k === 'richtig' || k === 'fehler') && r.event === e) { CL.fabrikStand(r, Fabrik.spiel); save(); } },
+      fertig: sp => { if (r.event !== e) return clFabrikZu(); CL.fabrikStand(r, sp, true); clLog('🏭 Pokéball-Fabrik: ' + (e.ok ? 'geschafft, du bekommst einen Meisterball.' : 'zu viele Fehler, du bekommst ' + e.bon + ' Sonderbonbons.'), 'gain'); save(); clFabrikZu(); clIdleKey = ''; clRender(); } });
+  }
+  const b = (a, m, v, t) => '<figure><img alt="" src="' + Fabrik.muster(a, m, v) + '">' + (t ? '<figcaption>' + t + '</figcaption>' : '') + '</figure>', los = e.zeit != null;
+  clFabBsp = clFabBsp || '<div class="fbBsp"><div class="k"><b>← Kaputt</b><div>' + b('poke', 'riss', 0, 'Riss') + b('super', 'farbe', 0, 'Farbe falsch') + b('hyper', 'knopf', 1, 'Knopf falsch') + '</div></div><div class="g"><b>Gut →</b><div>' + b('poke') + b('super') + b('hyper') + '</div></div></div>';
+  clPopSet('<div class="hainP fbP"><div class="fbK0"><img alt="Team Flare-Rüpel" src="' + CL_FLARE + '"><div><h3>Alarm in der Pokéball-Fabrik!</h3><p>Team Flare hat die Maschinen sabotiert. Wisch die Bälle vom Band, bevor sie herunterfallen.</p></div></div>' + clFabBsp +
+    '<p class="evKey">' + (los ? 'Noch <b>' + Math.ceil(e.zeit) + '\u00a0Sekunden</b>, bisher <b>' + (e.f || 0) + '\u00a0Fehler</b>.' : '<b>' + Fabrik.ZEIT + '\u00a0Sekunden</b> durchhalten: <b>Meisterball</b>. Nach ' + Fabrik.FEHLER + '\u00a0Fehlern bleibt das Band stehen, dann gibt es nur ' + Fabrik.BON + '\u00a0Sonderbonbons.') + '</p>' +
+    '<div class="clBtns"><button id="clNo">Weitergehen</button><button class="pri" id="clFabGo">An die Arbeit</button></div></div>');
+}
+function clFabrikLos(r) {
+  if (!clFabrikDa(r) || !Fabrik.los()) return; $('clx').classList.add('fabSpiel'); clSheetClose(); if (arena?.opts.idle) { arena.stop(); clIdleKey = ''; } EvFx.hide(); clPopSet('');
+}
+// Meisterball im Kampf (Jan, 01.01.2027): Er liegt in der Hand, im Kampf leuchtet sie. Sein Bild antippen zeigt „Einsetzen“ daneben, noch einmal antippen schließt es wieder. „Einsetzen“ hält den Kampf an, dann tippt man den Gegner an. Die KI wirft ihn auf Elite-Pokémon und auf lila oder goldene Karten
+let clMb = null; // läuft gerade: { ab } zum Abbrechen des Wurfs
+const clMbZiele = () => { const r = cur?.cardlocke, a = arena; return clFightOn && r && a && !a.opts.idle && !a.sim.done && (r.boosts || []).some(b => b.k === 'meister') ? a.sim.alive().filter(f => f.team === 'e' && f.bx != null && !f.kopieVon && !(f.ausBaum) && CL.meisterOk(r, f.cid)) : []; };
+let clMbT = 0, clMbAn = false; // clMbAn: Gerade gibt es einen Gegner, den man fangen kann
+const clMbTxt = () => clSheet.mb ? '<span class="boHand"><button class="ein" data-mbein="1"' + (clMbAn ? '' : ' disabled') + '>Einsetzen</button></span>' + (clMbAn ? '' : '<span class="muted">Geht nur im Kampf, wenn ein normaler Gegner da ist, den du noch nicht hast.</span>') : '<br><span class="muted">Tippe auf das Bild, um ihn einzusetzen.</span>';
+function clMbTakt() { // läuft mit jedem Bild, rechnet aber nur viermal in der Sekunde
+  const now = performance.now(); if (now - clMbT < 250) return; clMbT = now; const b = $('clBar').querySelector('[data-bar="hand"]'), L = clMb ? [] : clMbZiele(), an = L.length > 0 && !KI.an; b?.classList.toggle('frei', an); if (an !== clMbAn) { clMbAn = an; if (clSheet?.k === 'hand') clSheetDraw(); }
+  if (KI.an && L.length && arena.sim.t > 2.5) { const P = clPoolMap(cur), f = L.find(f => f.elite || CL.rarTier(P[f.cid]?.rarEn || P[f.cid]?.rar) >= 4); if (f) clMbWurf(f); }
+}
+function clMbZu() { if (!clMb && $('clMbO').hidden) return; clMb?.ab?.(); clMb = null; $('clMbO').hidden = true; $('clMbZ').innerHTML = ''; if (arena) arena.paused = false; }
+const clMbOrt = f => { const c = $('clCanvas').getBoundingClientRect(), x = $('clx').getBoundingClientRect(), V = arena.view, k = c.width / V.w; return { x: c.left - x.left + (f.bx - V.x + f.bw / 2) * k, y: c.top - x.top + (f.by - V.y + f.bh / 2) * k, w: f.bw * k, h: f.bh * k }; }; // Mitte und Größe der Karte auf dem Bildschirm
+function clMbWahl() {
+  const L = clMbZiele(); if (!L.length || clMb) return; clMb = {}; arena.paused = true; clSheetClose(); $('clMbO').hidden = false; $('clMbO').classList.remove('wurf');
+  $('clMbZ').innerHTML = '<p>Wen willst du fangen?</p>' + L.map(f => { const o = clMbOrt(f); return '<button data-mbz="' + esc(f.id) + '" aria-label="' + esc(f.name) + ' fangen" style="left:' + Math.round(o.x) + 'px;top:' + Math.round(o.y) + 'px;width:' + Math.round(o.w) + 'px;height:' + Math.round(o.h) + 'px"></button>'; }).join('') + '<button id="clMbNo">Abbrechen</button>';
+}
+function clMbWurf(f) {
+  const s = cur, r = s?.cardlocke, a = arena; if (!f || !a || !clMbZiele().includes(f)) return clMbZu(); const Z = clMbOrt(f), c = $('clCanvas'), q = c.width / a.view.w, im = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(f.bw * q)), height: Math.max(1, Math.round(f.bh * q)) });
+  im.getContext('2d').drawImage(c, (f.bx - a.view.x) * q, (f.by - a.view.y) * q, f.bw * q, f.bh * q, 0, 0, im.width, im.height); // die Karte genau so, wie sie gerade zu sehen ist
+  const b = $('clBar').querySelector('[data-bar="hand"]')?.getBoundingClientRect(), x = $('clx').getBoundingClientRect(), X = $('clx').clientWidth, H = $('clx').clientHeight, von = b ? [b.left - x.left + b.width / 2, b.top - x.top] : [X - 44, Z.y + H * 0.3];
+  if (!CL.meisterWurf(r, f.cid)) return clMbZu(); save(); clLog('🟣 Meisterball! ' + f.name + ' ist gefangen.', 'gain'); clBar();
+  if (KI.an && btSpeed === 2) { a.sim.fange(f); return clMbZu(); }
+  clMb = {}; a.paused = true; $('clMbZ').innerHTML = ''; $('clMbO').hidden = false; $('clMbO').classList.add('wurf');
+  clMb.ab = Fabrik.wurf($('clMbC'), { von, ziel: Z, img: im, weg: () => { a.sim.fange(f); a.draw(); }, fertig: () => { if (clMb) clMb.ab = null; clMbZu(); } });
+}
 // Safari-Zone (Jan, 31.12.2026): Das Tor steht hinter dem kleinen Fenster (safari-bild.js). „Eintreten“ öffnet es, dann läuft das Wurfspiel über den ganzen Bildschirm
 const clSafariDa = r => !!r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !!r.event.mons && !r.event.ende;
 let clSafE = null; // das Event, zu dem das offene Bild gehört
@@ -3840,6 +3896,7 @@ function clTrioEnde(r, sm) { // Raikou, Entei, Suicune: Schaden merken oder mitn
   return '<br>🐾 ' + (bes ? 'Du hast ' + n + ' besiegt. Es will mit dir kommen!' : n + ' ist geflohen, mit noch ' + Math.max(1, Math.round(G.rest() * 100)) + ' % KP.');
 }
 function clFightEnd(s, sm) {
+  clMbZu();
   const r = s.cardlocke; clFightOn = false; if (arena) arena.stop(); arena = null; clFightMap = new Map(); CL.fightDone(r); // Zeichenschleife beenden, Kampf ist regulär zu Ende
   const T = sm.timeUp; let tUp = T ? '<br>⏱️ Zeit um! ' + (T.p.n !== T.e.n ? 'Noch im Ring: du ' + T.p.n + ', Gegner ' + T.e.n + '.' : 'Gleich viele Pokémon, KP zusammen: du ' + T.p.hp + ', Gegner ' + T.e.hp + '.') : ''; if (T) clLog(tUp.slice(4)); // Kampf nach 1 Minute beendet
   tUp += clTonicEnd(r, sm, clPoolMap(s)); const ge = r.geist, geB = sm.winTeam === 'p' && (ge ? CL.geistBeute(r, Math.random) : CL.snatch(r, clRanked, Math.random)); // Beute vom Geist oder Superball: solange das Team des Trainers noch feststeht
@@ -3924,6 +3981,8 @@ function clFightEnd(s, sm) {
   halleMerken(s); save(); halleStill(s);
   clRender();
 }
+addEventListener('resize', () => { if (clMb && !clMb.ab) clMbZu(); });
+$('clMbZ').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'clMbNo') return clMbZu(); const f = arena?.sim.alive().find(f => f.id === b.dataset.mbz); clMb = null; clMbWurf(f); };
 $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   clEliteOff();
   const s = cur, r = s?.cardlocke, b = e.target.closest('button');
@@ -3961,6 +4020,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clSafGo') return clSafariLos(r);
+  if (b.id === 'clFabGo') return clFabrikLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
@@ -4130,6 +4190,8 @@ $('clSheet').onclick = e => {
     if (!confirm('Den laufenden Cardlocke-Run wirklich löschen? Team, Stufe und Beutel sind danach weg. Dein Rekord und deine freigeschalteten Trainer bleiben.')) return;
     halleMerken(s, true); s.cardlocke = undefined; clLogMem = []; clMsg = { html: 'Fortschritt gelöscht.' }; clPick = null; clLearn = null; clSheet = null; clBankSwap = clRel = clMvAsk = null; clNew = null; clTrackInit = false; save(); return clRender();
   }
+  if (d.mbbild) { clSheet.mb = !clSheet.mb; return clSheetDraw(); } // Meisterball: Bild antippen zeigt „Einsetzen“, noch einmal antippen schließt es
+  if (d.mbein) return clMbWahl();
   if (!r || clFightOn) return;
   if (d.hand != null) { const [k, v] = d.hand.split(':'); r.hand = { ...r.hand, [k]: v ? 1 : 0 }; save(); clSheetDraw(); return; } // Trank, Hyperheiler: automatisch oder von Hand
   if (d.ward != null) { const [i, j] = d.ward.split(':'); if (!CL.setWard(r, +i, j === '' ? null : +j)) return; save(); clSheetDraw(); $('clSheet').querySelector('[data-ward="' + d.ward + '"]')?.focus({ preventScroll: true }); return; }

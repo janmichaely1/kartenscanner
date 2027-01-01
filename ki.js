@@ -233,7 +233,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'fabrik', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -261,6 +261,10 @@
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
     if (e.ei) return (r.bank || []).length < CL.maxBank(r) ? { sel: '#clEiGo', txt: 'Nimmt das Ei mit', why: 'Im Pokéball ist Platz, und es schlüpft etwas Seltenes.' } : { sel: '#clNo', txt: 'Lässt das Ei liegen', why: 'Der Pokéball ist voll.' };
     if (e.type === 'egg' && !e.auf) return e.leg ? { sel: '#clEiAuf', txt: 'Sieht nach dem Ei', why: '' } : weiter;
+    if (e.type === 'fabrik') {
+      if (!e.ende) return { sel: '#clFabGo', txt: 'Hilft in der Pokéball-Fabrik', why: 'Dafür gibt es einen Meisterball.' }; if (!(e.bon > 0)) return weiter;
+      const t = (await sortiert(x, A))[0]; return { sel: '[data-digb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Sonderbonbon', why: 'Es ist das stärkste Pokémon.' };
+    }
     if (e.type === 'safari') {
       if (!e.mons) return null; if (!e.ende) return { sel: '#clSafGo', txt: 'Geht in die Safari-Zone', why: 'Eins der gefangenen Pokémon darf mitkommen.' };
       const L = CL.safariDa(e); if (!L.length) return weiter; if (plan.saf !== r.wins) { // das stärkste der gefangenen
@@ -394,7 +398,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'fabrik', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

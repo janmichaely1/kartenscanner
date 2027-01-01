@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 834</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -744,9 +744,24 @@ button.mv.on{border-color:var(--acc)}
 #clx .scr{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px}
 #clx #clPop.reveal{animation:clReveal .7s cubic-bezier(.2,1.5,.4,1) both}
 #clMid:has(.hainP){align-items:flex-end}#clx .scr:has(.hainP){padding:5px 8px 6px}.hainP{text-align:center}#clx .hainP p{margin:0 0 5px;font-size:13px;line-height:1.3}#clx #clPop .hainP .clBtns{margin:0}#clx #clPop .hainP button{min-height:44px;white-space:nowrap;padding:6px 8px;font-size:14px}
+/* Pokéball-Fabrik (fabrik-bild.js): Zeichenfläche über alles, die Kisten unten sind auch Knöpfe */
+#clFab{position:absolute;inset:0;z-index:0;overflow:hidden;background:#2a3240;color:var(--parch);-webkit-user-select:none;user-select:none}#clFab[hidden]{display:none}#clx.fabSpiel #clFab{z-index:7}#clFab>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#clFab :is(.fbT,.fbK,.fbKI){position:absolute;opacity:0;pointer-events:none;transition:opacity .3s}#clFab.spielt:not(.aus) .fbT{opacity:1}#clFab.spielt:not(.aus):not(.ki) .fbK{pointer-events:auto}#clFab.spielt.ki:not(.aus) .fbKI{opacity:1;pointer-events:auto}
+#clFab .fbT{left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:grid;justify-items:center;gap:9px}#clFab .fbZ{display:block;width:min(100%,430px);height:12px;padding:3px;box-sizing:border-box;background:#120f0ce0;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}
+#clFab .fbZ i{display:block;height:100%;background:linear-gradient(90deg,#e0a63c,#ffe58a);transform-origin:0 50%;will-change:transform;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}#clFab .fbZ i.knapp{background:linear-gradient(90deg,#b8241c,#ff7a4a)}
+#clFab .fbF{display:flex;gap:9px;padding:6px 12px;background:#120f0ccc;border-radius:99px}#clFab .fbF i{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6a5050,#2a1a1a);box-shadow:0 0 0 2px #000a}#clFab .fbF i.an{background:radial-gradient(circle at 35% 30%,#ffd0c0,#ff3a22 55%,#9a1008);box-shadow:0 0 0 2px #000a,0 0 12px #ff4a2a;animation:fbAn .35s cubic-bezier(.2,1.6,.4,1)}@keyframes fbAn{from{transform:scale(2.2)}}
+#clx #clFab .fbK{bottom:0;width:34%;height:25%;max-width:210px;background:none;border:0;box-shadow:none;color:transparent;font-size:0}#clFab .fbK.l{left:0}#clFab .fbK.r{right:0}#clx #clFab .fbKI{left:50%;top:calc(var(--safe-t) + 74px);transform:translateX(-50%);min-height:44px;padding:0 18px;white-space:nowrap;font:700 14px/1 Archivo,system-ui,sans-serif;color:#fff0c4;background:#120f0ce6}
+.fbP .fbK0{display:flex;align-items:center;gap:12px;text-align:left}.fbP .fbK0 img{flex:none;width:74px;aspect-ratio:63/88;border-radius:5px;box-shadow:0 3px 10px #000a}#clPop .fbP h3{margin:0 0 4px;text-align:left}.fbP .fbK0 p{margin:0}
+.fbBsp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}.fbBsp>div{padding:7px 4px 6px;border-radius:8px;text-align:center}.fbBsp .k{background:#b8402a33;box-shadow:inset 0 0 0 1px #e0603c66}.fbBsp .g{background:#1f8a5233;box-shadow:inset 0 0 0 1px #3fc07a66}.fbBsp b{display:block;font-size:13px;margin-bottom:5px}.fbBsp .k b{color:#ff9a78}.fbBsp .g b{color:#7fe8a8}.fbBsp>div>div{display:flex;justify-content:space-evenly}.fbBsp figure{margin:0;width:33%}.fbBsp img{display:block;width:38px;height:38px;margin:0 auto}.fbBsp figcaption{margin-top:3px;font-size:11px;line-height:1.15;color:#e8dcc0}
+#clx.wide.low:not(.trPick) #clMid[data-lv="2"] .ci:has(.fbP){columns:auto}#clx.wide.low #clMid[data-lv="2"] .fbP{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;align-items:center}#clx.wide.low #clMid[data-lv="2"] .fbBsp{grid-area:1/2;margin:0}#clx.wide.low #clMid[data-lv="2"] .fbP .clBtns{grid-area:2/2}
+/* Meisterball im Kampf: aus der Hand einsetzen, dann Ringe um die Gegner, dann der Wurf */
+#clx .boBild{flex:none;width:58px;height:58px;padding:6px;border-radius:50%;background:radial-gradient(circle,#c88aff66,#9a5cf000 72%)}#clx .boBild svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px #000a)}#clx .boBild.on{box-shadow:0 0 0 2px #ecc665,0 0 14px #b06aff}#clx .boHand button.ein{min-height:44px;opacity:1;font-size:15px;font-weight:700;color:#fff0b8;box-shadow:inset 0 0 0 2px #ecc665}#clx .boHand button.ein:disabled{opacity:.45}
+#clMbO{position:absolute;inset:0;z-index:8}#clMbO[hidden]{display:none}#clMbO:not(.wurf){background:#0e061e70}#clMbC{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#clMbZ p{position:absolute;left:0;right:0;top:var(--fT);margin:0;text-align:center;font:italic 700 26px/1.1 Kanit,"Archivo HUD",sans-serif;color:#ffe14a;-webkit-text-stroke:5px #1c0c34;paint-order:stroke fill}
+#clx #clMbZ button[data-mbz]{position:absolute;box-sizing:content-box;min-height:0;padding:7px;transform:translate(-50%,-50%);background:none;backdrop-filter:brightness(1.75);border:3px solid #d0a0ff;border-radius:10px;box-shadow:0 0 18px #b06aff,inset 0 0 14px #c88aff88;animation:mbZiel 1s ease-in-out infinite alternate}@keyframes mbZiel{to{border-color:#ffe14a;box-shadow:0 0 26px #ffb0e8,inset 0 0 18px #ffb0e888}}#clx #clMbZ #clMbNo{position:absolute;left:50%;bottom:max(calc(var(--fB) - 74px),calc(var(--safe-b) + 14px));transform:translateX(-50%);min-height:50px;padding:0 30px;border:4px solid transparent;border-image:var(--klein) 14/14px;background:#1b1611 padding-box;font:700 16px/1 Archivo,system-ui,sans-serif;color:#fff0c4}
+@media (prefers-reduced-motion:reduce){#clMbZ button{animation:none!important}}
 /* Safari-Zone (safari-bild.js): Zeichenfläche über alles, Anzeigen im Stil der Knopfleiste */
 #clSaf{position:absolute;inset:0;z-index:0;overflow:hidden;background:#7fb8d8;color:var(--parch);-webkit-user-select:none;user-select:none}#clSaf[hidden]{display:none}#clx.safSpiel #clSaf{z-index:7}#clSaf>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#clx.safOn :is(#clDmgP,#clDmgE,#clTrainer,.clAufS){visibility:hidden}
+#clx:is(.safOn,.fabOn) :is(#clDmgP,#clDmgE,#clTrainer,.clAufS){visibility:hidden}
 #clSaf :is(.sfT,.sfB,.sfX,.sfKI){position:absolute;opacity:0;pointer-events:none;transition:opacity .3s}#clSaf.spielt:not(.aus) :is(.sfT,.sfB,.sfX){opacity:1}#clSaf.spielt:not(.aus):not(.ki) :is(.sfB button,.sfX){pointer-events:auto}#clSaf.spielt.ki:not(.aus) .sfKI{opacity:1;pointer-events:auto}#clSaf.ki .sfX{display:none}
 #clSaf .sfT{left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:grid;justify-items:center;gap:9px}#clSaf .sfZ{display:block;width:min(100%,430px);height:12px;padding:3px;box-sizing:border-box;background:#120f0ce0;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}
 #clSaf .sfZ i{display:block;height:100%;background:linear-gradient(90deg,#e0a63c,#ffe58a);transform-origin:0 50%;will-change:transform;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}#clSaf .sfZ i.knapp{background:linear-gradient(90deg,#b8241c,#ff7a4a)}
@@ -1580,6 +1595,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clStage"><canvas id="clCanvas" width="216" height="288" aria-label="Kampfarena"></canvas></div>
   <div id="evBg" hidden aria-hidden="true"><canvas id="evFx"></canvas><i class="b"></i></div>
   <div id="clSaf" hidden></div>
+  <div id="clFab" hidden></div>
   <div id="clTop">
     <button id="clEye" class="slot" aria-label="Obere Anzeigen ausblenden"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="auf"><path d="M1.500 16 16 6l14.500 10L16 26z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M16 10.500 20.500 16 16 21.500 11.500 16z" fill="currentColor"/><path d="M16 6V2.500M16 26v3.500" stroke="currentColor" stroke-width="1.600"/></g><path class="zu" d="M6 27 26 5" stroke="#e2574c" stroke-width="2.400"/></svg></button>
     <button id="clCompass" class="hf" aria-label="Run-Übersicht"><span id="clLives"></span><span class="ruler"><span id="clTrack"></span><span class="tri up" aria-hidden="true"></span><span class="tri dn" aria-hidden="true"></span><b id="clStageNo"></b></span><span id="clTime" role="timer" aria-label="Restzeit" hidden></span></button>
@@ -1595,6 +1611,7 @@ button.mv.on{border-color:var(--acc)}
   <div id="clFotN" hidden role="status"></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
   <div id="clFo" hidden role="application" aria-label="Fossil-Labor"></div>
+  <div id="clMbO" hidden><canvas id="clMbC" aria-hidden="true"></canvas><div id="clMbZ"></div></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
   <div id="clSkt" hidden role="dialog" aria-label="Skilltree"></div>
@@ -1746,7 +1763,9 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="fabrik.js?v=834"></script>
+<script src="fabrik-bild.js?v=834"></script>
+<script src="cardlocke.js?v=834"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
