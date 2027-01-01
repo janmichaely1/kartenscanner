@@ -71,6 +71,10 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
   let da = 0; const zu = L => { da += L.length; ok(L.length && !L.some(e => rgb(e.id)), 'Gegner mit RGB-Mew'); };
   for (let i = 0; i < 300; i++) { zu(CL.enemies(lauf(), nurRgb, rnd)); zu(CL.enemies(lauf({ elite: true }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { type: 'Psychic', n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.gymTeam(lauf({ gym: { top: Object.keys(CL.TOP4).find(k => CL.TOP4[k].type === 'Psychic'), n: 5 }, champs: [] }), nurRgb, rnd)); zu(CL.rivalTeam(lauf(), nurRgb, 'lola', rnd)); zu(CL.rocketTeam(lauf(), nurRgb, rnd)); }
   ok(da > 3000, 'Gegner gezogen: ' + da);
+  // Rot, Grün und Blau sind drei verschiedene Karten: alle zugleich im Team, dieselbe nochmal steigt auf
+  CL.markEvo(P); const trio = lauf({ phase: 'pick' }), nimm = id => { trio.phase = 'pick'; trio.offer = [{ id }]; return CL.applyPick(trio, trio.offer[0]); };
+  for (const id of CL.RGB_IDS) nimm(id); ok(trio.team.map(m => m.id).join() === CL.RGB_IDS.join(), 'alle drei RGB-Mews zugleich im Team: ' + trio.team.map(m => m.id));
+  const lv = trio.team[1].level; ok(nimm('30th-G') === 'levelup' && trio.team.length === 3 && trio.team[1].level > lv, 'dasselbe RGB-Mew nochmal: Level auf');
   ok(CL.makeOffer(lauf({ only: 'glow', team: [{ id: '30th-G', level: 3, moves: [null] }] }), R, rnd)[0].id === '30th-G', 'leuchtendes Booster: auch ein fremdes RGB-Mew aus dem Team');
 }
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);
