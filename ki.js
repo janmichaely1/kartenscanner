@@ -256,6 +256,11 @@
     }
     if (e.type === 'schmiede') { const i = (e.w || []).findIndex((t, i) => !e.ab[i] && r.bag[t] > 0); return i >= 0 ? { sel: '[data-smgib="' + i + '"]', txt: 'Gibt Zobiris den ' + CL.STONES[e.w[i]], why: 'Dafür gibt es eine Energie.' } : e.ab && e.ab.some(Boolean) ? weiter : { sel: '#clNo', txt: 'Geht weiter', why: 'Kein passender Stein im Beutel.' }; }
     if (e.type === 'hain') { const z = r.beg ? r.beg.z : 0, n = nuz ? 3 : r.team.length + 1; if (!r.beg || z >= CL.HAIN_N) return null; return z < n ? { sel: '#clHainR', txt: 'Rüttelt am Baum', why: 'Mit etwas Glück fällt eine Beere herunter.', quick: z > 0 } : { sel: '#clHainWeg', txt: 'Hört auf zu rütteln', why: 'Mehr Gegner wären zu gefährlich.' }; }
+    if (e.type === 'schloss') { // Kampfschloss: der teuerste Brief, den die drei stärksten vom Level her schaffen
+      if (e.ehr) return { sel: '#clSchlossNimm', txt: 'Nimmt die Ehrung an', why: '' }; if (!r.beg) return null;
+      const L = A.map(l => l[0].level).sort((a, b) => b - a).slice(0, 3), m = L.reduce((a, b) => a + b, 0) / L.length, i = m >= CL.schlossLevel(r, 2) * 1.1 ? 2 : m >= CL.schlossLevel(r, 1) * 1.05 ? 1 : 0;
+      return { sel: '[data-brief="' + i + '"]', txt: 'Öffnet den ' + ['einfachen', 'silbernen', 'goldenen'][i] + ' Brief', why: 'Die drei Stärksten haben im Schnitt Level ' + Math.round(m) + ', die Gegner Level ' + CL.schlossLevel(r, i) + '.' };
+    }
     if (e.type === 'weg') return !r.beg ? null : S.nass ? { sel: '#clWegNass', txt: 'Gießt die Bäume', why: 'Mit einer Wasser-Attacke kommt man ohne Kampf vorbei.' } : { sel: '#clWegGo', txt: 'Schlägt sich durch', why: 'Ohne Wasser-Attacke bleibt nur der Kampf.' };
     if (e.type === 'plant') return e.t ? { ...weiter, txt: e.t2 ? 'Nimmt beide Energien mit' : 'Nimmt die Energie mit', min: e.t2 ? 3400 : 2600, eilig: true } : { sel: '#clPlant', txt: 'Schaltet im Kraftwerk den Strom ein', why: 'Dort wartet eine Energie für den Skilltree.' };
     if (e.type === 'booster') return { sel: '#clBoosterOpen', txt: 'Öffnet das gefundene Booster', why: 'Eine Karte mehr zur Auswahl schadet nie.' };
@@ -394,7 +399,7 @@
     if (W !== null) return W;
     try {
       W = new Worker('ki-worker.js?v=2'); const src = n => [...document.scripts].map(s => s.src).find(s => new RegExp('/' + n + '\\.js(\\?|$)').test(s));
-      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
+      W.postMessage({ load: ['orden', 'fit', 'typen', 'turm', 'johto', 'arenas', 'alter', 'schwaechen', 'skills', 'neue-attacken', 'trio', 'battle', 'evo', 'liga', 'legende', 'skilltree', 'grabung', 'schmiede', 'alph', 'schloss', 'fossil', 'fossil-daten', 'auftrag', 'safari', 'cardlocke', 'ki'].map(src) });
       W.onmessage = e => { const f = wWarte.get(e.data.id); wWarte.delete(e.data.id); f && f.ok(e.data.res); };
       W.onerror = () => { W = false; for (const f of wWarte.values()) f.ok(rechne({ ...f.job, min: 2, max: 4, ms: 300 })); wWarte.clear(); };
     } catch (e) { W = false; }

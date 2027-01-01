@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 830</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -774,6 +774,14 @@ button.mv.on{border-color:var(--acc)}
 /* Gewachsene Fenster (clPopFit, clSheetFit): ohne Scrollen, dafür über den Anzeigen */
 #clMid[data-lv="1"],#clMid[data-lv="2"]{top:calc(var(--safe-t) + 66px)}
 #clMid[data-lv="2"]{bottom:calc(var(--safe-b) + 14px)}
+/* Kampfschloss: Briefe, Wappen, Adelstitel */
+#clx .schlP .schlA{display:block;width:74px;margin:-4px auto 2px}#clx .schlP h3{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere}#clx .schlP .schlA.k{width:34px;margin:0;flex:none}
+#clx .schlP .evWays:has([data-brief]){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#clx #clPop .schlP [data-brief]{padding:8px 3px 7px;gap:2px;font-size:11.5px;line-height:1.25;justify-content:flex-start}#clx .schlP [data-brief] svg{width:min(78%,92px);overflow:visible;filter:drop-shadow(0 3px 4px #000a);transition:transform .2s}#clx #clPop .schlP [data-brief] b{font-size:12.5px;line-height:1.15}#clx .schlP .schlV{color:#ffdf9a;font-weight:700;font-size:13px}#clx #clPop .schlP [data-brief]>span{font-size:12px}#clx #clPop .schlP [data-brief] .schlV{font-size:13px}#clx .schlP .evWays{margin-bottom:9px}#clx #clPop .schlP .clBtns{margin:0}#clx #clPop .schlP .clBtns button{min-height:44px}
+@media (hover:hover){#clx .schlP [data-brief]:hover svg{transform:translateY(-3px) rotate(-2deg)}}
+#clx .schlP .swK{transform-origin:50% 30px;transition:transform .28s ease-in}#clx .schlP .swC{transition:transform .36s .26s cubic-bezier(.2,1.2,.4,1)}#clx .schlP .auf .swK{transform:scaleY(-.72)}#clx .schlP .auf .swC{transform:translateY(-26px)}#clx .schlP .evWays:has(.auf) button:not(.auf){opacity:.35}
+#clx .schlW{width:min(58vw,230px);margin:auto;filter:drop-shadow(0 8px 18px #000c) drop-shadow(0 0 26px #ffcf5a88)}#clx .schlW svg{display:block;width:100%}#clx .schlW.neu{animation:schlIn .8s cubic-bezier(.2,1.5,.4,1) both}@keyframes schlIn{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}55%{opacity:1;transform:scale(.94)}100%{transform:none}}@media (prefers-reduced-motion:reduce){#clx .schlW.neu{animation:none}}#clx.wide .schlW{width:min(30vw,48vh)}
+#clx .schlL{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;color:#fff}#clx .schlL>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin:0 5px}#clx .schlL svg{width:28px;height:28px}#clx .schlL i{display:inline-flex;gap:2px}
+#clx #clTrainer{position:relative}#clx #clTrainer .adel{position:absolute;left:0;right:0;bottom:0;padding:9px 2px 3px;text-align:center;font:700 10px/1.1 Cinzel,Georgia,serif;letter-spacing:-.01em;color:#ffe9a8;background:linear-gradient(transparent,#1a1030e0 45%);text-shadow:0 1px 2px #000}#clx .adelN{color:#ffdf8a}
 #clx.pl1 .dmF,#clx.pl1 #clTrainer,#clx.pl2 #clBot{visibility:hidden}
 #clx #clSheet[data-lv="1"]{max-height:calc(100% - var(--safe-t) - 66px - var(--fB))}#clx #clSheet[data-lv="2"]{--shB:calc(var(--safe-b) + 14px);bottom:var(--shB);max-height:calc(100% - var(--safe-t) - 66px - var(--shB))}
 #clx .ci .clCards{width:calc(100%*var(--cw,1));margin-left:auto;margin-right:auto}
@@ -1681,7 +1689,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="johto.js?v=820"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=828"></script>
+<script src="arenas.js?v=830"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=772"></script>
@@ -1716,7 +1724,8 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-zornsee.js?v=820"></script>
 <script src="arena-dukatia.js?v=820"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=828"></script>
+<script src="arena-schloss.js?v=830"></script>
+<script src="arena-art.js?v=830"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=820"></script>
 <script src="legende.js?v=2"></script>
@@ -1741,22 +1750,23 @@ button.mv.on{border-color:var(--acc)}
 <script src="grabung.js?v=807"></script>
 <script src="schmiede.js?v=820"></script>
 <script src="alph.js?v=820"></script>
+<script src="schloss.js?v=830"></script>
 <script src="fossil-daten.js?v=812"></script>
 <script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=830"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=830"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=830"></script>
 </body>
 </html>

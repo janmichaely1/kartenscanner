@@ -11,6 +11,7 @@
   const ST = typeof module !== 'undefined' && module.exports ? require('./skilltree.js') : root.Skilltree; // Skilltree: Energien schalten Skills frei
   const GR = typeof module !== 'undefined' && module.exports ? require('./grabung.js') : root.Grabung; // Expedition ins Unterirdische
   const SM = typeof module !== 'undefined' && module.exports ? require('./schmiede.js') : root.Schmiede; // Edelsteine: Granforgita und Zobiris
+  const SW = typeof module !== 'undefined' && module.exports ? require('./schloss.js') : root.Schloss; // Kampfschloss
   const ALP = typeof module !== 'undefined' && module.exports ? require('./alph.js') : root.Alph; // Alph-Ruinen
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
@@ -1043,7 +1044,7 @@
   const fightDone = run => { delete run.live; delete run.foes; };
   function abortFight(run) {
     const L = run.live; if (!L) return null; delete run.live;
-    const ko = new Set(run.mode === 'nuzlocke' ? L.ko : []);
+    const ko = new Set(toedlich(run) ? L.ko : []);
     if (ko.size && ko.size >= L.n && !run.rival && !run.rocket && !run.beg) { fightDone(run); run.phase = 'over'; return { over: true, dead: [], down: 0 }; } // alle Kämpfer waren schon gefallen: Der Kampf war verloren
     run.team = run.team.filter(m => !ko.has(m.id)); if (run.bank) run.bank = run.bank.filter(m => !ko.has(m.id));
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
@@ -1378,14 +1379,17 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  const SCHLOSS_REGION = 6, SCHLOSS_RATE = 0.06; // Kampfschloss: ab Kalos (sechste Region), bis dahin abgeschaltet. Chance je freier Stufe
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
-    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
+    weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde }, // ohne from und rate: steht als normales Event in EVENT_PCT
+    schloss: { wenn: run => regionVon(run) >= SCHLOSS_REGION, rate: SCHLOSS_RATE, ehre: true /* Ehrenduell: auch im Nuzlocke stirbt niemand */, arena: 'kampfschloss', n: 'Kampfschloss', gegner: 'den Adel', ende: schlossEnde }
   };
   const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
+  const toedlich = run => !!run && run.mode === 'nuzlocke' && !(begVon(run) || {}).ehre; // Sind Besiegte für immer weg?
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
     return null;
   }
@@ -1396,7 +1400,7 @@
       const k = (res && res.kills && res.kills[m.id]) || 0, lvB = m.level; m.kos = (m.kos || 0) + k;
       if (gainXp(m, k + ((res && res.xp && res.xp[m.id]) || 0), res && res.xpUp && res.xpUp(m.id), k, eiN(run))) for (let q = m.level - lvB; q > 0; q--) levelUps.push(m.id);
     }
-    if (run.mode === 'nuzlocke') { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
+    if (toedlich(run)) { const ko = new Set((res && res.ko) || []); run.team = run.team.filter(m => !ko.has(m.id)); run.bank = (run.bank || []).filter(m => !ko.has(m.id)); }
     if (!run.team.length && (run.bank || []).length) run.team.push(run.bank.shift());
     const zerr = won ? zerrOut(run) : null; run.event = null; delete run.beg;
     const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
@@ -1422,6 +1426,31 @@
     b.team = b.alle.slice(0, b.z); delete b.alle; run.phase = 'fight'; return true;
   }
   function hainEnde(run, won, rnd, b) { const L = b.gef.map(i => b.beeren[i]); if (won && L.length) run.event = { type: 'berries', berries: L, given: [], hain: true }; return L; } // Sieg: heruntergefallene Beeren verteilen. Niederlage: aufgefuttert
+  // Kampfschloss (Jan, 01.01.2027), ab Kalos: einen von drei Briefen öffnen, dann ein Ehrenduell 3 gegen 3. Sieg: ein Titel höher und der Lohn des Briefs. Niederlage: nichts passiert
+  // run.beg = { art, z: Schritt (KI), wer: je Brief ein Schlüssel aus SW.WER, brief: gewählter Brief, n, pick, team } · danach run.event = { type: 'schloss', ehr: { alt, neu, brief, item, en } }: die Ehrung, schlossNimm verteilt den Lohn
+  const SCHLOSS_N = 3, schlossDa = run => run.beg && run.beg.art === 'schloss' && !run.beg.team ? run.beg : null;
+  function schlossStart(run, rnd) {
+    if (!run.adel) run.adel = { t: 0 }; // beim ersten Besuch: Baron
+    if (!run.beg) { const frei = L => L.filter(k => k !== run.schlossZu); run.beg = { art: 'schloss', z: 0, wer: SW.BRIEFE.map(b => pickOne(frei(b.wer), rnd)) }; } return run.beg; // schlossZu: wer zuletzt dran war, kommt nicht gleich wieder
+  }
+  const schlossLevel = (run, i) => { const l = curve(run.stage, run).lvl; return Math.max(l + i, Math.round(l * SW.BRIEFE[i].lv)); }; // der teurere Brief ist auch auf kleinen Leveln schwerer
+  function schlossBrief(run, i, ranked, rnd) {
+    const b = schlossDa(run); if (!b || !SW.BRIEFE[i] || !(ranked || []).length) return false;
+    const c = curve(run.stage, run), L = pickIn(typPool(ranked, SW.WER[b.wer[i]].t, SCHLOSS_N), c.lo, c.hi, SCHLOSS_N, rnd, null, true, null, run.stage, GATE_FOE); if (!L.length) return false;
+    b.brief = i; b.z++; b.n = SCHLOSS_N; b.pick = []; b.team = giveStyles(run, ranked, L.map(x => ({ id: x.id, level: schlossLevel(run, i) })), rnd); run.schlossZu = b.wer[i]; run.event = null; run.phase = 'fight'; return true;
+  }
+  function schlossWeg(run) { if (!schlossDa(run)) return false; run.event = null; delete run.beg; endEvent(run); return true; } // hinausgehen darf man, solange kein Brief offen ist
+  function schlossEnde(run, won, rnd, b) {
+    const a = run.adel, alt = a.t, q = SW.BRIEFE[b.brief]; if (!won) return { alt, neu: alt }; a.t = Math.min(SW.MAX, alt + 1);
+    const en = []; for (let j = 0; j < q.energie; j++) en.push(energyType(run, rnd, en[0]) || energyType(run, rnd) || 'Colorless');
+    run.event = { type: 'schloss', ehr: { alt, neu: a.t, brief: b.brief, en, item: q.item ? pickItem(lootKeys(run).filter(k => !ITEMS[k].berry), rnd) : null } }; return { alt, neu: a.t };
+  }
+  function schlossNimm(run) { // nach der Ehrung: Energien sofort, dann Sonderbonbons, dann das Item
+    const e = run.event && run.event.type === 'schloss' && run.event.ehr; if (!e) return false; for (const t of e.en) giveEnergy(run, t);
+    run.event = null; endEvent(run);
+    if (e.item) { run.event = { type: 'shop', items: [e.item], pick: e.item, found: 'schloss', ...(run.event ? { nach: run.event } : {}) }; run.phase = 'event'; }
+    run.boost = { offer: [], candy: SW.BRIEFE[e.brief].bonbon, next: run.phase }; run.phase = 'boost'; return true;
+  }
   function spinWheel(run, idx, rnd) {
     const m = at(run, idx); if (!m) return null;
     const seg = luckIdx(run, WHEEL, 'skull', rnd), res = WHEEL[seg];
@@ -2147,7 +2176,7 @@
 
   const api = {
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, SCHLOSS_REGION, SCHLOSS_RATE, toedlich, schlossDa, schlossStart, schlossLevel, schlossBrief, schlossWeg, schlossNimm, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
