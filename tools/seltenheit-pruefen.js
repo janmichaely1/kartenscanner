@@ -46,4 +46,13 @@ for (const [rar, soll, o] of [['Common', 1], ['Rare', 0.9], ['Double rare', 0.4]
   for (let i = 0; i < 20000; i++) z[+CL.enemies({ stage: 1, team: [], bank: [] }, L, rnd)[0].id[3]]++;
   S.forEach(([rar, soll], s) => ok(Math.abs(z[s] / z[0] / soll - 1) < 0.12, 'Gegner ' + rar + ': ' + (z[s] / z[0]).toFixed(3) + ' statt ' + soll));
 }
+// Pokémon-Händler und Wundertausch ziehen ebenso (v894, vorher jede Karte gleich oft)
+{
+  const S = [['Common', 1], ['Double rare', 0.4], ['Illustration rare', 0.12, { stars: 1 }], ['Hyper rare', 0.075]], L = S.flatMap(([rar, , o], s) => Array.from({ length: 40 }, (_, i) => ({ ...K('t' + s + '-' + i, rar, { name: 'Test', en: 'Test', ...o }), rank: 0.5 })));
+  let x = 11; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, run = () => ({ stage: 20, team: [{ id: 't0-0', level: 5, moves: [null] }], bank: [] });
+  for (const [art, zieh] of [['Händler', () => CL.trader(run(), L, rnd).get], ['Wundertausch', () => CL.wonder(run(), 0, L, rnd).id]]) {
+    const z = [0, 0, 0, 0]; for (let i = 0; i < 20000; i++) z[+zieh()[1]]++;
+    S.forEach(([rar, soll], s) => { const h = z[s] / 40 / (z[0] / 39); ok(Math.abs(h / soll - 1) < 0.15, art + ' ' + rar + ': ' + h.toFixed(3) + ' statt ' + soll); }); // die abgegebene Common kommt nicht zurück
+  }
+}
 console.log(n - bad + ' von ' + n + ' Prüfungen bestanden'); process.exit(bad ? 1 : 0);

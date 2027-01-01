@@ -23,10 +23,9 @@
   const EX_CHANCE = 0.4; // bis v855 60 %. v174: ex, V, VMAX, VSTAR, GX ohne besondere Seltenheit (bis gelber Rahmen) als eigene Kategorie
   const MEGA_ATK_CHANCE = 0.25; // Mega Attack Rare: etwas seltener als andere lila Karten (bis v855 35 %, bis v707 40 %, Wunsch des Nutzers)
   const isExV = c => !!c.ex || /double rare|holo rare v(max|star)?$/i.test(c.rarEn || c.rar || '') || /[\s-](ex|EX|GX|V|VMAX|VSTAR|V-UNION)$/.test(String(c.en || c.name || '').trim());
-  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers), bei der Kartenwahl fest 5 % einer Common (bis v855 6 %). Gilt überall, auch bei Händler und Wundertausch, wo die Seltenheit sonst nicht zählt
-  // RGB-Mew (Rot, Grün, Blau): ein Drittel so oft wie andere Super Art Rares (0,5 % einer Common, bis v855 1 %), ebenfalls überall (v638)
+  // Classic Collection (Celebrations und 30 Jahre): 60 % seltener (Wunsch des Nutzers), bei der Kartenwahl fest 5 % einer Common (bis v855 6 %).
+  // RGB-Mew (Rot, Grün, Blau): ein Drittel so oft wie andere Super Art Rares (0,5 % einer Common, bis v855 1 %)
   const CLASSIC_CHANCE = 0.4, CLASSIC_CARD = 0.05, RGB_CHANCE = 1 / 3, isClassic = c => /classic collection/i.test(c.rarEn || c.rar || '') || /^(cel25c+|30th-c)-/i.test(c.id || ''), classicMul = c => B.isRgbMew(c) ? RGB_CHANCE : isClassic(c) ? CLASSIC_CHANCE : 1;
-  const pickClassic = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + classicMul(c), 0), i = 0; while (i < L.length - 1 && (x -= classicMul(L[i])) >= 0) i++; return L[i]; };
   // Häufigkeit einer Karte im Vergleich zu einer Common
   function cardChance(c) {
     const r = c.rarEn || c.rar, t = rarTier(r);
@@ -35,6 +34,8 @@
     if (t === 5 && !c.stars && !B.isBwr(r) && isClassic(c)) return CLASSIC_CARD; // unabhängig vom Wert der Goldkarten
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
+  // Eine Karte aus L ziehen, jede so oft wie bei der Kartenwahl (Händler, Wundertausch, auch der am Glücksautomaten; bis v893 zählte dort nur Classic Collection und RGB-Mew; Jan, 01.01.2027)
+  const pickSelten = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++; return L[i]; };
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
@@ -1887,21 +1888,21 @@
     erben(run, m); if (run.phase === 'fight' && (run.erbe || []).length && popFind(run)) run.phase = 'event'; // bei der Kartenwahl kommt die Frage nach den Items erst danach (nextPhase)
     return m;
   }
-  // Händler: zufällige eigene Karte gegen eine ähnlich starke (Rang ±0,08, sonst die nächste), gleiches Level (dazu neuPlus)
+  // Händler: zufällige eigene Karte gegen eine ähnlich starke (Rang ±0,08, sonst die nächste), seltene seltener wie bei der Kartenwahl, gleiches Level (dazu neuPlus)
   function trader(run, ranked, rnd) {
     const give = Math.floor(rnd() * run.team.length), x = ranked.find(c => c.id === run.team[give].id), r0 = x ? x.rank : 0.5, ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id));
     let near = cand.filter(c => Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
     if (!near.length) near = cand.slice().sort((a, b) => Math.abs(a.rank - r0) - Math.abs(b.rank - r0)).slice(0, 1);
     if (!near.length) return null;
-    return { give, get: pickClassic(near, rnd).id, level: run.team[give].level + neuPlus(run) };
+    return { give, get: pickSelten(near, rnd).id, level: run.team[give].level + neuPlus(run) };
   }
   function acceptTrade(run, t) { if (t && run.team[t.give]) erben(run, run.team[t.give]), run.team[t.give] = neuDabei(run, member(t.get, t.level, false)); }
-  // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, gleiches Level (dazu neuPlus)
+  // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, seltene seltener wie bei der Kartenwahl, gleiches Level (dazu neuPlus)
   function wonder(run, idx, ranked, rnd) {
     const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    const c = pickClassic(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
+    const c = pickSelten(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
     if (run.event && run.event.type === 'wonder') erben(run, old); // am Automaten geht das Item mit
     setAt(run, idx, neuDabei(run, member(c.id, old.level + neuPlus(run), sh, ani, ani ? animaticMove(c, rnd, run) : null), rnd));
     return at(run, idx);
@@ -2393,7 +2394,7 @@
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, gymGrenze, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
-    trader, acceptTrade, wonder, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
+    trader, acceptTrade, wonder, pickSelten, flunschlik, pickEvent, REST, resting, EVENT_PCT, eventPct, legendLevel, newLevel, neuPlus, pickLevel, legendPool, legendMeet, bankPlatz, findRoll, FUND, FUND_BON, takeEgg, eiRest, eiSchlupf, EI_RATE, EI_MIN, EI_MAX, EI_GOLD, FIND_RATE, SLOT, SLOT_N, SLOT_WIN, SLOT_ANIM, slotBild, SLOT_HP, SLOT_DMG, slotCard, suchtN, suchtOk, slotSucht, slotSyms, spinSlot, slotPack, PREMIUM, slotLearn, idxOf, takeLegend, backLegend, slotOf, putItem, heldFor, moveItem, moveAlt, canGive, canMove, slotSwap, fixBerries, berryTree, berryFree, giveBerry, berriesDone, lootKeys, at, CARE_MIN, CARE_MAX, careMembers, careOk, toCare, careReturn, RIVAL_TALK, rivalTeam, nutzt, typenVon, foeItemN, foeItemOk, rivalEvent, acceptRival, gymFrei, skipGym, afterRival, duel, ROCKET_MONS, isRocketMon, rocketTeam, rocketLoot, rocketEvent, lootThere, giveRocket, fightRocket, afterRocket, addStone, stoneType, stoneTargets, entwicklungVon, vorstufeVon, markEvo, useStone, randomMove, learn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cardlocke = api;
