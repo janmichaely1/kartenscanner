@@ -996,7 +996,7 @@
     // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
     const d0 = effDmg(c);
     const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 5 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
-    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
+    let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * (1 + (c.dmgP || 0) / 100) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
     const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), fest = c.ownMv && !c.mew && !arc && !duo ? moveNamed(c.ownMv) : null, big = !!fest || speciesKey(c.en || c.name) === 'snorlax'; // ownMv: eigene Attacke vom Trainer festgelegt (Flos Relaxo: Bauchplatscher)
@@ -1013,7 +1013,7 @@
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
     });
-    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten · Elite: vierfache KP; hpAdd: Wanderer, feste KP obendrauf
+    const maxHp = Math.round(effHp(c) * mul * (c.hpMul || 1) * (c.item === 'evolith' && c.canEvo ? EVO_HP : 1)) + (c.hpAdd || 0) + (c.hpUp || 0); // hpUp, dmgUp: feste Werte aus dem Glücksautomaten, dmgP: Schaden in % durch die ultimative Waffe · Elite: vierfache KP; hpAdd: Wanderer, feste KP obendrauf
     const barrier = c.item === 'armor' ? Math.round(maxHp * 0.1) : 0;
     return { ...c, duo, level: lv, k, ck, ck2: kind2(c), tafel: tafelKey(c.item), tier, def: moves[0].def, cdBase, cdK: sh, maxHp, hp: maxHp, barrier, barrierMax: barrier, dmg, cd: moves[0].cd, moves, st: {}, alive: true, slot: -1, ...SW.fix({ cid: c.cid, id: c.id, weak: c.weak || [], resist: c.resist || [] }) };
   }
@@ -2425,6 +2425,12 @@
       if (T.frei) { this.cleanse(b, 1, 0); b.st.frost = b.st.iced = 0; }
     }
     heile(b) { this.cureN++; this.cureAt = this.t + CURE_EVERY; this.events.push({ e: 'tonic', k: 'cure', f: b, t: this.t }); this.cleanse(b, 1, 0); b.st.frost = b.st.iced = 0; }
+    // Azetts Blume (Kalos, cardlocke.js): heilt einmal alle eigenen Pokémon voll und befreit sie von allen Zuständen. Gibt es nichts zu heilen, bleibt sie heil
+    kannBluehen() { return !this.done && this.alive().some(f => f.team === 'p' && f.hp > 0 && (f.hp < f.maxHp || this.zustand(f) >= 0)); }
+    bluehen() {
+      if (!this.kannBluehen()) return false; const L = this.alive().filter(f => f.team === 'p' && f.hp > 0); this.events.push({ e: 'blume', L, t: this.t });
+      for (const f of L) { this.heal(f, f.maxHp - f.hp, null, true); this.cleanse(f, 1, 0); f.st.frost = f.st.iced = 0; } return true;
+    }
     autoCure() {
       if (this.hand && this.hand.cure) return;
       const own = this.alive().filter(f => f.cures > this.cureN && !f.sh); let b = null, w = 9;
@@ -3387,6 +3393,7 @@
         } else if (ev.e === 'lifted') { this.burst(ev.x, ev.y - 6, 14, ['#f5a3ff', '#d45bff', '#ffffff'], 26, 0.7, -40); this.num(ev.x, ev.y - 34, 'SCHWEBT', '#f5a3ff');
         } else if (ev.e === 'rescue') { const A = this.center(ev.f); this.burst(A.x, A.y - 4, 20, ['#ff9ac8', '#ffffff', '#6dff7a'], 34, 0.8, -40); this.num(A.x, A.y - 26, 'ERSTE HILFE!', '#ff9ac8');
         } else if (ev.e === 'tonic') { const A = this.center(ev.f), po = ev.k === 'potion'; this.burst(A.x, A.y - 4, 20, po ? [ev.T.c, '#ffffff', '#6dff7a'] : ['#ffe27a', '#ffffff', '#9af0d0'], 34, 0.8, -40); this.num(A.x, A.y - (po ? 26 : 44), po ? ev.T.n.toUpperCase() + '!' : 'HYPERHEILER!', po ? ev.T.c : '#ffe27a');
+        } else if (ev.e === 'blume') { for (const f of ev.L) { const A = this.center(f); this.burst(A.x, A.y - 4, 26, ['#ff3b5c', '#ffffff', '#8dffb0', '#ffd6e0'], 40, 1.1, -40); this.num(A.x, A.y - 26, 'GEHEILT!', '#9dffb8'); }
         } else if (ev.e === 'revive') { this.opts.onRevive?.(ev); this.burst(ev.x, ev.y - 8, 26, ['#c9a8ff', '#8a4dff', '#f4f0ff'], 40, 0.9, -40, 2); this.num(ev.x, ev.y - 34, 'WIEDER DA!', '#c9a8ff');
         } else if (ev.e === 'burnJump') { // Funken fliegen vom besiegten zum nächsten Gegner
           for (let i = 0; i < 12; i++) { const T = 0.25 + Math.random() * 0.2, sx = ev.x0 + (Math.random() - 0.5) * 12, sy = ev.y0 - 12 + (Math.random() - 0.5) * 12; this.part(sx, sy, (ev.x - sx) / T, (ev.y - 12 - sy) / T, T, ['#ff9a3c', '#ffd04d', '#ff5a1a'][i % 3], i % 3 ? 2 : 1); }

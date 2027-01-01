@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 830</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1561,6 +1561,24 @@ button.mv.on{border-color:var(--acc)}
 #clx .clAufS.voll b{color:#8d1d17}#clx .clAufS.plus{animation:aufP .6s}@keyframes aufP{35%{transform:scale(1.25)}}
 #clx.wide .clAufS{position:absolute;right:0;top:calc(clamp(96px,24vh,190px) + 1px);margin:0 -4px 0 0}#clx.pl1 .clAufS,#clx.trPick .clAufS{visibility:hidden}
 #clx .slPg{padding:14px 16px 16px 22px;margin:2px 0 6px}#clx #clAuf2{margin-bottom:-63px;z-index:1}#clx.wide #clAuf2{margin-bottom:0;top:calc(clamp(96px,24vh,190px) + 35px)}#clx .pgB{margin:14px 0 8px;text-align:center}
+/* Die ultimative Waffe (waffe.js): Auswahl, Vorschau, der Schuss über den ganzen Bildschirm, Azetts Blume */
+#clx #clPop .waW2 button{justify-content:flex-start;padding:12px 10px 14px}#clx #clPop .waW2 button:disabled{opacity:.45}#clx .waW2 span{text-wrap:balance}
+#clx .waL{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#clx .waL>div{flex:0 0 calc((100% - 6px*(var(--n) - 1))/var(--n));min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 3px;text-align:center;box-sizing:border-box;background:rgba(10,8,14,.62);border:1px solid color-mix(in srgb,var(--ec) 45%,#555)}#clx .waL .evT{height:clamp(54px,10vh,84px);aspect-ratio:63/88}#clx .waL b{max-width:100%;font:700 12px/1.15 Archivo,system-ui,sans-serif;overflow-wrap:break-word;hyphens:auto}#clx .waL>div>span:not(.evT){font:600 13px/1.2 Archivo,system-ui,sans-serif;color:#cfc6b2;white-space:nowrap}#clx .waL i,#clx .waL em{font-style:normal}#clx .waL em{font-weight:800}#clx .waL .auf em{color:#8dff9f}#clx .waL .ab em{color:#ff8f86}#clx .waL strong{white-space:nowrap;letter-spacing:-.02em;font:800 11.5px/1.2 Archivo,system-ui,sans-serif;color:#ffd76a}
+#clx .evx .blume{width:1.5em;height:1.5em;vertical-align:-.4em}#clx .boRow>.blume{width:38px;height:38px;flex:none}
+#clWaf{position:absolute;inset:0;z-index:8;overflow:hidden;background:#070414;cursor:pointer;user-select:none;-webkit-user-select:none}#clWaf[hidden]{display:none}#clWaf canvas{position:absolute;inset:0;width:100%;height:100%}#clWaf .waV{z-index:2;pointer-events:none}
+#clWaf .waF{position:absolute;inset:0;z-index:5;background:#fff2fb;opacity:0;pointer-events:none}
+#clWaf h3{position:absolute;z-index:4;left:12px;right:12px;top:calc(var(--safe-t,0px) + 18px);margin:0;text-align:center;font:800 clamp(20px,6.4vw,34px)/1.1 Cinzel,Georgia,serif;color:#ffe3f6;text-shadow:0 2px 0 #1a0420,0 0 20px #ff5ab8;transition:opacity .3s;animation:evUp .6s ease-out both}#clWaf.los h3{opacity:0;animation:none}
+#clWaf .waK{position:absolute;z-index:1;width:0;height:0}#clWaf .waK .waB{position:absolute;height:var(--h);aspect-ratio:63/88;translate:-50% -50%;border-radius:4.6%/3.3%;box-shadow:0 0 30px #ff7ad088;filter:grayscale(var(--g,0)) brightness(calc(1 - .35*var(--g,0)));animation:waS 3.4s ease-in-out infinite alternate}@keyframes waS{from{transform:translateY(-5px) rotate(-1.2deg)}to{transform:translateY(5px) rotate(1.2deg)}}
+#clWaf .waB :is(img,.aniWrap,.shineWrap){display:block;width:100%;height:100%;border-radius:inherit}#clWaf .waB img{object-fit:contain}
+#clWaf .waB.neu{visibility:hidden}#clWaf .da .waB.neu{visibility:visible}#clWaf .da .waB:not(.neu):has(~.neu){visibility:hidden}
+#clWaf .waW{position:absolute;height:var(--h);aspect-ratio:63/88;translate:-50% -50%;border-radius:4.6%/3.3%;background:#fff;box-shadow:0 0 40px 14px #ffc4f0;opacity:0;animation:waS 3.4s ease-in-out infinite alternate}
+#clWaf .waLv{font:800 15px/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}#clWaf .waLv small{font-size:.78em;color:#e6c9e4}#clWaf .waLv i{font-style:normal}#clWaf .waK .waLv{position:absolute;z-index:1;translate:-50% 0;top:calc(var(--h)*-.5 - 30px);font-size:21px}
+#clWaf .waP{position:absolute;translate:-50% 0;top:calc(var(--h)*.5 - 20px);padding:5px 12px;white-space:nowrap;font:800 18px/1.1 Archivo,system-ui,sans-serif;color:#2a0c1e;background:linear-gradient(#fff3c0,#ffc94a);border-radius:99px;box-shadow:0 3px 12px #000a;opacity:0}#clWaf .da .waP{animation:waP .5s .3s cubic-bezier(.2,1.6,.4,1) both}@keyframes waP{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+#clWaf .waR{position:absolute;z-index:1;left:12px;right:12px;bottom:calc(var(--safe-b,0px) + 18px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#clWaf .waT{flex:0 0 calc((min(100%,560px) - 8px*(var(--n) - 1))/var(--n));max-width:88px;display:flex;flex-direction:column;align-items:center;gap:5px}#clWaf .waT .waB{width:100%;aspect-ratio:63/88;border-radius:4px;filter:brightness(calc(1 - var(--g,0)))}#clWaf .waT.an .waB{animation:waA .5s ease-out}@keyframes waA{30%{transform:scale(1.14);filter:brightness(1.8)}}#clWaf .waT.an .waLv i{color:#8dff9f}#clWaf .nimmt~.waR .waLv i{color:#ffb0a8}
+@media (max-height:520px){#clWaf .waT{max-width:54px}#clWaf h3{top:10px;left:20px;right:auto}#clWaf .waK .waLv{top:calc(var(--h)*-.5 + 2px);translate:calc(var(--h)*.42) 0}}
+#clx #clBlume{position:absolute;z-index:3;right:12px;bottom:calc(var(--fB) + 2px);width:52px;height:52px;min-height:0;padding:0;margin:0;display:grid;place-items:center;border:2px solid #ff9fae;border-image:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a1830,#1a0810 75%);box-shadow:0 0 16px #ff3b5c99,0 3px 8px #000a;clip-path:none}#clx #clBlume[hidden]{display:none}#clx #clBlume svg{width:38px;height:38px}#clx #clBlume:disabled{opacity:.55;box-shadow:0 3px 8px #000a}#clx #clBlume:not(:disabled){animation:blP 1.8s ease-in-out infinite}@keyframes blP{50%{box-shadow:0 0 26px 4px #ff6a86,0 3px 8px #000a}}
+#clStage .blF{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#clx #clBlume,#clWaf *{animation:none!important}}
 @media (prefers-reduced-motion:reduce){#clx .pgZ,#clx .clAufS.plus,#clx .dgI.da svg{animation:none}}
 </style>
 <!-- Pokestory: Erzählspiel, Inhalt kommt aus pokestory-ui.js -->
@@ -1592,8 +1610,10 @@ button.mv.on{border-color:var(--acc)}
     <div id="clIcog" role="group" aria-label="Wörter der Icognito" hidden></div><button id="clFot" hidden></button>
   </div>
   <div id="clMid"><div id="clPop" class="hf" hidden role="dialog" aria-label="Cardlocke"></div><div id="clBanner" aria-live="assertive"></div></div>
+  <button id="clBlume" hidden aria-label="Azetts Blume einsetzen: heilt dein ganzes Team"></button>
   <div id="clFotN" hidden role="status"></div>
   <div id="clSheet" class="hf" hidden role="dialog"></div>
+  <div id="clWaf" hidden aria-hidden="true"></div>
   <div id="clFo" hidden role="application" aria-label="Fossil-Labor"></div>
   <div id="clEl" hidden aria-hidden="true"></div>
   <div id="clJp" hidden role="status"></div>
@@ -1726,14 +1746,14 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=827"></script>
+<script src="battle.js?v=830"></script>
 <script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
 <script src="clart.js?v=825"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=825"></script>
+<script src="evfx.js?v=830"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=826"></script>
 <script src="skilltree.js?v=752"></script>
@@ -1744,19 +1764,20 @@ button.mv.on{border-color:var(--acc)}
 <script src="fossil-daten.js?v=812"></script>
 <script src="fossil.js?v=812"></script>
 <script src="auftrag.js?v=769"></script>
+<script src="waffe.js?v=830"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=830"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=830"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=830"></script>
 </body>
 </html>

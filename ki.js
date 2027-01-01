@@ -42,7 +42,7 @@
   const isPika = c => /\bpikachu\b/i.test(String(c && (c.en || c.name) || ''));
   function own(r, P, list) {
     const poisonAdd = CL.poisonBoost(r), pika = CL.hasBoost(r, 'pika'), tn = CL.tonics(r), walkUp = CL.walkBoost(r), cdTeam = CL.rainbow(r, P);
-    return (list || r.team).map((m, i) => { const c = B.mitTafel(P[m.id], m.item); return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
+    return (list || r.team).map((m, i) => { const c = B.mitTafel(P[m.id], m.item); return c ? { ...c, id: 'p' + i + ':' + m.id, cid: m.id, owner: '', mew: isMew(c), pick: r.atk ? r.atk[m.id] : null, ...CL.trainerMods(r, c, r.team.findIndex(t => t.id === m.id)), ...CL.rarV(m), team: 'p', level: m.level, shiny: m.shiny, animatic: !!m.animatic, moves: m.moves, item: m.item, berry: m.berry, berry2: m.berry2, hpUp: m.hpUp, dmgUp: m.dmgUp, dmgP: m.dmgP, style: m.style, wid: m.wid, ward: m.ward, ...CL.skillsFor(r, c, P), poisonAdd, potion: tn.potion, cures: tn.cures, walkUp, cdTeam, pika: pika && isPika(c) } : null; }).filter(Boolean);
   }
   function gegner(r, x, stufe, art) { // ein zufälliges Gegnerteam, wie es auf dieser Stufe kommen kann
     const R = { ...r, stage: stufe }, da = art === 'geist' ? r.geist : art === 'rival' || art === 'rocket' ? r[art] || r.event : art === 'gym' ? r.gym : null; let l;
@@ -233,7 +233,7 @@
     const r = x.run, P = x.P, S = x.sicht, e = r.event, plan = x.merk, nuz = r.mode === 'nuzlocke', A = alle(r), weiter = { sel: '#clNext', txt: 'Weiter', why: '' };
     if (e.swap != null && (e.pick || e.berries)) return { sel: '[data-swap="1"]', txt: 'Tauscht das Item', why: '', quick: true }; // Rückfrage: beim Wählen schon verglichen
     if (e.type === 'choice') { // Urlauberin: das Event nehmen, das im Schnitt am meisten bringt
-      const W = ['legend', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
+      const W = ['legend', 'waffe', 'safari', 'alph', 'fossil', 'plant', 'schmiede', 'daycare', 'shop', 'find', 'attack', 'berries', 'slot', 'wheel', 'rival', 'booster', 'wonder', 'trader', 'stone', 'rocket', 'weg', 'flunschlik'], i = W.indexOf(e.opts[0]) <= W.indexOf(e.opts[1]) ? 0 : 1;
       return { sel: '[data-evpick="' + i + '"]', txt: 'Wählt eins von zwei Events', why: 'Dieses Event bringt meistens mehr.' };
     }
     if (e.type === 'alph') {
@@ -248,6 +248,11 @@
       if (e.ende) { const t = (await sortiert(x, A))[0]; return { sel: '[data-digb="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt ein Sonderbonbon', why: 'Es ist das stärkste Pokémon.' }; }
       const b = GR.rat(e); if (!b) return null;
       return e.w !== b.w ? { sel: '[data-digw="' + b.w + '"]', txt: 'Nimmt ' + (b.w === 'hammer' ? 'den Hammer' : 'die Spitzhacke'), why: '', quick: true } : { sel: '[data-dig="' + b.i + '"]', txt: 'Schlägt auf die Wand', why: '', quick: true };
+    }
+    if (e.type === 'waffe') { // alle geben 2 Level, das stärkste im Team schillert dafür und macht 20 % mehr Schaden
+      if (e.ende) return weiter; if (e.j != null) return { sel: '#clWaGo', txt: 'Feuert die ultimative Waffe ab', why: 'Mehr Schaden ist 2 Level wert.' };
+      if (!e.a) return { sel: '[data-wa="2"]', txt: 'Nimmt das Angebot von Flordelis an', why: 'Ein schillerndes Pokémon mit 20 % mehr Schaden ist 2 Level wert.' };
+      const L = await sortiert(x, r.team.map((m, j) => [m, j])), t = L.find(l => !l.m.shiny) || L[0]; return { sel: '[data-wawer="' + t.j + '"]', txt: name(x, t.m.id) + ' bekommt die Kraft', why: 'Es ist das stärkste Pokémon, das noch nicht schillert.' };
     }
     if (e.type === 'schmiede' && e.wer === 'gran') {
       if (e.ende) return weiter; if (e.t) return { sel: '[data-sm="schlag"]', txt: 'Schlägt mit dem Hammer zu', why: '', quick: true };
