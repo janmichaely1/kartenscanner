@@ -93,7 +93,6 @@
     for (const q of E.grass) if (q.st === 'burn') glow(c, q.x, q.y - 5, q.rx * 1.7, '#ff7a2a', 0.45 * cl((t - q.t0) / 0.6), q.ry * 2.6);
     for (const o of g.sim.rocks) if (o.hp > 0) { const G = GLOWOBJ[o.kind]; if (G) glow(c, o.x + (G[2] || 0), o.y + (G[3] || -10), G[1], G[0], (0.3 + 0.08 * sin(t * 3 + o.x)) * dark); if (o.burn && t - o.burn < 6) glow(c, o.x, o.y - 18, 38, '#ff7a2a', 0.45); }
     if (K.LICHT[id]) K.LICHT[id](g, c, t, V);
-    if (id === 'pyramid') { const on = g.totemT && t - g.totemT < 1.2; for (const x of [63, 153]) for (const u of [-4.2, 4.2]) glow(c, x + u, 127.4, on ? 13 : 6, '#3affd8', on ? 0.9 : 0.4 + 0.15 * sin(t * 2 + x)); }
   }
 
   // ======== Flächen: Lava, Wasser, See, Sumpf, Heilquelle, Stacheln ========
