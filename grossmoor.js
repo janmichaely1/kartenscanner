@@ -29,7 +29,7 @@
   });
 
   // ======== Regeln. E = Env, siehe arenas.js. Alle Werte von Claude gesetzt ========
-  const TEMPO = 0.8, SINK_T = 2, SINK_WEG = 11, FEST_T = 1, FEST_RUHE = 4, FLECK_T = 9, FLECK_R = 21, NASS_MAX = 30, BL_T = 2.6, BL_R = 15, BL_NAH = 9, BL_SLOW = 1.5, BL_MAX = 7, HIT = 0.09, STOSS = 34, RUF_CD = 18, FALL_SLOW = 1.5;
+  const TEMPO = 0.8, SINK_T = 2, SINK_WEG = 11, FEST_T = 1, FEST_RUHE = 6, FLECK_T = 9, FLECK_R = 21, NASS_MAX = 30, BL_T = 2.6, BL_R = 15, BL_NAH = 9, BL_SLOW = 1.5, BL_MAX = 7, HIT = 0.09, STOSS = 34, RUF_CD = 18, FALL_SLOW = 1.5;
   const typ = (f, k) => f.k === k || f.ck === k;
   class Grossmoor {
     constructor(E) { this.E = E; this.S = E.sim; this.stege = STEGE.map((q, i) => ({ ...q, i, hp: STEG_HP, t0: -99, hitT: -99 })); this.flecken = []; this.blasen = []; this.nextBl = 1.5; this.bahn = { ziel: 'oben', t0: null, hit: new Set() }; this.ruf = -99; this.regen = false; }
