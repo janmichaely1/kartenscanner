@@ -492,6 +492,15 @@
   }
   // Die eine Attacke in Cardlocke (pick: Los 0/1). Spiegelblase allein könnte nicht angreifen: dann die andere, die Blase lernt man dazu
   const onlyMove = (pair, pick) => { const i = pick === 1 ? 1 : 0, d = atk(pair[i].k, pair[i].tier, pair[i].v), own = pair.find(m => /^(bearTrap|phantomRift|timeRoar|spaceRend|sanktionskern|splash)/.test(m.v) || (m.v === 'ankerschuss' && m.k !== 'metal')); if (own) return own; return pair[d && d.arch === 'mirror' ? 1 - i : i]; }; // Flunschlik hat immer seine Bärenfalle, Giratina seinen Schemenriss, Dialga Zeitenlärm, Palkia Raumschlag, Zygarde Sanktionskern, Karpador Platscher
+  // Zeitenlärm und Raumschlag gibt es erst ab Level 17, bei eigenen Pokémon und Gegnern (Jan, 01.01.2027). Bis dahin nutzen Dialga und Palkia ihre am besten passende andere Attacke.
+  // Der Spielstand merkt sich weiter die echte Attacke (null oder fest eingetragen), ab Level 17 kommt sie von selbst. Free for all hat keine Level in diesem Sinn und bleibt, wie es ist
+  const AB_LEVEL = { timeRoar: 17, spaceRend: 17 }, zuFrueh = (m, lv) => !!m && (lv || 1) < (AB_LEVEL[m.v] || 0);
+  // Die Attacke für die Zeit davor. moves: Attacken im Spielstand, damit nie zweimal dieselbe herauskommt
+  function vorher(c, k, moves) {
+    if (c.type2) c = halb(c, kindOf(halb(c, 1)) === k ? 1 : 0);
+    const da = (moves || []).filter(Boolean).map(m => atk(m.k, m.tier, m.v)?.n), L = fitList(c, k).filter(x => !AB_LEVEL[x.v] && x.d.arch !== 'mirror'), x = L.find(x => !da.includes(x.d.n)) || L[0], tier = tierOf(effDmg(c));
+    return x ? { k, tier: x.tier, v: x.v } : { k, tier, v: 0 };
+  }
   // Verschmolzene LEGENDE-Karten (legende.js) haben zwei feste Typen: type und type2, art = das Pokémon zu jedem Typ
   const kind2 = c => c.type2 ? kindOf({ ...c, type: c.type2, type2: null, en: (c.art || [])[1] || c.en }) : null, typesOf = c => !c ? [] : c.type2 ? [c.type, c.type2] : [c.type], hasType = (c, t) => !!c && (c.type === t || c.type2 === t);
   const halb = (c, i) => c.type2 ? { ...c, type: i ? c.type2 : c.type, type2: null, en: (c.art || [])[i] || c.en, name: (c.art || [])[i] || c.name } : c; // dieselben Werte, aber nur eins der beiden Pokémon (für die Wahl der Attacken)
@@ -1002,13 +1011,15 @@
     const arc = !c.mew && isArceus(c), cdBase = cd, duo = !!c.duo && !c.mew && !arc, pair = pairOf(c, k, duo || (arc && !!c.duo)), fest = c.ownMv && !c.mew && !arc && !duo ? moveNamed(c.ownMv) : null, big = !!fest || speciesKey(c.en || c.name) === 'snorlax'; // ownMv: eigene Attacke vom Trainer festgelegt (Flos Relaxo: Bauchplatscher)
     // Relaxo (alle Varianten): Bauchplatscher mit doppelter Aufprallfläche und 200 % Schaden (Wunsch des Nutzers, 29.12.2026, vorher 300 %)
     const ownDef = m => { const d = { tier: m.tier, k, ...atk(k, m.tier, m.v) }; return m.v === 'bellyFlop' && big ? { ...d, r: d.r * 2, mult: BELLY_BIG, snorlax: true } : d; };
-    const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : onlyMove(pair, c.pick))), tier = def.tier;
+    const frei = m => !duo && zuFrueh(m, lv) ? vorher(c, m.k, c.moves) : m; // Dialga und Palkia unter Level 17
+    const def = ownDef(fest || (duo ? pair[c.pick === 1 ? 1 : 0] : frei(onlyMove(pair, c.pick)))), tier = def.tier;
     // Schillernd: alle Abklingzeiten −15 %
     const sh = (c.shiny ? SHINY_CD : 1) * (c.mew ? MEW_CD : 1) * (isRgbMew(c) ? RGB_CD : 1) * (c.item === 'quickclaw' ? 0.9 : 1) * (c.elite && c.team !== 'w' ? ELITE_CD : 1) * (c.animatic ? ANIMATIC_CD : 1) * (c.pika ? 0.75 : 1) * (c.cdTeam || 1) * (c.cdTrain || 1); // cdTrain: Top 4 Levy (ändert das Lauftempo nicht) · cdTeam: Regenbogenorden · Animatic: −30 % (v195) · // Elite: −10 % Abklingzeit, nicht für Raikou, Entei und Suicune (Jan: normaler Schaden); Kugelblitz (Pikachu): −25 %
     cd = cdFor(cdBase, def, c.retreat) * sh;
     // Bis zu 2 Attacken mit eigener Abklingzeit: null = eigene Attacke, {k, tier} = gelernte. Mew hat immer nur Metronom
     const second = c.second && !c.mew && !arc ? moveNamed(c.second) : null; // zweite Attacke vom Trainer (Henri)
     const moves = duo ? pair.map(m => { const d = scoped(ownDef(m), k, c); return { own: true, k, def: d, cd: cdFor(cdBase, d, c.retreat) * sh }; }) : (arc ? [(c.moves && c.moves[0]) || null, { k: ck, tier, v: 'judgment' }] : second ? [(c.moves && c.moves[0]) || null, second] : !c.mew && c.moves && c.moves.length ? c.moves : [null]).slice(0, c.item === 'choice' ? 1 : 2).map(m => { // Wahlband: nur die erste Attacke
+      m = frei(m);
       if (!m || !atk(m.k, m.tier, m.v)) return { own: true, k, def: c.mew ? { ...scoped(def, k, c), n: 'Metronom', metronome: true, rgb: isRgbMew(c) } : scoped(def, k, c), cd: c.mew ? cd : cdFor(cdBase, scoped(def, k, c), c.retreat) * sh }; // Mew: Metronom
       const d1 = { tier: m.tier, k: m.k, ...atk(m.k, m.tier, m.v) }, d2 = scoped(BOSS_UP[m.up] ? BOSS_UP[m.up](d1) : d1, m.k, c);
       return { own: false, k: m.k, def: d2, cd: cdFor(cdBase, d2, c.retreat) * sh };
@@ -4481,7 +4492,7 @@
 
   // Werte der Zustände für die Erklärungen im Spiel (effekte.js)
   const WERTE = { fluchT: Math.floor(FLUCH_T), schlaf: SLEEP_T, brand: BURN_PCT, brandT: Math.floor(BURN_T), gift: POISON_DMG, giftT: Math.floor(poisonT()), paraT: PARA_DUR, paraTempo: PARA_SLOW, paraCd: PARA_CD, slowTempo: SLOW_TEMPO, conf: 0.5, fling: FLING, voll: VT, stahl: STEEL_CUT, schub: BOOST, platz: POP_MUL };
-  const api = { TRANK, WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
+  const api = { TRANK, WERTE, SLOTS, STYLES, trigOf, typed, moveNamed, promoRar, isArceus, mitTafel, sameType, isGhost, hasTrap, hasBubble, VAR, atk, varOf, pickV, TRAP_P, SHIELD_P, PARA_DUR, Sim, simulate, vomBaum, giessen, wasserZug, makeFighter, LOOK, fitKey, fitList, pairOf, onlyMove, AB_LEVEL, zuFrueh, vorher, kindOf, kind2, typesOf, hasType, halb, Arena, TYPE_KEY, COL, SHINY_CD, DMG_SCALE, isIce, SIG, LOOK_COUNT, speciesKey, LEVEL_BONUS, ATTACKS, describe, brief, tierOf, rarTier, isBwr, isRgbMew, isShinyRar, rarMul, SAR_MUL, isSarId, isGoldStar, isDelta, isCc30, isGallery, isRegel, sarFix, effDmg, effHp, cdFor, MEW_CD, CD_GRUND, ITEMS, ARENAS, inShape, inHaz, AR, isUlt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Battle = api;
 })(typeof self !== 'undefined' ? self : this);
