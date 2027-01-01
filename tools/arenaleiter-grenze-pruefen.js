@@ -1,4 +1,4 @@
-// Prüft die Obergrenze für Pokémon von Arenaleitern (v872): node tools/arenaleiter-grenze-pruefen.js
+// Prüft die Obergrenze für Pokémon von Arenaleitern (v875): node tools/arenaleiter-grenze-pruefen.js
 const assert = require('assert'), CL = require('../cardlocke.js'), ST = require('../skilltree.js');
 const T = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Colorless', 'Fairy'], NAM = ['Vulpix', 'Squirtle', 'Oddish', 'Pikachu', 'Abra', 'Machop', 'Zubat', 'Aron', 'Pidgey', 'Clefairy'];
 const k = (id, type, en, i, x) => ({ id, name: en, en, type, hp: 50 + i, dmg: 20 + i, retreat: 1, weak: [], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false, ...x });
