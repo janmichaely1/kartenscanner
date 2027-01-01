@@ -1019,7 +1019,7 @@
   }
   // Elite (v308): nichts verschiebt sie, und alle Zustände halten nur ein Viertel so lang. Ihr st kürzt die Dauer beim Setzen selbst, damit das für jede Quelle gilt (Attacken, Trainer, Arena).
   // Verwirrung hat keine Dauer (sie wirkt beim nächsten Angriff): Bei Elite verfliegt sie nach einem Viertel der Abklingzeit
-  const ELITE_KP = 4, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
+  const STRAHL_KP = 2, ELITE_CD = 0.9, ELITE_FX = 0.25, fxOf = f => (f.elite ? ELITE_FX : 1) * (f.fxMul || 1), fxDur = (f, s) => s * fxOf(f), // fxMul: Siegfried und Dracena, Drachen-Pokémon 0,5
     newSt = (f, sim) => fxOf(f) < 1 ? eliteSt(f, sim) : {}, unmoved = f => !!f.elite || f.item === 'heavy' || !!(f.sk && f.sk.M3),
     steady = (f, t) => f.item === 'heavy' && Math.max(f.castEnd || 0, f.busyUntil || 0) > t; // Schwerer Ball: Betäuben, Schlaf, Festhalten, Hochheben und Angst halten das Ausholen nicht auf, sie wirken erst danach
   function eliteSt(f, sim) {
@@ -2742,7 +2742,7 @@
           for (const f of this.foesOf(a)) {
             const rx = f.x - sx, ry = f.y - sy, along = rx * ux + ry * uy, perp = rx * uy - ry * ux;
             if (!(d.drag && a.drag && a.drag.on.has(f)) && (along < -6 || along > L + 6 || Math.abs(perp) > d.w)) continue;
-            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(a.maxHp * d.hpMin / 0.9, a.hp * d.hpDmg) / (a.elite ? 4 : 1) : a.dmg * d.mult * (d.stoss ? 1 + d.stoss * hits : 1), d, { fx: 0.8, small: true });
+            const hd = this.hitUnit(a, f, d.hpDmg ? Math.max(a.maxHp * d.hpMin / 0.9, a.hp * d.hpDmg) * (a.elite ? a.kpTeil || 0.25 : 1) : a.dmg * d.mult * (d.stoss ? 1 + d.stoss * hits : 1), d, { fx: 0.8, small: true });
             if (d.stunP && hd > 0 && f.alive && this.rnd() < d.stunP) { f.st.stun = Math.max(f.st.stun || 0, t + d.stun); f.st.root = Math.max(f.st.root || 0, t + d.stun); if (!this.flung(f)) f.kb = null; f.dash = null; } // Finsterkralle: betäubt manchmal
             const side = perp >= 0 ? 1 : -1; if (d.stoss) this.knockHit(f, uy * side, -ux * side, d.knock, a, { ...d, fling: 1 }, hd); else this.knock(f, uy * side, -ux * side, d.knock, a); hits++; // zur Seite schleudern
           }
@@ -2997,13 +2997,13 @@
     spend(f) { f.spent = f.item; f.item = null; }
     // Luxusbombe: der Angreifer verliert einen Teil seiner max. KP (Elite ein Viertel davon, wie bei Egelsamen) und fliegt weg
     luxBoom(b, a) {
-      const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? 0.25 : 1)));
+      const l = dist(a, b), ux = l > 0.5 ? (a.x - b.x) / l : 1, uy = l > 0.5 ? (a.y - b.y) / l : 0, d = Math.max(1, Math.round(a.maxHp * LUX.pct * (a.elite ? a.kpTeil || 0.25 : 1)));
       this.spend(b); this.events.push({ e: 'lux', a, b, d, x: a.x, y: a.y, t: this.t }); if (!unmoved(a)) a.dash = null; this.knock(a, ux, uy, LUX.knock, b); this.hurt(a, d, 'thorns', b);
     }
-    // Champion Cynthia: wird mitten im Kampf zum Elite-Pokémon, mit denselben Werten wie ein Elite-Gegner. Das Level bleibt, der Anteil der KP auch. stun: so lange betäubt, ungekürzt
+    // Champion Cynthia: wird mitten im Kampf zum Elite-Pokémon, mit denselben Werten wie ein Elite-Gegner, aber doppelten statt vierfachen KP (Jan, 01.01.2027). kpTeil: gleicht bei Schaden nach max. KP die Elite-KP aus, sonst ein Viertel. Das Level bleibt, der Anteil der KP auch. stun: so lange betäubt, ungekürzt
     zumElite(f, stun) {
       if (f.elite || !f.alive) return; const t = this.t, alt = f.st;
-      f.elite = true; f.eliteT = t; for (const k of ['maxHp', 'hp', 'barrier', 'barrierMax']) f[k] *= ELITE_KP;
+      f.elite = true; f.eliteT = t; f.kpTeil = 1 / STRAHL_KP; for (const k of ['maxHp', 'hp', 'barrier', 'barrierMax']) f[k] *= STRAHL_KP;
       f.cdK *= ELITE_CD; f.cd *= ELITE_CD; for (const m of f.moves) m.cd *= ELITE_CD;
       f.st = Object.assign(eliteSt(f, this), alt); f.st.stun = f.st.root = t + stun / fxOf(f); f.kb = f.dash = null;
     }
