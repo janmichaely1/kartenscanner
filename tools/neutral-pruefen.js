@@ -9,6 +9,11 @@ const anteil = (L, only) => { const z = { 4: 0, 5: 0 }; let n = 0; for (let i = 
 // Kartenwahl: Gewicht gegenüber ohne Skill, gemessen am Verhältnis zu den übrigen Karten
 const quote = L => { const [e, g] = anteil(L), u = 1 - e - g; return [e / u, g / u]; }, [e0, g0] = quote([]);
 for (const [L, e, g] of [[['Nlg'], 1, 1.5], [['Nl2'], 1, 1.5], [['Nlg', 'Nl2'], 1, 2], [['Nep'], 1.5, 1], [['Np2'], 1.5, 1], [['Nep', 'Np2'], 2, 1]]) { const [a, b] = quote(L); console.log(L.join(' + ') + ': episch ×' + (a / e0).toFixed(2) + ', legendär ×' + (b / g0).toFixed(2)); nah(a / e0, e, e * 0.12, L + ' episch'); nah(b / g0, g, g * 0.2, L + ' legendär'); }
+// Händler und Wundertausch: dieselben Skills zählen mit (v896). Gleichmäßig über alle Würfe statt zufällig, alle Karten gleich stark
+{ const gleich = ranked.map(c => ({ ...c, rank: 0.5 })), N = 6000;
+  const zieh = { Händler: (r, x) => CL.trader(r, gleich, () => x).get, Wundertausch: (r, x) => { let k = 0; return CL.wonder(r, 0, gleich, () => k++ ? 0.999 : x).id; } };
+  for (const art in zieh) { const q = L => { const z = [0, 0, 0, 0, 0, 0], s = mit(...L); for (let i = 0; i < N; i++) z[stufe[zieh[art](lauf(s), (i + 0.5) / N)]]++; const u = z[0] + z[1]; return [z[4] / u, z[5] / u]; }, [e1, g1] = q([]);
+    for (const [L, e, g] of [[['Nlg'], 1, 1.5], [['Nlg', 'Nl2'], 1, 2], [['Nep'], 1.5, 1], [['Nep', 'Np2', 'Nlg', 'Nl2'], 2, 2]]) { const [a, b] = q(L); nah(a / e1, e, 0.05, art + ' ' + L + ' episch'); nah(b / g1, g, 0.12, art + ' ' + L + ' legendär'); } } }
 // Premium-Booster
 for (const [L, e, g] of [[[], 0.5, 0.1], [['Nlg'], 0.5, 0.15], [['Nlg', 'Nl2'], 0.5, 0.2], [['Nep'], 0.75, 0.1], [['Nep', 'Np2'], 0.9, 0.1], [['Nep', 'Np2', 'Nlg', 'Nl2'], 0.8, 0.2]]) { const r = lauf(mit(...L)); nah(CL.lilaP(r), e, 1e-9, L + ' Anzeige episch'); nah(CL.goldP(r), g, 1e-9, L + ' Anzeige legendär'); const [a, b] = anteil(L, 'gold'); nah(a, e, 0.02, L + ' Booster episch'); nah(b, g, 0.02, L + ' Booster legendär'); }
 // Erfahrung: 2 K.o.s, dazu 1 extra für das Level der Gegner
