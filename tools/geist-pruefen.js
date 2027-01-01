@@ -41,4 +41,8 @@ r = lauf({ team: [{ id: 'x-0', level: 5 }] }); CL.startGeist(r, e({ team: [karte
 // Niederlage zählt wie auf jeder Stufe
 r = lauf(); CL.startGeist(r, e(), cards); assert.equal(CL.afterLoss(r, () => 0.99), 'over'); assert.equal(r.geist, null);
 r = lauf({ mode: 'normal' }); CL.startGeist(r, e(), cards); assert.equal(CL.afterLoss(r, () => 0.99), 'fallback'); assert(!r.geist);
+// Pause: nach Sieg und nach Niederlage 3 Stufen lang kein Geist, dann wieder; ein normaler Kampf löst keine aus
+r = lauf(); assert(!CL.geistRuht(r)); CL.afterWin(r, { ko: [] }, () => 0.99); assert(!CL.geistRuht(r));
+for (const sieg of [true, false]) { r = lauf({ mode: 'normal' }); CL.startGeist(r, e(), cards); if (sieg) CL.afterWin(r, { ko: [] }, () => 0.99); else CL.afterLoss(r, () => 0.99); const p = []; for (let i = 0; i < 4; i++) { p.push(CL.geistRuht(r)); CL.afterWin(r, { ko: [] }, () => 0.99); } assert.deepEqual(p, [true, true, true, false]); }
+assert.deepEqual([1, 2, 10, 11, 20].map(CL.geistChance), [0.5, 0.5, 0.5, 0.33, 0.33]);
 console.log('Alles in Ordnung (' + n + ' Attacken-Fälle).');
