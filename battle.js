@@ -3025,6 +3025,11 @@
       if (!this.teams || ![...this.alive(), ...this.queue].some(o => o !== f && o.team === f.team)) return false;
       f.alive = false; f.carried = true; f.koT = this.t; this.ko.push(f); this.refill.push({ slot: f.slot, at: this.t + 0.9 }); this.events.push({ e: 'carry', f, x: f.x, y: f.y, t: this.t }); return true;
     }
+    // Meisterball: Ein Gegner verlässt den Kampf, auch der letzte. Er zählt nicht als besiegt, seine Karte verschwindet sofort (das Bild dazu malt Fabrik.wurf)
+    fange(f) {
+      if (!f || !f.alive || f.team !== 'e') return false;
+      f.alive = false; f.carried = f.gefangen = true; f.koT = this.t; this.ko.push(f); this.refill.push({ slot: f.slot, at: this.t + 0.9 }); return true;
+    }
     // Beeren: eigener Beerenplatz (berry); auf dem Itemplatz (item) nur noch in älteren Runs. Wirken, sobald die Bedingung erfüllt ist, und sind dann verbraucht
     nibble(f) {
       if (!f.item && !f.berry) return;
@@ -3830,6 +3835,7 @@
       } catch (e) { }
     }
     drawFighter(f, t) {
+      if (f.gefangen) return;
       if (!f.alive && f.fallT && f.flyQ == null && f.sinkY == null && this.sim.arena.void && f.abyssT !== f.koT) return this.drawVoid(f, t);
       if (!f.alive && !f.exDraw && f.abyssT === f.koT && f.sinkY == null) return; // versinkt: drawSwallow malt sie über dem Riss
       // Kartenfenster 35×28, Bild in hoher Auflösung, Rest Pixelart
