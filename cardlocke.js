@@ -35,7 +35,8 @@
     return (B.isBwr(r) ? STAR_CHANCE[2] : STAR_CHANCE[c.stars || 0] ?? 1) * TIER_CHANCE[t] * classicMul(c);
   }
   // Eine Karte aus L ziehen, jede so oft wie bei der Kartenwahl (Händler, Wundertausch, auch der am Glücksautomaten; bis v893 zählte dort nur Classic Collection und RGB-Mew; Jan, 01.01.2027)
-  const pickSelten = (L, rnd) => { let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++; return L[i]; };
+  // Die Skills für legendäre und epische Karten zählen mit (seltenMul), auch alles, was später dazukommt
+  const pickSelten = (L, rnd, run) => { const g = seltenMul(run), w = c => (g[rarTier(c.rarEn || c.rar)] || 1) * cardChance(c); let x = rnd() * L.reduce((a, c) => a + w(c), 0), i = 0; while (i < L.length - 1 && (x -= w(L[i])) >= 0) i++; return L[i]; };
   const SHINY_RATE = 0.004, EVENT_RATE = 0.1, EVENT_STEP = 0.2, GYM_RATE = 0.02, GYM_STEP = 0.015, EVENT_FROM = 3, GYM_FROM = 9, ELITE_FROM = 20, ELITE_RATE = 0.02, ELITE_HP = 4, ELITE_LV_MUL = 1.5, TRADE_SPAN = 0.08;
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
@@ -638,7 +639,7 @@
   const GLOW_RATE = 0.05;
   const glowCards = (run, ranked) => ranked.filter(c => run.team.some(m => m.id === c.id || LG.teile(m.id)[0] === c.id)); // verschmolzene LEGENDE: ihre obere Hälfte steht für sie
   function boosterGlow(run, ranked, rnd) { const e = run.event; if (!e || e.type !== 'booster') return false; if (e.glow == null) e.glow = glowCards(run, ranked).length > 0 && rnd() < GLOW_RATE; return e.glow; }
-  // Neutrale Skills: legendäre (5) und epische Karten (4) je 50 % häufiger, jeden gibt es zweimal, zusammen also doppelt so oft (Jan, 01.01.2027). Gilt bei der Kartenwahl und im Premium-Booster, nicht bei Gegnern
+  // Neutrale Skills: legendäre (5) und epische Karten (4) je 50 % häufiger, jeden gibt es zweimal, zusammen also doppelt so oft (Jan, 01.01.2027). Gilt bei der Kartenwahl, im Premium-Booster, beim Händler und beim Wundertausch, nicht bei Gegnern
   const seltenMul = run => ({ 5: 1 + (neutral(run, 'Nlg') ? 0.5 : 0) + (neutral(run, 'Nl2') ? 0.5 : 0), 4: 1 + (neutral(run, 'Nep') ? 0.5 : 0) + (neutral(run, 'Np2') ? 0.5 : 0) });
   const goldP = run => PREMIUM.gold * seltenMul(run)[5], lilaP = run => Math.min(1 - goldP(run), PREMIUM.lila * seltenMul(run)[4]); // im Premium-Booster
   const offerN = run => !run.start && hasBoost(run, 'bonus') ? 4 : 3; // Bonuskarte: 4 statt 3, nicht bei der Startwahl
@@ -1895,14 +1896,14 @@
     let near = cand.filter(c => Math.abs(c.rank - r0) <= TRADE_SPAN + 1e-9);
     if (!near.length) near = cand.slice().sort((a, b) => Math.abs(a.rank - r0) - Math.abs(b.rank - r0)).slice(0, 1);
     if (!near.length) return null;
-    return { give, get: pickSelten(near, rnd).id, level: run.team[give].level + neuPlus(run) };
+    return { give, get: pickSelten(near, rnd, run).id, level: run.team[give].level + neuPlus(run) };
   }
   function acceptTrade(run, t) { if (t && run.team[t.give]) erben(run, run.team[t.give]), run.team[t.give] = neuDabei(run, member(t.get, t.level, false)); }
   // Wundertausch: eigene Karte gegen eine zufällige aus dem ganzen Pool, seltene seltener wie bei der Kartenwahl, gleiches Level (dazu neuPlus)
   function wonder(run, idx, ranked, rnd) {
     const old = at(run, idx); if (!old) return null; const ids = teamIds(run);
     const cand = ranked.filter(c => !ids.has(c.id)); if (!cand.length) return null;
-    const c = pickSelten(cand, rnd), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
+    const c = pickSelten(cand, rnd, run), sh = rnd() < shinyRate(run), ani = rnd() < animaticRate(run);
     if (run.event && run.event.type === 'wonder') erben(run, old); // am Automaten geht das Item mit
     setAt(run, idx, neuDabei(run, member(c.id, old.level + neuPlus(run), sh, ani, ani ? animaticMove(c, rnd, run) : null), rnd));
     return at(run, idx);

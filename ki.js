@@ -304,7 +304,7 @@
       if (e.result) return { ...weiter, txt: 'Freut sich über ' + name(x, e.result.id) };
       if (!r.team.length) return { sel: '#clNo', txt: 'Lehnt ab', why: '' };
       const w = (await sortiert(x, r.team.map((m, j) => [m, j]))).pop(), ids = new Set(A.map(l => l[0].id)), pool = x.ranked.filter(c => !ids.has(c.id)); if (!pool.length) return { sel: '#clNo', txt: 'Lehnt ab', why: '' };
-      const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = CL.pickSelten(pool, Math.random); R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
+      const lists = Array.from({ length: 12 }, () => { const R = clone(r), c = CL.pickSelten(pool, Math.random, r); R.team[w.j] = { id: c.id, level: w.m.level, moves: [null] }; return own(R, P); });
       const q = await werte(x, [{ own: own(r, P) }, { lists }], { min: 8 }), ja = q.res[1].w > q.res[0].w + 0.01;
       return ja ? { sel: '[data-wonder="' + w.j + '"]', txt: 'Gibt ' + name(x, w.m.id) + ' in den Wundertausch', why: 'Eine zufällige Karte wäre im Schnitt besser: ' + vergleich(q, 1, 0) } : { sel: '#clNo', txt: 'Lehnt den Wundertausch ab', why: 'Eine zufällige Karte wäre im Schnitt nicht besser als die schwächste im Team.' };
     }
