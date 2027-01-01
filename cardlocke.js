@@ -1973,23 +1973,26 @@
   function schmiedeSchlag(run, q) { const e = run.event; if (!e || e.type !== 'schmiede' || e.wer !== 'gran' || !SM.schlag(e, q)) return false; for (let i = 0; i < (e.n || 0); i++) giveEnergy(run, e.t); return true; }
   function schmiedeGib(run, i) { const e = run.event, t = e && e.w && e.w[i]; if (!t || e.type !== 'schmiede' || e.ab[i] || !steinWeg(run, t)) return false; e.ab[i] = true; run.zobW = e.w.filter((_, j) => !e.ab[j]); giveEnergy(run, t); return true; } // was fehlt, will es beim nächsten Mal noch
   // Auktion (auktion.js): zwei offene Kisten und eine verdeckte. wert = was eine Kiste ungefähr wert ist, in Geboten (ein Gebot sind rund 2 % der Level). Gemessen: 10 % weniger Level bei einem von fünf Pokémon kosten 3,5 Punkte Siegquote, ein Item bringt 2
-  // Die verdeckte ist oft die beste: zu 45 % ein Pokémon der höchsten Seltenheit, zu 40 % zwei Energien, sonst ein Karpador (gibt es keins, eine Beere)
-  const AUK_WERT = { energy: 4, item: 3, energy2: 7, top: 8, fisch: 1 }, AUK_MON = [2, 3, 3, 4, 5, 6], AUK_NASS = 0.6, AUK_TOP = 0.45, AUK_ZWEI = 0.85;
+  // Die verdeckte ist oft die beste (Jan, 01.01.2027): epische Karte, seltener eine legendäre, beide mit kleiner Chance schillernd oder Animatic. Die Prozente sind von Claude: 45 % episch, 10 % legendär, 30 % zwei Energien, sonst ein Karpador (gibt es keins, eine Beere).
+  // Sets ohne epische Karten: die nächstniedrigere Seltenheit. Sets ohne legendäre: stattdessen eine epische
+  const AUK_WERT = { energy: 4, item: 3, energy2: 7, episch: 7, legendaer: 10, fisch: 1 }, AUK_MON = [2, 3, 3, 4, 5, 6], AUK_NASS = 0.6, AUK_EPISCH = 0.45, AUK_LEGENDAER = 0.1, AUK_ZWEI = 0.3, AUK_SCHILLER = 0.08, AUK_ANI = 0.05;
   const aukE = run => run.event && run.event.type === 'auktion' ? run.event : null, aukKann = (run, m) => m.level > (aukE(run) || {}).u;
-  function aukMon(run, L, rnd) { // eine Karte nach Gewicht, wie bei der legendären Begegnung
+  function aukMon(run, L, rnd, sh = 0, an = 0) { // sh, an: zusätzliche Chance auf schillernd und Animatic
+    // eine Karte nach Gewicht, wie bei der legendären Begegnung
     if (!L.length) return null; let x = rnd() * L.reduce((a, c) => a + cardChance(c), 0), i = 0; while (i < L.length - 1 && (x -= cardChance(L[i])) >= 0) i++;
-    const c = L[i], leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) }; if (rnd() < animaticRate(run)) { leg.ani = true; leg.mv = animaticMove(c, rnd, run); }
+    const c = L[i], leg = { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) + sh }; if (rnd() < animaticRate(run) + an) { leg.ani = true; leg.mv = animaticMove(c, rnd, run); }
     const t = Math.min(5, stufe(c)); return { k: 'mon', leg, st: t, nass: B.hasType(c, 'Water'), wert: AUK_MON[t] };
   }
   function auktionStart(run, ranked, rnd, P) {
     const e = aukE(run); if (!e || e.K || !run.team.length) return false; const own = teamIds(run), frei = ranked.filter(c => !own.has(c.id) && cardOpen(c, run.stage)), da = new Set();
     e.u = Math.max(1, Math.round(run.team.reduce((a, m) => a + m.level, 0) / run.team.length / 50));
-    const mon = L => { const q = aukMon(run, L.filter(c => !da.has(c.id)), rnd); if (q) for (const id of [q.leg.id, ...gleicheIds(q.leg.id)]) da.add(id); return q; }, item = b => ({ k: 'item', i: pickItem(lootKeys(run).filter(k => !!ITEMS[k].berry === !!b), rnd), wert: b ? AUK_WERT.fisch : AUK_WERT.item });
+    const mon = (L, sh, an) => { const q = aukMon(run, L.filter(c => !da.has(c.id)), rnd, sh, an); if (q) for (const id of [q.leg.id, ...gleicheIds(q.leg.id)]) da.add(id); return q; }, item = b => ({ k: 'item', i: pickItem(lootKeys(run).filter(k => !!ITEMS[k].berry === !!b), rnd), wert: b ? AUK_WERT.fisch : AUK_WERT.item });
     const en = n => { const a = teamEnergy(run, rnd, P) || 'Colorless', t = [a]; if (n > 1) t.push(teamEnergy(run, rnd, P, a) || a); return { k: 'energy', t, wert: n > 1 ? AUK_WERT.energy2 : AUK_WERT.energy }; };
     const nass = rnd() < AUK_NASS && frei.filter(c => B.hasType(c, 'Water')), arten = mix(['energy', 'item', 'mon'], rnd).slice(0, 2); if (nass && nass.length && !arten.includes('mon')) arten[Math.floor(rnd() * 2)] = 'mon';
     e.K = arten.map(k => k === 'energy' ? en(1) : k === 'mon' && mon(nass && nass.length ? nass : frei) || item());
-    const x = rnd(), top = Math.max(-1, ...frei.map(stufe)), fisch = frei.filter(c => /^magikarp$/i.test(nameOf(c).trim()) || /^karpador$/i.test(c.name || '')); let z = x < AUK_TOP ? mon(frei.filter(c => stufe(c) === top)) : null;
-    if (z) z.wert = AUK_WERT.top; else if (x < AUK_ZWEI) z = en(2); else { z = mon(fisch) || item(true); z.wert = AUK_WERT.fisch; z.niete = true; }
+    const x = rnd(), top = AUK_EPISCH + AUK_LEGENDAER, fisch = frei.filter(c => /^magikarp$/i.test(nameOf(c).trim()) || /^karpador$/i.test(c.name || '')); let z = null;
+    if (x < top) for (const t of x < AUK_LEGENDAER ? [5, 4, 3, 2, 1, 0] : [4, 3, 2, 1, 0, 5]) if (z = mon(frei.filter(c => Math.min(5, stufe(c)) === t), AUK_SCHILLER, AUK_ANI)) break;
+    if (z) z.wert = z.st > 4 ? AUK_WERT.legendaer : AUK_WERT.episch; else if (x < top + AUK_ZWEI) z = en(2); else { z = mon(fisch) || item(true); z.wert = AUK_WERT.fisch; z.niete = true; }
     z.zu = true; e.K.push(z); e.i = 0; return true;
   }
   function auktionZahlt(run, j, rnd) { const e = aukE(run), m = run.team[j]; if (!e || !e.K || e.z || !m || !aukKann(run, m)) return null; e.z = m.id; return AKT.auf(e, rnd); }
