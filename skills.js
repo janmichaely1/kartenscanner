@@ -62,7 +62,7 @@
     ...L('Metal', {
       M1: ['Stahlpanzer senkt erlittenen Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe: −25 % Lauftempo'], M6: ['Volltreffer geben Stahlpanzer'],
       M7: ['+20 % Volltrefferchance mit Stahlpanzer'], M8: ['Unter 20 % KP: einmal 3 s Stahlpanzer'], M9: ['Splitterpanzer: Endet ein Schild, fliegen Splitter (60 % Schaden ringsum)'],
-      Ma: ['Schwertregen: 2 Schwerter mehr, die sich auf Gegner verteilen, dauert aber 1 s länger', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe: Sog und Explosion sind 30 % größer', 'Magnetbombe'],
+      Ma: ['Schwertregen: 1 Schwert mehr, das sich einen Gegner sucht', 'Schwertregen'], Mb: ['Stahlstrahl ist 25 % breiter und durchdringt Schilde', 'Stahlstrahl'], Mc: ['Königsklinge trifft alle Gegner in Reichweite', 'Königsklinge'], Md: ['Magnetbombe: Sog und Explosion sind 30 % größer', 'Magnetbombe'],
       Me: ['Rückstau: 30 % des erlittenen Schadens kommen erst nach 3 s', '', 2],
       Mf: ['Wandelnde Festung: Mit Eisenfestung +40 % Lauftempo statt −50 %, rammt Gegner', 'Eisenfestung', 2] }),
     ...L('Dragon', {
@@ -97,7 +97,6 @@
     'A1 Feenzauber,A2 Heilkunst,A3 Mitgefühl,A4 Feenlicht,A5 Bezaubernd,A6 Frühjahrsputz,A7 Schutzengel,A8 Feenreigen,A9 Überfluss,Aa Glücksstern,Ab Glitzerstaub,Ac Amors Pfeil,Ad Mondschein',
     'Nev Abenteuerlust,Nkw Unter Strom,Nlb Legendenjäger,Nrd Glückssträhne,Nau Spielernatur,Npe Feriengäste,Nbb Reiche Ernte,Nnz Zweite Chance,Nlv Frühstart,Nat Doppeltalent,Nsc Schillerglanz,Nan Filmreif,Nlg Goldrausch,Nxp Lerneifer,N3l Wachstumsschub,Nal Große Auswahl,Nri Siegprämie,New Ersatzbank,Nsh Mengenrabatt,Nbe Grüner Daumen,Nbo Extra süß,Nei Glückskind,Ns2 Stammkunde,Qm Mutationsknospe'
   ].join(',').split(',')) { const i = x.indexOf(' '), k = x.slice(0, i), o = LIST[k] || NEUT[k] || KNOSPE[k]; o.n = x.slice(i + 1); }
-  for (const k of ['Da', 'Cd']) LIST[k].alle = true; // wirken bei Pokémon jedes Typs, siehe wirkt in skilltree.js
   const ohneName = o => o.n && o.d.startsWith(o.n + ': ') ? o.d.slice(o.n.length + 2) : o.d;
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [3, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [3, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Lauftempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
@@ -116,7 +115,7 @@
   }
   // Attacke anpassen (einmal je Kampf). k = Typ der Attacke
   const R = (v, m) => Math.round(v * m * 10) / 10, ZONE = new Set(['zone']), FLAECHE = new Set(['aoe', 'zone', 'multi', 'volcano', 'boom']);
-  const KLAUEN = new Set(['Schattenklaue', 'Drachenklaue', 'Finsterkralle', 'Kratzfurie']); // Scharfe Klauen und Wilde Krallen: bei jedem eigenen Pokémon, das eine dieser Attacken einsetzt (alle)
+  const KLAUEN = new Set(['Schattenklaue', 'Drachenklaue', 'Finsterkralle', 'Kratzfurie']); // Scharfe Klauen und Wilde Krallen: beim Finsternis- bzw. Farblos-Pokémon, egal welchen Typ die Attacke hat
   const SCHLAG = /schlag|hieb/i; // Schlagkraft zählt nach dem Namen, auch bei Attacken anderer Typen (Feuerschlag, Rankenhieb, Raumschlag)
   function def(d0, k, c) {
     const s = c.sk; if (!s) return d0; const q = n => s[n] || 0; let d = { ...d0, k }; const N = d.n, grow = m => { for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = R(d[f], m); if (d.final) d.final = { ...d.final, r: R(d.final.r, m) }; };
@@ -138,7 +137,7 @@
     if (q('K1') && SCHLAG.test(N)) { d.mult = (d.mult ?? 1) * 1.5; if (d.knock > 0) d.knock *= 1.5; } if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
     if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && KLAUEN.has(N)) d.full = (d.full || 0) + 0.25; if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
-    if (q('Ma') && N === 'Schwertregen') { d.gap = ((d.cnt - 1) * d.gap + 1) / (d.cnt + 1); d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.sog = { ...d.sog, r: R(d.sog.r, 1.3) }; }
+    if (q('Ma') && N === 'Schwertregen') { d.gap = (d.cnt - 1) * d.gap / d.cnt; d.cnt += 1; d.seek = 1; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.sog = { ...d.sog, r: R(d.sog.r, 1.3) }; }
     if (q('Mf') && d.fort) d.fort = { ...d.fort, slow: -0.4, ram: 0.35 }; // Wandelnde Festung: läuft 40 % schneller, rammt in skStep
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
     if (q('C7') && k === 'normal' && melee(d)) d.startN = Math.max(2, d.startN || 0); if (q('C9') && (N === 'Wirbelwind' || N === 'Orkanfedern')) { d.r = R(d.r, 1.35); d.sx = 'heben'; }

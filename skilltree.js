@@ -102,8 +102,8 @@
   const pays = (tree, t, i) => tree[t][i].q ? [t, tree[t][i].q[0]] : [t]; // mit welchen Energien man den Skill freischalten kann
   // Was man mit einer Energie des Typs t gerade freischalten kann: [Zweig, Nummer]. Dazu gehören auch Mutationen in den Nachbarzweigen
   const options = (tree, have, t) => TYPES.flatMap(z => open(tree, have, z).filter(i => pays(tree, z, i).includes(t)).map(i => [z, i]));
-  // Welche freigeschalteten Skills bei einem Pokémon mit den Typen T wirken: [Zweig, Nummer]. Alle aus den eigenen Zweigen, dazu Mutationen, die aus einem dieser Typen stammen, und Skills für alle Typen (alle: Klauen-Attacken)
-  const wirkt = (tree, have, T) => [...T, ...TYPES.filter(t => !T.includes(t))].flatMap(t => (have[t] || []).filter(i => { const n = tree[t][i]; return n && (T.includes(t) || !!(SK.LIST[n.s] || {}).alle || !!n.q && T.includes(n.q[0])); }).map(i => [t, i]));
+  // Welche freigeschalteten Skills bei einem Pokémon mit den Typen T wirken: [Zweig, Nummer]. Alle aus den eigenen Zweigen, dazu Mutationen, die aus einem dieser Typen stammen
+  const wirkt = (tree, have, T) => [...T, ...TYPES.filter(t => !T.includes(t))].flatMap(t => (have[t] || []).filter(i => { const n = tree[t][i]; return n && (T.includes(t) || !!n.q && T.includes(n.q[0])); }).map(i => [t, i]));
   const info = k => SK.STD[k] || SK.LIST[k] || SK.NEUT[k] || SK.KNOSPE[k];
   const api = { TYPES, AB4, NEUT: SK.NEUT, branch, build, hat, open, pays, options, wirkt, info, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skilltree = api;
