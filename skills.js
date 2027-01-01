@@ -11,6 +11,7 @@
   const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}), ...(v[2] ? { g: v[2] } : {}) }])); // g: 2 = später dazugekommen, siehe spaeter in skilltree.js
   // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal, manche Wirkung gibt es unter zwei Schlüsseln, also zweimal
   const NEUT = {
+    Nug: { n: 'Stützbalken', d: 'Untergrund: 2 Schläge mehr', g: 5 }, // Jan, 01.01.2027, wirkt über digSchlaege in cardlocke.js
     // g: 4 (Jan, 01.01.2027). Was es zweimal gibt, zählt zusammen: Events Nev und Ne2, legendäre Karten Nlg und Nl2, epische Nep und Np2
     Ne2: { n: 'Entdeckergeist', d: 'Events kommen öfter', g: 4 }, Nl2: { n: 'Goldader', d: 'Legendäre Karten 50 % häufiger', g: 4 }, Nep: { n: 'Kunstsammler', d: 'Epische Karten 50 % häufiger', g: 4 }, Np2: { n: 'Farbenpracht', d: 'Epische Karten 50 % häufiger', g: 4 }, Nko: { n: 'Kampferfahrung', d: '+1 Erfahrung je K.o.', g: 4 },
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
