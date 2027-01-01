@@ -1,4 +1,4 @@
-// 3D-Maler für die drei Hoenn-Arenen (arena-wueste.js, arena-baumhausen.js, arena-xeneroville.js): Körper werden gesammelt und zweimal gerechnet,
+// 3D-Maler für die Hoenn-Arenen (arena-wueste.js, arena-baumhausen.js, arena-moosbach.js, arena-flossbrunn.js, arena-quellen.js): Körper werden gesammelt und zweimal gerechnet,
 // einmal vom Betrachter aus (steil von oben, 56 Grad, nirgends ein Horizont) und einmal von der Sonne aus. Daraus entstehen echte Schlagschatten.
 // Welt: x nach rechts, y nach oben, z zum Betrachter hin. Auf dem Boden (y = 0) gilt Bild-y = z · ST.
 (function (root) {
@@ -88,7 +88,7 @@
     // Blätterballen: W = Kugeln [x, y, z, r], n Blätter je Fläche, Größe g
     krone(W, seed, n, g, m, v = 0, kern = m) { const r = rng(seed); W.forEach(([x, y, z, q], b) => { this.kugel(x, y, z, q * 0.86, kern, v - 0.16); const N = Math.round(q * q * n), ton = (r() - 0.5) * 0.12; for (let i = 0; i < N; i++) { const h = 1 - 1.7 * (i + 0.5) / N, w = i * 2.39996 + b, s = sqrt(max(0, 1 - h * h)), a = cos(w) * s, c = sin(w) * s, d = q * (0.86 + r() * 0.24), N1 = norm([a + (r() - 0.5) * 0.5, h + 0.12, c + (r() - 0.5) * 0.5]); this.laub(x + a * d, y + h * d * 0.9, z + c * d, g * (0.75 + r() * 0.5), N1, r() * TAU, m, v + ton + (r() - 0.5) * 0.16); } }); return this; }
 
-    // Bild rechnen. M[i] = { P: Farben dunkel → hell, f(x, y, z, nx, ny, nz) → Versatz oder [Versatz, Farbreihe], Q: weitere Farbreihen, glut, glanz }
+    // Bild rechnen. M[i] = { P: Farben dunkel → hell, f(x, y, z, nx, ny, nz) → Versatz oder [Versatz, Farbreihe, glut, eigene Farbe], Q: weitere Farbreihen, glut, glanz }
     // o: amb Himmelslicht, sonne, ao, dunst(y, x, z) → [Anteil, r, g, b], schatten: auch den Schatten auf dem Boden (y = o.boden) als zweites Bild
     bild(M, o = {}) {
       const { w, h, ox, oy, k, L } = this, b = new Blatt(w, h, ox, oy, k, [1, 0, 0], [0, CT, -ST], [0, ST, CT], true), W = b.W, H = b.H, n = W * H, { Z, N, V } = b;
@@ -102,13 +102,14 @@
       const Q1 = glaetten(max(1, Math.round(k * 1.6))), Q2 = glaetten(max(2, Math.round(k * 6))), T = M.map(m => ({ ...m, R: [m.P, ...(m.Q || [])].map(hexes) })), amb = o.amb ?? 0.34, son = o.sonne ?? 0.6, ao = o.ao ?? 1, cv = canvas(W, H), c = cv.getContext('2d'), im = c.createImageData(W, H), px = im.data, F = new Float32Array(n * 3);
       const HV = norm([L[0], L[1] + ST, L[2] + CT]);
       for (let j = 0, i = 0; j < H; j++) for (let e = 0; e < W; e++, i++) {
-        if (Z[i] < -1e8) continue; const m = T[b.M[i]], X = (e + 0.5) / k - ox, Y = oy - (j + 0.5) / k, d = Z[i], y = Y * CT + d * ST, z = d * CT - Y * ST, na = N[i * 3], nb = N[i * 3 + 1], nc = N[i * 3 + 2]; let v = V[i], P = m.R[0], gl = 0;
-        if (m.f) { const q = m.f(X, y, z, na, nb, nc); if (typeof q === 'number') v += q; else { v += q[0]; P = m.R[q[1] | 0]; gl = q[2] || 0; } }
+        if (Z[i] < -1e8) continue; const m = T[b.M[i]], X = (e + 0.5) / k - ox, Y = oy - (j + 0.5) / k, d = Z[i], y = Y * CT + d * ST, z = d * CT - Y * ST, na = N[i * 3], nb = N[i * 3 + 1], nc = N[i * 3 + 2]; let v = V[i], P = m.R[0], gl = 0, eigF = null;
+        if (m.f) { const q = m.f(X, y, z, na, nb, nc); if (typeof q === 'number') v += q; else { v += q[0]; P = m.R[q[1] | 0]; gl = q[2] || 0; eigF = q[3]; } }
         if (m.glut || gl) v += 0.62 + nb * 0.12; else {
           const nl = na * L[0] + nb * L[1] + nc * L[2], li = nl > 0 ? nl * licht(X, y, z, 0.7 + (1 - nl) * 1.2) : 0, mu = cl((Q1[i] - d) / 3) * 0.34 + cl((Q2[i] - d) / 16) * 0.3; v += 0.1 + (amb * (0.55 + 0.45 * nb) + 0.08 * max(0, nc)) * (1 - mu * ao) + son * li - mu * 0.16 * ao;
           if (m.glanz && li > 0) { const s = na * HV[0] + nb * HV[1] + nc * HV[2]; if (s > 0) v += m.glanz * li * s ** (m.hart || 24); }
         }
         const nP = P.length - 1, q = (v < 0 ? 0 : v > 1 ? 1 : v) * nP, a = min(nP - 1, fl(q)), f = q - a, p = P[a], g = P[a + 1]; let r0 = p[0] + (g[0] - p[0]) * f, r1 = p[1] + (g[1] - p[1]) * f, r2 = p[2] + (g[2] - p[2]) * f;
+        if (eigF) { const u = v < 0.95 ? 0.44 + 0.59 * max(0, v) : 1, e = v > 0.95 ? min(0.85, (v - 0.95) * 1.5) : 0; r0 = eigF[0] * (u - (1 - u) * 0.16); r1 = eigF[1] * u; r2 = eigF[2] * (u + (1 - u) * 0.2); r0 += (255 - r0) * e; r1 += (255 - r1) * e; r2 += (255 - r2) * e; } // eigene Farbe [r, g, b] statt Farbreihe: weiche Verläufe
         if (o.dunst) { const D = o.dunst(X, y, z); if (D[0] > 0) { r0 += (D[1] - r0) * D[0]; r1 += (D[2] - r1) * D[0]; r2 += (D[3] - r2) * D[0]; } } F[i * 3] = r0; F[i * 3 + 1] = r1; F[i * 3 + 2] = r2;
       }
       // Kanten glätten: Wo Tiefe oder Material springt, mit den Nachbarn mischen
@@ -147,5 +148,17 @@
     const teil = (g, c, b, x, y, w, h) => { const V = g.view, k = b.width / V.w, l = b.height / V.h; c.drawImage(b, (x - V.x) * k, (y - V.y) * l, w * k, h * l, x, y, w, h); };
     (K.TEILE = K.TEILE || {})[ID] = (g, t) => [...(g.opts.idle ? [] : [[-1e6, c => { const V = g.view, r = V.x + V.w, u = V.y + V.h, R = [[V.x, 96, 72, 176], [r - 72, 96, 72, 176], [V.x, 272, V.w, u - 272]]; for (const q of R) teil(g, c, stueck(g), ...q);
       if (t < g.darkUntil) { const F = g.focus && t < g.focus.t1 + 0.2; c.save(); c.globalAlpha = max(0, min(F ? 0.7 : 0.55, (g.darkUntil - t) * 1.5)); for (const q of R) teil(g, c, nacht(g), ...q); c.restore(); } }]]), ...(mehr ? mehr(g, t) : [])]; }; // dunkelt eine Attacke die Arena ab, wird der Ausschnitt genauso dunkel
-  K.WELT = { vorn, pfuetze, szene, ding, Welt, ST, CT, glatt, weich, norm, canvas, fest, neu, schatten };
+  // Gemeinsame Farben und Körper für Moosbach City, Floßbrunn und die Heißen Quellen
+  const FARBE = (() => { const HOLZ=['#3a1c14','#6e3c22','#a86a38','#d8a25c','#ffe0a0'],HOLZD=['#22120e','#42241a','#6c402a','#a06c44','#dcae78'],LAUB=['#0c3424','#1c6838','#48a444','#a0d85c','#f0fcac'],AHORN=['#4c0c18','#98201c','#e04c24','#ff9438','#ffe08c'],STROH=['#4a2c14','#8c5c24','#cc9438','#f4cc68','#fff4b8'],WEISS=['#5c6884','#98a6b8','#d4dade','#f6f4ec','#ffffff'],DUNKEL=['#100a14','#1e1822','#342c38','#54485a','#7c7082'],GLUT=['#ff9c30','#ffc050','#ffe084','#fff4c0','#ffffff'],ROT=['#4c0c18','#98201c','#dc3c30','#ff8468','#ffe0d0'],BLAU=['#0c2458','#1c4c98','#3488d8','#84c8f8','#ecfaff'],GRAS=['#0c4030','#207444','#54ac48','#a4d85c','#f4fcb0'],GELB=['#7c4410','#c88018','#f8bc30','#ffe474','#fffcd0'],PINK=['#6c1448','#c03080','#f86cac','#ffb8d4','#fff4f8']; return { HOLZ, HOLZD, LAUB, AHORN, STROH, WEISS, DUNKEL, GLUT, ROT, BLAU, GRAS, GELB, PINK }; })();
+  const BAU = (() => { const PI = Math.PI; // unregelmäßige Steinplatten: [Abstand zur Fuge, Nummer]
+    const platten=(x,z,g)=>{const i=fl(x/g),j=fl(z/g);let a=1e9,b=1e9,id=0,pa=0,pb=0;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const X=(i+u+.5+(h1(i+u,j+v)-.5)*.8)*g,Z=(j+v+.5+(h1(j+v+50,i+u)-.5)*.8)*g,d=hyp(X-x,Z-z);if(d<a){b=a;a=d;id=(i+u)*57+(j+v)}else if(d<b)b=d}return[b-a,id]};
+    const busch=(b,r,s,m)=>b.krone([[0,r*.6,0,r],[-r*.75,r*.3,r*.3,r*.68],[r*.8,r*.35,r*.2,r*.72]],s,1.5,2.4,m,.02,m);
+    const baum=(b,m,st,s,g=1)=>{b.drehk(0,-1,0,[[0,3.4],[5,2.2],[14,1.7],[20,1.5]],st,0,{n:14,schief:.12});b.krone([[2,26,0,10*g],[-7,21,3,7.4*g],[10,21,3,7.8*g],[1,20,8,7*g],[4,33,-2,6.4*g]],s,1.4,2.9,m,.02,m)};
+    const wulst=s=>(a,y)=>1+glatt(cos(a)*1.6+s*5,sin(a)*1.6+y*.13)*.2+glatt(cos(a)*4+s,sin(a)*4+y*.3)*.06;
+    const stein=(b,r,h,m,s,v=0)=>b.drehk(0,-1,0,[[0,r],[h*.35,r*1.02],[h*.72,r*.74],[h,0]],m,v,{n:26,wob:wulst(s)});
+    // Satteldach, First entlang x: halbe Breite a, halbe Tiefe c, Höhe h, geschwungen
+    const dach=(b,y,a,c,h,m,v=0)=>{const N=7,p=(s,i,x)=>{const u=i/N;return[x*(1+u*.05),y+h*(1-u)**1.35+(abs(x)/a)**6*1.6,s*c*u]};for(const s of[1,-1])for(let i=0;i<N;i++)for(let j=0;j<8;j++){const x0=-a+j*a/4,x1=x0+a/4;b.vier(p(s,i,x0),p(s,i,x1),p(s,i+1,x1),p(s,i+1,x0),m,v)}};
+    const truhe = (b, h, m, g, st, v = 0) => { b.kiste(0, 6, 0, 12, 6, 8, h, v, 0, 1); for (let i = 0; i < 9; i++) { const a = i / 8 * PI; b.kiste(0, 12 + sin(a) * 6.4, -cos(a) * 7, 12, 1.5, 1.5, h, v + 0.03, 0, 0.4); } for (const x of [-9, 0, 9]) { b.kiste(x, 6, 0, 1.4, 6.4, 8.5, m, 0, 0, 0.3); for (let i = 0; i < 9; i++) { const a = i / 8 * PI; b.kiste(x, 12 + sin(a) * 7.2, -cos(a) * 7.8, 1.4, 1.5, 1.5, m, 0.03, 0, 0.3); } } b.kiste(0, 11, 8.8, 2.6, 3, 0.9, g, 0.02, 0, 0.6); b.kugel(0, 11, 9.8, 0.9, m, -0.1); if (st) b.kiste(3, 15, 7, 7, 0.5, 1, g, 0.2, 0.2); };
+    return { truhe, platten, busch, baum, wulst, stein, dach }; })();
+  /* K.WELT.bau */ K.WELT = { FARBE, BAU, vorn, pfuetze, szene, ding, Welt, ST, CT, glatt, weich, norm, canvas, fest, neu, schatten };
 })(typeof self !== 'undefined' ? self : this);
