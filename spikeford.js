@@ -5,8 +5,8 @@
   const MX = 108, MY = 212, o = (x, y, r, kind, hp, more) => ({ x, y, r, kind, hp, ...more }), paar = (x, y, ...a) => [o(x, y, ...a), o(MX * 2 - x, MY * 2 - y, ...a)];
 
   const FELD = [[16, 102], [200, 102], [224, 126], [224, 298], [200, 322], [16, 322], [-8, 298], [-8, 126]];
-  // Takt: ein Schlag dauert SCHLAG Sekunden, jeder vierte schickt eine Welle von der Bühne (QUELL) durch die Gasse
-  const SCHLAG = 0.6, TAKTE = 4, QUELL = [108, 74], V = 270, WEIT = 340, BONUS_T = 0.6, JE_BOX = 0.05, ZUG_T = 5;
+  // Takt: ein Schlag dauert SCHLAG Sekunden, jeder sechzehnte (alle 9,6 s) schickt eine Welle von der Bühne (QUELL) durch die Gasse, bei der Zugabe jeder vierte. Jan wollte die Wellen viel seltener
+  const SCHLAG = 0.6, TAKTE = 16, ZUG_TAKTE = 4, QUELL = [108, 74], V = 270, WEIT = 340, BONUS_T = 0.6, JE_BOX = 0.05, ZUG_T = 5;
   const BOXEN = [[36, 140], [180, 140], [36, 284], [180, 284]], DUESEN = [[108, 158], [108, 266], [60, 194], [156, 230], [22, 212], [194, 212]];
   const PYRO_R = 15, PYRO_WARN = 1.2, PYRO_HIT = 0.07, PYRO_CD = 6, FB_R = 40, FB_CD = 10, FB_SLOW = 1.5, STUMM_T = 6, WAND_AB = 62, WAND_HIT = 0.03;
   const wegZu = (x, y) => hyp(x - QUELL[0], y - QUELL[1]);
@@ -17,7 +17,7 @@
       obst: [...BOXEN.map(([x, y], v) => o(x, y, 9, 'sbox', 90, { fix: true, boom: 'electric', small: true, v })), ...paar(72, 146, 9, 'sgitter', 150, { fix: true }), ...paar(6, 172, 6, 'sfeuer', 70, { boom: 'fire', small: true }), ...paar(8, 250, 6, 'stonne', 60, { loot: 'mix' }), ...paar(62, 304, 7, 'skiste', 50, { loot: 'power', low: true }),
         o(108, 128, 9, 'skoffer', 110, { secret: 'loot', only: ['dark', 'fighting', 'metal', 'electric'] })],
       ev: ['zugabe', 'pyro'], wx: { p: 0.3, k: ['rain', 'fog'] }, tags: 'Schallwellen im Takt, Boxen, Feuerfontänen',
-      feat: ['Die Musik gibt den Takt vor. Auf jeden vierten Schlag läuft eine Schallwelle von der Bühne durch die Gasse. Wen sie erreicht, der macht kurz 20 % mehr Schaden.', 'Vier Boxen machen die Welle stark. Je zerstörter Box sinkt der Bonus um 5 Prozentpunkte. Eine zerstörte Box explodiert und lähmt, wer danebensteht.', 'Elektro lässt eine Box aufheulen: Gegner in der Nähe werden weggestoßen und verlangsamt. Wasser legt sie 6 Sekunden lang lahm.', 'Zugabe: 5 Sekunden lang kommt auf jeden Schlag eine Welle.', 'Feuer frei: Aus sechs Düsen im Boden schießen im Takt Funken, 7 % Schaden und Verbrennung. Feuer an einer Düse zündet sie sofort.', 'Wer gegen Zaun, Bühne oder Ketten gestoßen wird, prallt ab und erleidet 3 % Schaden.', 'Pfützen bremsen. Elektro lädt sie auf, Eis friert sie zu, Feuer macht Dampf daraus.', 'Feuertonnen explodieren. In Mülltonnen und Getränkekisten liegen Beeren.', 'Im Tourkoffer liegt ein Schatz (Unlicht, Kampf, Metall oder Elektro öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] }
+      feat: ['Die Musik gibt den Takt vor. Etwa alle 10 Sekunden läuft eine Schallwelle von der Bühne durch die Gasse. Wen sie erreicht, der macht kurz 20 % mehr Schaden.', 'Vier Boxen machen die Welle stark. Je zerstörter Box sinkt der Bonus um 5 Prozentpunkte. Eine zerstörte Box explodiert und lähmt, wer danebensteht.', 'Elektro lässt eine Box aufheulen: Gegner in der Nähe werden weggestoßen und verlangsamt. Wasser legt sie 6 Sekunden lang lahm.', 'Zugabe: 5 Sekunden lang kommen die Wellen viermal so schnell.', 'Feuer frei: Aus sechs Düsen im Boden schießen im Takt Funken, 7 % Schaden und Verbrennung. Feuer an einer Düse zündet sie sofort.', 'Wer gegen Zaun, Bühne oder Ketten gestoßen wird, prallt ab und erleidet 3 % Schaden.', 'Pfützen bremsen. Elektro lädt sie auf, Eis friert sie zu, Feuer macht Dampf daraus.', 'Feuertonnen explodieren. In Mülltonnen und Getränkekisten liegen Beeren.', 'Im Tourkoffer liegt ein Schatz (Unlicht, Kampf, Metall oder Elektro öffnet ihn): Beeren, mit Glück auch Sonderbonbons oder ein Item.'] }
   });
 
   // ======== Regeln. E = Env, siehe arenas.js. Alle Werte außer den 20 % von Claude gesetzt ========
@@ -41,7 +41,7 @@
       if (k === 'pyro') { const s = Math.ceil(t / SCHLAG) * SCHLAG; for (let i = 0; i < 6; i++) this.E.later(s + i * SCHLAG, () => { for (const q of this.duesen) if (q.i % 3 === i % 3 && (i < 3 || q.i >= 2)) this.zuende(q, PYRO_WARN); }); return true; }
       return false; }
     step(t) {
-      const n = Math.floor(t / SCHLAG); if (n !== this.n) { this.n = n; if (n > 0) { const zug = t < this.zug; if (zug || n % TAKTE === 0) this.welle(); else this.E.ev('schlag', { x: QUELL[0], y: QUELL[1] }); } }
+      const n = Math.floor(t / SCHLAG); if (n !== this.n) { this.n = n; if (n > 0) { if (n % (t < this.zug ? ZUG_TAKTE : TAKTE) === 0) this.welle(); else this.E.ev('schlag', { x: QUELL[0], y: QUELL[1] }); } }
       for (const w of this.wellen) { w.r = (t - w.t0) * V; for (const f of this.S.alive()) if (!w.hit.has(f) && wegZu(f.x, f.y) <= w.r) { w.hit.add(f); f.taktBis = t + BONUS_T; f.takt0 = t; f.taktPlus = w.n * JE_BOX; } }
       if (this.wellen.length) this.wellen = this.wellen.filter(w => w.r < WEIT);
     }
@@ -52,6 +52,6 @@
     steer() { return null; }
   }
   const TITEL = { zugabe: 'ZUGABE!', pyro: 'FEUER FREI!' };
-  const api = { arenen, KLASSEN: { spikeford: Spikeford }, ids: ['spikeford'], TITEL, FARBEN: { zugabe: '#ff5ac0', pyro: '#ffb04a' }, FELD, SCHLAG, TAKTE, QUELL, V, WEIT, BOXEN, DUESEN, PYRO_R, PYRO_WARN, ZUG_T, FB_R, FB_CD, STUMM_T, wegZu };
+  const api = { arenen, KLASSEN: { spikeford: Spikeford }, ids: ['spikeford'], TITEL, FARBEN: { zugabe: '#ff5ac0', pyro: '#ffb04a' }, FELD, SCHLAG, TAKTE, ZUG_TAKTE, QUELL, V, WEIT, BOXEN, DUESEN, PYRO_R, PYRO_WARN, ZUG_T, FB_R, FB_CD, STUMM_T, wegZu };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Spikeford = api;
 })(typeof self !== 'undefined' ? self : this);
