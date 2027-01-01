@@ -555,7 +555,7 @@
   // Gegner je Kampf: am Anfang alle 2 Stufen einer mehr (Stufe 1–2: 1, 3–4: 2, 5–6: 3, 7–8: 4), ab Stufe 9 fünf; ab Stufe 100 sechs, ab 200 sieben … höchstens 10 (gilt auch für Arenaleiter und Rivalen)
   const foeCap = s => Math.min(MAX_FOES, MAX_TEAM + Math.floor(s / 100));
   // Schwierigkeitskurve (per Testsimulation ganzer Runs eingestellt)
-  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026; in Kanto seit v862 wieder wie davor, siehe KANTO_LV) · // Gegner 40 % langsamer, Angebote halb so schnell
+  const CFG = { e0: 0, es: 0.0066, span: 0.25, o0: 0.3, os: 0.01, lvFrom: 25, lvStep: 6.4 / 1.5 / 0.95 }; // lvStep: Stufen je Gegner-Level (bis v253: 8, v254: 25 % schneller, danach nochmal 50 % schneller, v806: 5 % langsamer, Jan, 31.12.2026; in Kanto seit v868 wieder wie davor, siehe KANTO_LV) · // Gegner 40 % langsamer, Angebote halb so schnell
   // Kartenvorkommen (v463, Wunsch des Nutzers): Ab Stufe 20 kommen stärkere Karten 30 % langsamer dazu, ab Stufe 50 um 50 % langsamer.
   // cardStage = „Kartenstufe“, nach der Stärke und Sperrstufen gehen, für Angebote und alle Gegner (Stufe 50 zählt wie 41, Stufe 100 wie 66). Level und Anzahl der Gegner hängen weiter an der echten Stufe
   const SLOW = [[20, 0.7], [50, 0.5]]; // [ab Stufe, Tempo]
@@ -568,8 +568,8 @@
   const LV_FAST = [100, 1.2]; // [ab Stufe, Tempo]
   const foeRoh = s => s < CFG.lvFrom ? 1 : 1 + (s - CFG.lvFrom + Math.max(0, s - LV_FAST[0]) * (LV_FAST[1] - 1)) / CFG.lvStep; // ungerundet, ohne Regionen
   const KANTO_LV = 1 / 0.95, foeKanto = s => 1 + (foeRoh(s) - 1) * KANTO_LV; // In Kanto steigt es wieder 5 % schneller, also so schnell wie vor v806 (Jan, 01.01.2027). Die Steigung ab Johto rechnet weiter mit foeRoh
-  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 10 % schneller als in der davor (Jan, 31.12.2026), Johto 10 % schneller als foeRoh
-  const REGION_LV = 1.1, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
+  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 20 % schneller als in der davor (Jan, 01.01.2027, bis v865: 10 %), Johto 20 % schneller als foeRoh, nicht als foeKanto
+  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
   function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeKanto(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeRoh(s) - foeRoh(ab)) * REGION_LV ** (n - 1)); }
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
   // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da, keiner resistiert sich selbst.
@@ -859,7 +859,7 @@
   }
   // Pokémon von Arenaleitern (v258, seit v528 10 bis 28 statt 30 %): höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
   const LIGA_LV = 0.95; // Level von Arenaleitern, Top 4 und Champions steigen in allen Regionen nochmal 5 % langsamer als die der übrigen Gegner (Jan, 01.01.2027). Der Mindestabstand (+1 bzw. +2) bleibt
-  // In Kanto hat jedes ihrer Pokémon ein Level weniger als in v861 (Jan, 01.01.2027): Sie rechnen dort weiter mit foeRoh statt foeKanto, am Ende minus 1. Ab Johto unverändert
+  // In Kanto hat jedes ihrer Pokémon ein Level weniger als in v867 (Jan, 01.01.2027): Sie rechnen dort weiter mit foeRoh statt foeKanto, am Ende minus 1. Ab Johto unverändert
   const LIGA_KANTO = 1, ligaBasis = run => regionVon(run) < 2 ? Math.floor(foeRoh(run.stage) + 1e-9) : foeLevel(run.stage, run), ligaMinus = (run, lv) => regionVon(run) < 2 ? Math.max(1, lv - LIGA_KANTO) : lv;
   const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * LIGA_LV * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
@@ -1088,7 +1088,7 @@
   // Arenen je Region (Jan, 31.12.2026): Jede neue Region bringt vier mit, die es vorher nicht gibt und die dort doppelt so oft kommen. Die mit spaet in arenas.js (zum Beispiel Tempelruine und Burghof) gibt es ab Region 2, siehe spaet()
   // Ab Hoenn gibt es nur noch die Arenen der Region und die vier Standard-Maps, die halb so oft kommen (Jan, 01.01.2027). Kanto und Johto behalten vorerst ihre Auswahl. REGION_DAZU: ältere Arenen, die auch zur Region gehören
   const STANDARD_ARENEN = ['route', 'forest', 'cave', 'classic'], REGION_DAZU = { 3: ['wreck'] };
-  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
+  const REGION_ARENEN = { 2: ['turmruine', 'zornsee', 'dukatia', 'schlucht', 'farm'], 3: ['wueste', 'baumhausen', 'moosbach', 'flossbrunn', 'quellen'] }, arenaRegion = Object.fromEntries(Object.entries(REGION_ARENEN).flatMap(([n, L]) => L.map(k => [k, +n])));
   const arenaEigen = (run, k) => arenaRegion[k] === regionVon(run) || (REGION_DAZU[regionVon(run)] || []).includes(k);
   const arenaDa = (run, k) => regionVon(run) > 2 ? arenaEigen(run, k) || STANDARD_ARENEN.includes(k) : arenaRegion[k] ? regionVon(run) >= arenaRegion[k] : !B.ARENAS[k].spaet || spaet(run);
   const andereArenen = run => Object.keys(B.ARENAS).filter(k => k !== (run.arena || 'classic') && arenaDa(run, k));
@@ -1639,7 +1639,7 @@
     if (i >= 0) { if (!learn(run, idxOf(run, e.card), e.tm, i, poolMap)) return false; } else e.spin.nope = true;
     e.tm = null; return true;
   }
-  // Shop: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
+  // Pokémon-Center: 3 verschiedene Items zur Auswahl, im großen Pokémon-Center 6 (Herz nicht bei Nuzlocke)
   const ITEMS = B.ITEMS;
   const typenVon = (m, P) => B.typesOf(B.mitTafel(P[m.id], m.item)); // Typen eines eigenen Pokémon, Arceus mit Tafel hat deren Typ
   // Item auslosen: Gewicht w aus der Itemliste (Tsitrubeere 1 : 10 zur Sinelbeere, übrige Beeren seltener als andere Items)
@@ -1762,7 +1762,7 @@
   const safariDa = e => (e.mons || []).map((m, i) => i).filter(i => e.mons[i].st === 'da').sort((a, b) => e.mons[b].t - e.mons[a].t || a - b); // gefangene, das seltenste zuerst
   function safariWahl(run, i) { const e = run.event, m = e && e.type === 'safari' && e.ende && e.mons[i]; if (!m || m.st !== 'da') return false; const { t, st, ...leg } = m; e.wahl = i; e.leg = leg; return true; }
   function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
-  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Shop), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
+  // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Pokémon-Center), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
   const BERRY_N = 3;
   const berryN = run => neutral(run, 'Nbb') ? 5 : BERRY_N;
   function berryTree(rnd, n = BERRY_N) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].berry), out = []; while (out.length < n && ks.length) { const k = pickItem(ks, rnd); out.push(k); ks.splice(ks.indexOf(k), 1); } return out; }
