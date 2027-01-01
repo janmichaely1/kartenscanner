@@ -567,8 +567,8 @@
   // Gegner-Level (v528, Wunsch des Nutzers): ab Stufe 100 steigt es 20 % schneller, ohne Sprung. Gilt für alle Gegner, weil ihr Level hiervon abhängt
   const LV_FAST = [100, 1.2]; // [ab Stufe, Tempo]
   const foeRoh = s => s < CFG.lvFrom ? 1 : 1 + (s - CFG.lvFrom + Math.max(0, s - LV_FAST[0]) * (LV_FAST[1] - 1)) / CFG.lvStep; // ungerundet, ohne Regionen
-  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 10 % schneller als in der davor (Jan, 31.12.2026)
-  const REGION_LV = 1.1, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
+  // Ab Region 2: beim Wechsel halbiert, danach steigt es je Region 20 % schneller als in der davor (Jan, 01.01.2027, bis v865: 10 %)
+  const REGION_LV = 1.2, regBasis = run => { const ab = run.regAb || 200; return [ab, run.regLv || foeRoh(ab) / 2]; };
   function foeLevelRoh(s, run) { const n = regionVon(run); if (n < 2) return foeRoh(s); const [ab, lv] = regBasis(run); return Math.max(1, lv + (foeRoh(s) - foeRoh(ab)) * REGION_LV ** (n - 1)); }
   const foeLevel = (s, run) => Math.floor(foeLevelRoh(s, run) + 1e-9);
   // Resistenzen der Region (Jan, 31.12.2026): Jeder Gegner erleidet durch Attacken von zwei Typen weniger Schaden, in Johto 10 %, je weiterer Region 10 Punkte mehr. Jeder Typ steht genau zweimal da, keiner resistiert sich selbst.
