@@ -8,6 +8,7 @@
     schlaf: { n: 'Schlaf', c: '#a9b4ff', d: 'Bleibt stehen, greift nicht an, und Abklingzeiten laufen nicht weiter. Dauert ' + s(W.schlaf) + '. Ein Treffer weckt es auf, bei Flächen nur der erste. Gift und Verbrennung wecken nicht.', w: '[Ee]inschlafen|[Ss]chl(?:äft|afen|afend[a-z]*)|Schlaf' },
     brand: { n: 'Verbrennung', c: '#ff8a4a', d: 'Verliert ' + p(W.brand) + ' der max. KP pro Sekunde, ' + s(W.brandT) + ' lang, zusammen ' + p(W.brand * W.brandT) + '. Erneutes Verbrennen verlängert nur die Dauer.', w: '[Vv]erbr[ea]nn(?:t|te|ten|en|ung|ungen)|Brennende[nr]?|brennender(?= Gegner)|brenn(?:t|en)(?! der)|Brand' },
     gift: { n: 'Vergiftung', c: '#c07aff', d: 'Verliert ' + W.gift + ' KP pro Sekunde, ' + s(W.giftT) + ' lang, zusammen ' + W.gift * W.giftT + ' KP. Jede weitere Vergiftung kommt als Stapel dazu und macht noch einmal so viel Schaden.', w: '[Vv]ergift(?:et|ete|eten|en|ung)|Gift(?:\u00ad?stapel)?' },
+    fluch: { n: 'Fluch', c: '#c9a0ff', d: 'Verliert 5\u00a0% der max. KP pro Sekunde, ' + s(W.fluchT) + ' lang, zusammen ' + 5 * W.fluchT + '\u00a0%. Die Prunusbeere und Reinigen heben ihn auf.', w: '[Vv]erflucht(?:e|en)?' },
     para: { n: 'Lähmung', c: '#ffe14d', d: 'Läuft ' + p(1 - W.paraTempo) + ' langsamer, und Abklingzeiten sind ' + p(W.paraCd - 1) + ' länger. Kann Geschossen nicht ausweichen. Dauert ' + s(W.paraT) + ', wenn nichts anderes dabeisteht.', w: '[Ll]ähm(?:t|en|ung)|[Gg]elähmt(?:e|en)?' },
     slow: { n: 'Verlangsamung', c: '#62b6ff', d: 'Läuft ' + p(1 - W.slowTempo) + ' langsamer. Dauert 4\u00a0s, wenn nichts anderes dabeisteht.', w: '[Vv]erlangsam(?:t|te|ten|en|ung)' },
     frost: { n: 'Einfrieren', c: '#9fe7ff', d: 'Kann sich nicht bewegen und nicht angreifen. Der kurze Frost, den Eis-Attacken beim Verlangsamen auslösen, hält nur am Platz fest.', w: '[Ee]infrieren|[Ee]ingefroren(?:e|en)?|[Ff]r(?:iert|ieren)' },
@@ -35,7 +36,7 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.Effekte = api;
   // ---------- Mini-Fenster ----------
-  let P = null, von = null; const SEL = '.eff,[data-effn]'; // data-effn, -effd, -effc: eigener Name, Text und Farbe (Lohn der Aufträge)
+  let P = null, von = null; const SEL = '.eff:not([data-resi]),[data-effn]'; // data-effn, -effd, -effc: eigener Name, Text und Farbe (Lohn der Aufträge)
   const zu = fokus => { if (!P) return; P.remove(); P = null; if (fokus && von && von.isConnected) von.focus({ preventScroll: true }); von = null; };
   function zeig(b) {
     const D = b.dataset, e = D.effn ? { n: D.effn, d: D.effd, c: D.effc } : E[D.eff]; if (!e) return; if (von === b) return zu(); zu();
@@ -51,6 +52,7 @@
   }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && P) { e.stopPropagation(); return zu(true); }
+    const rz = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('dfn[data-resi]'); if (rz) { e.preventDefault(); return rz.click(); } // öffnet die Tafel der Resistenzen (app.js)
     const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.(SEL); if (b) { e.stopPropagation(); e.preventDefault(); zeig(b); }
   }, true);
   addEventListener('scroll', () => zu(), { capture: true, passive: true }); addEventListener('resize', () => zu());
