@@ -888,7 +888,7 @@
     // ---- je Rechenschritt ----
     step(dt) {
       const S = this.sim, t = S.t, A = this.A, al = S.alive().filter(f => !f.sh); // im Boden versunken (Traumfresser): Umgebung wirkt nicht
-      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
+      if (t >= this.nextEv && al.length) { const L = A.ev.length > 1 ? A.ev.filter(k => k !== this.lastEv) : A.ev, k = L[Math.floor(S.rnd() * L.length)]; if (this.eig && this.eig.faelltAus && this.eig.faelltAus(k)) this.lastEv = k; else this.event(k); this.nextEv = t + EV_GAP[0] + S.rnd() * EV_GAP[1]; }
       for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].at <= t) { const q = this.q.splice(i, 1)[0]; q.fn(); }
       if (this.danger.length) this.danger = this.danger.filter(d => d.t1 > t);
       if (this.surf) this.surfStep(t, al); if (this.nets.length) this.netStep(t, al); if (this.arms.length) this.arms = this.arms.filter(q => t < q.at + 1.3);

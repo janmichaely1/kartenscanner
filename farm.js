@@ -59,6 +59,7 @@
       if (q.kind === 'fkanne') { E.haz.push({ k: 'spring', x: q.x, y: q.y + 2, rx: 23, ry: 12, st: 'norm', base: 'norm', until: 0, cd: t, t0: t, die: t + MILCH_T, tk: t + 0.5 }); E.ev('fmilch', { x: q.x, y: q.y }); }
       if (q.kind === 'ftrog') { E.ev('fwasser', { x: q.x, y: q.y }); E.touch('water', q.x, q.y, TROG_R, null); for (const f of E.near(q.x, q.y, TROG_R)) f.st.burn = null; }
     }
+    faelltAus(k) { return k === 'heuwagen' && this.S.rnd() < 0.2; } // Wunsch von Jan: Heuwagen 20 % seltener
     event(k) {
       const E = this.E, S = this.S, t = S.t;
       if (k === 'heuwagen') { if (this.wagen) return true; const v = S.rnd() < 0.5 ? 1 : -1; this.wagen = { t0: t, dir: v, s: v > 0 ? 0 : LANG, hit: new Set(), da: false, brand: false, a: null, los: [0.3, 0.52, 0.72].map(u => u + (S.rnd() - 0.5) * 0.06), ...spur(v > 0 ? 0 : LANG) }; E.ev('fwarn', { x: MX, y: MY, dir: v }); return true; }
