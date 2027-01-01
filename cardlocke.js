@@ -1378,14 +1378,17 @@
     hainCard('sv01-152', 'sv/sv01/152', 1, 120, 80, 'Spezial-Zahn', 'Enhanced Fang', 2, 'Uncommon', true),
     hainCard('sv09-132', 'sv/sv09/132', 1, 120, 60, 'Gefräßiger Schweif', 'Gluttonous Tail', 2, 'Uncommon', true)
   ];
+  const N_REGION = 5, N_RATE = 0.06, N_FRAGEN = 3, DRACHE_HP = { reshiram: 6, zekrom: 4 } /* mal so viele KP wie normal. Zekroms Attacke ist viel stärker, darum weniger */; // Frage von N, unten erklärt. Rate je freier Stufe
   const BEGEGNUNG = {
     hain: { from: Infinity /* noch nicht freigegeben, danach 200 (Jan) */, rate: 0.03, arena: 'beerenhain', n: 'Beerenhain', gegner: 'Raffel und Schlaraffel', karten: () => HAIN_KARTEN, ende: hainEnde },
+    n: { wenn: run => nDa(run), rate: N_RATE, n: 'Frage von N' }, // kein Kampf und keine eigene Arena: N steht einfach auf der Map
+    drache: { from: Infinity /* kommt nur nach Ns dritter Frage */, rate: 0, arena: 'drachenstiege', n: 'Drachenstiege', je: run => { const b = run.beg; return b && b.karte ? { gegner: b.karte.name } : {}; }, gegner: 'den Drachen', karten: () => N_DRACHEN, ende: dracheEnde },
     weg: { arena: 'weg', n: 'Zugewachsener Weg', gegner: 'die Mogelbäume', karten: () => MOGEL, ende: wegEnde } // ohne from und rate: steht als normales Event in EVENT_PCT
   };
-  const begVon = run => run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] || null : null;
+  const begVon = run => { const b = run ? BEGEGNUNG[run.beg ? run.beg.art : run.event && run.event.type] : null; return b && b.arena ? b.je ? { ...b, ...b.je(run) } : b : null; };
   const begKarten = run => { if (fossilVon(run)) return FOSSIL_K; const b = begVon(run); return b && b.karten ? b.karten() : []; };
   function begRoll(run, rnd) {
-    const L = Object.keys(BEGEGNUNG).filter(k => run.stage >= BEGEGNUNG[k].from && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
+    const L = Object.keys(BEGEGNUNG).filter(k => (BEGEGNUNG[k].wenn ? BEGEGNUNG[k].wenn(run) : run.stage >= BEGEGNUNG[k].from) && !resting(run, 'beg-' + k)); if (!L.length || run.begDa || run.beg) return null;
     let x = rnd(); for (const k of L) if ((x -= BEGEGNUNG[k].rate) < 0) { markSeen(run, 'beg-' + k); return run.begDa = k; }
     return null;
   }
@@ -1402,6 +1405,39 @@
     const lohn = B0.ende && (run.team.length || b.art === 'weg') ? B0.ende(run, won, rnd, b) : null;
     run.phase = run.event || popFind(run) ? 'event' : run.team.length ? 'fight' : 'pick';
     return { won, levelUps, zerr, lohn, b };
+  }
+  // ---- Die Frage von N (Jan, 01.01.2027), ab Einall (fünfte Region) ---- N begegnet einem bis zu dreimal im Run und stellt jedes Mal eine andere Frage. Jede Antwort ist Wahrheit (sicher) oder Ideale (mutig) und lässt sofort einen Skill am Skilltree wachsen (VONN in skills.js), der für alle eigenen Pokémon gilt.
+  // Nach der dritten Antwort geht es auf die Drachenstiege: Wer öfter die Wahrheit gewählt hat, trifft Reshiram, sonst Zekrom. Sieg: Es kommt mit. Niederlage oder Umkehren: Es fliegt davon, die Skills bleiben.
+  // run.skill.n = Skills in der Reihenfolge der Antworten, run.nF = schon gestellte Fragen, run.event.f = Nummer der Frage, run.beg = { art: 'drache', d, karte, team }. Werte, Fragen und Antworten von Claude, nicht von Jan
+  const N_TEXT = { // f: Frage, w: Wahrheit, i: Ideale
+    1: { f: 'Hörst du, was deine Pokémon dir sagen?', w: 'Ich höre ihnen zu.', i: 'Wir verstehen uns ohne Worte.' },
+    2: { f: 'Deine Pokémon kämpfen für dich. Tun sie das gern?', w: 'Ich passe auf, dass ihnen nichts passiert.', i: 'Sie wollen sogar mehr als ich.' },
+    3: { f: 'Wären Pokémon ohne Menschen freier?', w: 'Manche ja. Ich frage jedes einzeln.', i: 'Nein. Zusammen sind wir freier.' },
+    4: { f: 'Was zählt mehr: ein Sieg oder ein Pokémon, das heil zurückkommt?', w: 'Dass es heil zurückkommt.', i: 'Der Sieg, für den wir trainiert haben.' },
+    5: { f: 'Kann ein Einzelner die Welt verändern?', w: 'Nur Schritt für Schritt.', i: 'Ja, wenn er fest daran glaubt.' },
+    6: { f: 'Siehst du die Welt, wie sie ist, oder wie sie sein könnte?', w: 'Wie sie ist.', i: 'Wie sie sein könnte.' } // immer die letzte
+  };
+  const nCard = (id, path, d, name, en, dmg, atk, atkEn) => ({ id, d, name, en, img: TCG + 'de/' + path + '/low.webp', type: 'Dragon', hp: 130, dmg, atk, atkEn, retreat: 2, weak: [], resist: [], rarEn: 'Rare', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
+  const N_DRACHEN = [nCard('sv09-116', 'sv/sv09/116', 'reshiram', 'Ns Reshiram', 'N\u2019s Reshiram', 170, 'Rechtschaffene Flamme', 'Virtuous Flame'), nCard('me02.5-155', 'me/me02.5/155', 'zekrom', 'Ns Zekrom', 'N\u2019s Zekrom', 250, 'Wütender Donner', 'Rampaging Thunder')];
+  const nSkills = run => run && run.skill && run.skill.n || [], nDa = run => run.region === N_REGION && nSkills(run).length < N_FRAGEN && run.team.length > 0;
+  function nStart(run, rnd) { // welche Frage heute dran ist
+    const e = run.event; if (!e || e.type !== 'n') return null; if (e.f) return e; if (nSkills(run).length >= N_FRAGEN) return null;
+    const da = run.nF || []; e.f = nSkills(run).length === N_FRAGEN - 1 ? 6 : pickOne([1, 2, 3, 4, 5].filter(k => !da.includes(k)), rnd); return e;
+  }
+  function nAntwort(run, a) { // a: 'w' Wahrheit, 'i' Ideale. Gibt die Nummer des neuen Skills am Zweig von N zurück
+    const e = run.event; if (!e || e.type !== 'n' || !e.f || (a !== 'w' && a !== 'i')) return null;
+    const S = skillOf(run); S.n = [...(S.n || []), 'V' + a + e.f]; run.nF = [...(run.nF || []), e.f]; if (S.n.length >= N_FRAGEN) run.event = { type: 'drache' }; else endEvent(run); return S.n.length - 1;
+  }
+  const nDrache = run => nSkills(run).filter(k => k[1] === 'w').length * 2 > nSkills(run).length ? 'reshiram' : 'zekrom';
+  function dracheStart(run, rnd) {
+    if (run.beg) return run.beg; const d = nDrache(run), c = N_DRACHEN.find(c => c.d === d), k = d === 'reshiram' ? 'fire' : 'electric', tier = 3 + Math.floor(rnd() * 3);
+    return run.beg = { art: 'drache', d, karte: c, team: [{ id: c.id, level: eliteLevel(run), elite: true, hpMul: DRACHE_HP[d], moves: [null, { k, tier, v: B.pickV(k, tier, rnd()) }] }] };
+  }
+  function dracheLos(run) { if (!run.beg || run.beg.art !== 'drache') return false; run.event = null; run.phase = 'fight'; return true; }
+  function dracheWeg(run) { if (!run.beg || run.beg.art !== 'drache') return false; delete run.beg; endEvent(run); return true; }
+  function dracheEnde(run, won, rnd, b) {
+    if (!won) return null; const c = b.karte; run.gast = { ...(run.gast || {}), [c.id]: c };
+    run.event = { type: 'legend', leg: { id: c.id, level: Math.max(legendLevel(run.stage), newLevel(run)) + neuPlus(run), shiny: rnd() < shinyRate(run) } }; return null;
   }
   // Beerenhain: Am vorderen Baum hängen 12 Beeren. Jedes Rütteln lässt zu 50 % eine fallen und lockt ein Raffel oder Schlaraffel mehr an. Aufhören oder 12 Mal rütteln: Kampf. Wer gar nicht rüttelt, geht einfach weiter
   const HAIN_N = 12, HAIN_P = 0.5;
@@ -2075,7 +2111,7 @@
   const skillOpts = (run, t) => ST.options(skillTree(run), skillOf(run).h, t); // was eine Energie des Typs t freischalten kann: [Zweig, Nummer], mit Mutationen auch im Nachbarzweig
   const skillPay = (run, t, i) => ST.pays(skillTree(run), t, i).filter(x => skillOf(run).f[x] > 0); // mit welchen vorhandenen Energien man diesen Skill bezahlen kann
   const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpts(run, t).length); // Energien, für die gerade eine Wahl offen ist
-  const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
+  const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0) + nSkills(run).length;
   const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
   function energyType(run, rnd, no) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
     const da = ST.TYPES.filter(t => t !== no && energyLeft(run, t) > 0); return da.length ? pickOne(da, rnd) : null;
@@ -2110,6 +2146,7 @@
   function skillsFor(run, c, P) {
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
     const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
+    for (const k of nSkills(run)) sk[k] = 1; // von N, für jedes eigene Pokémon
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
@@ -2147,7 +2184,7 @@
 
   const api = {
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
-    FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
+    N_REGION, N_RATE, N_FRAGEN, N_TEXT, N_DRACHEN, DRACHE_HP, nSkills, nDa, nStart, nAntwort, nDrache, dracheStart, dracheLos, dracheWeg, FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,

@@ -1902,7 +1902,7 @@ const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
 const clSkTxt = (r, c) => { const L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
-  return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
+  return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join('') + CL.nSkills(r).map(k => '<li style="--c:' + SkilltreeUI.COL[k[1] === 'w' ? 'NW' : 'N'][0] + '">' + eff(Skills.text(k, 1)) + '</li>').join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
 const clHalbTxt = c => { const h = Legende.hälfte(c.id); return h ? '<p class="trNote">' + (h === 'oben' ? 'Obere' : 'Untere') + ' Hälfte einer LEGENDE. <span class="muted">Hast du beide Hälften, verschmelzen sie zu einer Karte mit zwei Typen.</span></p>' : ''; };
 const clRar = c => 'rar' + CL.rarTier(c?.rarEn || c?.rarity || c?.rar); // Rahmenfarbe nach Seltenheit
 const RAR_NAME = ['Normal', 'Ungewöhnlich', 'Selten', 'Sehr selten', 'Episch', 'Legendär']; // Namen der Rahmenstufen grau, grün, blau, gelb, lila, gold (Wunsch des Nutzers)
@@ -2751,8 +2751,8 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
   const mine = t => [...r.team, ...(r.bank || [])].filter(m => CL.typenVon(m, P).includes(t)), namen = L => [...new Set(L.map(m => P[m.id].name))].join(', ');
   SkilltreeUI.open($('clSkt'), {
     auf, vonSelbst: !!auf && KI.an,
-    tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => CL.skillPay(r, t, i), an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wer(k, t) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
+    tree: Skilltree.mitN(CL.skillTree(r), {}, CL.nSkills(r)).tree, have: () => Skilltree.mitN(null, JSON.parse(JSON.stringify(CL.skillOf(r).h)), CL.nSkills(r)).have, frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => t === 'N' ? [] : CL.skillPay(r, t, i), an, de: { ...TYPE_DE, N: 'N' }, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    wer(k, t) { if (t === 'N') return ['Gilt für jedes eigene Pokémon', true]; if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
     nimm(t, i, mit) {
       const { s: k, q, n } = CL.skillTree(r)[t][i], lv0 = CL.levelsOf(r); if (!CL.unlockSkill(r, t, i, mit)) return false; if (n) CL.rollLearn(r, lv0, P, Math.random); clLog('Skill freigeschaltet (' + (n ? 'neutral' : TYPE_DE[t] + (q ? ', Mutation' : '')) + '): ' + CL.skillInfo(k).d + '.', 'gain'); if (k === 'Qm') for (const j of CL.skillTree(r)[t][i].k) clLog('Aus der Knospe: ' + CL.skillInfo(CL.skillTree(r)[t][j].s).d + '.', 'gain'); save();
       if (clSktKi) { clSktBis = Date.now() + 2100 / btSpeed; clSktT = setTimeout(() => { if (clSktKi && !CL.skillFree(r).length) SkilltreeUI.close(); }, 2000 / btSpeed); }
@@ -2760,6 +2760,19 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
     },
     zu() { X.classList.remove('sktOn'); clSktKi = false; clSktBis = 0; if (!clOn()) return; clRender(); const x = $('clPop').querySelector('.evx'); if (x && !$('clPop').hidden) clEvFx(x); }
   });
+}
+// Die Frage von N (Jan, 01.01.2027): Frage, zwei Antworten mit dem Skill darunter, darüber drei Steine für die bisherigen Antworten. Regeln in cardlocke.js (nStart …)
+const clNSteine = r => '<span class="nSt" role="img" aria-label="Frage ' + Math.min(CL.N_FRAGEN, CL.nSkills(r).length + 1) + ' von ' + CL.N_FRAGEN + '">' + Array.from({ length: CL.N_FRAGEN }, (_, i) => '<i class="' + ({ w: 'w', i: 'i' }[CL.nSkills(r)[i]?.[1]] || '') + '"></i>').join('') + '</span>';
+function clNPop(r) {
+  const e = r.event, T = CL.N_TEXT[e.f], first = !e.seen, ant = (a, n) => '<button class="nA ' + a + '" data-nant="' + a + '"><small>' + n + '</small><b>' + T[a] + '</b><span>' + esc(CL.skillInfo('V' + a + e.f).d).replace(/(\d) %/g, '$1\u00a0%') + '</span></button>';
+  clPopSet('<div class="ev">' + clEvScene('n', '#9fb2e8', '<img class="nFig" alt="N" src="n.webp?v=1">' + clNSteine(r), 'N', '„' + T.f + '“', '', '<div class="nAnt">' + ant('w', 'Wahrheit') + ant('i', 'Ideale') + '</div>', 'n') + '</div>', first);
+  if (first) { e.seen = true; save(); }
+}
+function clNAntwort(r, a) { // der Skill wächst sofort am Skilltree, erst danach geht es weiter
+  const i = CL.nAntwort(r, a); if (i == null) return; const k = CL.nSkills(r)[i]; clLog('Neuer Skill von N (' + (a === 'w' ? 'Wahrheit' : 'Ideale') + '): ' + CL.skillInfo(k).d + '.', 'gain'); save(); clRender(); clSkt(null, [['N', i]]);
+}
+function clDrachePop(r, nur) { // nur: Kampf wurde abgebrochen, kein Umkehren mehr
+  const b = r.beg, w = b.d === 'reshiram'; clPopSet('<div class="hainP nDr"><h3>' + esc(b.karte.name) + '</h3><p>' + (nur ? 'Es wartet auf dich.' : 'Es hat deine Antworten gehört: ' + (w ? 'die Wahrheit' : 'die Ideale') + '. Besiegst du es, kommt es mit.') + ' Level\u00a0' + b.team[0].level + '</p><div class="clBtns">' + (nur ? '' : '<button id="clDrWeg">Umkehren</button>') + '<button class="pri" id="clDrGo">Kämpfen</button></div></div>');
 }
 // Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
@@ -2777,6 +2790,8 @@ function clRender() {
   const over = !r || r.phase === 'over'; $('clx').classList.toggle('trPick', !!(over && clNew && !clNameFehlt())); // Trainerwahl nutzt den ganzen Bildschirm
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'hain' && !r.beg && clRanked.length) { CL.hainStart(r, clRanked, Math.random); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'n' && !r.event.f) { if (!CL.nStart(r, Math.random)) CL.endEvent(r); save(); }
+  if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'drache' && !r.beg) { CL.dracheStart(r, Math.random); clLog('🐉 Auf der Drachenstiege wartet ' + r.beg.karte.name + '.', 'gain'); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !r.event.mons && clLoadDone && !CL.safariStart(r, clRanked, Math.random)) { r.event = CL.rollEvent(r, Math.random); save(); } // zu wenig Karten: anderes Event
   if (Safari.an && (!clSafariDa(r) || clSafE !== r.event)) clSafariZu();
   clHud();
@@ -2854,6 +2869,8 @@ function clRender() {
   if (r.phase === 'boost') { r.phase = 'pick'; save(); return clRender(); }
   if (r.phase === 'event' && r.event?.type === 'hain' && r.beg) return clHainPop(r);
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
+  if (r.phase === 'event' && r.event?.type === 'n' && r.event.f) return clNPop(r);
+  if (r.phase === 'event' && r.event?.type === 'drache' && r.beg) return clDrachePop(r);
   if (r.phase === 'event' && r.event?.type === 'safari' && !clLoadDone && !(r.event.mons || [{}]).every(m => P[m.id])) return clPopSet('<div class="hainP"><p class="evKey">Kartenwerte werden geladen …</p></div>');
   if (clSafariDa(r)) return clSafariPop(r, P);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
@@ -2876,6 +2893,7 @@ function clRender() {
   }
   if (r.phase === 'fight') { // nächster Kampf
     if (r.beg?.art === 'hain') return clPopSet('<div class="enc"><p class="h">Beerenhain</p><p class="muted">' + r.beg.team.length + (r.beg.team.length === 1 ? ' Pokémon sitzt' : ' Pokémon sitzen') + ' noch in den Bäumen · Level ' + r.beg.team[0].level + '</p></div>', false, '<button class="pri" id="clGo">Kampf starten</button>'); // nach einem Abbruch
+    if (r.beg?.art === 'drache') return clDrachePop(r, true); // nach einem Abbruch
     if (r.beg?.art === 'weg') return clPopSet('<div class="wegP" style="--ec:#7f9a4c"><h3>3 Mogelbäume</h3><p>„Aua!“, ruft der Baum. Moment mal, seit wann rufen Bäume?</p>' + clVsWahl(s, { n: r.beg.team.length, tag: 'Level ' + r.beg.team[0].level + ' · ' + (CL.WEG_HP - 1) * 100 + '\u00a0% mehr KP' }) + '</div>');
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
@@ -3017,7 +3035,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], n: ['truth', '#3fb8ff'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3777,7 +3795,7 @@ function clStartFight() {
   if (!own.length || !foes.length) { clMsg = { html: 'Kartenwerte fehlen noch. Kurz warten und nochmal versuchen.', cls: 'lose' }; clRender(); return; }
   clFightOn = true; clMsg = null; clDead = new Set(); clSheet = null; clBankSwap = null; clIdleKey = '';
   if (arena) arena.stop();
-  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
+  clLog(r.beg?.art === 'hain' ? foes.length + (foes.length === 1 ? ' Pokémon fällt' : ' Pokémon fallen') + ' aus den Bäumen!' : r.beg?.art === 'drache' ? foes[0].name + ' stürzt sich in den Kampf!' : r.beg?.art === 'weg' ? 'Kampf gegen die Mogelbäume!' : r.geist ? r.geist.name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.rocket ? 'Team Rocket schickt ' + foes.length + ' Pokémon in den Ring!' : r.rival ? (CL.eliteOf(r) ? 'Elite-Rivale ' : 'Rivale ') + CL.rivalOf(r.rival.tr).n + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.gym ? (r.gym.champ ? 'Champion ' : '') + CL.gymOf(r.gym).name + ' schickt ' + foes.length + ' Pokémon in den Ring!' : r.elite ? 'Elite-' + foes[0].name + ' betritt den Ring!' : 'Stufe ' + r.stage + ': ' + foes.length + (foes.length === 1 ? ' Gegner betritt' : ' Gegner betreten') + ' den Ring.', CL.duel(r) || r.beg || r.elite ? 'lose' : 'gain');
   const st = CL.fremd(r), wxF = CL.foeWx(r); // Marc und Adrian bringen ihr Wetter mit, das Wetter der Arena macht solange Pause
   const rs = CL.reserve(r, du?.pick), rsC = rs && clOwnCards(r, P, [rs])[0]; // Einwechseln (neutraler Skill)
   const sim = new Battle.Sim([...own, ...foes], Math.random, { teams: true, reserve: rsC, arena: clArenaId(), turm: r.turm, deko: CL.stadionDeko(r), off: st ? [] : CL.arenaOff(r), wx: wxF || (st ? null : CL.arenaWx(r)), wxFix: !!wxF, limit: CL.FIGHT_MAX }); halleMerken(s); save(); // Wetter gewürfelt: gespeichert, damit Neuladen nichts ändert
@@ -3861,7 +3879,7 @@ function clFightEnd(s, sm) {
     halleTot(s, lost, stage, geg);
     const lv0 = CL.levelsOf(r), rr = CL.afterBeg(r, { ko: lost, kills, xp, xpUp: CL.xpUpOf(r, PM) }, won, Math.random), ep = clShare(r, stage, PM), n = rr.b.art === 'hain' ? rr.lohn?.length || 0 : 0, be = n === 1 ? 'Die Beere' : 'Die ' + n + ' Beeren';
     CL.rollLearn(r, lv0, PM, Math.random);
-    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
+    clMsg = { cls: won ? 'win' : 'lose', html: '<b>' + (won ? 'Sieg' : 'Niederlage') + ' gegen ' + esc(B0.gegner) + '!</b>' + tUp + (rr.b.art === 'weg' ? '<br>' + (won ? 'Der Weg ist frei.' : 'Du musst einen Umweg gehen.') : '') + (rr.b.art === 'drache' && !won ? '<br>' + esc(B0.gegner) + ' fliegt davon. Ns Skills bleiben dir.' : '') + (n ? '<br>🫐 ' + be + (won ? n === 1 ? ' vom Baum gehört dir.' : ' vom Baum gehören dir.' : n === 1 ? ' ist aufgefuttert.' : ' sind aufgefuttert.') : '') + clZerrTxt(rr.zerr, PM) + (r.mode === 'nuzlocke' && names.length ? '<br>💀 Für immer verloren: ' + esc(names.join(', ')) : '') + ep };
     if (won) clMsg.html += clFunde(r, sm, PM);
     clBanner(won ? 'Sieg' : 'Niederlage', B0.n, won ? 'win' : 'lose');
     halleMerken(s); save(); return clRender();
@@ -3963,6 +3981,9 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clSafGo') return clSafariLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
+  if (d.nant) return clNAntwort(r, d.nant);
+  if (b.id === 'clDrGo') { CL.dracheLos(r); save(); return clStartFight(); }
+  if (b.id === 'clDrWeg') { const n = r.beg?.karte?.name; if (!CL.dracheWeg(r)) return; clMsg = { html: '🐉 ' + esc(n) + ' fliegt davon. Ns Skills bleiben dir.' }; save(); return clRender(); }
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
   if (b.id === 'clTeamBtn') { clSheet = null; clSheetToggle('duel', null); return; }
   if (d.skt) { if (Date.now() < clSlotBis) return; r.skill.z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); return clSkt(d.skt); }
@@ -4311,7 +4332,7 @@ function halleGegner(s, r, elite) {
   return elite ? 'Elite-' + (clPoolMap(s)[elite]?.name || 'Pokémon') : '';
 }
 // Skilltree für die Ruhmeshalle: Startwert und freigeschaltete Skills, daraus entsteht derselbe Baum wieder (skilltree.js). null: noch keine Skills
-const halleSkill = r => { const { s, v = 0, h } = CL.skillOf(r); return CL.skillN(r) ? { s, v, h: Object.fromEntries(Object.entries(h).filter(([, l]) => l.length).map(([t, l]) => [t, [...l]])) } : null; };
+const halleSkill = r => { const { s, v = 0, h } = CL.skillOf(r); return CL.skillN(r) ? { s, v, h: Object.fromEntries(Object.entries(h).filter(([, l]) => l.length).map(([t, l]) => [t, [...l]])), ...(CL.nSkills(r).length ? { n: [...CL.nSkills(r)] } : {}) } : null; };
 // Runs von vor dieser Funktion: Skilltree nachtragen, solange der Run noch in seiner Session steht. Die Zeit des Eintrags bleibt, sonst sähen alte Runs wie laufende aus
 function halleSkillNach(s) {
   try { const r = s.cardlocke, e = r?.halle && (db.halle || []).find(x => x.id === r.halle), k = e && !e.skill && halleSkill(r); if (k) { e.skill = k; e.neu = uid(); } } catch (err) { console.warn('Ruhmeshalle', err); }
@@ -4384,7 +4405,7 @@ function halleRein(o) {
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t, ...(v.b.s ? { s: Math.max(1, z(v.b.s, 5)) } : {}) }, n: z(v.n, 999) })) };
   if (hat(CL.REGIONEN, String(o.region)) && o.region > 1) Object.assign(e, { region: z(o.region, 9), regAb: z(o.regAb, 99999), regLv: Math.max(1, Math.min(999, +o.regLv || 1)) });
-  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)) };
+  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)), ...(n => n.length ? { n } : {})([...new Set(l(o.skill.n, 9))].filter(k => typeof k === 'string' && Object.hasOwn(Skills.VONN, k)).slice(0, CL.N_FRAGEN)) };
   return e.id && e.name && e.stufe ? e : null;
 }
 let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
@@ -4463,16 +4484,16 @@ function halleTiBox(e) {
   return '<section class="hBo"><h3>Traineritems (' + L.reduce((a, x) => a + x.n, 0) + ')</h3><div class="hBoR">' + L.map((x, i) => '<button type="button" data-ti="' + i + '" aria-pressed="false" aria-label="' + esc(halleTiN(x)) + '">' + clBoostIcon(x.b) + (x.n > 1 ? '<i>' + x.n + '</i>' : '') + '</button>').join('') + '</div><p aria-live="polite">Tippe auf ein Item, um zu sehen, was es kann.</p></section>';
 }
 // Skilltree eines Runs ansehen: dasselbe Fenster wie im Spiel, nur ohne Freischalten
-const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0);
+const halleSkillN = e => Object.values(e.skill?.h || {}).reduce((a, l) => a + l.length, 0) + (e.skill?.n?.length || 0);
 const halleSktBtn = e => halleSkillN(e) ? '<button type="button" class="hSkt" data-skt="' + esc(e.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14L6 9.500M12 14l6-4.500M12 14V6.500"/><circle cx="5" cy="8" r="2.300"/><circle cx="19" cy="8" r="2.300"/><circle cx="12" cy="4.500" r="2.300"/></svg>Skilltree ansehen<small>' + halleSkillN(e) + (halleSkillN(e) === 1 ? ' Skill' : ' Skills') + '</small></button>' : e.boosts.some(x => x.b.k === 'energy') ? '<p class="hSktN">Der Skilltree wurde bei diesem Run noch nicht gespeichert.</p>' : '';
 function halleSkt(e, von) {
   const tree = Skilltree.build(e.skill.s, e.skill.v), have = {}, W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', ');
   // fremde Daten: nur Skills, die im Baum wirklich erreichbar sind
   for (let neu = true; neu;) { neu = false; for (const t of Skilltree.TYPES) for (const i of e.skill.h[t] || []) if (tree[t][i] && !Skilltree.hat(have, t, i) && Skilltree.open(tree, have, t).includes(i)) { (have[t] = have[t] || []).push(i); neu = true; } }
   SkilltreeUI.open($('haSkt'), {
-    schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree, have: () => JSON.parse(JSON.stringify(have)), frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree: Skilltree.mitN(tree, {}, e.skill.n).tree, have: () => Skilltree.mitN(null, JSON.parse(JSON.stringify(have)), e.skill.n).have, frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: { ...TYPE_DE, N: 'N' }, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
     wer(k, t) {
-      if (k === 'Qm') return ['Gibt zwei Skills auf einmal', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true];
+      if (t === 'N') return ['Gilt für jedes eigene Pokémon', true]; if (k === 'Qm') return ['Gibt zwei Skills auf einmal', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true];
       const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).includes(TYPE_DE[t]) && (!at || m.mv.some(x => at.includes(x.n))));
       return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + '-Pokémon im Team', false];
     },
