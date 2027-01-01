@@ -79,9 +79,11 @@
   };
   // Mutationsknospe: ein Skill, der selbst nichts bewirkt. Dahinter liegen genau 2 verborgene Skills, die er sofort mit freischaltet (skilltree.js: knospen)
   const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
+  // Skills aus Darkrais Albtraum (Jan, 31.12.2026): liegen nicht im ausgelosten Baum, sondern wachsen erst im Run an einen Zweig (skilltree.js: traum) und kosten keine Energie
+  const TRAUM = { Zw: { n: 'Wacher Geist', d: 'Wacher Geist: Pokémon schlafen nicht ein und beginnen jeden Kampf mit einem Schild mit 10 % der max. KP' } };
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
   const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
-  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : '';
+  const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : (LIST[k] || TRAUM[k] || { d: '' }).d;
   const has = (f, k) => (f && f.sk && f.sk[k]) || 0;
 
   // Feste Werte auf der Karte (vor makeFighter). skv = { farblos: Farblos-Pokémon im Team, stufe, zweige: andere begonnene Zweige }
@@ -165,6 +167,7 @@
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
         if (s.Ke && !f.ke) { f.ke = 1; f.rausch = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + f.rausch; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); }
+        if (s.Zw && !f.zw) { f.zw = 1; const n = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + n; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); } // Wacher Geist, der Schlaf steht in sleep (battle.js)
         if (s.Pe && t - f.enterT >= WACHS_T * ((f.wachsN || 0) + 1)) { f.wachsN = (f.wachsN || 0) + 1; const w = f.wachs || 0; f.wachs = Math.min(WACHS_MAX, w + (this.env && this.env.wx && this.env.wx.k === 'sun' ? 0.1 : 0.05)); if (f.wachs > w) this.events.push({ e: 'wachs', f, x: f.x, y: f.y, p: f.wachs, t }); }
         if (s.P3 && !(f.p3 > t)) { f.p3 = t + 1; this.heal(f, Math.max(1, Math.round(f.maxHp * 0.01))); }
         if (s.F8 && !f.f8 && q < 0.2 && !f.sh) { const b = this.foesOf(f).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (b) { f.f8 = true; this.skCastX(f, b, def({ tier: 3, k: 'fire', ...atk('fire', 3, 1) }, 'fire', f)); } }
@@ -332,6 +335,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, KNOSPE, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, TRAUM, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);
