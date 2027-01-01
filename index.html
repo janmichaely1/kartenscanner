@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 829</p>
+    <p class="ver">Version 830</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -601,7 +601,7 @@ button.mv.on{border-color:var(--acc)}
   position:fixed;inset:0;z-index:20;padding:0;overflow:hidden;background:#0b0908;color:var(--parch);font-family:Archivo,system-ui,sans-serif;
   touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #clx.on{display:block;overflow:clip}
-#clBack{--ue:0px;position:absolute;left:calc(-1*var(--ue));top:calc(-1*var(--ue));width:calc(100% + 2*var(--ue));height:calc(100% + 2*var(--ue));pointer-events:none;will-change:transform} /* Fortsetzung der Arena, gemalt in clBackdrop (app.js) */
+#clBack,.clBackAlt{--ue:0px;position:absolute;left:calc(-1*var(--ue));top:calc(-1*var(--ue));width:calc(100% + 2*var(--ue));height:calc(100% + 2*var(--ue));pointer-events:none;will-change:transform} /* Fortsetzung der Arena, gemalt in clBackdrop (app.js) */
 #clDunkel,#clBlitz{position:absolute;inset:0;opacity:0;background:#0a0414;pointer-events:none}
 #clx::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 55%,rgba(6,5,4,.8) 100%)}
 #clStage{position:absolute;z-index:0;left:0;top:0;width:216px;height:288px}
@@ -1680,14 +1680,15 @@ button.mv.on{border-color:var(--acc)}
 <script src="fit.js?v=19"></script>
 <script src="typen.js?v=1"></script>
 <script src="johto.js?v=820"></script>
+<script src="nevaio.js?v=830"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=828"></script>
+<script src="arenas.js?v=830"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=772"></script>
 <script src="neue-attacken.js?v=820"></script>
 <script src="trio.js?v=820"></script>
-<script src="arena-hd.js?v=744"></script>
+<script src="arena-hd.js?v=830"></script>
 <script src="arena-hd2.js?v=744"></script>
 <script src="arena-hd3.js?v=806"></script>
 <script src="arena-dorf.js?v=6"></script>
@@ -1715,8 +1716,10 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-johto.js?v=820"></script>
 <script src="arena-zornsee.js?v=820"></script>
 <script src="arena-dukatia.js?v=820"></script>
+<script src="arena-hoenn.js?v=830"></script>
+<script src="arena-nevaio.js?v=830"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-art.js?v=828"></script>
+<script src="arena-art.js?v=830"></script>
 <script src="bilder.js?v=3"></script>
 <script src="fokus.js?v=820"></script>
 <script src="legende.js?v=2"></script>
@@ -1726,7 +1729,7 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=827"></script>
+<script src="battle.js?v=830"></script>
 <script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
@@ -1746,17 +1749,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=829"></script>
+<script src="cardlocke.js?v=830"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=825"></script>
+<script src="ki.js?v=830"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=825"></script>
+<script src="app.js?v=830"></script>
 </body>
 </html>

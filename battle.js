@@ -1064,6 +1064,7 @@
       this.skOn = cards.some(c => c.sk) || !!(opts.reserve && opts.reserve.sk); this.reserve = opts.reserve || null; /* Einwechseln (Skilltree): springt ein, wenn das erste eigene Pokémon fällt */ if (this.skOn && !opts.wx && cards.some(c => c.sk && c.sk.W5) && rnd() < 0.2) opts = { ...opts, wx: 'rain', wxFix: true }; // Regenmacher
       this.teams = !!opts.teams; this.limit = opts.limit || 0; // limit: höchste Kampfdauer in Sekunden (Cardlocke), 0 = ohne
       this.arenaId = ARENAS[opts.arena] ? opts.arena : 'classic'; this.arena = AR.visit(this.arenaId, opts.off || AR.rollOff(this.arenaId, rnd)); // off: was in dieser Arena gerade fehlt; ohne Angabe frisch ausgelost (Free for all)
+      this.jahr = opts.jahr ?? null; this.jahrAlt = opts.jahrAlt ?? null; // Nevaio City: Jahreszeit dieses Kampfes und die davor
       if (this.arena.stadion && opts.deko) { const P = AR.aufstellung(opts.deko); this.arena = { ...this.arena, obst: this.arena.obst.map((o, i) => ({ ...o, x: P[i][0], y: P[i][1] })) }; } // Stadion der Top 4: Gegenstände jedes Mal woanders
       for (const o of this.arena.obst || []) this.rocks.push({ ...o, maxHp: o.hp, t0: -9, until: Infinity, obst: true }); // feste Hindernisse
       this.turm0 = opts.turm || null; this.turm = null; this.hitP = null; // Turm-Arena: Stand aus früheren Kämpfen
@@ -3208,7 +3209,7 @@
       this.S = Math.max(2, Math.min(6, Math.round(cssW * (root.devicePixelRatio || 1) / V.w)));
       canvas.width = V.w * this.S; canvas.height = V.h * this.S;
       this.ctx.imageSmoothingEnabled = false;
-      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bg(sim.arenaId || 'classic'); this.hd = !!(sim.arena && sim.arena.hd); // hd: weich gemalte Arena (arena-hd.js), auch Kreise, Linien und Funken sind dann glatt statt gepixelt
+      this.sim = sim; this.opts = opts; this.speed = 1; this.bg = root.ArenaArt.bgVon(this); this.hd = !!(sim.arena && sim.arena.hd); // hd: weich gemalte Arena (arena-hd.js), auch Kreise, Linien und Funken sind dann glatt statt gepixelt
       if (this.hd) this.bg = root.ArenaHD.fit(this.bg, V, this.S);
       this.ghosts = [];
       this.fx = []; this.impacts = []; this.parts = []; this.nums = []; this.imgs = new Map();
@@ -3872,6 +3873,7 @@
       else if (f.alive && f.moving) y -= Math.floor(t * 8 + f.slot) % 2; // Laufschritt
       if (f.hitT && t - f.hitT < 0.15 && f.alive) x += Math.round(Math.sin(t * 90) * 1.5);
       if (f.alive && f.swim && !(f.liftUntil > t) && !(f.floatUntil > t)) y += 7 + Math.round(Math.sin(t * 3.4 + f.slot)); // schwimmt: Karte taucht unten ein
+      if (f.alive && f.tief > 0.3) y += f.tief; // Großmoor: steht im Schlamm, die Karte sinkt ein (arena-grossmoor.js malt den Schlamm davor)
       let ko = 0;
       if (!f.alive) {
         if (f.sinkY != null) { y += Math.round(f.sinkY); x += Math.round(Math.sin(t * 26) * 0.9); } else {
