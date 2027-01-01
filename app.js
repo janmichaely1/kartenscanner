@@ -2893,6 +2893,7 @@ function clRender() {
     if (clGeistKommt(s, r)) return clPopSet('<div class="enc"><p class="h">Es wird kalt …</p><p class="muted">Nebel zieht auf.</p></div>');
     if (r.gymNext && !r.rival && !r.geist) { CL.chooseGym(r, clRanked, Math.random); save(); if (CL.stadion(r)) clIdle(); } // Top 4: gleich ihr Stadion zeigen
     if (r.gym && !r.gym.n) { r.gym.n = CL.gymSize(r.stage, Math.random); r.gym.pick = []; save(); } // alter Spielstand
+    if (r.gym && clLoadDone) clFoeTeam(r); // Team gleich auslosen, sobald alle Karten geladen sind: Passen zu wenige Pokémon zur Stufe, hat der Leiter weniger (gym.n)
     const c = CL.curve(r.stage, r), n = r.elite ? 1 : r.gym ? (r.gym.n || c.n) : c.n, lv = r.elite ? CL.eliteLevel(r) : c.lvl;
     const du = CL.duel(r), first = !!du && !du.seen, lvs = L => { const v = L.map(x => x.level), lo = Math.min(...v), hi = Math.max(...v); return 'Level ' + lo + (hi > lo ? '–' + hi : ''); };
     if (first) { du.seen = true; save(); }
