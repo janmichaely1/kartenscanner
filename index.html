@@ -71,7 +71,7 @@ a{color:var(--acc)}
     <h2 id="sessHead">Weitere Sessions</h2>
     <div id="sessList"></div>
     <p class="foot">Daten bleiben auf diesem Gerät, außer gemeinsamen Sessions und Nuzlocke-Runs in der Ruhmeshalle. Kartendaten und Richtpreise: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.</p>
-    <p class="ver">Version 851</p>
+    <p class="ver">Version 852</p>
   </div></div></section>
 
 <!-- Kampf (Free for all, Cardlocke): Stile. Alle anderen Ansichten: hud.css -->
@@ -1099,7 +1099,7 @@ button.mv.on{border-color:var(--acc)}
 #evBg[data-ev="boost"]{background:#0a0710}#evBg[data-ev="boost"] .b{z-index:-1;background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 51%,#ffe9b0 51% 51.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 51.4%)}#clx.wide #evBg[data-ev="boost"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 50%,#ffe9b0 50% 50.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 50.3%)}#evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(184.3deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 37%,#ffe9b0 37% 37.4%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 37.4% 67%,#ffe9b0 67% 67.4%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 67.4%)}#clx.wide #evBg[data-ev="boost"][data-n="3"] .b{background:linear-gradient(95deg,color-mix(in srgb,var(--h1) 52%,#0d0a14) 33%,#ffe9b0 33% 33.3%,color-mix(in srgb,var(--h2) 52%,#0d0a14) 33.3% 66.6%,#ffe9b0 66.6% 66.9%,color-mix(in srgb,var(--h3) 52%,#0d0a14) 66.9%)}#clx #evBg[data-ev="boost"]::after{content:none}
 /* Regionen: Film der Reise, Ankunft, Resistenzen */
 #clEl.i-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}@media (orientation:portrait){#clEl.i-film video{object-fit:cover}}
-#clx .regL{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin:8px 0}#clx .regL>span{display:grid;justify-items:center;gap:1px;min-width:0}#clx .regL img{width:min(100%,58px);height:auto;aspect-ratio:63/88}#clx .regL b{font-size:12.5px;color:var(--gold)}#clx .regL small{font-size:10.5px;color:#c9bc98}
+#clx .latiP img{width:min(42vw,150px);height:auto;aspect-ratio:63/88;margin:0 auto 6px;display:block}#clx .latiP p{margin:4px 0}#clx .wide .latiP img,#clx.low .latiP img{width:84px}#clx .regL{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin:8px 0}#clx .regL>span{display:grid;justify-items:center;gap:1px;min-width:0}#clx .regL img{width:min(100%,58px);height:auto;aspect-ratio:63/88}#clx .regL b{font-size:12.5px;color:var(--gold)}#clx .regL small{font-size:10.5px;color:#c9bc98}
 #clx .regT{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}#clx .regT :is(th,td){padding:5px 3px;text-align:left;vertical-align:middle;border-bottom:1px solid #8d744440;font-weight:400}#clx .regT thead th{font-size:11.5px;color:#c9bc98;padding-top:0}#clx .regT tbody th{font-weight:700}#clx .regT td span,#clx .regT th span{display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap}#clx .regT td:last-child{text-align:right;white-space:nowrap;color:#ffb46e}
 #clx .wk.rs span{white-space:nowrap}
 /* Elite-Rivalen: Auftritt über den ganzen Bildschirm (clElite in app.js). Bewegt wird nur per transform und opacity */
@@ -1721,15 +1721,16 @@ button.mv.on{border-color:var(--acc)}
 <script src="typen.js?v=1"></script>
 <script src="johto.js?v=820"></script>
 <script src="turm.js?v=719"></script>
-<script src="arenas.js?v=851"></script>
+<script src="arenas.js?v=852"></script>
 <script src="alter.js?v=698"></script>
 <script src="schwaechen.js?v=755"></script>
 <script src="skills.js?v=843"></script>
 <script src="neue-attacken.js?v=820"></script>
 <script src="trio.js?v=820"></script>
+<script src="lati.js?v=852"></script>
 <script src="arena-hd.js?v=744"></script>
 <script src="arena-hd2.js?v=744"></script>
-<script src="arena-hd3.js?v=851"></script>
+<script src="arena-hd3.js?v=852"></script>
 <script src="arena-dorf.js?v=6"></script>
 <script src="arena-burg.js?v=2"></script>
 <script src="arena-eis.js?v=3"></script>
@@ -1755,19 +1756,19 @@ button.mv.on{border-color:var(--acc)}
 <script src="arena-johto.js?v=820"></script>
 <script src="arena-zornsee.js?v=820"></script>
 <script src="arena-dukatia.js?v=820"></script>
-<script src="arena-hoenn.js?v=851"></script>
-<script src="arena-wueste.js?v=851"></script>
-<script src="arena-baumhausen.js?v=851"></script>
-<script src="arena-moosbach.js?v=851"></script>
-<script src="arena-flossbrunn.js?v=851"></script>
-<script src="arena-quellen.js?v=851"></script>
+<script src="arena-hoenn.js?v=852"></script>
+<script src="arena-wueste.js?v=852"></script>
+<script src="arena-baumhausen.js?v=852"></script>
+<script src="arena-moosbach.js?v=852"></script>
+<script src="arena-flossbrunn.js?v=852"></script>
+<script src="arena-quellen.js?v=852"></script>
 <script src="arena-verlies.js?v=841"></script>
 <script src="arena-weg.js?v=758"></script>
-<script src="arena-trick.js?v=851"></script>
-<script src="arena-kammer.js?v=851"></script>
-<script src="arena-art.js?v=851"></script>
+<script src="arena-trick.js?v=852"></script>
+<script src="arena-kammer.js?v=852"></script>
+<script src="arena-art.js?v=852"></script>
 <script src="bilder.js?v=3"></script>
-<script src="fokus.js?v=820"></script>
+<script src="fokus.js?v=852"></script>
 <script src="legende.js?v=2"></script>
 <script src="feuer.js?v=661"></script>
 <script src="pflanzen.js?v=673"></script>
@@ -1775,14 +1776,14 @@ button.mv.on{border-color:var(--acc)}
 <script src="attack-fx2.js?v=733"></script>
 <script src="attack-fx3.js?v=691"></script>
 <script src="attack-fx4.js?v=820"></script>
-<script src="battle.js?v=851"></script>
+<script src="battle.js?v=852"></script>
 <script src="effekte.js?v=820"></script>
 <script src="evo.js?v=743"></script>
 <script src="turnier.js?v=2"></script>
 <script src="beeren.js?v=759"></script>
-<script src="clart.js?v=851"></script>
+<script src="clart.js?v=852"></script>
 <script src="rad.js?v=700"></script>
-<script src="evfx.js?v=851"></script>
+<script src="evfx.js?v=852"></script>
 <script src="jackpot.js?v=752"></script>
 <script src="liga.js?v=826"></script>
 <script src="skilltree.js?v=843"></script>
@@ -1795,17 +1796,17 @@ button.mv.on{border-color:var(--acc)}
 <script src="auftrag.js?v=769"></script>
 <script src="safari.js?v=824"></script>
 <script src="safari-bild.js?v=824"></script>
-<script src="cardlocke.js?v=851"></script>
+<script src="cardlocke.js?v=852"></script>
 <script src="ps-wesen.js?v=1"></script>
 <script src="ps-daten.js?v=2"></script>
 <script src="ps-kapitel1.js?v=2"></script>
 <script src="ps-kapitel2.js?v=2"></script>
 <script src="ps-szenen.js?v=2"></script>
 <script src="pokestory.js?v=2"></script>
-<script src="ki.js?v=851"></script>
+<script src="ki.js?v=852"></script>
 <script src="pokestory-ui.js?v=4"></script>
 <script src="halle.js?v=713"></script>
 <script src="menu.js?v=581"></script>
-<script src="app.js?v=851"></script>
+<script src="app.js?v=852"></script>
 </body>
 </html>
