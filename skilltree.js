@@ -1,4 +1,4 @@
-// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit 48 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
+// Skilltree (Cardlocke): Aufbau des Baums. Je Energie ein Zweig mit rund 87 Skills auf 6 Ebenen, in jedem Run neu ausgelost.
 (function (root) {
   const SK = typeof module !== 'undefined' && module.exports ? require('./skills.js') : root.Skills;
   const TYPES = ['Fire', 'Lightning', 'Fighting', 'Dragon', 'Grass', 'Metal', 'Water', 'Colorless', 'Fairy', 'Psychic', 'Darkness']; // Reihenfolge im Kreis: benachbarte Farben gut zu unterscheiden
@@ -72,19 +72,24 @@
     }
     return tree;
   }
-  // 3 Standard-Skills mehr je Zweig (Jan, 01.01.2027): je einer auf Ebene 3, 4 und 5, alle verschieden, als Sackgasse, möglichst an einem Skill ohne dritten Nachfolger. Kommt nach allem anderen, damit die Nummern in den Bäumen laufender Runs gleich bleiben
+  // 3 Standard-Skills mehr je Zweig (Jan, 01.01.2027): auf Ebene 3, 4 und 5, alle verschieden. Nur hinter Skills mit höchstens 2 Nachfolgern, damit vor Ebene 6 selten 4 auf einmal aufgehen; ist auf einer Ebene keiner frei, eine Ebene weiter außen.
+  // Kommt nach allem anderen, damit die Nummern in den Bäumen laufender Runs gleich bleiben. z: nachträglich angehängt
+  function dazu(N, p, S, R) { const k = N[p].k, da = S.filter(s => !k.some(j => N[j].s === s)), s = da[Math.floor(R() * da.length)]; N.push({ p, l: N[p].l + 1, k: [], s, z: 1 }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1); return s; }
+  const stdVon = t => Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(t));
   function mehrStd(tree, seed) {
     TYPES.forEach((t, x) => {
-      const N = tree[t], alt = N.length, R = rng(seed + 909091 + x * 7919), zieh = L => L.splice(Math.floor(R() * L.length), 1)[0], S = Object.keys(SK.STD).filter(k => k !== 'S5' || !OHNE_SCHILD.has(t));
-      for (const l of [2, 3, 4]) {
-        const da = n => n.l === l && !n.n && !n.m && n.s !== 'Qm', P = N.map((n, i) => i).filter(i => i < alt && da(N[i])), m = Math.max(2, Math.min(...P.map(i => N[i].k.length))), p = zieh(P.filter(i => N[i].k.length <= m)), k = N[p].k, frei = S.filter(s => !k.some(j => N[j].s === s)), s = zieh(frei); S.splice(S.indexOf(s), 1);
-        N.push({ p, l: l + 1, k: [], s }); k.splice(Math.floor(R() * (k.length + 1)), 0, N.length - 1);
-      }
+      const N = tree[t], R = rng(seed + 909091 + x * 7919); let S = stdVon(t);
+      for (const l of [2, 3, 4]) { const P = [l, 4, 3, 5].map(l => N.map((n, i) => i).filter(i => { const n = N[i]; return n.l === l && !n.n && !n.m && !n.z && n.s !== 'Qm' && n.k.length < (l > 4 ? 2 : 3); })).find(L => L.length), s = dazu(N, P[Math.floor(R() * P.length)], S, R); S = S.filter(k => k !== s); }
     });
     return tree;
   }
+  // Ebene 6 als reguläre Ebene (Jan, 01.01.2027): hinter jedem Skill der Ebene 5 liegen 2 Standard-Skills, neutrale nicht mitgezählt. Die 5 von v608 zählen mit
+  function voll6(tree, seed) {
+    TYPES.forEach((t, x) => { const N = tree[t], R = rng(seed + 313137 + x * 7919), S = stdVon(t); for (const n of [...N]) if (n.l === 5 && !n.n) while (n.k.filter(j => !N[j].n).length < 2) dazu(N, N.indexOf(n), S, R); });
+    return tree;
+  }
   // g: 3 kommt fast zum Schluss dazu, damit die Bäume laufender Runs sonst gleich bleiben
-  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed); };
+  const build = (seed, v = 0) => { const T = ebene6(neutral(neutral(spaeter(mutate(Object.fromEntries(TYPES.map(t => [t, branch(t, seed)])), seed), seed), seed), seed, 2), seed); return voll6(mehrStd(neutral(v ? knospen(T, seed) : T, seed, 3), seed), seed); };
   // have = { Typ: [Nummern der freigeschalteten Skills] }
   const hat = (have, t, i) => (have[t] || []).includes(i);
   const open = (tree, have, t) => tree[t].map((n, i) => i).filter(i => { const n = tree[t][i]; return !hat(have, t, i) && (n.p < 0 || hat(have, t, n.p) || !!n.q && hat(have, ...n.q)); }); // aufgedeckt, noch grau
