@@ -37,7 +37,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile der Events in Kanto in % (Liste von Jan, 1.1.2027): auf allen Stufen gleich, Summe je 100. [bis Stufe 49, ab Stufe 50, ab Stufe 100], es zählt die angezeigte Stufe. Das Pokémon-Center (shop) hat 18, weil es dem Fossil-Labor rund 3 abgibt (rollEvent)
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [18, 18, 18], safari: [3, 3, 3], stone: [7.5, 7.5, 7.5], attack: [5, 5, 5], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [10, 10, 10], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [4, 4, 4], berries: [5, 5, 5], find: [7, 7, 7], plant: [7, 7, 7], schmiede: [0, 0, 0], waffe: [0, 0, 0] /* ultimative Waffe: fertig, aber abgeschaltet, kommt mit Kalos (WAFFE_AB) */, alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
@@ -711,7 +711,7 @@
   const neuPlus = run => run && run.neuLv || 0; // Glücksautomat „Neue Karten +1 Level“ (Jan, 29.12.2026): gilt den ganzen Run für jede neue Karte, egal woher (Kartenwahl, Begegnung, Beute, Tausch), und stapelt sich
   const LBALL_UP = 2, lballPlus = run => LBALL_UP * (run && run.boosts || []).filter(b => b.k === 'lball').length; // Levelball (Jan, 31.12.2026): je Ball +2 Level, unbegrenzt stapelbar, addiert sich mit Prof. Eich
   const pickLevel = run => newLevel(run) + neuPlus(run) + (neutral(run, 'Nlv') ? 5 : 0) + lballPlus(run); // Nlv und Levelball nur bei der Kartenwahl (Vorgabe des Nutzers), nicht bei Begegnung, Tausch oder Beute
-  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
+  const fromPick = (pick, level) => { const m = member(pick.id, level, pick.shiny, pick.ani, pick.mv); if (pick.moves) m.moves = pick.moves.map(x => x && { ...x }); for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv', 'her', 'dmgP']) if (pick[k]) m[k] = pick[k]; return m; }; // moves: Beute des Superballs kann schon zwei Attacken; item, berry, hpUp, dmgUp: Pokémon eines Geists. her: Name der Person, von der es kommt (Superball oder Geist), sonst fehlt es
   // Jedes Pokémon, das neu dazukommt: Pepper gibt ihm eine zufällige Beere. Bei allen anderen Trainern gibt es keinen zweiten Beerenplatz (Beute eines Geists)
   function neuDabei(run, m, rnd = Math.random) { if (!twoB(run)) delete m.berry2; else if (!m.berry2) putItem(m, pickItem(berryKeys().filter(k => k !== m.berry), rnd), run); return m; }
   // Animatic-Kopie als Level-Up: Karte wird Animatic und bekommt ihre zweite Attacke, falls sie erst eine hat
@@ -1097,7 +1097,7 @@
   // legend: false = kein legendäres Pokémon verfügbar, dann wird ein anderes Event gezogen
   function rollEvent(run, rnd, legend) {
     if (legend === false && run.event && run.event.type === 'legend' && run.seen) delete run.seen.legend; // Ersatz für eine Begegnung, die es nicht gab
-    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
+    const roll = no => pickEvent(rnd, run.stage, k => k === no || resting(run, k) || (k === 'waffe' && !waffeDran(run)) || (k === 'legend' && legend === false) || (k === 'rocket' && run.trainer === 'giovanni'), { find: hasBoost(run, 'radar') ? RADAR_MUL : 1, plant: neutral(run, 'Nkw') ? 2 : 1, legend: neutral(run, 'Nlb') ? 2 : 1, stone: run.trainer === 'heiko' ? STONE_MUL : 1 }, run);
     let a = roll() || 'shop'; // das Pokémon-Center gibt den Anteil des Labors ab: in Kanto rund 3 %, damit es von 18 auf 15 % kommt, ab Johto rund 5 % von 20 (Jan, 1.1.2027)
     if (a === 'shop' && fossilDran(run) && rnd() < (fossilRegion(run) > 1 ? FOSSIL_P2 : FOSSIL_P) * 100 / eventPct('shop', run.stage, run)) a = 'fossil'; const b = run.trainer === 'tourist' ? roll(a) : null;
     markSeen(run, a); if (b) markSeen(run, b); // Urlauberin: beide wurden gezeigt
@@ -1124,6 +1124,28 @@
     m.id = ev.card.id; for (const q of run.learnQ || []) if (q.id === t.fixed.card.id) q.id = m.id;
     return m;
   }
+  // Die ultimative Waffe (Event für Kalos, Jan, 01.01.2027): Flordelis bietet die Maschine von Cromlexia an, höchstens einmal je Run.
+  // 1: Ein Pokémon fällt auf Level 1, seine Level verteilen sich gleichmäßig auf alle anderen in Team und Pokéball, der Rest geht an die mit dem kleinsten Level.
+  // 2: Alle verlieren 2 Level (nie unter 1), dafür schillert eins und macht 20 % mehr Schaden (m.dmgP). Ablehnen: Azett schenkt eine Blume (run.blume), sie heilt im Kampf einmal das ganze Team.
+  // Einschalten: in den Anteilen für Kalos ein „waffe“ ergänzen. Vorschlag 3 %. Malen: waffe.js. Prüfen: node tools/waffe-pruefen.js
+  const WAFFE_AB = 6, WAFFE_LV = 2, WAFFE_DMG = 20;
+  const waffeDran = run => regionVon(run) >= WAFFE_AB && !run.waffe && run.team.length > 0;
+  const waffeAlle = run => [...run.team.map((m, j) => [m, j]), ...(run.bank || []).map((m, i) => [m, -1 - i])];
+  const waffeOk = (run, a, idx) => { const m = at(run, idx); return !!m && (a === 2 || a === 1 && m.level > 1 && waffeAlle(run).length > 1); };
+  function waffePlan(run, a, idx) { // was passieren würde: [{ id, j, alt, neu }], das gewählte Pokémon zuerst
+    if (!waffeOk(run, a, idx)) return null; const w = at(run, idx), L = waffeAlle(run).filter(([m]) => m !== w), z = (m, j, neu) => ({ id: m.id, j, alt: m.level, neu });
+    if (a === 2) return [[w, idx], ...L].map(([m, j]) => z(m, j, Math.max(1, m.level - WAFFE_LV)));
+    const n = w.level - 1, k = Math.floor(n / L.length), mehr = new Set([...L].sort((x, y) => x[0].level - y[0].level).slice(0, n % L.length).map(([m]) => m));
+    return [z(w, idx, 1), ...L.map(([m, j]) => z(m, j, m.level + k + (mehr.has(m) ? 1 : 0)))];
+  }
+  function waffeFeuer(run, a, idx) {
+    const e = run.event; if (!e || e.type !== 'waffe' || e.ende) return null; const L = waffePlan(run, a, idx); if (!L) return null;
+    for (const z of L) { const m = at(run, z.j); m.level = z.neu; m.kp = Math.min(m.kp || 0, kosNeeded(z.neu, m.shiny) - 1); if (z.neu < z.alt && m.auf0 != null) m.auf0 -= z.alt - z.neu; } // auf0: Der Auftrag „Aufstieg“ verliert nichts
+    if (a === 2) { const m = at(run, idx); L[0].sh = !m.shiny; m.shiny = true; m.kp = Math.min(m.kp, kosNeeded(m.level, true) - 1); m.dmgP = (m.dmgP || 0) + WAFFE_DMG; }
+    run.waffe = a; e.a = a; e.L = L; e.ende = 'feuer'; delete e.j; return L;
+  }
+  function waffeNein(run) { const e = run.event; if (!e || e.type !== 'waffe' || e.ende) return false; run.waffe = 3; run.blume = (run.blume || 0) + 1; e.ende = 'blume'; return true; }
+  function blumeWeg(run) { if (!run.blume) return false; if (!--run.blume) delete run.blume; return true; } // im Kampf eingesetzt
   const maxLosses = run => run.mode === 'nuzlocke' ? 1 : 3 + (run.extraLives || 0);
   // Glücksrad: +1 Level, +2 Level, −1 Level (min. 1) oder Totenkopf (Karte weg)
   // Pension (Event): Karte bleibt 3–7 gewonnene Kämpfe weg und kommt mit genauso vielen Level mehr zurück
@@ -1267,10 +1289,10 @@
     const own = p => B.makeFighter({ ...c, level: 1, mew: isMew(c), pick: p }).def.n, N = (k.mv || []).filter(q => !GEIST_FEST.includes(q.n));
     const p = [0, 1].find(i => N.some(q => q.n === own(i))), on = p == null ? null : own(p), out = [];
     for (const q of N.slice(0, 2)) { const x = q.n === on ? null : moveOf(q); if (x || !out.includes(null)) out.push(x); } // null = eigene Attacke
-    return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, ...(k.beere2 ? { berry2: k.beere2 } : {}), hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(p == null ? {} : { pick: p }), ...(k.rv && k.rv.r ? { rv: { ...k.rv } } : {}), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
+    return { id: k.id, level: Math.max(1, Math.min(999, k.lv)), shiny: !!k.sh, animatic: !!k.ani, moves: out.length ? out : [null], item: k.item || null, berry: k.beere || null, ...(k.beere2 ? { berry2: k.beere2 } : {}), hpUp: k.hpUp || 0, dmgUp: k.dmgUp || 0, ...(k.dmgP ? { dmgP: k.dmgP } : {}), ...(p == null ? {} : { pick: p }), ...(k.rv && k.rv.r ? { rv: { ...k.rv } } : {}), ...(B.STYLES[k.stil] ? { style: k.stil } : {}) };
   }
   // Kämpferwerte eines Geister-Pokémon (für clFoeMk, die KI und die Auswahl)
-  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
+  const geistExtra = e => ({ item: e.item || null, berry: e.berry || null, berry2: e.berry2 || null, hpUp: e.hpUp || 0, dmgUp: e.dmgUp || 0, dmgP: e.dmgP || 0, ...rarV(e), ...(e.pick == null ? {} : { pick: e.pick }) });
   function geistTeam(e, cards, run) { // cards: { Karten-ID: Kartenwerte }
     const mul = run && regionVon(run) > regionVon(e) ? Math.min(1, foeLevelRoh(e.stufe, run) / foeLevelRoh(e.stufe, e)) : 1; // Geist aus einer früheren Region: Dort waren die Level auf dieser Stufe viel höher, darum im selben Verhältnis niedriger wie bei den übrigen Gegnern
     const tr = geistTr(e), wert = m => { const c = cards[m.id], f = B.makeFighter({ ...c, ...trainerMods({ trainer: tr }, B.mitTafel(c, m.item), -1), mew: isMew(c), level: m.level, shiny: m.shiny, animatic: m.animatic, moves: m.moves, ...geistExtra(m) }); return f.maxHp * f.dmg; };
@@ -1285,7 +1307,7 @@
     const g = run.geist, own = teamIds(run), L = g ? g.team.filter(e => !own.has(e.id)) : []; if (!L.length) return null;
     const e = pickOne(L, rnd), c = g.cards[e.id], sec = trainerMods({ trainer: g.tr }, c, 0).second, mv = sec && B.moveNamed(sec);
     const leg = { id: e.id, level: e.level, shiny: e.shiny, moves: mv ? [e.moves[0], mv] : e.moves.map(m => m && { ...m }) }; if (e.animatic) leg.ani = true;
-    for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'rv']) if (e[k]) leg[k] = e[k];
+    for (const k of ['item', 'berry', 'berry2', 'hpUp', 'dmgUp', 'dmgP', 'rv']) if (e[k]) leg[k] = e[k];
     if (e.pick != null) (run.atk = run.atk || {})[e.id] = e.pick;
     run.gast = Object.fromEntries([...Object.entries(run.gast || {}).filter(([id]) => own.has(id)), [e.id, c]]);
     return run.snatch = { leg, from: g.name, geist: true };
@@ -1875,6 +1897,7 @@
     L.sort((x, y) => y.m.level - x.m.level || (y.m.kp || 0) - (x.m.kp || 0)); const [a, b] = L, id = c.id, m = { ...a.m, id, level: Math.max(a.m.level, b.m.level), shiny: !!(a.m.shiny || b.m.shiny), kos: (a.m.kos || 0) + (b.m.kos || 0) };
     if (a.m.animatic || b.m.animatic) m.animatic = true;
     for (const k of ['hpUp', 'dmgUp']) if (b.m[k]) m[k] = (m[k] || 0) + b.m[k];
+    if (b.m.dmgP) m.dmgP = Math.max(m.dmgP || 0, b.m.dmgP);
     const rest = []; for (const k of ['item', 'berry', 'berry2']) if (b.m[k]) { if (heldAt(run, m, b.m[k])) rest.push(b.m[k]); else putItem(m, b.m[k], run, true); } // beide tragen etwas: das zweite kommt als Item-Fund zurück
     run.atk = run.atk || {}; run.atk[id] = atkPick(run, a.id, rnd);
     // Attacken: die eigene bleibt, dazu kommt eine vom zweiten Typ. Ist kein Platz mehr, fragt das Spiel, welche weicht. Gelerntes der anderen Hälfte geht nicht verloren, sondern wird genauso angeboten
@@ -2146,6 +2169,7 @@
   }
 
   const api = {
+    WAFFE_AB, WAFFE_LV, WAFFE_DMG, waffeDran, waffeOk, waffePlan, waffeFeuer, waffeNein, blumeWeg,
     SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
