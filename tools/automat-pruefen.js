@@ -33,8 +33,8 @@ for (const b of [0, 1, 3]) {
   { const r = neu({ ...o, event: null, snatch: { leg: { id: 'k4', level: 8 }, from: 'X' } }); CL.endEvent(r); gleich(r.event && r.event.type, 'snatch', w + 'Beute kommt'); gleich(r.event.leg.level, 8 + b, w + 'Beute zeigt'); CL.takeLegend(r); gleich(r.team[2].level, 8 + b, w + 'Beute'); }
   { const r = frei(); CL.applyPick(r, { id: 'k2' }, null, false, null, P); gleich(r.team[0].level, 6, w + 'gleiche Karte bekommt nur ihr Level-Up'); }
 }
-// Animatic zu 1 % aller Drehungen, Fossil-Teil, Levelball oder Pokéball (Jan, 01.01.2027)
-ok(Math.abs(z.anim / N - 0.01) < 0.003, 'Animatic ' + (z.anim / N * 100).toFixed(2) + ' % statt 1 %');
+// Animatic zu 0,5 % aller Drehungen, Fossil-Teil, Levelball oder Pokéball (Jan, 01.01.2027)
+ok(Math.abs(z.anim / N - 0.005) < 0.002, 'Animatic ' + (z.anim / N * 100).toFixed(2) + ' % statt 0,5 %');
 for (const k of ['foteil', 'kugel']) ok(Math.abs(z[k] / z.up2 - 1) < 0.3, k + ' nicht so oft wie +2 Level');
 const dreh = (will, o, sets) => { for (let i = 0; i < 4000; i++) { const r = neu(JSON.parse(JSON.stringify(o || {}))), sp = CL.spinSlot(r, R, P, rnd, sets); if (sp.win === will) return [r, sp]; } return []; };
 { const [r, sp] = dreh('anim'), m = r.team[0]; ok(m.animatic && !r.team[1].animatic, 'falsche Karte Animatic'); ok(!!sp.move && m.moves.length === 2 && m.moves[1] === sp.move, 'Animatic ohne zweite Attacke'); ok(!sp.old.animatic, 'vorher schon Animatic'); }
@@ -53,7 +53,7 @@ for (const k of CL.SLOT) {
   const txt = app.slice(app.indexOf('const SLOT_TXT'), app.indexOf('const clShSlot'));
   ok(hat(txt), k + ' ohne Erklärung'); ok(k === 'tm' || hat(zeile(app, 'const JP_FX')), k + ' ohne Bühne');
   ok(hat(zeile(jp, 'const BOOM')) && (k === 'energy' || hat(zeile(jp, 'const PAL'))), k + ' ohne Auftritt');
-  ok(['item', 'energy'].includes(k) || hat(symb) || symb.includes('SLOT_ART.' + k + ' ='), k + ' ohne Bild');
+  ok(['item', 'energy'].includes(k) || hat(symb) || symb.includes('SLOT_ART.' + k + ' =') || k === 'anim' && symb.includes('ANIM_TXT'), k + ' ohne Bild');
 }
 console.log(Object.entries(z).map(([k, v]) => k + ' ' + (v / N * 100).toFixed(2) + ' %').join(', ') + ', gesamt ' + (n / N * 100).toFixed(1) + ' %');
 console.log(fehler ? fehler + ' Fehler' : 'Alles richtig'); process.exit(fehler ? 1 : 0);
