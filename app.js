@@ -3461,7 +3461,7 @@ function clJiScene(s, r, P, e) {
 // Expedition ins Unterirdische (grabung.js): Karte, dann die Felswand, am Ende die Funde
 let clDigBis = 0, clDigT = 0; // bis dahin fliegen Steine oder stürzt die Wand ein
 const clDigIco = f => f.k === 'energy' ? ClArt.energy(f.t) : f.k === 'stone' ? ClArt.stone(f.t) : f.k === 'item' ? ClArt.itemIcon(f.t) : clBoostIcon({ k: 'candy' }), clDigN = f => f.k === 'energy' ? (TYP_W[f.t] || f.t) + '-Energie' : f.k === 'stone' ? CL.STONES[f.t] : f.k === 'item' ? CL.ITEMS[f.t].n : 'Sonderbonbon';
-const clDigInfo = e => '<div class="dgBar"><span>Die Wand hält noch</span><b>' + e.k + (e.k === 1 ? ' Schlag' : ' Schläge') + '</b><i style="--k:' + Math.min(1, e.k / Grabung.SCHLAG) + '"></i></div>' +
+const clDigInfo = e => '<div class="dgBar"><span>Die Wand hält noch</span><b>' + e.k + (e.k === 1 ? ' Schlag' : ' Schläge') + '</b><i style="--k:' + Math.min(1, e.k / (e.max || Grabung.SCHLAG)) + '"></i></div>' +
   '<div class="dgFund" role="img" aria-label="' + e.I.filter(f => f.da).length + ' von ' + e.I.length + ' Funden ausgegraben">' + e.I.map(f => '<span class="' + (f.da ? 'da' : '') + '">' + clDigIco(f) + '</span>').join('') + '</div>' +
   '<div class="dgTools">' + [['hacke', 'Spitzhacke', '1 Schlag'], ['hammer', 'Hammer', '2 Schläge']].map(([k, n, t]) => '<button data-digw="' + k + '" aria-pressed="' + (e.w === k) + '"' + (e.k < Grabung.KOSTEN[k] ? ' disabled' : '') + '>' + CL_DIGW[k] + '<span><b>' + n + '</b><small>' + t + '</small></span></button>').join('') + '</div>';
 const CL_DIGW = {
@@ -3469,7 +3469,7 @@ const CL_DIGW = {
   hammer: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 42 27 19l4 3-16 23z" fill="#8a5a33"/><path d="M11 42 27 19l1.500 1L13 43.500z" fill="#b98352"/><path d="m21 4 22 15-7 11-22-15z" fill="#7e8791"/><path d="m21 4 22 15-2.500 4-22-15z" fill="#c9d0d6"/><path d="m21 4 4 2.700-7 11-4-2.700zM39 16.300l4 2.700-7 11-4-2.700z" fill="#59616b"/></svg>' };
 function clDigScene(s, r, e, art, next) {
   const c = '#d9a066', S = (h, t, key, sub, b) => clEvScene('dig', c, h, t, key, sub, b);
-  if (!e.T) return S(art(), 'Expedition ins Unterirdische', 'Hinter der Wand stecken <b>Energien</b>, <b>Sonderbonbons</b> und manchmal mehr.', 'Nach ' + Grabung.SCHLAG + ' Schlägen stürzt sie ein.', '<button class="pri" id="clDigGo">Losgraben</button>');
+  if (!e.T) return S(art(), 'Expedition ins Unterirdische', 'Hinter der Wand stecken <b>Energien</b>, <b>Sonderbonbons</b> und manchmal mehr.', 'Nach ' + CL.digSchlaege(r) + ' Schlägen stürzt sie ein.', '<button class="pri" id="clDigGo">Losgraben</button>');
   if (!e.ende) return S('<div class="dgW"><canvas class="dgB"></canvas>' + e.I.map(f => { const x = Math.min(...f.c.map(i => i % 6)), y = Math.min(...f.c.map(i => i / 6 | 0)), w = Math.max(...f.c.map(i => i % 6)) - x + 1, h = Math.max(...f.c.map(i => i / 6 | 0)) - y + 1; return '<span class="dgI" style="--x:' + x + ';--y:' + y + ';--w:' + w + ';--h:' + h + '">' + clDigIco(f) + '</span>'; }).join('') +
     '<canvas class="dgC"></canvas><canvas class="dgP" width="480" height="480"></canvas><div class="dgG">' + e.T.map((t, i) => '<button data-dig="' + i + '" aria-label="Reihe ' + ((i / 6 | 0) + 1) + ', Feld ' + (i % 6 + 1) + '"></button>').join('') + '</div></div>', '', '', '', clDigInfo(e)).replace('class="evx"', 'class="evx dgx"').replace('<h3></h3>', '');
   const F = e.I.filter(f => f.da), en = F.filter(f => f.k === 'energy'), n = F.filter(f => f.k === 'candy').length;
