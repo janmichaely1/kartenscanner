@@ -2544,7 +2544,7 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
 const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
 let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
-  if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
+  if (clReist || clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
   const plt = CL.platteDa(r), wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + (plt ? plt.art + plt.m : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
@@ -2877,7 +2877,7 @@ function clRender() {
   }
   if (r.phase === 'event') { CL.endEvent(r); save(); return clRender(); }
   if (CL_FILM[CL.reiseZiel(r)]) clFilmLade(CL.reiseZiel(r)); // Champion besiegt: Film schon holen
-  if (CL.reiseDran(r)) { const q = CL.reisen(r, Math.random); clMsg = null; clLog('🚄 Reise nach ' + CL.REGIONEN[q.n] + '. Alle Level wurden halbiert.', 'gain'); halleMerken(s); save(); clHud(); clIdle(); }
+  if (CL.reiseDran(r)) return clReisePop(CL.reiseZiel(r));
   if (r.ankunft) return clAnkunft(s, r, P);
   if (r.phase === 'fight' && r.arenaChoice) { // Wegekreuz: Arena wählen
     for (const id of r.arenaChoice) if (id !== 'dig') ArenaArt.vor(id);
@@ -2925,23 +2925,45 @@ function clRender() {
   }
   clPopSet(p);
 }
-// Ankunft in einer neuen Region (Jan, 31.12.2026): erst der Film über den ganzen Bildschirm (Tippen überspringt ihn), darunter wartet, was sich geändert hat
+// Reise in eine neue Region (Jan, 01.01.2027): Nach dem Champion bleibt man, bis man auf „Weiterreisen“ tippt. Dann läuft nur der Film (Tippen überspringt ihn), danach wird die neue Arena geladen und blendet langsam ein, zuletzt kommt die Ankunft
 const CL_FILM = { 2: 'johto-film.mp4', 3: 'hoenn-film.mp4' }, clFilme = {}; // Region ohne Film zeigt gleich die Ankunft
 const clFilmLade = n => clFilme[n] = clFilme[n] || fetch(CL_FILM[n]).then(a => { if (!a.ok) throw new Error('Film ' + a.status); return a.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch(e => { console.warn(e); delete clFilme[n]; return null; }); // ganz geladen, damit er nicht stockt
 function clAnkunft(s, r, P) {
   const q = r.ankunft, name = CL.REGIONEN[q.n];
   if (q.n === 1) return clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Hier beginnt deine Reise.</p></div>' + clKantoTxt(r), false, '<button class="pri" id="clAnkunft">Weiter</button>'); // Start des Runs
   clPopSet('<div class="enc regA"><p class="k">Willkommen in</p><p class="h">' + name + '</p><p class="muted">Nach dem Champion hat sich dein Team lange erholt. Alle Level sind halbiert, auch die der Gegner.</p><div class="regL">' +
-    q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r), false, '<button class="pri" id="clAnkunft">Weiter</button>');
-  if (!q.film && !$('clPop').hidden) { q.film = true; clFilm(q.n, s, r); }
+    q.lv.map(([id, a, b]) => P[id] ? '<span>' + clImg(P[id], false, false) + '<b>Lv\u00a0' + b + '</b><small>vorher ' + a + '</small></span>' : '').join('') + '</div></div>' + clRegionNeu(r), true, '<button class="pri" id="clAnkunft">Weiter</button>');
 }
-async function clFilm(n, s, r) {
-  if (!CL_FILM[n] || matchMedia('(prefers-reduced-motion: reduce)').matches || KI.an && btSpeed === 2) return save();
-  clElStart('i-film', '<video muted playsinline preload="auto"></video>', 26000, {}, null); const el = $('clEl'), v = el.querySelector('video'), lauf = clElN, da = () => lauf === clElN && !el.hidden; v.muted = true;
-  const u = await Promise.race([clFilmLade(n), new Promise(ok => setTimeout(ok, 8000))]); if (!da()) return save();
-  if (!u) return clEliteOff(); // kein Netz: gleich zur Ankunft
-  v.onended = v.onerror = () => { if (da()) clEliteOff(); }; v.src = u;
-  try { await v.play(); save(); } catch (e) { console.warn('Film', e); if (da()) clEliteOff(); } // gemerkt wird er erst, wenn er läuft
+const clReisePop = n => clPopSet('<div class="enc regA"><p class="k">Champion besiegt</p><p class="h">Nächstes Ziel: ' + CL.REGIONEN[n] + '</p><p class="muted">Mach hier in Ruhe alles fertig. Auf der Reise werden alle Level halbiert, auch die der Gegner.</p></div>', false, '<button class="pri" id="clReise">Weiterreisen</button>');
+let clReist = false, clFilmZu = null; // clReist: Film läuft oder die neue Arena lädt, die Arena darunter steht so lange still. clFilmZu: beendet den Film
+async function clReise(s, r) {
+  if (clReist || !CL.reiseDran(r)) return;
+  const n = CL.reiseZiel(r), film = CL_FILM[n] && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(KI.an && btSpeed === 2), warte = ms => new Promise(ok => setTimeout(ok, ms)), bild = () => new Promise(ok => requestAnimationFrame(ok));
+  clReist = true; if (arena) arena.stop();
+  clElStart('i-film', film ? '<i class="ld"></i><video muted playsinline preload="auto"></video>' : '', 1e9, {}, null);
+  const el = $('clEl'), lauf = clElN, da = () => lauf === clElN && !el.hidden; // false: Cardlocke wurde verlassen, die Reise beginnt dann beim nächsten Mal von vorn
+  try {
+    if (film) await clFilm(n, el.querySelector('video'));
+    if (!da() || cur !== s || s.cardlocke !== r) return;
+    await warte(film ? 500 : 300); if (!da()) return; // das letzte Bild bleibt stehen, bis die neue Arena fertig ist
+    if (!CL.reisen(r, Math.random)) return;
+    clMsg = null; clLog('🚄 Reise nach ' + CL.REGIONEN[n] + '. Alle Level wurden halbiert.', 'gain'); halleMerken(s); save();
+    const id = clArenaId(); await Promise.race([ArenaArt.vor(id), warte(15000)]); if (!da()) return;
+    clReist = false; clPopHold = Date.now() + 60000; clRender(); // Arena und Anzeigen stehen jetzt unter dem Film, das Pop-up wartet
+    for (let i = 0; i < 40 && !clIdleKey.startsWith(id); i++) await warte(50);
+    await bild(); await bild(); if (!da()) return;
+    $('clx').classList.remove('elOn'); el.classList.add('aus'); await warte(1500);
+  } finally { clReist = false; if (clPopHold > Date.now()) clPopHold = 0; if (da()) clEliteOff(); if (clOn() && !clFightOn) clRender(); }
+}
+async function clFilm(n, v) { // endet mit dem Film, beim Tippen, ohne Netz oder wenn Cardlocke verlassen wird
+  v.muted = true; const t0 = Date.now(), zu = new Promise(ok => { clFilmZu = tipp => { if (!tipp || Date.now() - t0 > 1000) ok(); }; v.onended = v.onerror = ok; }); // ein Doppeltipp auf den Knopf überspringt nichts
+  await Promise.race([zu, (async () => {
+    const u = await Promise.race([clFilmLade(n), new Promise(ok => setTimeout(ok, 20000))]); if (!u) return;
+    const voll = new Promise(ok => { v.oncanplaythrough = ok; setTimeout(ok, 3000); }); v.src = u; await voll;
+    try { await v.play(); v.previousElementSibling?.remove(); } catch (e) { console.warn('Film', e); return; }
+    await new Promise(ok => setTimeout(ok, 60000)); // Notbremse, falls er hängen bleibt
+  })()]);
+  clFilmZu = null; v.pause();
 }
 const clArenaTags = ar => (ar.fall ? 'Absturz am Rand' : 'Wände, kein Absturz') + ' · ' + ar.tags + (ar.kb ? ' · rutschig' : ''); // Kurzbeschreibung, nur am Wegekreuz (v280: nicht mehr vor Kämpfen); alle Besonderheiten und das Wetter stehen im Menü
 const clWxLine = k => { const W = k && Battle.AR.WEATHER[k]; return W ? '<p class="ar">' + W.em + ' <b>' + esc(W.l) + '</b> · ' + esc(W.d) + '</p>' : ''; }; // anhaltendes Wetter
@@ -3128,9 +3150,9 @@ function clElStart(cls, html, ms, G, evx) {
 function clEliteOff() {
   const el = $('clEl'); if (el.hidden) return; clearTimeout(clElT); clElN++; el.hidden = true; el.className = ''; el.style.removeProperty('--ec'); el.style.removeProperty('--ec2'); el.innerHTML = ''; $('clx').classList.remove('elOn');
   const pop = $('clPop'); if (!pop.hidden) { pop.classList.remove('reveal'); void pop.offsetWidth; pop.classList.add('reveal'); } // danach kommt die Trainerkarte herein
-  const f = clElDanach; clElDanach = null; if (f) f();
+  const f = clElDanach; clElDanach = null; if (f) f(); clFilmZu?.();
 }
-$('clEl').onclick = clEliteOff;
+$('clEl').onclick = () => clReist || $('clEl').classList.contains('i-film') ? clFilmZu?.(true) : clEliteOff();
 const elImg = c => '<img alt="" src="' + esc(Bilder.gross(c?.img || '')) + '">', elName = n => [...n].map((ch, i) => '<i style="--i:' + i + '">' + esc(ch) + '</i>').join('');
 function clEliteIntro(e, P) { // sein Animatic-Pokémon erscheint, dann knallt der Name herein
   const E = CL.ELITE_RIVALS[e.tr], [a, ...L] = e.team.map(x => P[x.id]).filter(Boolean); if (!a) return;
@@ -4096,7 +4118,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (clNew && d.tr) { const y = $('clPop').querySelector('.trGrid')?.scrollTop || 0; clNew.tr = clNew.tr === d.tr ? null : d.tr; clRender(); const sc = $('clPop').querySelector('.trGrid'); if (sc) sc.scrollTop = y; return; }
   if (clNew && b.id === 'clTrGo') {
     const t = CL.TRAINERS[clNew.tr]; // kein Trainer gewählt: normaler Start
-    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); s.cardlocke.ankunft = { n: 1, lv: [], film: true }; // Willkommen in Kanto
+    s.cardlocke = CL.newRun(clNew.mode, clNew.tr); s.cardlocke.ankunft = { n: 1, lv: [] }; // Willkommen in Kanto
     if (clNew.name) s.cardlocke.name = clNew.name; clNew = null; clTrackInit = false; clRanked = clRank(s);
     clLog('Neuer Run · ' + clModeName(s.cardlocke) + (t ? ' · Trainer: ' + t.n : ' · ohne Trainer') + '.', 'gain'); if (t?.fixed) clLog(t.fixed.card.name + ' ist in deinem Team.', 'gain');
     save(); return clRender();
@@ -4206,6 +4228,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.auf != null && r.auf?.wahl) { delete r.auf.alt; const a = Auftrag.nimm(r, +d.auf); if (a) clMsg = { html: '📜 Auftrag „' + esc(clAufN(a)) + '“: ' + clAufT(a) }; }
   else if (d.aufb != null && r.auf?.lohn) { const m = CL.at(r, +d.aufb); if (m && CL.aufCandy(r, +d.aufb)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' }; }
   else if (d.aufp != null && r.auf?.lohn?.plan) { const m = CL.at(r, +d.aufp), alt = m?.level; if (m && CL.aufPlan(r, +d.aufp)) clMsg = { html: clBoostIcon({ k: 'plan' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt von Level ' + alt + ' auf Level ' + m.level + '.' }; }
+  else if (b.id === 'clReise') return void clReise(s, r);
   else if (b.id === 'clAnkunft') CL.ankommen(r);
   else if (b.id === 'clAufOk') CL.aufLohnOk(r);
   else if (b.id === 'clAufNeu') { if (r.auf) delete r.auf.alt; }
