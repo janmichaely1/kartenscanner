@@ -18,9 +18,9 @@ if (require.main === module) {
   // Kampf: Zeiten, Ende, wer ihn besiegen darf
   let n = 0, voll = 0; const arenen = Object.keys(B.ARENAS);
   for (let s = 1; s <= 240; s++) { const { sim, f, ev } = kampf(s, { arena: arenen[s % arenen.length] }), t = a => ev.find(e => e.art === a)?.t, r = t('rein'), d = t('da'), w = t('raus');
-    if (r != null) { n++; assert(r >= 4 && r <= 8.1, 'kommt nach 4 bis 8 s: ' + r); } if (d != null && f.hp > 0) { assert(w != null, 'flieht immer'); assert(w - d <= 12.1, 'höchstens 12 s: ' + (w - d)); if (w - d >= 8) voll++; assert(!sim.slots.includes(f) && !f.alive); }
+    if (r != null) { n++; assert(r >= 4 && r <= 8.1, 'kommt nach 4 bis 8 s: ' + r); } if (d != null && f.hp > 0) { assert(w != null, 'flieht immer'); assert(w - d <= 14.1, 'höchstens 14 s: ' + (w - d)); if (w - d >= 10) voll++; assert(!sim.slots.includes(f) && !f.alive); }
     if (f.hp <= 0) assert.equal(f.killer.team, 'p', 'nur der Spieler besiegt ihn'); assert(['p', 'e'].includes(sim.winTeam)); assert(!sim.alive().some(q => q.wild)); }
-  console.log('ok    240 Kämpfe in ' + arenen.length + ' Arenen, ' + n + '-mal kam einer, ' + voll + '-mal blieb er volle 8 bis 12 s');
+  console.log('ok    240 Kämpfe in ' + arenen.length + ' Arenen, ' + n + '-mal kam einer, ' + voll + '-mal blieb er volle 10 bis 14 s');
   // Schaden bleibt, Fang
   { const r = lauf(), z = zufall(3); CL.trioGast(r, 'raikou', z); const mv = JSON.stringify(r.trio.mv.raikou); assert.equal(CL.trioEnde(r, 'raikou', 0.4, false), null); assert.equal(CL.trioGast(r, 'raikou', z).rest, 0.4); assert.equal(JSON.stringify(r.trio.mv.raikou), mv);
     CL.trioEnde(r, 'raikou', 0, true); assert(r.snatch.leg.ani); CL.afterLoss(r, z); assert.equal(r.phase, 'event', 'auch nach einer Niederlage'); assert.equal(r.event.trio, 'raikou'); CL.takeLegend(r); const m = r.team.find(q => q.id === 'swsh9-048'); assert(m && m.animatic); assert(!r.snatch); assert(r.gast['swsh9-048']); }
