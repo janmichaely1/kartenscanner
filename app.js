@@ -1926,7 +1926,7 @@ const clAniNote = o => o && o.ani ? '<br>' + clAniTxt('sm') + '<span class="mute
 const clAniKicker = (c, o, fresh) => '<div class="aniKicker' + (fresh ? ' reveal' : '') + '"><div class="aniHead">' + clAniTxt('big') + '</div><small>Ein lebendiges Pokémon ist aufgetaucht!</small>' +
   clImg(c, o.shiny, false, true, 'aniBig') + '<small class="aniPerks">2 Attacken sofort · doppelte Erfahrung</small></div>';
 const clImg = (c, shiny, frame, ani, cls) => { // schillernd: Glanz läuft über die Karte; Animatic: Bild bewegt sich
-  const src = esc(c?.img || ''), im = '<img alt="" loading="lazy" src="' + src + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
+  const src = esc(shiny && Battle.SCHILLER[c?.id] || c?.img || ''), im = '<img alt="" loading="lazy" src="' + src + '" class="' + (frame ? clRar(c) : '') + (shiny ? ' shiny' : '') + '">';
   if (ani) return '<span class="aniWrap ' + (clFull(c) ? 'full' : 'win') + (shiny ? ' shineWrap' : '') + (cls ? ' ' + cls : '') + '">' + im + clAniLayers(src) + '</span>';
   return shiny ? '<span class="shineWrap">' + im + '</span>' : im;
 };
@@ -2121,7 +2121,7 @@ function clParty() {
     const dead = clFightOn && clDead.has(m.id);
     h += '<button class="pslot' + (sel ? ' sel' : '') + (swap ? ' swapT' : '') + (m.shiny ? ' shiny' : '') + (m.animatic ? ' ani' : '') + (dead ? ' dead' : '') + '" data-pj="' + j + '" aria-label="' + esc((c?.name || 'Karte') + ', Level ' + m.level + (m.animatic ? ', Animatic' : '') + (swap ? '. Hier tauschen' : '. Infos')) + '">' +
       '<span class="bars"><span class="bar hp"><i></i></span>' + (clFightOn ? '<span class="cds"><span class="bar ch"><i></i></span><span class="bar ch"><i></i></span></span>' : '<span class="bar xp"><i style="width:' + Math.round(xp * 100) + '%"></i></span>') + '</span>' +
-      '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" style="' + css + '" src="' + esc(c.img) + '">' + (m.animatic ? clAniPortrait(esc(c.img), css) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: erleidet 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clStilBadge(m) + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + clZweiBadge(c && clTrMods(r, c, m)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
+      '<span class="pfr ' + (c ? clRar(c) : '') + '">' + (c ? '<img alt="" style="' + css + '" src="' + esc(m.shiny && Battle.SCHILLER[c.id] || c.img) + '">' + (m.animatic ? clAniPortrait(esc(m.shiny && Battle.SCHILLER[c.id] || c.img), css) : '') : '') + '<span class="lv">' + m.level + '</span>' + (duo && j < 2 ? '<span class="trTag" title="' + (j ? 'Jarry: erleidet 20 % weniger Schaden' : 'Larry: +20 % Schaden') + '">' + (j ? CL_SHIELD : CL_ICO.dmg) + '</span>' : '') + clStilBadge(m) + clItemBadge(clHold(m, j)) + clBerryBadge(clHold(m, j)) + clZweiBadge(c && clTrMods(r, c, m)) + (dead ? '<span class="ko">' + (r.mode === 'nuzlocke' ? '💀' : 'K.O.') + '</span>' : '') + '</span>' +
       '<span class="pname">' + (m.animatic ? '<span class="aniName">' + esc(c?.name || '…') + '</span>' : esc(c?.name || '…')) + '</span></button>';
   }
   el.innerHTML = h;
@@ -2536,7 +2536,7 @@ function clOwnCards(r, P, list) { // list: Kämpfer (Arenakampf), sonst das Team
 const clBegStand = () => cur?.cardlocke?.beg || null; // laufende Begegnung, die Arena malt danach (Beerenhain: welche Beeren noch hängen)
 let clVor = ''; // Arena, deren Hintergrund gerade gemalt wird; mit „!“ = fertig oder geht nicht
 function clIdle() {
-  if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor') return; // Safari-Zone: darunter steht die Arena still
+  if (clFightOn || !cur || !clOn() || Safari.an && Safari.modus !== 'tor' || Herde.an && Herde.modus !== 'ruhe') return; // Safari-Zone, Wolly-Herde: darunter steht die Arena still
   const r = cur.cardlocke, P = clPoolMap(cur), id = clArenaId(), st = r && CL.fremd(r), weg = r?.beg?.art === 'weg' ? r.beg : null, wahl = weg && (weg.pick.length ? weg.pick.map(q => [...r.team, ...(r.bank || [])].find(m => m.id === q)).filter(Boolean) : r.team.slice(0, weg.n)), own = r ? clOwnCards(r, P, wahl) : [], geg = weg ? clFoeMk(r, P, weg.team) : []; // zugewachsener Weg: Die Mogelbäume stehen schon vor dem Kampf quer, unten die gewählten Kämpfer
   const neu = r && !st && (r.arenaUp?.id !== id), off = r && !st ? CL.arenaOff(r) : []; if (neu) save(); // Elemente der Arena, für den ganzen Aufenthalt
   const wx = r && !st ? CL.curWx(r) : null, key = id + (st ? CL.stadionDeko(r) : '') + '|' + off.join() + '|' + (wx || '') + '|' + (id === 'turm' && r?.turm ? JSON.stringify(r.turm) : '') + '|' + own.map(f => f.id + ':' + f.level + (f.shiny ? 's' : '') + (f.animatic ? 'a' : '') + (f.item || '')).join(',') + '|' + geg.map(f => f.cid).join() + '|' + Math.round($('clCanvas').clientWidth);
@@ -2620,7 +2620,7 @@ function clBanner(text, sub, cls) {
 }
 let clHeim = false; // Cardlocke über das Tor auf der Startseite geöffnet
 function clExit() {
-  if (SkilltreeUI.an) SkilltreeUI.close(true); $('clx').classList.remove('sktOn'); clSafariZu();
+  if (SkilltreeUI.an) SkilltreeUI.close(true); $('clx').classList.remove('sktOn'); clSafariZu(); clHerdeZu();
   if (arena) arena.stop(); arena = null; clActiveFor = null; clFightOn = false; clSheet = null; clBankSwap = null; clIdleKey = ''; clPopHtml = null; clEliteOff();
   KI.ende();
   clFs(false); if (clHeim) return goHome(); renderRank(); show('rank'); // zurück dorthin, wo man herkam
@@ -2763,7 +2763,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
 }
 // Neue Energie: Der Baum geht von selbst auf, einmal je Energie. An Rad, Automat und im Kraftwerk erst danach (dort gibt es einen Knopf). Spielt die KI, öffnet sie ihn selbst
 function clSktVon(r) {
-  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'schmiede', 'fossil'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
+  if (KI.an || clFightOn || SkilltreeUI.an || !CL.skillFree(r).length || ['event', 'pick'].includes(r.phase) && ['wheel', 'slot', 'plant', 'dig', 'schmiede', 'fossil', 'herde'].includes(r.event?.type) || r.auf?.lohn || r.auf?.wahl || Auftrag.dran(r) || !$('clEl').hidden) return;
   const z = JSON.stringify([CL.skillOf(r).f, CL.skillN(r)]); if (r.skill.z === z) return; r.skill.z = z; save(); setTimeout(() => clOn() && !clFightOn && !SkilltreeUI.an && clSkt(), Math.max(0, clPopHold - Date.now()));
 }
 for (const ev of ['pointerdown', 'click']) $('clSkt').addEventListener(ev, e => { if (clSktKi && e.isTrusted) { KI.ende(); clSktKi = false; clearTimeout(clSktT); } }, true); // Mensch tippt in den Baum, den die KI geöffnet hat: Er übernimmt
@@ -2779,6 +2779,7 @@ function clRender() {
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'weg' && !r.beg) { CL.wegStart(r, clRanked, Math.random); clLog('🌳 Mitten auf dem Weg stehen Bäume.', 'gain'); save(); }
   if (r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !r.event.mons && clLoadDone && !CL.safariStart(r, clRanked, Math.random)) { r.event = CL.rollEvent(r, Math.random); save(); } // zu wenig Karten: anderes Event
   if (Safari.an && (!clSafariDa(r) || clSafE !== r.event)) clSafariZu();
+  if (Herde.an && (!clHerdeDa(r) || clHeE !== r.event)) clHerdeZu();
   clHud();
   if (clFightOn) return clPopSet('');
   let p = '';
@@ -2856,6 +2857,7 @@ function clRender() {
   if (r.phase === 'event' && r.event?.type === 'weg' && r.beg) return clWegPop(r);
   if (r.phase === 'event' && r.event?.type === 'safari' && !clLoadDone && !(r.event.mons || [{}]).every(m => P[m.id])) return clPopSet('<div class="hainP"><p class="evKey">Kartenwerte werden geladen …</p></div>');
   if (clSafariDa(r)) return clSafariPop(r, P);
+  if (clHerdeDa(r)) return clHerdePop(r);
   if (r.phase === 'event' && r.event) { // Event: überraschend als Pop-up über der Arena
     const e = r.event, first = !e.seen;
     p = '<div class="ev">' + clEventHtml(s, r, P) + '</div>';
@@ -3007,7 +3009,7 @@ const EV_CARDS = {
   plant: ['sm/sm12/269'], // Kraftwerk (goldene Karte mit Voltobal)
   fossil: ['sv/sv03.5/153', 'sv/sv03.5/152', 'sv/sv03.5/154'], // Antikes Helixfossil, Domfossil, Antiker Altbernstein (Jan, 31.12.2026: Fossilkarten aus dem Spiel); hier für die Urlauberin
   trader: ['base/base1/77'], // Pokémon-Händler (Base Set), Wunsch des Nutzers; Bild nur englisch
-  safari: ['sv/sv03.5/115'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
+  safari: ['sv/sv03.5/115'], herde: ['swsh/swsh1/152'], legend: ['sv/sv03.5/150'], flunschlik: ['swsh/swsh1/132'], weg: ['sv/sv02/109'] // nur für die Auswahl der Urlauberin
 };
 // Trainer mit Bild über die ganze Karte für Rivalenkämpfe und Giovannis Fund; ohne Eintrag gilt die normale Trainerkarte
 const TR_FULL = { achromas: 'bw/bw8/135', lola: 'sm/sm3/142', pepper: 'sv/sv01/235', heiko: 'xy/xy6/107', bromley: 'sm/sm3/143', rocko: 'sv/sv09/179', volkner: 'sm/sm5/156', marinus: 'sm/sm6/129', breeder: 'sm/sm3.5/73', fire: 'me/me02/119', sabrina: 'sm/sm9/181', grusha: 'sv/sv02/268', janina: 'sv/sv06.5/088', jasmin: 'sm/sm9/177', siegfried: 'swsh/swsh12/192', nurse: 'swsh/swsh4/185', norman: 'sv/sv04/237', nio: 'swsh/swsh4/179', koga: 'sm/sm10/211', oak: 'sm/sm12/233', giovanni: 'sv/sv03.5/204' };
@@ -3017,7 +3019,7 @@ const clTafel = r => { if (!r?.gym?.champ) return null; const g = CL.gymOf(r.gym
 const GEIST_COL = '#54cfc0';
 const EL_COL = { delion: '#ff6a2a', troy: '#2ee6a4', wassili: '#25d0dc', diantha: '#ff7ec0', zyrus: '#7a5cff', natural: '#49b4ff', marc: '#ff5a2a', adrian: '#2a9cff' }; // Farben der Elite-Rivalen
 // Hintergrund-Effekt je Szene (evfx.js): Name und zweite Farbe
-const EV_FX = { safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
+const EV_FX = { herde: ['leaf', '#ffffff'], safari: ['leaf', '#ffe07a'], delion: ['arena', '#ffd98a'], troy: ['kristall', '#d8fff0'], wassili: ['becken', '#c8b4ff'], diantha: ['spiegel', '#ffe6a8'], fusion: ['clash', '#ffffff'], champ: ['champ', '#8c9dff'], shop: ['heal', '#ffffff'], trader: ['trade', '#f0a83c', '#3f9bf0'], wonder: ['portal', '#7a8cff'], snatch: ['rocket', '#ffd0a0'], wheel: ['party', '#ff6ac0'], wheelBad: ['dark', '#ff2f4a'], slot: ['slot', '#3fd8ff'], booster: ['pack', '#ffffff'], glow: ['gold', '#fff0b0'], find: ['gold', '#fff0b0'], egg: ['leaf', '#c8f0a0'], eggUp: ['legend', '#a8f0b0'], plant: ['plant', '#8fe8ff'], plantOn: ['plantOn', '#ffffff'], dig: ['cave', '#ffcf8a'], gran: ['cave', '#ffcf8a'], zob: ['cave', '#c9a0ff'], alph: ['alph', '#ffcf8a'], alphOn: ['psi', '#7fd8ff'], fossilDa: ['legend', '#9ff4ff'], auftrag: ['desk', '#ffcf8a'], daycare: ['sky', '#ffffff'], berries: ['leaf', '#c8e85a', '#5fc25a'], rocket: ['rocket', '#ffd0a0'], rival: ['clash', '#2f74ff', '#ff3a30'], zyrus: ['zerr', '#ff2f5e'], natural: ['truth', '#ff8a3a'], marc: ['magma', '#ffd257'], adrian: ['aqua', '#bfe8ff'], geist: ['geist', '#c9b8ff'], flunschlik: ['bolt', '#ffffff'], legend: ['legend', '#8ab8ff'], choice: ['light', '#ffffff'], candy: ['level', '#bfe6ff'], cross: ['sky', '#ffffff'], stone: ['gem', '#ffffff'],
   fire: ['fire', '#ffd257'], water: ['water', '#9fe4ff'], grass: ['leaf', '#c8e85a'], electric: ['bolt', '#ffffff'], psychic: ['psi', '#ff7ab8'], fighting: ['fight', '#ffcf8a'], dark: ['dark', '#c090ff'], metal: ['metal', '#e8f0ff'], dragon: ['dragon', '#4f7cf0'], normal: ['light', '#ffffff'], fairy: ['fairy', '#a88af5'], ice: ['light', '#ffffff'] };
 // Items in Events: das Wichtigste in wenigen Worten. Die genaue Wirkung steht in den Karteninfos
 const IT_GRUND = { dice: 'Keine Attacke trifft mehrmals.', scope: 'Keine Attacke ist ein Geschoss, eine Kugel oder ein Strahl.', wide: 'Keine Attacke ist eine Fläche oder Zone.', glass: 'Keine Attacke ist ein Strahl.', evolith: 'Es kann sich nicht weiterentwickeln.', valor: 'Der Träger ist selbst ex, GX oder V.' }; // warum ein Item gerade nichts bringt
@@ -3214,7 +3216,7 @@ async function geistHole(s, e) { // Kartenwerte wie beim Kartenpool, auch für K
 // Urlauberin: 2 Events zur Wahl
 const EV_INFO = { trader: ['Pokémon-Händler', 'Tauscht eine Karte gegen eine ähnlich starke.'], stone: ['Entwicklungsstein', 'Du findest einen Stein.'], attack: ['Neue Attacke', 'Eine Karte kann eine Attacke lernen.'], wonder: ['Wundertausch', 'Eine Karte gegen eine zufällige.'],
   wheel: ['Glücksrad', 'Level, Item, Energie oder Totenkopf.'], slot: ['Glücksautomat', 'Karte rein, Hebel ziehen.'], shop: ['Shop', 'Ein Item zur Auswahl.'], flunschlik: ['Flunschliks Rache', 'Ein Pokémon flüchtet.'], weg: ['Bäume im Weg', 'Da versperrt dir etwas den Weg.'], daycare: ['Pension', 'Eine Karte trainiert eine Weile auswärts.'], rival: ['Rivalenkampf', 'Ein Trainer fordert dich heraus.'], rocket: ['Team Rocket', 'Ein Überfall mit Kampf und Beute.'], booster: ['Gefundenes Booster', 'Sieht resealed aus.'],
-  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'] };
+  legend: ['Legendäre Begegnung', 'Ein legendäres Pokémon wartet.'], safari: ['Safari-Zone', 'Fang Pokémon im hohen Gras.'], herde: ['Die Wolly-Herde', 'In Turffield sind die Wolly ausgebüxt.'], berries: ['Beerenbaum', 'Drei Beeren für deine Pokémon.'], find: ['Item gefunden', 'Da liegt etwas am Weg.'], plant: ['Kraftwerk', 'Hier steckt noch eine Energie.'], schmiede: ['Edelsteine', 'Jemand hat es auf deine Steine abgesehen.'], alph: ['Alph-Ruinen', 'Ein zerbrochenes Steinbild.'], fossil: ['Fossil-Labor', 'Erweck ein Urzeit-Pokémon.'] };
 const clLootTxt = (r, P, l) => !l ? '' : l.kind === 'stone' ? 'deinen ' + CL.STONES[l.type] : (CL.ITEMS[l.key]?.n || 'Item') + ' von ' + (P[l.id]?.name || '');
 // Platz schon belegt: fragen, ob getauscht wird. m: Pokémon, alt/neu: Item-Schlüssel
 const clSwapAskHtml = (P, m, alt, neu) => { const it = (k, x) => '<span class="' + x + '">' + ClArt.itemIcon(k) + '<b>' + esc(CL.ITEMS[k].n) + '</b><small>' + clItKurz(k).replace(/ <em>.*/, '') + '</small></span>', art = CL.ITEMS[neu].berry ? 'eine Beere' : 'ein Item';
@@ -3678,6 +3680,7 @@ function clEventHtml(s, r, P) {
     return clEvScene('plant', L.a, '<figure class="evFig tiFig tiI">' + clBoostIcon(o) + '</figure>', esc(clBoostName(o)) + '!', '<b>1 Skill</b> im Skilltree, für ' + esc(TYP_W[e.t] || e.t) + '-Pokémon',
       'Gilt den ganzen Run.', frei ? '<button class="pri" data-skt="' + esc(e.t) + '">Skill wählen</button><button id="clNext">Später</button>' : '<button class="pri" id="clNext">Weiter</button>', 'plantOn').replace('data-ev="plant"', 'data-ev="plant" data-item="energy" data-t="' + e.t + '" data-col2="' + L.b + '"');
   }
+  if (e.type === 'herde') return clHerdeScene(s, r, P, e, next, no);
   if (e.type === 'safari') { // Safari-Zone vorbei: eins der gefangenen behalten
     const L = CL.safariDa(e), o = e.leg, c = o && P[o.id]; if (!c) return clEvScene('safari', '#8fc04a', '<div class="sfLeer">' + Array.from({ length: 3 }, () => ClArt.ball()).join('') + '</div>', 'Nichts gefangen', 'Diesmal waren sie schneller.', '', next);
     return clEvScene('safari', '#b8d04a', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, o.shiny, false, o.ani), '', '', 'foil'), esc(c.name), (L.length > 1 ? '<b>' + L.length + ' gefangen.</b> Eins darfst du behalten.' : 'Gefangen, <b>Level ' + o.level + '</b>'), esc(typTxt(c)) + (L.length > 1 ? ', Level ' + o.level : '') + (o.shiny ? ', schillernd' : '') + (o.ani ? ', ' + clAniTxt('sm') : ''),
@@ -3729,6 +3732,29 @@ function clHainR(r) {
   save(); clRender();
 }
 function clHainGo(r) { clearTimeout(clHainTo); if (CL.hainWeg(r)) { save(); return clStartFight(); } save(); clRender(); }
+// Die Wolly-Herde (herde.js, für Galar): Die Weide liegt hinter dem kleinen Fenster, „Los geht’s“ startet das Hütespiel über den ganzen Bildschirm, danach der Lohn
+const clHerdeDa = r => !!r && !clFightOn && r.phase === 'event' && r.event?.type === 'herde' && !r.event.ende && !r.event.leg;
+let clHeE = null;
+function clHerdeZu() { if (!Herde.an) return; Herde.zu(); $('clx').classList.remove('safOn', 'heSpiel'); }
+function clHerdePop(r) {
+  const e = r.event; if (Herde.an && Herde.modus !== 'ruhe') return clPopSet('');
+  if (!Herde.an) {
+    $('clx').classList.add('safOn'); clHeE = e;
+    Herde.auf($('clHe'), { lohn: [ClArt.itemIcon('sitrus'), clBoostIcon({ k: 'candy' }), ClArt.energy('Colorless')], auto: () => KI.an, still: () => KI.an && btSpeed === 2,
+      fertig: sp => { if (cur?.cardlocke !== r || r.event !== e) return clHerdeZu(); CL.herdeEnde(r, sp.n, sp.schwarz, Math.random, clPoolMap(cur)); clLog('🐑 ' + sp.n + ' von ' + Herde.N + ' Wolly ins Gatter getrieben.', sp.n > 3 ? 'gain' : ''); delete e.seen; save(); clHerdeZu(); clRender(); } });
+  }
+  clPopSet('<div class="hainP sfP"><p class="evKey">Die <b>Wolly</b> sind ausgebüxt! Treib sie zurück ins Gatter.</p><ul><li>Je vier Wolly gibt es mehr Lohn.</li><li>Das <b>schwarze</b> ist schnell. Fängst du es, gehört es dir.</li></ul><div class="clBtns"><button id="clNo">Weitergehen</button><button class="pri" id="clHeGo">Los geht’s</button></div></div>');
+}
+function clHerdeLos(r) {
+  if (!clHerdeDa(r) || !Herde.los()) return; $('clx').classList.add('heSpiel'); clSheetClose(); if (arena?.opts.idle) { arena.stop(); clIdleKey = ''; } EvFx.hide(); clPopSet('');
+}
+function clHerdeScene(s, r, P, e, next, no) {
+  if (e.leg) { const o = e.leg, c = P[o.id]; if (!c) return '<p class="muted">Kartenwerte werden geladen …</p>';
+    return clEvScene('herde', '#b8a4ff', clEvFig(clImg({ ...c, img: Bilder.gross(c.img) }, true, false), '', '', 'foil'), 'Das schwarze Wolly!', 'Es schillert und hat <b>Level ' + o.level + '</b>.', 'Es möchte bei dir bleiben.', '<button class="pri" data-pick="0" data-now="1">Mitnehmen</button>' + clEvBtns(no('Werte ansehen', 'clLegInfo'), no('Freilassen'))); }
+  const L = [[4, ClArt.itemIcon('sitrus'), 'Beeren'], [8, clBoostIcon({ k: 'candy' }), CL.HERDE_BON + ' Sonder&shy;bonbons'], [12, ClArt.energy(e.t || 'Colorless'), e.t ? (TYP_W[e.t] || e.t) + '-Energie' : 'Energie']], sw = e.sw ? ' Das <b>schwarze</b> ist auch dabei!' : '';
+  return clEvScene('herde', '#8fd04a', '<div class="heErg">' + L.map(([n, b, t]) => '<span class="' + (e.n >= n ? 'da' : '') + '"><i>' + b + '</i><b>' + t + '</b><small>' + n + ' Wolly</small></span>').join('') + '</div>', e.n >= 12 ? 'Alle im Gatter!' : e.n ? e.n + ' von 12 im Gatter' : 'Keins im Gatter', (e.n >= 4 ? 'Der Hirte dankt dir.' : 'Für einen Lohn hättest du vier gebraucht.') + sw,
+    e.bon ? 'Noch ' + e.bon + (e.bon > 1 ? ' Bonbons' : ' Bonbon') + '. Wer bekommt +1 Level?' : '', e.bon ? clEvTeam(s, 'data-heb') : next);
+}
 // Safari-Zone (Jan, 31.12.2026): Das Tor steht hinter dem kleinen Fenster (safari-bild.js). „Eintreten“ öffnet es, dann läuft das Wurfspiel über den ganzen Bildschirm
 const clSafariDa = r => !!r && !clFightOn && r.phase === 'event' && r.event?.type === 'safari' && !!r.event.mons && !r.event.ende;
 let clSafE = null; // das Event, zu dem das offene Bild gehört
@@ -3961,6 +3987,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   if (b.id === 'clHainR') return clHainR(r);
   if (b.id === 'clHainWeg') return clHainGo(r);
   if (b.id === 'clSafGo') return clSafariLos(r);
+  if (b.id === 'clHeGo') return clHerdeLos(r);
   if (d.saf != null) { CL.safariWahl(r, +d.saf); save(); return clRender(); }
   if (b.id === 'clWegNass') return clWegNass(cur, r);
   if (b.id === 'clWegGo') { CL.wegLos(r); save(); return clRender(); }
@@ -4070,6 +4097,7 @@ $('clPop').onclick = e => { // Auswahl, Events und Kampfstart im Pop-up
   else if (d.smgib != null && r.event?.wer === 'zob') return clSmGib(s, r, +d.smgib);
   else if (d.dig != null && r.event?.T) return clDigHit(s, r, +d.dig);
   else if (d.digw && r.event?.T) { if (CL.digTool(r, d.digw)) { save(); $('clPop').querySelector('.evBody').innerHTML = clDigInfo(r.event); clPopHtml = '<div class="ev">' + clEventHtml(s, r, P) + '</div>'; } return; }
+  else if (d.heb != null && r.event?.type === 'herde') { const m = CL.at(r, +d.heb); if (m && CL.herdeCandy(r, +d.heb)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' }; }
   else if (d.digb != null && r.event?.ende) { const m = CL.at(r, +d.digb); if (m && CL.digCandy(r, +d.digb)) clMsg = { html: clBoostIcon({ k: 'candy' }, 'msgIco') + ' ' + esc(P[m.id]?.name || '') + ' steigt auf Level ' + m.level + '.' }; }
   else if (b.id === 'clPlant' && r.event?.type === 'plant') {
     if (clPlT || !CL.plantOn(r, Math.random, P)) return; const ms = clPlantStart(r.event);
