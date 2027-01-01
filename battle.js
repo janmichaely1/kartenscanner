@@ -6,7 +6,7 @@
   const KB_PUSH = 0.75; // Rückstoß aller Effekte 25 % schwächer (Heranziehen bleibt)
   const RIP_DUR = 0.95; // s, so lange fliegen die Fetzen, wenn die Seelenketten eine Karte in der Luft zerreißen
   const SWALLOW = 2.6; // s, so lange zieht der Abgrundriss eine besiegte Karte unter die Arena
-  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.05;
+  const SLOTS = 10, SHINY_CD = 0.85, DMG_SCALE = 0.35, LEVEL_BONUS = 0.04;
 
   // Arenen (Form, Hindernisse, Geräte) und Umgebung: arenas.js
   const AR = typeof module !== 'undefined' && module.exports ? require('./arenas.js') : root.Arenas;
@@ -993,9 +993,9 @@
     if (c.sk) c = SK.card(c); // Skilltree
     if (!c.shiny && isShinyRar(c)) c = { ...c, shiny: true };
     c = mitTafel(c); const lv = Math.max(1, c.level || 1), ck = kindOf(c), k = c.typ0 ? kindOf({ ...c, type: c.typ0 }) : ck; // k: Typ der eigenen Attacke, ck: Typ des Pokémon (nur bei Arceus mit Tafel verschieden)
-    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +5 % pro Level
+    // Basiswerte (KP, Schaden) samt Altersbonus (effHp, effDmg): Bonus nach Seltenheit (rarMul), kein Abzug mehr für ex und V (v699, vorher −10 %), dazu +4 % pro Level (Jan, 01.01.2027, vorher 5 %)
     const d0 = effDmg(c);
-    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 5 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
+    const mul = rarMul(c) * (1 + (c.lvBonus || LEVEL_BONUS) * (Math.max(lv, c.lvTo || 0) - 1)); // lvBonus: Trainer Christoph, 8 % statt 4 % pro Level · lvTo: Trainer Achromas, Stärke eines höheren Levels · Seltenheit = Basiswert, dann Level
     let dmg = d0 * mul * (ITEM_DMG[c.item] || 1) * (c.dmgMul || 1) * DMG_SCALE + (c.dmgUp || 0) * DMG_SCALE, cd = CD_GRUND * retreatCd(c.retreat);
     if (k === 'normal') cd *= 0.85;
     // Eigene Attacken: die zwei passendsten. duo (Free for all): beide, sonst die für diesen Run ausgeloste (pick)
