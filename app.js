@@ -1901,7 +1901,7 @@ const clShRegion = r => '<h3>' + clRegion(r) + '</h3>' + (CL.regionVon(r) > 1 ? 
 const clTypDot = f => (f.ck2 ? [f.ck, f.ck2] : [f.ck || f.k]).map(k => '<i style="background:' + Battle.COL[k] + '"></i>').join('');
 // Hälfte einer LEGENDE: Hinweis, dass sie mit der anderen verschmilzt
 // Freigeschaltete Skills dieser Karte (Skilltree): erst die besonderen, gleiche Standard-Skills zusammengezählt
-const clSkTxt = (r, c) => { const L = Battle.typesOf(c).filter(t => CL.skillOf(r).h[t]?.length).map(t => { const n = {}; for (const i of CL.skillOf(r).h[t]) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
+const clSkTxt = (r, c) => { const W = CL.skillWirkt(r, Battle.typesOf(c)), L = [...new Set(W.map(([t]) => t))].map(t => { const n = {}; for (const [q, i] of W) if (q === t) { const k = CL.skillTree(r)[t][i]; if (!k.n && k.s !== 'Qm') n[k.s] = (n[k.s] || 0) + 1; }
   return Object.entries(n).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)).map(([k, m]) => '<li style="--c:' + SkilltreeUI.COL[t][0] + '">' + eff(Skills.text(k, m)) + '</li>').join(''); }).join(''); return L ? '<h4>Skilltree</h4><ul class="skL">' + L + '</ul>' : ''; };
 // Skills eines Gegners (Geister der Ruhmeshalle), aus seinen Kampfwerten
 const clSkFoe = f => { const L = Object.entries(f?.sk || {}).sort(([a], [b]) => (a[0] === 'S') - (b[0] === 'S') || (a < b ? -1 : 1)); return L.length ? '<h4>Skilltree</h4><ul class="skL">' + L.map(([k, n]) => '<li style="--c:' + SkilltreeUI.COL[Skills.LIST[k]?.t || Battle.typesOf(f)[0]][0] + '">' + eff(Skills.text(k, n)) + '</li>').join('') + '</ul>' : ''; };
@@ -2754,7 +2754,7 @@ function clSkt(an, auf) { // auf: Skills, die der Baum von selbst nacheinander a
   SkilltreeUI.open($('clSkt'), {
     auf, vonSelbst: !!auf && KI.an,
     tree: CL.skillTree(r), have: () => JSON.parse(JSON.stringify(CL.skillOf(r).h)), frei: () => CL.skillFree(r), zahl: t => CL.skillOf(r).f[t] || 0, geht: (t, i) => CL.skillPay(r, t, i), an, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wer(k, t) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = mine(t); if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + '-Pokémon', false]; },
+    wer(k, t, z) { if (k === 'Qm') return ['Du siehst die beiden Skills erst, wenn du sie hast', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true]; const at = CL.skillInfo(k).at?.split(', '), L = [...new Set([...mine(t), ...(z ? mine(z) : [])])]; if (at) { const w = L.filter(m => clFighter(s, m)?.moves.some(x => at.includes(x.def.n))); return [w.length ? 'Kann gerade: ' + namen(w) : 'Kann gerade niemand', w.length > 0]; } return L.length ? ['Wirkt bei: ' + namen(L), true] : ['Du hast gerade kein ' + TYP_W[t] + (z ? '- oder ' + TYP_W[z] : '') + '-Pokémon', false]; },
     nimm(t, i, mit) {
       const { s: k, q, n } = CL.skillTree(r)[t][i], lv0 = CL.levelsOf(r); if (!CL.unlockSkill(r, t, i, mit)) return false; if (n) CL.rollLearn(r, lv0, P, Math.random); clLog('Skill freigeschaltet (' + (n ? 'neutral' : TYPE_DE[t] + (q ? ', Mutation' : '')) + '): ' + CL.skillInfo(k).d + '.', 'gain'); if (k === 'Qm') for (const j of CL.skillTree(r)[t][i].k) clLog('Aus der Knospe: ' + CL.skillInfo(CL.skillTree(r)[t][j].s).d + '.', 'gain'); save();
       if (clSktKi) { clSktBis = Date.now() + 2100 / btSpeed; clSktT = setTimeout(() => { if (clSktKi && !CL.skillFree(r).length) SkilltreeUI.close(); }, 2000 / btSpeed); }
@@ -4386,7 +4386,7 @@ function halleRein(o) {
     mvp: o.mvp && typeof o.mvp === 'object' ? { id: x(o.mvp.id), n: x(o.mvp.n), img: /^https:\/\//.test(o.mvp.img) ? x(o.mvp.img, 300) : '', d: z(o.mvp.d, 1e12), b: z(o.mvp.b, 1e12), k: z(o.mvp.k), lv: z(o.mvp.lv), st: z(o.mvp.st, 99999), g: x(o.mvp.g), ab: z(o.mvp.ab, 99999) } : null,
     orden: l(o.orden, 99).filter(k => hat(CL.GYMS, k)), tops: l(o.tops, 99).filter(k => hat(CL.TOP4, k)), champs: l(o.champs, 99).filter(k => hat(CL.CHAMPS, k)), sets: l(o.sets, 300).map(v => ({ id: x(v.id, 20), n: x(v.n) })), boosts: l(o.boosts, 40).filter(v => hat(CL.BOOSTS, v.b?.k) && v.b.k !== 'tm' && (v.b.k !== 'energy' || hat(TYPE_DE, v.b.t))).map(v => ({ b: { k: v.b.k, t: v.b.t, ...(v.b.s ? { s: Math.max(1, z(v.b.s, 5)) } : {}) }, n: z(v.n, 999) })) };
   if (hat(CL.REGIONEN, String(o.region)) && o.region > 1) Object.assign(e, { region: z(o.region, 9), regAb: z(o.regAb, 99999), regLv: Math.max(1, Math.min(999, +o.regLv || 1)) });
-  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 99))].map(n => n - 1)]).filter(([, L]) => L.length)) };
+  if (o.skill && typeof o.skill === 'object') e.skill = { s: z(o.skill.s, 1e9), v: z(o.skill.v, 99), h: Object.fromEntries(Skilltree.TYPES.map(t => [t, [...new Set(l(o.skill.h?.[t]?.map?.(n => z(n, 999) + 1), 199))].map(n => n - 1)]).filter(([, L]) => L.length)) };
   return e.id && e.name && e.stufe ? e : null;
 }
 let halleAuf = null, laufWahl = null, halleTab = 'alle'; // aufgeklappter Run; 'alle' = alle Geräte, 'hier' = dieses Handy, 'lauf' = laufende Runs von allen Geräten. laufWahl: auf der Treppe angetippter Run
@@ -4471,10 +4471,10 @@ function halleSkt(e, von) {
   const { tree, have } = CL.skillRein(e.skill), W = [...e.team, ...e.bank], namen = L => [...new Set(L.map(k => k.n))].join(', '); // fremde Daten: nur Skills, die im Baum wirklich erreichbar sind
   SkilltreeUI.open($('haSkt'), {
     schau: true, titel: 'Skilltree' + (e.name ? ' von ' + e.name : ''), tree, have: () => JSON.parse(JSON.stringify(have)), frei: () => [], zahl: () => 0, geht: () => [], nimm: () => false, de: TYPE_DE, wort: TYP_W, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wer(k, t) {
+    wer(k, t, z) {
       if (k === 'Qm') return ['Gibt zwei Skills auf einmal', true]; if (k[0] === 'N') return [CL.skillInfo(k).jetzt ? 'Wirkt sofort, einmal' : 'Gilt für den ganzen Run', true];
-      const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).includes(TYPE_DE[t]) && (!at || m.mv.some(x => at.includes(x.n))));
-      return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + '-Pokémon im Team', false];
+      const at = CL.skillInfo(k).at?.split(', '), L = W.filter(m => (m.typ || '').split(/[^A-Za-zÄÖÜäöüß]+/).some(x => x === TYPE_DE[t] || z && x === TYPE_DE[z]) && (!at || m.mv.some(x => at.includes(x.n))));
+      return L.length ? ['Wirkt bei: ' + namen(L), true] : [at ? 'Niemand im Team hat diese Attacke' : 'Kein ' + TYP_W[t] + (z ? '- oder ' + TYP_W[z] : '') + '-Pokémon im Team', false];
     },
     zu() { if (von?.isConnected) von.focus({ preventScroll: true }); }
   });

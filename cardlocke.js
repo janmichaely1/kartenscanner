@@ -205,13 +205,14 @@
       lolaCard('swsh3-81', 'swsh/swsh3/81', 30, 'Klauenschlitzer', 'Claw Slash', ['Darkness'], 'Rare'),
       lolaCard('sv02-097', 'sv/sv02/097', 0, 'Geisterauge', 'Ghost Eye', ['Metal'], 'Rare')
     ] };
-  // Fabi (Jan, 31.12.2026): immer ein zufälliger Starter der Generationen 1 bis 4, möglichst aus den Sets, sonst ein mitgelieferter. Nur dieses eine Pokémon (m.ep2, bleibt beim Entwickeln)
+  // Fabi (Jan, 31.12.2026 und 1.1.2027): Wahl aus 3 Startern der Generationen 1 bis 4 mit drei verschiedenen Typen, möglichst aus den Sets, sonst mitgelieferte. Nur dieses eine Pokémon (m.ep2, bleibt beim Entwickeln)
   // bekommt doppelte Erfahrung, egal woher (xpFor). Level, die es direkt gibt (Sonderbonbons, Arenaleiter, doppelte Karte), verdoppelt er nicht
   const FABI_EP = 2, STARTER = [['bulbasaur', 'ivysaur', 'venusaur'], ['charmander', 'charmeleon', 'charizard'], ['squirtle', 'wartortle', 'blastoise'], ['chikorita', 'bayleef', 'meganium'], ['cyndaquil', 'quilava', 'typhlosion'], ['totodile', 'croconaw', 'feraligatr'],
     ['treecko', 'grovyle', 'sceptile'], ['torchic', 'combusken', 'blaziken'], ['mudkip', 'marshtomp', 'swampert'], ['turtwig', 'grotle', 'torterra'], ['chimchar', 'monferno', 'infernape'], ['piplup', 'prinplup', 'empoleon']];
   const inEn = l => { const R = new RegExp('\\b(' + l.join('|') + ')\\b', 'i'); return c => R.test((c && c.en) || '') && !/&/.test(c.en); }, isStarter = inEn(STARTER.map(l => l[0])), isStarterLine = inEn(STARTER.flat());
+  const FABI_TYP = ['Grass', 'Fire', 'Water'].map((t, i) => [t, inEn(STARTER.filter((l, j) => j % 3 === i).map(l => l[0]))]); // STARTER steht immer in der Reihenfolge Pflanze, Feuer, Wasser
   const fabiCard = (id, path, name, en, type, hp, dmg, atk, atkEn, retreat) => ({ id, name, en, img: TCG + 'de/' + path + '/low.webp', type, hp, dmg, atk, atkEn, retreat, weak: [{ Grass: 'Fire', Fire: 'Water', Water: 'Lightning' }[type]], resist: [], rarEn: 'Common', stage: 'Basic', evolveFrom: '', stars: 0, ex: false });
-  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, auto: true, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
+  TRAINERS.fabi = { n: 'Fabi', img: 'fabi.webp', rival: false, start: { flt: 'fabi', picks: 1, level: START_LEVEL }, // Bild: Die Karte in seiner Hand legt clTrImg (app.js) dahinter
     s: 'Startet immer mit einem Generation 1 bis 4 Starter.', d: 'Dein Starter bekommt doppelte Erfahrungspunkte.',
     extra: [
       fabiCard('sv03.5-001', 'sv/sv03.5/001', 'Bisasam', 'Bulbasaur', 'Grass', 70, 20, 'Egelsamen', 'Leech Seed', 2),
@@ -513,10 +514,14 @@
   // Flo: ein zufälliges Mampfaxo aus den Sets, gibt es dort keins, ein mitgeliefertes
   function floOffer(run, ranked, rnd) { const l = ranked.filter(isMunchlax); return [pickOne(l.length ? l : TRAINERS.flo.extra.filter(isMunchlax), rnd)]; }
   function lolaOffer(run, ranked, rnd) { const l = ranked.filter(c => isMimikyu(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK); return [pickOne(l.length ? l : TRAINERS.lola.extra, rnd)]; }
-  // Fabi: erst das Pokémon auslosen (jedes gleich oft), dann eine seiner Karten. Wie bei Lola nichts zu Starkes
+  // Fabi: je ein Pflanzen-, Feuer- und Wasser-Starter, die Generation ist egal. Je Typ erst das Pokémon auslosen (jedes gleich oft), dann eine seiner Karten. Wie bei Lola nichts zu Starkes
+  // Karten mit fremdem Typ (Delta Species) kommen nur, wenn ihn keiner der anderen beiden hat
   function fabiOffer(run, ranked, rnd) {
-    const l = ranked.filter(c => isStarter(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK), L = l.length ? l : TRAINERS.fabi.extra, art = pickOne([...new Set(L.map(c => B.speciesKey(c.en)))], rnd);
-    return [pickOne(L.filter(c => B.speciesKey(c.en) === art), rnd)];
+    const l = ranked.filter(c => isStarter(c) && !isExV(c) && minStage0(c, GATE) <= 1 && c.rank <= offerWindow(1).hi + LOLA_RANK), da = new Set();
+    return mix(FABI_TYP.map(([typ, passt]) => {
+      const ok = c => passt(c) && (c.type === typ || (!FABI_TYP.some(t => t[0] === c.type) && !da.has(c.type))), e = l.filter(ok), L = e.length ? e : TRAINERS.fabi.extra.filter(ok);
+      const art = pickOne([...new Set(L.map(c => B.speciesKey(c.en)))], rnd), c = pickOne(L.filter(x => B.speciesKey(x.en) === art), rnd); da.add(c.type); return c;
+    }), rnd);
   }
   // Genug Karten für die Startwahl geladen? (die Kartenwerte laden nach und nach)
   const startReady = (run, ranked) => !run || !run.start || !!run.offer || ranked.filter(c => startFits(run.start, c) && minStage(c) <= 1).length >= 3;
@@ -834,7 +839,8 @@
     return gymNeed(run) > 0 && g.pick.length === gymNeed(run);
   }
   // Pokémon von Arenaleitern (v258, seit v528 10 bis 28 statt 30 %): höheres Level als normale Gegner der Stufe (mindestens +1), zu 50 % eine zweite, passende Attacke. Steht absichtlich nicht im Spiel
-  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
+  const LIGA_LV = 0.95; // Level von Arenaleitern, Top 4 und Champions steigen in allen Regionen nochmal 5 % langsamer als die der übrigen Gegner (Jan, 01.01.2027). Der Mindestabstand (+1 bzw. +2) bleibt
+  const GYM_MOVE2 = 0.5, GYM_LV_MIN = 0.1, GYM_LV_MAX = 0.28, gymLevel = (lvl, rnd) => Math.max(lvl + 1, Math.round(lvl * LIGA_LV * (1 + GYM_LV_MIN + rnd() * (GYM_LV_MAX - GYM_LV_MIN))));
   // Team des Arenaleiters: wird einmal ausgelost und bleibt dann, damit man es vor dem Kampf ansehen kann
   // Kampfstil: eigene Karten stellt der Spieler ein (m.style, fehlt = Ausgewogen). Arenaleiter, Rivalen und Team Rocket bekommen passende
   function setStyle(run, idx, k) { const m = at(run, idx); if (!m) return false; if (B.STYLES[k]) m.style = k; else delete m.style; return true; }
@@ -865,7 +871,7 @@
     return mehr.length >= min ? mehr : ranked;
   }
   // Top 4: 5 verschiedene Pokémon ihres Typs, stärker als beim Arenaleiter, immer mit zweiter Attacke
-  const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, CHAMP_LV2 = 1.3, /* ab Region 2 nur 30 statt 40 % über normalen Gegnern (Jan) */ ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * f));
+  const TOP_LV = [1.2, 1.36], TOP_POOL = 12, CHAMP_LV = 1.4, CHAMP_LV2 = 1.3, /* ab Region 2 nur 30 statt 40 % über normalen Gegnern (Jan) */ ligaLevel = (lvl, f) => Math.max(lvl + 2, Math.round(lvl * LIGA_LV * f));
   // Erste Runde (Jan, 29.12.2026): Solange im Run noch kein Champion besiegt ist, bringen sie keine legendären Pokémon und keine der stärksten 10 % aller Karten der Sets mit, damit nicht ein einzelnes alles besiegt.
   // Das Team soll dabei so stark bleiben wie sonst: Gelost wird aus so vielen der stärksten übrigen, dass ihr Schnitt dem sonstigen entspricht (mindestens TOP_MIN).
   // Reicht der Typ dafür nicht (oft Drache, Metall), kommen Pokémon dazu, die ihn in den Spielen haben
@@ -2086,6 +2092,7 @@
   const skillOpts = (run, t) => ST.options(skillTree(run), skillOf(run).h, t); // was eine Energie des Typs t freischalten kann: [Zweig, Nummer], mit Mutationen auch im Nachbarzweig
   const skillPay = (run, t, i) => ST.pays(skillTree(run), t, i).filter(x => skillOf(run).f[x] > 0); // mit welchen vorhandenen Energien man diesen Skill bezahlen kann
   const skillFree = run => ST.TYPES.filter(t => skillOf(run).f[t] > 0 && skillOpts(run, t).length); // Energien, für die gerade eine Wahl offen ist
+  const skillWirkt = (run, T) => ST.wirkt(skillTree(run), skillOf(run).h, T); // was bei Pokémon mit diesen Typen wirkt: [Zweig, Nummer]
   const skillInfo = k => ST.info(k), skillN = run => Object.values(skillOf(run).h).reduce((a, l) => a + l.length, 0);
   const energyLeft = (run, t) => skillTree(run)[t].length - (skillOf(run).h[t] || []).length - (skillOf(run).f[t] || 0); // wie viele Energien der Zweig noch brauchen kann
   function energyType(run, rnd, no) { // zufällig aus allen 11 Typen, unabhängig vom Team; nur fertige Zweige kommen nicht mehr
@@ -2117,10 +2124,10 @@
     while (out.length < n && T.length) { const t = T.splice(Math.floor(rnd() * T.length), 1)[0], i = pickOne(skillOpen(run, t), rnd); setSkill(run, t, i); out.push([t, i]); }
     return out;
   }
-  // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige
+  // Skills einer Karte für den Kampf: { sk, skv } oder {}. LEGENDE-Karten mit zwei Typen bekommen beide Zweige, Mutationen wirken bei beiden Typen
   function skillsFor(run, c, P) {
     if (!run || !c || !run.skill && !(run.boosts || []).some(b => b.k === 'energy')) return {};
-    const S = skillOf(run), sk = {}; for (const t of B.typesOf(c)) for (const i of S.h[t] || []) { const n = skillTree(run)[t][i]; if (n && !n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
+    const S = skillOf(run), sk = {}; for (const [t, i] of ST.wirkt(skillTree(run), S.h, B.typesOf(c))) { const n = skillTree(run)[t][i]; if (!n.n && n.s !== 'Qm') sk[n.s] = (sk[n.s] || 0) + 1; }
     const res = Object.keys(ST.NEUT).filter(k => ST.NEUT[k].res && neutral(run, k)).map(k => B.TYPE_KEY[ST.NEUT[k].res]), rs = res.length ? { res } : {}; // Resistenzen gelten für jede eigene Karte
     return Object.keys(sk).length ? { ...rs, sk, skv: { farblos: run.team.filter(m => P && typenVon(m, P).includes('Colorless')).length, stufe: run.stage, zweige: Object.keys(S.h).filter(t => t !== 'Colorless' && S.h[t].length).length } } : rs;
   }
@@ -2162,7 +2169,7 @@
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
     MOGEL, WEG_N, WEG_HP, isMogel, wegTeam, wegStart, wegLos, wegNass,
-    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
+    BOOSTS, hasBoost, stufeVon, itemStufe, addBoost, pinMul, shinyRate, animaticRate, animaticMove, atkPick, arenaOff, arenaLost, setJahr, ligaMild, arenaWx, curWx, wxAfter, WX_END, ANIMATIC_RATE, ANIMATIC_XP, boostOffer, plantOn, PLANT_TWO, DIG_RATE, DIG_CROSS, digStart, digHit, digTool, digCandy, SCHMIEDE_AB, REGIONEN, REGION_MAX, REGION_ARENEN, REGION_RES, JOHTO_PCT, JOHTO_ITEMS, itemDa, regionVon, regionMods, spaet, reiseDran, reiseZiel, reisen, ankommen, halbLevel, foeLevel, arenaDa, andereArenen, typOffen, schmiedeStart, schmiedeStein, schmiedeSchlag, schmiedeGib, alphStart, alphZieh, alphWort, aufAngebot, aufKampf, aufStand, aufCandy, aufLohnOk, planZiel, planOk, planStand, aufPlan, lballPlus, LBALL_UP, chooseBoost, candyOk, useCandy, useTm, chooseArena, stadion, stadionDeko, kampfArena, ENERGY_P, skillOf, skillTree, neutral, reserve, slotN, berryN, candyN, goldP, skillOpen, skillOpts, skillPay, skillFree, skillInfo, skillN, skillWirkt, energyType, giveEnergy, evEnergy, unlockSkill, skillsFor, xpUpOf, poisonBoost, tonics, tonicsUsed, restock, walkBoost, rainbow, offerN, SNATCH_P, snatch, TRIO_AB, TRIO_P, TRIO_HP, trioLos, trioGast, trioEnde, trioLevel, GEIST_RATE, GEIST_RATE2, GEIST_PAUSE, geistChance, geistRuht, geistTr, geistWert, geistWahl, geistExtra, geistTeam, startGeist, geistBeute, shareN, shareXp, ATK_KEYS,
     stonePick, gleicheKarte, rarV, mitRar, stufe,
     BIG_FROM, BIG_RATE, BIG_N, shopN, GYMS2, isLunatone, isSolrock, isMimikyu, twoB, STONE_MUL, HEIKO_UP, TOP4, CHAMPS, BADGES, gymOf, badgesOf, ligaPhase, champCards, eventChance, gymChance, gymNeed, toggleGymPick, gymReady, gymTeam, setStyle, setWard, wardOf, FIGHT_MAX, GYM_MIN, GYM_MAX, gymSize, foeCap, ELITE_FROM, ELITE_RATE, eliteLevel, rollArena, MAX_BANK, maxBank, toBank, fromBank, freiJetzt, canRelease, release, rarTier, grantRerolls, rerollSets, reroll, kosNeeded, WHEEL, spinWheel, wheelEnergies, ITEMS, pickItem, keepBerries, shopOffer, buyItem, maxLosses, canLearn, uniqMoves, moveNames, skipTm, isMew, GATE_FOE, TIER_CHANCE, cardChance, CFG, MAX_TEAM, MAX_FOES, SHINY_RATE, EVENTS, NORMAL_RAR, STONES, GYMS,
     GEIST_LV, skillRein, newRun, minStage, cardStage, cardOpen, EARLY_MAX, earlyRate, GATE, power, rank, curve, offerWindow, makeOffer, applyPick, previewPick, skipPick, openBooster, boosterGlow, GLOW_RATE, canReroll, chooseGym, enemies, fightLive, fightDone, abortFight, afterWin, afterLoss, endEvent,
