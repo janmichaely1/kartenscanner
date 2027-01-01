@@ -90,15 +90,15 @@
   // Trainer: genau einer pro Run, zu Beginn gewählt, unabhängig von den Sets. Der Effekt gilt den ganzen Run.
   // start: Startwahl {type, picks: wie viele Karten nacheinander, all: alle 3 des Angebots, level} · fixed: fester Starter statt Wahl
   const TCG = 'https://assets.tcgdex.net/';
-  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Mastrich und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
+  // Fähigkeit der Arenaleiter: meist dieselbe wie beim Trainer ihres Typs (Glutfried, Kate, Mastrich, Astor und Norbert haben eigene, siehe trainerMods), gilt für ihr Team
   const GYM_FX = {
-    Fire: ['fire', 'Geht ein brennender Gegner K.o., springt das Feuer auf die 2 nächsten über.'],
-    Water: ['marinus', 'Wasser-Attacken sind größer und mächtiger.'],
+    Fire: ['glutfried', 'Geht eins seiner Pokémon K.o., explodiert es und verbrennt alle Getroffenen.'],
+    Water: ['kate', 'Wasser-Attacken sind größer und mächtiger.'],
     Grass: ['erika', 'Pflanzen-Pokémon haben 30\u00a0% mehr KP.'],
     Lightning: ['volkner', 'Treffer lösen zu 15\u00a0% zusätzlich Kettenblitz aus.'],
     Psychic: ['sabrina', 'Attacken lassen Getroffene zu 10\u00a0% für 1,5 s schweben.'],
-    Fighting: ['mastrich', 'Attacken mit Rückstoß stoßen doppelt so weit.'],
-    Darkness: ['astor', 'Gift hält 1\u00a0s länger und verlangsamt.'],
+    Fighting: ['mastrich', 'Attacken mit Rückstoß schleudern zu 50\u00a0% weg.'],
+    Darkness: ['astor', 'Gift verlangsamt, solange es wirkt.'],
     Metal: ['jasmin', 'Der erste Treffer prallt an jedem Metall-Pokémon ab.'],
     Dragon: ['siegfried', 'Effekte halten bei Drachen-Pokémon nur halb so lang.'],
     Colorless: ['norbert', 'Farblose Attacken laden 10\u00a0% schneller.'],
@@ -112,7 +112,7 @@
   const istMon = re => c => re.test((c?.en || '') + ' ' + (c?.name || '')), isMiltank = istMon(/\bmiltank\b/i), isTorkoal = istMon(/\b(torkoal|qurtel)\b/i);
   const GYMS2 = {
     bensvenja: { type: 'Psychic', name: 'Ben & Svenja', card: 'sm/sm7/148', title: 'die Arenaleiter-Zwillinge', emoji: '🔮', badge: GYMS.Psychic.badge, tr: 'bensvenja', pair: [isLunatone, isSolrock],
-      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 1 s schweben.',
+      fx: 'Solange Lunastein und Sonnfel beide stehen, lassen ihre Attacken Getroffene zusätzlich 0,5 s schweben.',
       quote: 'Sonne und Mond, Schwester und Bruder. Gegen uns beide kommst du nicht an!', win: 'Du hast uns aus dem Takt gebracht. Toller Kampf!', lose: 'Zwei Köpfe, ein Gedanke. Das hast du nun davon!',
       extra: [
         lsCard('sm7-61', true, 'Psychic', 80, 10, 'Psychoschock', 'Psyshock', 'Psychic', 'Rare'),
@@ -417,8 +417,10 @@
     switch (run && run.trainer) {
       case 'volkner': return B.hasType(c, 'Lightning') ? { chainP: 0.15 } : {};
       case 'lee': return { flingP: 0.05, ...(B.hasType(c, 'Fighting') ? { hpMul: 1.1 } : {}) }; // Kampf-Attacken jedes Pokémon, KP nur für Kampf-Pokémon
-      case 'mastrich': return { knockUp: { push: 2 } }; // Arenaleiter
-      case 'astor': return { giftLang: 1 }; // Arenaleiter (Wunsch von Jan, 30.12.2026, vorher doppelter Giftschaden wie Janina)
+      case 'mastrich': return { flingKb: 0.5 }; // Arenaleiter (Wunsch von Jan, 31.12.2026, vorher doppelter Rückstoß)
+      case 'glutfried': return { koBomb: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026, vorher überspringendes Feuer wie der Feuerspucker)
+      case 'kate': return { aqua: 1.3, aquaCd: 1.1 }; // Arenaleiterin (Wunsch von Jan, 31.12.2026: Abklingzeit nur +10 %, sonst wie Marinus)
+      case 'astor': return { giftSlow: true }; // Arenaleiter (Wunsch von Jan, 31.12.2026: Gift verlangsamt nur noch, hält nicht mehr länger)
       case 'norbert': return { plainCd: 0.9 }; // Arenaleiter: farblose Attacken −10 % Abklingzeit
       case 'marinus': return { aqua: 1.3 };
       case 'duo': return slot === 0 ? { dmgMul: 1.2 } : slot === 1 ? { guard: 0.8 } : {};
@@ -441,7 +443,7 @@
       case 'lola': return { hideAt: 0.25, hideT: 2 };
       case 'achromas': { const lv = potenzial(run, c); return lv ? { lvTo: lv } : {}; }
       case 'pepper': return { twoB: true };
-      case 'bensvenja': return isLunatone(c) ? { floatDuo: 1, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 1, duoN: 'sol' } : {}; // Arenaleiter: 1 s schweben, solange beide stehen
+      case 'bensvenja': return isLunatone(c) ? { floatDuo: 0.5, duoN: 'luna' } : isSolrock(c) ? { floatDuo: 0.5, duoN: 'sol' } : {}; // Arenaleiter: 0,5 s schweben (Wunsch von Jan, 31.12.2026, vorher 1 s), solange beide stehen
       // Arenaleiter aus Johto und Hoenn
       case 'jens': return { fluch: 0.05 };
       case 'bianka': return isMiltank(c) ? { ownMv: 'Walzer', kugel: 2, hpMul: 2 } : {}; // Jan: Ihr Miltank hat Walzer mit doppelt so großer Kugel und 100 % mehr KP
@@ -451,15 +453,15 @@
       case 'rocko': return { bubbleN: 2 };
       // Top 4 (vom Nutzer, 27.12.2026)
       case 'herbaro': return { regen: 0.05 };
-      case 'teresa': return { guardHit: 0.75 };
+      case 'teresa': return { guardHit: 0.9 }; // Wunsch von Jan, 31.12.2026, vorher 0.75
       case 'bruno': return { fightUp: 0.8 };
       case 'ignaz': return { burnPct: 0.07 };
       case 'lucian': return { cdHit: 0.5 };
       case 'antonia': return { floatP: 0.175 };
-      case 'narcisse': return { leech: 0.1 };
+      case 'narcisse': return { leech: 0.15 };
       case 'melanie': return { trotz: 1.5 }; // Wunsch von Jan: Fähigkeit passend zum Charakter
       case 'poppy': return B.hasType(c, 'Metal') ? { parryP: 0.5 } : {};
-      case 'levy': return B.hasType(c, 'Dragon') ? { cdTrain: 0.75, cdStart: true } : {};
+      case 'levy': return B.hasType(c, 'Dragon') ? { dmgMul: 1.25, cdStart: true } : {}; // Wunsch von Jan, 31.12.2026, vorher −25 % Abklingzeit
       case 'tara': return { weaken: 2 };
       case 'kahili': return { golf: 3 }; // Golferin: Abschlag (Wunsch von Jan: Fähigkeit passend zum Charakter)
       case 'willi': return { tele: 8 };

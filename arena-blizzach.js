@@ -7,7 +7,7 @@
   TG[ID] = EISF; const TW = 22, TH = 16.5, X0 = 9, X1 = 207, Y0 = 163.7, Y1 = 295.8; // Rand der Eisfläche im Bild
   const MX = 108, MY = 214, MZ = MY / ST, RX = 118, RZ = 122 / ST, q8 = (x, z) => ((abs(x - MX) / RX) ** 9 + (abs(z - MZ) / RZ) ** 9) ** (1 / 9);
   // ---- Regigigas ---- von der echten Karte (A2-179) freigestellt: regigigas.webp wach, regigigas-statue.webp als verschneite Steinstatue. Bauch und Füße, die auf der Karte verdeckt sind, sind ergänzt
-  const SX = 108, SY = 143, GW = 158, GH = GW * 750 / 1083; // Füße und Größe der Statue
+  const SX = 108, SY = 143, GW = 148, GH = GW * 750 / 1083; // Füße und Größe der Statue
   const EDEL = [['#ff3c6c', ['#7c0814', '#e01828', '#ff4450', '#ffa098', '#fff0e8']], ['#3ce0e8', ['#0c2c88', '#1c68e0', '#48a4ff', '#a4d8ff', '#f0fcff']], ['#dce8f4', ['#5c6c80', '#a4b4c4', '#dce8f4', '#ffffff', '#ffffff']]];
   const PAARE = [[[0.3733, 0.347], [0.6226, 0.347]], [[0.392, 0.455], [0.6087, 0.457]], [[0.41, 0.567], [0.5893, 0.567]]]; // die drei Paare im Bild, links und rechts
   const BILD = [null, null], hol = w => { if (BILD[w] || typeof Image === 'undefined') return BILD[w]; const im = BILD[w] = new Image(); im.onload = () => { const da = () => { im.da = true; }; im.decode ? im.decode().then(da, da) : da(); }; im.src = w ? 'regigigas.webp' : 'regigigas-statue.webp'; return im; };
