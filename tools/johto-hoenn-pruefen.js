@@ -10,8 +10,8 @@ const geist = ['Gastly', 'Misdreavus', 'Shuppet', 'Duskull', 'Drifloon', 'Litwic
 // Teams
 const team = (g, P, s, extra = {}) => { const r = { ...CL.newRun('normal'), stage: 60, ...extra }; r.gym = { ...g, pick: [] }; const C = { ...P, ...Object.fromEntries(CL.champCards(r).map(c => [c.id, c])) }; return CL.gymTeam(r, CL.rank(P), ST.rng(s)).map(e => C[e.id]); };
 for (let s = 1; s <= 40; s++) for (const P of [pool(), pool(...geist, ...eis, ['Colorless', 'Miltank'], ['Fire', 'Torkoal'])]) { const n = 2 + s % 4;
-  const bi = team({ type: 'Colorless', who: 'bianka', n }, P, s), fl = team({ type: 'Fire', who: 'flavia', n }, P, s); assert.equal(bi.length, n); assert.equal(fl.length, n); assert(/Miltank/.test(bi[0].en)); assert(/Torkoal/.test(fl[0].en));
-  assert.equal(bi.filter(c => /Miltank/.test(c.en)).length, 1); assert(team({ type: 'Lightning', who: 'enigmara', n }, P, s).every(c => c.type === 'Lightning')); assert.equal(team({ type: 'Psychic', who: 'jens', n }, P, s).length, n);
+  const bi = team({ type: 'Colorless', who: 'bianka', n }, P, s), fl = team({ type: 'Fire', who: 'flavia', n }, P, s); assert(bi.length >= 1 && bi.length <= n); assert(fl.length >= 1 && fl.length <= n); /* weniger, wenn zu wenige zur Stufe passen, siehe arenaleiter-grenze-pruefen.js */ assert(/Miltank/.test(bi[0].en)); assert(/Torkoal/.test(fl[0].en));
+  assert.equal(bi.filter(c => /Miltank/.test(c.en)).length, 1); assert(team({ type: 'Lightning', who: 'enigmara', n }, P, s).every(c => c.type === 'Lightning')); { const l = team({ type: 'Psychic', who: 'jens', n }, P, s).length; assert(l >= 1 && l <= n); }
   if (P.m0) { assert(team({ type: 'Psychic', who: 'jens', n }, P, s).every(c => TY.von(c.en, B.fitKey).includes('ghost')), 'Jens: Geister'); assert(team({ top: 'frida', n: 5 }, P, s, { champs: ['cynthia'] }).every(c => TY.von(c.en, B.fitKey).includes('ice')), 'Frida: Eis'); } }
 // Fähigkeiten: a gehört dem Leiter (Team e), b dem Spieler
 const mk = (id, t, x) => ({ id, name: 'Rattata', en: 'Rattata', type: 'Colorless', hp: 1000, dmg: 60, rarity: 'Rare', level: 5, retreat: 1, weak: [], resist: [], team: t, ...x }), M = w => CL.trainerMods({ trainer: w }, {}, 0);

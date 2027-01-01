@@ -321,7 +321,17 @@ sv01-118|sv|Resladero|Hawlucha|Fighting|70|70|Flügelschlag|Wing Attack|1|Psychi
 me03-045|me|Monargoras|Tyrantrum|Fighting|180|160|Chaos anrichten|Wreak Havoc|3|Grass|Rare|Stage2|Tyrunt
 me03-024|me|Amagarga|Aurorus|Water|170|150|Gefrierschock|Freezing Chill|3|Metal|Rare|Stage2|Amaura
 sv04-078|sv|Pumpdjinn|Gourgeist|Psychic|110|100|Schattenbindung|Shadow Bind|2|Darkness|Uncommon|Stage1|Pumpkaboo
-swsh8-197|swsh|Viscogon|Goodra|Dragon|160|120|Zertrümmernder Schweif|Buster Tail|3||Rare|Stage2|Sliggoo`) }
+swsh8-197|swsh|Viscogon|Goodra|Dragon|160|120|Zertrümmernder Schweif|Buster Tail|3||Rare|Stage2|Sliggoo`) },
+    // Saverio (Wunsch von Jan, 01.01.2027: Champion mit Psycho-Image und nur vier schweren, großen, langsamen Pokémon, Bizarroraum für sein Team, bis die Hälfte davon besiegt ist; Figur von Claude gewählt). Kein besonderes Pokémon (Jan), deshalb ace leer und kein Animatic. mons = Kolosse, schwer = Rückzug mindestens 3. aus: vier zufällige der neun stärksten, denn die Liste ist viel länger als bei den anderen
+    saverio: { name: 'Saverio', title: 'Champion', sub: 'Der Psycho-Magier aus Galar', card: 'de/swsh/swsh6/187', emoji: '👑', n: 4, ace: [], schwer: 3, aus: 9,
+      mons: /^(?!.*&).*\b(snorlax|wailord|copperajah|coalossal|rhyperior|torterra|mamoswine|hippowdon|golurk|avalugg|steelix|onix|tyranitar|gigalith|dondozo|stakataka|melmetal|regigigas|golem|aggron|hariyama|camerupt|bronzong|groudon|kyogre|guzzlord|celesteela|cetitan|garganacl|iron hands|great tusk|ting-lu|mudsdale|walrein|beartic|lapras|dialga|giratina|eternatus|heatran|solgaleo|alolan exeggutor|gyarados)\b/i,
+      quote: 'Du hältst dich für schnell? Wie drollig. In meinem Raum kommt der Langsamste zuerst ans Ziel!', win: 'Unmöglich! Meine Kugeln sind gefallen, mein Hut sitzt schief, und der neue Champion bist du.', lose: 'Hast du es gespürt? Die Zeit selbst stand auf meiner Seite. Versuch es in Ruhe noch einmal!',
+      extra: karten(`
+sm10-106|sm|Muramura|Stakataka|Fighting|120|110|Kopfüber|Top Down|4|Grass|Rare|Basic|
+sv06-136|sv|Relaxo|Snorlax|Colorless|160|160|Schwerer Einschlag|Heavy Impact|4|Fighting|Uncommon|Basic|
+sv09-110|sv|Patinaraja|Copperajah|Metal|190|160|Mega-Einschlag|Mega Impact|4|Fire|Uncommon|Stage1|Cufant
+sv10-106|sv|Hippoterus|Hippowdon|Fighting|160|150|Super-Sandsturm|Super Sandstorm|4|Grass|Uncommon|Stage1|Hippopotas
+sv05-069|sv|Bronzong|Bronzong|Psychic|110|100|Super-Psischlag|Super Psy Bolt|3|Darkness|Uncommon|Stage1|Bronzor`) }
   };
   for (const L of [TOP4, CHAMPS]) for (const k in L) { L[k].key = k; L[k].img = TCG + L[k].card + '/high.webp'; } // fehlt das Bild, sucht bilder.js Ersatz
   const api = { TOP4, CHAMPS };

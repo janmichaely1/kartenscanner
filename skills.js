@@ -3,23 +3,25 @@
 (function (root) {
   // Standard-Skills (S1–S9): in jedem Zweig, mehrfach, addieren sich
   const STD = {
-    S1: { n: 'Kraft', d: '+5 % Schaden' }, S2: { n: 'Eile', d: '−5 % Abklingzeit' }, S3: { n: 'Ausdauer', d: '+5 % KP' }, S4: { n: 'Reflexe', d: '+5 % Ausweichchance' },
+    S1: { n: 'Kraft', d: '+5 % Schaden' }, S2: { n: 'Eile', d: '−3 % Abklingzeit' }, S3: { n: 'Ausdauer', d: '+5 % KP' }, S4: { n: 'Reflexe', d: '+3 % Ausweichchance' },
     S5: { n: 'Schildmeister', d: 'Schilde halten 20 % länger' }, S6: { n: 'Weitblick', d: '+5 Reichweite' }, S7: { n: 'Tempo', d: '+5 % Lauftempo' },
     S8: { n: 'Zielauge', d: '+2 % Volltrefferchance' }, S9: { n: 'Wucht', d: '+10 % Volltrefferschaden' }
   };
   // Besondere Skills je Typ. at = Attacke, die er stärkt
   const L = (t, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { t, d: v[0], ...(v[1] ? { at: v[1] } : {}), ...(v[2] ? { g: v[2] } : {}) }])); // g: 2 = später dazugekommen, siehe spaeter in skilltree.js
-  // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal
+  // Neutrale Skills: gelten für den ganzen Run und alle Typen, wirken über cardlocke.js (neutral). In jedem Baum liegt jeder genau einmal, manche Wirkung gibt es unter zwei Schlüsseln, also zweimal
   const NEUT = {
+    // g: 4 (Jan, 01.01.2027). Was es zweimal gibt, zählt zusammen: Events Nev und Ne2, legendäre Karten Nlg und Nl2, epische Nep und Np2
+    Ne2: { n: 'Entdeckergeist', d: 'Events kommen öfter', g: 4 }, Nl2: { n: 'Goldader', d: 'Legendäre Karten 50 % häufiger', g: 4 }, Nep: { n: 'Kunstsammler', d: 'Epische Karten 50 % häufiger', g: 4 }, Np2: { n: 'Farbenpracht', d: 'Epische Karten 50 % häufiger', g: 4 }, Nko: { n: 'Kampferfahrung', d: '+1 Erfahrung je K.o.', g: 4 },
     Nev: { d: 'Events kommen öfter' }, Nkw: { d: 'Kraftwerk doppelt so oft' }, Nlb: { d: 'Legendäre Begegnung doppelt so oft' }, Nrd: { d: 'Glücksrad: 2-mal drehen' }, Nau: { d: 'Glücksautomat: 8 statt 5 Drehungen' }, Npe: { d: 'Pension: +3 Level extra' }, Nbb: { d: 'Beerenbaum: 5 statt 3 Beeren' },
-    Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Karten mit goldenem Rahmen doppelt so oft' },
+    Nnz: { d: '1-mal mehr neu ziehen je Zehnerstufe' }, Nlv: { d: 'Kartenwahl: neue Karten kommen mit +5 Level' }, Nat: { d: 'Kartenwahl: neue Karten können 2 Attacken' }, Nsc: { d: 'Karten schillern doppelt so oft' }, Nan: { d: 'Animatic-Karten doppelt so oft' }, Nlg: { d: 'Legendäre Karten 50 % häufiger' },
     Nxp: { d: '+10 % Erfahrung für alle' }, N3l: { d: 'Sofort +3 Level für dein Team und den Pokéball', jetzt: true }, Nal: { d: 'Arenaleiter: 3 statt 2 Traineritems zur Wahl' }, Nri: { d: 'Besiegte Rivalen geben zusätzlich eine Energie' },
-    New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Shop: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
+    New: { d: 'Wird eins deiner Pokémon besiegt, springt einmal pro Kampf eins aus dem Pokéball ein' }, Nsh: { d: 'Pokémon-Center: 1 Item mehr mitnehmen' }, Nbe: { d: 'Gegessene Beeren wachsen zu 50 % nach' }, Nbo: { d: 'Sonderbonbons: 5 statt 3 Level' },
     Nei: { d: 'Glücks-Ei: 2 statt 1 Erfahrung mehr je K.o.', g: 2 },
-    Ns2: { d: 'Shop: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
+    Ns2: { d: 'Pokémon-Center: 1 Item mehr mitnehmen', g: 3 } // wie Nsh, beide zählen zusammen: 3 Items (Wunsch des Nutzers, v642)
   };
   // Resistenzen: eine je Typ (res: Typ der Attacke). g: 2 = später dazugekommen, wird nach den ersten 21 verteilt, damit die Bäume laufender Runs gleich bleiben
-  for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { d: '−10 % erlittener Schaden durch ' + w + '-Attacken', res: t, g: 2 };
+  for (const [t, w] of Object.entries({ Fire: 'Feuer', Water: 'Wasser', Grass: 'Pflanzen', Lightning: 'Elektro', Psychic: 'Psycho', Fighting: 'Kampf', Darkness: 'Finsternis', Metal: 'Metall', Dragon: 'Drachen', Colorless: 'Farblos', Fairy: 'Feen' })) NEUT['Nr' + t] = { n: w + 'schutz', d: '−10 % erlittener Schaden durch ' + w + '-Attacken', res: t, g: 2 };
   const LIST = {
     ...L('Fire', {
       F1: ['Verbrennt zu 40 statt 33 %'], F2: ['Verbrennung hält 5 statt 3 s'], F3: ['Flächen und Zonen sind 10 % größer'], F4: ['+10 % Schaden gegen Brennende'], F5: ['Nahkämpfer verbrennen sich zu 25 %'], F6: ['−10 % Abklingzeit, solange ein Gegner brennt'],
@@ -34,7 +36,7 @@
       Wf: ['Splittereis: Endet das Einfrieren, erleidet der Gegner 10 % seiner max. KP als Schaden', '', 2], Wg: ['Strömung: Jeder Treffer mit einer Wasser-Attacke verlängert die Abklingzeit des Gegners um 0,3 s', '', 2] }),
     ...L('Grass', {
       P1: ['Pflanzen-Treffer heilen 15 statt 10 % des Schadens'], P2: ['Festhalten dauert 25 % länger'], P3: ['Heilt jede Sekunde 1 % der max. KP'], P4: ['+10 % Schaden gegen Festgehaltene und Betäubte'], P5: ['Nahkämpfer erleiden 10 % ihres Schadens selbst'], P6: ['Zonen halten 1 s länger'],
-      P7: ['Zu viel Heilung wird zum Schild (bis 25 % der max. KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 4 s lang 2 % der max. KP pro Sekunde und heilen dich'],
+      P7: ['Zu viel Heilung wird zum Schild (bis 25 % der max. KP)'], P8: ['Zu Kampfbeginn hält eine Ranke einen zufälligen Gegner 2 s fest'], P9: ['Egelsamen: Pflanzen-Attacken entziehen 5 s lang 1 % der max. KP pro Sekunde und heilen dich'],
       Pa: ['Riesenblüte: je getroffenem Gegner beim nächsten Mal 10 % größer und stärker (bis 50 %)', 'Riesenblüte'], Pb: ['Käfergebrumm verlängert Abklingzeiten um 1,5 s', 'Käfergebrumm'], Pc: ['Silberhauch: Gegner darin erleiden von allen 15 % mehr Schaden', 'Silberhauch'], Pd: ['Dornensaat legt 2 Fallen auf einmal', 'Dornensaat'],
       Pe: ['Wachstum: Alle 10 s im Ring werden Pflanzen-Attacken 5 % größer und stärker, bei Sonne 10 % (bis 40 %)', '', 2], Pf: ['Brandfleck: Solarstrahl lässt 2 s lang eine brennende Fläche zurück', 'Solarstrahl', 2] }),
     ...L('Lightning', {
@@ -79,16 +81,33 @@
   };
   // Mutationsknospe: ein Skill, der selbst nichts bewirkt. Dahinter liegen genau 2 verborgene Skills, die er sofort mit freischaltet (skilltree.js: knospen)
   const KNOSPE = { Qm: { d: 'Mutationsknospe: Schaltet sofort die 2 verborgenen Skills dahinter frei' } };
+  // Namen der Skills (Jan, 01.01.2027: Name mittig über der Beschreibung), Auswahl von Claude. Neue Skills können n auch gleich selbst mitbringen. Beginnt die Beschreibung mit dem Namen, lässt die Infokarte ihn dort weg (ohneName)
+  for (const x of [
+    'F1 Zündfunke,F2 Schwelbrand,F3 Flächenbrand,F4 Öl ins Feuer,F5 Heiße Haut,F6 Feuereifer,F7 Weißglut,F8 Letzte Glut,F9 Feuerwalze,Fa Funkenflug,Fb Feuerfächer,Fc Hitzestau,Fd Glutteppich,Fe Flammenspur',
+    'W1 Zähes Wasser,W2 Sogkraft,W3 Feuchte Haut,W4 Eiskalt,W5 Regenmacher,W6 Hohe Flut,W7 Vierte Welle,W8 Kälteschock,W9 Abpraller,Wa Durchbruch,Wb Doppelwelle,Wc Rundumschlag,Wd Hagelfront,We Siedewasser,Wf Splittereis,Wg Strömung',
+    'P1 Nährstoffe,P2 Feste Wurzeln,P3 Photosynthese,P4 Würgeranke,P5 Dornenkleid,P6 Dauerblüte,P7 Harzschicht,P8 Rankengriff,P9 Egelsamen,Pa Blütenpracht,Pb Störgeräusch,Pc Silberstaub,Pd Doppelte Saat,Pe Wachstum,Pf Brandfleck',
+    'E1 Hochspannung,E2 Dauerstrom,E3 Blitzstart,E4 Kurzschluss,E5 Geladene Haut,E6 Stromkreis,E7 Blitzableiter,E8 Entladung,E9 Rückkopplung,Ea Überspannung,Eb Starkstrom,Ec Gewitterfront,Ed Funkenschlag',
+    'Y1 Kopfverdreher,Y2 Schwerelos,Y3 Innere Ruhe,Y4 Geistesblitz,Y5 Selbstzweifel,Y6 Gedankensprung,Y7 Gedankenkontrolle,Y8 Fluchtreflex,Y9 Nachhall,Ya Prisma,Yb Gedankenflut,Yc Harter Aufprall,Yd Spiegelwand,Ye Gedankenband',
+    'K1 Schlagkraft,K2 Benommenheit,K3 Anlauf,K4 Nachsetzen,K5 Zähigkeit,K6 Zweiter Atem,K7 Volle Härte,K8 Erstschlag,K9 Kampfgeist,Ka Steinsplitter,Kb Drehwurm,Kc Einsturz,Kd Scherbenfeld,Ke Kampfrausch,Kf Standfest',
+    'D1 Starkes Gift,D2 Schleichendes Gift,D3 Schattenstart,D4 Salz in die Wunde,D5 Schwere Glieder,D6 Gnadenstoß,D7 Schattensprung,D8 Finstere Zone,D9 Rachegeist,Da Scharfe Klauen,Db Giftwolke,Dc Tiefer Abgrund,Dd Doppelpuls,De Krähenjagd',
+    'M1 Dicker Panzer,M2 Rostfrei,M3 Verankert,M4 Gut gerüstet,M5 Schwerkraft,M6 Schmiedekunst,M7 Präzision,M8 Notpanzer,M9 Splitterpanzer,Ma Klingenregen,Mb Panzerbrecher,Mc Königshieb,Md Starker Magnet,Me Rückstau,Mf Wandelnde Festung',
+    'R1 Drachenauge,R2 Drachenhaut,R3 Siegesflug,R4 Letzter Drache,R5 Jagdtrieb,R6 Furchterregend,R7 Drachentanz,R8 Meteorschauer,R9 Drachenwut,Ra Durchstoß,Rb Kettenpuls,Rc Schlachtruf,Rd Schuppenregen',
+    'C1 Noch einmal,C2 Wissbegier,C3 Vielseitig,C4 Anpassung,C5 Trotz,C6 Zusammenhalt,C7 Nachschlag,C8 Alleskönner,C9 Aufwind,Ca Starrer Blick,Cb Widerhall,Cc Erschütterung,Cd Wilde Krallen,Ce Riesiger Bauchplatscher,Cf Große Fürsorge',
+    'A1 Feenzauber,A2 Heilkunst,A3 Mitgefühl,A4 Feenlicht,A5 Bezaubernd,A6 Frühjahrsputz,A7 Schutzengel,A8 Feenreigen,A9 Überfluss,Aa Glücksstern,Ab Glitzerstaub,Ac Amors Pfeil,Ad Mondschein',
+    'Nev Abenteuerlust,Nkw Unter Strom,Nlb Legendenjäger,Nrd Glückssträhne,Nau Spielernatur,Npe Feriengäste,Nbb Reiche Ernte,Nnz Zweite Chance,Nlv Frühstart,Nat Doppeltalent,Nsc Schillerglanz,Nan Filmreif,Nlg Goldrausch,Nxp Lerneifer,N3l Wachstumsschub,Nal Große Auswahl,Nri Siegprämie,New Ersatzbank,Nsh Mengenrabatt,Nbe Grüner Daumen,Nbo Extra süß,Nei Glückskind,Ns2 Stammkunde,Qm Mutationsknospe'
+  ].join(',').split(',')) { const i = x.indexOf(' '), k = x.slice(0, i), o = LIST[k] || NEUT[k] || KNOSPE[k]; o.n = x.slice(i + 1); }
+  const ohneName = o => o.n && o.d.startsWith(o.n + ': ') ? o.d.slice(o.n.length + 2) : o.d;
   // Mehrere gleiche Standard-Skills als ein Satz: 3 × +5 % Schaden = +15 % Schaden (Abklingzeit und Ausweichen höchstens 50 %)
-  const SUM = { S1: [5, '+# % Schaden'], S2: [5, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [5, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Bewegungstempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
+  const SUM = { S1: [5, '+# % Schaden'], S2: [3, '−# % Abklingzeit', 50], S3: [5, '+# % KP'], S4: [3, '+# % Ausweichchance', 50], S5: [20, 'Schilde halten # % länger'], S6: [5, '+# Reichweite'], S7: [5, '+# % Lauftempo'], S8: [2, '+# % Volltrefferchance'], S9: [10, '+# % Volltrefferschaden'] };
   const text = (k, n) => SUM[k] ? SUM[k][1].replace('#', Math.min(SUM[k][0] * n, SUM[k][2] || 1e9)) : LIST[k] ? LIST[k].d : '';
+  const TYP_SK = { fire: 'F1', water: 'W1', ice: 'W1', electric: 'E1', psychic: 'Y1', dark: 'D1', grass: 'P1', fairy: 'A1', fighting: 'K1' }; // stärken den Typ-Effekt. Hat ihn ein Pokémon eines anderen Typs (Mutation), wirkt der Typ-Effekt auch bei ihm
   const has = (f, k) => (f && f.sk && f.sk[k]) || 0;
 
   // Feste Werte auf der Karte (vor makeFighter). skv = { farblos: Farblos-Pokémon im Team, stufe, zweige: andere begonnene Zweige }
   function card(c) {
     const s = c.sk, v = c.skv || {}, q = k => s[k] || 0, x = { ...c }, mul = (k, m) => { if (m !== 1) x[k] = (x[k] || 1) * m; };
     const z = 1 + 0.03 * (q('C8') ? v.zweige || 0 : 0);
-    mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.05 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
+    mul('dmgMul', (1 + 0.05 * q('S1')) * z); mul('hpMul', (1 + 0.05 * q('S3')) * z); mul('cdTrain', Math.max(0.5, 1 - 0.03 * q('S2'))); mul('walkUp', 1 + 0.05 * q('S7'));
     const add = (q('K5') ? Math.max(1, c.level || 1) : 0) + (q('C6') ? (v.farblos || 1) * Math.floor((v.stufe || 0) / 10) : 0); if (add) x.hpAdd = (x.hpAdd || 0) + add;
     if (q('F7')) x.burnPct = Math.max(x.burnPct || 0, 0.06);
     return x;
@@ -131,7 +150,7 @@
   const LATE = 0.3, LATE_T = 3, WACHS_T = 10, WACHS_MAX = 0.4, SPUR_R = 13, SPUR_D = 9;
   const melee = d => d.arch === 'melee' || d.arch === 'dashline' || d.arch === 'runblade' || d.arch === 'zigzag' || !!d.dash;
   function install(Sim, H) {
-    const { dist, ell, BOOST, boosted, atk, fxDur, CHAIN } = H, P = Sim.prototype;
+    const { dist, ell, BOOST, boosted, atk, fxDur, sameType, CHAIN } = H, P = Sim.prototype;
     const near = (sim, a, x, y, r, not) => sim.foesOf(a).filter(f => f !== not && !f.sh && ell(f.x, f.y, x, y) <= r).sort((p, q) => ell(p.x, p.y, x, y) - ell(q.x, q.y, x, y));
     const stun = (sim, f, s) => { if (!f.alive || sim.magOn(f)) return; const u = sim.t + s; f.st.stun = Math.max(f.st.stun || 0, u); f.st.root = Math.max(f.st.root || 0, u); f.dash = null; };
     Object.assign(P, {
@@ -160,8 +179,8 @@
       },
       skStep(f) {
         const t = this.t, s = f.sk; if (f.st.poison && f.st.poison.until > t && has(f.st.poison.src, 'D5') && f.item !== 'boots') f.st.slow = Math.max(f.st.slow || 0, t + 0.3);
-        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.02 * (f.elite ? 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
-        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
+        if (f.seed && f.seed.until > t && f.seed.next <= t) { f.seed.next += 1; const a = f.seed.src, n = Math.max(1, Math.round(f.maxHp * 0.01 * (f.elite ? f.kpTeil || 0.25 : 1))), h = f.hp; this.hurt(f, n, 'seed', a); if (a.alive) this.heal(a, Math.max(0, h - Math.max(0, f.hp))); if (!f.alive) return; }
+        if (f.iceBy && !(f.st.iced > t)) { const a = f.iceBy; f.iceBy = null; if (has(a, 'Wf') && this.isFoe(a, f)) { this.events.push({ e: 'shatter', f, x: f.x, y: f.y, t }); this.hurt(f, Math.max(1, Math.round(f.maxHp * 0.1 * (f.elite ? f.kpTeil || 0.25 : 1))), 'shatter', a); if (!f.alive) return; } } // Splittereis
         if (f.late && f.late.length && !f.sh) { while (f.late.length && f.late[0].at <= t) { const p = f.late.shift(); this.hurt(f, p.d, 'late', p.a); if (!f.alive) return; } } // Rückstau
         if (!s) return; const q = f.hp / f.maxHp;
         if (s.Ke && !f.ke) { f.ke = 1; f.rausch = Math.max(1, Math.round(f.maxHp * 0.1)); f.barrier = (f.barrier || 0) + f.rausch; f.barrierMax = Math.max(f.barrierMax || 0, f.barrier); }
@@ -206,7 +225,7 @@
       // Verwirrt: Chance und Ziel des Fehlschlags
       skConf(a) { return this.foesOf(a).some(f => has(f, 'Y5')) ? 0.65 : 0.5; },
       skConfAt(a) { if (!this.sides || !this.foesOf(a).some(f => has(f, 'Y7'))) return a; return this.alive().filter(f => f !== a && f.team === a.team && !f.sh).sort((x, y) => dist(x, a) - dist(y, a))[0] || a; },
-      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.05 * (s.S4 || 0)); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
+      skEvade(b) { const t = this.t, s = b.sk; let p = Math.min(0.5, 0.03 * (s.S4 || 0)); if (s.D3 && t - b.enterT < 2) p += 0.5; if (b.d9) p += 0.1 * b.d9.filter(u => u > t).length; return p > 0 && this.rnd() < p; },
       skEvaded(b) { if (has(b, 'D7')) this.skShove(b); },
       // Schadensfaktor eines Treffers
       skDmg(a, b, d, o) {
@@ -216,7 +235,7 @@
         if (s.F4 && q.burn && q.burn.until > t) m *= 1.1; if (s.W4 && (q.slow > t || q.frost > t || q.iced > t)) m *= 1.1; if (s.P4 && root) m *= 1.1; if (s.K4 && root) m *= 1.1; if (s.E4 && q.para > t) m *= 1.1; if (s.Y4 && (q.conf || b.floatUntil > t)) m *= 1.1;
         if (s.D4 && q.poison && q.poison.until > t) m *= 1.1; if (s.D6 && hp < 0.3) m *= 1.2; if (s.D8 && o.area) m *= 1.1; if (s.M4 && (a.st.steel > t || a.st.shield > t || a.st.bubble > t)) m *= 1.1;
         if (s.R4 && this.sides && !this.slots.some(f => f && f !== a && f.alive && f.team === a.team)) m *= 1.25; if (s.R5 && hp > 0.7) m *= 1.15; if (a.wachs && k === 'grass') m *= 1 + a.wachs; if (a.r7) m *= 1 + 0.02 * a.r7; if (a.r9) m *= 1 + 0.15 * a.r9;
-        if (s.C3 && k !== 'normal') m *= 1.2; if (s.C5 && a.weak && a.weak.includes(b.type)) m *= 1.3; if (a.k9) m *= 1 + 0.03 * a.k9; if (d.first) m *= 1.5; if (d.vsPara && q.para > t) m *= d.vsPara;
+        if (s.C3 && !(a.ck === 'normal' || a.ck2 === 'normal' ? k === 'normal' : sameType(k, a.ck) || a.ck2 && sameType(k, a.ck2))) m *= 1.2; /* durch eine Mutation auch bei anderen Typen: dann zählt deren eigener Typ */ if (s.C5 && a.weak && a.weak.includes(b.type)) m *= 1.3; if (a.k9) m *= 1 + 0.03 * a.k9; if (d.first) m *= 1.5; if (d.vsPara && q.para > t) m *= d.vsPara;
         return m;
       },
       skVt(a) { const s = a.sk; return 0.1 * (s.S9 || 0) + (s.K7 ? 0.25 : 0); },
@@ -228,7 +247,7 @@
           if (melee(D) && a.alive && !this.magOn(a)) { if (z.F5 && this.rnd() < 0.25) this.burnUp(a, b); if (z.E5 && this.rnd() < 0.25) this.paralyze(a, undefined, b); if (z.A5 && this.rnd() < 0.2) a.st.conf = true; if (z.P5) { const r = Math.max(1, Math.round(d * 0.1)); this.events.push({ e: 'thorns', a, b, d: r, t }); this.hurt(a, r, 'thorns', b); } }
         }
         if (!s || o.xs) return;
-        if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 4.05, next: on ? b.seed.next : t + 1 }; }
+        if (s.P9 && k === 'grass' && b.alive) { const on = b.seed && b.seed.until > t; b.seed = { src: a, until: t + 5.05, next: on ? b.seed.next : t + 1 }; }
         if (s.We && o.fx && (k === 'water' || k === 'ice') && b.alive && !this.magOn(b) && !(b.st.burn && b.st.burn.until > t) && this.rnd() < 0.33) this.burnUp(b, a, true); // Siedewasser: gewürfelt je Treffer. Brennt 3 s, weitere Treffer verlängern nicht (v591)
         if (s.W8 && b.alive && (b.st.slow > t) && this.once(a, 'w8x', b) && this.rnd() < 0.1) this.iceUp(b, 1);
         if (s.Y9 && k === 'psychic' && b.alive && this.once(a, 'y9x', b) && this.rnd() < 0.3) this.pending.push({ sk: 'hall', at: t + 5, a, b, dmg: d * 0.5, def: { n: 'Nachhall', k: 'psychic', tier: 2, arch: 'echo', typeP: 0 } });
@@ -332,6 +351,6 @@
       }
     });
   }
-  const api = { STD, LIST, NEUT, KNOSPE, text, has, card, def, install, melee };
+  const api = { STD, LIST, NEUT, KNOSPE, TYP_SK, ohneName, text, has, card, def, install, melee };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Skills = api;
 })(typeof self !== 'undefined' ? self : this);

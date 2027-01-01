@@ -1,0 +1,9 @@
+// Prüft das Verlies: Positionen und Regeln wie vor der neuen Grafik, Kämpfe laufen durch. node tools/verlies-pruefen.js [Ordner mit altem Stand]. N = Kämpfe
+const path = require('path'), B = require('../battle.js'), AR = require('../arenas.js'), ST = require('../skilltree.js'), { karte, TY } = require('./skills-pruefen.js');
+let falsch = 0; const ok = (x, s) => { if (!x) { falsch++; console.log('FALSCH: ' + s); } };
+const alt = process.argv[2] && require(path.resolve(process.argv[2], 'battle.js')), altA = alt && require(path.resolve(process.argv[2], 'arenas.js'));
+const kampf = (X, s, arena) => { const R = ST.rng(s + 5), C = Array.from({ length: 6 }, (_, i) => karte(Math.floor(R() * TY.length), i < 3 ? 'p' : 'e', { id: 'k' + s + i })); return X.simulate(C, ST.rng(s), { teams: true, arena, limit: 90 }); }, sig = q => JSON.stringify([q.t, q.slots.map(x => x && [x.hp, x.x, x.y])]);
+if (alt) { const ohne = A => JSON.stringify({ ...A, view: 0 }, (k, v) => k[0] === '_' ? undefined : v); for (const a in altA.ARENAS) ok((a === 'dungeon' ? ohne : JSON.stringify)(AR.ARENAS[a]) === (a === 'dungeon' ? ohne : JSON.stringify)(altA.ARENAS[a]), a + ' in arenas.js verändert');
+  let g = 0, z = 0; for (const a in AR.ARENAS) for (let s = 0; s < (a === 'dungeon' ? 60 : 3); s++) { z++; if (sig(kampf(B, s, a)) === sig(kampf(alt, s, a))) g++; else console.log('anders: ' + a + ' ' + s); } console.log('Gleicher Kampfverlauf wie vorher: ' + g + ' von ' + z); }
+const N = +process.env.N || 200; for (const [n, X] of [['neu', B], ...(alt ? [['alt', alt]] : [])]) { let p = 0, T = 0; for (let s = 0; s < N; s++) { const q = kampf(X, s + 1000, 'dungeon'); if (q.winTeam === 'p') p++; T += q.t; } console.log('Verlies ' + n + ': ' + (p / N * 100).toFixed(1) + ' % Siege links, ' + (T / N).toFixed(1) + ' s je Kampf'); }
+console.log(falsch ? falsch + ' falsch' : 'Alles richtig'); process.exit(falsch ? 1 : 0);

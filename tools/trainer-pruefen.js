@@ -80,28 +80,30 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   const P = pool(), R = CL.rank(P), eig = pool(k('l1', 'Psychic', { name: 'Lunastein', en: 'Lunatone' }), k('s1', 'Psychic', { name: 'Sonnfel', en: 'Solrock' }), k('s2', 'Psychic', { name: 'Sonnfel ex', en: 'Solrock ex', ex: true })), RE = CL.rank(eig); let bs = 0, n = 0;
   wdh(4000, rnd => { const r = CL.newRun('normal'); r.stage = 30; CL.chooseGym(r, R, rnd); if (r.gym.who) assert.equal(CL.GYMS2[r.gym.who].type, r.gym.type); if (r.gym.type !== 'Psychic') return; n++; if (r.gym.who === 'bensvenja') bs++; }); assert(Math.abs(bs / n - 1 / 3) < 0.09, bs + '/' + n);
   for (const stage of [9, 30, 100]) wdh(100, (rnd, i) => { const r = CL.newRun('normal'); r.stage = stage; r.gym = { type: 'Psychic', who: 'bensvenja', n: 2 + i % 4, pick: [] }; const own = i % 2, Q = own ? eig : P, C = Object.fromEntries(CL.champCards(r).map(c => [c.id, c])), t = CL.gymTeam(r, own ? RE : R, rnd).map(e => Q[e.id] || C[e.id]);
-    assert.equal(t.length, 2 + i % 4); assert(CL.isLunatone(t[0]) && CL.isSolrock(t[1])); assert.equal(t.filter(c => CL.isLunatone(c) || CL.isSolrock(c)).length, 2); if (own) assert.deepEqual([t[0].id, t[1].id], ['l1', 's1']); });
+    assert(t.length === r.gym.n && t.length >= 2 && t.length <= 2 + i % 4); assert(CL.isLunatone(t[0]) && CL.isSolrock(t[1])); assert.equal(t.filter(c => CL.isLunatone(c) || CL.isSolrock(c)).length, 2); if (own) assert.deepEqual([t[0].id, t[1].id], ['l1', 's1']); });
   const r = CL.newRun('normal'); r.gym = { type: 'Psychic', who: 'bensvenja', n: 2, pick: [] }; assert.equal(CL.gymOf(r.gym).name, 'Ben & Svenja'); assert.equal(CL.foeTrainer(r), 'bensvenja');
   const X = CL.GYMS2.bensvenja.extra, mk = (c, team) => ({ ...c, ...CL.trainerMods({ trainer: 'bensvenja' }, c, 0), team }), s = new B.Sim([mk(X[0], 'e'), mk(X[3], 'e'), { ...k('b', 'Metal', { hp: 900 }), team: 'p' }], ST.rng(5), { teams: true }), [L, S, b] = [CL.isLunatone, CL.isSolrock, c => c.team === 'p'].map(f => s.slots.find(f));
   const d = { k: 'psychic', tier: 1, arch: 'proj' }; L.castN = 1; s.hitUnit(L, b, 1, d, {}); assert(Math.abs(b.floatUntil - s.t - 0.5) < 0.01); assert.equal(b.hp < b.maxHp, true); b.floatUntil = b.liftUntil = 0; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'je Attacke und Ziel einmal'); s.hurt(S, 9999, 'hit', b); L.castN = 2; s.hitUnit(L, b, 1, d, {}); assert(!b.floatUntil, 'nur zu zweit');
 }
-{ // Christoph: Flemmli-Reihe steigt um 8 % statt 5 % pro Level (KP und Schaden), kein fester Bonus, andere Karten nichts
+{ // Christoph: Flemmli-Reihe steigt um 8 % statt 4 % pro Level (KP und Schaden), kein fester Bonus, andere Karten nichts
   const M = c => CL.trainerMods({ trainer: 'christoph' }, c, 0), f = CL.TRAINERS.christoph.fixed.card;
   for (const c of [f, k('x1', 'Fire', { name: 'Jungglut', en: 'Combusken' }), k('x2', 'Fire', { name: 'Lohgock-ex', en: 'Blaziken ex' })]) {
     assert.deepEqual(M(c), { lvBonus: 0.08 }); const F = (level, x) => B.makeFighter({ ...c, level, ...x }), o = F(1, {});
-    for (const lv of [1, 5, 20, 40]) { const a = F(lv, M(c)), q = 1 + 0.08 * (lv - 1); assert(Math.abs(a.maxHp / o.maxHp - q) < 0.02 && Math.abs(a.dmg / o.dmg - q) < 1e-9, c.name + ' Level ' + lv); assert(Math.abs(F(lv, {}).dmg / o.dmg - (1 + 0.05 * (lv - 1))) < 1e-9); }
+    for (const lv of [1, 5, 20, 40]) { const a = F(lv, M(c)), q = 1 + 0.08 * (lv - 1); assert(Math.abs(a.maxHp / o.maxHp - q) < 0.02 && Math.abs(a.dmg / o.dmg - q) < 1e-9, c.name + ' Level ' + lv); assert(Math.abs(F(lv, {}).dmg / o.dmg - (1 + 0.04 * (lv - 1))) < 1e-9); }
   }
   assert.deepEqual([5, 20, 40].map(level => B.makeFighter({ ...f, level, ...M(f) }).maxHp), [227, 434, 709], 'Flemmli ★, Werte von Jans Karte');
-  assert.deepEqual(M(k('x3', 'Fire')), {}); assert(CL.TRAINERS.christoph.d.includes('pro Level 8 % mehr KP')); assert.equal(CL.trainerNote({ trainer: 'christoph' }, f, 0), 'Christoph: pro Level 8 % mehr KP und Schaden statt 5 %');
+  assert.deepEqual(M(k('x3', 'Fire')), {}); assert(CL.TRAINERS.christoph.d.includes('pro Level 8 % mehr KP')); assert.equal(CL.trainerNote({ trainer: 'christoph' }, f, 0), 'Christoph: pro Level 8 % mehr KP und Schaden statt 4 %');
 }
-{ // Fabi: immer ein Starter der Generationen 1 bis 4, nur er bekommt doppelte Erfahrung, Level zählen einfach
+{ // Fabi: Wahl aus 3 Startern der Generationen 1 bis 4 mit drei verschiedenen Typen, nur der gewählte bekommt doppelte Erfahrung, Level zählen einfach
   const pool0 = (...m) => { const P = pool(...m); for (const c of Object.values(P)) if (c.en === 'Squirtle') c.name = c.en = 'Psyduck'; return P; }; // ohne Starter
-  const F = CL.TRAINERS.fabi, start = (P, rnd) => { const r = CL.newRun('normal', 'fabi'), o = CL.makeOffer(r, CL.rank(P), rnd); assert.equal(o.length, 1); assert.equal(CL.applyPick(r, o[0]), 'add'); return r; }, ids = {};
+  const F = CL.TRAINERS.fabi, start = (P, rnd) => { const r = CL.newRun('normal', 'fabi'), o = CL.makeOffer(r, CL.rank(P), rnd), K = o.map(x => P[x.id] || F.extra.find(c => c.id === x.id)); assert.equal(o.length, 3); assert(K.every(CL.isStarter)); assert.equal(new Set(K.map(c => c.type)).size, 3, 'drei verschiedene Typen'); for (const c of K) ids[c.id] = (ids[c.id] || 0) + 1; r.angebot = o.map(x => x.id); assert.equal(CL.applyPick(r, o[Math.floor(rnd() * 3)]), 'add'); return r; }, ids = {};
+  assert(!F.start.auto);
   assert.equal(F.extra.length, 12); assert(F.extra.every(CL.isStarter)); assert(F.s.includes('Generation 1 bis 4'));
   assert(!CL.isStarter({ en: 'Ivysaur' }) && CL.isStarterLine({ en: 'Ivysaur' }) && !CL.isStarterLine({ en: 'Pikachu' }) && CL.isStarter({ en: "Ethan's Cyndaquil" }));
-  wdh(1200, rnd => { const r = start(pool0(), rnd), m = r.team[0]; ids[m.id] = (ids[m.id] || 0) + 1; assert.equal(m.level, 3); assert(m.ep2); assert.equal(r.phase, 'fight'); }); assert.equal(Object.keys(ids).length, 12); assert(Math.min(...Object.values(ids)) > 60, JSON.stringify(ids));
+  wdh(1200, rnd => { const r = start(pool0(), rnd), m = r.team[0]; assert.equal(r.team.length, 1); assert.equal(m.level, 3); assert(m.ep2); assert.equal(r.phase, 'fight'); }); assert.equal(Object.keys(ids).length, 12); assert(Math.min(...Object.values(ids)) > 220, JSON.stringify(ids)); // je Typ 4 Pokémon, jedes gleich oft
   const eig = k('e1', 'Fire', { name: 'Glumanda', en: 'Charmander', hp: 60, dmg: 20 }), PE = pool0(eig, k('e2', 'Fire', { name: 'Glutexo', en: 'Charmeleon', stage: 'Stage1', evolveFrom: 'Charmander', hp: 90 }));
-  wdh(40, rnd => { const r = start(PE, rnd); assert.equal(r.team[0].id, 'e1', 'Karte aus den Sets zuerst'); });
+  wdh(40, rnd => { const r = start(PE, rnd); assert(r.angebot.includes('e1'), 'Karte aus den Sets zuerst'); });
+  { const D = pool0(k('d1', 'Lightning', { name: 'Glumanda', en: 'Charmander', hp: 60, dmg: 20 }), k('d2', 'Lightning', { name: 'Karnimani', en: 'Totodile', hp: 60, dmg: 20 }), k('d3', 'Fire', { name: 'Hydropi', en: 'Mudkip', hp: 60, dmg: 20 })); wdh(200, rnd => { const a = start(D, rnd).angebot; assert(a.includes('d1') && !a.includes('d2') && !a.includes('d3')); }); } // Delta Species: nie zweimal derselbe Typ
   const neu = tr => { const r = CL.newRun('normal', tr); r.start = null; r.phase = 'fight'; r.team = [{ id: 'e1', level: 3, moves: [null], ...(tr === 'fabi' ? { ep2: true } : {}) }, { id: 'k1', level: 3, moves: [null] }]; return r; }, ep = m => { let n = m.kp || 0; for (let l = 3; l < m.level; l++) n += CL.kosNeeded(l, m.shiny); return n; };
   const sieg = (tr, f) => { const r = neu(tr); f(r); CL.afterWin(r, { ko: [], kills: { e1: 5, k1: 5 }, xp: { e1: 2 } }, ST.rng(1)); return r.team.map(ep); };
   assert.deepEqual(sieg('volkner', () => {}), [7, 5]); assert.deepEqual(sieg('fabi', () => {}), [14, 5]); assert.deepEqual(sieg('fabi', r => { r.team[0].item = 'luckyegg'; }), [24, 5]); // Glücks-Ei: +1 je K.o., auch das doppelt
@@ -117,7 +119,7 @@ const wdh = (n, f) => { for (let i = 0; i < n; i++) f(ST.rng(i + 1), i); };
   for (const x of zu) assert(CL.TRAINERS[x].rival !== false && CL.RIVAL_TALK[x], x);
   while (CL.lockedTrainers(frei).length) { const r = CL.newRun('normal'); r.stage = 12; const L = CL.lockedTrainers(frei), e = CL.rivalEvent(r, R, rnd, L); assert(L.includes(e.tr) && e.team.length, e.tr); assert(CL.unlockTrainer(frei, e.tr)); assert(!CL.unlockTrainer(frei, e.tr)); }
   assert.deepEqual([...frei].sort(), [...zu].sort());
-  assert(CL.TRAINERS.fabi.rival === false && CL.TRAINERS.flo.rival === false); wdh(3000, rnd => { const r = CL.newRun('normal'); r.stage = 12; assert(!['fabi', 'flo'].includes(CL.rivalEvent(r, R, rnd, []).tr), 'nie als Rivale'); }); // Fabi ist kein Rivale (Jan)
+  assert(CL.TRAINERS.fabi.rival === false && CL.TRAINERS.flo.rival === false); wdh(3000, rnd => { const r = CL.newRun('normal'); r.stage = 12; assert(!CL.FREE_TRAINERS.includes(CL.rivalEvent(r, R, rnd, []).tr), 'nie als Rivale'); }); // Wer von Anfang an frei ist, ist kein Rivale (Jan), auch wenn alle anderen frei sind
 }
 { // Rivalen und Sprüche
   const P = pool(k('g1', 'Psychic', { name: 'Nebulak', en: 'Gastly' })), R = CL.rank(P); for (const tr of ['achromas', 'lola', 'pepper', 'heiko']) { assert(CL.RIVAL_TALK[tr].q && CL.RIVAL_TALK[tr].win && CL.RIVAL_TALK[tr].lose); wdh(40, (rnd, i) => { const r = CL.newRun('normal'); r.stage = 10 + i * 3; const t = CL.rivalTeam(r, R, tr, rnd); assert(t.length >= 2); if (tr === 'pepper') assert(t.every(e => CL.ITEMS[e.berry].berry)); if (tr === 'lola') assert(CL.isMimikyu(CL.TRAINERS.lola.extra.find(c => c.id === t[0].id))); }); }

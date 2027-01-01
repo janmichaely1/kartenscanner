@@ -13,7 +13,7 @@
     wasserduese: { k: 'water', n: 'Wasserdüse', arch: 'zigzag', range: 85, jump: 85, cnt3: 3, leg: 0.24, mult: 0.35, abfall: 0.1, knock: 0, delay: 0.3, w: 12, vis: 'nDuese', cdFix: 3 },
     // Eis
     lawinenkugel: { k: 'ice', n: 'Lawinenkugel', arch: 'sphere', range: 95, mult: 0.7, multEnd: 1.6, weg: 110, wachs: 165, vorn: 21, len: 190, r: 37, burst: 0.6, eis: 2, touch: 12, speed: 42, slowFor: 2, knock: 10, delay: 0.45, vis: 'nLawine', cdFix: 5 },
-    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, attach: true, r: 67.2, dur: 5, tick: 0.5, perTick: true, mult: 0.1, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
+    auroraschleier: { k: 'ice', n: 'Auroraschleier', arch: 'zone', self: true, r: 100.8, dur: 6, tick: 0.5, perTick: true, mult: 0.05, typeP: 0, delay: 0.35, vis: 'nAurora', cdFix: 10 },
     // Pflanze
     gigasauger: { k: 'grass', n: 'Gigasauger', arch: 'chain', range: 80, reiss: 115, jump: 70, dur: 3, tick: 0.5, mult: 0.25, saug: 0.33, delay: 0.3, vis: 'nSauger', cdFix: 6 },
     pilzspore: { k: 'grass', n: 'Pilzspore', arch: 'aoe', self: true, r: 52, puff: 21, cnt3: 4, dur: 10, mult: 0.65, betaeubt: 1, schlaf: 2, slowFor: 3, delay: 0.35, vis: 'nPilz', cdFix: 5 },
@@ -22,7 +22,7 @@
     elektroball: { k: 'electric', n: 'Elektroball', arch: 'sphere', range: 105, r: 43, dur: 3, tick: 0.5, perTick: true, mult: 0.15, speed: 55, zug: 0.1, lade: 0.25, platz: 1, pr: 30, knock: 10, delay: 1, vis: 'nBall', shake: 0.18, cdFix: 6.5 },
     // Psycho
     bizarroraum: { k: 'psychic', n: 'Bizarroraum', arch: 'zone', range: 100, r: 53, dur: 5, tick: 0.5, perTick: true, mult: 0.1, zeit: 0.4, delay: 0.5, vis: 'nRaum', cdFix: 18 },
-    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 3, delay: 0.45, vis: 'nTausch', cdFix: 7 },
+    seitenwechsel: { k: 'psychic', n: 'Seitenwechsel', arch: 'aoe', range: 600, r: 30, mult: 0.6, knock: 0, bubble: 8, spiegelP: 0.3, spiegel: 2.5, delay: 0.45, vis: 'nTausch', cdFix: 7 },
     // Kampf
     ueberwurf: { k: 'fighting', n: 'Überwurf', arch: 'melee', dash: true, range: 34, r: 26, weit: 145, weg3: 80, flug: 0.55, flat: true, mult: 0.2, wucht: 0.8, stunFor: 0.5, vis: 'nWurf', shake: 0.25, cdFix: 5.5 },
     schaufler: { k: 'fighting', n: 'Schaufler', arch: 'dream', range: 100, r: 26, dig: 1.2, mult: 1.4, knock: 13, floatFor: 0.6, delay: 0.3, vis: 'nGrab', shake: 0.3, cdFix: 5 },
@@ -106,7 +106,7 @@
       case 'blasenkaefig': o.push('Schließt das Ziel ' + s(d.hold) + ' in eine Blase ein: Es schwebt und kann nichts tun', pct(d.fang) + ' Schaden beim Einschließen', 'Trifft dein Team das Ziel vorher, platzt die Blase sofort', m + ' Schaden für alle in der Nähe, wenn sie platzt', 'Rückstoß'); break;
       case 'wasserduese': o.push('Schießt im Wasserstrahl durch bis zu ' + d.cnt3 + ' Gegner nacheinander', m + ' Schaden für den ersten, danach ' + folge(d).slice(1).map(pct).join(' und '), 'Unterwegs kann dich nichts wegstoßen'); break;
       case 'lawinenkugel': o.push('Schneeball rollt langsam geradeaus durch alle Gegner und wird dabei immer größer', m + ' Schaden am Anfang, bis zu ' + pct(d.multEnd) + ' am Ende', 'Am Rand oder an einem Hindernis zerplatzt er: ' + pct(d.burst) + ' davon für alle in der Nähe, friert ' + s(d.eis) + ' ein', 'Verlangsamt ' + s(d.slowFor), 'Rückstoß'); break;
-      case 'auroraschleier': o.push('Polarlicht umgibt dich ' + s(d.dur) + ' lang und wandert mit', 'Eigene Pokémon darin (auch du): Schild, erleiden 30 % weniger Schaden', 'Lichtstrahlen treffen jeden Gegner darin', uz(takte(d))); break;
+      case 'auroraschleier': o.push('Polarlicht breitet sich um dich aus und bleibt ' + s(d.dur) + ' lang an dieser Stelle', 'Eigene Pokémon darin (auch du): Schild, erleiden 30 % weniger Schaden', 'Lichtstrahlen treffen jeden Gegner darin', uz(takte(d))); break;
       case 'gigasauger': o.push('Ranke saugt sich ' + s(d.dur) + ' lang am Ziel fest', uz(takte(d)), 'Heilt dich um ' + pct(d.saug) + ' des Schadens', 'Reißt, wenn das Ziel zu weit wegkommt. Wird es besiegt, springt sie auf den nächsten Gegner über'); break;
       case 'pilzspore': o.push('Lässt ' + d.cnt3 + ' kleine Pilze um dich wachsen, sie bleiben ' + s(d.dur) + ' stehen. Jeder Einsatz bringt neue dazu', 'Ein Pilz platzt, wenn ein Gegner nahe kommt: ' + m + ' Schaden', 'Dazu ein zufälliger Effekt, an der Farbe zu erkennen: betäubt ' + s(d.betaeubt) + ' (gelb), schläfert ' + s(d.schlaf) + ' ein (lila), lähmt (orange) oder verlangsamt ' + s(d.slowFor) + ' (blau)'); break;
       case 'donner': o.push('Ein gewaltiger Blitz schlägt beim Ziel ein und trifft alle in großer Fläche', 'Lädt ' + s(d.chargeT + d.delay) + ' auf, bei Regen oder Gewitter nur ' + s(d.wetterT + d.delay), m + ' Schaden', 'Betäubt ' + s(d.stunFor), 'Lähmt'); break;
@@ -138,7 +138,7 @@
       blasenkaefig: () => ['ein Ziel, dann alle daneben', pct(d.fang) + ' + Platzen ' + m, ['schließt ' + s(d.hold) + ' ein']],
       wasserduese: () => ['bis zu ' + d.cnt3 + ' Gegner nacheinander', folge(d).map(pct).join(', '), []],
       lawinenkugel: () => ['alle auf dem Weg, platzt am Ende', m + ' bis ' + pct(d.multEnd), ['wächst beim Rollen', 'friert beim Platzen ' + s(d.eis) + ' ein']],
-      auroraschleier: () => ['alle nah bei dir, ' + s(d.dur), T, ['Schild für eigene Pokémon darin']],
+      auroraschleier: () => ['alle im Polarlicht um dich, ' + s(d.dur), T, ['Schild für eigene Pokémon darin']],
       gigasauger: () => ['ein Ziel, ' + s(d.dur), T, ['heilt dich um ' + pct(d.saug) + ' des Schadens']],
       pilzspore: () => ['wer den Pilzen nahe kommt', m + ' je Pilz', ['betäubt, schläfert ein, lähmt oder verlangsamt']],
       donner: () => ['große Fläche beim Ziel', m, ['betäubt ' + s(d.stunFor), 'lähmt', 'bei Regen und Gewitter schneller']],
@@ -352,7 +352,7 @@
       wasserduese(p, a, b, d) { return { b, at: this.t, fertig: new Set(), until: Infinity, x: a.x, y: a.y, attach: true }; },
       walzer(p, a, b, d) { return { b, until: Infinity, way: 0, zahl: 0, glut: 0, tq: 0, hit: new Set(), x: a.x, y: a.y, ux: 0, uy: a.team === 'e' ? 1 : -1, attach: true, frei: true }; },
       lawinenkugel(p, a, b, d) { const l = dist(b, a) || 1, g = b.alive && !b.sh; const ux = g ? (b.x - a.x) / l : p.ux, uy = g ? (b.y - a.y) / l : p.uy; return { x: a.x + ux * d.vorn, y: a.y + uy * d.vorn, ox: a.x, oy: a.y, ux, uy, way: 0, r: 4.5, hit: new Set(), flug: true, until: this.t + 9 }; },
-      auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, attach: true, until: this.t + d.dur, next: this.t + 0.05 }; },
+      auroraschleier(p, a, b, d) { return { x: a.x, y: a.y, r: d.r, until: this.t + d.dur, next: this.t + 0.05 }; }, // bleibt liegen, auch wenn du weggehst oder besiegt wirst
       gigasauger(p, a, b, d) { const t = this.t; if (!b.alive || b.sh || dist(b, a) > d.reiss) { this.events.push({ e: 'miss', a, b, k: 'grass', x: p.x, y: p.y, t }); return null; } const s = this.neuSperre(a, a.x, a.y, b.x, b.y); if (s) return null; return { f: b, x: b.x, y: b.y, attach: true, t1: t, until: t + d.dur, next: t + 0.05 }; },
       pilzspore(p, a, b, d) { // art: 0 betäubt, 1 schläft, 2 gelähmt, 3 verlangsamt; Abstand zu allen Pilzen, die schon stehen
         const w0 = this.rnd() * TAU, L = [], alle = this.neu.filter(q => q.n === 'pilzspore').flatMap(q => q.L.filter(p => p.on));
