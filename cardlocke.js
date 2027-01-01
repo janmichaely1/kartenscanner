@@ -15,6 +15,7 @@
   const TRIO = typeof module !== 'undefined' && module.exports ? require('./trio.js') : root.Trio; // Raikou, Entei, Suicune
   const FO = typeof module !== 'undefined' && module.exports ? require('./fossil.js') : root.Fossil, FD = typeof module !== 'undefined' && module.exports ? require('./fossil-daten.js') : root.FossilDaten; // Fossil-Labor
   const AU = typeof module !== 'undefined' && module.exports ? require('./auftrag.js') : root.Auftrag; // Aufträge
+  const SF = typeof module !== 'undefined' && module.exports ? require('./safari.js') : root.Safari; // Safari-Zone: Regeln des Wurfspiels
   const MAX_TEAM = 5, MAX_BANK = 3, MAX_FOES = 10, GYM_MIN = 2, GYM_MAX = 6, START_LEVEL = 3, FIGHT_MAX = 60, SCAN_BOOST = 1.1;
   const STAR_CHANCE = [1, 0.3, 0.02 / 0.15]; // Art Rare deutlich seltener, Super Art Rare noch viel seltener (mal Gold 0,15 = 2 %, bis v707 2,5 %, Wunsch des Nutzers)
   const TIER_CHANCE = [1, 1, 0.9, 0.45, 0.4, 0.15]; // je Rahmenfarbe: grau, grün, blau, gelb, lila, gold (v174: ab gelb halbiert; v175: Rare wieder 90 %; Common/Uncommon = 100 %)
@@ -36,7 +37,7 @@
   const RIVAL_FROM = 10, RIVAL_RATE = 0.056; // Rivalen: ab Stufe 10 zu 5,6 % pro gewonnener Stufe (v579: 10 % mehr Trainerkämpfe, vorher 5 %), unabhängig von den übrigen Events
   // Anteile aller Events in % (v273, vom Nutzer festgelegt): [bis Stufe 49, ab Stufe 50, ab Stufe 100], Summe je 100. Ab 50 kommen Steine halb so oft, ab 100 gar nicht, ihr Anteil geht erst halb, dann ganz an Shop, Attacke und Legende (v647, Wunsch des Nutzers). Es zählt die Stufe, die gerade angezeigt wird
   const EVENT_LATE = 50, EVENT_END = 100;
-  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [12, 14.5, 17], stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
+  const EVENT_PCT = { fossil: [0, 0, 0] /* eigene Regel: fossilDran */, shop: [9, 11.5, 14], safari: [3, 3, 3], /* Safari-Zone (Jan, 31.12.2026): 3 % in Kanto, der Anteil kommt vom Pokémon-Center */ stone: [20, 10, 0], attack: [5, 10, 15], wonder: [5, 5, 5], trader: [5, 5, 5], wheel: [7.5, 7.5, 7.5], slot: [7.5, 7.5, 7.5], daycare: [5, 5, 5], booster: [5, 5, 5], rocket: [5, 5, 5], flunschlik: [1, 1, 0], weg: [0, 0, 1], /* ab Stufe 100 kommen die Mogelbäume statt Flunschlik (Jan, 30.12.2026) */ legend: [2, 4.5, 7], berries: [5, 5, 5], find: [8, 8, 8], plant: [7, 7, 7], schmiede: [0, 0, 0], alph: [0, 0, 0] /* Granforgita und Zobiris, Alph-Ruinen: erst ab Johto (JOHTO_PCT) */ };
   const EVENTS = Object.keys(EVENT_PCT), RADAR_MUL = 1.5; // Itemradar: steht absichtlich ohne Zahl im Spiel
   // Regionen (Jan, 31.12.2026): Nach dem ersten Champion reist ein Nuzlocke-Run nach Johto (reisen), im normalen Modus endet er dort. run.region: ab 2 gesetzt, run.regAb: Stufe der Ankunft, run.regLv: Gegner-Level bei der Ankunft (schon halbiert, ungerundet)
   // Hoenn und Sinnoh folgen später: hier ergänzen. Bis dahin bleibt der Run nach dem zweiten Champion in Johto
@@ -1567,7 +1568,7 @@
   }
   // Mitnehmen: wie eine Kartenwahl mit nur dieser Karte. Ist das Team voll, bleibt run.leg stehen, bis entschieden ist ('needRelease')
   function takeLegend(run) {
-    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'fossil'].includes(e.type) || !e.leg) return null;
+    const e = run.event; if (!e || !['legend', 'snatch', 'egg', 'fossil', 'safari'].includes(e.type) || !e.leg) return null;
     if (e.type === 'fossil') { const c = FOSSIL_K.find(x => x.id === e.leg.id); if (c) run.gast = { ...(run.gast || {}), [c.id]: c }; } // Kartenwerte: Sein Set ist oft nicht gewählt
     run.event = null; run.offer = [e.leg]; run.leg = e; run.phase = 'pick';
     return applyPick(run, e.leg);
@@ -1595,6 +1596,28 @@
     if (rnd() < animaticRate(run)) { o.ani = true; o.mv = mv; } else if (mv) o.moves = [null, mv]; // mv fehlt nur bei Arceus und Henris Rechter Hand, die haben schon zwei
     return o;
   }
+  // Safari-Zone (Event für Kanto, Jan, 31.12.2026): Sechs Pokémon streifen durchs hohe Gras, gefangen wird im Wurfspiel (safari.js, safari-bild.js). Eins der gefangenen darf man behalten.
+  // Zuerst kommen Pokémon, die es in der Safari-Zone der ersten Generation gab, dazu ein seltenes (lila oder Goldrahmen, wenn es eins gibt). Stärke und Sperrstufen wie bei der Kartenwahl, Level wie bei der legendären Begegnung.
+  // e.mons = [{ id, level, shiny, …, t: Seltenheit 0–5, st: 'da' gefangen, 'weg' geflohen }], dazu e.kugel, e.koeder, e.stein, e.zeit. e.zahn = Goldzähne gefunden, dafür gibt der Wärter ein Item
+  const SAFARI_N = 4, SAFARI_ALT = 2, SAFARI_GOLD = 0.35, SAFARI = /\b(nidoran|nidorin[ao]|exeggcute|exeggutor|venonat|venomoth|paras|parasect|rhyhorn|rhydon|chansey|scyther|pinsir|tauros|kangaskhan|cubone|marowak|doduo|lickitung|tangela|dratini|dragonair|psyduck|slowpoke|goldeen|seaking|poliwag|magikarp|krabby)\b/i;
+  function safariStart(run, ranked, rnd) {
+    const e = run.event; if (!e || e.type !== 'safari' || e.mons) return false; const ids = teamIds(run), da = new Set(), frei = ranked.filter(c => !ids.has(c.id) && cardOpen(c, run.stage)), w = offerWindow(run.stage), art = c => B.speciesKey(c.en || c.name), L = [];
+    const nimm = (l, n) => { for (; n > 0; n--) { const q = l.filter(c => !da.has(art(c))); if (!q.length) return; const [c] = pickIn(q, w.lo, w.hi, 1, rnd, null, false, null, run.stage); if (!c) return; da.add(art(c)); L.push(c); } }, tier = c => Math.min(5, rarTier(c.rarEn || c.rar));
+    const top = [t => t >= 4, t => t === 3, t => t === 2].map(f => frei.filter(c => f(tier(c)))).find(l => l.length); if (top) nimm(top, 1); const rar = L.splice(0, 1);
+    nimm(frei.filter(c => SAFARI.test(nameOf(c))), SAFARI_ALT); nimm(frei, SAFARI_N - rar.length - L.length); if (L.length + rar.length < 3) return false;
+    const M = mix(L, rnd); M.splice(Math.min(M.length, 2 + Math.floor(rnd() * 2)), 0, ...rar); // das seltene kommt als drittes oder viertes, solange noch Kugeln da sind
+    e.mons = M.map(c => { const o = { id: c.id, level: Math.max(legendLevel(run.stage), pickLevel(run)), shiny: rnd() < shinyRate(run), t: tier(c) }; if (rnd() < animaticRate(run)) { o.ani = true; o.mv = animaticMove(c, rnd, run); } return o; });
+    Object.assign(e, { kugel: SF.KUGEL, koeder: SF.KOEDER, stein: SF.STEIN, zeit: SF.ZEIT, gold: rnd() < SAFARI_GOLD }); return true;
+  }
+  // Stand des Wurfspiels übernehmen, damit nach einem Neuladen nichts von vorn beginnt. ende: Spiel vorbei
+  function safariStand(run, sp, ende) {
+    const e = run.event; if (!e || e.type !== 'safari' || !e.mons || e.ende) return false; for (const k of ['kugel', 'koeder', 'stein', 'zeit']) e[k] = sp[k];
+    sp.M.forEach((m, i) => { if (m.st === 'gefangen' || m.fest) e.mons[i].st = 'da'; else if (['weg', 'flucht'].includes(m.st)) e.mons[i].st = 'weg'; });
+    if (sp.zahn && sp.zahn.hat && !e.zahn) { e.zahn = true; e.gold = false; (run.finds = run.finds || []).push({ k: pickItem(lootKeys(), Math.random), von: 'safari' }); }
+    if (ende) { e.ende = true; const da = safariDa(e); if (da.length) safariWahl(run, da[0]); } return true;
+  }
+  const safariDa = e => (e.mons || []).map((m, i) => i).filter(i => e.mons[i].st === 'da').sort((a, b) => e.mons[b].t - e.mons[a].t || a - b); // gefangene, das seltenste zuerst
+  function safariWahl(run, i) { const e = run.event, m = e && e.type === 'safari' && e.ende && e.mons[i]; if (!m || m.st !== 'da') return false; const { t, st, ...leg } = m; e.wahl = i; e.leg = leg; return true; }
   function backLegend(run) { if (!run.leg) return false; run.event = run.leg; delete run.leg; run.offer = null; run.phase = 'event'; return true; } // doch nicht: zurück zur Begegnung
   // Beerenbaum (v273): 3 verschiedene Beeren (Gewichte wie im Shop), je Pokémon eine. Sie kommen auf den Beerenplatz, das Item bleibt
   const BERRY_N = 3;
@@ -2121,6 +2144,7 @@
   }
 
   const api = {
+    SAFARI_N, SAFARI, safariStart, safariStand, safariDa, safariWahl,
     FOSSIL_K, fossilLevel, FOSSIL_REGION, FOSSIL_REST, FOSSIL_EX, FOSSIL_P, FOSSIL_P2, FOSSIL_TEIL, fossilTeile, fossilReif, fossilDran, fossilFund, fossilStart, fossilKarte, fossilEnde, BEGEGNUNG, isRaffel, isSchlaraffel, begVon, begKarten, begRoll, afterBeg, fremd, HAIN_N, HAIN_P, zweitLevel, hainStart, hainRuettel, hainWeg,
     ELITE_RIVALS, ELITE_RIVAL_FROM, ELITE_RIVAL_RATE, rivalOf, eliteOf, foeWx, zerrIn, zerrOut, RIVAL_FROM, RIVAL_RATE, FREE_TRAINERS, lockedTrainers, unlockTrainer, startCount, startFits, chooseEvent, trainerEvolve, FLO_FED, festMove, isMunchlax, isSnorlax, isStarter, isStarterLine, rollEvent, FIND_RATE, fundeRein, TRAINERS, trainerCards, hasSecond, trainerOf, foeTrainer, trainerMods, trainerNote, startReady, startPool, takeStart, swapSlots, OWN_BOOST,
     fusePair, fuse, fuseOk, LEARN_FROM, LEARN_CHANCE, learnMove, rollLearn, levelsOf, answerLearn,
