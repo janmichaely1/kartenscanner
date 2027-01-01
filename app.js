@@ -2294,7 +2294,7 @@ function clSheetBody() {
   }
   if (k === 'hand') { // was man auch selbst einsetzen kann
     const g = clBoostGroups(r).filter(x => clInHand(x.b));
-    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + (x.b.k === 'meister' ? '<button class="boBild' + (clSheet.mb ? ' on' : '') + '" data-mbbild="1" aria-expanded="' + !!clSheet.mb + '" aria-label="Meisterball antippen">' + clBoostIcon(x.b) + '</button>' : clBoostIcon(x.b)) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + (x.b.k === 'meister' ? clMbTxt() : '') + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
+    return '<h3>Hand</h3>' + (g.length ? g.map(x => '<div class="boRow">' + (x.b.k === 'meister' ? '<button class="boBild' + (clSheet.mb ? ' on' : '') + '" data-mbbild="1" aria-expanded="' + !!clSheet.mb + '" aria-label="Meisterball antippen"><img src="' + Fabrik.meisterBild() + '" alt=""></button>' : clBoostIcon(x.b)) + '<div><b>' + esc(clBoostName(x.b)) + (x.n > 1 ? ' ×' + x.n : '') + '</b><br><span class="muted">' + eff(clBoostDesc(x.b)) + '</span>' + clTonicTxt(r, x.b.k) + clHandBtns(r, x.b.k) + (x.b.k === 'meister' ? clMbTxt() : '') + '</div></div>').join('') : '<p class="muted">Leer. Hier liegen Trank und Hyperheiler, sobald du sie bekommst. Du kannst sie von selbst wirken lassen oder im Kampf selbst einsetzen.</p>');
   }
   if (k === 'orden') return clShOrden(r);
   if (k === 'dmg') {

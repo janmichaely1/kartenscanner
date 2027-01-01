@@ -254,7 +254,7 @@
     const karte = (e, a) => { const im = o.img; if (!im || !(im.naturalWidth || im.width) || a <= 0 || ph === 'flug') return; const s = 1 - e, oy = Z.y - Z.h * 0.32; g.save(); g.globalAlpha = min(1, a * 3); g.translate(zw(Z.x, Z.x, e), zw(Z.y, oy, e)); g.rotate(e * 2.2); g.drawImage(im, -Z.w / 2 * s, -Z.h / 2 * s, Z.w * s, Z.h * s); g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(0.85, e * 2); g.fillStyle = '#e8c8ff'; g.fillRect(-Z.w / 2 * s, -Z.h / 2 * s, Z.w * s, Z.h * s); g.restore(); };
     const ab = () => { aus = true; cancelAnimationFrame(r); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }; r = requestAnimationFrame(mal); return ab;
   }
-  const meisterBild = d => { const c = ballBild(d, 'meister'); return c.toDataURL(); };
+  let mbUrl = ''; const meisterBild = () => { if (!mbUrl) { let b = ballBild(480, 'meister', null, 0, 0); for (let n = b.width / 2; n >= 220; n /= 2) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.drawImage(b, 0, 0, n, n); b = c; } mbUrl = b.toDataURL(); } return mbUrl; }; // ganz gerade, für das Bild in der Hand
   const muster = (art, macke, v = 0, d = 88) => ballBild(d, art, macke, v).toDataURL(); // kleine Beispiele für die Erklärung
   Object.defineProperties(F, { an: { get: () => !!el }, modus: { get: () => el ? modus : '' }, spiel: { get: () => spiel } });
   Object.assign(F, { auf, los, zu, wurf, meisterBild, muster, _: { weiter, halt: v => { pausiert = v; }, ort: pos => [px(0, zOrt(pos)), py(zOrt(pos), BR)] } });
