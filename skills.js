@@ -57,7 +57,7 @@
     ...L('Darkness', {
       D1: ['Vergiftet zu 50 statt 33 %'], D2: ['Gift hält den gesamten Kampf'], D3: ['In den ersten 2 s des Kampfes +50 % Ausweichchance'], D4: ['+10 % Schaden gegen Vergiftete'], D5: ['Vergiftete Gegner sind verlangsamt'], D6: ['+20 % Schaden gegen Gegner unter 30 % KP'],
       D7: ['Nach dem Ausweichen: Temposchub'], D8: ['Flächen und Zonen machen +10 % Schaden, Zonen halten 10 % länger'], D9: ['Wird ein eigenes Pokémon besiegt: 3 s lang +20 % Ausweichchance (stapelbar)'],
-      Da: ['Schattenklaue: −50 % Abklingzeit', 'Schattenklaue'], Db: ['Giftspitzen hinterlassen 3 s lang eine Giftwolke', 'Giftspitzen'], Dc: ['Abgrundriss besiegt Gegner schon unter 20 % KP', 'Abgrundriss'], Dd: ['Finsterpuls pulsiert nach 1 s noch einmal mit halbem Schaden', 'Finsterpuls'],
+      Da: ['Schattenklaue, Drachenklaue, Finsterkralle und Kratzfurie: −50 % Abklingzeit', 'Schattenklaue, Drachenklaue, Finsterkralle, Kratzfurie'], Db: ['Giftspitzen hinterlassen 3 s lang eine Giftwolke', 'Giftspitzen'], Dc: ['Abgrundriss besiegt Gegner schon unter 20 % KP', 'Abgrundriss'], Dd: ['Finsterpuls pulsiert nach 1 s noch einmal mit halbem Schaden', 'Finsterpuls'],
       De: ['Krähenschwarm verfolgt die Gegner', 'Krähenschwarm', 2] }),
     ...L('Metal', {
       M1: ['Stahlpanzer senkt erlittenen Schaden um 45 statt 30 %'], M2: ['Stahlpanzer hält 6 statt 4 s'], M3: ['Kein Rückstoß'], M4: ['+10 % Schaden mit Stahlpanzer oder Schild'], M5: ['Gegner in der Nähe: −25 % Lauftempo'], M6: ['Volltreffer geben Stahlpanzer'],
@@ -115,6 +115,7 @@
   }
   // Attacke anpassen (einmal je Kampf). k = Typ der Attacke
   const R = (v, m) => Math.round(v * m * 10) / 10, ZONE = new Set(['zone']), FLAECHE = new Set(['aoe', 'zone', 'multi', 'volcano', 'boom']);
+  const KLAUEN = new Set(['Schattenklaue', 'Drachenklaue', 'Finsterkralle', 'Kratzfurie']), KLAUEN_CD = 0.5; // Scharfe Klauen: bei jedem Typ, auch wenn das Finsternis-Pokémon die Attacke gelernt hat
   const SCHLAG = /schlag|hieb/i; // Schlagkraft zählt nach dem Namen, auch bei Attacken anderer Typen (Feuerschlag, Rankenhieb, Raumschlag)
   function def(d0, k, c) {
     const s = c.sk; if (!s) return d0; const q = n => s[n] || 0; let d = { ...d0, k }; const N = d.n, grow = m => { for (const f of ['r', 'sr', 'lr', 'spread']) if (typeof d[f] === 'number') d[f] = R(d[f], m); if (d.final) d.final = { ...d.final, r: R(d.final.r, m) }; };
@@ -135,7 +136,7 @@
     if (q('Ya') && N === 'Psystrahl') d.prism = 0.4; if (q('Yb') && N === 'Gedankenwelle') d.r = R(d.r, 1.25); if (q('Yc') && N === 'Schwebebann') d.slamR = 45; if (q('Yd') && N === 'Barriere') d.bubMir = true;
     if (q('K1') && SCHLAG.test(N)) { d.mult = (d.mult ?? 1) * 1.5; if (d.knock > 0) d.knock *= 1.5; } if (q('K2')) { if (d.stun) d.stun *= 1.25; if (d.stunFor) d.stunFor *= 1.25; } if (q('K3') && d.dash) d.dashUp = 20;
     if (q('Ka') && N === 'Steinwurf') d.sx = 'geroell'; if (q('Kb') && N === 'Wirbeltritt') d.echo = { n: 2, gap: 0.3, r: 1, m: 0.5 }; if (q('Kc') && N === 'Pfeilerschlag') d.kipp = true; if (q('Kd') && N === 'Spitzsteine') d.sx = 'feld';
-    if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && N === 'Schattenklaue') { d.trCd = 0.5; d.cdAll = (d.cdAll || 1) * 0.5; } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
+    if (q('D8') && zone) longer(d.dur * 0.1); if (q('Da') && KLAUEN.has(N)) { if (d.cdFix) d.cdFix *= KLAUEN_CD; else { d.trCd = (d.trCd || 1) * KLAUEN_CD; d.cdAll = (d.cdAll || 1) * KLAUEN_CD; } } if (q('Db') && N === 'Giftspitzen') d.sx = 'wolke'; if (q('Dc') && N === 'Abgrundriss') d.abyss = 0.2; if (q('Dd') && N === 'Finsterpuls') d.echo = { n: 1, gap: 1, r: 1, m: 0.5 }; if (q('De') && N === 'Krähenschwarm') d.hunt = 'ziel';
     if (q('Ma') && N === 'Schwertregen') { d.gap = ((d.cnt - 1) * d.gap + 1) / (d.cnt + 1); d.cnt += 2; d.seek = 2; } if (q('Mb') && N === 'Stahlstrahl') { d.w *= 1.25; d.pierceSh = true; } if (q('Mc') && N === 'Königsklinge') d.sx = 'rund'; if (q('Md') && N === 'Magnetbombe') { d.r = R(d.r, 1.3); d.sog = { ...d.sog, r: R(d.sog.r, 1.3) }; }
     if (q('Mf') && d.fort) d.fort = { ...d.fort, slow: -0.4, ram: 0.35 }; // Wandelnde Festung: läuft 40 % schneller, rammt in skStep
     if (q('R8') && N === 'Draco Meteor') d.cnt += 1; if (q('Ra') && N === 'Drachenstoß') d.stoss = 0.1; if (q('Rb') && N === 'Drachenpuls') d.sx = 'puls'; if (q('Rc') && N === 'Drachenbrüllen') { d.rallyAll = true; d.rallyDur = 5; } if (q('Rd') && N === 'Schuppenfalle') d.sx = 'mine';
